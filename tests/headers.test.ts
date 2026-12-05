@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import vercel from '../vercel.json' with { type: 'json' };
+import { HEAD_SCRIPT } from '../vite-plugins/head.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
@@ -19,9 +20,16 @@ const csp = Object.fromEntries(
     })
 );
 
+/** A script's CSP source: its sha256, in base64. */
+async function sha256(text: string): Promise<string> {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return `'sha256-${btoa(String.fromCodePoint(...new Uint8Array(digest)))}'`;
+}
+
 describe('Content-Security-Policy', () => {
-    it('allows scripts and styles from our own files only, nothing inline', () => {
-        expect(csp['script-src']).toEqual(["'self'"]);
+    it('allows scripts and styles from our own files, and inline only the head script, by its hash', async () => {
+        // Editing vite-plugins/head.ts changes the hash: this prints the one to put in vercel.json
+        expect(csp['script-src']).toEqual(["'self'", await sha256(HEAD_SCRIPT)]);
         expect(csp['style-src']).toEqual(["'self'"]);
     });
 
@@ -84,14 +92,16 @@ describe('vercel.json', () => {
         expect(vercel.regions).toEqual(['fra1']);
     });
 
-    it('moves asciarium.vercel.app for good to the domain, every path kept', () => {
+    it('moves asciarium.vercel.app for good to the domain, every path kept, and /fr to /fr/', () => {
         expect(vercel.redirects).toEqual([
             {
                 source: '/:path(.*)',
                 has: [{ type: 'host', value: 'asciarium\\.vercel\\.app' }],
                 destination: 'https://asciarium.nexlein.dev/:path',
                 permanent: true
-            }
+            },
+            // One address for the French page: without it /fr would be the 404, moved on to /fr/404.html
+            { source: '/fr', destination: '/fr/', permanent: true }
         ]);
     });
 

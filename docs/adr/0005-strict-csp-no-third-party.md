@@ -11,7 +11,7 @@ Visitors type names that every other visitor sees: the page must not run anythin
 ## Decision
 
 - Every fetch, script, style, font and image from our own origin only (`vercel.json`).
-- No inline script, style or event handler. Styles set from JavaScript go through the CSSOM.
+- No inline style or event handler. One inline script only, the head script (`vite-plugins/head.ts`: theme, pause and language before the first paint), allowed by its sha256 hash. Styles set from JavaScript go through the CSSOM.
 - Trusted Types with no policy: string-to-HTML sinks such as `innerHTML` throw, so names reach the page through `textContent` only.
 - Fonts self-hosted (Fontsource). No CDN, analytics, CAPTCHA or embed.
 

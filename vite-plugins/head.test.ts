@@ -1,0 +1,166 @@
+// The inline head script, run as a page would run it, on a made-up document: the theme, html.js and html.still before
+// the first paint, the first-visit French redirect, and the 404's move to /fr/404.html. The portfolio's own
+// (src/pages/head-script.test.ts there), without a DOM library: the script touches only what is faked here.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HEAD_SCRIPT, headScript } from './head.ts';
+
+interface Page {
+    path: string;
+    lang?: string;
+    staticPage?: boolean;
+    search?: string;
+    hash?: string;
+    referrer?: string;
+}
+
+/** The page's <html>, as far as the script reads and writes it. */
+function fakeRoot(lang: string, staticPage: boolean) {
+    const attributes = new Map<string, string>(staticPage ? [['data-static', '']] : []);
+    const classes = new Set<string>();
+    return {
+        lang,
+        style: { visibility: '' },
+        classes,
+        attributes,
+        hasAttribute: (name: string) => attributes.has(name),
+        setAttribute: (name: string, value: string) => attributes.set(name, value),
+        classList: { add: (name: string) => classes.add(name) }
+    };
+}
+
+/** Runs the script on a page, and reports what it did to <html> and where it sent the visitor. */
+function run({ path, lang = 'en', staticPage = false, search = '', hash = '', referrer = '' }: Page) {
+    const root = fakeRoot(lang, staticPage);
+    const replace = vi.fn();
+    vi.stubGlobal('document', { documentElement: root, referrer });
+    vi.stubGlobal('location', { origin: 'https://site.test', pathname: path, search, hash, replace });
+    new Function(HEAD_SCRIPT)(); // oxlint-disable-line typescript/no-implied-eval -- runs it as the page would
+    return {
+        replace,
+        hidden: root.style.visibility === 'hidden',
+        theme: root.attributes.get('data-theme'),
+        js: root.classes.has('js'),
+        still: root.classes.has('still')
+    };
+}
+
+/** The visitor's stored choices, and whether their system prefers light. `null`: the browser blocks storage. */
+function visitor(stored: Record<string, string> | null, light = false) {
+    vi.stubGlobal('localStorage', {
+        getItem: (key: string) => {
+            if (!stored) throw new DOMException('denied', 'SecurityError');
+            return stored[key] ?? null;
+        }
+    });
+    const matchMedia = () => ({ matches: light });
+    vi.stubGlobal('matchMedia', matchMedia);
+    vi.stubGlobal('window', { matchMedia });
+}
+
+const browser = (language: string) => vi.stubGlobal('navigator', { language });
+
+beforeEach(() => {
+    browser('en-US');
+    visitor({});
+});
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+describe('the head script on every page', () => {
+    it('is the script the plugin injects, in the head', () => {
+        const inject = headScript().transformIndexHtml as () => { tag: string; children: string; injectTo: string }[];
+        expect(inject()).toEqual([{ tag: 'script', children: HEAD_SCRIPT, injectTo: 'head' }]);
+    });
+
+    it('marks html.js', () => {
+        expect(run({ path: '/' }).js).toBe(true);
+    });
+
+    it('applies the stored theme, any lowercase name, so a new theme never changes the hash', () => {
+        visitor({ theme: 'daylight' });
+        expect(run({ path: '/' }).theme).toBe('daylight');
+        visitor({ theme: 'deep-sea' });
+        expect(run({ path: '/' }).theme).toBe('deep-sea');
+    });
+
+    it('ignores a stored theme that is no theme name, and follows the system', () => {
+        visitor({ theme: 'Bad Value!' }, true);
+        expect(run({ path: '/' }).theme).toBe('daylight');
+        visitor({ theme: 'Bad Value!' }, false);
+        expect(run({ path: '/' }).theme).toBe('midnight');
+        visitor({}, true);
+        expect(run({ path: '/' }).theme).toBe('daylight');
+    });
+
+    it('marks html.still when the visitor paused animations, and only then', () => {
+        expect(run({ path: '/' }).still).toBe(false);
+        visitor({ 'motion-paused': '1' }); // src/ui/motion.ts PAUSE_KEY; the browser tests prove the two agree
+        expect(run({ path: '/' }).still).toBe(true);
+    });
+
+    it('still works when the browser blocks storage', () => {
+        visitor(null, true);
+        const page = run({ path: '/' });
+        expect(page.theme).toBe('daylight');
+        expect(page.js).toBe(true);
+        expect(page.still).toBe(false);
+    });
+});
+
+describe('the first-visit French redirect', () => {
+    it('sends a French browser on its first visit to the same address in French, hidden until it goes', () => {
+        browser('fr-FR');
+        const { replace, hidden } = run({ path: '/', search: '?a=1', hash: '#x' });
+        expect(replace).toHaveBeenCalledWith('/fr/?a=1#x');
+        expect(hidden).toBe(true);
+    });
+
+    it('leaves other browsers on the English page', () => {
+        for (const language of ['en-GB', 'de-DE', 'fy-NL']) {
+            browser(language);
+            expect(run({ path: '/' }).replace, language).not.toHaveBeenCalled();
+        }
+    });
+
+    it('leaves a French browser alone once a language was picked with the switch', () => {
+        browser('fr-FR');
+        for (const lang of ['en', 'fr']) {
+            visitor({ lang });
+            expect(run({ path: '/' }).replace, lang).not.toHaveBeenCalled();
+        }
+    });
+
+    it('lets a French browser reach the English page from the site, even with storage blocked', () => {
+        browser('fr-FR');
+        visitor(null);
+        expect(run({ path: '/', referrer: 'https://site.test/fr/' }).replace).not.toHaveBeenCalled();
+        expect(run({ path: '/', referrer: 'https://site.test.evil.example/' }).replace).toHaveBeenCalled();
+    });
+
+    it('never moves a French page: a shared /fr/ link stays French', () => {
+        browser('en-US');
+        expect(run({ path: '/fr/', lang: 'fr' }).replace).not.toHaveBeenCalled();
+    });
+});
+
+describe('the head script on the 404 page', () => {
+    it('moves an unknown /fr/ address to the French 404 page, without showing the English one first', () => {
+        for (const path of ['/fr/nope', '/fr/a/b/c', '/fr']) {
+            const { replace, hidden } = run({ path, staticPage: true });
+            expect(replace, path).toHaveBeenCalledWith('/fr/404.html');
+            expect(hidden, path).toBe(true);
+        }
+    });
+
+    it('leaves an unknown English address on the English 404 page, a French browser too', () => {
+        browser('fr-FR');
+        for (const path of ['/nope', '/404.html', '/frozen', '/france/x']) {
+            expect(run({ path, staticPage: true }).replace, path).not.toHaveBeenCalled();
+        }
+    });
+
+    it('does not loop: the French 404 page itself stays put', () => {
+        expect(run({ path: '/fr/404.html', lang: 'fr', staticPage: true }).replace).not.toHaveBeenCalled();
+    });
+});

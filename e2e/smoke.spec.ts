@@ -19,7 +19,7 @@ test('the page loads under the production CSP with no console error', async ({ p
     expect(response?.status()).toBe(200);
     expect(response?.headers()['content-security-policy']).toContain("default-src 'self'");
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('asciarium');
-    await expect(page.getByRole('link', { name: 'nexlein.dev' })).toHaveAttribute('href', 'https://nexlein.dev');
+    await expect(page.getByRole('link', { name: 'nexlein.dev' })).toHaveAttribute('href', 'https://nexlein.dev/');
     expect(errors).toEqual([]);
 });
 

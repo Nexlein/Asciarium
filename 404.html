@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+    The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html
+    for every address that matches nothing, and the head script moves an address under /fr/ on to the French one.
+    Not indexed. data-static keeps the head script from sending a French browser to /fr/<bad address>.
+-->
+<html lang="en" data-static>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="robots" content="noindex" />
+        <title>{{notFound.title}}</title>
+        <!-- seo -->
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <meta name="theme-color" content="#0a0e14" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" />
+        <link rel="stylesheet" href="/src/styles/base.css" />
+        <script type="module" src="/src/pages/not-found.ts"></script>
+    </head>
+
+    <body>
+        <header class="bar">
+            <nav class="bar-controls" aria-label="{{controls.label}}">
+                <a
+                    class="bar-lang"
+                    href="{{link.other}}"
+                    hreflang="{{lang.other}}"
+                    lang="{{lang.other}}"
+                    data-lang="{{lang.other}}"
+                    >{{controls.otherLanguage}}</a
+                >
+                <div class="bar-themes" role="group" aria-label="{{controls.theme}}">
+                    <button type="button" data-theme-id="midnight" aria-pressed="false">{{themes.midnight}}</button>
+                    <button type="button" data-theme-id="daylight" aria-pressed="false">{{themes.daylight}}</button>
+                </div>
+                <button
+                    type="button"
+                    class="bar-pause"
+                    aria-pressed="false"
+                    aria-label="{{controls.pause}}"
+                    title="{{controls.pause}}"
+                ></button>
+            </nav>
+        </header>
+
+        <main class="home lost">
+            <pre class="home-fish" aria-hidden="true">&lt;°)))&gt;&lt;</pre>
+            <h1 class="home-title">{{notFound.heading}}</h1>
+            <p class="home-intro">{{notFound.text}}</p>
+            <a class="lost-home" href="{{link.home}}">{{notFound.home}}</a>
+        </main>
+
+        <footer class="foot"><a href="{{link.portfolio}}">{{page.footer}}</a></footer>
+    </body>
+</html>

@@ -1,0 +1,129 @@
+// The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does
+// (docs/architecture.md). A template marks each text with `{{key}}`: a dotted key of the dictionaries (src/i18n/), or a
+// link this plugin works out for the page (`link.home`, `link.other`, `lang.other`, `link.portfolio`). Every value is escaped, and a key
+// with no text fails the build. `<!-- seo -->` takes the canonical and alternate links. The dev server renders the
+// same addresses on the fly. Relative imports only: this runs in Node.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { Plugin } from 'vite';
+import type { Lang } from '../src/core/lang.ts';
+import { DEFAULT_LANG, LANGS, localizedPath, SITE } from '../src/core/lang.ts';
+import { lookup } from '../src/i18n/dictionaries.ts';
+
+export interface PageSpec {
+    /** The template, at the project root, and a build input (vite.config.ts). */
+    template: string;
+    /** Its path in the default language. */
+    path: string;
+    /** Not indexed: no canonical or alternate links (the 404). */
+    unlisted?: boolean;
+    /** Where the language switch leads, in the other language, when not to this same page (the 404: the home). */
+    switchTo?: string;
+}
+
+export const PAGES: readonly PageSpec[] = [
+    { template: 'index.html', path: '/' },
+    { template: '404.html', path: '/404.html', unlisted: true, switchTo: '/' }
+];
+
+/** nexlein.dev, which the footer links to. */
+const PORTFOLIO = 'https://nexlein.dev';
+
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.codePointAt(0)};`);
+
+/** The file a path is written to: '/' is 'index.html', '/fr/' 'fr/index.html', '/fr/404.html' 'fr/404.html'. */
+export function outputFile(path: string): string {
+    return (path.endsWith('/') ? `${path}index.html` : path).slice(1);
+}
+
+/** The canonical link of a listed page, and its alternates in every language; none for an unlisted one. */
+function seoLinks(page: PageSpec, lang: Lang): string[] {
+    if (page.unlisted) return [];
+    const href = (to: Lang) => `${SITE}${localizedPath(page.path, to)}`;
+    return [
+        `<link rel="canonical" href="${href(lang)}" />`,
+        ...LANGS.map((to) => `<link rel="alternate" hreflang="${to}" href="${href(to)}" />`),
+        `<link rel="alternate" hreflang="x-default" href="${href(DEFAULT_LANG)}" />`
+    ];
+}
+
+/** The `<!-- seo -->` line, alone on its line, with its indent. */
+const SEO_MARK = /^([ \t]*)<!-- seo -->\n/m;
+
+/** A template, built or served, in one language. */
+export function renderPage(html: string, page: PageSpec, lang: Lang): string {
+    const other = LANGS.find((to) => to !== lang) ?? DEFAULT_LANG;
+    const computed: Record<string, string> = {
+        'link.home': localizedPath('/', lang),
+        'link.other': localizedPath(page.switchTo ?? page.path, other),
+        'lang.other': other,
+        // The portfolio in the same language
+        'link.portfolio': `${PORTFOLIO}${localizedPath('/', lang)}`
+    };
+    if (!/<html lang="[a-z]+"/.test(html)) throw new Error(`${page.template}: no <html lang>`);
+    if (!SEO_MARK.test(html)) throw new Error(`${page.template}: no <!-- seo --> line`);
+    const rendered = html
+        .replace(/<html lang="[a-z]+"/, `<html lang="${lang}"`)
+        .replace(SEO_MARK, (_mark, indent: string) =>
+            seoLinks(page, lang)
+                .map((link) => `${indent}${link}\n`)
+                .join('')
+        )
+        .replace(/\{\{([\w.]+)\}\}/g, (_mark, key: string) => {
+            const text = Object.hasOwn(computed, key) ? computed[key] : lookup(lang, key);
+            if (text === undefined) throw new Error(`${page.template}: no ${lang} text for {{${key}}}`);
+            return escapeHtml(text);
+        });
+    if (rendered.includes('{{')) throw new Error(`${page.template}: a {{ mark that is no key`);
+    return rendered;
+}
+
+/** The page and language a path serves, on the dev server. */
+export function pageForPath(path: string): { page: PageSpec; lang: Lang } | undefined {
+    const wanted = path.replace(/\/index\.html$/, '/');
+    for (const page of PAGES) {
+        for (const lang of LANGS) if (localizedPath(page.path, lang) === wanted) return { page, lang };
+    }
+    return undefined;
+}
+
+export function sitePages(): Plugin {
+    return {
+        name: 'asciarium:pages',
+        // After Vite's HTML plugin has written the built templates, with their scripts and styles
+        enforce: 'post',
+        generateBundle(_options, bundle) {
+            for (const page of PAGES) {
+                const built = bundle[page.template];
+                if (built?.type !== 'asset') this.error(`no built template ${page.template}`);
+                const source = String(built.source);
+                for (const lang of LANGS) {
+                    const fileName = outputFile(localizedPath(page.path, lang));
+                    const rendered = renderPage(source, page, lang);
+                    const existing = bundle[fileName];
+                    if (existing?.type === 'asset') existing.source = rendered;
+                    else this.emitFile({ type: 'asset', fileName, source: rendered });
+                }
+            }
+        },
+        configureServer(server) {
+            server.middlewares.use((req, res, next) => {
+                const [path = ''] = (req.url ?? '').split(/[?#]/);
+                const match = pageForPath(path);
+                if (!match) {
+                    next();
+                    return;
+                }
+                const source = readFileSync(resolve(server.config.root, match.page.template), 'utf8');
+                server
+                    .transformIndexHtml(req.url ?? path, source)
+                    .then((html) => {
+                        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                        res.end(renderPage(html, match.page, match.lang));
+                    })
+                    // Shown in Vite's overlay, rather than a request that hangs
+                    .catch(next);
+            });
+        }
+    };
+}
