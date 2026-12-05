@@ -62,15 +62,23 @@ describe('POST /api/report', () => {
         expect(store.calls).toEqual([]);
     });
 
-    it('takes a report from a fish younger than a day, and counts nothing', async () => {
+    it.each([
+        ['a day old less a millisecond', new Date(NOW - REPORTER_MIN_AGE_MS + 1).toISOString()],
+        ['of an age that cannot be read', 'not a date']
+    ])('takes a report from a fish %s, and counts nothing', async (_label, createdAt) => {
         const { settings, store } = watched();
         const target = await store.inner.create(newFish('Target'));
-        const young = await store.inner.create({
-            ...newFish('Young'),
-            createdAt: new Date(NOW - REPORTER_MIN_AGE_MS + 1).toISOString()
-        });
+        const young = await store.inner.create({ ...newFish('Young'), createdAt });
         expect((await send(settings, target.id, young)).status).toBe(204);
         expect(store.calls).toEqual(['find']);
+    });
+
+    it('counts a report from a fish exactly a day old', async () => {
+        const { settings, store } = watched();
+        const target = await store.inner.create(newFish('Target'));
+        const reporter = await store.inner.create(aged('A'));
+        expect((await send(settings, target.id, reporter)).status).toBe(204);
+        expect(store.calls).toContain('report');
     });
 
     it('keeps the network as hashes of the block, today and yesterday', async () => {

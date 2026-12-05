@@ -101,7 +101,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: me
   - → shared/api, server/cookie, server/http, server/settings
   - ← api/me, vite-plugins/api
-- **report.ts** (38) — POST /api/report: a visitor whose own fish swims reports another fish ([API](../../docs/api.md#reporting)).
+- **report.ts** (40) — POST /api/report: a visitor whose own fish swims reports another fish ([API](../../docs/api.md#reporting)).
   - exports: report
   - → shared/fish, server/cookie, server/http, server/limits, server/network, server/rules, server/settings
   - ← api/report, vite-plugins/api

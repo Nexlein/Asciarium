@@ -80,12 +80,13 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     accTitle: Reporting a fish
-    accDescr: A visitor with a fish of their own reports another fish by its id. The functions run the same guards as for making a fish, up to the cookie, then count the report in Redis. Enough reports from enough networks hide the fish until the owner looks. An id that names no swimming fish gets 404.
+    accDescr: A visitor with a fish of their own reports another fish by its id. The functions run the same guards as for making a fish, up to the cookie, then count the report in Redis. A report of one's own fish, or from a fish less than a day old, gets 204 and counts nothing. Enough reports from enough networks hide the fish until the owner looks. An id that names no swimming fish gets 404.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
     page->>api: POST /api/report, the fish id, with the cookie
     Note over api: the guards of making a fish, up to the cookie:<br/>a malformed id 400, no fish of your own 403
+    Note over api: your own fish, or yours is less than a day old:<br/>204, nothing counted
     api->>redis: the fish, one report per visitor and fish, the network's reports of the day
     Note over redis: enough reports from enough networks: hidden
     alt no fish swims with that id
@@ -95,7 +96,7 @@ sequenceDiagram
     end
 ```
 
-A maker who reports their own fish, or whose fish is less than a day old, gets 204, and nothing is counted. How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
+A maker who reports their own fish, or whose fish is less than a day old (or of an age that cannot be read), gets 204, and nothing is counted. How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
 
 ## Health
 

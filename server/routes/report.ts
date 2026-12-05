@@ -21,8 +21,10 @@ export async function report(request: Request, settings: Settings, now: number):
     const { store, ipKey } = settings;
     const reporter = await store.find(mine.id);
     if (reporter?.status !== 'swimming') return fail({ error: 'no-fish' });
-    // A fish younger than a day: taken, and not counted, so fish made for a raid must wait a day before they count
-    if (now - Date.parse(reporter.fish.createdAt) < REPORTER_MIN_AGE_MS) return noContent();
+    // A fish younger than a day, or whose age cannot be read: taken, and not counted, so fish made for a raid must
+    // wait a day before they count
+    const age = now - Date.parse(reporter.fish.createdAt);
+    if (!(age >= REPORTER_MIN_AGE_MS)) return noContent();
     const network = clientNetworks(request);
     const limited = await limitReports(store, ipKey, network, now);
     if (limited) return limited;
