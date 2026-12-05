@@ -11,7 +11,7 @@ const { dirname, join, normalize, relative } = posix;
 const OUT = '.claude/codemap.md';
 const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
     .split('\n')
-    .filter((f) => /^(src|api|server|shared|scripts|tests|e2e)\/.*\.(ts|css)$|^[^/]+\.html$/.test(f))
+    .filter((f) => /^(src|api|server|shared|scripts|tests|e2e|vite-plugins)\/.*\.(ts|css)$|^[^/]+\.html$/.test(f))
     .filter((f) => existsSync(f)) // a file deleted but not yet staged is still tracked
     .toSorted();
 const known = new Set(files);
