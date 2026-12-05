@@ -45,16 +45,17 @@ The first release waits for the domain: `uptime.yml` runs from `main` every 6 ho
 
 Done by the owner on each service; Claude prepares the repo side.
 
-| Step | Where                                        | What                                                                                           | State                     |
-| ---- | -------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------- |
-| 1    | Vercel → Add New → Project                   | import `Nexlein/aquarium`; framework Vite, build `npm run build`, output `dist`, branch `main` | to do                     |
-| 2    | Vercel → Project → Analytics, Speed Insights | leave both off ([ADR 0006](adr/0006-ip-hash-24-hours.md))                                      | to do                     |
-| 3    | Vercel → Domains, then Porkbun → DNS         | add `aquarium.nexlein.dev`; at Porkbun a `CNAME` `aquarium` with the value Vercel shows        | to do                     |
-| 4    | repo (Claude)                                | redirect the project's vercel.app address to the domain; require the "Vercel" check on `main`  | after step 1, 3           |
-| 5    | Vercel → Storage → Upstash for Redis         | region Frankfurt (EU); connect to **Production only**                                          | before API step           |
-| 6    | Vercel → Settings → Environment Variables    | the keys below, Production only, Sensitive                                                     | before API step           |
-| 7    | Vercel → Firewall                            | one rate-limit rule on `/api/` per IP (Hobby allows one)                                       | before release of the API |
-| 8    | github.com/settings/installations            | the Renovate (Mend) app can reach `Nexlein/aquarium`                                           | to check                  |
+| Step | Where                                        | What                                                                                               | State                           |
+| ---- | -------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------- |
+| 1    | Vercel → Add New → Project                   | import `Nexlein/aquarium`; framework Vite, build `npm run build`, output `dist`, branch `main`     | to do                           |
+| 2    | Vercel → Project → Analytics, Speed Insights | leave both off ([ADR 0006](adr/0006-ip-hash-24-hours.md))                                          | to do                           |
+| 3    | Vercel → Domains, then Porkbun → DNS         | add `aquarium.nexlein.dev`; at Porkbun a `CNAME` `aquarium` with the value Vercel shows            | to do                           |
+| 4    | repo (Claude)                                | redirect the project's vercel.app address to the domain; require the "Vercel" check on `main`      | after step 1, 3                 |
+| 5    | Vercel → Storage → Upstash for Redis         | region Frankfurt (EU); connect to **Production only**                                              | before API step                 |
+| 6    | Vercel → Settings → Environment Variables    | the keys below, Production only, Sensitive                                                         | before API step                 |
+| 7    | Vercel → Firewall                            | one rate-limit rule on `/api/` per IP (Hobby allows one)                                           | before release of the API       |
+| 8    | github.com/settings/installations            | the Renovate (Mend) app can reach `Nexlein/aquarium`                                               | to check                        |
+| 9    | aquarium.nexlein.dev                         | make your fish before the site is linked anywhere: it is #1 ([ADR 0012](adr/0012-fish-numbers.md)) | when the API reaches production |
 
 ## Environment variables
 

@@ -15,14 +15,14 @@ flowchart LR
     functions -.-> redis[("Upstash Redis, EU<br/>(planned)")]
 ```
 
-| What     | How                                                                                                            |
-| -------- | -------------------------------------------------------------------------------------------------------------- |
-| Page     | one page, vanilla TypeScript and CSS, built by Vite; English and French                                        |
-| API      | Vercel Functions in `api/`                                                                                     |
-| Store    | Upstash Redis, EU (planned)                                                                                    |
-| Rules    | planned: one fish per browser; names filtered; reports; no CAPTCHA, analytics or third party                   |
-| Checks   | Git hooks, `npm run check`, browser tests (Chromium locally; Firefox and WebKit too in CI), Lighthouse, CodeQL |
-| Versions | Node and tools: [`mise.toml`](mise.toml). Packages: [`package.json`](package.json)                             |
+| What     | How                                                                                                                                 |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Page     | one page, vanilla TypeScript and CSS, built by Vite; English and French                                                             |
+| API      | Vercel Functions in `api/`                                                                                                          |
+| Store    | Upstash Redis, EU (planned)                                                                                                         |
+| Rules    | planned: one fish per browser, numbered in order (#1 is the owner's); names filtered; reports; no CAPTCHA, analytics or third party |
+| Checks   | Git hooks, `npm run check`, browser tests (Chromium locally; Firefox and WebKit too in CI), Lighthouse, CodeQL                      |
+| Versions | Node and tools: [`mise.toml`](mise.toml). Packages: [`package.json`](package.json)                                                  |
 
 ## Status
 

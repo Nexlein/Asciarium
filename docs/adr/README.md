@@ -16,3 +16,4 @@ Why things are the way they are. One file per decision; a new decision supersede
 | [0009](0009-no-open-source-license.md)                   | No open-source license                                                            | 2026-12-05 | Accepted |
 | [0010](0010-accessibility-and-motion.md)                 | Accessibility, motion and the page without JavaScript                             | 2026-12-05 | Accepted |
 | [0011](0011-environments-and-local-api.md)               | Production holds the only secrets; everywhere else runs the API on a memory store | 2026-12-05 | Accepted |
+| [0012](0012-fish-numbers.md)                             | Each fish shows its number, in the order fish were made                           | 2026-12-05 | Accepted |
