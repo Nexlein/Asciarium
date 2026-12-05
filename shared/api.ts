@@ -25,11 +25,12 @@ export interface Created {
 
 /** `GET /api/me`: the visitor's own fish, found by the cookie. */
 export type Me =
+    /** No cookie, one this server did not sign, or one whose fish the store no longer holds. */
     | { status: 'none' }
     | { status: 'swimming'; fish: Fish }
     /** Hidden by reports until the owner looks: only its maker still sees it. */
     | { status: 'hidden'; fish: Fish }
-    /** Deleted by the owner: the cookie stays, and no new fish can be made. */
+    /** Deleted by the owner, who leaves a removal record: the cookie stays, and no new fish can be made. */
     | { status: 'removed' };
 
 /** `POST /api/report`: the body. 204 when taken, and again when this visitor had already reported that fish. */
@@ -43,19 +44,19 @@ export interface FormToken {
 }
 
 /** `GET /api/health`: 200 with "ok", or with "moderation" while a hidden fish or a report waits for the owner; 503
- * with "unavailable" when the store does not answer. Anything but "ok" fails the uptime check. */
+ * with "unavailable" when the store does not answer. Never the error shape. Anything but "ok" fails the uptime check. */
 export interface Health {
     status: 'ok' | 'moderation' | 'unavailable';
 }
 
 /** Every error code and its HTTP status. */
 export const ERRORS = {
-    /** Body over 2 KB, wrong content type, not JSON, a missing or unknown field, the honeypot filled, or a query string
-     * on the list or the health route. */
+    /** A body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, or a
+     * query string on the list or the health route. */
     'bad-request': 400,
     /** The name is refused: `reason` says why. */
     'bad-name': 400,
-    /** No Origin, or not one of this environment's. */
+    /** On a POST: no Origin, or not one of this environment's. */
     'bad-origin': 403,
     /** The form token is missing, forged, too fresh, too old or already used. */
     'bad-token': 403,
@@ -66,7 +67,7 @@ export const ERRORS = {
     'has-fish': 409,
     /** Too many fish or reports from this network: wait for Retry-After. */
     'too-many': 429,
-    /** The tank took its 300 new fish of the day: wait for Retry-After. */
+    /** The tank took all its new fish of the day: wait for Retry-After. */
     'tank-full': 429,
     /** A required setting is missing in production, or something broke. */
     'server-error': 500,

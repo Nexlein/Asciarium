@@ -14,14 +14,14 @@ flowchart LR
 
 ## Parts
 
-| Part      | Where                | Now                                            | Planned                                                                                      |
-| --------- | -------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Page      | `index.html`, `src/` | placeholder                                    | the tank, the fish maker; English at `/`, French at `/fr/`                                   |
-| Styles    | `src/styles/`        | the portfolio's tokens, the fish colours       | Midnight and Daylight, a theme switch, a pause                                               |
-| Functions | `api/`               | `api/health.ts`                                | list, create, "my fish", report, form token                                                  |
-| Logic     | server/              |                                                | validation, moderation, limits, cookie, store                                                |
-| Shared    | `shared/`            | name rules, fish parts and drawing, API shapes | used by the page and the server alike                                                        |
-| Store     | Upstash Redis        |                                                | production only; memory store elsewhere ([ADR 0011](adr/0011-environments-and-local-api.md)) |
+| Part      | Where                | Now                                                                                   | Planned                                                                                      |
+| --------- | -------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Page      | `index.html`, `src/` | placeholder                                                                           | the tank, the fish maker; English at `/`, French at `/fr/`                                   |
+| Styles    | `src/styles/`        | the portfolio's tokens: Midnight and Daylight, the fish colours                       | a theme switch, a pause                                                                      |
+| Functions | `api/`               | `api/health.ts`                                                                       | list, create, "my fish", report, form token                                                  |
+| Logic     | server/              |                                                                                       | validation, moderation, limits, cookie, store                                                |
+| Shared    | `shared/`            | name rules, fish parts and drawing, API shapes, used by the page and the server alike |                                                                                              |
+| Store     | Upstash Redis        |                                                                                       | production only; memory store elsewhere ([ADR 0011](adr/0011-environments-and-local-api.md)) |
 
 Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
 

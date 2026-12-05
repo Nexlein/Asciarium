@@ -1,19 +1,36 @@
 # API
 
-The routes under `/api`, what each takes and answers, and every error. The shapes are the types of `shared/api.ts`, which the page and the server both import; the guards and their order are in [ADR 0007](adr/0007-no-captcha.md). Built in step 1b: today only `/api/health` answers, without Redis.
+The routes under `/api`, what each takes and answers, and every error. The shapes are types in `shared/api.ts` and `shared/fish.ts`, which the page and the server both import; the guards and their order are in [ADR 0007](adr/0007-no-captcha.md). Built in step 1b: today only `/api/health` answers, without Redis.
 
 ## Routes
 
-| Route                 | Takes                              | Answers                                                      | Cache                                          | Redis  |
-| --------------------- | ---------------------------------- | ------------------------------------------------------------ | ---------------------------------------------- | ------ |
-| `GET /api/fish`       | nothing: a query string is refused | 200 `FishList`: the latest 60 fish, the highest number first | edge, `s-maxage=15, stale-while-revalidate=45` | reads  |
-| `POST /api/fish`      | `NewFish` as JSON, at most 2 KB    | 201 `Created`, and sets the cookie                           | none                                           | writes |
-| `GET /api/me`         | the cookie                         | 200 `Me`, and renews the cookie                              | `private, no-store`                            | reads  |
-| `POST /api/report`    | `Report` as JSON, and the cookie   | 204, also when this visitor had already reported that fish   | none                                           | writes |
-| `GET /api/form-token` | nothing                            | 200 `FormToken`                                              | `private, no-store`                            | none   |
-| `GET /api/health`     | nothing: a query string is refused | 200 or 503 `Health`                                          | edge, `s-maxage=300`                           | reads  |
+| Route                 | Takes                              | Answers                                                    | Cache                                          | Redis  |
+| --------------------- | ---------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- | ------ |
+| `GET /api/fish`       | nothing: a query string is refused | 200 `FishList`: the latest fish, the highest number first  | edge, `s-maxage=15, stale-while-revalidate=45` | reads  |
+| `POST /api/fish`      | `NewFish` as JSON                  | 201 `Created`, and sets the cookie                         | none                                           | writes |
+| `GET /api/me`         | the cookie                         | 200 `Me`, and renews the cookie                            | `private, no-store`                            | reads  |
+| `POST /api/report`    | `Report` as JSON, and the cookie   | 204, also when this visitor had already reported that fish | none                                           | writes |
+| `GET /api/form-token` | nothing                            | 200 `FormToken`                                            | `private, no-store`                            | none   |
+| `GET /api/health`     | nothing: a query string is refused | 200 or 503 `Health`                                        | edge, `s-maxage=300`                           | reads  |
 
-No route sends CORS headers: only the page's own origin may write ([ADR 0007](adr/0007-no-captcha.md)). The list and health caches and their reasons: [ADR 0002](adr/0002-upstash-redis-over-rest.md).
+- The two POST routes check the Origin; a GET from the page carries none, and reads only. No route sends CORS headers ([ADR 0007](adr/0007-no-captcha.md)).
+- How many fish the list holds, the body size cap and the caches, with their reasons: [ADR 0002](adr/0002-upstash-redis-over-rest.md) and [ADR 0007](adr/0007-no-captcha.md).
+- A method a route does not take gets Vercel's 405 with an empty body, an unknown address under `/api` Vercel's plain-text 404: neither has the error shape below.
+
+## Shapes
+
+| Type        | File             | Fields                                                                                      |
+| ----------- | ---------------- | ------------------------------------------------------------------------------------------- |
+| `FishParts` | `shared/fish.ts` | `tail`, `body`, `eye`, `size`, `colour`: ids from the lists of the [Design](design.md) page |
+| `Fish`      | `shared/fish.ts` | the parts, `id` (a UUID), `number`, `name`, `createdAt` (ISO 8601, UTC)                     |
+| `NewFish`   | `shared/api.ts`  | the parts, `name`, `token`, and `website`: the honeypot, always empty                       |
+| `Created`   | `shared/api.ts`  | `fish`                                                                                      |
+| `FishList`  | `shared/api.ts`  | `fish`: a list                                                                              |
+| `Me`        | `shared/api.ts`  | `status`, and `fish` when the status is `swimming` or `hidden`                              |
+| `Report`    | `shared/api.ts`  | `id`                                                                                        |
+| `FormToken` | `shared/api.ts`  | `token`                                                                                     |
+| `Health`    | `shared/api.ts`  | `status`                                                                                    |
+| `ApiError`  | `shared/api.ts`  | `error`, and `reason` or `fish` for two codes ([Errors](#errors))                           |
 
 ## Making a fish
 
@@ -50,47 +67,61 @@ sequenceDiagram
     api-->>page: 200, the state, and the cookie renewed
 ```
 
-| `Me` status | When                                       | The page                         |
-| ----------- | ------------------------------------------ | -------------------------------- |
-| `none`      | no cookie, or one this server did not sign | offers to make a fish            |
-| `swimming`  | the fish is in the tank                    | shows it, with its number        |
-| `hidden`    | 3 reports hid it until the owner looks     | shows it to its maker only       |
-| `removed`   | the owner deleted it                       | says so; no new fish can be made |
+| `Me` status | When                                                                                 | The page                         |
+| ----------- | ------------------------------------------------------------------------------------ | -------------------------------- |
+| `none`      | no cookie, one this server did not sign, or one whose fish the store no longer holds | offers to make a fish            |
+| `swimming`  | the fish is in the tank                                                              | shows it, with its number        |
+| `hidden`    | reports hid it until the owner looks ([ADR 0004](adr/0004-moderation.md))            | shows it to its maker only       |
+| `removed`   | the owner deleted it: the store keeps a removal record, so this is not `none`        | says so; no new fish can be made |
 
 ## Reporting
 
 ```mermaid
 sequenceDiagram
     accTitle: Reporting a fish
-    accDescr: A visitor with a fish of their own reports another fish. The functions check the Origin and the cookie, then count the report in Redis. Three reports within 24 hours from three networks hide the fish until the owner looks.
+    accDescr: A visitor with a fish of their own reports another fish by its id. The functions run the same guards as for making a fish, up to the cookie, then count the report in Redis. Enough reports from enough networks hide the fish until the owner looks. An unknown id gets 404.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
     page->>api: POST /api/report, the fish id, with the cookie
-    Note over api: Origin, then the cookie: no fish of your own, 403
-    api->>redis: one report per visitor and fish, 10 per network a day
-    Note over redis: 3 reports, 24 hours, 3 networks: hidden
-    api-->>page: 204
+    Note over api: the guards of making a fish, up to the cookie:<br/>a malformed id 400, no fish of your own 403
+    api->>redis: the fish, one report per visitor and fish, the network's reports of the day
+    Note over redis: enough reports from enough networks: hidden
+    alt no fish has that id
+        api-->>page: 404
+    else
+        api-->>page: 204
+    end
 ```
 
-The rules and the daily cap: [ADR 0004](adr/0004-moderation.md).
+How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
+
+## Health
+
+`GET /api/health` answers `{ "status": "<status>" }`, never the error shape. The uptime check passes on `ok` only ([Operations](operations.md#incidents-and-keys)).
+
+| Status        | HTTP | When                                                                          | Uptime check                  |
+| ------------- | ---- | ----------------------------------------------------------------------------- | ----------------------------- |
+| `ok`          | 200  | the functions and the store answer                                            | passes                        |
+| `moderation`  | 200  | a hidden fish or a report waits for the owner; it says nothing more in public | fails: GitHub mails the owner |
+| `unavailable` | 503  | the store does not answer                                                     | fails                         |
 
 ## Errors
 
 Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one of the page's own checks (`empty`, `too-long`, `bad-character`, `no-letter`, from `shared/name.ts`) or `refused` (a reserved name or the word list: the server does not say which). `has-fish` adds `fish`.
 
-| Code           | Status | When                                                                                                          |
-| -------------- | ------ | ------------------------------------------------------------------------------------------------------------- |
-| `bad-request`  | 400    | body over 2 KB, wrong content type, not JSON, a missing or unknown field, the honeypot filled, a query string |
-| `bad-name`     | 400    | the name is refused                                                                                           |
-| `bad-origin`   | 403    | no Origin, or not one of this environment's                                                                   |
-| `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                         |
-| `no-fish`      | 403    | reporting without a fish of your own                                                                          |
-| `not-found`    | 404    | no fish with that id                                                                                          |
-| `has-fish`     | 409    | this browser already made a fish                                                                              |
-| `too-many`     | 429    | too many fish or reports from this network; `Retry-After` says when to try again                              |
-| `tank-full`    | 429    | the tank took its 300 new fish of the day; `Retry-After` says when                                            |
-| `server-error` | 500    | a required setting is missing in production, or something broke                                               |
-| `unavailable`  | 503    | the store does not answer                                                                                     |
+| Code           | Status | When                                                                                                                  |
+| -------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| `bad-request`  | 400    | a body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, a query string |
+| `bad-name`     | 400    | the name is refused                                                                                                   |
+| `bad-origin`   | 403    | on a POST: no Origin, or not one of this environment's                                                                |
+| `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                 |
+| `no-fish`      | 403    | reporting without a fish of your own                                                                                  |
+| `not-found`    | 404    | no fish has that id                                                                                                   |
+| `has-fish`     | 409    | this browser already made a fish                                                                                      |
+| `too-many`     | 429    | too many fish or reports from this network; `Retry-After` says when to try again                                      |
+| `tank-full`    | 429    | the tank took all its new fish of the day; `Retry-After` says when                                                    |
+| `server-error` | 500    | a required setting is missing in production, or something broke                                                       |
+| `unavailable`  | 503    | the store does not answer                                                                                             |
 
 `tests/docs.test.ts` checks this table against `ERRORS` in `shared/api.ts`.

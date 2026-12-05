@@ -51,16 +51,16 @@ Left out on purpose from the portfolio's CI: the CV PDF, the weekly rebuild. Vis
 
 ## Tests
 
-| File                    | Checks                                                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shared/fish.test.ts`   | parts unique and turning round cleanly, the drawing both ways and its width, untrusted parts and ids refused                                                        |
-| `shared/name.test.ts`   | the name rules of ADR 0004: accepted scripts and characters, NFKC, apostrophes, spaces, lengths, invisible and look-alike characters refused                        |
-| `tests/docs.test.ts`    | links, anchors, paths, file names, scripts, indexes, diagram titles, ADR shape and references, CI job names, the API error table, the fish parts in the design page |
-| `tests/headers.test.ts` | CSP, Trusted Types, security headers, `/api` cache rule, region, vercel.app redirect, asset cache, no inline code in HTML                                           |
-| `tests/health.test.ts`  | `GET /api/health`                                                                                                                                                   |
-| `tests/imports.test.ts` | relative imports name the `.ts` file, never a `.js` one                                                                                                             |
-| `tests/tokens.test.ts`  | every theme sets the same inputs, fish colours included; every fish colour reads at WCAG AA; the light fallback repeats Daylight                                    |
-| `e2e/smoke.spec.ts`     | the built page under the production CSP: no console error or CSP violation; `innerHTML` with a string throws (Trusted Types); unknown address → 404                 |
+| File                    | Checks                                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `shared/fish.test.ts`   | parts unique and turning round cleanly, the drawing both ways and its width, untrusted parts and ids refused                                                                               |
+| `shared/name.test.ts`   | the name rules of ADR 0004: accepted scripts and characters, NFKC, apostrophes, spaces, lengths, invisible and look-alike characters refused                                               |
+| `tests/docs.test.ts`    | links, anchors, paths, file names, scripts, indexes, diagram titles, ADR shape and references, CI job names, the API error table, the fish parts, counts and colour ids in the design page |
+| `tests/headers.test.ts` | CSP, Trusted Types, security headers, `/api` cache rule, region, vercel.app redirect, asset cache, no inline code in HTML                                                                  |
+| `tests/health.test.ts`  | `GET /api/health`                                                                                                                                                                          |
+| `tests/imports.test.ts` | relative imports name the `.ts` file, never a `.js` one                                                                                                                                    |
+| `tests/tokens.test.ts`  | every theme sets the same inputs, fish colours included; every fish colour reads at WCAG AA; the light fallback repeats Daylight                                                           |
+| `e2e/smoke.spec.ts`     | the built page under the production CSP: no console error or CSP violation; `innerHTML` with a string throws (Trusted Types); unknown address → 404                                        |
 
 ## Problems
 

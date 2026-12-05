@@ -19,7 +19,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
 
 ## shared
-- **api.ts** (83) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+- **api.ts** (84) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
   - exports: FishList, NewFish, Created, Me, Report, FormToken, Health, ERRORS, ApiErrorCode, ApiError
   - → shared/fish, shared/name
 - **fish.ts** (86) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its public shape and its drawing.
