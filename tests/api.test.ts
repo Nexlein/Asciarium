@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ROUTES } from '../vite-plugins/api.ts';
 
 const doc = readFileSync(new URL('../docs/api.md', import.meta.url), 'utf8');
 /** The methods of each route in the table of docs/api.md: `/api/fish` → GET, POST. */
@@ -8,6 +9,11 @@ for (const [, method = '', path = ''] of doc.matchAll(/^\| `(GET|POST) (\/api\/[
     documented.set(path, [...(documented.get(path) ?? []), method]);
 }
 const files = readdirSync(new URL('../api/', import.meta.url)).filter((file) => file.endsWith('.ts'));
+
+/** Routes and their methods, the methods in order, to compare two tables. */
+function methodsOf(routes: Iterable<[string, string[]]>): Record<string, string[]> {
+    return Object.fromEntries([...routes].map(([path, names]) => [path, names.toSorted()]));
+}
 
 type Handler = (request: Request) => Promise<Response>;
 async function handler(path: string, method: string): Promise<Handler> {
@@ -25,6 +31,14 @@ describe('api/', () => {
             const module = (await import(`../api/${path.slice('/api/'.length)}.ts`)) as object;
             expect(Object.keys(module).toSorted(), path).toEqual(methods.toSorted());
         }
+    });
+
+    it('matches the local API of vite dev and preview, route for route and method for method', () => {
+        const local = Object.entries(ROUTES).map(([path, handlers]): [string, string[]] => [
+            path,
+            Object.keys(handlers)
+        ]);
+        expect(methodsOf(local)).toEqual(methodsOf(documented));
     });
 
     it('answers through the routes, outside production with the memory store', async () => {
