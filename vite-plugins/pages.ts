@@ -1,14 +1,16 @@
 // The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does
-// (docs/architecture.md). A template marks each text with `{{key}}`: a dotted key of the dictionaries (src/i18n/), or a
-// link this plugin works out for the page (`link.home`, `link.other`, `lang.other`, `link.portfolio`). Every value is escaped, and a key
-// with no text fails the build. `<!-- seo -->` takes the canonical and alternate links. The dev server renders the
-// same addresses on the fly. Relative imports only: this runs in Node.
+// (docs/architecture.md). A template marks each text with `{{key}}`: a dotted key of the dictionaries (src/i18n/), or
+// a link this plugin works out for the page (`link.home`, `link.other`, `lang.other`, `link.portfolio`). Every value
+// is escaped, and a key with no text fails the build. `<!-- bar -->` takes the bar every page shares
+// (src/ui/bar.html), `<!-- seo -->` the canonical and alternate links. The dev server renders the same addresses on
+// the fly. Relative imports only: this runs in Node.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import type { Lang } from '../src/core/lang.ts';
-import { DEFAULT_LANG, LANGS, localizedPath, SITE } from '../src/core/lang.ts';
+import { DEFAULT_LANG, LANGS, localizedPath } from '../src/core/lang.ts';
 import { lookup } from '../src/i18n/dictionaries.ts';
+import { SITE } from '../shared/site.ts';
 
 export interface PageSpec {
     /** The template, at the project root, and a build input (vite.config.ts). */
@@ -47,8 +49,19 @@ function seoLinks(page: PageSpec, lang: Lang): string[] {
     ];
 }
 
-/** The `<!-- seo -->` line, alone on its line, with its indent. */
-const SEO_MARK = /^([ \t]*)<!-- seo -->\n/m;
+const BAR_FILE = resolve(import.meta.dirname, '../src/ui/bar.html');
+
+/** The bar's markup, read on each render: the dev server reloads the page on an edit (sitePages below). */
+const barLines = () => readFileSync(BAR_FILE, 'utf8').trimEnd().split('\n');
+
+/** Puts `lines` at a template's `<!-- name -->` line, each with the mark's indent; a template without it fails. */
+function fill(html: string, name: string, lines: readonly string[], template: string): string {
+    const mark = new RegExp(`^([ \\t]*)<!-- ${name} -->\\n`, 'm');
+    if (!mark.test(html)) throw new Error(`${template}: no <!-- ${name} --> line`);
+    return html.replace(mark, (_line, indent: string) =>
+        lines.map((line) => (line ? `${indent}${line}\n` : '\n')).join('')
+    );
+}
 
 /** A template, built or served, in one language. */
 export function renderPage(html: string, page: PageSpec, lang: Lang): string {
@@ -61,14 +74,9 @@ export function renderPage(html: string, page: PageSpec, lang: Lang): string {
         'link.portfolio': `${PORTFOLIO}${localizedPath('/', lang)}`
     };
     if (!/<html lang="[a-z]+"/.test(html)) throw new Error(`${page.template}: no <html lang>`);
-    if (!SEO_MARK.test(html)) throw new Error(`${page.template}: no <!-- seo --> line`);
-    const rendered = html
+    const marked = fill(fill(html, 'bar', barLines(), page.template), 'seo', seoLinks(page, lang), page.template);
+    const rendered = marked
         .replace(/<html lang="[a-z]+"/, `<html lang="${lang}"`)
-        .replace(SEO_MARK, (_mark, indent: string) =>
-            seoLinks(page, lang)
-                .map((link) => `${indent}${link}\n`)
-                .join('')
-        )
         .replace(/\{\{([\w.]+)\}\}/g, (_mark, key: string) => {
             const text = Object.hasOwn(computed, key) ? computed[key] : lookup(lang, key);
             if (text === undefined) throw new Error(`${page.template}: no ${lang} text for {{${key}}}`);
@@ -107,6 +115,10 @@ export function sitePages(): Plugin {
             }
         },
         configureServer(server) {
+            // Vite reloads a page when its own HTML file changes, not when the bar it takes in does
+            server.watcher.on('change', (file) => {
+                if (resolve(file) === BAR_FILE) server.ws.send({ type: 'full-reload' });
+            });
             server.middlewares.use((req, res, next) => {
                 const [path = ''] = (req.url ?? '').split(/[?#]/);
                 const match = pageForPath(path);

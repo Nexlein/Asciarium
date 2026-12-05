@@ -1,20 +1,6 @@
-// Languages and paths: English at /, French at /fr/, and the same page in the other language.
+// The same page in the other language: English at /, French at /fr/.
 import { describe, expect, it } from 'vitest';
-import { langOfPath, localizedPath } from './lang.ts';
-
-describe('langOfPath', () => {
-    it.each([
-        ['/', 'en'],
-        ['/404.html', 'en'],
-        ['/frozen', 'en'],
-        ['/france/x', 'en'],
-        ['/fr', 'fr'],
-        ['/fr/', 'fr'],
-        ['/fr/404.html', 'fr']
-    ])('%s is %s', (path, lang) => {
-        expect(langOfPath(path)).toBe(lang);
-    });
-});
+import { localizedPath } from './lang.ts';
 
 describe('localizedPath', () => {
     it.each([
@@ -25,7 +11,8 @@ describe('localizedPath', () => {
         ['/404.html', 'fr', '/fr/404.html'],
         ['/fr/404.html', 'en', '/404.html'],
         ['/fr', 'en', '/'],
-        ['/frozen', 'fr', '/fr/frozen']
+        ['/frozen', 'fr', '/fr/frozen'],
+        ['/france/x', 'en', '/france/x']
     ] as const)('%s in %s is %s', (path, lang, expected) => {
         expect(localizedPath(path, lang)).toBe(expected);
     });

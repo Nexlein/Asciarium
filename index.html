@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
     The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/. Each text is a
-    key of src/i18n/ between double braces; the seo mark takes the canonical and alternate links. The bar is the same
-    in 404.html (src/ui/themes.test.ts checks it).
+    key of src/i18n/ between double braces; the bar mark takes src/ui/bar.html, the seo mark the canonical and
+    alternate links. vite-plugins/head.ts adds the head script, the icon and the theme-color metas.
 -->
 <html lang="en">
     <head>
@@ -11,43 +11,18 @@
         <title>{{page.title}}</title>
         <meta name="description" content="{{page.description}}" />
         <!-- seo -->
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <meta name="theme-color" content="#0a0e14" media="(prefers-color-scheme: dark)" />
-        <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" />
         <link rel="stylesheet" href="/src/styles/base.css" />
         <script type="module" src="/src/pages/home.ts"></script>
     </head>
 
     <body>
         <a class="skip" href="#tank">{{page.skip}}</a>
-        <header class="bar">
-            <nav class="bar-controls" aria-label="{{controls.label}}">
-                <a
-                    class="bar-lang"
-                    href="{{link.other}}"
-                    hreflang="{{lang.other}}"
-                    lang="{{lang.other}}"
-                    data-lang="{{lang.other}}"
-                    >{{controls.otherLanguage}}</a
-                >
-                <div class="bar-themes" role="group" aria-label="{{controls.theme}}">
-                    <button type="button" data-theme-id="midnight" aria-pressed="false">{{themes.midnight}}</button>
-                    <button type="button" data-theme-id="daylight" aria-pressed="false">{{themes.daylight}}</button>
-                </div>
-                <button
-                    type="button"
-                    class="bar-pause"
-                    aria-pressed="false"
-                    aria-label="{{controls.pause}}"
-                    title="{{controls.pause}}"
-                ></button>
-            </nav>
-        </header>
+        <!-- bar -->
 
-        <main class="home" id="tank">
-            <pre class="home-fish" aria-hidden="true">&gt;&lt;(((°&gt;</pre>
-            <h1 class="home-title">asciarium</h1>
-            <p class="home-intro">{{page.intro}}</p>
+        <main class="frame" id="tank">
+            <pre class="frame-fish" aria-hidden="true">&gt;&lt;(((°&gt;</pre>
+            <h1 class="frame-title">asciarium</h1>
+            <p class="frame-intro">{{page.intro}}</p>
             <p class="no-js">{{page.noScript}}</p>
         </main>
 

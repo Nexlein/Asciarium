@@ -1,5 +1,5 @@
-// The page plugin: every template renders in every language with each key filled and escaped, the canonical and
-// alternate links on listed pages only, and a template that asks for a missing text fails the build.
+// The page plugin: every template renders in every language with the shared bar and each key filled and escaped, the
+// canonical and alternate links on listed pages only, and a template that asks for a missing text fails the build.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -16,8 +16,12 @@ const notFound = PAGES.find((page) => page.template === '404.html')!;
 /** The canonical and alternate links in a page, in order. */
 const links = (html: string) => [...html.matchAll(/<link rel="(?:canonical|alternate)"[^>]*>/g)].map(([tag]) => tag);
 
+/** The language link's tag in a page. */
+const langLink = (html: string) => /<a class="bar-lang"[^>]*>/.exec(html)?.[0] ?? '';
+
 /** A small template, with what renderPage requires. */
-const mini = (body: string) => `<html lang="en">\n    <head>\n        <!-- seo -->\n    </head>${body}</html>`;
+const mini = (body: string) =>
+    `<html lang="en">\n    <head>\n        <!-- seo -->\n    </head>\n    <!-- bar -->\n${body}</html>`;
 
 describe('the templates', () => {
     it.each(PAGES.flatMap((page) => LANGS.map((lang) => [page.template, lang, page] as const)))(
@@ -25,7 +29,8 @@ describe('the templates', () => {
         (_file, lang, page) => {
             const html = renderPage(template(page), page, lang);
             expect(html).toContain(`<html lang="${lang}"`);
-            expect(html).not.toMatch(/\{\{|<!-- seo -->/);
+            expect(html).not.toMatch(/\{\{|<!-- seo -->|<!-- bar -->/);
+            expect(html).toContain('<header class="bar">');
         }
     );
 
@@ -37,8 +42,8 @@ describe('the templates', () => {
             expect(html).toContain(words.page.intro);
             expect(html).toContain(words.page.noScript);
         }
-        expect(renderPage(template(home), home, 'en')).toMatch(/class="bar-lang"\s+href="\/fr\/"/);
-        expect(renderPage(template(home), home, 'fr')).toMatch(/class="bar-lang"\s+href="\/"/);
+        expect(langLink(renderPage(template(home), home, 'en'))).toContain('href="/fr/" hreflang="fr"');
+        expect(langLink(renderPage(template(home), home, 'fr'))).toContain('href="/" hreflang="en"');
     });
 
     it('the home: a canonical link to itself, and an alternate in each language plus x-default', () => {
@@ -61,9 +66,9 @@ describe('the templates', () => {
             expect(html).not.toContain('rel="alternate"');
             expect(html).toContain(`<title>${DICTIONARIES[lang].notFound.title}</title>`);
         }
-        expect(renderPage(template(notFound), notFound, 'en')).toMatch(/class="bar-lang"\s+href="\/fr\/"/);
-        expect(renderPage(template(notFound), notFound, 'fr')).toMatch(/class="lost-home" href="\/fr\/"/);
-        expect(renderPage(template(notFound), notFound, 'fr')).toMatch(/class="bar-lang"\s+href="\/"/);
+        expect(langLink(renderPage(template(notFound), notFound, 'en'))).toContain('href="/fr/"');
+        expect(langLink(renderPage(template(notFound), notFound, 'fr'))).toContain('href="/"');
+        expect(renderPage(template(notFound), notFound, 'fr')).toContain('<a class="lost-home" href="/fr/">');
     });
 
     it('the 404 keeps data-static, so the head script never sends it to /fr/<bad address>', () => {
@@ -76,6 +81,12 @@ describe('renderPage', () => {
     it('escapes every text, so a quote or a bracket in the words never becomes markup', () => {
         const html = renderPage(mini('<p title="{{page.skip}}">{{page.skip}}</p>'), home, 'fr');
         expect(html).toContain('<p title="Aller à l&#39;aquarium">Aller à l&#39;aquarium</p>');
+    });
+
+    it("puts the bar at its mark, each line with the mark's indent, its keys filled", () => {
+        const html = renderPage(mini(''), home, 'fr');
+        expect(html).toContain('\n    <header class="bar">\n        <nav class="bar-controls" aria-label="Affichage">');
+        expect(html).toContain('\n    </header>\n</html>');
     });
 
     it('puts the seo links at the mark, with its indent', () => {
@@ -94,9 +105,10 @@ describe('renderPage', () => {
         expect(() => renderPage(mini(mark), home, 'fr')).toThrow(error);
     });
 
-    it('fails on a template with no <html lang> or no seo line', () => {
-        expect(() => renderPage('<html><!-- seo -->\n</html>', home, 'en')).toThrow(/no <html lang>/);
-        expect(() => renderPage('<html lang="en"></html>', home, 'en')).toThrow(/no <!-- seo --> line/);
+    it('fails on a template with no <html lang>, no bar line or no seo line', () => {
+        expect(() => renderPage('<html>\n<!-- bar -->\n<!-- seo -->\n</html>', home, 'en')).toThrow(/no <html lang>/);
+        expect(() => renderPage('<html lang="en">\n<!-- seo -->\n</html>', home, 'en')).toThrow(/no <!-- bar --> line/);
+        expect(() => renderPage('<html lang="en">\n<!-- bar -->\n</html>', home, 'en')).toThrow(/no <!-- seo --> line/);
     });
 });
 

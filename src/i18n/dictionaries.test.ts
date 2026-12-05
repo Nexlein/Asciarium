@@ -1,5 +1,4 @@
-// Every language has the same keys as English, each a real text; the lookup finds texts only, never a group or a
-// property every object has.
+// Every text has words; the lookup finds texts only, never a group or a property every object has.
 import { describe, expect, it } from 'vitest';
 import { LANGS } from '../core/lang.ts';
 import { DICTIONARIES, lookup } from './dictionaries.ts';
@@ -12,20 +11,15 @@ function texts(node: object, prefix = ''): [string, unknown][] {
 }
 
 describe('the dictionaries', () => {
-    const english = texts(DICTIONARIES.en).map(([key]) => key);
-
-    it.each(LANGS)('%s has every English key and no other', (lang) => {
-        expect(texts(DICTIONARIES[lang]).map(([key]) => key)).toEqual(english);
-    });
-
-    it.each(LANGS)('%s: every text is a string with words, no stray space', (lang) => {
+    // Same keys, strings only: `fr: Dictionary` (typeof en) makes tsc check that
+    it.each(LANGS)('%s: every text has words, no stray space', (lang) => {
         for (const [key, text] of texts(DICTIONARIES[lang])) {
-            expect(typeof text, key).toBe('string');
             expect(String(text).trim(), key).toBe(text);
             expect(String(text).length, key).toBeGreaterThan(0);
         }
     });
 
+    // The browser tests read the link's name from here, so only this catches a switch named in the wrong language
     it('the language switch names the other language in that language', () => {
         expect(DICTIONARIES.en.controls.otherLanguage).toBe('Français');
         expect(DICTIONARIES.fr.controls.otherLanguage).toBe('English');

@@ -1,5 +1,5 @@
-// The page's words in English. src/i18n/fr.ts has the same keys (dictionaries.test.ts). Texts signed off by the owner
-// on 2026-12-05, to revisit once he sees the page.
+// The page's words in English. src/i18n/fr.ts has the same keys: its type, Dictionary, makes tsc check it. Texts
+// signed off by the owner on 2026-12-05, to revisit once he sees the page.
 export const en = {
     page: {
         title: 'Asciarium · nexlein.dev',

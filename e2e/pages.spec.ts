@@ -111,6 +111,7 @@ test.describe('the themes', () => {
         await expect(daylight).toHaveAttribute('aria-pressed', 'true');
         await expect(midnight).toHaveAttribute('aria-pressed', 'false');
         await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(250, 250, 249)');
+        await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
         for (const meta of await page.locator('meta[name="theme-color"]').all())
             await expect(meta).toHaveAttribute('content', THEME_COLORS.daylight);
 

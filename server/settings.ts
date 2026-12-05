@@ -6,6 +6,7 @@ import type { CookieSettings } from './cookie.ts';
 import { MemoryStore } from './store/memory.ts';
 import { RedisStore } from './store/redis.ts';
 import type { Store } from './store/store.ts';
+import { SITE } from '../shared/site.ts';
 
 export interface Settings {
     /** The exact origins a write may come from. */
@@ -19,7 +20,6 @@ export interface Settings {
 /** The settings, or the names of the variables that are missing or wrong (never their values). */
 export type SettingsResult = { ok: true; settings: Settings } | { ok: false; problems: string[] };
 
-const PRODUCTION_ORIGIN = 'https://asciarium.nexlein.dev';
 /** A key from `openssl rand -base64 32`: base64, 32 bytes at least. */
 const KEY_BYTES = 32;
 
@@ -67,7 +67,7 @@ function productionSettings(env: Record<string, string | undefined>): SettingsRe
     return {
         ok: true,
         settings: {
-            origins: [PRODUCTION_ORIGIN],
+            origins: [SITE],
             cookie: { name: '__Host-fish', secure: true, key: cookieKey, ...(previousKey ? { previousKey } : {}) },
             formKey,
             ipKey,

@@ -1,6 +1,6 @@
-// Whether anything may move by itself: the visitor's pause (remembered, html.still) and their reduced-motion setting.
-// The portfolio's own (src/ui/motion.ts there), for now without what only moving things need (holdStill, reflow): the
-// tank brings them.
+// The visitor's pause: remembered, and marked on <html> as html.still. The portfolio's own (src/ui/motion.ts there),
+// for now without what only moving things need (holdStill, the reduced-motion setting, a change event): the tank
+// brings them.
 
 /**
  * localStorage key set (to '1') while the visitor holds every animation paused (a pause button); removed when
@@ -8,9 +8,6 @@
  * the first paint, so CSS loops never start.
  */
 const PAUSE_KEY = 'motion-paused';
-
-/** Fired on window when the pause is switched. */
-const PAUSE_EVENT = 'motionpause';
 
 /** True while the visitor holds every animation paused: html.still, which the head script sets from storage. */
 export function motionPaused(): boolean {
@@ -26,7 +23,6 @@ export function pauseMotion(paused: boolean): void {
     } catch {
         // Storage blocked: the pause holds on this page, it just isn't remembered
     }
-    window.dispatchEvent(new Event(PAUSE_EVENT));
 }
 
 /**
@@ -39,10 +35,4 @@ export function storedPause(): boolean | undefined {
     } catch {
         return undefined;
     }
-}
-
-/** Run `fn` whenever stillness may have changed: the pause switched, or reduced motion turned on or off mid-visit. */
-export function onStillChange(fn: () => void, signal?: AbortSignal): void {
-    window.addEventListener(PAUSE_EVENT, fn, { signal });
-    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', fn, { signal });
 }

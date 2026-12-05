@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { localApi } from './vite-plugins/api.ts';
-import { headScript } from './vite-plugins/head.ts';
+import { sharedHead } from './vite-plugins/head.ts';
 import { PAGES, sitePages } from './vite-plugins/pages.ts';
 
 // Serve `vite preview` with the same security headers as production, so CSP issues show up locally and in e2e tests
@@ -24,9 +24,9 @@ if (process.env.PREVIEW_WITHOUT_COOP) delete securityHeaders['Cross-Origin-Opene
 export default defineConfig({
     // Like Vercel, answer a missing file with 404, not with the home page (Vite's SPA fallback would hide broken links)
     appType: 'mpa',
-    // The head script in every page; each page once per language (English /, French /fr/); /api/* on `npm run dev` and
+    // The shared head (icon, theme colours, head script) in every page; each page once per language (English /, French /fr/); /api/* on `npm run dev` and
     // `npm run preview`: the same routes, the memory store
-    plugins: [headScript(), sitePages(), localApi()],
+    plugins: [sharedHead(), sitePages(), localApi()],
     // Ports of their own: the portfolio's dev server and preview (5173, 4173) can run at the same time
     server: { port: 5180, strictPort: true },
     preview: { port: 4180, strictPort: true, headers: securityHeaders },

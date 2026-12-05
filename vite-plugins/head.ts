@@ -1,5 +1,7 @@
-// The one inline script, in every page's <head>, as the portfolio has it (vite-plugins/shared-head.ts there).
-import type { Plugin } from 'vite';
+// What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icon, the
+// browser bar's colour per system theme, and the one inline script.
+import type { HtmlTagDescriptor, Plugin } from 'vite';
+import { THEME_COLORS } from '../src/ui/themes.ts';
 
 /**
  * Runs before the first paint:
@@ -36,9 +38,25 @@ export const HEAD_SCRIPT = `(function () {
     location.replace('/fr' + location.pathname + location.search + location.hash);
 })();`;
 
-export function headScript(): Plugin {
+/** The tags, in order: the browser bar takes the colour of the theme the system preference picks. */
+const HEAD_TAGS: readonly HtmlTagDescriptor[] = [
+    { tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }, injectTo: 'head' },
+    {
+        tag: 'meta',
+        attrs: { name: 'theme-color', content: THEME_COLORS.midnight, media: '(prefers-color-scheme: dark)' },
+        injectTo: 'head'
+    },
+    {
+        tag: 'meta',
+        attrs: { name: 'theme-color', content: THEME_COLORS.daylight, media: '(prefers-color-scheme: light)' },
+        injectTo: 'head'
+    },
+    { tag: 'script', children: HEAD_SCRIPT, injectTo: 'head' }
+];
+
+export function sharedHead(): Plugin {
     return {
         name: 'asciarium:head',
-        transformIndexHtml: () => [{ tag: 'script', children: HEAD_SCRIPT, injectTo: 'head' }]
+        transformIndexHtml: () => [...HEAD_TAGS]
     };
 }

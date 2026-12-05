@@ -20,7 +20,7 @@ flowchart LR
 | Styles    | `src/styles/`                    | the portfolio's tokens: Midnight and Daylight, the lightness and chroma of fish hues; the bar and the page frame (`base.css`)                                                                               | the tank's styles        |
 | Functions | `api/`                           | one function, `api/index.ts`, for every route: list, create, "my fish", report, form token, health, through the table in `server/router.ts`                                                                 |                          |
 | Logic     | `server/`                        | the router (`server/router.ts`), the routes (`server/routes/`) and `serve`, settings per environment, signing, cookie, form token, networks, limits, request checks, stores (memory, Redis), the word check |                          |
-| Shared    | `shared/`                        | name rules, fish parts and drawing, API shapes, used by the page and the server alike                                                                                                                       |                          |
+| Shared    | `shared/`                        | name rules, fish parts and drawing, API shapes, the site's address, used by the page and the server alike                                                                                                   |                          |
 | Store     | Upstash Redis                    | production only; memory store elsewhere ([ADR 0011](adr/0011-environments-and-local-api.md))                                                                                                                |                          |
 
 Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
@@ -38,25 +38,26 @@ Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
 ```mermaid
 flowchart LR
     accTitle: How a page is built in each language
-    accDescr: Vite builds each template, index.html and 404.html, with its script and styles. The page plugin then writes it once per language, filling each double-brace key from the English or French words and putting the canonical and alternate links at the seo mark. The head script plugin adds the one inline script to every page.
+    accDescr: Vite builds each template, index.html and 404.html, with its script and styles. The page plugin then writes it once per language: it puts the shared bar at the bar mark, fills each double-brace key from the English or French words, and puts the canonical and alternate links at the seo mark. The head plugin adds the icon, the theme colours and the one inline script to every page.
     template["index.html, 404.html<br/>keys in double braces"] --> vite["Vite build"]
-    head["vite-plugins/head.ts<br/>the head script"] --> vite
+    head["vite-plugins/head.ts<br/>icon, theme colours, head script"] --> vite
     vite --> pages["vite-plugins/pages.ts"]
     words["src/i18n/en.ts, fr.ts"] --> pages
+    bar["src/ui/bar.html"] --> pages
     pages --> en["dist/index.html, 404.html"]
     pages --> fr["dist/fr/index.html, fr/404.html"]
 ```
 
-| What        | How                                                                                                                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Words       | `src/i18n/en.ts` and `fr.ts`, the same keys; a template asks for one by its dotted key between double braces, escaped; a missing key fails the build                                                          |
-| Links       | `link.home`, `link.other`, `link.portfolio` (nexlein.dev in the same language) and the other language's code, worked out per page; `<!-- seo -->` takes the canonical and alternate links, none on the 404    |
-| Dev server  | `npm run dev` renders `/`, `/fr/`, `/404.html` and `/fr/404.html` the same way, on the fly                                                                                                                    |
-| Head script | `vite-plugins/head.ts`, before the first paint: the theme, the classes `js` and `still` (the pause) on `<html>`, a French browser's first visit moved to `/fr/`, the 404 under `/fr/` moved to `/fr/404.html` |
-| Its hash    | the CSP allows it by its sha256 only: editing it means a new hash in `vercel.json` (`tests/headers.test.ts` prints it)                                                                                        |
-| 404         | Vercel answers every unknown address with `/404.html`; `data-static` keeps the head script from sending a French browser to `/fr/<unknown address>`                                                           |
-| `/fr`       | redirects to `/fr/` for good (`vercel.json`), so the French page has one address                                                                                                                              |
-| The bar     | `src/ui/bar.ts`: the language link remembers the choice, the theme buttons and the pause say their state with `aria-pressed`; the same markup in both templates                                               |
+| What        | How                                                                                                                                                                                                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Words       | `src/i18n/en.ts` and `fr.ts`, the same keys; a template asks for one by its dotted key between double braces, escaped; a missing key fails the build                                                                                                                                       |
+| Links       | `link.home`, `link.other`, `link.portfolio` (nexlein.dev in the same language) and the other language's code, worked out per page; `<!-- seo -->` takes the canonical and alternate links, none on the 404                                                                                 |
+| Dev server  | `npm run dev` renders `/`, `/fr/`, `/404.html` and `/fr/404.html` the same way, on the fly                                                                                                                                                                                                 |
+| Head script | `vite-plugins/head.ts` adds the icon, a theme-color per system theme and the head script, which runs before the first paint: the theme, the classes `js` and `still` (the pause) on `<html>`, a French browser's first visit moved to `/fr/`, the 404 under `/fr/` moved to `/fr/404.html` |
+| Its hash    | the CSP allows it by its sha256 only: editing it means a new hash in `vercel.json` (`tests/headers.test.ts` prints it)                                                                                                                                                                     |
+| 404         | Vercel answers every unknown address with `/404.html`; `data-static` keeps the head script from sending a French browser to `/fr/<unknown address>`                                                                                                                                        |
+| `/fr`       | redirects to `/fr/` for good (`vercel.json`), so the French page has one address                                                                                                                                                                                                           |
+| The bar     | one copy, `src/ui/bar.html`, put at each template's `<!-- bar -->` line; `src/ui/bar.ts`: the language link remembers the choice, the theme buttons and the pause say their state with `aria-pressed`                                                                                      |
 
 ## Security headers and CSP
 

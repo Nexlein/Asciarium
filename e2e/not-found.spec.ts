@@ -1,43 +1,19 @@
 // The 404 page in each language. Vercel answers every unknown address with the English /404.html, status 404, at the
-// address that was asked for; `vite preview` cannot, so the built file is served that way here (route.fulfill).
-import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test'; // not ./fixtures.ts: the browser logs a 404 answer as a console error
+// address that was asked for; `vite preview` cannot, so here the server's own /404.html, with its headers, answers
+// such an address with status 404.
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import vercel from '../vercel.json' with { type: 'json' };
-
-const notFound = readFileSync('dist/404.html');
-/** The production CSP, as vite preview serves it (vite.config.ts): the 404 runs under it too. */
-const csp = vercel.headers
-    .find((rule) => rule.source === '/(.*)')!
-    .headers.find((header) => header.key === 'Content-Security-Policy')!
-    .value.replace('; upgrade-insecure-requests', '');
+import { expect, test } from './fixtures.ts';
 
 test.describe('an unknown address', () => {
-    const errors: string[] = [];
+    // The browser's own note that the address answered 404 is the only error allowed
+    test.use({ allowedErrors: [/status of 404/] });
+
     test.beforeEach(async ({ page }) => {
-        errors.length = 0;
-        page.on('console', (message) => {
-            if (message.type() === 'error') errors.push(message.text());
+        await page.route(/\/(fr\/)?definitely-missing$/, async (route) => {
+            const response = await route.fetch({ url: new URL('/404.html', route.request().url()).href });
+            await route.fulfill({ response, status: 404 });
         });
-        page.on('pageerror', (error) => errors.push(error.message));
-        await page.addInitScript(() => {
-            document.addEventListener('securitypolicyviolation', (event) => {
-                console.error(`CSP violation: ${event.violatedDirective} ${event.blockedURI}`);
-            });
-        });
-        await page.route(/\/(fr\/)?definitely-missing$/, (route) =>
-            route.fulfill({
-                status: 404,
-                contentType: 'text/html; charset=utf-8',
-                headers: { 'Content-Security-Policy': csp },
-                body: notFound
-            })
-        );
-    });
-    // The browser's own note that the address answered 404 is the only message allowed
-    test.afterEach(() => {
-        expect(errors.filter((error) => !/status of 404/.test(error))).toEqual([]);
     });
 
     test('shows the English 404 where it was asked for, and leads back to the tank', async ({ page }) => {

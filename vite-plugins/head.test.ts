@@ -1,8 +1,11 @@
-// The inline head script, run as a page would run it, on a made-up document: the theme, html.js and html.still before
-// the first paint, the first-visit French redirect, and the 404's move to /fr/404.html. The portfolio's own
-// (src/pages/head-script.test.ts there), without a DOM library: the script touches only what is faked here.
+// The head plugin's tags, and the inline head script run as a page would run it, on a made-up document: the theme,
+// html.js and html.still before the first paint, the first-visit French redirect, and the 404's move to
+// /fr/404.html. The portfolio's own (src/pages/head-script.test.ts there), without a DOM library: the script touches
+// only what is faked here.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HEAD_SCRIPT, headScript } from './head.ts';
+import type { HtmlTagDescriptor } from 'vite';
+import { THEME_COLORS } from '../src/ui/themes.ts';
+import { HEAD_SCRIPT, sharedHead } from './head.ts';
 
 interface Page {
     path: string;
@@ -67,10 +70,23 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe('the head script on every page', () => {
-    it('is the script the plugin injects, in the head', () => {
-        const inject = headScript().transformIndexHtml as () => { tag: string; children: string; injectTo: string }[];
-        expect(inject()).toEqual([{ tag: 'script', children: HEAD_SCRIPT, injectTo: 'head' }]);
+describe('the shared head of every page', () => {
+    it('comes last in the head, after the icon and the browser bar colour of each system theme', () => {
+        const tags = (sharedHead().transformIndexHtml as () => HtmlTagDescriptor[])();
+        expect(tags).toEqual([
+            { tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }, injectTo: 'head' },
+            {
+                tag: 'meta',
+                attrs: { name: 'theme-color', content: THEME_COLORS.midnight, media: '(prefers-color-scheme: dark)' },
+                injectTo: 'head'
+            },
+            {
+                tag: 'meta',
+                attrs: { name: 'theme-color', content: THEME_COLORS.daylight, media: '(prefers-color-scheme: light)' },
+                injectTo: 'head'
+            },
+            { tag: 'script', children: HEAD_SCRIPT, injectTo: 'head' }
+        ]);
     });
 
     it('marks html.js', () => {
