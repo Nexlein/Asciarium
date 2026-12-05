@@ -45,26 +45,30 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: issueToken, checkToken
   - → server/rules, server/sign
   - ← server/routes/fish, server/routes/fixtures, server/routes/form-token
-- **http.ts** (84) — The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md), [API](../docs/api.md)).
-  - exports: json, PRIVATE, noContent, fail, refuseQuery, checkOrigin, checkJsonType, readBody, parseObject, readWrite
+- **http.ts** (86) — The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md), [API](../docs/api.md)).
+  - exports: json, PRIVATE, noContent, fail, refuseUncached, checkOrigin, checkJsonType, readBody, parseObject, readWrite
   - → shared/api, server/rules
   - ← server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve
+- **instance-limit.ts** (39) — The first guard of every route but health, before any Redis call ([ADR 0007](../docs/adr/0007-no-captcha.md)): how many requests one netw...
+  - exports: InstanceLimit
+  - → server/limits, server/network, server/rules
+  - ← server/serve
 - **limits.ts** (68) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
-  - exports: limitFish, limitReports
+  - exports: refuse, limitFish, limitReports
   - → shared/api, server/http, server/network, server/rules, server/store/store
-  - ← server/routes/fish, server/routes/report
+  - ← server/instance-limit, server/routes/fish, server/routes/report
 - **network.ts** (83) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
   - exports: Network, networksOf, clientNetworks, utcDay, utcHour, hashNetwork
   - → server/sign
-  - ← server/limits, server/routes/fish, server/routes/report, server/store/memory, server/store/redis
-- **rules.ts** (39) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
-  - exports: BODY_MAX, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, REPORTS, LIST_CACHE, HEALTH_CACHE
-  - ← scripts/moderate, server/cookie, server/form-token, server/http, server/limits, server/routes/fish, server/routes/health, server/routes/report
-- **serve.ts** (24) — Runs a route of `api/` with the settings of this function instance, and turns what breaks into the API's errors: a production setting mis...
+  - ← server/instance-limit, server/limits, server/routes/fish, server/routes/report, server/serve, server/store/memory, server/store/redis
+- **rules.ts** (49) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+  - exports: BODY_MAX, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, LIST_CACHE, HEALTH_CACHE
+  - ← scripts/moderate, server/cookie, server/form-token, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report
+- **serve.ts** (37) — Runs a route of `api/` with the settings of this function instance, after its own count of the client's network (instance-limit.ts), and ...
   - exports: Route, serve
-  - → server/http, server/settings, server/store/store
+  - → server/http, server/instance-limit, server/network, server/settings, server/store/store
   - ← api/fish, api/form-token, api/me, api/report, vite-plugins/api
-- **settings.ts** (93) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
+- **settings.ts** (95) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
   - exports: Settings, SettingsResult, testSettings, readSettings, settings
   - → server/cookie, server/store/memory, server/store/redis, server/store/store
   - ← api/health, server/routes/fish, server/routes/fixtures, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, vite-plugins/api
@@ -75,7 +79,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: isRefusedName
   - → shared/name, server/words/extra, server/words/ldnoobw
   - ← server/routes/fish
-- tests: cookie.test.ts, form-token.test.ts, http.test.ts, limits.test.ts, network.test.ts, serve.test.ts, settings.test.ts, words.test.ts
+- tests: cookie.test.ts, form-token.test.ts, http.test.ts, instance-limit.test.ts, limits.test.ts, network.test.ts, serve.test.ts, settings.test.ts, words.test.ts
 
 ## server/routes
 - **fish.ts** (52) — GET /api/fish, the latest fish, and POST /api/fish, a new one ([API](../../docs/api.md)).

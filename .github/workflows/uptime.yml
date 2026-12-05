@@ -1,8 +1,9 @@
 name: Uptime check
 
-# Fails (GitHub then emails you about the failed scheduled run) when production is down or broken: the page does not
-# answer, the functions stop, or an unknown address is no longer a 404. Scheduled workflows run from the default
-# branch. Run it by hand from the Actions tab to test it.
+# Fails (GitHub then emails you about the failed scheduled run, naming the job) when production is down or broken: the
+# page does not answer, the functions or the store stop, or an unknown address is no longer a 404. A fish that waits for
+# moderation fails the second job only, so an outage never hides behind a moderation alert. Scheduled workflows run
+# from the default branch. Run it by hand from the Actions tab to test it.
 #
 # GitHub turns scheduled workflows off after 60 days without repository activity (public repositories): after a quiet
 # spell, this check may have stopped. The Actions tab shows it, and turns it back on.
@@ -32,7 +33,20 @@ jobs:
                   }
                   expect "/" 200 "$(status "$SITE/")"
                   expect "unknown address is a 404" 404 "$(status "$SITE/no-such-page")"
-                  expect "/api/health" '{"status":"ok"}' "$(curl --silent --max-time 20 "$SITE/api/health")"
+                  health=$(curl --silent --max-time 20 "$SITE/api/health")
+                  case "$health" in '{"status":"ok"}'|'{"status":"moderation"}') echo "ok    /api/health ($health)" ;; *) echo "::error::/api/health: $health"; fail=1 ;; esac
                   body=$(curl --silent --max-time 20 "$SITE/")
                   case "$body" in *'asciarium'*) echo "ok    the page names Asciarium" ;; *) echo "::error::the page does not name Asciarium"; fail=1 ;; esac
                   exit $fail
+
+    moderation:
+        name: Nothing waits for moderation
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Health says ok
+              run: |
+                  health=$(curl --silent --max-time 20 "$SITE/api/health")
+                  if [ "$health" = '{"status":"ok"}' ]; then echo "ok    nothing waits"; exit 0; fi
+                  echo "::error::/api/health: $health. If it says moderation: npm run moderate -- list (docs/operations.md)"
+                  exit 1
