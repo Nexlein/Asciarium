@@ -1,0 +1,34 @@
+# dependencies
+node_modules/
+
+# testing
+/coverage
+/test-results
+/playwright-report
+
+# production
+/dist
+
+# Vercel CLI link and pulled environment files
+.vercel
+
+# misc
+.DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+
+# npm logs
+npm-debug.log*
+
+# editor directories and files
+.idea
+# Editor: share recommended extensions, keep personal settings local
+.vscode/*
+!.vscode/extensions.json
+*.sw?
+
+# Claude Code: personal settings and worktrees stay local (shared settings live in .claude/settings.json)
+.claude/settings.local.json
+.claude/worktrees/
