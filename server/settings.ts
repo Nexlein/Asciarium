@@ -1,0 +1,85 @@
+// What the API runs with, picked by the environment and not by the variables alone
+// ([ADR 0011](../docs/adr/0011-environments-and-local-api.md)): production needs Upstash and the three keys, or the API
+// answers 500; previews and every other run use the memory store and fixed keys, even if production variables reach them.
+import { createHash } from 'node:crypto';
+import type { CookieSettings } from './cookie.ts';
+import { MemoryStore } from './store/memory.ts';
+import { RedisStore } from './store/redis.ts';
+import type { Store } from './store/store.ts';
+
+interface Settings {
+    /** The exact origins a write may come from. */
+    origins: readonly string[];
+    cookie: CookieSettings;
+    formKey: Uint8Array;
+    ipKey: Uint8Array;
+    store: Store;
+}
+
+/** The settings, or the names of the variables that are missing or wrong (never their values). */
+export type SettingsResult = { ok: true; settings: Settings } | { ok: false; problems: string[] };
+
+const PRODUCTION_ORIGIN = 'https://asciarium.nexlein.dev';
+/** A key from `openssl rand -base64 32`: base64, 32 bytes at least. */
+const KEY_BYTES = 32;
+
+function readKey(value: string | undefined): Uint8Array | undefined {
+    if (!value || !/^[A-Za-z0-9+/]+={0,2}$/.test(value.trim())) return undefined;
+    const key = Buffer.from(value.trim(), 'base64');
+    return key.length >= KEY_BYTES ? key : undefined;
+}
+
+/** A fixed key for runs that hold no secret: it can sign nothing production accepts. */
+function testKey(purpose: string): Uint8Array {
+    return createHash('sha256').update(`asciarium ${purpose} key, never in production`).digest();
+}
+
+/** The cookie and the keys of every run but production. */
+function testSettings(store: Store, origins: readonly string[], cookieName = '__Host-fish'): Settings {
+    return {
+        origins,
+        cookie: { name: cookieName, secure: cookieName.startsWith('__Host-'), key: testKey('cookie') },
+        formKey: testKey('form'),
+        ipKey: testKey('ip'),
+        store
+    };
+}
+
+function productionSettings(env: Record<string, string | undefined>): SettingsResult {
+    const problems: string[] = [];
+    const url = env.KV_REST_API_URL?.trim() ?? '';
+    if (!/^https:\/\/[^\s/]+\/?$/.test(url)) problems.push('KV_REST_API_URL: missing, or not an https address');
+    const token = env.KV_REST_API_TOKEN?.trim() ?? '';
+    if (token === '') problems.push('KV_REST_API_TOKEN: missing');
+    const keys = Object.fromEntries(
+        ['ASCIARIUM_COOKIE_KEY', 'ASCIARIUM_FORM_KEY', 'ASCIARIUM_IP_KEY'].map((name) => {
+            const key = readKey(env[name]);
+            if (!key) problems.push(`${name}: missing, or not base64 of ${KEY_BYTES} bytes or more`);
+            return [name, key];
+        })
+    );
+    const previous = env.ASCIARIUM_COOKIE_KEY_PREVIOUS;
+    const previousKey = previous ? readKey(previous) : undefined;
+    if (previous && !previousKey)
+        problems.push(`ASCIARIUM_COOKIE_KEY_PREVIOUS: not base64 of ${KEY_BYTES} bytes or more`);
+    const [cookieKey, formKey, ipKey] = [keys.ASCIARIUM_COOKIE_KEY, keys.ASCIARIUM_FORM_KEY, keys.ASCIARIUM_IP_KEY];
+    if (problems.length > 0 || !cookieKey || !formKey || !ipKey) return { ok: false, problems };
+    return {
+        ok: true,
+        settings: {
+            origins: [PRODUCTION_ORIGIN],
+            cookie: { name: '__Host-fish', secure: true, key: cookieKey, ...(previousKey ? { previousKey } : {}) },
+            formKey,
+            ipKey,
+            store: new RedisStore(url, token)
+        }
+    };
+}
+
+/** The settings of a run, from its environment variables. */
+export function readSettings(env: Record<string, string | undefined>): SettingsResult {
+    if (env.VERCEL_ENV === 'production') return productionSettings(env);
+    // A preview takes writes from its own addresses only; Vercel sets both, without the scheme
+    const origins = [env.VERCEL_URL, env.VERCEL_BRANCH_URL].flatMap((host) => (host ? [`https://${host}`] : []));
+    return { ok: true, settings: testSettings(new MemoryStore(), origins) };
+}

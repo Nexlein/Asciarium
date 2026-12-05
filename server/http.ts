@@ -1,0 +1,60 @@
+// The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md),
+// [API](../docs/api.md)). Each check answers undefined when the request passes, or the error response to send.
+import { ERRORS } from '../shared/api.ts';
+import type { ApiError } from '../shared/api.ts';
+import { BODY_MAX } from './rules.ts';
+
+/** A JSON answer that no cache keeps, unless `headers` set another `Cache-Control`. */
+export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+    return Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+}
+
+/** The error answer for a code, with the status `ERRORS` gives it. */
+export function fail(body: ApiError): Response {
+    return json(body, ERRORS[body.error]);
+}
+
+/** Refuses any query string: the list and health are cached at the edge, and a query would get past the cache. */
+export function refuseQuery(request: Request): Response | undefined {
+    return new URL(request.url).search === '' ? undefined : fail({ error: 'bad-request' });
+}
+
+/** A write needs an Origin, exactly one of the environment's. */
+export function checkOrigin(request: Request, origins: readonly string[]): Response | undefined {
+    const origin = request.headers.get('origin');
+    return origin !== null && origins.includes(origin) ? undefined : fail({ error: 'bad-origin' });
+}
+
+/** The body must be declared as JSON, before anything parses it. */
+export function checkJsonType(request: Request): Response | undefined {
+    const type = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
+    return type === 'application/json' ? undefined : fail({ error: 'bad-request' });
+}
+
+/** The body as text, read up to `BODY_MAX` bytes: undefined when it is larger, without reading the rest. */
+export async function readBody(request: Request): Promise<string | undefined> {
+    const declared = Number(request.headers.get('content-length') ?? 0);
+    if (!Number.isFinite(declared) || declared > BODY_MAX) return undefined;
+    if (!request.body) return '';
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    // Leaving the loop early cancels the stream: the rest is never read
+    for await (const chunk of request.body) {
+        size += chunk.byteLength;
+        if (size > BODY_MAX) return undefined;
+        chunks.push(chunk);
+    }
+    return new TextDecoder('utf-8', { fatal: false }).decode(Buffer.concat(chunks));
+}
+
+/** A JSON object from a body, or undefined: anything else (a list, a string, broken JSON) is refused. */
+export function parseObject(text: string): Record<string, unknown> | undefined {
+    try {
+        const value: unknown = JSON.parse(text);
+        return typeof value === 'object' && value !== null && !Array.isArray(value)
+            ? (value as Record<string, unknown>)
+            : undefined;
+    } catch {
+        return undefined;
+    }
+}

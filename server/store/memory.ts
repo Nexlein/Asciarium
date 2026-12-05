@@ -1,0 +1,96 @@
+// The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's
+// memory. Preview fish live as long as the function instance ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)).
+import type { Fish } from '../../shared/fish.ts';
+import { utcDay } from '../network.ts';
+import type { Counter, FishState, ReportInput, ReportOutcome, Store } from './store.ts';
+import { AUTO_HIDDEN_TTL_S } from './store.ts';
+
+interface Expiring<T> {
+    value: T;
+    expiresAt: number;
+}
+
+export class MemoryStore implements Store {
+    readonly #now: () => number;
+    readonly #fish = new Map<string, FishState>();
+    #made = 0;
+    readonly #expiring = new Map<string, Expiring<number>>();
+    readonly #reports = new Map<string, { by: Map<string, number>; blocks: Map<string, number> }>();
+    readonly #moderation = new Set<string>();
+
+    constructor(now: () => number = Date.now) {
+        this.#now = now;
+    }
+
+    /** A counter or a mark that is still alive, or undefined. */
+    #alive(key: string): number | undefined {
+        const entry = this.#expiring.get(key);
+        if (entry && entry.expiresAt > this.#now()) return entry.value;
+        this.#expiring.delete(key);
+        return undefined;
+    }
+
+    list(count: number): Promise<Fish[]> {
+        const swimming = [...this.#fish.values()].flatMap((state) => (state.status === 'swimming' ? [state.fish] : []));
+        return Promise.resolve(swimming.toSorted((a, b) => b.number - a.number).slice(0, count));
+    }
+
+    find(id: string): Promise<FishState | undefined> {
+        return Promise.resolve(this.#fish.get(id));
+    }
+
+    create(fish: Omit<Fish, 'number'>): Promise<Fish> {
+        const made: Fish = { ...fish, number: this.#made };
+        this.#made += 1;
+        this.#fish.set(made.id, { status: 'swimming', fish: made });
+        return Promise.resolve(made);
+    }
+
+    spendNonce(nonce: string, ttl: number): Promise<boolean> {
+        const key = `nonce:${nonce}`;
+        if (this.#alive(key) !== undefined) return Promise.resolve(false);
+        this.#expiring.set(key, { value: 1, expiresAt: this.#now() + ttl * 1000 });
+        return Promise.resolve(true);
+    }
+
+    count(counters: readonly Counter[]): Promise<number[]> {
+        return Promise.resolve(this.#countNow(counters));
+    }
+
+    report(input: ReportInput): Promise<ReportOutcome> {
+        const state = this.#fish.get(input.target);
+        if (state?.status !== 'swimming') return Promise.resolve('gone');
+        const since = input.now - input.windowMs;
+        const reports = this.#reports.get(input.target) ?? { by: new Map(), blocks: new Map() };
+        this.#reports.set(input.target, reports);
+        for (const seen of [reports.by, reports.blocks]) {
+            for (const [key, at] of seen) if (at <= since) seen.delete(key);
+        }
+        if (reports.by.has(input.reporter)) return Promise.resolve('already');
+        reports.by.set(input.reporter, input.now);
+        if (!reports.blocks.has(input.block) && !reports.blocks.has(input.blockYesterday)) {
+            reports.blocks.set(input.block, input.now);
+        }
+        if (reports.blocks.size < input.toHide) return Promise.resolve('counted');
+        this.#moderation.add(input.target);
+        const [hiddenToday = 0] = this.#countNow([{ key: `auto-hidden:${utcDay(input.now)}`, ttl: AUTO_HIDDEN_TTL_S }]);
+        if (hiddenToday > input.autoHidePerDay) return Promise.resolve('waiting');
+        this.#fish.set(input.target, { status: 'hidden', fish: state.fish });
+        return Promise.resolve('hidden');
+    }
+
+    #countNow(counters: readonly Counter[]): number[] {
+        return counters.map(({ key, ttl }) => {
+            const value = (this.#alive(key) ?? 0) + 1;
+            this.#expiring.set(key, {
+                value,
+                expiresAt: this.#expiring.get(key)?.expiresAt ?? this.#now() + ttl * 1000
+            });
+            return value;
+        });
+    }
+
+    needsOwner(): Promise<boolean> {
+        return Promise.resolve(this.#moderation.size > 0);
+    }
+}

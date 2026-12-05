@@ -1,0 +1,61 @@
+// What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else
+// ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)). Both pass the same contract tests (contract.ts).
+import type { Fish } from '../../shared/fish.ts';
+
+/** A fish as the store knows it. A removed fish keeps only its number: the owner deleted the rest. */
+export type FishState =
+    { status: 'swimming' | 'hidden'; fish: Fish } | { status: 'removed'; id: string; number: number };
+
+/** A fixed-window counter: its key names the window, so a new window starts from zero. */
+export interface Counter {
+    key: string;
+    /** Seconds before the store may drop the counter: at least the window's length. */
+    ttl: number;
+}
+
+/** A report, with the rules it is judged by (server/rules.ts). */
+export interface ReportInput {
+    target: string;
+    reporter: string;
+    /** The reporter's block hashed with today's key, then with yesterday's: the same block counts once across UTC
+     * midnight ([ADR 0006](../../docs/adr/0006-ip-hash-24-hours.md)). */
+    block: string;
+    blockYesterday: string;
+    now: number;
+    windowMs: number;
+    toHide: number;
+    autoHidePerDay: number;
+}
+
+/**
+ * What a report did.
+ * - gone: the fish does not swim (unknown, hidden or removed);
+ * - already: this reporter had reported it within the window;
+ * - counted: taken, not enough blocks yet (or a block already counted);
+ * - hidden: enough blocks: the fish hides and waits for the owner;
+ * - waiting: enough blocks, but the day's automatic hides are spent: it swims on and waits for the owner.
+ */
+export type ReportOutcome = 'gone' | 'already' | 'counted' | 'hidden' | 'waiting';
+
+export interface Store {
+    /** The latest swimming fish, the highest number first. */
+    list(count: number): Promise<Fish[]>;
+    find(id: string): Promise<FishState | undefined>;
+    /** Takes the next number (the first fish is #0) and puts the fish in the tank, in one step. */
+    create(fish: Omit<Fish, 'number'>): Promise<Fish>;
+    /** True the first time a form token's nonce is seen; it is kept `ttl` seconds. */
+    spendNonce(nonce: string, ttl: number): Promise<boolean>;
+    /** Adds one to each counter and answers their new values, in order. */
+    count(counters: readonly Counter[]): Promise<number[]>;
+    report(input: ReportInput): Promise<ReportOutcome>;
+    /** True while a hidden or reported fish waits for the owner. Also proves the store answers. */
+    needsOwner(): Promise<boolean>;
+}
+
+/** The day counter of automatic hides outlives its day, so the count stays right until the day ends. */
+export const AUTO_HIDDEN_TTL_S = 2 * 24 * 60 * 60;
+
+/** The store did not answer (network, timeout, an outage): the API answers 503. */
+export class StoreUnavailable extends Error {
+    override name = 'StoreUnavailable';
+}

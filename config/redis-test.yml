@@ -1,0 +1,22 @@
+# Redis behind SRH, the open-source stand-in for Upstash's REST API, for the Redis store's tests
+# (server/store/redis.test.ts). `npm run test:redis` starts and stops it; CI runs the same images as job services
+# (.github/workflows/ci.yml). Redis 8.4: the newest protocol Upstash speaks.
+name: asciarium-redis-test
+services:
+    redis:
+        image: redis:8.4-alpine@sha256:c64b96d6536e15e0ab770ad32fd52e8022ba87cd2c3bcc97c031e50a75176ad3
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 1s
+            retries: 30
+    srh:
+        image: hiett/serverless-redis-http:0.0.10@sha256:65128347949bca511e448fd7238780d624573d74c22b79155a7563db19e9b678
+        depends_on:
+            redis:
+                condition: service_healthy
+        ports:
+            - '127.0.0.1:8079:80'
+        environment:
+            SRH_MODE: env
+            SRH_TOKEN: test-token
+            SRH_CONNECTION_STRING: redis://redis:6379
