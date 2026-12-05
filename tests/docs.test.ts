@@ -248,7 +248,7 @@ describe('docs', () => {
         const rows = [
             ...(read('docs/api.md').split('## Errors')[1] ?? '').matchAll(/^\| `([a-z-]+)` +\| (\d{3}) +\|/gm)
         ].map(([, code = '', status = '']) => [code, Number(status)]);
-        expect(Object.fromEntries(rows)).toEqual(ERRORS);
+        expect(rows).toEqual(Object.entries(ERRORS));
     });
 
     it('shows in docs/design.md every part of shared/fish.ts, in order', () => {
@@ -263,10 +263,12 @@ describe('docs', () => {
         const shapes = TAILS.length * BODIES.length * EYES.length * SIZES.length;
         const widest = Math.max(
             ...TAILS.flatMap((tail) =>
-                SIZES.map(
-                    (size) =>
-                        drawFish({ tail, size, body: BODIES[0], eye: EYES[0], colours: { tail: 0, body: 0, eye: 0 } })
-                            .length
+                BODIES.flatMap((body) =>
+                    EYES.flatMap((eye) =>
+                        SIZES.map(
+                            (size) => drawFish({ tail, body, eye, size, colours: { tail: 0, body: 0, eye: 0 } }).length
+                        )
+                    )
                 )
             )
         );
