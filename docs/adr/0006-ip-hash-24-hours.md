@@ -27,4 +27,4 @@ Limits and reports need to tell visitors apart. An IP address is personal data, 
 
 - Vercel also sees IPs, as host: in its request logs, kept by Vercel. Upstash is a processor for the hashes.
 - The legal page (nexlein.dev) gets an Asciarium section: what is stored, why (legitimate interest, GDPR Art. 6(1)(f)), for how long, Vercel and Upstash, how to have a fish removed.
-- Upstash's data processing terms: checked when the database is created.
+- Upstash's data processing terms, checked when the database was created (2026-12-05): its [DPA](https://upstash.com/static/trust/dpa.pdf) has a European annex for the GDPR, with Standard Contractual Clauses and the EU-US Data Privacy Framework for transfers ([compliance](https://upstash.com/docs/common/help/compliance)). The database itself is in Frankfurt.
