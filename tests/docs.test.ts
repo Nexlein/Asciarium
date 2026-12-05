@@ -263,13 +263,16 @@ describe('docs', () => {
         });
     });
 
-    it('keeps each ADR index row in step with its file: date and status', () => {
+    it('keeps each ADR index row in step with its file: title, date and status', () => {
         const index = read(`${ADR_DIR}/README.md`);
-        const rows = [...index.matchAll(/^\| \[(\d{4})\]\(([^)]+)\)\s*\|[^|]+\|\s*([\d-]+)\s*\|\s*([^|]+?)\s*\|$/gm)];
+        const rows = [
+            ...index.matchAll(/^\| \[(\d{4})\]\(([^)]+)\)\s*\|\s*([^|]+?)\s*\|\s*([\d-]+)\s*\|\s*([^|]+?)\s*\|$/gm)
+        ];
         const adrFiles = FILES.filter((file) => /^docs\/adr\/\d{4}-[^/]+\.md$/.test(file));
         expect(rows.length).toBe(adrFiles.length);
-        for (const [, id, file = '', date, status] of rows) {
+        for (const [, id, file = '', title, date, status] of rows) {
             const text = read(`${ADR_DIR}/${file}`);
+            expect(text.split('\n')[0], id).toBe(`# ADR ${id}: ${title}`);
             expect(text, id).toContain(`- Date: ${date}`);
             expect(text, id).toContain(`- Status: ${status}`);
         }

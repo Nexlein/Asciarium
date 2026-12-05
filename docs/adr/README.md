@@ -11,7 +11,7 @@ Why things are the way they are. One file per decision; a new decision supersede
 | [0004](0004-moderation.md)                               | Moderation: closed fish parts, filtered names, reports after publishing           | 2026-12-05 | Accepted |
 | [0005](0005-strict-csp-no-third-party.md)                | Strict CSP, no third-party request from the browser                               | 2026-12-05 | Accepted |
 | [0006](0006-ip-hash-24-hours.md)                         | Visitors' IPs only as keyed hashes, 24 hours at most; no analytics                | 2026-12-05 | Accepted |
-| [0007](0007-no-captcha.md)                               | No CAPTCHA: honeypot, signed form token, rate limits                              | 2026-12-05 | Accepted |
+| [0007](0007-no-captcha.md)                               | No CAPTCHA: request checks, a signed form token, limits per network               | 2026-12-05 | Accepted |
 | [0008](0008-portfolio-tooling.md)                        | The portfolio's tooling and checks                                                | 2026-12-05 | Accepted |
 | [0009](0009-no-open-source-license.md)                   | No open-source license                                                            | 2026-12-05 | Accepted |
 | [0010](0010-accessibility-and-motion.md)                 | Accessibility, motion and the page without JavaScript                             | 2026-12-05 | Accepted |
