@@ -38,9 +38,10 @@ const isTracked = (path: string) => TRACKED.has(posix.normalize(path).replace(/\
 const NAMES = new Set([...TRACKED].map((path) => posix.basename(path)));
 /** Tracked Markdown at the root and in docs/ (untracked notes stay out); a doc deleted but not yet staged is skipped. */
 const DOCS = FILES.filter((file) => /^(?:[^/]+|docs\/.+)\.md$/.test(file) && existsSync(join(ROOT, file)));
-/** They look like file names but are untracked on purpose (TODO.md, the owner's notes). */
-const NOT_FILES = new Set(['TODO.md']);
+/** They look like file names but are untracked on purpose: the owner's notes and secrets, a file made only when needed. */
+const NOT_FILES = new Set(['TODO.md', '.env.local', '.gitleaksignore']);
 const extOf = (name: string) => posix.extname(name).slice(1).toLowerCase();
+const byName = (a: string, b: string) => a.localeCompare(b);
 const EXTS = new Set(FILES.map(extOf).filter(Boolean));
 const STEMS = new Set(FILES.map((file) => posix.basename(file, posix.extname(file))));
 
@@ -212,12 +213,15 @@ describe('docs', () => {
         }
     });
 
-    it('refers only to ADRs that exist, in docs, code and workflows (links to other repos aside)', () => {
+    it('refers only to ADRs that exist, in every tracked text file (links to other repos aside)', () => {
         const adrs = new Set(
             FILES.map((file) => file.match(/^docs\/adr\/(\d{4})-/)?.[1]).filter((id): id is string => !!id)
         );
         const text = FILES.filter(
-            (file) => /\.(md|ts|ya?ml|json|css|html|sh)$/.test(file) && existsSync(join(ROOT, file))
+            (file) =>
+                !/\.(png|jpe?g|gif|webp|avif|ico|svg|woff2?|ttf|otf|pdf|zip|gz)$/i.test(file) &&
+                file !== 'package-lock.json' &&
+                existsSync(join(ROOT, file))
         );
         const missing = text.flatMap((file) =>
             [
@@ -232,22 +236,38 @@ describe('docs', () => {
         expect(missing).toEqual([]);
     });
 
-    it('names every CI job in docs/checks.md, as GitHub shows it (required checks go by name)', () => {
-        const checks = read('docs/checks.md');
+    describe('CI job names', () => {
         const workflows = FILES.filter((file) => /^\.github\/workflows\/.+\.ya?ml$/.test(file));
+        // Job `name:` sits at 8 spaces; a matrix value reads as its key, the way docs/checks.md writes it.
         const jobs = workflows.flatMap((file) =>
             [...read(file).matchAll(/^ {8}name: (.+)$/gm)].map(([, name = '']) =>
                 name.replace(/\$\{\{\s*matrix\.(\w+)\s*\}\}/g, '$1').trim()
             )
         );
-        expect(jobs.length).toBeGreaterThan(3);
-        expect(jobs.filter((job) => !checks.includes(job))).toEqual([]);
+
+        it('lists exactly the workflow jobs in the docs/checks.md table, as GitHub shows them', () => {
+            // Rows of the CI table: first cell a workflow file, second the job. Non-workflow rows (Vercel) fall out.
+            const documented = [...read('docs/checks.md').matchAll(/^\| `[^`|]+\.ya?ml` +\| ([^|]+?) +\|/gm)].map(
+                ([, job = '']) => job
+            );
+            expect(jobs.length).toBeGreaterThan(3);
+            expect(documented.toSorted(byName)).toEqual(jobs.toSorted(byName));
+        });
+
+        it('requires on main (docs/operations.md) only checks that exist', () => {
+            const row = read('docs/operations.md').match(/^\| `main` protection +\| (.+)$/m)?.[1] ?? '';
+            const required = [...row.matchAll(/"([^"]+)"/g)].map(([, name = '']) => name);
+            expect(required.length).toBeGreaterThan(2);
+            // "Vercel" is the deployment check, not a workflow job.
+            expect(required.filter((name) => name !== 'Vercel' && !jobs.includes(name))).toEqual([]);
+        });
     });
 
     it('keeps each ADR index row in step with its file: date and status', () => {
         const index = read(`${ADR_DIR}/README.md`);
         const rows = [...index.matchAll(/^\| \[(\d{4})\]\(([^)]+)\)\s*\|[^|]+\|\s*([\d-]+)\s*\|\s*([^|]+?)\s*\|$/gm)];
-        expect(rows.length).toBeGreaterThan(5);
+        const adrFiles = FILES.filter((file) => /^docs\/adr\/\d{4}-[^/]+\.md$/.test(file));
+        expect(rows.length).toBe(adrFiles.length);
         for (const [, id, file = '', date, status] of rows) {
             const text = read(`${ADR_DIR}/${file}`);
             expect(text, id).toContain(`- Date: ${date}`);
