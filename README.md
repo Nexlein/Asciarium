@@ -60,6 +60,7 @@ npm run dev      # http://localhost:5180
 | `npm run check:fast`   | the same without `npm audit`: what the pre-push hook runs           |
 | `npm test`             | unit tests (Vitest)                                                 |
 | `npm run test:e2e`     | build, then browser tests (Playwright, Chromium locally)            |
+| `npm run test:redis`   | the Redis store's tests against Redis and SRH in Docker, as in CI   |
 | `npm run typecheck`    | `tsc` on the browser code, then on the Node code                    |
 | `npm run lint`         | Oxlint and Stylelint; `lint:fix` fixes what it can                  |
 | `npm run lint:tooling` | workflows and actions (actionlint, zizmor), hooks (shellcheck)      |

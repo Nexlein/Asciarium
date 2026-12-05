@@ -1,0 +1,40 @@
+// npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker, as CI runs them
+// (config/redis-test.yml). Starts the containers, waits for SRH, runs the store tests, stops the containers.
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const COMPOSE = ['compose', '-f', resolve(ROOT, 'config/redis-test.yml')];
+const URL = 'http://localhost:8079';
+const TOKEN = 'test-token';
+
+/** Waits until SRH answers a PING, 30 seconds at most. */
+async function waitForSrh(): Promise<void> {
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+        const answered = await fetch(`${URL}/pipeline`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+            body: '[["PING"]]'
+        }).then(
+            (response) => response.ok,
+            () => false
+        );
+        if (answered) return;
+        await new Promise((done) => setTimeout(done, 500));
+    }
+    throw new Error(`SRH did not answer on ${URL}`);
+}
+
+execFileSync('docker', [...COMPOSE, 'up', '--detach', '--wait'], { stdio: 'inherit' });
+try {
+    await waitForSrh();
+    execFileSync(process.execPath, [resolve(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', 'server/store'], {
+        cwd: ROOT,
+        stdio: 'inherit',
+        env: { ...process.env, ASCIARIUM_TEST_REDIS_URL: URL, ASCIARIUM_TEST_REDIS_TOKEN: TOKEN }
+    });
+} catch {
+    process.exitCode = 1;
+} finally {
+    execFileSync('docker', [...COMPOSE, 'down'], { stdio: 'inherit' });
+}

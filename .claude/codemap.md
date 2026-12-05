@@ -17,14 +17,60 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## scripts
 - **codemap.ts** (115) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
+- **test-redis.ts** (40) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker, as CI runs them (config/redis-test.yml).
+
+## server
+- **cookie.ts** (45) — The "my fish" cookie: `v1.<fish id>.<HMAC>` ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)).
+  - exports: CookieSettings, MyCookie, readCookie, setCookie
+  - → shared/fish, server/rules, server/sign
+  - ← server/settings
+- **form-token.ts** (21) — The form token: `v1.<issued at, ms>.<nonce>.<HMAC>` with the form key ([ADR 0007](../docs/adr/0007-no-captcha.md)).
+  - exports: issueToken, checkToken
+  - → server/rules, server/sign
+- **http.ts** (63) — The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md), [API](../docs/api.md)).
+  - exports: json, fail, refuseQuery, checkOrigin, checkJsonType, readBody, parseObject
+  - → shared/api, server/rules
+- **network.ts** (83) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
+  - exports: Network, networksOf, clientNetworks, utcDay, utcHour, hashNetwork
+  - → server/sign
+  - ← server/store/memory, server/store/redis
+- **rules.ts** (12) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+  - exports: BODY_MAX, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, COOKIE_MAX_AGE_S
+  - ← server/cookie, server/form-token, server/http
+- **settings.ts** (85) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
+  - exports: SettingsResult, readSettings
+  - → server/cookie, server/store/memory, server/store/redis, server/store/store
+- **sign.ts** (15) — Signatures for the cookie and the form token, and the network hash: HMAC-SHA256, one key per purpose ([ADR 0003](../docs/adr/0003-one-fis...
+  - exports: sign, sameSignature
+  - ← server/cookie, server/form-token, server/network
+- tests: cookie.test.ts, form-token.test.ts, http.test.ts, network.test.ts, settings.test.ts
+
+## server/store
+- **contract.ts** (237) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
+  - exports: newFish, storeContract
+  - → shared/fish, server/store/store
+- **memory.ts** (98) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
+  - exports: MemoryStore
+  - → shared/fish, server/network, server/store/store
+  - ← server/settings
+- **redis.ts** (199) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+  - exports: RedisStore
+  - → shared/fish, server/network, server/store/store
+  - ← server/settings
+- **store.ts** (78) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
+  - exports: FishState, Counter, ReportInput, ReportOutcome, Store, cleanFish, AUTO_HIDDEN_TTL_S, StoreUnavailable
+  - → shared/fish
+  - ← server/settings, server/store/contract, server/store/memory, server/store/redis
+- tests: memory.test.ts, redis.test.ts
 
 ## shared
 - **api.ts** (87) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
   - exports: FishList, NewFish, Created, Me, Report, FormToken, Health, ERRORS, ApiErrorCode, ApiError
   - → shared/fish, shared/name
+  - ← server/http
 - **fish.ts** (110) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, isFishId
-  - ← shared/api
+  - ← server/cookie, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api
 - **name.ts** (67) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
   - exports: NAME_INPUT_MAX, NAME_MAX, NameError, nameLength, foldName, checkName
   - ← shared/api
