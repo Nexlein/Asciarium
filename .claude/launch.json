@@ -1,0 +1,17 @@
+{
+    "version": "0.0.1",
+    "configurations": [
+        {
+            "name": "asciarium",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": ["run", "dev"],
+            "port": 5180
+        },
+        {
+            "name": "asciarium-preview",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": ["run", "preview"],
+            "port": 4180
+        }
+    ]
+}

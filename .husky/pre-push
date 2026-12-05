@@ -1,0 +1,16 @@
+# Before each push: npm run check:fast, the checks of CI's first job except npm audit, which reads an advisory database
+# that can change with no change here (CI runs it). The build, browser tests and Lighthouse run in CI. The tools come
+# from mise.toml: the hook runs inside mise (in-mise.sh).
+. .husky/in-mise.sh
+# Git writes one line per pushed ref on stdin: "<local ref> <local sha> <remote ref> <remote sha>". The check reads the
+# working tree, so it runs only when HEAD is pushed: deleting a branch, pushing a tag or another branch checks nothing
+head=$(git rev-parse HEAD)
+pushed=
+while read -r _ sha _ _; do
+  if [ "$sha" = "$head" ]; then pushed=1; fi
+done
+[ -n "$pushed" ] || exit 0
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "pre-push: uncommitted changes in tracked files, checked along with the commits (commit or stash them if it fails on them)" >&2
+fi
+npm run check:fast

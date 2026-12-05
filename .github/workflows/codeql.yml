@@ -1,0 +1,45 @@
+# Code scanning (advanced setup, docs/adr/0008): the default setup cannot leave the tests out. The extended security
+# queries (.github/codeql/codeql-config.yml), languages and categories. GitHub's default setup must stay off: with both
+# on, GitHub rejects these results.
+name: CodeQL
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+    schedule:
+        - cron: '30 4 * * 1' # Monday 04:30 UTC: new queries find old code too
+
+permissions:
+    contents: read
+
+concurrency:
+    group: codeql-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+    analyze:
+        name: Analyze (${{ matrix.language }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: read
+            security-events: write # upload the results to code scanning
+        strategy:
+            fail-fast: false
+            matrix:
+                language: [javascript-typescript, actions]
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+              with:
+                  languages: ${{ matrix.language }}
+                  build-mode: none
+                  config-file: ./.github/codeql/codeql-config.yml
+
+            - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+              with:
+                  category: /language:${{ matrix.language }}

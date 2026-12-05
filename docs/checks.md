@@ -1,0 +1,78 @@
+# Checks
+
+What runs where, from a commit to a release. `npm run check` is the shared core, the same locally and in CI; CI adds the secret scan over the history, zizmor online, the build, Lighthouse and the browser tests ([ADR 0008](adr/0008-portfolio-tooling.md)).
+
+```mermaid
+flowchart LR
+    accTitle: Where each check runs
+    accDescr: A commit and a push run the Git hooks. A pull request runs the CI jobs, CodeQL, the Renovate config check and the Vercel preview. Five checks are required to merge into main; CodeQL is not required.
+    commit["git commit, git push"] --> hooks["Git hooks<br/>pre-commit, commit-msg<br/>pre-push: check:fast"]
+    hooks --> pr["Pull request"]
+    pr --> core["Format, typecheck, test, build"]
+    core --> lh["Lighthouse"]
+    core --> bt["Browser tests"]
+    pr --> rc["Renovate config"]
+    pr --> vercel["Vercel preview"]
+    pr -.-> codeql["CodeQL<br/>(not required)"]
+    core --> main["Required to merge into main"]
+    lh --> main
+    bt --> main
+    rc --> main
+    vercel --> main
+```
+
+## Local
+
+| Step                   | Runs                                                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `.husky/in-mise.sh`    | sourced by pre-commit and pre-push: runs the hook again inside mise, so any Git client finds the tools                           |
+| `.husky/pre-commit`    | `.husky/no-secrets.sh` → `lint-staged` → `npm run typecheck` → `npm run test` → `npm run codemap` (stages `.claude/codemap.md`)  |
+| `.husky/no-secrets.sh` | blocks env files (`.env*` but `.env.example`, `.envrc`, mise's local files); gitleaks on staged changes (no gitleaks, no commit) |
+| `.lintstagedrc`        | TS/JS: Oxlint fix + Prettier; CSS: Stylelint fix + Prettier; workflows: actionlint, zizmor; hooks: shellcheck; others: Prettier  |
+| `.husky/commit-msg`    | first line must be a Conventional Commit                                                                                         |
+| `.husky/pre-push`      | `npm run check:fast` (the check without `npm audit`), only when the push sends `HEAD`                                            |
+
+`npm run check` = audit, format, lint (Oxlint, Stylelint), tooling lint (actionlint, zizmor offline, shellcheck), knip, typecheck (browser code, then Node code), unit tests. The commands: [README](../README.md#commands).
+
+## CI
+
+| Workflow              | Job                            | Does                                                                            | Required on `main` |
+| --------------------- | ------------------------------ | ------------------------------------------------------------------------------- | ------------------ |
+| `ci.yml`              | Format, typecheck, test, build | tool versions, gitleaks over the history, `npm run check`, zizmor online, build | yes                |
+| `ci.yml`              | Lighthouse                     | `dist/` with production headers, median of 3: performance ≥ 85, others ≥ 95     | yes                |
+| `ci.yml`              | Browser tests (engine)         | Playwright: Chromium (desktop, mobile), Firefox, WebKit                         | via the next one   |
+| `ci.yml`              | Browser tests                  | green only when every engine passed                                             | yes                |
+| `codeql.yml`          | Analyze (language)             | extended security queries on TypeScript and workflows; also weekly              | no                 |
+| `renovate-config.yml` | Renovate config                | validates `renovate.json` when a PR changes it                                  | yes                |
+| Vercel                | Vercel                         | preview deployment of the PR, behind Vercel Authentication                      | yes                |
+| `uptime.yml`          | Production answers             | every 6 hours from `main`: page, `/api/health`, 404                             | scheduled          |
+
+Left out on purpose from the portfolio's CI: the CV PDF, the weekly rebuild. Visual tests and the docs screenshots come with the tank.
+
+## Tests
+
+| File                    | Checks                                                                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/docs.test.ts`    | links, anchors, paths, file names, scripts, indexes, diagram titles, ADR shape and references, CI job names                                         |
+| `tests/headers.test.ts` | CSP, Trusted Types, security headers, `/api` cache rule, region, vercel.app redirect, asset cache, no inline code in HTML                           |
+| `tests/health.test.ts`  | `GET /api/health`                                                                                                                                   |
+| `tests/tokens.test.ts`  | every theme sets the same inputs; the light fallback repeats Daylight                                                                               |
+| `e2e/smoke.spec.ts`     | the built page under the production CSP: no console error or CSP violation; `innerHTML` with a string throws (Trusted Types); unknown address → 404 |
+
+## Problems
+
+| Symptom                                                                                 | Cause                                                                    | Fix                                                                                                                |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `no-secrets: gitleaks not found`                                                        | mise tools missing                                                       | `mise install`, in the repo                                                                                        |
+| hooks do not run                                                                        | `git config core.hooksPath` is not `.husky/_`                            | `npm install` (runs `husky`, never with arguments)                                                                 |
+| Firefox or WebKit tests never run locally                                               | by design: local runs use Chromium                                       | `npx playwright install firefox webkit`, then `CI=1 npx playwright test`                                           |
+| `Port 4180 is in use`                                                                   | a preview of this repo is already running                                | stop it, or let Playwright reuse it (local runs only)                                                              |
+| Browser tests job slow on the Ubuntu mirror                                             | the runners' default apt mirror                                          | `.github/actions/browsers` switches mirrors; the timeout leaves room                                               |
+| every commit fails with `sh: 0: Illegal option --`                                      | `husky` was run with an argument: it rewrote `core.hooksPath`            | `npx husky` with no argument; delete the stray folder it made                                                      |
+| a hook stops with "mise is needed"                                                      | the Git client cannot find `mise` (an editor, Git for Windows)           | install mise so a new terminal finds it ([mise](https://mise.jdx.dev/installing-mise.html)), then `mise run setup` |
+| a hook fails while it installs a tool                                                   | `mise.toml` names a version not installed yet (a Renovate bump), offline | go online, or `mise install` once you are                                                                          |
+| `npm run check` fails at `npm audit`                                                    | the audit needs the npm registry                                         | run it online; `npm run check:fast` runs the rest offline                                                          |
+| "Found another Vite preview process for this project"                                   | Vite allows one `vite preview` per project; yours counts                 | stop it, or keep it on port 4180: Playwright reuses it locally                                                     |
+| CodeQL: "advanced configurations cannot be processed when the default setup is enabled" | GitHub's default setup was turned on again                               | turn it off (Settings → Code security): `codeql.yml` is the analysis                                               |
+| a PR into `main` waits for a check that never comes                                     | a job was renamed; the branch rule expects the old `name:`               | update the required checks ([GitHub settings](operations.md#github-settings)), or restore the name                 |
+| CI step "Secret scan" fails                                                             | a secret in a commit, on any branch                                      | rotate the secret first; then add the fingerprint gitleaks prints to a `.gitleaksignore` file                      |

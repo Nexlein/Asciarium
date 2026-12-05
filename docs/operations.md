@@ -1,0 +1,119 @@
+# Operations
+
+Branches, releases, incidents and keys, the owner's setup, settings on GitHub and Vercel, secrets, scheduled jobs, updates.
+
+## Branches and release
+
+`main` is production. `dev` is the integration branch ([ADR 0008](adr/0008-portfolio-tooling.md)).
+
+```mermaid
+flowchart LR
+    accTitle: Branches, release and deploy
+    accDescr: Work branches and Renovate PRs merge into dev. A release PR merges dev into main with a merge commit once the required checks pass. A push to main deploys production on Vercel.
+    work["feat/*, fix/*, chore/*"] -- "PR" --> dev
+    renovate["Renovate PRs, weekly"] -- "PR" --> dev
+    dev -- "release PR, required checks,<br/>merge commit" --> main
+    main --> prod["Vercel production<br/>asciarium.nexlein.dev"]
+```
+
+| Branch                       | From  | Merges into         | Notes                                                 |
+| ---------------------------- | ----- | ------------------- | ----------------------------------------------------- |
+| `feat/*`, `fix/*`, `chore/*` | `dev` | `dev` (PR)          | a Vercel preview per PR, behind Vercel Authentication |
+| `dev`                        |       | `main` (release PR) | not protected; CI runs on its PRs                     |
+| `main`                       |       |                     | protected, deploys production                         |
+
+Release:
+
+1. Open a PR from `dev` into `main` ("Release: ...").
+2. Wait for every required check.
+3. Merge with a merge commit (squash and rebase are off).
+4. Vercel deploys production from `main`.
+5. Run the uptime workflow by hand (Actions → Uptime check → Run workflow).
+
+## Incidents and keys
+
+| If                                     | Do                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The uptime check fails                 | open the failed run: it names the address that broke; check Vercel's deployment and logs                                                                                                                                                                                                                                         |
+| A deploy is bad                        | [Instant Rollback](https://vercel.com/docs/instant-rollback) to the last good one (Hobby: one step back), with no check; it runs with its own, older variables. Vercel then stops sending new deploys to the domain: fix through `dev`, release, then promote the fixed deployment (dashboard, or `vercel promote <deployment>`) |
+| The cookie key must change             | move its value to `ASCIARIUM_COOKIE_KEY_PREVIOUS`, set a new `ASCIARIUM_COOKIE_KEY`, redeploy; remove the previous one after 400 days, or at once after a leak (returning visitors then lose the link to their fish)                                                                                                             |
+| The form or IP key must change         | set a new value, redeploy: open forms fetch a new token, today's counters restart                                                                                                                                                                                                                                                |
+| The Upstash token leaked               | reset it in the Upstash console; update the Vercel variable (unless the Marketplace integration syncs it: confirm when the store is created) and `.env.local`; redeploy                                                                                                                                                          |
+| The uptime check says moderation waits | run the moderation script: delete or restore each hidden fish (from the API step on)                                                                                                                                                                                                                                             |
+
+## Owner setup
+
+Done by the owner on each service; Claude prepares the repo side.
+
+| Step | Where                                                         | What                                                                                                          | State                           |
+| ---- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| 1    | Vercel → Add New → Project                                    | import `Nexlein/Asciarium`; framework Vite, build `npm run build`, output `dist`, branch `main`               | done                            |
+| 2    | Vercel → Project → Analytics, Speed Insights                  | leave both off ([ADR 0006](adr/0006-ip-hash-24-hours.md))                                                     | done                            |
+| 3    | Vercel → Domains, then Porkbun → DNS                          | add `asciarium.nexlein.dev`; at Porkbun a `CNAME` `asciarium` with the value Vercel shows                     | done                            |
+| 4    | repo (Claude)                                                 | redirect the project's vercel.app address to the domain; require the "Vercel" check on `main`                 | done                            |
+| 5    | Vercel → Storage → Upstash for Redis                          | region Frankfurt (EU); connect to **Production only**                                                         | before API step                 |
+| 6    | Vercel → Settings → Environment Variables                     | the keys below, Production only, Sensitive                                                                    | before API step                 |
+| 7    | Vercel → Firewall                                             | one rate-limit rule on `/api/` per IP (Hobby allows one)                                                      | before release of the API       |
+| 8    | github.com/settings/installations → Mend Renovate → Configure | add `Nexlein/Asciarium`; not before: with no `renovate.json` on `main`, Renovate opens an onboarding PR there | after the first release         |
+| 9    | asciarium.nexlein.dev                                         | make your fish before the site is linked anywhere: it is #0 ([ADR 0012](adr/0012-fish-numbers.md))            | when the API reaches production |
+
+## Environment variables
+
+Names in `.env.example`. Never in the repo, never in a preview ([ADR 0011](adr/0011-environments-and-local-api.md)).
+
+| Name                                          | Used for                                  | Set by                              | Environments                              |
+| --------------------------------------------- | ----------------------------------------- | ----------------------------------- | ----------------------------------------- |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN`        | Upstash Redis over REST                   | the Marketplace integration         | Production                                |
+| `ASCIARIUM_COOKIE_KEY`                        | signs the "my fish" cookie                | the owner                           | Production                                |
+| `ASCIARIUM_FORM_KEY`                          | signs the form token                      | the owner                           | Production                                |
+| `ASCIARIUM_IP_KEY`                            | hashes IPs for limits and reports         | the owner                           | Production                                |
+| `ASCIARIUM_COOKIE_KEY_PREVIOUS`               | the old cookie key, only while it rotates | the owner                           | Production                                |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` (copy) | the owner's moderation script             | the owner, from the Upstash console | his machine: `.env.local`, ignored by Git |
+
+Generate each key with `openssl rand -base64 32`. Previews, local runs and tests use the in-memory store and fixed test keys; in Production, a missing required variable (all but `ASCIARIUM_COOKIE_KEY_PREVIOUS`) makes the API answer 500 ([ADR 0011](adr/0011-environments-and-local-api.md)).
+
+## GitHub settings
+
+| Setting                         | Value                                                                                                                                               |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Merge                           | merge commits only; branches kept after merge                                                                                                       |
+| `main` protection               | required: "Format, typecheck, test, build", "Lighthouse", "Browser tests", "Renovate config", "Vercel"; admins included; no force push, no deletion |
+| Actions                         | every action pinned by commit SHA (required); workflow token read-only; fork PRs from first-time contributors wait for approval                     |
+| Secret scanning                 | on, with push protection; gitleaks in the hooks and in CI ([Checks](checks.md#ci))                                                                  |
+| Private vulnerability reporting | on ([SECURITY.md](../SECURITY.md))                                                                                                                  |
+| Dependabot                      | alerts on, read by Renovate; security updates off: their PRs target `main` and skip `dev`; version updates by Renovate                              |
+| Code scanning                   | `codeql.yml`; the default setup stays off                                                                                                           |
+| Issues                          | on; wiki and projects off                                                                                                                           |
+
+## Vercel settings
+
+| Setting                   | Value                                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Project                   | `asciarium`, team `nexlein-s-projects`; framework Vite, build `npm run build`, output `dist`, production branch `main` |
+| Region, Node              | the region in `vercel.json`; the Node major in `package.json` `engines`                                                |
+| Domains                   | `asciarium.nexlein.dev` (a `CNAME` at Porkbun); `asciarium.vercel.app` redirects there (308) in `vercel.json`          |
+| Deployment Protection     | Vercel Authentication on previews: a preview answers 302 to Vercel's login                                             |
+| Vercel Toolbar            | off, on previews and production: it injects scripts from another Vercel host, which the CSP blocks                     |
+| Analytics, Speed Insights | off ([ADR 0006](adr/0006-ip-hash-24-hours.md))                                                                         |
+
+## Scheduled jobs
+
+| Job          | When               | Where                          |
+| ------------ | ------------------ | ------------------------------ |
+| Uptime check | every 6 hours      | `.github/workflows/uptime.yml` |
+| CodeQL       | Mondays, 04:30 UTC | `.github/workflows/codeql.yml` |
+| Renovate     | Mondays            | `renovate.json`                |
+
+GitHub stops scheduled workflows after 60 days without activity on a public repo; the Actions tab turns them back on ([GitHub docs](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/disabling-and-enabling-a-workflow)).
+
+## Updates
+
+| What           | How                                                                                                                                                                                                |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm packages   | Renovate: one PR for minor and patch (merges itself into `dev`), one per major                                                                                                                     |
+| GitHub Actions | Renovate, 7 days after a release, pinned by commit SHA                                                                                                                                             |
+| Security fixes | Renovate, from GitHub's Dependabot alerts, at once into `dev`: no schedule, no release-age wait ([`vulnerabilityAlerts`](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts)) |
+| mise tools     | Renovate, 3 days after a release                                                                                                                                                                   |
+| Node           | `mise.toml` and `engines` take the major; a new major moves both and `@types/node`                                                                                                                 |
+
+Renovate reads `renovate.json` from `main`: it starts after the first release.
