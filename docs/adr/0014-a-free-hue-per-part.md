@@ -17,13 +17,13 @@ The first draft gave each fish one of six named colours. The owner wanted more f
 
 ## Decision
 
-| Point    | Rule                                                                                                                              |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Parts    | the tail, the body and the eye each take a colour; the mouth follows the body                                                     |
-| A colour | a hue in whole degrees, 0 to 359, or `ink`, the theme's text colour; the server refuses anything else (`readParts`)               |
-| Drawn as | `oklch(L C hue)`: each theme sets one lightness `L` and one chroma `C` (`--fish-l`, `--fish-c` in `src/styles/tokens.css`)        |
-| Readable | every hue at a theme's `L` and `C` stays in sRGB and reads at AA on the page and on a card: `tests/tokens.test.ts` checks all 360 |
-| Signal   | `--signal` marks activity around a fish (your own, the newest), never as its colour                                               |
+| Point    | Rule                                                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parts    | the tail, the body and the eye each take a colour; the mouth follows the body                                                                                                   |
+| A colour | a hue in whole degrees, 0 to 359, or `ink`, the theme's text colour; the server refuses anything else (`readParts`)                                                             |
+| Drawn as | `oklch(L C hue)`: each theme sets one lightness `L` and one chroma `C` (`--fish-l`, `--fish-c` in `src/styles/tokens.css`)                                                      |
+| Readable | every hue at a theme's `L` and `C` stays in sRGB and reads at AA on the page, a card and a raised card (`--bg`, `--surface`, `--raised`): `tests/tokens.test.ts` checks all 360 |
+| Signal   | `--signal` marks activity around a fish (your own, the newest), never as its colour                                                                                             |
 
 ## Consequences
 

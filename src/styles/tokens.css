@@ -25,7 +25,7 @@
     --third: #2dd4a0;
     --depth: 0.35;
 
-    /* Fish colours: any hue at this OKLCH lightness and chroma reads at AA on the page and on a card */
+    /* Fish colours: any hue at this OKLCH lightness and chroma reads at AA on the page, a card and a raised card */
     --fish-l: 0.74;
     --fish-c: 0.125;
 
@@ -41,8 +41,8 @@
     --cold: #64748b;
     --third: #047857;
     --depth: 0.06;
-    --fish-l: 0.53;
-    --fish-c: 0.09;
+    --fish-l: 0.5;
+    --fish-c: 0.085;
 
     color-scheme: light;
 }
@@ -57,8 +57,8 @@
         --cold: #64748b;
         --third: #047857;
         --depth: 0.06;
-        --fish-l: 0.53;
-        --fish-c: 0.09;
+        --fish-l: 0.5;
+        --fish-c: 0.085;
 
         color-scheme: light;
     }

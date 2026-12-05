@@ -50,7 +50,7 @@ The tail, the body and the eye each take their own colour; the mouth follows the
 | a hue           | whole degrees on the colour wheel, 0 to 359 | `oklch(L C hue)`, with the theme's `--fish-l` and `--fish-c` |
 | the text colour | `"ink"`                                     | the theme's `--ink`                                          |
 
-- Every hue stays in sRGB and reads at WCAG AA (4.5:1) on the page and on a card, in both themes: `tests/tokens.test.ts` checks all 360.
+- Every hue stays in sRGB and reads at WCAG AA (4.5:1) on the page, a card and a raised card, in both themes: `tests/tokens.test.ts` checks all 360.
 - Any hue, not any colour: a free lightness would hide some fish in one theme, a dark blue on Midnight, a pale yellow on Daylight.
 - `--signal` marks activity around a fish, your own and the newest one, never as its colour.
 - A fish is never told apart by its colour alone: its name and its number do that ([ADR 0010](adr/0010-accessibility-and-motion.md)).

@@ -31,10 +31,20 @@ function fromHex(hex = ''): Rgb {
     }) as Rgb;
 }
 
-/** An OKLCH colour as linear sRGB, unclipped (Björn Ottosson's OKLab matrices, as CSS Color 4 uses them). */
-function fromOklch(lightness: number, chroma: number, hue: number): Rgb {
-    const a = chroma * Math.cos((hue * Math.PI) / 180);
-    const b = chroma * Math.sin((hue * Math.PI) / 180);
+/** Linear sRGB as OKLab (Björn Ottosson's matrices, as CSS Color 4 uses them). */
+function toOklab([r, g, b]: Rgb): Rgb {
+    const l = Math.cbrt(0.412_221_470_8 * r + 0.536_332_536_3 * g + 0.051_445_992_9 * b);
+    const m = Math.cbrt(0.211_903_498_2 * r + 0.680_699_545_1 * g + 0.107_396_956_6 * b);
+    const s = Math.cbrt(0.088_302_461_9 * r + 0.281_718_837_6 * g + 0.629_978_700_5 * b);
+    return [
+        0.210_454_255_3 * l + 0.793_617_785 * m - 0.004_072_046_8 * s,
+        1.977_998_495_1 * l - 2.428_592_205 * m + 0.450_593_709_9 * s,
+        0.025_904_037_1 * l + 0.782_771_766_2 * m - 0.808_675_766 * s
+    ];
+}
+
+/** An OKLab colour as linear sRGB, unclipped. */
+function fromOklab([lightness, a, b]: Rgb): Rgb {
     const l = (lightness + 0.396_337_777_4 * a + 0.215_803_757_3 * b) ** 3;
     const m = (lightness - 0.105_561_345_8 * a - 0.063_854_172_8 * b) ** 3;
     const s = (lightness - 0.089_484_177_5 * a - 1.291_485_548 * b) ** 3;
@@ -43,6 +53,24 @@ function fromOklch(lightness: number, chroma: number, hue: number): Rgb {
         -1.268_438_004_6 * l + 2.609_757_401_1 * m - 0.341_319_396_5 * s,
         -0.004_196_086_3 * l - 0.703_418_614_7 * m + 1.707_614_701 * s
     ];
+}
+
+/** An OKLCH colour as linear sRGB, unclipped. */
+function fromOklch(lightness: number, chroma: number, hue: number): Rgb {
+    const angle = (hue * Math.PI) / 180;
+    return fromOklab([lightness, chroma * Math.cos(angle), chroma * Math.sin(angle)]);
+}
+
+// --raised mixes the surface with some ink, in OKLab: the share comes from the CSS itself
+const RAISED = /--raised: color-mix\(in oklab, var\(--surface\) (\d+)%, var\(--ink\)\);/.exec(css);
+
+/** A theme's raised card, as `color-mix(in oklab, …)` computes it. */
+function raised(tokens: Record<string, string>): Rgb {
+    expect(RAISED, '--raised').not.toBeNull();
+    const share = Number(RAISED?.[1]) / 100;
+    const surface = toOklab(fromHex(tokens['--surface']));
+    const ink = toOklab(fromHex(tokens['--ink']));
+    return fromOklab(surface.map((value, at) => share * value + (1 - share) * (ink[at] ?? 0)) as Rgb);
 }
 
 function luminance([r, g, b]: Rgb): number {
@@ -84,20 +112,24 @@ describe('themes', () => {
     it.each([
         ['Midnight', midnight],
         ['Daylight', daylight]
-    ])('%s: every hue, 0 to 359, stays in sRGB and reads at WCAG AA (4.5:1) on the page and on a card', (_, tokens) => {
-        const lightness = Number(tokens['--fish-l']);
-        const chroma = Number(tokens['--fish-c']);
-        const unders = [fromHex(tokens['--bg']), fromHex(tokens['--surface'])];
-        const failing: string[] = [];
-        for (let hue = 0; hue < 360; hue += 1) {
-            const colour = fromOklch(lightness, chroma, hue);
-            if (colour.some((channel) => channel < -1e-4 || channel > 1 + 1e-4)) failing.push(`${hue}: out of sRGB`);
-            for (const under of unders) {
-                if (contrast(colour, under) < 4.5) failing.push(`${hue}: ${contrast(colour, under).toFixed(2)}:1`);
+    ])(
+        '%s: every hue, 0 to 359, stays in sRGB and reads at WCAG AA (4.5:1) on the page, a card and a raised card',
+        (_, tokens) => {
+            const lightness = Number(tokens['--fish-l']);
+            const chroma = Number(tokens['--fish-c']);
+            const unders = [fromHex(tokens['--bg']), fromHex(tokens['--surface']), raised(tokens)];
+            const failing: string[] = [];
+            for (let hue = 0; hue < 360; hue += 1) {
+                const colour = fromOklch(lightness, chroma, hue);
+                if (colour.some((channel) => channel < -1e-4 || channel > 1 + 1e-4))
+                    failing.push(`${hue}: out of sRGB`);
+                for (const under of unders) {
+                    if (contrast(colour, under) < 4.5) failing.push(`${hue}: ${contrast(colour, under).toFixed(2)}:1`);
+                }
             }
+            expect(failing).toEqual([]);
         }
-        expect(failing).toEqual([]);
-    });
+    );
 
     it.each([
         ['Midnight', midnight],
