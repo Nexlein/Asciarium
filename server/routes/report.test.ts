@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import type { Fish } from '../../shared/fish.ts';
+import { hashNetwork, networksOf } from '../network.ts';
+import type { Settings } from '../settings.ts';
+import { newFish } from '../store/contract.ts';
+import type { ReportInput } from '../store/store.ts';
+import { cookieFor, NOW, RemovedStore, request, watched, WatchedStore } from './fixtures.ts';
+import { report } from './report.ts';
+
+/** A report of `target` by the maker of `by`, from `ip`. */
+const send = (settings: Settings, target: string, by: Fish | string, ip = '203.0.113.7', more = {}) =>
+    report(
+        request('/api/report', {
+            body: { id: target },
+            changes: { cookie: cookieFor(typeof by === 'string' ? by : by.id, settings), 'x-vercel-forwarded-for': ip },
+            ...more
+        }),
+        settings,
+        NOW
+    );
+
+describe('POST /api/report', () => {
+    it('takes a report, and hides a fish reported from 3 blocks', async () => {
+        const { settings, store } = watched();
+        const target = await store.inner.create(newFish('Target'));
+        const reporters = await Promise.all(['A', 'B', 'C'].map((name) => store.inner.create(newFish(name))));
+        const ips = ['203.0.113.7', '198.51.100.7', '192.0.2.7'];
+        for (const [at, reporter] of reporters.entries()) {
+            // oxlint-disable-next-line no-await-in-loop -- reports are judged in the order they come
+            const response = await send(settings, target.id, reporter, ips[at]);
+            expect(response.status).toBe(204);
+            expect(response.headers.get('Cache-Control')).toBe('no-store');
+        }
+        expect((await store.inner.find(target.id))?.status).toBe('hidden');
+        expect(await store.inner.needsOwner()).toBe(true);
+    });
+
+    it('answers 204 again when this visitor already reported that fish', async () => {
+        const { settings, store } = watched();
+        const target = await store.inner.create(newFish('Target'));
+        const reporter = await store.inner.create(newFish('A'));
+        expect((await send(settings, target.id, reporter)).status).toBe(204);
+        expect((await send(settings, target.id, reporter)).status).toBe(204);
+    });
+
+    it('answers 404 for a fish nobody made', async () => {
+        const { settings, store } = watched();
+        const reporter = await store.inner.create(newFish('A'));
+        const response = await send(settings, crypto.randomUUID(), reporter);
+        expect(response.status).toBe(404);
+        expect(await response.json()).toEqual({ error: 'not-found' });
+    });
+
+    it('takes a maker reporting their own fish, and counts nothing', async () => {
+        const { settings, store } = watched();
+        const mine = await store.inner.create(newFish('A'));
+        expect((await send(settings, mine.id, mine)).status).toBe(204);
+        expect(store.calls).toEqual(['find']);
+    });
+
+    it('keeps the network as hashes of the block, today and yesterday', async () => {
+        const inputs: ReportInput[] = [];
+        class Spy extends WatchedStore {
+            override report(input: ReportInput) {
+                inputs.push(input);
+                return super.report(input);
+            }
+        }
+        const { settings, store } = watched(new Spy());
+        const target = await store.inner.create(newFish('Target'));
+        const reporter = await store.inner.create(newFish('A'));
+        await send(settings, target.id, reporter);
+        const { block } = networksOf('203.0.113.7');
+        expect(inputs[0]).toMatchObject({
+            target: target.id,
+            reporter: reporter.id,
+            block: hashNetwork(settings.ipKey, block, NOW),
+            blockYesterday: hashNetwork(settings.ipKey, block, NOW - 24 * 60 * 60 * 1000),
+            windowMs: 24 * 60 * 60 * 1000,
+            toHide: 3,
+            autoHidePerDay: 5
+        });
+        expect(JSON.stringify(inputs)).not.toContain('203.0.113');
+    });
+
+    it.each<[string, { body?: unknown; changes?: Record<string, string | null> }, number, string]>([
+        ['a body over 2 KB', { body: { id: 'x'.repeat(3000) } }, 400, 'bad-request'],
+        ['no Origin', { changes: { origin: null } }, 403, 'bad-origin'],
+        ['a body not declared as JSON', { changes: { 'content-type': 'text/plain' } }, 400, 'bad-request'],
+        ['a body that is not JSON', { body: 'x' }, 400, 'bad-request'],
+        ['no id', { body: {} }, 400, 'bad-request'],
+        ['an id that is no fish id', { body: { id: 'fish-1' } }, 400, 'bad-request'],
+        ['no cookie', { changes: { cookie: null } }, 403, 'no-fish'],
+        [
+            'a forged cookie',
+            { changes: { cookie: `__Host-fish=v1.${crypto.randomUUID()}.${'A'.repeat(43)}` } },
+            403,
+            'no-fish'
+        ]
+    ])('refuses %s, without a store call', async (_label, more, status, error) => {
+        const { settings, store } = watched();
+        const changes = { cookie: cookieFor(crypto.randomUUID(), settings), ...more.changes };
+        const response = await report(
+            request('/api/report', { body: { id: crypto.randomUUID() }, ...more, changes }),
+            settings,
+            NOW
+        );
+        expect(response.status).toBe(status);
+        expect(await response.json()).toEqual({ error });
+        expect(store.calls).toEqual([]);
+    });
+
+    it('refuses a visitor whose fish does not swim: unknown, hidden or removed', async () => {
+        const { settings, store } = watched();
+        const target = await store.inner.create(newFish('Target'));
+        const unknown = await send(settings, target.id, crypto.randomUUID());
+        expect(unknown.status).toBe(403);
+        expect(await unknown.json()).toEqual({ error: 'no-fish' });
+
+        const hidden = await store.inner.create(newFish('Hidden'));
+        const hide = { reporter: 'r', block: 'b', blockYesterday: 'y', now: NOW, windowMs: 1, toHide: 1 };
+        await store.inner.report({ target: hidden.id, autoHidePerDay: 5, ...hide });
+        expect((await send(settings, target.id, hidden)).status).toBe(403);
+
+        const removed = watched(new RemovedStore());
+        expect((await send(removed.settings, target.id, crypto.randomUUID())).status).toBe(403);
+        expect(removed.store.calls).toEqual(['find']);
+    });
+
+    it('takes 10 reports a day from one address, then says when to come back', async () => {
+        const { settings, store } = watched();
+        const target = await store.inner.create(newFish('Target'));
+        const reporter = await store.inner.create(newFish('A'));
+        for (let sent = 0; sent < 10; sent += 1) {
+            // oxlint-disable-next-line no-await-in-loop -- the limit counts requests in the order they come
+            expect((await send(settings, target.id, reporter)).status).toBe(204);
+        }
+        const refused = await send(settings, target.id, reporter);
+        expect(refused.status).toBe(429);
+        expect(refused.headers.get('Retry-After')).toBe('41400');
+        expect(await refused.json()).toEqual({ error: 'too-many' });
+    });
+});

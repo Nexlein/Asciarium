@@ -11,6 +11,14 @@ export function json(body: unknown, status = 200, headers: Record<string, string
     return Response.json(body, { status, headers: all });
 }
 
+/** The `Cache-Control` of an answer for one visitor only. */
+export const PRIVATE: Readonly<Record<string, string>> = { 'Cache-Control': 'private, no-store' };
+
+/** 204: taken, nothing to say. */
+export function noContent(): Response {
+    return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+}
+
 /** The error answer for a code, with the status `ERRORS` gives it. */
 export function fail(body: ApiError): Response {
     return json(body, ERRORS[body.error]);
@@ -60,4 +68,17 @@ export function parseObject(text: string): Record<string, unknown> | undefined {
     } catch {
         return undefined;
     }
+}
+
+/** The checks every write starts with, in the order of ADR 0007: the body's size, the Origin, the content type, then a
+ * JSON object. The object, or the error answer. */
+export async function readWrite(
+    request: Request,
+    origins: readonly string[]
+): Promise<Record<string, unknown> | Response> {
+    const text = await readBody(request);
+    if (text === undefined) return fail({ error: 'bad-request' });
+    const refused = checkOrigin(request, origins) ?? checkJsonType(request);
+    if (refused) return refused;
+    return parseObject(text) ?? fail({ error: 'bad-request' });
 }

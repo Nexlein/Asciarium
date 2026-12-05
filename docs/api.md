@@ -1,6 +1,6 @@
 # API
 
-The routes under `/api`, what each takes and answers, and every error. The shapes are types in `shared/api.ts` and `shared/fish.ts`, which the page and the server both import; the guards and their order are in [ADR 0007](adr/0007-no-captcha.md). Built in step 1b: today only `/api/health` answers, without Redis.
+The routes under `/api`, what each takes and answers, and every error. The shapes are types in `shared/api.ts` and `shared/fish.ts`, which the page and the server both import; the guards and their order are in [ADR 0007](adr/0007-no-captcha.md).
 
 ## Routes
 
@@ -94,11 +94,11 @@ sequenceDiagram
     end
 ```
 
-How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
+A maker who reports their own fish gets 204, and nothing is counted. How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
 
 ## Health
 
-`GET /api/health` answers `{ "status": "<status>" }`, never the error shape. The uptime check passes on `ok` only ([Operations](operations.md#incidents-and-keys)).
+`GET /api/health` answers `{ "status": "<status>" }`, never the error shape but for a query string (400 `bad-request`: it would get past the edge cache). Only the 200 answers are kept at the edge. The uptime check passes on `ok` only ([Operations](operations.md#incidents-and-keys)).
 
 | Status          | HTTP | When                                                                                             | Uptime check                  |
 | --------------- | ---- | ------------------------------------------------------------------------------------------------ | ----------------------------- |
