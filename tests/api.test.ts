@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ROUTES } from '../vite-plugins/api.ts';
+import { ROUTES } from '../server/router.ts';
 
 const doc = readFileSync(new URL('../docs/api.md', import.meta.url), 'utf8');
 /** The methods of each route in the table of docs/api.md: `/api/fish` → GET, POST. */
@@ -8,7 +8,6 @@ const documented = new Map<string, string[]>();
 for (const [, method = '', path = ''] of doc.matchAll(/^\| `(GET|POST) (\/api\/[\w-]+)`/gm)) {
     documented.set(path, [...(documented.get(path) ?? []), method]);
 }
-const files = readdirSync(new URL('../api/', import.meta.url)).filter((file) => file.endsWith('.ts'));
 
 /** Routes and their methods, the methods in order, to compare two tables. */
 function methodsOf(routes: Iterable<[string, string[]]>): Record<string, string[]> {
@@ -16,49 +15,43 @@ function methodsOf(routes: Iterable<[string, string[]]>): Record<string, string[
 }
 
 type Handler = (request: Request) => Promise<Response>;
-async function handler(path: string, method: string): Promise<Handler> {
-    const module = (await import(`../api/${path.slice('/api/'.length)}.ts`)) as Record<string, Handler | undefined>;
-    const found = module[method];
-    if (!found) throw new Error(`${path} has no ${method}`);
-    return found;
+const fn = (await import('../api/index.ts')) as Record<string, Handler>;
+const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as { rewrites?: unknown };
+const site = 'https://asciarium.nexlein.dev';
+function call(path: string, method = 'GET'): Promise<Response> {
+    const handler = fn[method];
+    if (!handler) throw new Error(`api/index.ts has no ${method}`);
+    const body = method === 'POST' ? '{}' : undefined;
+    return handler(new Request(`${site}${path}`, { method, headers: { origin: site }, body }));
 }
 
 describe('api/', () => {
-    it('has a file for each route of docs/api.md, exporting exactly its methods', async () => {
-        expect(files.map((file) => `/api/${file.slice(0, -3)}`).toSorted()).toEqual([...documented.keys()].toSorted());
-        for (const [path, methods] of documented) {
-            // oxlint-disable-next-line no-await-in-loop -- one module after the other keeps a failure readable
-            const module = (await import(`../api/${path.slice('/api/'.length)}.ts`)) as object;
-            expect(Object.keys(module).toSorted(), path).toEqual(methods.toSorted());
-        }
+    it('is one function, api/index.ts, that vercel.json sends every address under /api to, as sent', () => {
+        expect(readdirSync(new URL('../api/', import.meta.url))).toEqual(['index.ts']);
+        // A rewrite with an unnamed group adds no query to the URL, unlike a dynamic file name in brackets (ADR 0011)
+        expect(vercel.rewrites).toEqual([{ source: '/api/(.*)', destination: '/api' }]);
     });
 
-    it('matches the local API of vite dev and preview, route for route and method for method', () => {
-        const local = Object.entries(ROUTES).map(([path, handlers]): [string, string[]] => [
-            path,
-            Object.keys(handlers)
-        ]);
-        expect(methodsOf(local)).toEqual(methodsOf(documented));
+    it('takes every method, so the router answers each one, 405 included', async () => {
+        expect(Object.keys(fn).toSorted()).toEqual(['DELETE', 'GET', 'HEAD', 'OPTIONS', 'PATCH', 'POST', 'PUT']);
+        const put = await call('/api/fish', 'PUT');
+        expect(put.status).toBe(405);
+        expect(put.headers.get('allow')).toBe('GET, POST');
+    });
+
+    it('routes exactly the routes of docs/api.md, method for method', () => {
+        const routed = [...ROUTES].map(([path, handlers]): [string, string[]] => [path, Object.keys(handlers)]);
+        expect(methodsOf(routed)).toEqual(methodsOf(documented));
     });
 
     it('answers through the routes, outside production with the memory store', async () => {
-        const site = 'https://asciarium.nexlein.dev';
-        const health = await (await handler('/api/health', 'GET'))(new Request(`${site}/api/health`));
-        expect(await health.json()).toEqual({ status: 'ok' });
-        const list = await (await handler('/api/fish', 'GET'))(new Request(`${site}/api/fish`));
-        expect(await list.json()).toEqual({ fish: [] });
-        const me = await (await handler('/api/me', 'GET'))(new Request(`${site}/api/me`));
-        expect(await me.json()).toEqual({ status: 'none' });
-        const token = await (await handler('/api/form-token', 'GET'))(new Request(`${site}/api/form-token`));
-        expect(await token.json()).toEqual({ token: expect.stringMatching(/^v1\./) });
+        expect(await (await call('/api/health')).json()).toEqual({ status: 'ok' });
+        expect(await (await call('/api/fish')).json()).toEqual({ fish: [] });
+        expect(await (await call('/api/me')).json()).toEqual({ status: 'none' });
+        expect(await (await call('/api/form-token')).json()).toEqual({ token: expect.stringMatching(/^v1\./) });
         // No preview address is set here, so no Origin is allowed
-        const post = await (
-            await handler('/api/fish', 'POST')
-        )(new Request(`${site}/api/fish`, { method: 'POST', headers: { origin: site }, body: '{}' }));
-        expect(post.status).toBe(403);
-        const reported = await (
-            await handler('/api/report', 'POST')
-        )(new Request(`${site}/api/report`, { method: 'POST', headers: { origin: site }, body: '{}' }));
-        expect(reported.status).toBe(403);
+        expect((await call('/api/fish', 'POST')).status).toBe(403);
+        expect((await call('/api/report', 'POST')).status).toBe(403);
+        expect((await call('/api/nope')).status).toBe(404);
     });
 });

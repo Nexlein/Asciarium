@@ -14,7 +14,7 @@ const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g;
 
 describe('relative imports', () => {
     it('finds the code', () => {
-        expect(files).toContain('api/health.ts');
+        expect(files).toContain('api/index.ts');
     });
 
     it('name the .ts file, never a .js one', () => {

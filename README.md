@@ -18,7 +18,7 @@ flowchart LR
 | What     | How                                                                                                                                                   |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Page     | one page, vanilla TypeScript and CSS, built by Vite; English and French                                                                               |
-| API      | Vercel Functions in `api/`, routes in `server/routes/` ([API](docs/api.md))                                                                           |
+| API      | one Vercel Function, `api/index.ts`, routes in `server/routes/` ([API](docs/api.md))                                                                  |
 | Store    | Upstash Redis, EU, in production; a memory store everywhere else                                                                                      |
 | Rules    | one fish per browser, numbered in order (#0 is the owner's); names filtered; reports and the owner's moderation; no CAPTCHA, analytics or third party |
 | Checks   | Git hooks, `npm run check`, browser tests (Chromium locally; Firefox and WebKit too in CI), Lighthouse, CodeQL                                        |
