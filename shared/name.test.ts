@@ -30,13 +30,15 @@ describe('checkName accepts', () => {
         expect(accepted(raw)).toBe(name);
     });
 
-    it("reads typographic apostrophes as ' (French Apple keyboards type ’, German and Spanish ones ´)", () => {
+    it("reads typographic apostrophes and the ʻokina as ' (French Apple keyboards type ’, German and Spanish ones ´)", () => {
         expect(accepted(`L${cp(0xb4)}ami`)).toBe("L'ami");
         expect(accepted('L`ami')).toBe("L'ami");
         expect(accepted(`${cp(0x149)}ami`)).toBe("'nami");
         expect(accepted(`L${cp(0x2019)}ami`)).toBe("L'ami");
         expect(accepted(`L${cp(0x2018)}ami`)).toBe("L'ami");
         expect(accepted(`L${cp(0x2bc)}ami`)).toBe("L'ami");
+        expect(accepted(`Hawai${cp(0x2bb)}i`)).toBe("Hawai'i");
+        expect(accepted(`L${cp(0xff40)}ami`)).toBe("L'ami");
     });
 
     it('normalises with NFKC: full-width letters, ligatures, decomposed accents, other spaces', () => {
@@ -104,6 +106,10 @@ describe('checkName refuses', () => {
         ['click letter ǃ', `Nemo${cp(0x1c3)}`],
         ['combining mark with no precomposed letter', `q${cp(0x303)}`],
         ['stacked accents', `e${cp(0x301, 0x301)}`],
+        [
+            'a letter with a mark Unicode has no single character for (Yoruba)',
+            `Ad${cp(0xe9)}b${cp(0xe1)}y${cp(0x1ecd, 0x300)}`
+        ],
         ['emoji', 'Nemo 🐟'],
         ['markup', '<b>Nemo</b>'],
         ['multiplication sign', `a${cp(0xd7)}b`],

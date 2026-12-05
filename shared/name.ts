@@ -9,10 +9,10 @@ export const NAME_MAX = 16;
 export type NameError = 'empty' | 'too-long' | 'bad-character' | 'no-letter';
 type NameResult = { ok: true; name: string } | { ok: false; error: NameError };
 
-// Read as "'": ´ and ` (German and Spanish keyboards) before NFKC, which would split ´ into a space and an accent;
-// ‘ ’ and ʼ after it, which makes ŉ into ʼn. French Apple keyboards type ’
-const APOSTROPHES_BEFORE = /[\u00B4\u0060]/g;
-const APOSTROPHES_AFTER = /[\u2018\u2019\u02BC]/g;
+// Read as "'": ´ (German and Spanish keyboards) before NFKC, which would split it into a space and an accent;
+// ‘ ’ ʼ ʻ and ` after it, which makes ŉ into ʼn and full-width ｀ into `. French Apple keyboards type ’
+const APOSTROPHES_BEFORE = /\u00B4/g;
+const APOSTROPHES_AFTER = /[\u2018\u2019\u02BC\u02BB\u0060]/g;
 // Read as "-": the hyphen and the non-breaking hyphen that word processors paste
 const HYPHENS = /[\u2010\u2011]/g;
 const ASCII_ALLOWED = /^[a-zA-Z0-9 '_-]$/;
