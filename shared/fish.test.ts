@@ -68,7 +68,8 @@ describe('readParts', () => {
         ['a part as a list', { ...nemo, body: ['('] }],
         ['null', null],
         ['a string', '><(((°>'],
-        ['a list', [nemo]]
+        ['a list', [nemo]],
+        ['parts hidden in __proto__', JSON.parse(`{"__proto__": ${JSON.stringify(nemo)}}`)]
     ])('refuses %s', (_label, value) => {
         expect(readParts(value)).toBeUndefined();
     });
@@ -83,6 +84,7 @@ describe('isFishId', () => {
         ['upper case', crypto.randomUUID().toUpperCase()],
         ['another UUID version', '6ba7b810-9dad-11d1-80b4-00c04fd430c8'],
         ['braces', `{${crypto.randomUUID()}}`],
+        ['another UUID variant', crypto.randomUUID().replace(/-[89ab]([\da-f]{3}-[\da-f]{12})$/, '-c$1')],
         ['a number', 0],
         ['nothing', undefined]
     ])('refuses %s', (_label, value) => {

@@ -26,7 +26,7 @@ Reports:
 
 | Rule         | Value                                                                                                                                                                                                               |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Who          | a visitor who has a fish (valid cookie): one report per fish each                                                                                                                                                   |
+| Who          | a visitor whose own fish swims (valid cookie; the maker of a hidden or removed fish cannot report): one report per fish each                                                                                        |
 | Hides a fish | 3 reports within 24 hours, from 3 different networks (IPv4 /24, IPv6 /48: wider than the limits, so one block of addresses counts once)                                                                             |
 | Daily cap    | at most 5 fish hidden automatically a day; past that, reports wait for the owner                                                                                                                                    |
 | Alert        | while a hidden fish or a waiting report needs the owner, `/api/health` says so (in public: it tells only that something waits): the uptime check fails, and GitHub mails him                                        |

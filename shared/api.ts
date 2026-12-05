@@ -44,9 +44,10 @@ export interface FormToken {
 }
 
 /** `GET /api/health`: 200 with "ok", or with "moderation" while a hidden fish or a report waits for the owner; 503
- * with "unavailable" when the store does not answer. Never the error shape. Anything but "ok" fails the uptime check. */
+ * with "unavailable" when the store does not answer; 500 with "misconfigured" when a required setting is missing in
+ * production. Never the error shape. Anything but "ok" fails the uptime check. */
 export interface Health {
-    status: 'ok' | 'moderation' | 'unavailable';
+    status: 'ok' | 'moderation' | 'unavailable' | 'misconfigured';
 }
 
 /** Every error code and its HTTP status. */
@@ -60,11 +61,13 @@ export const ERRORS = {
     'bad-origin': 403,
     /** The form token is missing, forged, too fresh, too old or already used. */
     'bad-token': 403,
-    /** Reporting takes a fish of your own. */
+    /** Reporting takes a fish of your own that swims: not a hidden or a removed one. */
     'no-fish': 403,
     'not-found': 404,
     /** This browser already made a fish: `fish` is that one. */
     'has-fish': 409,
+    /** This browser's fish was removed by the owner: no new fish. */
+    'fish-removed': 409,
     /** Too many fish or reports from this network: wait for Retry-After. */
     'too-many': 429,
     /** The tank took all its new fish of the day: wait for Retry-After. */
