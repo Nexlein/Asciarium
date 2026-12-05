@@ -4,9 +4,11 @@ import { ERRORS } from '../shared/api.ts';
 import type { ApiError } from '../shared/api.ts';
 import { BODY_MAX } from './rules.ts';
 
-/** A JSON answer that no cache keeps, unless `headers` set another `Cache-Control`. */
+/** A JSON answer that no cache keeps, unless `headers` set another `Cache-Control` (in any case). */
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
-    return Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+    const all = new Headers(headers);
+    if (!all.has('cache-control')) all.set('Cache-Control', 'no-store');
+    return Response.json(body, { status, headers: all });
 }
 
 /** The error answer for a code, with the status `ERRORS` gives it. */
@@ -16,7 +18,8 @@ export function fail(body: ApiError): Response {
 
 /** Refuses any query string: the list and health are cached at the edge, and a query would get past the cache. */
 export function refuseQuery(request: Request): Response | undefined {
-    return new URL(request.url).search === '' ? undefined : fail({ error: 'bad-request' });
+    // A lone `?` leaves `URL.search` empty, yet the edge would keep it apart
+    return request.url.includes('?') ? fail({ error: 'bad-request' }) : undefined;
 }
 
 /** A write needs an Origin, exactly one of the environment's. */
