@@ -1,5 +1,5 @@
 {
-    // Code that runs in Node: the Vercel Functions, the scripts, the repo tests and the tool configs
+    // Code that runs in Node: the Vercel Functions, the scripts, the repo tests, the Vite plugins and the tool configs
     "extends": "./tsconfig.json",
     "compilerOptions": {
         "lib": ["ES2024"],
@@ -8,5 +8,5 @@
         "module": "nodenext",
         "moduleResolution": "nodenext"
     },
-    "include": ["api", "server", "shared", "scripts", "tests", "vite.config.ts", "playwright.config.ts"]
+    "include": ["api", "server", "shared", "scripts", "tests", "vite-plugins", "vite.config.ts", "playwright.config.ts"]
 }

@@ -21,7 +21,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → server/routes/report, server/serve
 
 ## e2e
-- tests: smoke.spec.ts
+- tests: api.spec.ts, smoke.spec.ts
 
 ## (root)
 - **index.html** (30) — Asciarium's page: a placeholder until the tank and the fish maker land (docs/architecture.md).
@@ -59,11 +59,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **serve.ts** (24) — Runs a route of `api/` with the settings of this function instance, and turns what breaks into the API's errors: a production setting mis...
   - exports: Route, serve
   - → server/http, server/settings, server/store/store
-  - ← api/fish, api/form-token, api/me, api/report
+  - ← api/fish, api/form-token, api/me, api/report, vite-plugins/api
 - **settings.ts** (93) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
   - exports: Settings, SettingsResult, testSettings, readSettings, settings
   - → server/cookie, server/store/memory, server/store/redis, server/store/store
-  - ← api/health, server/routes/fish, server/routes/fixtures, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve
+  - ← api/health, server/routes/fish, server/routes/fixtures, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, vite-plugins/api
 - **sign.ts** (15) — Signatures for the cookie and the form token, and the network hash: HMAC-SHA256, one key per purpose ([ADR 0003](../docs/adr/0003-one-fis...
   - exports: sign, sameSignature
   - ← server/cookie, server/form-token, server/network
@@ -77,26 +77,26 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **fish.ts** (52) — GET /api/fish, the latest fish, and POST /api/fish, a new one ([API](../../docs/api.md)).
   - exports: listFish, createFish
   - → shared/api, shared/fish, shared/name, server/cookie, server/form-token, server/http, server/limits, server/network, server/rules, server/settings, server/words
-  - ← api/fish
+  - ← api/fish, vite-plugins/api
 - **fixtures.ts** (110) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
   - exports: NOW, PARTS, WatchedStore, RemovedStore, watched, cookieFor, request, newFishBody
   - → shared/fish, server/cookie, server/form-token, server/settings, server/store/memory, server/store/store
 - **form-token.ts** (9) — GET /api/form-token: a token for the form, fetched when it opens; no Redis ([ADR 0007](../../docs/adr/0007-no-captcha.md)).
   - exports: formToken
   - → shared/api, server/form-token, server/http, server/settings
-  - ← api/form-token
+  - ← api/form-token, vite-plugins/api
 - **health.ts** (23) — GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold and the store answers, and whether someth...
   - exports: health
   - → shared/api, server/http, server/rules, server/settings
-  - ← api/health
+  - ← api/health, vite-plugins/api
 - **me.ts** (14) — GET /api/me: the visitor's own fish, found by the cookie, whose signature is checked before any Redis call ([API](../../docs/api.md#comin...
   - exports: me
   - → shared/api, server/cookie, server/http, server/settings
-  - ← api/me
+  - ← api/me, vite-plugins/api
 - **report.ts** (35) — POST /api/report: a visitor whose own fish swims reports another fish ([API](../../docs/api.md#reporting)).
   - exports: report
   - → shared/fish, server/cookie, server/http, server/limits, server/network, server/rules, server/settings
-  - ← api/report
+  - ← api/report, vite-plugins/api
 - tests: fish.test.ts, form-token.test.ts, health.test.ts, me.test.ts, report.test.ts
 
 ## server/store
@@ -106,7 +106,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **memory.ts** (100) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
   - → shared/fish, server/network, server/store/store
-  - ← server/routes/fixtures, server/settings
+  - ← server/routes/fixtures, server/settings, vite-plugins/api
 - **redis.ts** (198) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: RedisStore
   - → shared/fish, server/network, server/store/store
@@ -147,3 +147,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 
 ## tests
 - tests: api.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, tokens.test.ts
+
+## vite-plugins
+- **api.ts** (117) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
+  - exports: ROUTES, apiMiddleware, localApi
+  - → server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, server/settings, server/store/memory
+- tests: api.test.ts

@@ -28,7 +28,7 @@
     "overrides": [
         {
             // Server side and tooling run in Node, not in the browser
-            "files": ["api/**", "server/**", "scripts/**", "tests/**", "*.config.ts"],
+            "files": ["api/**", "server/**", "scripts/**", "tests/**", "vite-plugins/**", "*.config.ts"],
             "env": { "browser": false, "node": true }
         },
         {

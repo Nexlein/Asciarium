@@ -35,7 +35,7 @@ Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
 
 ## Security headers and CSP
 
-Every response carries the headers of `vercel.json`. `vite preview` serves its `/(.*)` rule, so browser tests see the production CSP; the local API plugin will add the `/api/*` rule ([ADR 0011](adr/0011-environments-and-local-api.md)); the asset cache is production only.
+Every response carries the headers of `vercel.json`. `vite preview` serves its `/(.*)` rule, so browser tests see the production CSP; the local API plugin (`vite-plugins/api.ts`) adds the `/api/*` rule under each route's own headers ([ADR 0011](adr/0011-environments-and-local-api.md)); the asset cache is production only.
 
 | Header                     | Value, in short                                                                                       |
 | -------------------------- | ----------------------------------------------------------------------------------------------------- |
