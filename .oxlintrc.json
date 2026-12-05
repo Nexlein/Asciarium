@@ -1,0 +1,41 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+    "options": { "typeAware": true },
+    "categories": {
+        "correctness": "error",
+        "suspicious": "error",
+        "perf": "warn"
+    },
+    "env": {
+        "browser": true,
+        "builtin": true
+    },
+    "rules": {
+        // DOM code narrows event.target by hand: a guard for each one would only add noise
+        "typescript/no-unsafe-type-assertion": "off",
+        // `return void x` and exhaustive switches: both end every path on purpose
+        "typescript/consistent-return": "off",
+        "vitest/no-focused-tests": "error",
+        // expect(value, message) is Vitest's own form
+        "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+        // Data-driven tests: an assertion per entry, some under a condition, some in a helper
+        "vitest/no-conditional-expect": "off",
+        "vitest/no-conditional-tests": "off",
+        "vitest/expect-expect": "off",
+        "vitest/require-mock-type-parameters": "off"
+    },
+    "overrides": [
+        {
+            // Server side and tooling run in Node, not in the browser
+            "files": ["api/**", "server/**", "scripts/**", "tests/**", "*.config.ts"],
+            "env": { "browser": false, "node": true }
+        },
+        {
+            "files": ["e2e/**", "scripts/**"],
+            "rules": {
+                "no-await-in-loop": "off"
+            }
+        }
+    ]
+}

@@ -1,0 +1,52 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": ["config:recommended", ":semanticCommits", "security:minimumReleaseAgeNpm"],
+    "baseBranchPatterns": ["dev"],
+    "timezone": "Europe/Paris",
+    "schedule": ["* * * * 1"],
+    "platformAutomerge": false,
+    "lockFileMaintenance": {
+        "description": "Weekly fresh package-lock.json, so transitive dependencies move too. Its own default window is before 4 am on Monday: same window as the rest",
+        "enabled": true,
+        "schedule": ["* * * * 1"]
+    },
+    "packageRules": [
+        {
+            "description": "Non-major updates merge themselves into dev once every check is green; majors and the lockfile refresh (no release-age wait can apply to it) wait for a review. Renovate merges on its own next run (platformAutomerge off): dev has no required checks, so GitHub's auto-merge would not wait for CI",
+            "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+            "automerge": true
+        },
+        {
+            "description": "One PR for every npm minor and patch update",
+            "matchManagers": ["npm"],
+            "matchDepTypes": ["devDependencies"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "groupName": "npm minor and patch"
+        },
+        {
+            "description": "Raise package.json ranges to the new version, not only the lockfile (a rule of its own: rangeStrategy applies before the update type is known)",
+            "matchManagers": ["npm"],
+            "matchDepTypes": ["devDependencies"],
+            "rangeStrategy": "bump"
+        },
+        {
+            "description": "One PR for every GitHub Actions update",
+            "matchManagers": ["github-actions"],
+            "groupName": "GitHub Actions",
+            "semanticCommitType": "ci"
+        },
+        {
+            "description": "One PR for the exact tool versions of mise.toml, 3 days after a release: the hooks install a new version at the next commit",
+            "matchManagers": ["mise"],
+            "matchDepNames": ["!node"],
+            "groupName": "mise tools",
+            "minimumReleaseAge": "3 days"
+        },
+        {
+            "description": "A new Node major moves mise.toml, engines and @types/node together",
+            "matchDepNames": ["node", "@types/node"],
+            "matchUpdateTypes": ["major"],
+            "groupName": "Node"
+        }
+    ]
+}

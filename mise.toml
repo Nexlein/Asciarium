@@ -1,0 +1,19 @@
+# The mise these settings were tested with: an older one warns, and still runs
+min_version = { soft = "2026.11.15" }
+
+[tools]
+# Same Node locally and in CI (jdx/mise-action). The major only, like engines.node: Vercel and CI take its latest
+node = "26"
+# Exact versions below, so every machine and CI run the same checks; Renovate bumps them (docs/adr/0008)
+# The pre-commit hook's secret scan (.husky/no-secrets.sh)
+gitleaks = "8.30.1"
+# Checks the GitHub workflows (pre-commit and CI): a broken one would only show when it runs
+actionlint = "1.7.12"
+# Lints the hooks and shell scripts, and the workflows' run: scripts through actionlint
+shellcheck = "0.11.0"
+# Security lint of the workflows and actions: token scope, template injection, credentials (.github/zizmor.yml)
+zizmor = "1.33.1"
+
+[tasks.setup]
+description = "Prepare a new clone or worktree: the tools above, the npm packages (which install the Git hooks) and Playwright's Chromium"
+run = ["mise install", "npm ci", "npm exec --no -- playwright install chromium"]

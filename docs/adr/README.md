@@ -1,0 +1,16 @@
+# Architecture decision records
+
+Why things are the way they are. One file per decision; a new decision supersedes an old one rather than editing it ([ADR 0000](0000-record-decisions.md)). New ADR: copy [template.md](template.md) to the next number and add it below.
+
+| ADR                                                      | Decision                                                                | Date       | Status   |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- | ---------- | -------- |
+| [0000](0000-record-decisions.md)                         | Record decisions as ADRs                                                | 2026-12-05 | Accepted |
+| [0001](0001-vanilla-typescript-vite-vercel-functions.md) | Vanilla TypeScript, Vite and Vercel Functions                           | 2026-12-05 | Accepted |
+| [0002](0002-upstash-redis-over-rest.md)                  | Upstash Redis in the EU, called over REST with fetch                    | 2026-12-05 | Accepted |
+| [0003](0003-one-fish-per-browser-signed-cookie.md)       | One fish per browser, held by a signed cookie                           | 2026-12-05 | Accepted |
+| [0004](0004-moderation.md)                               | Moderation: closed fish parts, filtered names, reports after publishing | 2026-12-05 | Accepted |
+| [0005](0005-strict-csp-no-third-party.md)                | Strict CSP, no third-party request from the browser                     | 2026-12-05 | Accepted |
+| [0006](0006-ip-hash-24-hours.md)                         | Visitors' IPs only as keyed hashes, 24 hours at most; no analytics      | 2026-12-05 | Accepted |
+| [0007](0007-no-captcha.md)                               | No CAPTCHA: honeypot, signed form token, rate limits                    | 2026-12-05 | Accepted |
+| [0008](0008-portfolio-tooling.md)                        | The portfolio's tooling and checks                                      | 2026-12-05 | Accepted |
+| [0009](0009-no-open-source-license.md)                   | No open-source license                                                  | 2026-12-05 | Accepted |

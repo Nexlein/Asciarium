@@ -1,0 +1,46 @@
+{
+    "name": "aquarium",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "description": "Community ASCII aquarium: every visitor adds one fish, everyone watches them swim. Vanilla TypeScript, Vite, Vercel Functions and Upstash Redis.",
+    "scripts": {
+        "dev": "vite",
+        "build": "tsc && vite build",
+        "preview": "vite preview",
+        "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+        "check": "npm run audit && npm run check:fast",
+        "check:fast": "npm run format:check && npm run lint && npm run lint:tooling && npm run knip && npm run typecheck && npm test",
+        "test": "vitest run",
+        "test:e2e": "vite build && playwright test",
+        "codemap": "node scripts/codemap.ts",
+        "lint": "oxlint --deny-warnings && stylelint \"src/**/*.css\"",
+        "lint:fix": "oxlint --fix && stylelint \"src/**/*.css\" --fix",
+        "lint:tooling": "actionlint && zizmor --offline --quiet .github && shellcheck -x .husky/pre-commit .husky/pre-push .husky/commit-msg .husky/in-mise.sh .husky/no-secrets.sh",
+        "format": "node scripts/format.ts --write",
+        "format:check": "node scripts/format.ts --check",
+        "audit": "npm audit --audit-level=high",
+        "knip": "knip --config config/knip.json",
+        "prepare": "husky"
+    },
+    "engines": {
+        "node": "26.x"
+    },
+    "devDependencies": {
+        "@fontsource-variable/schibsted-grotesk": "^5.3.0",
+        "@fontsource/ibm-plex-mono": "^5.3.0",
+        "@playwright/test": "^1.65.2",
+        "@types/node": "^26.6.11",
+        "husky": "^9.1.7",
+        "knip": "^6.51.1",
+        "lint-staged": "^17.6.3",
+        "oxlint": "^1.96.0",
+        "oxlint-tsgolint": "^7.0.2009",
+        "prettier": "^3.10.2",
+        "stylelint": "^18.2.0",
+        "stylelint-config-standard": "^41.1.0",
+        "typescript": "^7.0.2",
+        "vite": "^8.4.1",
+        "vitest": "^5.1.2"
+    }
+}

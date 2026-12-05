@@ -1,0 +1,80 @@
+/*
+ * Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
+ *
+ * A theme is SIX colours plus a colour scheme and a depth, in one block keyed on [data-theme='<id>']. Everything
+ * else (surfaces, text tones, lines, shadows) is derived below, the same way for every theme.
+ *
+ *   --bg       page background           --signal  the accent: activity, the one bright colour, used sparingly
+ *   --surface  cards and panels          --cold    the quiet blue-grey of anything idle
+ *   --ink      text                      --third   a third hue: success, a second fish colour
+ *   --depth    shadow strength (0 flat, 0.35 deep)
+ */
+@import '@fontsource-variable/schibsted-grotesk/wght.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+
+/* Midnight (default): ink-blue black, a sharp orange for what is active, a steel blue for what is idle */
+:root,
+[data-theme='midnight'] {
+    --bg: #0a0e14;
+    --surface: #121821;
+    --ink: #e6eaf0;
+    --signal: #ff7a1a;
+    --cold: #4c8dff;
+    --third: #2dd4a0;
+    --depth: 0.35;
+
+    color-scheme: dark;
+}
+
+/* Daylight: paper white with one indigo accent (light theme: cards are lighter than the page) */
+[data-theme='daylight'] {
+    --bg: #fafaf9;
+    --surface: #fff;
+    --ink: #111827;
+    --signal: #4f46e5;
+    --cold: #64748b;
+    --third: #047857;
+    --depth: 0.06;
+
+    color-scheme: light;
+}
+
+/* No theme chosen: a light system preference gets Daylight, the same values as its block above */
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+        --bg: #fafaf9;
+        --surface: #fff;
+        --ink: #111827;
+        --signal: #4f46e5;
+        --cold: #64748b;
+        --third: #047857;
+        --depth: 0.06;
+
+        color-scheme: light;
+    }
+}
+
+/* Derived, identically for every theme, on every element that carries a theme */
+:root,
+[data-theme] {
+    --raised: color-mix(in oklab, var(--surface) 92%, var(--ink));
+    --muted: color-mix(in oklab, var(--ink) 66%, var(--bg));
+    --line: color-mix(in oklab, var(--ink) 11%, var(--bg));
+    --hair: color-mix(in oklab, var(--ink) 10%, transparent);
+    --shadow:
+        0 1px 0 rgb(255 255 255 / calc(var(--depth) * 12%)) inset, 0 10px 30px rgb(0 0 0 / calc(var(--depth) * 100%));
+}
+
+:root {
+    /* Type */
+    --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+    /* Motion: strong ease-out for UI, ease-in-out for things moving on screen */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+    /* Layout */
+    --gutter: 20px;
+}

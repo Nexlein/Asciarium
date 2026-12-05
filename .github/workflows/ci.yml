@@ -1,0 +1,139 @@
+name: CI
+
+on:
+    push:
+        branches: [main] # dev is checked by its PRs (feature → dev, dev → main)
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # every run on main finishes: it checks what production serves
+
+jobs:
+    check:
+        name: Format, typecheck, test, build
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false # no job pushes: npm ci's install scripts then find no token in .git/config
+
+            - uses: ./.github/actions/setup
+
+            # actionlint, shellcheck and zizmor for npm run lint:tooling, at the versions in mise.toml
+            - name: Check tools
+              # The version calls fail the step if a tool is not on PATH (actionlint would skip shellcheck silently)
+              run: mise install actionlint shellcheck zizmor && actionlint --version && shellcheck --version && zizmor --version
+              env:
+                  GITHUB_TOKEN: ${{ github.token }} # mise resolves the tools on GitHub: avoids the anonymous rate limit
+
+            # The same command as locally (package.json): audit, then check:fast (format, lint, tooling lint, dead code,
+            # typecheck, unit tests). It stops at the first that fails
+            - name: Check
+              run: npm run check
+
+            # zizmor's online audits, which need the GitHub API: impostor commits, known-vulnerable actions, stale refs
+            - name: Workflow security, online
+              run: zizmor --quiet .github
+              env:
+                  GH_TOKEN: ${{ github.token }}
+
+            # Typecheck already ran: only the bundle is left (npm run build would run tsc again)
+            - name: Build
+              run: npx vite build
+
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: dist
+                  path: dist
+                  retention-days: 7
+
+    lighthouse:
+        name: Lighthouse
+        needs: check
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: ./.github/actions/setup
+
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: dist
+                  path: dist
+
+            # Audits pages from dist/ served by vite preview with the production headers, CSP included (median of 3
+            # runs): accessibility, best practices and SEO must stay >= 95, performance >= 85 (it scores 94 to 99
+            # locally; the margin is for shared CI runners).
+            - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
+              with:
+                  configPath: ./config/lighthouserc.json
+                  uploadArtifacts: true
+
+    # One job per engine, in parallel: each installs only its browser. "Browser tests" below is the check main requires
+    e2e:
+        name: Browser tests (${{ matrix.engine }})
+        needs: check
+        runs-on: ubuntu-latest
+        # About 4 minutes; the margin is for the Ubuntu mirror, which can take 14 minutes for the browsers' packages
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false # a failure in one engine still shows the others' results
+            matrix:
+                include:
+                    - engine: chromium
+                      projects: --project=desktop --project=mobile
+                    - engine: firefox
+                      projects: --project=firefox
+                    - engine: webkit
+                      projects: --project=webkit
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: ./.github/actions/setup
+
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: dist
+                  path: dist
+
+            - uses: ./.github/actions/browsers
+              with:
+                  browsers: ${{ matrix.engine }}
+
+            # Against the production build, served with the production headers (playwright.config.ts)
+            - name: Run Playwright
+              run: |
+                  # shellcheck disable=SC2086 # unquoted on purpose: one argument per project
+                  npx playwright test $PROJECTS
+              env:
+                  PROJECTS: ${{ matrix.projects }}
+
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: failure()
+              with:
+                  name: playwright-report-${{ matrix.engine }}
+                  path: playwright-report
+                  retention-days: 7
+
+    # The required check: green only when every engine passed (a skipped or cancelled one fails it)
+    e2e-result:
+        name: Browser tests
+        needs: e2e
+        if: always()
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Every engine passed
+              run: test "$RESULT" = success
+              env:
+                  RESULT: ${{ needs.e2e.result }}

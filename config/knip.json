@@ -1,0 +1,6 @@
+{
+    "$schema": "https://unpkg.com/knip/schema.json",
+    "entry": ["api/**/*.ts"],
+    "ignoreDependencies": ["@fontsource/ibm-plex-mono", "@fontsource-variable/schibsted-grotesk"],
+    "ignoreBinaries": ["actionlint", "shellcheck", "zizmor"]
+}

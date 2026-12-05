@@ -1,0 +1,6 @@
+{
+    // Code that runs in Node: the Vercel Functions, the scripts, the repo tests and the tool configs
+    "extends": "./tsconfig.json",
+    "compilerOptions": { "lib": ["ES2024"], "types": ["node"] },
+    "include": ["api", "scripts", "tests", "vite.config.ts", "playwright.config.ts"]
+}

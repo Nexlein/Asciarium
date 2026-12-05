@@ -1,0 +1,6 @@
+# CodeQL settings (.github/workflows/codeql.yml, ADR 0017). The default query suite, as the default setup ran it.
+name: Aquarium
+# Tests build HTML from the repo's own strings on purpose: their alerts are noise, and came back each time lines moved
+paths-ignore:
+    - '**/*.test.ts'
+    - e2e/**

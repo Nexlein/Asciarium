@@ -1,0 +1,5 @@
+# zizmor (GitHub Actions security lint, npm run lint:tooling, offline). The local actions keep the ./.github/actions
+# form: actionlint reads their inputs from it, and the owner's other repos use it too.
+rules:
+    self-repository:
+        disable: true
