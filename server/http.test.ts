@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkJsonType, checkOrigin, fail, json, parseObject, readBody, refuseQuery } from './http.ts';
+import { checkJsonType, checkOrigin, fail, json, parseObject, readBody, refuseUncached } from './http.ts';
 import { BODY_MAX } from './rules.ts';
 
 const url = 'https://asciarium.nexlein.dev/api/fish';
@@ -24,12 +24,18 @@ describe('answers', () => {
     });
 });
 
-describe('refuseQuery', () => {
+describe('refuseUncached', () => {
     it('lets a plain address through and refuses any query string, even an empty one', () => {
-        expect(refuseQuery(new Request(url))).toBeUndefined();
-        expect(refuseQuery(new Request(`${url}?x=1`))?.status).toBe(400);
-        expect(refuseQuery(new Request(`${url}?a`))?.status).toBe(400);
-        expect(refuseQuery(new Request(`${url}?`))?.status).toBe(400);
+        expect(refuseUncached(new Request(url))).toBeUndefined();
+        expect(refuseUncached(new Request(`${url}?x=1`))?.status).toBe(400);
+        expect(refuseUncached(new Request(`${url}?a`))?.status).toBe(400);
+        expect(refuseUncached(new Request(`${url}?`))?.status).toBe(400);
+    });
+
+    it('refuses an Authorization header, which the edge never answers from its cache', () => {
+        expect(refuseUncached(new Request(url, { headers: { authorization: 'x' } }))?.status).toBe(400);
+        expect(refuseUncached(new Request(url, { headers: { Authorization: '' } }))?.status).toBe(400);
+        expect(refuseUncached(new Request(url, { headers: { cookie: 'a=b', pragma: 'no-cache' } }))).toBeUndefined();
     });
 });
 

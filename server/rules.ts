@@ -26,6 +26,16 @@ export const LIMITS = {
     reportsPerDay: 10
 } as const;
 
+/** Requests that one network sends to one function instance in a UTC hour, before any Redis call, and how many
+ * networks an instance keeps count of in an hour ([ADR 0007](../docs/adr/0007-no-captcha.md)). A visit takes a handful. */
+export const INSTANCE_LIMITS = {
+    /** An IPv4 address (a whole NAT: an office, a mobile carrier), an IPv6 /64. */
+    perAddressHour: 300,
+    /** An IPv4 /24, an IPv6 /48. */
+    perBlockHour: 1500,
+    networksKept: 100_000
+} as const;
+
 /** When reports hide a fish ([ADR 0004](../docs/adr/0004-moderation.md)). */
 export const REPORTS = {
     toHide: 3,

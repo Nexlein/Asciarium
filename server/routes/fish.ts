@@ -6,7 +6,7 @@ import { readParts } from '../../shared/fish.ts';
 import { checkName } from '../../shared/name.ts';
 import { readCookie, setCookie } from '../cookie.ts';
 import { checkToken } from '../form-token.ts';
-import { fail, json, readWrite, refuseQuery } from '../http.ts';
+import { fail, json, readWrite, refuseUncached } from '../http.ts';
 import { limitFish } from '../limits.ts';
 import { clientNetworks } from '../network.ts';
 import { LIST_CACHE, LIST_SIZE, TOKEN_MAX_AGE_MS } from '../rules.ts';
@@ -14,7 +14,7 @@ import type { Settings } from '../settings.ts';
 import { isRefusedName } from '../words.ts';
 
 export async function listFish(request: Request, settings: Settings): Promise<Response> {
-    const refused = refuseQuery(request);
+    const refused = refuseUncached(request);
     if (refused) return refused;
     const fish = await settings.store.list(LIST_SIZE);
     return json({ fish } satisfies FishList, 200, { 'Cache-Control': LIST_CACHE });

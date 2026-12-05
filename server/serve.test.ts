@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { json } from './http.ts';
+import { InstanceLimit } from './instance-limit.ts';
 import { request, watched } from './routes/fixtures.ts';
+import { INSTANCE_LIMITS } from './rules.ts';
 import { serve } from './serve.ts';
 import { readSettings } from './settings.ts';
 import { StoreUnavailable } from './store/store.ts';
@@ -25,6 +27,21 @@ describe('serve', () => {
         expect(await response.json()).toEqual({ same: true });
         expect(seen).toBeGreaterThanOrEqual(before);
         expect(seen).toBeLessThanOrEqual(Date.now());
+    });
+
+    it("counts the client's network before the route, and answers 429 past its hour", async () => {
+        const { settings } = watched();
+        const route = vi.fn(() => json({}));
+        const limit = new InstanceLimit();
+        const read = () => ({ ok: true, settings }) as const;
+        for (let sent = 0; sent < INSTANCE_LIMITS.perAddressHour; sent += 1) {
+            // oxlint-disable-next-line no-await-in-loop -- the requests are counted in the order they come
+            await serve(request('/api/x'), route, read, limit);
+        }
+        const refused = await serve(request('/api/x'), route, read, limit);
+        expect(refused.status).toBe(429);
+        expect(await refused.json()).toEqual({ error: 'too-many' });
+        expect(route).toHaveBeenCalledTimes(INSTANCE_LIMITS.perAddressHour);
     });
 
     it('answers 500 when production lacks a setting, and logs its name only', async () => {

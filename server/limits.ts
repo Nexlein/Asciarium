@@ -12,7 +12,7 @@ const HOUR_S = 60 * 60;
 const DAY_S = 24 * HOUR_S;
 
 /** 429, with the seconds left in the window that refused: a UTC hour or day. */
-function refuse(error: 'too-many' | 'tank-full', now: number, windowS: number): Response {
+export function refuse(error: 'too-many' | 'tank-full', now: number, windowS: number): Response {
     const windowMs = windowS * 1000;
     const end = (Math.floor(now / windowMs) + 1) * windowMs;
     return json({ error }, ERRORS[error], { 'Retry-After': String(Math.ceil((end - now) / 1000)) });

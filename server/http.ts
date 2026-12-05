@@ -24,10 +24,12 @@ export function fail(body: ApiError): Response {
     return json(body, ERRORS[body.error]);
 }
 
-/** Refuses any query string: the list and health are cached at the edge, and a query would get past the cache. */
-export function refuseQuery(request: Request): Response | undefined {
+/** Refuses what would get past the edge cache of the list and health: any query string, and an `Authorization`
+ * header, with which Vercel's CDN never answers from its cache (https://vercel.com/docs/caching/cdn-cache). */
+export function refuseUncached(request: Request): Response | undefined {
     // A lone `?` leaves `URL.search` empty, yet the edge would keep it apart
-    return request.url.includes('?') ? fail({ error: 'bad-request' }) : undefined;
+    const uncached = request.url.includes('?') || request.headers.has('authorization');
+    return uncached ? fail({ error: 'bad-request' }) : undefined;
 }
 
 /** A write needs an Origin, exactly one of the environment's. */

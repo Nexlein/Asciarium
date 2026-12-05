@@ -16,10 +16,10 @@ export async function report(request: Request, settings: Settings, now: number):
     const mine = readCookie(request.headers.get('cookie'), settings.cookie);
     if (!mine) return fail({ error: 'no-fish' });
 
+    // A maker cannot report their own fish: taken, and not counted, without a Redis call
+    if (target === mine.id) return noContent();
     const { store, ipKey } = settings;
     if ((await store.find(mine.id))?.status !== 'swimming') return fail({ error: 'no-fish' });
-    // A maker cannot report their own fish: taken, and not counted
-    if (target === mine.id) return noContent();
     const network = clientNetworks(request);
     const limited = await limitReports(store, ipKey, network, now);
     if (limited) return limited;

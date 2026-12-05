@@ -1,13 +1,13 @@
 // GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold and the store answers,
 // and whether something waits for the owner ([API](../../docs/api.md#health)). Never the error shape, but for a query
-// string, refused so the edge cache holds.
+// string or an `Authorization` header, refused so the edge cache holds.
 import type { Health } from '../../shared/api.ts';
-import { json, refuseQuery } from '../http.ts';
+import { json, refuseUncached } from '../http.ts';
 import { HEALTH_CACHE } from '../rules.ts';
 import type { SettingsResult } from '../settings.ts';
 
 export async function health(request: Request, result: SettingsResult): Promise<Response> {
-    const refused = refuseQuery(request);
+    const refused = refuseUncached(request);
     if (refused) return refused;
     if (!result.ok) {
         console.error(`Asciarium settings: ${result.problems.join('; ')}`);

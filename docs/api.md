@@ -4,14 +4,14 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 
 ## Routes
 
-| Route                 | Takes                              | Answers                                                    | Cache                                          | Redis  |
-| --------------------- | ---------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- | ------ |
-| `GET /api/fish`       | nothing: a query string is refused | 200 `FishList`: the latest fish, the highest number first  | edge, `s-maxage=15, stale-while-revalidate=45` | reads  |
-| `POST /api/fish`      | `NewFish` as JSON                  | 201 `Created`, and sets the cookie                         | none                                           | writes |
-| `GET /api/me`         | the cookie                         | 200 `Me`, and renews the cookie                            | `private, no-store`                            | reads  |
-| `POST /api/report`    | `Report` as JSON, and the cookie   | 204, also when this visitor had already reported that fish | none                                           | writes |
-| `GET /api/form-token` | nothing                            | 200 `FormToken`                                            | `private, no-store`                            | none   |
-| `GET /api/health`     | nothing: a query string is refused | 200, 500 or 503 `Health`                                   | edge, `s-maxage=300`                           | reads  |
+| Route                 | Takes                                                           | Answers                                                    | Cache                                          | Redis  |
+| --------------------- | --------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- | ------ |
+| `GET /api/fish`       | nothing: a query string or an `Authorization` header is refused | 200 `FishList`: the latest fish, the highest number first  | edge, `s-maxage=15, stale-while-revalidate=45` | reads  |
+| `POST /api/fish`      | `NewFish` as JSON                                               | 201 `Created`, and sets the cookie                         | none                                           | writes |
+| `GET /api/me`         | the cookie                                                      | 200 `Me`, and renews the cookie                            | `private, no-store`                            | reads  |
+| `POST /api/report`    | `Report` as JSON, and the cookie                                | 204, also when this visitor had already reported that fish | none                                           | writes |
+| `GET /api/form-token` | nothing                                                         | 200 `FormToken`                                            | `private, no-store`                            | none   |
+| `GET /api/health`     | nothing: a query string or an `Authorization` header is refused | 200, 500 or 503 `Health`                                   | edge, `s-maxage=300`                           | reads  |
 
 - The two POST routes check the Origin; a GET from the page carries none, and reads only. No route sends CORS headers ([ADR 0007](adr/0007-no-captcha.md)).
 - How many fish the list holds, the body size cap and the caches, with their reasons: [ADR 0002](adr/0002-upstash-redis-over-rest.md) and [ADR 0007](adr/0007-no-captcha.md).
@@ -99,32 +99,32 @@ A maker who reports their own fish gets 204, and nothing is counted. How many re
 
 ## Health
 
-`GET /api/health` answers `{ "status": "<status>" }`, never the error shape but for a query string (400 `bad-request`: it would get past the edge cache). Only the 200 answers are kept at the edge. The uptime check passes on `ok` only ([Operations](operations.md#incidents-and-keys)).
+`GET /api/health` answers `{ "status": "<status>" }`, never the error shape but for a query string or an `Authorization` header (400 `bad-request`: either would get past the edge cache). Only the 200 answers are kept at the edge. The uptime check has two jobs ([Operations](operations.md#incidents-and-keys)): one fails when production is down, the other also when something waits for moderation.
 
-| Status          | HTTP | When                                                                                             | Uptime check                  |
-| --------------- | ---- | ------------------------------------------------------------------------------------------------ | ----------------------------- |
-| `ok`            | 200  | the functions and the store answer                                                               | passes                        |
-| `moderation`    | 200  | a hidden fish or a report waits for the owner; it says nothing more in public                    | fails: GitHub mails the owner |
-| `unavailable`   | 503  | the store does not answer                                                                        | fails                         |
-| `misconfigured` | 500  | a required setting is missing in production ([ADR 0011](adr/0011-environments-and-local-api.md)) | fails                         |
+| Status          | HTTP | When                                                                                             | Uptime check                                     |
+| --------------- | ---- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `ok`            | 200  | the functions and the store answer                                                               | passes                                           |
+| `moderation`    | 200  | a hidden fish or a report waits for the owner; it says nothing more in public                    | its moderation job fails: GitHub mails the owner |
+| `unavailable`   | 503  | the store does not answer                                                                        | fails                                            |
+| `misconfigured` | 500  | a required setting is missing in production ([ADR 0011](adr/0011-environments-and-local-api.md)) | fails                                            |
 
 ## Errors
 
 Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one of the page's own checks (`empty`, `too-long`, `bad-character`, `no-letter`, from `shared/name.ts`) or `refused` (a reserved name or the word list: the server does not say which). `has-fish` adds `fish`.
 
-| Code           | Status | When                                                                                                                  |
-| -------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
-| `bad-request`  | 400    | a body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, a query string |
-| `bad-name`     | 400    | the name is refused                                                                                                   |
-| `bad-origin`   | 403    | on a POST: no Origin, or not one of this environment's                                                                |
-| `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                 |
-| `no-fish`      | 403    | reporting without a fish of your own that swims (a hidden or removed fish cannot report)                              |
-| `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed                                                                |
-| `has-fish`     | 409    | this browser already made a fish                                                                                      |
-| `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                             |
-| `too-many`     | 429    | too many fish or reports from this network; `Retry-After` says when to try again                                      |
-| `tank-full`    | 429    | the tank took all its new fish of the day; `Retry-After` says when                                                    |
-| `server-error` | 500    | a required setting is missing in production, or something broke                                                       |
-| `unavailable`  | 503    | the store does not answer                                                                                             |
+| Code           | Status | When                                                                                                                                                                     |
+| -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bad-request`  | 400    | a body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, a query string or an `Authorization` header on the list or health |
+| `bad-name`     | 400    | the name is refused                                                                                                                                                      |
+| `bad-origin`   | 403    | on a POST: no Origin, or not one of this environment's                                                                                                                   |
+| `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                                                                    |
+| `no-fish`      | 403    | reporting without a fish of your own that swims (a hidden or removed fish cannot report)                                                                                 |
+| `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed                                                                                                                   |
+| `has-fish`     | 409    | this browser already made a fish                                                                                                                                         |
+| `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                                                                                |
+| `too-many`     | 429    | too many fish, reports or requests from this network; `Retry-After` says when to try again                                                                               |
+| `tank-full`    | 429    | the tank took all its new fish of the day; `Retry-After` says when                                                                                                       |
+| `server-error` | 500    | a required setting is missing in production, or something broke                                                                                                          |
+| `unavailable`  | 503    | the store does not answer                                                                                                                                                |
 
 `tests/docs.test.ts` checks this table against `ERRORS` in `shared/api.ts`.
