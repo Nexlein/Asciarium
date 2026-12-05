@@ -1,0 +1,31 @@
+# Aquarium
+
+Community ASCII aquarium for https://aquarium.nexlein.dev (not online yet: README status): every visitor adds one fish, everyone sees them swim. Vanilla TypeScript + Vite, Vercel Functions, Upstash Redis. EN + FR. Sister repo and model: Nexlein/Portfolio. Versions: `mise.toml` (Node, tools), `package.json` (packages).
+
+## Start here (save tokens)
+
+- `.claude/codemap.md`: every source file with purpose, exports, imports and "used by". Read it before searching. Configs: `docs/repo-map.md`.
+- `README.md`: commands, status of each step, docs index. Decisions in `docs/adr/`.
+
+## Rules
+
+- Docs: diagrams (Mermaid with `accTitle` and `accDescr`), tables, lists and screenshots first; a few lines of prose at most. A change to a command, path, flow or setting updates its doc in the same commit. `tests/docs.test.ts` checks links, paths, file names, scripts, indexes, diagrams and ADR shape.
+- Code rules (api/, Node imports, CSP, `textContent`): [docs/architecture.md](docs/architecture.md#rules). Trusted Types make `innerHTML` throw.
+- Content: EN and FR together, in the same commit.
+- Never store a raw IP; never log a fish's cookie or a secret. Secrets live in Vercel's settings, plus the owner's `.env.local` for his moderation script ([env vars](docs/operations.md#environment-variables)); never create accounts, link projects or set secrets: the owner does ([owner setup](docs/operations.md#owner-setup)).
+- Respect `prefers-reduced-motion` and the visitor's pause; the page stays readable without JS.
+- Oxlint bans `Array#sort` (use `toSorted`), shadowed names, and inner functions that capture nothing.
+- Don't edit generated output: `dist/`, `test-results/`, `.claude/codemap.md`.
+- Prettier: 4 spaces, 120 cols, single quotes, no trailing commas. Format touched files only.
+- New dependency: ask the owner first, with a one-line reason.
+- Never run `husky` with arguments (it rewrites `core.hooksPath` and breaks every commit).
+
+## Done means
+
+`npm run check` passes; `npm run test:e2e` for UI changes; the page checked in the browser for visual changes.
+
+## Git flow
+
+- `main` = production (Vercel), `dev` = integration. Branch `feat/*`, `fix/*`, `chore/*` from `dev`, PR into `dev`; release `dev` → `main`, merge commits only (`docs/operations.md`).
+- `main` requires checks by job `name:`: renaming a CI job blocks PRs into `main`.
+- Conventional commits (`feat(tank): ...`). Pre-commit runs a secret scan, lint-staged, typecheck, tests, codemap; pre-push runs `npm run check:fast`. Never `--no-verify`.

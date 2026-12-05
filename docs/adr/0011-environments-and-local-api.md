@@ -1,0 +1,31 @@
+# ADR 0011: Production holds the only secrets; everywhere else runs the API on a memory store
+
+- Status: Accepted
+- Date: 2026-12-05
+- Links: [#1](https://github.com/Nexlein/aquarium/pull/1)
+
+## Context
+
+- The free plan allows one Upstash database, and the Marketplace connects a store to every environment by default.
+- A preview builds any PR, Renovate's included: `npm ci` there runs third-party code next to whatever secrets the preview holds.
+- `vite dev` and `vite preview` do not serve `api/`, so the page, the browser tests and Lighthouse would get 404s.
+
+## Decision
+
+| Environment                                                 | Store                                                                                      | Secrets                            |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------- |
+| Production                                                  | Upstash Redis (EU)                                                                         | Vercel, Production only, Sensitive |
+| Preview deployments                                         | memory store                                                                               | none; fixed preview keys           |
+| `npm run dev`, `npm run preview`, browser tests, Lighthouse | memory store, served by a small Vite plugin that routes `/api/*` to the handlers in `api/` | fixed test keys                    |
+| Unit tests                                                  | memory store                                                                               | fixed test keys                    |
+
+- One store interface: Upstash over REST, or memory. The environment picks it, not the variables alone: with `VERCEL_ENV=production`, every required variable must be set (all but `AQUARIUM_COOKIE_KEY_PREVIOUS`), or the API answers 500 and `/api/health` fails; anywhere else, the memory store and fixed keys, even if Upstash variables reach a preview.
+- Cookie: `__Host-fish` with `Secure` on every deployment; only the local plugin uses `fish` without `Secure` (WebKit refuses a `Secure` cookie on `http://localhost`, and `__Host-` requires `Secure`). The plugin passes that setting to the handlers; the request's `Host` header never decides it.
+- The plugin also applies the `/api/(.*)` headers of `vercel.json`: `vite preview` applies only the `/(.*)` rule.
+
+## Consequences
+
+- No preview, PR or local run can read or write production data, or forge a production cookie.
+- Preview fish live in one function instance's memory: fine to try the page, not to share.
+- The Vite plugin is code of ours, with its own tests: no new dependency.
+- The owner's moderation script holds the one production token outside Vercel ([ADR 0004](0004-moderation.md)).

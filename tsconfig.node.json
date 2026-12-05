@@ -1,0 +1,12 @@
+{
+    // Code that runs in Node: the Vercel Functions, the scripts, the repo tests and the tool configs
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "lib": ["ES2024"],
+        "types": ["node"],
+        // Node's own rules: a relative import without its extension fails here, as it would at run time on Vercel
+        "module": "nodenext",
+        "moduleResolution": "nodenext"
+    },
+    "include": ["api", "server", "shared", "scripts", "tests", "vite.config.ts", "playwright.config.ts"]
+}

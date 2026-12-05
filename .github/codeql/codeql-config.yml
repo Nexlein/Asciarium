@@ -1,0 +1,9 @@
+# CodeQL settings (.github/workflows/codeql.yml, docs/adr/0008). The extended security queries: the site shows names
+# that visitors type.
+name: Aquarium
+queries:
+    - uses: security-extended
+# Tests and browser tests build pages and requests from the repo's own strings: their alerts would be noise
+paths-ignore:
+    - '**/*.test.ts'
+    - e2e/**

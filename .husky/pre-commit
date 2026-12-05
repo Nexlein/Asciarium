@@ -1,0 +1,11 @@
+# Before each commit: no secret staged, the staged files linted and formatted (.lintstagedrc), types, unit tests, and
+# the code map regenerated. The tools come from mise.toml: the hook runs inside mise (in-mise.sh).
+. .husky/in-mise.sh
+sh .husky/no-secrets.sh
+# The installed lint-staged only (npx would fetch one in a clone without node_modules). One glob after the other: a
+# workflow is linted, then formatted, never both at once
+npm exec --no -- lint-staged --concurrent false
+npm run typecheck
+npm run test
+# Keep the code map for AI assistants in step with the code (.claude/codemap.md)
+npm run codemap --silent && git add .claude/codemap.md

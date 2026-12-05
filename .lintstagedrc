@@ -1,0 +1,8 @@
+{
+    "*.{ts,js,mjs}": ["oxlint --deny-warnings --fix", "prettier --write"],
+    "*.css": ["stylelint --fix", "prettier --write"],
+    ".github/workflows/*.{yml,yaml}": "actionlint",
+    ".github/{workflows/*,actions/*/action}.{yml,yaml}": "zizmor --offline --quiet",
+    "{.husky/{pre-commit,pre-push,commit-msg,*.sh},scripts/*.sh}": "shellcheck -x",
+    "!(*.{ts,js,mjs,css})": "prettier --ignore-unknown --write"
+}
