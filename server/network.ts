@@ -47,10 +47,13 @@ export function networksOf(ip: string | null | undefined): Network {
     const address = ip?.trim().toLowerCase() ?? '';
     if (isIPv4(address)) return ipv4Network(address);
     if (!isIPv6(address) || address.includes('%')) return UNKNOWN;
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(address)?.[1];
-    if (mapped && isIPv4(mapped)) return ipv4Network(mapped);
     const groups = ipv6Groups(address);
     if (!groups) return UNKNOWN;
+    // ::ffff:a.b.c.d in any spelling (0:0:0:0:0:ffff:a.b.c.d, ::ffff:cb00:7107) is an IPv4 address
+    if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff) {
+        const [high = 0, low = 0] = groups.slice(6);
+        return ipv4Network([high >> 8, high & 0xff, low >> 8, low & 0xff].join('.'));
+    }
     const prefix = (count: number) =>
         groups
             .slice(0, count)

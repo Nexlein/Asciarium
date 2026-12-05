@@ -13,6 +13,7 @@ describe('answers', () => {
         expect(response.headers.get('Cache-Control')).toBe('no-store');
         expect(await response.json()).toEqual({ a: 1 });
         expect(json({}, 200, { 'Cache-Control': 's-maxage=15' }).headers.get('Cache-Control')).toBe('s-maxage=15');
+        expect(json({}, 200, { 'cache-control': 's-maxage=15' }).headers.get('Cache-Control')).toBe('s-maxage=15');
     });
 
     it('give each error code its status', async () => {
@@ -28,6 +29,7 @@ describe('refuseQuery', () => {
         expect(refuseQuery(new Request(url))).toBeUndefined();
         expect(refuseQuery(new Request(`${url}?x=1`))?.status).toBe(400);
         expect(refuseQuery(new Request(`${url}?a`))?.status).toBe(400);
+        expect(refuseQuery(new Request(`${url}?`))?.status).toBe(400);
     });
 });
 
@@ -78,6 +80,10 @@ describe('readBody', () => {
     it('refuses a declared length over the cap without reading', async () => {
         const request = post({ body: 'x', headers: { 'content-length': String(BODY_MAX + 1) } });
         expect(await readBody(request)).toBeUndefined();
+    });
+
+    it('refuses a declared length that is not a number', async () => {
+        expect(await readBody(post({ body: 'x', headers: { 'content-length': 'abc' } }))).toBeUndefined();
     });
 
     it('stops reading a stream that grows past the cap', async () => {

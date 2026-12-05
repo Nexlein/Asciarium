@@ -52,6 +52,23 @@ export interface Store {
     needsOwner(): Promise<boolean>;
 }
 
+/** A fish from its own fields only, in the order the API sends them: nothing else a caller passes can slip into the
+ * tank. Both stores build what they keep with it. */
+export function cleanFish(fish: Omit<Fish, 'number'>, number: number): Fish {
+    const { id, name, tail, body, eye, size, colours, createdAt } = fish;
+    return {
+        id,
+        number,
+        name,
+        tail,
+        body,
+        eye,
+        size,
+        colours: { tail: colours.tail, body: colours.body, eye: colours.eye },
+        createdAt
+    };
+}
+
 /** The day counter of automatic hides outlives its day, so the count stays right until the day ends. */
 export const AUTO_HIDDEN_TTL_S = 2 * 24 * 60 * 60;
 
