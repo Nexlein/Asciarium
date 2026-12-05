@@ -1,6 +1,6 @@
 # Design
 
-What the page draws: a fish, its parts and its colours. The lists live in `shared/fish.ts`, the colour values in `src/styles/tokens.css`. The tank, its layout and its motion come with step 2.
+What the page draws: a fish, its parts and its colours. The lists live in `shared/fish.ts`, each theme's fish lightness and chroma in `src/styles/tokens.css`. The tank, its layout and its motion come with step 2.
 
 ## A fish
 
@@ -20,7 +20,7 @@ One line of monospace text, built from closed lists ([ADR 0004](adr/0004-moderat
 | Size  | `2` `3` `4`                   | how many times the body repeats |
 | Mouth | `>`                           | always the same                 |
 
-That makes 648 shapes, each in one of 6 colours, with a name and a number. The widest fish is 8 characters.
+That makes 648 shapes, each with its colours, a name and a number. The widest fish is 8 characters.
 
 A part is its own id: a list may gain a part, never lose or change one, or a stored fish would break.
 
@@ -38,16 +38,19 @@ Every other character a part uses looks the same both ways: `shared/fish.test.ts
 
 ## Colours
 
-| Id      | Hue                     |
-| ------- | ----------------------- |
-| `sea`   | blue                    |
-| `kelp`  | green                   |
-| `coral` | pink-red                |
-| `sand`  | yellow                  |
-| `lilac` | violet                  |
-| `ink`   | the theme's text colour |
+The tail, the body and the eye each take their own colour; the mouth follows the body ([ADR 0014](adr/0014-a-free-hue-per-part.md)).
 
-- The API stores the id, never a value: each theme gives every id its own value (`--fish-<id>`), so a fish keeps its colour in Midnight and in Daylight.
-- Every value reads at WCAG AA (4.5:1) on the page and on a card, in both themes: `tests/tokens.test.ts`.
-- `--signal` is no fish colour: it marks activity, your own fish and the newest one.
+```text
+  ><     (((     °      >
+  30    200     ink    200
+```
+
+| A part's colour | Stored as                                   | Drawn as                                                     |
+| --------------- | ------------------------------------------- | ------------------------------------------------------------ |
+| a hue           | whole degrees on the colour wheel, 0 to 359 | `oklch(L C hue)`, with the theme's `--fish-l` and `--fish-c` |
+| the text colour | `"ink"`                                     | the theme's `--ink`                                          |
+
+- Every hue stays in sRGB and reads at WCAG AA (4.5:1) on the page and on a card, in both themes: `tests/tokens.test.ts` checks all 360.
+- Any hue, not any colour: a free lightness would hide some fish in one theme, a dark blue on Midnight, a pale yellow on Daylight.
+- `--signal` marks activity around a fish, your own and the newest one, never as its colour.
 - A fish is never told apart by its colour alone: its name and its number do that ([ADR 0010](adr/0010-accessibility-and-motion.md)).

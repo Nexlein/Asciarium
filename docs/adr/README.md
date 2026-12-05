@@ -18,3 +18,4 @@ Why things are the way they are. One file per decision; a new decision supersede
 | [0011](0011-environments-and-local-api.md)               | Production holds the only secrets; everywhere else runs the API on a memory store | 2026-12-05 | Accepted |
 | [0012](0012-fish-numbers.md)                             | Each fish shows its number, in the order fish were made                           | 2026-12-05 | Accepted |
 | [0013](0013-name-asciarium.md)                           | The project is called Asciarium                                                   | 2026-12-05 | Accepted |
+| [0014](0014-a-free-hue-per-part.md)                      | A free hue for each part of a fish                                                | 2026-12-05 | Accepted |

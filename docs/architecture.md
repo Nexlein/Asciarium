@@ -17,7 +17,7 @@ flowchart LR
 | Part      | Where                | Now                                                                                   | Planned                                                                                      |
 | --------- | -------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Page      | `index.html`, `src/` | placeholder                                                                           | the tank, the fish maker; English at `/`, French at `/fr/`                                   |
-| Styles    | `src/styles/`        | the portfolio's tokens: Midnight and Daylight, the fish colours                       | a theme switch, a pause                                                                      |
+| Styles    | `src/styles/`        | the portfolio's tokens: Midnight and Daylight, the lightness and chroma of fish hues  | a theme switch, a pause                                                                      |
 | Functions | `api/`               | `api/health.ts`                                                                       | list, create, "my fish", report, form token                                                  |
 | Logic     | server/              |                                                                                       | validation, moderation, limits, cookie, store                                                |
 | Shared    | `shared/`            | name rules, fish parts and drawing, API shapes, used by the page and the server alike |                                                                                              |

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BODIES, COLOURS, EYES, SIZES, TAILS, drawFish, isFishId, readParts } from './fish.ts';
+import { BODIES, EYES, SIZES, TAILS, drawFish, fishSegments, isFishId, readParts } from './fish.ts';
 import type { FishParts } from './fish.ts';
 
-const nemo: FishParts = { tail: '><', body: '(', eye: '°', size: 3, colour: 'sea' };
+const nemo: FishParts = { tail: '><', body: '(', eye: '°', size: 3, colours: { tail: 30, body: 200, eye: 'ink' } };
 
 const everyShape = TAILS.flatMap((tail) =>
     BODIES.flatMap((body) =>
-        EYES.flatMap((eye) => SIZES.map((size): FishParts => ({ tail, body, eye, size, colour: 'sea' })))
+        EYES.flatMap((eye) => SIZES.map((size): FishParts => ({ ...nemo, tail, body, eye, size })))
     )
 );
 
@@ -15,13 +15,12 @@ describe('parts', () => {
         ['tails', TAILS],
         ['bodies', BODIES],
         ['eyes', EYES],
-        ['sizes', SIZES],
-        ['colours', COLOURS]
+        ['sizes', SIZES]
     ])('%s are unique', (_list, values) => {
         expect(new Set<unknown>(values).size).toBe(values.length);
     });
 
-    it('make 648 shapes, before the colour', () => {
+    it('make 648 shapes, before the colours', () => {
         expect(everyShape).toHaveLength(648);
     });
 
@@ -54,18 +53,53 @@ describe('drawFish', () => {
     });
 });
 
+describe('fishSegments', () => {
+    it('colours the tail, the body, the eye, and the mouth like the body', () => {
+        expect(fishSegments(nemo)).toEqual([
+            { text: '><', colour: 30 },
+            { text: '(((', colour: 200 },
+            { text: '°', colour: 'ink' },
+            { text: '>', colour: 200 }
+        ]);
+    });
+
+    it('keeps each colour on its part when the fish swims left', () => {
+        expect(fishSegments(nemo, 'left')).toEqual([
+            { text: '<', colour: 200 },
+            { text: '°', colour: 'ink' },
+            { text: ')))', colour: 200 },
+            { text: '><', colour: 30 }
+        ]);
+    });
+});
+
 describe('readParts', () => {
-    it('takes the five parts of a valid value, and nothing else', () => {
-        expect(readParts({ ...nemo, name: 'Nemo', number: 0 })).toEqual(nemo);
+    it('takes the parts and colours of a valid value, and nothing else', () => {
+        expect(readParts({ ...nemo, name: 'Nemo', number: 0, colours: { ...nemo.colours, mouth: 90 } })).toEqual(nemo);
+    });
+
+    it('takes every hue from 0 to 359, and the text colour', () => {
+        for (const colour of [0, 359, 'ink'] as const) {
+            expect(readParts({ ...nemo, colours: { tail: colour, body: colour, eye: colour } })).toBeDefined();
+        }
     });
 
     it.each([
-        ['a missing part', { tail: '><', body: '(', eye: '°', size: 3 }],
+        ['a missing part', { tail: '><', body: '(', size: 3, colours: nemo.colours }],
         ['an unknown tail', { ...nemo, tail: '<>' }],
-        ['an unknown colour', { ...nemo, colour: 'signal' }],
         ['a size out of the list', { ...nemo, size: 9 }],
         ['a size as text', { ...nemo, size: '3' }],
         ['a part as a list', { ...nemo, body: ['('] }],
+        ['no colours', { ...nemo, colours: undefined }],
+        ['colours as a list', { ...nemo, colours: [30, 200, 'ink'] }],
+        ['a missing colour', { ...nemo, colours: { tail: 30, body: 200 } }],
+        ['a hue of 360', { ...nemo, colours: { ...nemo.colours, eye: 360 } }],
+        ['a negative hue', { ...nemo, colours: { ...nemo.colours, eye: -1 } }],
+        ['a hue with decimals', { ...nemo, colours: { ...nemo.colours, eye: 12.5 } }],
+        ['a hue as text', { ...nemo, colours: { ...nemo.colours, eye: '120' } }],
+        ['a CSS colour', { ...nemo, colours: { ...nemo.colours, eye: 'red' } }],
+        ['the signal colour', { ...nemo, colours: { ...nemo.colours, eye: 'signal' } }],
+        ['not a number', { ...nemo, colours: { ...nemo.colours, eye: Number.NaN } }],
         ['null', null],
         ['a string', '><(((°>'],
         ['a list', [nemo]],

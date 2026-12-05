@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ERRORS } from '../shared/api.ts';
-import { BODIES, COLOURS, EYES, SIZES, TAILS, drawFish } from '../shared/fish.ts';
+import { BODIES, EYES, SIZES, TAILS, drawFish } from '../shared/fish.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
@@ -258,20 +258,20 @@ describe('docs', () => {
         expect(designRow('Size')).toEqual(SIZES.map(String));
     });
 
-    it('counts in docs/design.md the shapes, the colours and the widest fish of shared/fish.ts', () => {
+    it('counts in docs/design.md the shapes and the widest fish of shared/fish.ts', () => {
         const design = read('docs/design.md');
         const shapes = TAILS.length * BODIES.length * EYES.length * SIZES.length;
         const widest = Math.max(
             ...TAILS.flatMap((tail) =>
-                SIZES.map((size) => drawFish({ tail, size, body: BODIES[0], eye: EYES[0], colour: COLOURS[0] }).length)
+                SIZES.map(
+                    (size) =>
+                        drawFish({ tail, size, body: BODIES[0], eye: EYES[0], colours: { tail: 0, body: 0, eye: 0 } })
+                            .length
+                )
             )
         );
-        expect(design).toContain(`That makes ${shapes} shapes, each in one of ${COLOURS.length} colours`);
+        expect(design).toContain(`That makes ${shapes} shapes`);
         expect(design).toContain(`The widest fish is ${widest} characters.`);
-        const ids = [...(design.split('## Colours')[1] ?? '').matchAll(/^\| `([a-z]+)` +\|/gm)].map(
-            ([, id = '']) => id
-        );
-        expect(ids).toEqual([...COLOURS]);
     });
 
     describe('CI job names', () => {

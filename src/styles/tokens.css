@@ -1,13 +1,13 @@
 /*
  * Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
  *
- * A theme is SIX colours plus a colour scheme and a depth, in one block keyed on [data-theme='<id>'], with the fish
- * colours (--fish-<id>). Everything else (surfaces, text tones, lines, shadows) is derived below, the same way for
- * every theme.
+ * A theme is SIX colours plus a colour scheme and a depth, in one block keyed on [data-theme='<id>'], with the
+ * lightness and chroma (--fish-l, --fish-c) that every fish hue takes. Everything else (surfaces, text tones,
+ * lines, shadows) is derived below, the same way for every theme.
  *
  *   --bg       page background           --signal  the accent: activity, the one bright colour, used sparingly
  *   --surface  cards and panels          --cold    the quiet blue-grey of anything idle
- *   --ink      text                      --third   a third hue: success, a second fish colour
+ *   --ink      text                      --third   a third hue: success
  *   --depth    shadow strength (0 flat, 0.35 deep)
  */
 @import '@fontsource-variable/schibsted-grotesk/wght.css';
@@ -25,13 +25,9 @@
     --third: #2dd4a0;
     --depth: 0.35;
 
-    /* Fish colours, one per colour id of shared/fish.ts: AA on the page and on a card */
-    --fish-sea: #4c8dff;
-    --fish-kelp: #2dd4a0;
-    --fish-coral: #fb7185;
-    --fish-sand: #e8c468;
-    --fish-lilac: #c4a1ff;
-    --fish-ink: #e6eaf0;
+    /* Fish colours: any hue at this OKLCH lightness and chroma reads at AA on the page and on a card */
+    --fish-l: 0.74;
+    --fish-c: 0.125;
 
     color-scheme: dark;
 }
@@ -45,12 +41,8 @@
     --cold: #64748b;
     --third: #047857;
     --depth: 0.06;
-    --fish-sea: #0369a1;
-    --fish-kelp: #047857;
-    --fish-coral: #be123c;
-    --fish-sand: #8a5a00;
-    --fish-lilac: #7e22ce;
-    --fish-ink: #111827;
+    --fish-l: 0.53;
+    --fish-c: 0.09;
 
     color-scheme: light;
 }
@@ -65,12 +57,8 @@
         --cold: #64748b;
         --third: #047857;
         --depth: 0.06;
-        --fish-sea: #0369a1;
-        --fish-kelp: #047857;
-        --fish-coral: #be123c;
-        --fish-sand: #8a5a00;
-        --fish-lilac: #7e22ce;
-        --fish-ink: #111827;
+        --fish-l: 0.53;
+        --fish-c: 0.09;
 
         color-scheme: light;
     }
