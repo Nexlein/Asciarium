@@ -24,14 +24,18 @@ redis.call('HSET', KEYS[2], 'status', 'swimming', 'json', json, 'number', number
 redis.call('ZADD', KEYS[3], number, json)
 return number`;
 
-// Adds one to each counter; a new counter gets its lifetime in the same step, so none can outlive its window
-const COUNT = `
-local values = {}
-for i, key in ipairs(KEYS) do
-    values[i] = redis.call('INCR', key)
-    if redis.call('TTL', key) == -1 then redis.call('EXPIRE', key, ARGV[i]) end
+// Adds one to every counter, or to none when one is full: the index of the first full one (from 0), or -1. A new
+// counter gets its lifetime in the same step, so none outlives its window. A refused attempt costs 2 commands.
+// KEYS: the counters; ARGV: each one's max, then each one's lifetime in seconds
+const TAKE = `
+local values = redis.call('MGET', unpack(KEYS))
+for i = 1, #KEYS do
+    if tonumber(values[i] or '0') >= tonumber(ARGV[i]) then return i - 1 end
 end
-return values`;
+for i = 1, #KEYS do
+    if redis.call('INCR', KEYS[i]) == 1 then redis.call('EXPIRE', KEYS[i], ARGV[#KEYS + i]) end
+end
+return -1`;
 
 // A field counts while its time is inside the window: Redis drops it when its own lifetime ends, and the time read here
 // also makes the window exact to the millisecond
@@ -157,16 +161,11 @@ export class RedisStore implements Store {
         return (await this.#one(['SET', `nonce:${nonce}`, 1, 'EX', ttl, 'NX'])) === 'OK';
     }
 
-    async count(counters: readonly Counter[]): Promise<number[]> {
-        if (counters.length === 0) return [];
-        const values = await this.#one(
-            evalCommand(
-                COUNT,
-                counters.map(({ key }) => key),
-                counters.map(({ ttl }) => ttl)
-            )
-        );
-        return (values as unknown[]).map(Number);
+    async take(counters: readonly Counter[]): Promise<number> {
+        if (counters.length === 0) return -1;
+        const keys = counters.map(({ key }) => key);
+        const args = [...counters.map(({ max }) => max), ...counters.map(({ ttl }) => ttl)];
+        return Number(await this.#one(evalCommand(TAKE, keys, args)));
     }
 
     async report(input: ReportInput): Promise<ReportOutcome> {

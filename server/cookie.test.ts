@@ -55,7 +55,7 @@ describe('readCookie', () => {
         ['another name', sent(settings).replace('__Host-fish', 'fish')],
         ['another key', sent({ ...settings, key: newKey })],
         ['a changed id', sent(settings).replace(id, id.replace('0b6f', '1b6f'))],
-        ['a changed signature', `${sent(settings).slice(0, -1)}A`],
+        ['a changed signature', `${sent(settings).slice(0, -1)}${sent(settings).endsWith('A') ? 'E' : 'A'}`],
         ['another version', sent(settings).replace('=v1.', '=v2.')],
         ['an extra part', `${sent(settings)}.x`],
         ['no signature', `__Host-fish=v1.${id}`],

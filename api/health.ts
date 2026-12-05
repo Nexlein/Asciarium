@@ -1,4 +1,7 @@
-// GET /api/health: answers while the functions run, for the uptime check (.github/workflows/uptime.yml).
-export function GET(): Response {
-    return Response.json({ status: 'ok' }, { headers: { 'Cache-Control': 'no-store' } });
+// GET /api/health: the settings and the store, for the uptime check (docs/api.md).
+import { health } from '../server/routes/health.ts';
+import { settings } from '../server/settings.ts';
+
+export function GET(request: Request): Promise<Response> {
+    return health(request, settings());
 }

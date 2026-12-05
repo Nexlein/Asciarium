@@ -86,3 +86,5 @@ npm run dev      # http://localhost:5180
 ## License
 
 All rights reserved. The code is public to read ([ADR 0009](docs/adr/0009-no-open-source-license.md)).
+
+Except `server/words/ldnoobw.ts`: the word lists of [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), CC BY 4.0, attribution in the file.

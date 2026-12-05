@@ -113,16 +113,23 @@ export function storeContract(name: string, fresh: () => Promise<Store>): void {
             expect(await store.spendNonce('abd', 1800)).toBe(true);
         });
 
-        it('counts each counter on its own, in the order asked', async () => {
+        it('takes from every counter, or from none when one is full', async () => {
             const store = await fresh();
-            expect(await store.count([])).toEqual([]);
-            expect(await store.count([{ key: 'a', ttl: 60 }])).toEqual([1]);
-            expect(
-                await store.count([
-                    { key: 'a', ttl: 60 },
-                    { key: 'b', ttl: 60 }
-                ])
-            ).toEqual([2, 1]);
+            const a = { key: 'a', ttl: 60, max: 2 };
+            const b = { key: 'b', ttl: 60, max: 1 };
+            expect(await store.take([])).toBe(-1);
+            expect(await store.take([a, b])).toBe(-1);
+            expect(await store.take([a, b])).toBe(1);
+            expect(await store.take([a])).toBe(-1);
+            expect(await store.take([a])).toBe(0);
+            expect(await store.take([b, a])).toBe(0);
+        });
+
+        it('never lets attempts made at once take more than the max', async () => {
+            const store = await fresh();
+            const counter = { key: 'c', ttl: 60, max: 5 };
+            const taken = await Promise.all(Array.from({ length: 12 }, () => store.take([counter])));
+            expect(taken.filter((full) => full === -1)).toHaveLength(5);
         });
     });
 

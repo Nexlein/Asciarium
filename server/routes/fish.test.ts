@@ -1,0 +1,258 @@
+import { describe, expect, it } from 'vitest';
+import type { ApiError, Created } from '../../shared/api.ts';
+import { issueToken } from '../form-token.ts';
+import type { Settings } from '../settings.ts';
+import { newFish } from '../store/contract.ts';
+import { createFish, listFish } from './fish.ts';
+import { cookieFor, newFishBody, NOW, PARTS, RemovedStore, request, watched } from './fixtures.ts';
+
+const make = (settings: Settings, more: Parameters<typeof request>[1] = {}) =>
+    createFish(request('/api/fish', { body: newFishBody(settings), ...more }), settings, NOW);
+
+describe('GET /api/fish', () => {
+    it('lists the latest fish first, and the edge keeps the list 15 seconds', async () => {
+        const { settings, store } = watched();
+        const first = await store.inner.create(newFish('Nemo'));
+        const second = await store.inner.create(newFish('Dory'));
+        const response = await listFish(request('/api/fish'), settings);
+        expect(response.status).toBe(200);
+        expect(response.headers.get('Cache-Control')).toBe('s-maxage=15, stale-while-revalidate=45');
+        expect(response.headers.get('Set-Cookie')).toBeNull();
+        expect(await response.json()).toEqual({ fish: [second, first] });
+    });
+
+    it('refuses a query string, which would get past the edge cache, without a store call', async () => {
+        const { settings, store } = watched();
+        const response = await listFish(request('/api/fish?page=2'), settings);
+        expect(response.status).toBe(400);
+        expect(store.calls).toEqual([]);
+    });
+});
+
+describe('POST /api/fish', () => {
+    it('makes a fish, numbered from #0, and gives this browser its cookie', async () => {
+        const { settings } = watched();
+        const response = await make(settings, { body: newFishBody(settings, { name: '  Zoé  ' }) });
+        expect(response.status).toBe(201);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+        const { fish } = (await response.json()) as Created;
+        expect(fish).toEqual({
+            id: expect.stringMatching(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/),
+            number: 0,
+            name: 'Zoé',
+            ...PARTS,
+            createdAt: '2026-12-05T12:30:00.000Z'
+        });
+        expect(response.headers.get('Set-Cookie')).toMatch(
+            new RegExp(
+                `^__Host-fish=v1\\.${fish.id}\\.[\\w-]{43}; Max-Age=34560000; Path=/; HttpOnly; SameSite=Strict; Secure$`
+            )
+        );
+        expect(await (await listFish(request('/api/fish'), settings)).json()).toEqual({ fish: [fish] });
+    });
+
+    it('keeps nothing from the body but the name and the parts', async () => {
+        const { settings } = watched();
+        const body = newFishBody(settings, { number: 99, id: 'mine', createdAt: 'now', extra: true });
+        const { fish } = (await (await make(settings, { body })).json()) as Created;
+        expect(fish.number).toBe(0);
+        expect(Object.keys(fish).toSorted()).toEqual(
+            ['body', 'colours', 'createdAt', 'eye', 'id', 'name', 'number', 'size', 'tail'].toSorted()
+        );
+        expect(fish.createdAt).toBe('2026-12-05T12:30:00.000Z');
+    });
+
+    const refusals: [string, (settings: Settings) => Parameters<typeof request>[1], number, ApiError][] = [
+        [
+            'a body over 2 KB',
+            (s) => ({ body: newFishBody(s, { name: 'x'.repeat(3000) }) }),
+            400,
+            { error: 'bad-request' }
+        ],
+        ['no Origin', (s) => ({ body: newFishBody(s), changes: { origin: null } }), 403, { error: 'bad-origin' }],
+        [
+            'another Origin',
+            (s) => ({ body: newFishBody(s), changes: { origin: 'https://asciarium.vercel.app' } }),
+            403,
+            { error: 'bad-origin' }
+        ],
+        [
+            'a body not declared as JSON',
+            (s) => ({ body: newFishBody(s), changes: { 'content-type': 'text/plain' } }),
+            400,
+            { error: 'bad-request' }
+        ],
+        ['a body that is not JSON', () => ({ body: 'Nemo' }), 400, { error: 'bad-request' }],
+        ['a list', () => ({ body: [] }), 400, { error: 'bad-request' }],
+        ['the honeypot filled', (s) => ({ body: newFishBody(s, { website: 'x' }) }), 400, { error: 'bad-request' }],
+        [
+            'the honeypot missing',
+            (s) => ({ body: newFishBody(s, { website: undefined }) }),
+            400,
+            { error: 'bad-request' }
+        ],
+        ['no token', (s) => ({ body: newFishBody(s, { token: undefined }) }), 403, { error: 'bad-token' }],
+        [
+            'a token too fresh',
+            (s) => ({ body: newFishBody(s, { token: issueToken(s.formKey, NOW - 2999) }) }),
+            403,
+            { error: 'bad-token' }
+        ],
+        [
+            'a token too old',
+            (s) => ({ body: newFishBody(s, { token: issueToken(s.formKey, NOW - 30 * 60 * 1000 - 1) }) }),
+            403,
+            { error: 'bad-token' }
+        ],
+        [
+            'a token of another key',
+            (s) => ({ body: newFishBody(s, { token: issueToken(Buffer.alloc(32, 1), NOW - 10_000) }) }),
+            403,
+            { error: 'bad-token' }
+        ],
+        ['a name that is not text', (s) => ({ body: newFishBody(s, { name: 42 }) }), 400, { error: 'bad-request' }],
+        [
+            'an empty name',
+            (s) => ({ body: newFishBody(s, { name: '  ' }) }),
+            400,
+            { error: 'bad-name', reason: 'empty' }
+        ],
+        [
+            'a name with a character it cannot hold',
+            (s) => ({ body: newFishBody(s, { name: 'Nemo<3' }) }),
+            400,
+            { error: 'bad-name', reason: 'bad-character' }
+        ],
+        [
+            'a word of the list',
+            (s) => ({ body: newFishBody(s, { name: 'B4stard' }) }),
+            400,
+            { error: 'bad-name', reason: 'refused' }
+        ],
+        [
+            'a reserved name',
+            (s) => ({ body: newFishBody(s, { name: 'Nexlein' }) }),
+            400,
+            { error: 'bad-name', reason: 'refused' }
+        ],
+        ['an unknown part', (s) => ({ body: newFishBody(s, { tail: '<>' }) }), 400, { error: 'bad-request' }],
+        [
+            'a colour out of range',
+            (s) => ({ body: newFishBody(s, { colours: { tail: 360, body: 0, eye: 'ink' } }) }),
+            400,
+            { error: 'bad-request' }
+        ]
+    ];
+
+    it.each(refusals)('refuses %s, without a store call', async (_label, init, status, error) => {
+        const { settings, store } = watched();
+        const response = await make(settings, init(settings));
+        expect(response.status).toBe(status);
+        expect(await response.json()).toEqual(error);
+        expect(store.calls).toEqual([]);
+    });
+
+    const twoFailures: [string, (settings: Settings) => Parameters<typeof request>[1], ApiError][] = [
+        [
+            'a body over 2 KB, then no Origin',
+            (s) => ({ body: newFishBody(s, { name: 'x'.repeat(3000) }), changes: { origin: null } }),
+            { error: 'bad-request' }
+        ],
+        [
+            'another Origin, then a body not declared as JSON',
+            (s) => ({ body: newFishBody(s), changes: { origin: 'https://example.com', 'content-type': 'text/plain' } }),
+            { error: 'bad-origin' }
+        ],
+        [
+            'the honeypot filled, then no token',
+            (s) => ({ body: newFishBody(s, { website: 'x', token: undefined }) }),
+            { error: 'bad-request' }
+        ],
+        [
+            'no token, then a refused name',
+            (s) => ({ body: newFishBody(s, { token: undefined, name: 'B4stard' }) }),
+            { error: 'bad-token' }
+        ],
+        [
+            'a refused name, then an unknown part',
+            (s) => ({ body: newFishBody(s, { name: 'B4stard', tail: '<>' }) }),
+            { error: 'bad-name', reason: 'refused' }
+        ]
+    ];
+
+    it.each(twoFailures)('answers the first guard of %s', async (_label, init, error) => {
+        const { settings, store } = watched();
+        expect(await (await make(settings, init(settings))).json()).toEqual(error);
+        expect(store.calls).toEqual([]);
+    });
+
+    it('gives a browser that has a fish that fish, and spends no number', async () => {
+        const { settings, store } = watched();
+        const mine = await store.inner.create(newFish('Nemo'));
+        const response = await make(settings, { changes: { cookie: cookieFor(mine.id, settings) } });
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({ error: 'has-fish', fish: mine });
+        expect(store.calls).toEqual(['find']);
+        expect((await store.inner.create(newFish('Dory'))).number).toBe(1);
+    });
+
+    it('gives a browser whose fish reports hid that fish too', async () => {
+        const { settings, store } = watched();
+        const mine = await store.inner.create(newFish('Nemo'));
+        const hide = { reporter: 'r', block: 'b', blockYesterday: 'y', now: NOW, windowMs: 1000, toHide: 1 };
+        expect(await store.inner.report({ ...hide, target: mine.id, autoHidePerDay: 5 })).toBe('hidden');
+        const response = await make(settings, { changes: { cookie: cookieFor(mine.id, settings) } });
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({ error: 'has-fish', fish: mine });
+        expect(store.calls).toEqual(['find']);
+    });
+
+    it('makes no fish for a browser whose fish the owner removed', async () => {
+        const { settings, store } = watched(new RemovedStore());
+        const response = await make(settings, { changes: { cookie: cookieFor(crypto.randomUUID(), settings) } });
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({ error: 'fish-removed' });
+        expect(store.calls).toEqual(['find']);
+    });
+
+    it('treats a forged cookie as none, without reading it from the store', async () => {
+        const { settings, store } = watched();
+        const forged = `__Host-fish=v1.${crypto.randomUUID()}.${'A'.repeat(43)}`;
+        const response = await make(settings, { changes: { cookie: forged } });
+        expect(response.status).toBe(201);
+        expect(store.calls).toEqual(['spendNonce', 'take', 'create']);
+    });
+
+    it('makes a new fish for a cookie whose fish the store no longer holds', async () => {
+        const { settings } = watched();
+        const lost = crypto.randomUUID();
+        const response = await make(settings, { changes: { cookie: cookieFor(lost, settings) } });
+        expect(response.status).toBe(201);
+        expect(response.headers.get('Set-Cookie')).not.toContain(lost);
+    });
+
+    it('takes a form token once, and counts nothing for a replayed one', async () => {
+        const { settings, store } = watched();
+        const body = newFishBody(settings);
+        expect((await make(settings, { body })).status).toBe(201);
+        store.calls.splice(0);
+        const again = await make(settings, { body });
+        expect(again.status).toBe(403);
+        expect(await again.json()).toEqual({ error: 'bad-token' });
+        expect(store.calls).toEqual(['spendNonce']);
+    });
+
+    it('takes 10 fish an hour from one address, then says when to come back', async () => {
+        const { settings } = watched();
+        for (let made = 0; made < 10; made += 1) {
+            // oxlint-disable-next-line no-await-in-loop -- the limit counts requests in the order they come
+            expect((await make(settings)).status).toBe(201);
+        }
+        const refused = await make(settings);
+        expect(refused.status).toBe(429);
+        expect(refused.headers.get('Retry-After')).toBe('1800');
+        expect(await refused.json()).toEqual({ error: 'too-many' });
+        const elsewhere = await make(settings, { changes: { 'x-vercel-forwarded-for': '198.51.100.7' } });
+        expect(elsewhere.status).toBe(201);
+    });
+});

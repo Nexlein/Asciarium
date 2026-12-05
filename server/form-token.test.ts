@@ -31,7 +31,14 @@ describe('form token', () => {
     it.each([
         ['another key', () => issueToken(Buffer.alloc(32, 4), issuedAt)],
         ['a changed time', () => issueToken(key, issuedAt).replace(String(issuedAt), String(issuedAt + 1))],
-        ['a changed signature', () => `${issueToken(key, issuedAt).slice(0, -1)}A`],
+        [
+            'a changed signature',
+            () => {
+                const token = issueToken(key, issuedAt);
+                // The last character of a signature can be A: change it to something else
+                return `${token.slice(0, -1)}${token.endsWith('A') ? 'E' : 'A'}`;
+            }
+        ],
         ['a signed token of another shape', () => `v1.${issuedAt}.x.${sign(key, `v1.${issuedAt}.x`)}`],
         ['another version', () => issueToken(key, issuedAt).replace(/^v1/, 'v2')],
         ['not a string', () => 42],

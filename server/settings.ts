@@ -7,7 +7,7 @@ import { MemoryStore } from './store/memory.ts';
 import { RedisStore } from './store/redis.ts';
 import type { Store } from './store/store.ts';
 
-interface Settings {
+export interface Settings {
     /** The exact origins a write may come from. */
     origins: readonly string[];
     cookie: CookieSettings;
@@ -34,8 +34,8 @@ function testKey(purpose: string): Uint8Array {
     return createHash('sha256').update(`asciarium ${purpose} key, never in production`).digest();
 }
 
-/** The cookie and the keys of every run but production. */
-function testSettings(store: Store, origins: readonly string[], cookieName = '__Host-fish'): Settings {
+/** The cookie and the keys of every run but production: previews, the local API (cookie `fish`), the tests. */
+export function testSettings(store: Store, origins: readonly string[], cookieName = '__Host-fish'): Settings {
     return {
         origins,
         cookie: { name: cookieName, secure: cookieName.startsWith('__Host-'), key: testKey('cookie') },
@@ -82,4 +82,12 @@ export function readSettings(env: Record<string, string | undefined>): SettingsR
     // A preview takes writes from its own addresses only; Vercel sets both, without the scheme
     const origins = [env.VERCEL_URL, env.VERCEL_BRANCH_URL].flatMap((host) => (host ? [`https://${host}`] : []));
     return { ok: true, settings: testSettings(new MemoryStore(), origins) };
+}
+
+let current: SettingsResult | undefined;
+
+/** The settings of this function instance, read from its environment once. */
+export function settings(): SettingsResult {
+    current ??= readSettings(process.env);
+    return current;
 }
