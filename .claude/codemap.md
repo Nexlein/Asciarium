@@ -27,10 +27,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **form-token.ts** (21) — The form token: `v1.<issued at, ms>.<nonce>.<HMAC>` with the form key ([ADR 0007](../docs/adr/0007-no-captcha.md)).
   - exports: issueToken, checkToken
   - → server/rules, server/sign
-- **http.ts** (60) — The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md), [API](../docs/api.md)).
+- **http.ts** (63) — The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md), [API](../docs/api.md)).
   - exports: json, fail, refuseQuery, checkOrigin, checkJsonType, readBody, parseObject
   - → shared/api, server/rules
-- **network.ts** (80) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
+- **network.ts** (83) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
   - exports: Network, networksOf, clientNetworks, utcDay, utcHour, hashNetwork
   - → server/sign
   - ← server/store/memory, server/store/redis
@@ -46,19 +46,19 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cookie.test.ts, form-token.test.ts, http.test.ts, network.test.ts, settings.test.ts
 
 ## server/store
-- **contract.ts** (168) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
+- **contract.ts** (237) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
   - exports: newFish, storeContract
   - → shared/fish, server/store/store
-- **memory.ts** (96) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
+- **memory.ts** (98) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
   - → shared/fish, server/network, server/store/store
   - ← server/settings
-- **redis.ts** (166) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+- **redis.ts** (199) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: RedisStore
   - → shared/fish, server/network, server/store/store
   - ← server/settings
-- **store.ts** (61) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
-  - exports: FishState, Counter, ReportInput, ReportOutcome, Store, AUTO_HIDDEN_TTL_S, StoreUnavailable
+- **store.ts** (78) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
+  - exports: FishState, Counter, ReportInput, ReportOutcome, Store, cleanFish, AUTO_HIDDEN_TTL_S, StoreUnavailable
   - → shared/fish
   - ← server/settings, server/store/contract, server/store/memory, server/store/redis
 - tests: memory.test.ts, redis.test.ts

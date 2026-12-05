@@ -71,6 +71,31 @@ export function storeContract(name: string, fresh: () => Promise<Store>): void {
             expect(await store.list(1)).toEqual([made]);
         });
 
+        it('keeps only the fields a fish has, whatever else it is given', async () => {
+            const store = await fresh();
+            const fish = newFish();
+            const given = { ...fish, number: 99, admin: true, colours: { ...fish.colours, extra: 1 } };
+            const made = await store.create(given);
+            expect(made).toEqual({ ...fish, number: 0 });
+            expect(await store.list(1)).toEqual([made]);
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: made });
+        });
+
+        it('refuses an id already taken, without spending a number', async () => {
+            const store = await fresh();
+            const fish = newFish();
+            await store.create(fish);
+            await expect(store.create(fish)).rejects.toThrow('fish exists');
+            expect((await store.create(newFish())).number).toBe(1);
+        });
+
+        it('lists nothing when asked for no fish', async () => {
+            const store = await fresh();
+            await store.create(newFish());
+            expect(await store.list(0)).toEqual([]);
+            expect(await store.list(-1)).toEqual([]);
+        });
+
         it('never gives two fish made at once the same number', async () => {
             const store = await fresh();
             const made = await Promise.all(Array.from({ length: 20 }, () => store.create(newFish())));
@@ -139,13 +164,28 @@ export function storeContract(name: string, fresh: () => Promise<Store>): void {
             expect((await store.find(id))?.status).toBe('swimming');
         });
 
-        it('forgets reports older than the window', async () => {
+        it('counts reports for 24 hours, not a millisecond more', async () => {
+            const store = await fresh();
+            const kept = await store.create(newFish('A'));
+            const dropped = await store.create(newFish('B'));
+            for (const fish of [kept, dropped]) {
+                // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
+                await store.report(report(fish.id, 'n1'));
+                // oxlint-disable-next-line no-await-in-loop
+                await store.report(report(fish.id, 'n2'));
+            }
+            expect(await store.report(report(kept.id, 'n3', { now: noon + 24 * hour - 1 }))).toBe('hidden');
+            expect(await store.report(report(dropped.id, 'n3', { now: noon + 24 * hour }))).toBe('counted');
+            expect((await store.find(dropped.id))?.status).toBe('swimming');
+        });
+
+        it('takes a reporter again once their report is 24 hours old', async () => {
             const store = await fresh();
             const { id } = await store.create(newFish());
-            await store.report(report(id, 'n1'));
-            await store.report(report(id, 'n2'));
-            expect(await store.report(report(id, 'n3', { now: noon + 24 * hour + 1 }))).toBe('counted');
-            expect((await store.find(id))?.status).toBe('swimming');
+            const first = report(id, 'n1');
+            await store.report(first);
+            expect(await store.report({ ...first, now: noon + 24 * hour - 1 })).toBe('already');
+            expect(await store.report({ ...first, now: noon + 24 * hour })).toBe('counted');
         });
 
         it('hides on its own only so many fish a day; the next ones swim on and wait for the owner', async () => {
@@ -163,6 +203,35 @@ export function storeContract(name: string, fresh: () => Promise<Store>): void {
             expect(await store.report(report(second.id, 'n3', once))).toBe('waiting');
             expect((await store.find(second.id))?.status).toBe('swimming');
             expect(await store.needsOwner()).toBe(true);
+        });
+
+        it('hides 5 fish a UTC day; the 6th waits, and the next day one more report hides it', async () => {
+            const store = await fresh();
+            const late = Date.UTC(2026, 11, 5, 23);
+            const fish: Fish[] = [];
+            const outcomes: string[] = [];
+            for (const letter of ['A', 'B', 'C', 'D', 'E', 'F']) {
+                // oxlint-disable-next-line no-await-in-loop -- the order of the hides is what is tested
+                const made = await store.create(newFish(letter));
+                fish.push(made);
+                for (const block of ['n1', 'n2', 'n3']) {
+                    // oxlint-disable-next-line no-await-in-loop
+                    outcomes.push(await store.report(report(made.id, block, { now: late })));
+                }
+            }
+            expect(outcomes.filter((outcome) => outcome !== 'counted')).toEqual([
+                'hidden',
+                'hidden',
+                'hidden',
+                'hidden',
+                'hidden',
+                'waiting'
+            ]);
+            const sixth = fish[5]?.id ?? '';
+            expect((await store.find(sixth))?.status).toBe('swimming');
+            const nextDay = Date.UTC(2026, 11, 6, 1);
+            expect(await store.report(report(sixth, 'n4', { now: nextDay }))).toBe('hidden');
+            expect(await store.list(60)).toEqual([]);
         });
     });
 }

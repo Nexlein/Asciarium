@@ -3,7 +3,7 @@
 import type { Fish } from '../../shared/fish.ts';
 import { utcDay } from '../network.ts';
 import type { Counter, FishState, ReportInput, ReportOutcome, Store } from './store.ts';
-import { AUTO_HIDDEN_TTL_S } from './store.ts';
+import { AUTO_HIDDEN_TTL_S, cleanFish } from './store.ts';
 
 interface Expiring<T> {
     value: T;
@@ -32,7 +32,7 @@ export class MemoryStore implements Store {
 
     list(count: number): Promise<Fish[]> {
         const swimming = [...this.#fish.values()].flatMap((state) => (state.status === 'swimming' ? [state.fish] : []));
-        return Promise.resolve(swimming.toSorted((a, b) => b.number - a.number).slice(0, count));
+        return Promise.resolve(swimming.toSorted((a, b) => b.number - a.number).slice(0, Math.max(count, 0)));
     }
 
     find(id: string): Promise<FishState | undefined> {
@@ -40,7 +40,9 @@ export class MemoryStore implements Store {
     }
 
     create(fish: Omit<Fish, 'number'>): Promise<Fish> {
-        const made: Fish = { ...fish, number: this.#made };
+        // As the Redis script: an id taken is refused, and costs no number
+        if (this.#fish.has(fish.id)) return Promise.reject(new Error('fish exists'));
+        const made = cleanFish(fish, this.#made);
         this.#made += 1;
         this.#fish.set(made.id, { status: 'swimming', fish: made });
         return Promise.resolve(made);

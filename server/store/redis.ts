@@ -3,12 +3,13 @@
 // not interleave (a number for a new fish, a report that may hide one) are Lua scripts, which Redis runs whole.
 //
 // Keys: `fish:<id>` (hash: status, json, number), `tank` (sorted set of the swimming fish's JSON by number),
-// `fish-made` (counter), `nonce:<nonce>`, the limit counters, `reports:<id>:by` and `reports:<id>:blocks` (sorted sets by
-// time), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner).
+// `fish-made` (counter), `nonce:<nonce>`, the limit counters, `reports:<id>:by` and `reports:<id>:blocks` (hashes of
+// reporter or block to the report's time, each field expiring on its own after the window: a network hash is never kept
+// longer, ADR 0006), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner).
 import type { Fish } from '../../shared/fish.ts';
 import { utcDay } from '../network.ts';
 import type { Counter, FishState, ReportInput, ReportOutcome, Store } from './store.ts';
-import { AUTO_HIDDEN_TTL_S, StoreUnavailable } from './store.ts';
+import { AUTO_HIDDEN_TTL_S, cleanFish, StoreUnavailable } from './store.ts';
 
 type Command = (string | number)[];
 
@@ -23,19 +24,36 @@ redis.call('HSET', KEYS[2], 'status', 'swimming', 'json', json, 'number', number
 redis.call('ZADD', KEYS[3], number, json)
 return number`;
 
+// Adds one to each counter; a new counter gets its lifetime in the same step, so none can outlive its window
+const COUNT = `
+local values = {}
+for i, key in ipairs(KEYS) do
+    values[i] = redis.call('INCR', key)
+    if redis.call('TTL', key) == -1 then redis.call('EXPIRE', key, ARGV[i]) end
+end
+return values`;
+
+// A field counts while its time is inside the window: Redis drops it when its own lifetime ends, and the time read here
+// also makes the window exact to the millisecond
 const REPORT = `
 if redis.call('HGET', KEYS[1], 'status') ~= 'swimming' then return 'gone' end
 local now, window = tonumber(ARGV[4]), tonumber(ARGV[5])
-redis.call('ZREMRANGEBYSCORE', KEYS[3], '-inf', now - window)
-redis.call('ZREMRANGEBYSCORE', KEYS[4], '-inf', now - window)
-if redis.call('ZSCORE', KEYS[3], ARGV[1]) then return 'already' end
-redis.call('ZADD', KEYS[3], now, ARGV[1])
-redis.call('PEXPIRE', KEYS[3], window)
-if not redis.call('ZSCORE', KEYS[4], ARGV[2]) and not redis.call('ZSCORE', KEYS[4], ARGV[3]) then
-    redis.call('ZADD', KEYS[4], now, ARGV[2])
+local function live(key, field)
+    local at = redis.call('HGET', key, field)
+    return at and tonumber(at) > now - window
 end
-redis.call('PEXPIRE', KEYS[4], window)
-if redis.call('ZCARD', KEYS[4]) < tonumber(ARGV[6]) then return 'counted' end
+local function keep(key, field)
+    redis.call('HSET', key, field, ARGV[4])
+    redis.call('HPEXPIRE', key, ARGV[5], 'FIELDS', 1, field)
+end
+if live(KEYS[3], ARGV[1]) then return 'already' end
+keep(KEYS[3], ARGV[1])
+if not live(KEYS[4], ARGV[2]) and not live(KEYS[4], ARGV[3]) then keep(KEYS[4], ARGV[2]) end
+local blocks, entries = 0, redis.call('HGETALL', KEYS[4])
+for i = 2, #entries, 2 do
+    if tonumber(entries[i]) > now - window then blocks = blocks + 1 end
+end
+if blocks < tonumber(ARGV[6]) then return 'counted' end
 redis.call('SADD', KEYS[6], ARGV[8])
 local hidden = redis.call('INCR', KEYS[5])
 if hidden == 1 then redis.call('EXPIRE', KEYS[5], ARGV[9]) end
@@ -48,9 +66,11 @@ function evalCommand(script: string, keys: string[], args: (string | number)[]):
     return ['EVAL', script, keys.length, ...keys, ...args];
 }
 
-/** Whether an error from Upstash means the month's commands are spent: the store is then unavailable, not broken. */
+/** Whether an error from Upstash means a quota is spent (the month's commands, or the plan's data size): the store is
+ * then unavailable, not broken (https://upstash.com/docs/redis/troubleshooting/max_requests_limit,
+ * https://upstash.com/docs/redis/troubleshooting/db_capacity_quota_exceeded). */
 function isQuota(message: string): boolean {
-    return /max (requests|commands).*limit/i.test(message);
+    return /max (requests|commands).*limit|capacity quota exceeded/i.test(message);
 }
 
 export class RedisStore implements Store {
@@ -77,12 +97,23 @@ export class RedisStore implements Store {
         } catch (cause) {
             throw new StoreUnavailable('Upstash did not answer', { cause });
         }
-        const body: unknown = await response.json().catch(() => undefined);
+        let text: string;
+        try {
+            text = await response.text();
+        } catch (cause) {
+            throw new StoreUnavailable('Upstash stopped answering', { cause });
+        }
+        let body: unknown;
+        try {
+            body = JSON.parse(text);
+        } catch {
+            body = undefined;
+        }
         if (!response.ok) {
             const message = (body as { error?: unknown } | undefined)?.error;
-            const text = `Upstash answered ${response.status}${typeof message === 'string' ? `: ${message}` : ''}`;
-            if (response.status >= 500 || response.status === 429 || isQuota(text)) throw new StoreUnavailable(text);
-            throw new Error(text);
+            const error = `Upstash answered ${response.status}${typeof message === 'string' ? `: ${message}` : ''}`;
+            if (response.status >= 500 || response.status === 429 || isQuota(error)) throw new StoreUnavailable(error);
+            throw new Error(error);
         }
         if (!Array.isArray(body) || body.length !== commands.length) throw new Error('Upstash: unexpected answer');
         return body.map((item: { result?: unknown; error?: unknown }) => {
@@ -99,6 +130,7 @@ export class RedisStore implements Store {
     }
 
     async list(count: number): Promise<Fish[]> {
+        if (count <= 0) return [];
         const members = await this.#one(['ZREVRANGE', 'tank', 0, count - 1]);
         return (members as string[]).map((member) => JSON.parse(member) as Fish);
     }
@@ -113,12 +145,12 @@ export class RedisStore implements Store {
     }
 
     async create(fish: Omit<Fish, 'number'>): Promise<Fish> {
-        const { id, ...rest } = fish;
+        const { id, name, tail, body, eye, size, colours, createdAt } = cleanFish(fish, 0);
         // The number goes between the two halves of the JSON, in the script: the tank holds the very string it lists
         const head = `${JSON.stringify({ id }).slice(0, -1)},"number":`;
-        const tail = `,${JSON.stringify(rest).slice(1)}`;
-        const number = await this.#one(evalCommand(CREATE, ['fish-made', `fish:${id}`, 'tank'], [head, tail]));
-        return { ...fish, number: Number(number) };
+        const after = `,${JSON.stringify({ name, tail, body, eye, size, colours, createdAt }).slice(1)}`;
+        const number = await this.#one(evalCommand(CREATE, ['fish-made', `fish:${id}`, 'tank'], [head, after]));
+        return cleanFish(fish, Number(number));
     }
 
     async spendNonce(nonce: string, ttl: number): Promise<boolean> {
@@ -127,13 +159,14 @@ export class RedisStore implements Store {
 
     async count(counters: readonly Counter[]): Promise<number[]> {
         if (counters.length === 0) return [];
-        const results = await this.run(
-            counters.flatMap(({ key, ttl }) => [
-                ['SET', key, 0, 'EX', ttl, 'NX'],
-                ['INCR', key]
-            ])
+        const values = await this.#one(
+            evalCommand(
+                COUNT,
+                counters.map(({ key }) => key),
+                counters.map(({ ttl }) => ttl)
+            )
         );
-        return results.filter((_, at) => at % 2 === 1).map(Number);
+        return (values as unknown[]).map(Number);
     }
 
     async report(input: ReportInput): Promise<ReportOutcome> {
