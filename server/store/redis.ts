@@ -97,7 +97,8 @@ if status == 'removed' then return 'removed' end
 redis.call('HSET', KEYS[1], 'status', 'swimming')
 redis.call('ZADD', KEYS[2], redis.call('HGET', KEYS[1], 'number'), redis.call('HGET', KEYS[1], 'json'))
 redis.call('SREM', KEYS[3], ARGV[1])
-redis.call('DEL', KEYS[4], KEYS[5])
+-- The blocks start over; the reporters stay, so the same people cannot hide it again at once
+redis.call('DEL', KEYS[5])
 return 'done'`;
 
 // KEYS: both fish, the tank; ARGV: each fish's JSON as read, then as it becomes, then its new number. A fish changed
@@ -239,18 +240,20 @@ export class RedisStore implements OwnerStore {
         return Number(await this.#one(['SCARD', 'moderation'])) > 0;
     }
 
-    async waiting(): Promise<Waiting[]> {
+    async waiting(now: number, windowMs: number): Promise<Waiting[]> {
         const ids = (await this.#one(['SMEMBERS', 'moderation'])) as string[];
         if (ids.length === 0) return [];
         const results = await this.run(
             ids.flatMap((id) => [
                 ['HMGET', `fish:${id}`, 'status', 'json', 'number'],
-                ['HLEN', `reports:${id}:blocks`]
+                ['HVALS', `reports:${id}:blocks`]
             ])
         );
         return ids.flatMap((id, at) => {
             const state = stateOf(id, results[2 * at]);
-            return state ? [{ state, blocks: Number(results[2 * at + 1]) }] : [];
+            // Each value is the time of the block's report: count only those inside the window
+            const times = (results[2 * at + 1] as string[]).map(Number);
+            return state ? [{ state, blocks: times.filter((time) => time > now - windowMs).length }] : [];
         });
     }
 

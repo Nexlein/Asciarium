@@ -55,7 +55,7 @@ export interface Store {
     needsOwner(): Promise<boolean>;
 }
 
-/** A fish that waits for the owner, and how many blocks reported it. */
+/** A fish that waits for the owner, and how many blocks reported it within the window. */
 export interface Waiting {
     state: FishState;
     blocks: number;
@@ -68,13 +68,13 @@ export type OwnerOutcome = 'done' | 'unknown' | 'removed' | 'changed';
  * routes use: the routes get a `Store`, so none of them can call these. */
 export interface OwnerStore extends Store {
     /** Every fish that waits for the owner: hidden ones, and those whose reports came past the day's cap. */
-    waiting(): Promise<Waiting[]>;
+    waiting(now: number, windowMs: number): Promise<Waiting[]>;
     /** Takes a fish out of the tank until the owner decides: like a fish hidden by reports, it waits for him. */
     hide(id: string): Promise<OwnerOutcome>;
     /** Deletes a fish for good: its name and parts go, a removal record keeps its number, its reports go. */
     remove(id: string): Promise<OwnerOutcome>;
-    /** Puts a fish back in the tank with its number, and forgets its reports. A removed fish has nothing left to
-     * restore. */
+    /** Puts a fish back in the tank with its number. Its blocks start over, but whoever reported it cannot report it
+     * again within the window: three new blocks are needed to hide it again. A removed fish has nothing left to restore. */
     restore(id: string): Promise<OwnerOutcome>;
     /** Gives two fish each other's number (the owner's fish takes #0, [ADR 0012](../../docs/adr/0012-fish-numbers.md)). */
     swap(first: string, second: string): Promise<OwnerOutcome>;

@@ -98,11 +98,12 @@ export class MemoryStore implements OwnerStore {
         return Promise.resolve(this.#moderation.size > 0);
     }
 
-    waiting(): Promise<Waiting[]> {
+    waiting(now: number, windowMs: number): Promise<Waiting[]> {
         return Promise.resolve(
             [...this.#moderation].flatMap((id) => {
                 const state = this.#fish.get(id);
-                return state ? [{ state, blocks: this.#reports.get(id)?.blocks.size ?? 0 }] : [];
+                const times = [...(this.#reports.get(id)?.blocks.values() ?? [])];
+                return state ? [{ state, blocks: times.filter((at) => at > now - windowMs).length }] : [];
             })
         );
     }
@@ -136,7 +137,7 @@ export class MemoryStore implements OwnerStore {
         if (typeof fish === 'string') return Promise.resolve(fish);
         this.#fish.set(id, { status: 'swimming', fish });
         this.#moderation.delete(id);
-        this.#reports.delete(id);
+        this.#reports.get(id)?.blocks.clear();
         return Promise.resolve('done');
     }
 

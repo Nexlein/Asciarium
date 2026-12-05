@@ -5,12 +5,13 @@
 //   npm run moderate -- list              the fish that wait for you, with their ids
 //   npm run moderate -- hide <id>         takes a fish out of the tank until you decide
 //   npm run moderate -- delete <id>       deletes it for good; its number stays taken
-//   npm run moderate -- restore <id>      puts it back in the tank, its reports forgotten
+//   npm run moderate -- restore <id>      puts it back in the tank; hiding it again takes new reporters
 //   npm run moderate -- swap <id> <id>    gives two fish each other's number (your fish takes #0, ADR 0012)
 //
 // A swimming fish's id is also in `/api/fish`, and your own fish's in `/api/me`.
 import { createInterface } from 'node:readline/promises';
 import { drawFish, isFishId } from '../shared/fish.ts';
+import { REPORTS } from '../server/rules.ts';
 import { RedisStore } from '../server/store/redis.ts';
 import type { FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
 
@@ -48,7 +49,7 @@ function line(state: FishState): string {
 }
 
 async function list(store: OwnerStore, io: Io): Promise<number> {
-    const waiting = await store.waiting();
+    const waiting = await store.waiting(Date.now(), REPORTS.windowMs);
     if (waiting.length === 0) io.print('Nothing waits for you.');
     for (const { state, blocks } of waiting) io.print(`${line(state)}  reported from ${blocks} blocks`);
     return 0;
@@ -81,9 +82,15 @@ export async function moderate(args: readonly string[], store: OwnerStore, io: I
     return outcome === 'done' ? 0 : 1;
 }
 
+/** A yes from the terminal; input that ends before an answer is a no. */
 async function ask(question: string): Promise<boolean> {
     const prompt = createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await prompt.question(`${question} [y/N] `);
+    const ended = new Promise<string>((resolve) => {
+        prompt.once('close', () => {
+            resolve('');
+        });
+    });
+    const answer = await Promise.race([prompt.question(`${question} [y/N] `), ended]);
     prompt.close();
     return /^y(es)?$/i.test(answer.trim());
 }
