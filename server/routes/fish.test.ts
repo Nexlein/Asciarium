@@ -152,6 +152,40 @@ describe('POST /api/fish', () => {
         expect(store.calls).toEqual([]);
     });
 
+    const twoFailures: [string, (settings: Settings) => Parameters<typeof request>[1], ApiError][] = [
+        [
+            'a body over 2 KB, then no Origin',
+            (s) => ({ body: newFishBody(s, { name: 'x'.repeat(3000) }), changes: { origin: null } }),
+            { error: 'bad-request' }
+        ],
+        [
+            'another Origin, then a body not declared as JSON',
+            (s) => ({ body: newFishBody(s), changes: { origin: 'https://example.com', 'content-type': 'text/plain' } }),
+            { error: 'bad-origin' }
+        ],
+        [
+            'the honeypot filled, then no token',
+            (s) => ({ body: newFishBody(s, { website: 'x', token: undefined }) }),
+            { error: 'bad-request' }
+        ],
+        [
+            'no token, then a refused name',
+            (s) => ({ body: newFishBody(s, { token: undefined, name: 'B4stard' }) }),
+            { error: 'bad-token' }
+        ],
+        [
+            'a refused name, then an unknown part',
+            (s) => ({ body: newFishBody(s, { name: 'B4stard', tail: '<>' }) }),
+            { error: 'bad-name', reason: 'refused' }
+        ]
+    ];
+
+    it.each(twoFailures)('answers the first guard of %s', async (_label, init, error) => {
+        const { settings, store } = watched();
+        expect(await (await make(settings, init(settings))).json()).toEqual(error);
+        expect(store.calls).toEqual([]);
+    });
+
     it('gives a browser that has a fish that fish, and spends no number', async () => {
         const { settings, store } = watched();
         const mine = await store.inner.create(newFish('Nemo'));
@@ -160,6 +194,17 @@ describe('POST /api/fish', () => {
         expect(await response.json()).toEqual({ error: 'has-fish', fish: mine });
         expect(store.calls).toEqual(['find']);
         expect((await store.inner.create(newFish('Dory'))).number).toBe(1);
+    });
+
+    it('gives a browser whose fish reports hid that fish too', async () => {
+        const { settings, store } = watched();
+        const mine = await store.inner.create(newFish('Nemo'));
+        const hide = { reporter: 'r', block: 'b', blockYesterday: 'y', now: NOW, windowMs: 1000, toHide: 1 };
+        expect(await store.inner.report({ ...hide, target: mine.id, autoHidePerDay: 5 })).toBe('hidden');
+        const response = await make(settings, { changes: { cookie: cookieFor(mine.id, settings) } });
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({ error: 'has-fish', fish: mine });
+        expect(store.calls).toEqual(['find']);
     });
 
     it('makes no fish for a browser whose fish the owner removed', async () => {
@@ -175,7 +220,7 @@ describe('POST /api/fish', () => {
         const forged = `__Host-fish=v1.${crypto.randomUUID()}.${'A'.repeat(43)}`;
         const response = await make(settings, { changes: { cookie: forged } });
         expect(response.status).toBe(201);
-        expect(store.calls).toEqual(['spendNonce', 'count', 'count', 'create']);
+        expect(store.calls).toEqual(['spendNonce', 'take', 'create']);
     });
 
     it('makes a new fish for a cookie whose fish the store no longer holds', async () => {
@@ -186,13 +231,15 @@ describe('POST /api/fish', () => {
         expect(response.headers.get('Set-Cookie')).not.toContain(lost);
     });
 
-    it('takes a form token once', async () => {
-        const { settings } = watched();
+    it('takes a form token once, and counts nothing for a replayed one', async () => {
+        const { settings, store } = watched();
         const body = newFishBody(settings);
         expect((await make(settings, { body })).status).toBe(201);
+        store.calls.splice(0);
         const again = await make(settings, { body });
         expect(again.status).toBe(403);
         expect(await again.json()).toEqual({ error: 'bad-token' });
+        expect(store.calls).toEqual(['spendNonce']);
     });
 
     it('takes 10 fish an hour from one address, then says when to come back', async () => {

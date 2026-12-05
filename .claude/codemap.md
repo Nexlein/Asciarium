@@ -45,7 +45,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: json, PRIVATE, noContent, fail, refuseQuery, checkOrigin, checkJsonType, readBody, parseObject, readWrite
   - → shared/api, server/rules
   - ← server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve
-- **limits.ts** (55) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
+- **limits.ts** (68) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
   - exports: limitFish, limitReports
   - → shared/api, server/http, server/network, server/rules, server/store/store
   - ← server/routes/fish, server/routes/report
@@ -67,7 +67,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **sign.ts** (15) — Signatures for the cookie and the form token, and the network hash: HMAC-SHA256, one key per purpose ([ADR 0003](../docs/adr/0003-one-fis...
   - exports: sign, sameSignature
   - ← server/cookie, server/form-token, server/network
-- **words.ts** (62) — The word check of a name ([ADR 0004](../docs/adr/0004-moderation.md)), on the server only: it runs after `checkName` (shared/name.ts) has...
+- **words.ts** (144) — The word check of a name ([ADR 0004](../docs/adr/0004-moderation.md)), on the server only: it runs after `checkName` (shared/name.ts) has...
   - exports: isRefusedName
   - → shared/name, server/words/extra, server/words/ldnoobw
   - ← server/routes/fish
@@ -100,25 +100,25 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: fish.test.ts, form-token.test.ts, health.test.ts, me.test.ts, report.test.ts
 
 ## server/store
-- **contract.ts** (237) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
+- **contract.ts** (244) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
   - exports: newFish, storeContract
   - → shared/fish, server/store/store
-- **memory.ts** (98) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
+- **memory.ts** (100) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
   - → shared/fish, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
-- **redis.ts** (199) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+- **redis.ts** (198) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: RedisStore
   - → shared/fish, server/network, server/store/store
   - ← server/settings
-- **store.ts** (78) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
+- **store.ts** (81) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
   - exports: FishState, Counter, ReportInput, ReportOutcome, Store, cleanFish, AUTO_HIDDEN_TTL_S, StoreUnavailable
   - → shared/fish
   - ← server/limits, server/routes/fixtures, server/serve, server/settings, server/store/contract, server/store/memory, server/store/redis
 - tests: memory.test.ts, redis.test.ts
 
 ## server/words
-- **extra.ts** (30) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
+- **extra.ts** (50) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
   - exports: RESERVED_ANYWHERE, RESERVED_WORDS, ANYWHERE_EVEN_SHORT, OWNER_WORDS, ALLOWED
   - ← server/words
 - **ldnoobw.ts** (508) — Content warning: offensive words, kept here only so names can be checked against them.

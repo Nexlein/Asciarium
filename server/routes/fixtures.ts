@@ -45,9 +45,9 @@ export class WatchedStore implements Store {
         return this.inner.spendNonce(nonce, ttl);
     }
 
-    count(counters: readonly Counter[]): Promise<number[]> {
-        this.calls.push('count');
-        return this.inner.count(counters);
+    take(counters: readonly Counter[]): Promise<number> {
+        this.calls.push('take');
+        return this.inner.take(counters);
     }
 
     report(input: ReportInput): Promise<ReportOutcome> {

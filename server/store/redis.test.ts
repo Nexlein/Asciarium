@@ -30,8 +30,8 @@ if (url && token) {
         it('keeps a nonce and a counter no longer than asked', async () => {
             const store = await fresh();
             await store.spendNonce('abc', 1800);
-            await store.count([{ key: 'limit:x', ttl: 3600 }]);
-            await store.count([{ key: 'limit:x', ttl: 3600 }]);
+            await store.take([{ key: 'limit:x', ttl: 3600, max: 10 }]);
+            await store.take([{ key: 'limit:x', ttl: 3600, max: 10 }]);
             const [nonceTtl, counterTtl] = (await store.run([
                 ['TTL', 'nonce:abc'],
                 ['TTL', 'limit:x']
@@ -78,9 +78,9 @@ if (url && token) {
 
         it('gives a counter its lifetime when it starts, and keeps it as it grows', async () => {
             const store = await fresh();
-            await store.count([{ key: 'limit:y', ttl: 60 }]);
+            await store.take([{ key: 'limit:y', ttl: 60, max: 10 }]);
             await store.run([['EXPIRE', 'limit:y', 30]]);
-            await store.count([{ key: 'limit:y', ttl: 60 }]);
+            await store.take([{ key: 'limit:y', ttl: 60, max: 10 }]);
             const [ttl = 0] = (await store.run([['TTL', 'limit:y']])) as number[];
             expect(ttl).toBeLessThanOrEqual(30);
             expect(ttl).toBeGreaterThan(0);

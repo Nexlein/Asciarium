@@ -36,7 +36,24 @@ describe('isRefusedName', () => {
         ['a reserved word', 'Admin'],
         ['a reserved word, dressed up', '4dmin_1'],
         ['the owner', 'Owner'],
-        ['next to an allowed word', 'Twinklefuck']
+        ['next to an allowed word', 'Twinklefuck'],
+        ['a strong word over the start of an allowed one', 'Shitanche'],
+        ['a strong word over the start of an allowed one, again', 'Cuntanche'],
+        ['a strong word over the end of an allowed one', 'Twatwinkle'],
+        ['a strong word sharing letters with an allowed one', 'Shitherapist'],
+        ['an allowed word spread over two words', 'The Rapist'],
+        ['a short word after a capital', 'BigCock'],
+        ['a short word between capitals', 'SuckMyCock'],
+        ['a short word after a short one', 'MyDick'],
+        ['a short word spelled over letters', 'Big A S S'],
+        ['a short word cut in two', 'Fuc K'],
+        ['a reserved word before a capital', 'AdminFish'],
+        ['a reserved word after a capital', 'TheAdmin'],
+        ['the owner, after a capital', 'SiteOwner'],
+        ['an l for an i', 'nlgger'],
+        ['a v for a u', 'fvck'],
+        ['a v for a u, again', 'cvnt'],
+        ["one of the owner's words", 'Hitler4ever']
     ])('refuses %s: %s', (_label, name) => {
         expect(refused(name)).toBe(true);
     });
@@ -74,7 +91,21 @@ describe('isRefusedName', () => {
         ['Therapist'],
         ['Scunthorpe'],
         ['Essex'],
-        ['Glub Glub 42']
+        ['Glub Glub 42'],
+        ['Fish 455'],
+        ['Fish It'],
+        ['Push It'],
+        ['Sushi Time'],
+        ['Splash It'],
+        ['Josh Ito'],
+        ['Shiitake'],
+        ['Swanky'],
+        ['Wankel'],
+        ['Salopette'],
+        ['Pussycat'],
+        ['Chatterbox'],
+        ['Moby Dick'],
+        ['MobyDick']
     ])('lets %s swim', (name) => {
         expect(refused(name)).toBe(false);
     });
@@ -106,9 +137,17 @@ describe('isRefusedName', () => {
         }
     });
 
-    it('checks a name of the longest length fast', () => {
+    it('has known limits, which the owner can mend in extra.ts', () => {
+        // A strong word inside an innocent name that is not allowed yet
+        expect(refused('Yamashita')).toBe(true);
+        // In lower case, nothing says where one word ends and the next begins
+        expect(refused('mydick')).toBe(false);
+    });
+
+    it('checks the hardest names of the longest length fast', () => {
+        const names = ['aaaaaaaaaaaaaaab', 'a b c d e f g h', 'aBaBaBaBaBaBaBaB', 's.h.i.t.a.n.c.h'];
         const start = performance.now();
-        for (let run = 0; run < 1000; run += 1) isRefusedName('aaaaaaaaaaaaaaab');
+        for (let run = 0; run < 1000; run += 1) for (const name of names) isRefusedName(name);
         expect(performance.now() - start).toBeLessThan(1000);
     });
 });

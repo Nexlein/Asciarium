@@ -6,7 +6,7 @@ import { json } from './http.ts';
 import type { Network } from './network.ts';
 import { hashNetwork, utcDay, utcHour } from './network.ts';
 import { LIMITS } from './rules.ts';
-import type { Store } from './store/store.ts';
+import type { Counter, Store } from './store/store.ts';
 
 const HOUR_S = 60 * 60;
 const DAY_S = 24 * HOUR_S;
@@ -18,9 +18,20 @@ function refuse(error: 'too-many' | 'tank-full', now: number, windowS: number): 
     return json({ error }, ERRORS[error], { 'Retry-After': String(Math.ceil((end - now) / 1000)) });
 }
 
-/** Counts a new fish against its network's limits, then the tank's: the error answer, or undefined when it may swim.
- * The tank counts only fish that passed their network, so one network cannot fill it. */
-export async function limitFish(
+/** A counter, and what a full one answers. */
+interface Limit extends Counter {
+    error: 'too-many' | 'tank-full';
+}
+
+/** Takes from every limit, or answers the 429 of the first that is full. */
+async function take(store: Store, limits: readonly Limit[], now: number): Promise<Response | undefined> {
+    const full = limits[await store.take(limits)];
+    return full ? refuse(full.error, now, full.ttl) : undefined;
+}
+
+/** Counts a new fish against its network's limits and the tank's, all or none: the 429 to answer, or undefined when it
+ * may swim. A refused attempt counts nowhere, so one address cannot spend its block's quota, nor the tank's. */
+export function limitFish(
     store: Store,
     ipKey: Uint8Array,
     network: Network,
@@ -29,27 +40,29 @@ export async function limitFish(
     const address = hashNetwork(ipKey, network.address, now);
     const block = hashNetwork(ipKey, network.block, now);
     const [hour, day] = [utcHour(now), utcDay(now)];
-    const [addressHour = 0, addressDay = 0, blockHour = 0, blockDay = 0] = await store.count([
-        { key: `limit:fish:address:${hour}:${address}`, ttl: HOUR_S },
-        { key: `limit:fish:address:${day}:${address}`, ttl: DAY_S },
-        { key: `limit:fish:block:${hour}:${block}`, ttl: HOUR_S },
-        { key: `limit:fish:block:${day}:${block}`, ttl: DAY_S }
-    ]);
-    const { fishPerAddress, fishPerBlock } = LIMITS;
-    if (addressDay > fishPerAddress.day || blockDay > fishPerBlock.day) return refuse('too-many', now, DAY_S);
-    if (addressHour > fishPerAddress.hour || blockHour > fishPerBlock.hour) return refuse('too-many', now, HOUR_S);
-    const [tank = 0] = await store.count([{ key: `limit:tank:${day}`, ttl: DAY_S }]);
-    return tank > LIMITS.tankPerDay ? refuse('tank-full', now, DAY_S) : undefined;
+    const { fishPerAddress, fishPerBlock, tankPerDay } = LIMITS;
+    // Days first: when a day and an hour are both full, the visitor waits for the day
+    return take(
+        store,
+        [
+            { key: `limit:fish:address:${day}:${address}`, ttl: DAY_S, max: fishPerAddress.day, error: 'too-many' },
+            { key: `limit:fish:block:${day}:${block}`, ttl: DAY_S, max: fishPerBlock.day, error: 'too-many' },
+            { key: `limit:fish:address:${hour}:${address}`, ttl: HOUR_S, max: fishPerAddress.hour, error: 'too-many' },
+            { key: `limit:fish:block:${hour}:${block}`, ttl: HOUR_S, max: fishPerBlock.hour, error: 'too-many' },
+            { key: `limit:tank:${day}`, ttl: DAY_S, max: tankPerDay, error: 'tank-full' }
+        ],
+        now
+    );
 }
 
-/** Counts a report against its address's limit: the error answer, or undefined when it may be taken. */
-export async function limitReports(
+/** Counts a report against its address's limit: the 429 to answer, or undefined when it may be taken. */
+export function limitReports(
     store: Store,
     ipKey: Uint8Array,
     network: Network,
     now: number
 ): Promise<Response | undefined> {
     const address = hashNetwork(ipKey, network.address, now);
-    const [reports = 0] = await store.count([{ key: `limit:report:${utcDay(now)}:${address}`, ttl: DAY_S }]);
-    return reports > LIMITS.reportsPerDay ? refuse('too-many', now, DAY_S) : undefined;
+    const key = `limit:report:${utcDay(now)}:${address}`;
+    return take(store, [{ key, ttl: DAY_S, max: LIMITS.reportsPerDay, error: 'too-many' }], now);
 }
