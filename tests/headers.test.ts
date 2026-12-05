@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import vercel from '../vercel.json';
+import vercel from '../vercel.json' with { type: 'json' };
 
 const ROOT = resolve(import.meta.dirname, '..');
 
@@ -42,6 +42,11 @@ describe('Content-Security-Policy', () => {
     it('upgrades any http request to https', () => {
         expect(csp).toHaveProperty('upgrade-insecure-requests');
     });
+
+    it('turns string-to-HTML sinks off (Trusted Types, no policy): no fish name can ever become markup', () => {
+        expect(csp['require-trusted-types-for']).toEqual(["'script'"]);
+        expect(csp['trusted-types']).toEqual(["'none'"]);
+    });
 });
 
 describe('security headers', () => {
@@ -49,10 +54,27 @@ describe('security headers', () => {
         ['X-Content-Type-Options', 'nosniff'],
         ['X-Frame-Options', 'DENY'],
         ['Referrer-Policy', 'strict-origin-when-cross-origin'],
-        ['Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'],
         ['Cross-Origin-Opener-Policy', 'same-origin']
     ])('sends %s: %s', (key, value) => {
         expect(siteHeaders[key]).toBe(value);
+    });
+});
+
+describe('Permissions-Policy', () => {
+    it('turns off every powerful feature the page never uses', () => {
+        const off = (siteHeaders['Permissions-Policy'] ?? '').split(', ');
+        for (const feature of ['camera', 'microphone', 'geolocation', 'payment', 'usb', 'browsing-topics']) {
+            expect(off, feature).toContain(`${feature}=()`);
+        }
+    });
+});
+
+describe('API responses', () => {
+    const api = vercel.headers.find((rule) => rule.source === '/api/(.*)');
+
+    it('are never cached unless a function says otherwise, and never read by another site', () => {
+        expect(api?.headers).toContainEqual({ key: 'Cache-Control', value: 'no-store' });
+        expect(api?.headers).toContainEqual({ key: 'Cross-Origin-Resource-Policy', value: 'same-origin' });
     });
 });
 
