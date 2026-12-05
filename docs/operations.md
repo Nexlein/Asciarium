@@ -57,7 +57,7 @@ Done by the owner on each service; Claude prepares the repo side.
 | 6    | Vercel → Settings → Environment Variables                     | the keys below, Production only, Sensitive                                                                    | before API step                 |
 | 7    | Vercel → Firewall                                             | one rate-limit rule on `/api/` per IP (Hobby allows one)                                                      | before release of the API       |
 | 8    | github.com/settings/installations → Mend Renovate → Configure | add `Nexlein/Asciarium`; not before: with no `renovate.json` on `main`, Renovate opens an onboarding PR there | after the first release         |
-| 9    | asciarium.nexlein.dev                                         | make your fish before the site is linked anywhere: it is #1 ([ADR 0012](adr/0012-fish-numbers.md))            | when the API reaches production |
+| 9    | asciarium.nexlein.dev                                         | make your fish before the site is linked anywhere: it is #0 ([ADR 0012](adr/0012-fish-numbers.md))            | when the API reaches production |
 
 ## Environment variables
 
