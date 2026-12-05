@@ -17,7 +17,7 @@ flowchart LR
 
 | What     | How                                                                                                                                                   |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Page     | one page, vanilla TypeScript and CSS, built by Vite; English and French                                                                               |
+| Page     | one page and a 404, vanilla TypeScript and CSS, built by Vite; English at `/`, French at `/fr/`                                                       |
 | API      | one Vercel Function, `api/index.ts`, routes in `server/routes/` ([API](docs/api.md))                                                                  |
 | Store    | Upstash Redis, EU, in production; a memory store everywhere else                                                                                      |
 | Rules    | one fish per browser, numbered in order (#0 is the owner's); names filtered; reports and the owner's moderation; no CAPTCHA, analytics or third party |
@@ -33,7 +33,7 @@ The one place that says where the work stands.
 | 0    | Tooling, CI, docs, placeholder page                     | done, in production |
 | 1a   | Shared contract: fish parts, colours, types, API shapes | done, on `dev`      |
 | 1b   | API: fish, moderation, limits, cookie, local API        | done, on `dev`      |
-| 2    | The tank, the 404 page, docs screenshots, visual tests  | next                |
+| 2    | The tank, the 404 page, docs screenshots, visual tests  | in progress         |
 | 3    | Making a fish                                           | later               |
 | 4    | Audit and production                                    | later               |
 | 5    | Link from the portfolio                                 | later               |

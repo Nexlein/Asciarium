@@ -1,0 +1,31 @@
+// The page's words in French: the same keys as src/i18n/en.ts. Texts signed off by the owner on 2026-12-05, to
+// revisit once he sees the page.
+import type { Dictionary } from './en.ts';
+
+export const fr: Dictionary = {
+    page: {
+        title: 'Asciarium · nexlein.dev',
+        description:
+            'Un aquarium ASCII partagé : chaque visiteur y ajoute un poisson, et tout le monde les regarde nager.',
+        intro: 'Un poisson par visiteur, et tous nagent ensemble.',
+        noScript: 'Les poissons ont besoin de JavaScript pour nager.',
+        skip: "Aller à l'aquarium",
+        footer: 'Un projet nexlein.dev'
+    },
+    controls: {
+        label: 'Affichage',
+        otherLanguage: 'English',
+        theme: 'Choisir un thème',
+        pause: 'Mettre les animations en pause'
+    },
+    themes: {
+        midnight: 'Minuit',
+        daylight: 'Plein jour'
+    },
+    notFound: {
+        title: 'Page introuvable · Asciarium',
+        heading: 'Pas de poisson ici.',
+        text: "Cette page n'existe pas, ou elle a filé.",
+        home: "Retour à l'aquarium"
+    }
+};

@@ -3,6 +3,8 @@ import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { localApi } from './vite-plugins/api.ts';
+import { sharedHead } from './vite-plugins/head.ts';
+import { PAGES, sitePages } from './vite-plugins/pages.ts';
 
 // Serve `vite preview` with the same security headers as production, so CSP issues show up locally and in e2e tests
 const vercel = JSON.parse(readFileSync(resolve(import.meta.dirname, 'vercel.json'), 'utf8'));
@@ -22,11 +24,20 @@ if (process.env.PREVIEW_WITHOUT_COOP) delete securityHeaders['Cross-Origin-Opene
 export default defineConfig({
     // Like Vercel, answer a missing file with 404, not with the home page (Vite's SPA fallback would hide broken links)
     appType: 'mpa',
-    // /api/* on `npm run dev` and `npm run preview`: the same routes, the memory store (vite-plugins/api.ts)
-    plugins: [localApi()],
+    // The shared head (icon, theme colours, head script) in every page; each page once per language (English /, French /fr/); /api/* on `npm run dev` and
+    // `npm run preview`: the same routes, the memory store
+    plugins: [sharedHead(), sitePages(), localApi()],
     // Ports of their own: the portfolio's dev server and preview (5173, 4173) can run at the same time
     server: { port: 5180, strictPort: true },
     preview: { port: 4180, strictPort: true, headers: securityHeaders },
+    // Every template is a build input; vite-plugins/pages.ts writes it out once per language
+    build: {
+        rolldownOptions: {
+            input: Object.fromEntries(
+                PAGES.map(({ template }) => [template.replace(/\.html$/, ''), resolve(import.meta.dirname, template)])
+            )
+        }
+    },
     test: {
         // Unit tests sit next to their code; tests/ holds the repo-wide ones (docs, headers, functions). e2e/: Playwright
         include: ['{src,server,shared,scripts,tests,vite-plugins}/**/*.test.ts']

@@ -1,0 +1,171 @@
+// The page shell in both languages, as the production build serves it: its words, links and fonts, the language switch
+// and the first-visit French redirect, the themes, the pause, and the line shown without JavaScript.
+import { en } from '../src/i18n/en.ts';
+import { fr } from '../src/i18n/fr.ts';
+import { THEME_COLORS } from '../src/ui/themes.ts';
+import { expect, test } from './fixtures.ts';
+
+const PAGES = [
+    {
+        path: '/',
+        lang: 'en',
+        words: en,
+        canonical: 'https://asciarium.nexlein.dev/',
+        portfolio: 'https://nexlein.dev/'
+    },
+    {
+        path: '/fr/',
+        lang: 'fr',
+        words: fr,
+        canonical: 'https://asciarium.nexlein.dev/fr/',
+        portfolio: 'https://nexlein.dev/fr/'
+    }
+] as const;
+
+for (const { path, lang, words, canonical, portfolio } of PAGES) {
+    test(`${path} loads with the production headers, its words and fonts`, async ({ page }) => {
+        const response = await page.goto(path);
+        expect(response?.status()).toBe(200);
+        expect(response?.headers()['content-security-policy']).toContain("script-src 'self' 'sha256-");
+        await expect(page.locator('html')).toHaveAttribute('lang', lang);
+        await expect(page).toHaveTitle(words.page.title);
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+        await expect(page.locator('link[rel="alternate"]')).toHaveCount(3);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('asciarium');
+        await expect(page.getByText(words.page.intro)).toBeVisible();
+        await expect(page.getByRole('link', { name: words.page.footer })).toHaveAttribute('href', portfolio);
+        // The head script ran (html.js), so the no-JS line is gone
+        await expect(page.locator('html')).toHaveClass(/\bjs\b/);
+        await expect(page.getByText(words.page.noScript)).toBeHidden();
+        const fonts = await page.evaluate(async () => {
+            await document.fonts.ready;
+            return [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family);
+        });
+        expect(fonts.join()).toContain('IBM Plex Mono');
+        expect(fonts.join()).toContain('Schibsted Grotesk');
+    });
+}
+
+test('no request leaves our own origin', async ({ page, baseURL }) => {
+    const external: string[] = [];
+    page.on('request', (request) => {
+        if (!request.url().startsWith(baseURL!) && !request.url().startsWith('data:')) external.push(request.url());
+    });
+    for (const { path } of PAGES) await page.goto(path, { waitUntil: 'load' });
+    expect(external).toEqual([]);
+});
+
+test('the skip link is the first stop of the keyboard, and leads to the tank', async ({ page }) => {
+    await page.goto('/');
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: en.page.skip });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#tank$/);
+});
+
+test.describe('the language switch', () => {
+    test('goes to the other language and remembers the choice', async ({ page }) => {
+        await page.goto('/');
+        await page.getByRole('link', { name: en.controls.otherLanguage }).click();
+        await expect(page).toHaveURL(/\/fr\/$/);
+        await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+        expect(await page.evaluate(() => localStorage.getItem('lang'))).toBe('fr');
+        await page.getByRole('link', { name: fr.controls.otherLanguage }).click();
+        await expect(page).toHaveURL(/:\d+\/$/);
+        expect(await page.evaluate(() => localStorage.getItem('lang'))).toBe('en');
+    });
+});
+
+test.describe('a French browser', () => {
+    test.use({ locale: 'fr-FR' });
+
+    test('goes to the French page on its first visit, address kept', async ({ page }) => {
+        await page.goto('/?from=link#tank');
+        await expect(page).toHaveURL(/\/fr\/\?from=link#tank$/);
+        await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    });
+
+    test('stays in English once it picked English with the switch', async ({ page }) => {
+        await page.goto('/fr/');
+        await page.getByRole('link', { name: fr.controls.otherLanguage }).click();
+        await expect(page).toHaveURL(/:\d+\/$/);
+        await page.goto('/');
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    });
+});
+
+test.describe('the themes', () => {
+    test('a theme button applies the theme, says it is on, and holds across pages and visits', async ({ page }) => {
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await page.goto('/');
+        const midnight = page.getByRole('button', { name: en.themes.midnight });
+        const daylight = page.getByRole('button', { name: en.themes.daylight });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight');
+        await expect(midnight).toHaveAttribute('aria-pressed', 'true');
+        await expect(daylight).toHaveAttribute('aria-pressed', 'false');
+
+        await daylight.click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight');
+        await expect(daylight).toHaveAttribute('aria-pressed', 'true');
+        await expect(midnight).toHaveAttribute('aria-pressed', 'false');
+        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(250, 250, 249)');
+        await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
+        for (const meta of await page.locator('meta[name="theme-color"]').all())
+            await expect(meta).toHaveAttribute('content', THEME_COLORS.daylight);
+
+        await page.goto('/fr/');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight');
+        await expect(page.getByRole('button', { name: fr.themes.daylight })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    test('with no choice, follows the system, also when it changes, until the visitor picks one', async ({ page }) => {
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.goto('/');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight');
+        await expect(page.getByRole('button', { name: en.themes.daylight })).toHaveAttribute('aria-pressed', 'true');
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight');
+        await expect(page.getByRole('button', { name: en.themes.midnight })).toHaveAttribute('aria-pressed', 'true');
+
+        await page.getByRole('button', { name: en.themes.daylight }).click();
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight');
+    });
+});
+
+test('the pause says whether it is on, and holds across pages and visits', async ({ page }) => {
+    await page.goto('/');
+    const pause = page.getByRole('button', { name: en.controls.pause });
+    await expect(pause).toHaveAttribute('aria-pressed', 'false');
+    await pause.click();
+    await expect(pause).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('html')).toHaveClass(/\bstill\b/);
+
+    await page.goto('/fr/');
+    await expect(page.locator('html')).toHaveClass(/\bstill\b/);
+    const pauseFr = page.getByRole('button', { name: fr.controls.pause });
+    await expect(pauseFr).toHaveAttribute('aria-pressed', 'true');
+    await pauseFr.click();
+    await expect(pauseFr).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('html')).not.toHaveClass(/\bstill\b/);
+});
+
+test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('the page says the fish need it, and shows only the controls that work, in each language', async ({
+        page
+    }) => {
+        for (const { path, words } of PAGES) {
+            await page.goto(path);
+            await expect(page.getByText(words.page.noScript)).toBeVisible();
+            await expect(page.getByRole('heading', { level: 1 })).toHaveText('asciarium');
+            await expect(page.getByRole('link', { name: words.controls.otherLanguage })).toBeVisible();
+            await expect(page.getByRole('group', { name: words.controls.theme })).toBeHidden();
+            await expect(page.getByRole('button', { name: words.controls.pause })).toBeHidden();
+        }
+    });
+});

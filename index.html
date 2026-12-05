@@ -1,30 +1,31 @@
 <!doctype html>
 <!--
-    Asciarium's page: a placeholder until the tank and the fish maker land (docs/architecture.md).
+    The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/. Each text is a
+    key of src/i18n/ between double braces; the bar mark takes src/ui/bar.html, the seo mark the canonical and
+    alternate links. vite-plugins/head.ts adds the head script, the icon and the theme-color metas.
 -->
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Asciarium · nexlein.dev</title>
-        <meta
-            name="description"
-            content="A shared ASCII aquarium: every visitor adds one fish, everyone watches them swim. Opening soon."
-        />
-        <link rel="canonical" href="https://asciarium.nexlein.dev/" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <meta name="theme-color" content="#0a0e14" media="(prefers-color-scheme: dark)" />
-        <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" />
+        <title>{{page.title}}</title>
+        <meta name="description" content="{{page.description}}" />
+        <!-- seo -->
         <link rel="stylesheet" href="/src/styles/base.css" />
+        <script type="module" src="/src/pages/home.ts"></script>
     </head>
 
     <body>
-        <main class="soon">
-            <pre class="soon-fish" aria-hidden="true">&gt;&lt;(((°&gt;</pre>
-            <h1 class="soon-title">asciarium</h1>
-            <p>An ASCII aquarium where every visitor adds one fish. Opening soon.</p>
-            <p lang="fr">Un aquarium ASCII où chaque visiteur ajoute son poisson. Ouverture prochaine.</p>
-            <a class="soon-home" href="https://nexlein.dev">nexlein.dev</a>
+        <a class="skip" href="#tank">{{page.skip}}</a>
+        <!-- bar -->
+
+        <main class="frame" id="tank">
+            <pre class="frame-fish" aria-hidden="true">&gt;&lt;(((°&gt;</pre>
+            <h1 class="frame-title">asciarium</h1>
+            <p class="frame-intro">{{page.intro}}</p>
+            <p class="no-js">{{page.noScript}}</p>
         </main>
+
+        <footer class="foot"><a href="{{link.portfolio}}">{{page.footer}}</a></footer>
     </body>
 </html>

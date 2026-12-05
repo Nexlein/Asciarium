@@ -7,6 +7,11 @@
             "has": [{ "type": "host", "value": "asciarium\\.vercel\\.app" }],
             "destination": "https://asciarium.nexlein.dev/:path",
             "permanent": true
+        },
+        {
+            "source": "/fr",
+            "destination": "/fr/",
+            "permanent": true
         }
     ],
     "rewrites": [
@@ -21,7 +26,7 @@
             "headers": [
                 {
                     "key": "Content-Security-Policy",
-                    "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests"
+                    "value": "default-src 'self'; script-src 'self' 'sha256-sfsAOcTDU5Q1Roj7fgAz1BsmeJQojbPdS8ERwIUsJCY='; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests"
                 },
                 {
                     "key": "X-Content-Type-Options",

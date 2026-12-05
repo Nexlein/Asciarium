@@ -1,0 +1,30 @@
+<!doctype html>
+<!--
+    The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html
+    for every address that matches nothing, and the head script moves an address under /fr/ on to the French one.
+    Not indexed. data-static keeps the head script from sending a French browser to /fr/<bad address>.
+-->
+<html lang="en" data-static>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="robots" content="noindex" />
+        <title>{{notFound.title}}</title>
+        <!-- seo -->
+        <link rel="stylesheet" href="/src/styles/base.css" />
+        <script type="module" src="/src/pages/not-found.ts"></script>
+    </head>
+
+    <body>
+        <!-- bar -->
+
+        <main class="frame">
+            <pre class="frame-fish" aria-hidden="true">&lt;°)))&gt;&lt;</pre>
+            <h1 class="frame-title">{{notFound.heading}}</h1>
+            <p class="frame-intro">{{notFound.text}}</p>
+            <a class="lost-home" href="{{link.home}}">{{notFound.home}}</a>
+        </main>
+
+        <footer class="foot"><a href="{{link.portfolio}}">{{page.footer}}</a></footer>
+    </body>
+</html>

@@ -1,0 +1,144 @@
+// The page plugin: every template renders in every language with the shared bar and each key filled and escaped, the
+// canonical and alternate links on listed pages only, and a template that asks for a missing text fails the build.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { LANGS } from '../src/core/lang.ts';
+import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
+import type { PageSpec } from './pages.ts';
+import { outputFile, pageForPath, PAGES, renderPage } from './pages.ts';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const template = (page: PageSpec) => readFileSync(resolve(ROOT, page.template), 'utf8');
+const home = PAGES.find((page) => page.template === 'index.html')!;
+const notFound = PAGES.find((page) => page.template === '404.html')!;
+
+/** The canonical and alternate links in a page, in order. */
+const links = (html: string) => [...html.matchAll(/<link rel="(?:canonical|alternate)"[^>]*>/g)].map(([tag]) => tag);
+
+/** The language link's tag in a page. */
+const langLink = (html: string) => /<a class="bar-lang"[^>]*>/.exec(html)?.[0] ?? '';
+
+/** A small template, with what renderPage requires. */
+const mini = (body: string) =>
+    `<html lang="en">\n    <head>\n        <!-- seo -->\n    </head>\n    <!-- bar -->\n${body}</html>`;
+
+describe('the templates', () => {
+    it.each(PAGES.flatMap((page) => LANGS.map((lang) => [page.template, lang, page] as const)))(
+        '%s renders in %s with every mark filled',
+        (_file, lang, page) => {
+            const html = renderPage(template(page), page, lang);
+            expect(html).toContain(`<html lang="${lang}"`);
+            expect(html).not.toMatch(/\{\{|<!-- seo -->|<!-- bar -->/);
+            expect(html).toContain('<header class="bar">');
+        }
+    );
+
+    it('the home: its title, words and links in each language', () => {
+        for (const lang of LANGS) {
+            const html = renderPage(template(home), home, lang);
+            const words = DICTIONARIES[lang];
+            expect(html).toContain(`<title>${words.page.title}</title>`);
+            expect(html).toContain(words.page.intro);
+            expect(html).toContain(words.page.noScript);
+        }
+        expect(langLink(renderPage(template(home), home, 'en'))).toContain('href="/fr/" hreflang="fr"');
+        expect(langLink(renderPage(template(home), home, 'fr'))).toContain('href="/" hreflang="en"');
+    });
+
+    it('the home: a canonical link to itself, and an alternate in each language plus x-default', () => {
+        expect(links(renderPage(template(home), home, 'en'))).toEqual([
+            '<link rel="canonical" href="https://asciarium.nexlein.dev/" />',
+            '<link rel="alternate" hreflang="en" href="https://asciarium.nexlein.dev/" />',
+            '<link rel="alternate" hreflang="fr" href="https://asciarium.nexlein.dev/fr/" />',
+            '<link rel="alternate" hreflang="x-default" href="https://asciarium.nexlein.dev/" />'
+        ]);
+        expect(links(renderPage(template(home), home, 'fr'))[0]).toBe(
+            '<link rel="canonical" href="https://asciarium.nexlein.dev/fr/" />'
+        );
+    });
+
+    it('the 404: not indexed, no canonical, and its switch and home link lead to a page that exists', () => {
+        for (const lang of LANGS) {
+            const html = renderPage(template(notFound), notFound, lang);
+            expect(html).toContain('<meta name="robots" content="noindex" />');
+            expect(html).not.toContain('rel="canonical"');
+            expect(html).not.toContain('rel="alternate"');
+            expect(html).toContain(`<title>${DICTIONARIES[lang].notFound.title}</title>`);
+        }
+        expect(langLink(renderPage(template(notFound), notFound, 'en'))).toContain('href="/fr/"');
+        expect(langLink(renderPage(template(notFound), notFound, 'fr'))).toContain('href="/"');
+        expect(renderPage(template(notFound), notFound, 'fr')).toContain('<a class="lost-home" href="/fr/">');
+    });
+
+    it('the 404 keeps data-static, so the head script never sends it to /fr/<bad address>', () => {
+        expect(template(notFound)).toContain('<html lang="en" data-static>');
+        expect(template(home)).not.toContain('data-static');
+    });
+});
+
+describe('renderPage', () => {
+    it('escapes every text, so a quote or a bracket in the words never becomes markup', () => {
+        const html = renderPage(mini('<p title="{{page.skip}}">{{page.skip}}</p>'), home, 'fr');
+        expect(html).toContain('<p title="Aller à l&#39;aquarium">Aller à l&#39;aquarium</p>');
+    });
+
+    it("puts the bar at its mark, each line with the mark's indent, its keys filled", () => {
+        const html = renderPage(mini(''), home, 'fr');
+        expect(html).toContain('\n    <header class="bar">\n        <nav class="bar-controls" aria-label="Affichage">');
+        expect(html).toContain('\n    </header>\n</html>');
+    });
+
+    it('puts the seo links at the mark, with its indent', () => {
+        expect(renderPage(mini(''), home, 'en')).toContain(
+            '<head>\n        <link rel="canonical" href="https://asciarium.nexlein.dev/" />\n        <link rel="alternate"'
+        );
+        expect(renderPage(mini(''), notFound, 'en')).toContain('<head>\n    </head>');
+    });
+
+    it.each([
+        ['a key with no text', '{{page.nope}}', /no fr text for \{\{page\.nope\}\}/],
+        ['a key that is a group of texts', '{{page}}', /no fr text for \{\{page\}\}/],
+        ['a key out of the object prototype', '{{constructor}}', /no fr text/],
+        ['a mark that is no key', '{{ page.title }}', /a \{\{ mark that is no key/]
+    ])('fails on %s', (_case, mark, error) => {
+        expect(() => renderPage(mini(mark), home, 'fr')).toThrow(error);
+    });
+
+    it('fails on a template with no <html lang>, no bar line or no seo line', () => {
+        expect(() => renderPage('<html>\n<!-- bar -->\n<!-- seo -->\n</html>', home, 'en')).toThrow(/no <html lang>/);
+        expect(() => renderPage('<html lang="en">\n<!-- seo -->\n</html>', home, 'en')).toThrow(/no <!-- bar --> line/);
+        expect(() => renderPage('<html lang="en">\n<!-- bar -->\n</html>', home, 'en')).toThrow(/no <!-- seo --> line/);
+    });
+});
+
+describe('the files and addresses', () => {
+    it.each([
+        ['/', 'index.html'],
+        ['/fr/', 'fr/index.html'],
+        ['/404.html', '404.html'],
+        ['/fr/404.html', 'fr/404.html']
+    ])('%s is written to %s', (path, file) => {
+        expect(outputFile(path)).toBe(file);
+    });
+
+    it.each([
+        ['/', 'index.html', 'en'],
+        ['/index.html', 'index.html', 'en'],
+        ['/fr/', 'index.html', 'fr'],
+        ['/fr/index.html', 'index.html', 'fr'],
+        ['/404.html', '404.html', 'en'],
+        ['/fr/404.html', '404.html', 'fr']
+    ])('the dev server renders %s from %s in %s', (path, file, lang) => {
+        const match = pageForPath(path);
+        expect(match?.page.template).toBe(file);
+        expect(match?.lang).toBe(lang);
+    });
+
+    it.each(['/nope', '/fr/nope', '/src/pages/home.ts', '/api/fish', '/fr'])(
+        'the dev server leaves %s to Vite',
+        (path) => {
+            expect(pageForPath(path)).toBeUndefined();
+        }
+    );
+});
