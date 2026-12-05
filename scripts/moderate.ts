@@ -2,20 +2,21 @@
 // (KV_REST_API_URL and KV_REST_API_TOKEN, copied from the Upstash console; ignored by Git) and talks to Upstash
 // directly. No route of the site can do any of this. Each change shows the fish and asks before it is made.
 //
-//   npm run moderate -- list              the fish that wait for you, with their ids
-//   npm run moderate -- hide <id>         takes a fish out of the tank until you decide
-//   npm run moderate -- delete <id>       deletes it for good; its number stays taken
-//   npm run moderate -- restore <id>      puts it back in the tank; hiding it again takes new reporters
-//   npm run moderate -- swap <id> <id>    gives two fish each other's number (your fish takes #0, ADR 0012)
+//   npm run moderate -- list                the fish that wait for you, with their ids
+//   npm run moderate -- hide <id>...        takes fish out of the tank until you decide
+//   npm run moderate -- delete <id>...      deletes them for good; their numbers stay taken
+//   npm run moderate -- restore <id>...     puts them back in the tank; hiding one again takes new reporters
+//   npm run moderate -- swap <id> <id>      gives two fish each other's number (your fish takes #0, ADR 0012)
 //
-// A swimming fish's id is also in `/api/fish`, and your own fish's in `/api/me`.
+// Several ids take one answer, so a wave of spam goes in one run. A swimming fish's id is also in `/api/fish`, and
+// your own fish's in `/api/me`.
 import { createInterface } from 'node:readline/promises';
 import { drawFish, isFishId } from '../shared/fish.ts';
 import { REPORTS } from '../server/rules.ts';
 import { RedisStore } from '../server/store/redis.ts';
 import type { FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
 
-const USAGE = 'Usage: npm run moderate -- list | hide <id> | delete <id> | restore <id> | swap <id> <id>';
+const USAGE = 'Usage: npm run moderate -- list | hide <id>... | delete <id>... | restore <id>... | swap <id> <id>';
 
 const OUTCOMES: Readonly<Record<OwnerOutcome, string>> = {
     done: 'Done.',
@@ -25,14 +26,18 @@ const OUTCOMES: Readonly<Record<OwnerOutcome, string>> = {
 };
 
 interface Change {
-    question: string;
-    run: (store: OwnerStore, id: string) => Promise<OwnerOutcome>;
+    /** The question, about `what`: "it", or "these 3 fish". */
+    question: (what: string) => string;
+    run: (store: OwnerStore, id: string, now: number) => Promise<OwnerOutcome>;
 }
 
 const CHANGES = new Map<string, Change>([
-    ['hide', { question: 'Hide it?', run: (store, id) => store.hide(id) }],
-    ['delete', { question: 'Delete it for good?', run: (store, id) => store.remove(id) }],
-    ['restore', { question: 'Put it back in the tank?', run: (store, id) => store.restore(id) }]
+    ['hide', { question: (what) => `Hide ${what}?`, run: (store, id) => store.hide(id) }],
+    ['delete', { question: (what) => `Delete ${what} for good?`, run: (store, id) => store.remove(id) }],
+    [
+        'restore',
+        { question: (what) => `Put ${what} back in the tank?`, run: (store, id, now) => store.restore(id, now) }
+    ]
 ]);
 
 /** What the script reads and writes: the terminal, or a test. */
@@ -60,9 +65,9 @@ export async function moderate(args: readonly string[], store: OwnerStore, io: I
     const [command = '', ...ids] = args;
     if (command === 'list' && ids.length === 0) return list(store, io);
     const change = CHANGES.get(command);
-    const [first = '', second = ''] = ids;
-    const valid = command === 'swap' ? ids.length === 2 && first !== second : change !== undefined && ids.length === 1;
-    if (!valid || !ids.every((id) => isFishId(id))) {
+    const distinct = new Set(ids).size === ids.length;
+    const valid = command === 'swap' ? ids.length === 2 : change !== undefined && ids.length > 0;
+    if (!valid || !distinct || !ids.every((id) => isFishId(id))) {
         io.print(USAGE);
         return 1;
     }
@@ -73,13 +78,20 @@ export async function moderate(args: readonly string[], store: OwnerStore, io: I
         io.print(OUTCOMES.removed);
         return 1;
     }
-    if (!(await io.ask(change?.question ?? 'Swap their numbers?'))) {
+    const what = ids.length === 1 ? 'it' : `these ${ids.length} fish`;
+    if (!(await io.ask(change ? change.question(what) : 'Swap their numbers?'))) {
         io.print('Nothing done.');
         return 0;
     }
-    const outcome = await (change ? change.run(store, first) : store.swap(first, second));
-    io.print(OUTCOMES[outcome]);
-    return outcome === 'done' ? 0 : 1;
+    const [first = '', second = ''] = ids;
+    const now = Date.now();
+    const outcomes = change
+        ? await Promise.all(ids.map((id) => change.run(store, id, now)))
+        : [await store.swap(first, second)];
+    for (const [at, outcome] of outcomes.entries()) {
+        io.print(outcomes.length === 1 ? OUTCOMES[outcome] : `${ids[at]}: ${OUTCOMES[outcome]}`);
+    }
+    return outcomes.every((outcome) => outcome === 'done') ? 0 : 1;
 }
 
 /** A yes from the terminal; input that ends before an answer is a no. */

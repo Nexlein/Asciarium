@@ -73,9 +73,10 @@ export interface OwnerStore extends Store {
     hide(id: string): Promise<OwnerOutcome>;
     /** Deletes a fish for good: its name and parts go, a removal record keeps its number, its reports go. */
     remove(id: string): Promise<OwnerOutcome>;
-    /** Puts a fish back in the tank with its number. Its blocks start over, but whoever reported it cannot report it
-     * again within the window: three new blocks are needed to hide it again. A removed fish has nothing left to restore. */
-    restore(id: string): Promise<OwnerOutcome>;
+    /** Puts a fish back in the tank with its number. Its reports stay until their window ends, but count no more:
+     * hiding it again takes new reporters from three blocks that had not reported it. A removed fish has nothing left
+     * to restore. */
+    restore(id: string, now: number): Promise<OwnerOutcome>;
     /** Gives two fish each other's number (the owner's fish takes #0, [ADR 0012](../../docs/adr/0012-fish-numbers.md)). */
     swap(first: string, second: string): Promise<OwnerOutcome>;
 }

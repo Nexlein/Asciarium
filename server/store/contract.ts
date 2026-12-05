@@ -281,7 +281,7 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.needsOwner()).toBe(false);
             expect(await store.waiting(noon, day)).toEqual([]);
             expect(await store.remove(fish.id)).toBe('removed');
-            expect(await store.restore(fish.id)).toBe('removed');
+            expect(await store.restore(fish.id, noon)).toBe('removed');
             expect((await store.create(newFish())).number).toBe(1);
         });
 
@@ -292,25 +292,27 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.list(60)).toEqual([]);
         });
 
-        it('restores a hidden fish with its number; hiding it again takes new reporters', async () => {
+        it('restores a hidden fish with its number; hiding it again takes new reporters from new blocks', async () => {
             const store = await fresh();
             const fish = await store.create(newFish());
             for (const block of ['n1', 'n2', 'n3']) {
                 // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
                 await store.report(report(fish.id, block, { reporter: `r-${block}` }));
             }
-            expect(await store.restore(fish.id)).toBe('done');
+            expect(await store.restore(fish.id, noon + hour)).toBe('done');
             expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish });
             expect(await store.list(60)).toEqual([fish]);
             expect(await store.needsOwner()).toBe(false);
-            // The overruled reporters cannot report it again within the window; three new ones, from three blocks, can
-            expect(await store.report(report(fish.id, 'n1', { reporter: 'r-n1' }))).toBe('already');
-            const again = [];
-            for (const block of ['n1', 'n2', 'n3']) {
+            const later = { now: noon + 2 * hour };
+            // The overruled reporters cannot report it again within the window
+            expect(await store.report(report(fish.id, 'n1', { ...later, reporter: 'r-n1' }))).toBe('already');
+            const outcomes = [];
+            // New reporters from the blocks that reported it before count for nothing; three new blocks hide it
+            for (const block of ['n1', 'n2', 'n3', 'n4', 'n5', 'n6']) {
                 // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
-                again.push(await store.report(report(fish.id, block)));
+                outcomes.push(await store.report(report(fish.id, block, later)));
             }
-            expect(again).toEqual(['counted', 'counted', 'hidden']);
+            expect(outcomes).toEqual(['counted', 'counted', 'counted', 'counted', 'counted', 'hidden']);
         });
 
         it('restores a fish that waits past the cap', async () => {
@@ -321,7 +323,7 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
                 await store.report(report(fish.id, block, { autoHidePerDay: 0 }));
             }
             expect(await store.waiting(noon, day)).toEqual([{ state: { status: 'swimming', fish }, blocks: 3 }]);
-            expect(await store.restore(fish.id)).toBe('done');
+            expect(await store.restore(fish.id, noon)).toBe('done');
             expect(await store.needsOwner()).toBe(false);
             expect(await store.list(60)).toEqual([fish]);
         });
@@ -352,7 +354,7 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const fish = await store.create(newFish());
             expect(await store.hide(unknown)).toBe('unknown');
             expect(await store.remove(unknown)).toBe('unknown');
-            expect(await store.restore(unknown)).toBe('unknown');
+            expect(await store.restore(unknown, noon)).toBe('unknown');
             expect(await store.swap(fish.id, unknown)).toBe('unknown');
             await store.remove(fish.id);
             const other = await store.create(newFish('Other'));

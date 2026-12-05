@@ -17,6 +17,8 @@ export class MemoryStore implements OwnerStore {
     readonly #expiring = new Map<string, Expiring<number>>();
     readonly #reports = new Map<string, { by: Map<string, number>; blocks: Map<string, number> }>();
     readonly #moderation = new Set<string>();
+    /** When the owner restored a fish: blocks that reported it before no longer count. */
+    readonly #restored = new Map<string, number>();
 
     constructor(now: () => number = Date.now) {
         this.#now = now;
@@ -75,7 +77,9 @@ export class MemoryStore implements OwnerStore {
         if (!reports.blocks.has(input.block) && !reports.blocks.has(input.blockYesterday)) {
             reports.blocks.set(input.block, input.now);
         }
-        if (reports.blocks.size < input.toHide) return Promise.resolve('counted');
+        const counted = Math.max(since, this.#restored.get(input.target) ?? since);
+        const blocks = [...reports.blocks.values()].filter((at) => at > counted).length;
+        if (blocks < input.toHide) return Promise.resolve('counted');
         this.#moderation.add(input.target);
         const [hiddenToday = 0] = this.#countNow([{ key: `auto-hidden:${utcDay(input.now)}`, ttl: AUTO_HIDDEN_TTL_S }]);
         if (hiddenToday > input.autoHidePerDay) return Promise.resolve('waiting');
@@ -129,15 +133,16 @@ export class MemoryStore implements OwnerStore {
         this.#fish.set(id, { status: 'removed', id, number: fish.number });
         this.#moderation.delete(id);
         this.#reports.delete(id);
+        this.#restored.delete(id);
         return Promise.resolve('done');
     }
 
-    restore(id: string): Promise<OwnerOutcome> {
+    restore(id: string, now: number): Promise<OwnerOutcome> {
         const fish = this.#changeable(id);
         if (typeof fish === 'string') return Promise.resolve(fish);
         this.#fish.set(id, { status: 'swimming', fish });
         this.#moderation.delete(id);
-        this.#reports.get(id)?.blocks.clear();
+        this.#restored.set(id, now);
         return Promise.resolve('done');
     }
 

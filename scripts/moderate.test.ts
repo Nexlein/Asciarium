@@ -5,7 +5,7 @@ import { MemoryStore } from '../server/store/memory.ts';
 import type { Io } from './moderate.ts';
 import { moderate } from './moderate.ts';
 
-const USAGE = 'Usage: npm run moderate -- list | hide <id> | delete <id> | restore <id> | swap <id> <id>';
+const USAGE = 'Usage: npm run moderate -- list | hide <id>... | delete <id>... | restore <id>... | swap <id> <id>';
 
 /** A terminal that answers every question with `yes`, and keeps what was printed and asked. */
 function terminal(yes = true): Io & { printed: string[]; asked: string[] } {
@@ -54,6 +54,17 @@ describe('npm run moderate', () => {
         expect(io.printed.filter((text) => text === 'Done.')).toHaveLength(3);
     });
 
+    it('deletes several fish with one answer, and says what became of each', async () => {
+        const store = new MemoryStore();
+        const spam = [await store.create(newFish('Spam')), await store.create(newFish('Spam'))];
+        const keep = await store.create(newFish('Dory'));
+        const io = terminal();
+        expect(await moderate(['delete', ...spam.map(({ id }) => id)], store, io)).toBe(0);
+        expect(io.asked).toEqual(['Delete these 2 fish for good?']);
+        expect(io.printed.slice(-2)).toEqual(spam.map(({ id }) => `${id}: Done.`));
+        expect(await store.list(60)).toEqual([keep]);
+    });
+
     it('swaps two numbers after asking', async () => {
         const store = new MemoryStore();
         const visitor = await store.create(newFish('Visitor'));
@@ -84,7 +95,9 @@ describe('npm run moderate', () => {
         ['a list with an id', ['list', crypto.randomUUID()]],
         ['an id that is not one', ['delete', 'Nemo']],
         ['a swap of one fish', ['swap', crypto.randomUUID()]],
-        ['a swap of a fish with itself', ['swap', ...Array<string>(2).fill('6f1c2a3e-8b4d-4c5e-9f60-718293a4b5c6')]]
+        ['a swap of a fish with itself', ['swap', ...Array<string>(2).fill('6f1c2a3e-8b4d-4c5e-9f60-718293a4b5c6')]],
+        ['a swap of three fish', ['swap', crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()]],
+        ['one id twice', ['delete', ...Array<string>(2).fill('6f1c2a3e-8b4d-4c5e-9f60-718293a4b5c6')]]
     ])('shows the usage for %s, and asks nothing', async (_label, args) => {
         const io = terminal();
         expect(await moderate(args, new MemoryStore(), io)).toBe(1);

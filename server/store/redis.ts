@@ -39,10 +39,12 @@ end
 return -1`;
 
 // A field counts while its time is inside the window: Redis drops it when its own lifetime ends, and the time read here
-// also makes the window exact to the millisecond
+// also makes the window exact to the millisecond. A block that reported before the owner restored the fish no longer
+// counts towards hiding it (field `restored` of the fish)
 const REPORT = `
 if redis.call('HGET', KEYS[1], 'status') ~= 'swimming' then return 'gone' end
 local now, window = tonumber(ARGV[4]), tonumber(ARGV[5])
+local since = math.max(now - window, tonumber(redis.call('HGET', KEYS[1], 'restored') or '0'))
 local function live(key, field)
     local at = redis.call('HGET', key, field)
     return at and tonumber(at) > now - window
@@ -56,7 +58,7 @@ keep(KEYS[3], ARGV[1])
 if not live(KEYS[4], ARGV[2]) and not live(KEYS[4], ARGV[3]) then keep(KEYS[4], ARGV[2]) end
 local blocks, entries = 0, redis.call('HGETALL', KEYS[4])
 for i = 2, #entries, 2 do
-    if tonumber(entries[i]) > now - window then blocks = blocks + 1 end
+    if tonumber(entries[i]) > since then blocks = blocks + 1 end
 end
 if blocks < tonumber(ARGV[6]) then return 'counted' end
 redis.call('SADD', KEYS[6], ARGV[8])
@@ -85,7 +87,7 @@ if not status then return 'unknown' end
 if status == 'removed' then return 'removed' end
 redis.call('ZREM', KEYS[2], redis.call('HGET', KEYS[1], 'json'))
 redis.call('HSET', KEYS[1], 'status', 'removed')
-redis.call('HDEL', KEYS[1], 'json')
+redis.call('HDEL', KEYS[1], 'json', 'restored')
 redis.call('SREM', KEYS[3], ARGV[1])
 redis.call('DEL', KEYS[4], KEYS[5])
 return 'done'`;
@@ -94,11 +96,10 @@ const RESTORE = `
 local status = redis.call('HGET', KEYS[1], 'status')
 if not status then return 'unknown' end
 if status == 'removed' then return 'removed' end
-redis.call('HSET', KEYS[1], 'status', 'swimming')
+-- The reports stay until their window ends: their reporters cannot report it again, their blocks no longer count
+redis.call('HSET', KEYS[1], 'status', 'swimming', 'restored', ARGV[2])
 redis.call('ZADD', KEYS[2], redis.call('HGET', KEYS[1], 'number'), redis.call('HGET', KEYS[1], 'json'))
 redis.call('SREM', KEYS[3], ARGV[1])
--- The blocks start over; the reporters stay, so the same people cannot hide it again at once
-redis.call('DEL', KEYS[5])
 return 'done'`;
 
 // KEYS: both fish, the tank; ARGV: each fish's JSON as read, then as it becomes, then its new number. A fish changed
@@ -257,9 +258,9 @@ export class RedisStore implements OwnerStore {
         });
     }
 
-    async #change(script: string, id: string): Promise<OwnerOutcome> {
+    async #change(script: string, id: string, ...more: number[]): Promise<OwnerOutcome> {
         const keys = [`fish:${id}`, 'tank', 'moderation', `reports:${id}:by`, `reports:${id}:blocks`];
-        return (await this.#one(evalCommand(script, keys, [id]))) as OwnerOutcome;
+        return (await this.#one(evalCommand(script, keys, [id, ...more]))) as OwnerOutcome;
     }
 
     hide(id: string): Promise<OwnerOutcome> {
@@ -270,8 +271,8 @@ export class RedisStore implements OwnerStore {
         return this.#change(REMOVE, id);
     }
 
-    restore(id: string): Promise<OwnerOutcome> {
-        return this.#change(RESTORE, id);
+    restore(id: string, now: number): Promise<OwnerOutcome> {
+        return this.#change(RESTORE, id, now);
     }
 
     async swap(first: string, second: string): Promise<OwnerOutcome> {
