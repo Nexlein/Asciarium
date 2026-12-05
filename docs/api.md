@@ -11,7 +11,7 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 | `GET /api/me`         | the cookie                         | 200 `Me`, and renews the cookie                            | `private, no-store`                            | reads  |
 | `POST /api/report`    | `Report` as JSON, and the cookie   | 204, also when this visitor had already reported that fish | none                                           | writes |
 | `GET /api/form-token` | nothing                            | 200 `FormToken`                                            | `private, no-store`                            | none   |
-| `GET /api/health`     | nothing: a query string is refused | 200 or 503 `Health`                                        | edge, `s-maxage=300`                           | reads  |
+| `GET /api/health`     | nothing: a query string is refused | 200, 500 or 503 `Health`                                   | edge, `s-maxage=300`                           | reads  |
 
 - The two POST routes check the Origin; a GET from the page carries none, and reads only. No route sends CORS headers ([ADR 0007](adr/0007-no-captcha.md)).
 - How many fish the list holds, the body size cap and the caches, with their reasons: [ADR 0002](adr/0002-upstash-redis-over-rest.md) and [ADR 0007](adr/0007-no-captcha.md).
@@ -37,14 +37,15 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 ```mermaid
 sequenceDiagram
     accTitle: Making a fish
-    accDescr: When the form opens, the page fetches a form token. On send, it posts the name, the parts, the token and the empty honeypot. The functions run every check that needs no Redis, then spend the token, count the limits and take a number in Redis, and answer 201 with the fish and the cookie.
+    accDescr: When the form opens, the page fetches a form token. On send, it posts the name, the parts, the token and the empty honeypot. The functions run every check that needs no Redis, read the fish a signed cookie names, then spend the token, count the limits and take a number in Redis, and answer 201 with the fish and the cookie.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
     page->>api: GET /api/form-token
     api-->>page: 200, the token
     page->>api: POST /api/fish, name, parts, token, honeypot
-    Note over api: size, Origin, type, honeypot, token,<br/>name, parts, cookie: no Redis yet
+    Note over api: size, Origin, type, honeypot, token,<br/>name, parts, cookie signature: no Redis yet
+    api->>redis: the cookie's fish, if it names one
     api->>redis: the token once, the limits per network, the tank of the day
     api->>redis: number, fish and list in one script
     api-->>page: 201, the fish, and the cookie
@@ -79,7 +80,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     accTitle: Reporting a fish
-    accDescr: A visitor with a fish of their own reports another fish by its id. The functions run the same guards as for making a fish, up to the cookie, then count the report in Redis. Enough reports from enough networks hide the fish until the owner looks. An unknown id gets 404.
+    accDescr: A visitor with a fish of their own reports another fish by its id. The functions run the same guards as for making a fish, up to the cookie, then count the report in Redis. Enough reports from enough networks hide the fish until the owner looks. An id that names no swimming fish gets 404.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
@@ -87,7 +88,7 @@ sequenceDiagram
     Note over api: the guards of making a fish, up to the cookie:<br/>a malformed id 400, no fish of your own 403
     api->>redis: the fish, one report per visitor and fish, the network's reports of the day
     Note over redis: enough reports from enough networks: hidden
-    alt no fish has that id
+    alt no fish swims with that id
         api-->>page: 404
     else
         api-->>page: 204
@@ -118,7 +119,7 @@ Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one 
 | `bad-origin`   | 403    | on a POST: no Origin, or not one of this environment's                                                                |
 | `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                 |
 | `no-fish`      | 403    | reporting without a fish of your own that swims (a hidden or removed fish cannot report)                              |
-| `not-found`    | 404    | no fish has that id                                                                                                   |
+| `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed                                                                |
 | `has-fish`     | 409    | this browser already made a fish                                                                                      |
 | `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                             |
 | `too-many`     | 429    | too many fish or reports from this network; `Retry-After` says when to try again                                      |
