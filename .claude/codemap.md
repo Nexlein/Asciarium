@@ -43,7 +43,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **sign.ts** (15) — Signatures for the cookie and the form token, and the network hash: HMAC-SHA256, one key per purpose ([ADR 0003](../docs/adr/0003-one-fis...
   - exports: sign, sameSignature
   - ← server/cookie, server/form-token, server/network
-- tests: cookie.test.ts, form-token.test.ts, http.test.ts, network.test.ts, settings.test.ts
+- **words.ts** (62) — The word check of a name ([ADR 0004](../docs/adr/0004-moderation.md)), on the server only: it runs after `checkName` (shared/name.ts) has...
+  - exports: isRefusedName
+  - → shared/name, server/words/extra, server/words/ldnoobw
+- tests: cookie.test.ts, form-token.test.ts, http.test.ts, network.test.ts, settings.test.ts, words.test.ts
 
 ## server/store
 - **contract.ts** (168) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
@@ -63,6 +66,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/settings, server/store/contract, server/store/memory, server/store/redis
 - tests: memory.test.ts, redis.test.ts
 
+## server/words
+- **extra.ts** (30) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
+  - exports: RESERVED_ANYWHERE, RESERVED_WORDS, ANYWHERE_EVEN_SHORT, OWNER_WORDS, ALLOWED
+  - ← server/words
+- **ldnoobw.ts** (508) — Content warning: offensive words, kept here only so names can be checked against them.
+  - exports: ENGLISH, FRENCH
+  - ← server/words
+
 ## shared
 - **api.ts** (87) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
   - exports: FishList, NewFish, Created, Me, Report, FormToken, Health, ERRORS, ApiErrorCode, ApiError
@@ -73,7 +84,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/cookie, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api
 - **name.ts** (67) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
   - exports: NAME_INPUT_MAX, NAME_MAX, NameError, nameLength, foldName, checkName
-  - ← shared/api
+  - ← server/words, shared/api
 - tests: fish.test.ts, name.test.ts
 
 ## src/styles
