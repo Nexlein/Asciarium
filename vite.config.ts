@@ -29,6 +29,6 @@ export default defineConfig({
     preview: { port: 4180, strictPort: true, headers: securityHeaders },
     test: {
         // Unit tests sit next to their code; tests/ holds the repo-wide ones (docs, headers, functions). e2e/: Playwright
-        include: ['{src,server,shared,tests,vite-plugins}/**/*.test.ts']
+        include: ['{src,server,shared,scripts,tests,vite-plugins}/**/*.test.ts']
     }
 });

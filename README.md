@@ -9,20 +9,20 @@ A shared ASCII aquarium: every visitor adds one fish with a name, and everyone w
 ```mermaid
 flowchart LR
     accTitle: Asciarium in one picture
-    accDescr: A visitor's browser loads the page from Vercel, then lists and adds fish through Vercel Functions, which keep them in Upstash Redis in the EU. Only the page and a health route exist so far.
+    accDescr: A visitor's browser loads the page from Vercel, then lists and adds fish through Vercel Functions, which keep them in Upstash Redis in the EU. The API is built; the page does not call it yet.
     visitor["Visitor"] --> page["Page<br/>vanilla TypeScript, Vite"]
     page -- "/api/*" --> functions["Vercel Functions<br/>Frankfurt"]
-    functions -.-> redis[("Upstash Redis, EU<br/>(planned)")]
+    functions --> redis[("Upstash Redis, EU")]
 ```
 
-| What     | How                                                                                                                                 |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Page     | one page, vanilla TypeScript and CSS, built by Vite; English and French                                                             |
-| API      | Vercel Functions in `api/`                                                                                                          |
-| Store    | Upstash Redis, EU (planned)                                                                                                         |
-| Rules    | planned: one fish per browser, numbered in order (#0 is the owner's); names filtered; reports; no CAPTCHA, analytics or third party |
-| Checks   | Git hooks, `npm run check`, browser tests (Chromium locally; Firefox and WebKit too in CI), Lighthouse, CodeQL                      |
-| Versions | Node and tools: [`mise.toml`](mise.toml). Packages: [`package.json`](package.json)                                                  |
+| What     | How                                                                                                                                                   |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page     | one page, vanilla TypeScript and CSS, built by Vite; English and French                                                                               |
+| API      | Vercel Functions in `api/`, routes in `server/routes/` ([API](docs/api.md))                                                                           |
+| Store    | Upstash Redis, EU, in production; a memory store everywhere else                                                                                      |
+| Rules    | one fish per browser, numbered in order (#0 is the owner's); names filtered; reports and the owner's moderation; no CAPTCHA, analytics or third party |
+| Checks   | Git hooks, `npm run check`, browser tests (Chromium locally; Firefox and WebKit too in CI), Lighthouse, CodeQL                                        |
+| Versions | Node and tools: [`mise.toml`](mise.toml). Packages: [`package.json`](package.json)                                                                    |
 
 ## Status
 
@@ -32,8 +32,8 @@ The one place that says where the work stands.
 | ---- | ------------------------------------------------------- | ------------------- |
 | 0    | Tooling, CI, docs, placeholder page                     | done, in production |
 | 1a   | Shared contract: fish parts, colours, types, API shapes | done, on `dev`      |
-| 1b   | API: fish, moderation, limits, cookie, local API        | next                |
-| 2    | The tank, the 404 page, docs screenshots, visual tests  | with 1b             |
+| 1b   | API: fish, moderation, limits, cookie, local API        | done, on `dev`      |
+| 2    | The tank, the 404 page, docs screenshots, visual tests  | next                |
 | 3    | Making a fish                                           | later               |
 | 4    | Audit and production                                    | later               |
 | 5    | Link from the portfolio                                 | later               |
@@ -51,23 +51,24 @@ npm run dev      # http://localhost:5180
 
 ## Commands
 
-| Command                | Does                                                                |
-| ---------------------- | ------------------------------------------------------------------- |
-| `npm run dev`          | dev server, port 5180 (the portfolio keeps 5173)                    |
-| `npm run build`        | `tsc`, then build to `dist/`                                        |
-| `npm run preview`      | serve `dist/` with the production page headers, port 4180           |
-| `npm run check`        | audit, format, lint, tooling lint, dead code, typecheck, unit tests |
-| `npm run check:fast`   | the same without `npm audit`: what the pre-push hook runs           |
-| `npm test`             | unit tests (Vitest)                                                 |
-| `npm run test:e2e`     | build, then browser tests (Playwright, Chromium locally)            |
-| `npm run test:redis`   | the Redis store's tests against Redis and SRH in Docker, as in CI   |
-| `npm run typecheck`    | `tsc` on the browser code, then on the Node code                    |
-| `npm run lint`         | Oxlint and Stylelint; `lint:fix` fixes what it can                  |
-| `npm run lint:tooling` | workflows and actions (actionlint, zizmor), hooks (shellcheck)      |
-| `npm run format`       | Prettier on tracked files; `format:check` only reports              |
-| `npm run knip`         | dead code and unused dependencies                                   |
-| `npm run audit`        | fail on high or critical advisories                                 |
-| `npm run codemap`      | refresh `.claude/codemap.md` (the pre-commit hook does it)          |
+| Command                | Does                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| `npm run dev`          | dev server, port 5180 (the portfolio keeps 5173)                                           |
+| `npm run build`        | `tsc`, then build to `dist/`                                                               |
+| `npm run preview`      | serve `dist/` with the production page headers, port 4180                                  |
+| `npm run check`        | audit, format, lint, tooling lint, dead code, typecheck, unit tests                        |
+| `npm run check:fast`   | the same without `npm audit`: what the pre-push hook runs                                  |
+| `npm test`             | unit tests (Vitest)                                                                        |
+| `npm run test:e2e`     | build, then browser tests (Playwright, Chromium locally)                                   |
+| `npm run test:redis`   | the Redis store's tests against Redis and SRH in Docker, as in CI                          |
+| `npm run typecheck`    | `tsc` on the browser code, then on the Node code                                           |
+| `npm run lint`         | Oxlint and Stylelint; `lint:fix` fixes what it can                                         |
+| `npm run lint:tooling` | workflows and actions (actionlint, zizmor), hooks (shellcheck)                             |
+| `npm run format`       | Prettier on tracked files; `format:check` only reports                                     |
+| `npm run knip`         | dead code and unused dependencies                                                          |
+| `npm run audit`        | fail on high or critical advisories                                                        |
+| `npm run codemap`      | refresh `.claude/codemap.md` (the pre-commit hook does it)                                 |
+| `npm run moderate`     | the owner's moderation, on production: [Operations](docs/operations.md#incidents-and-keys) |
 
 ## Docs
 

@@ -30,7 +30,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## scripts
 - **codemap.ts** (115) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
+- **moderate.ts** (131) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
+  - exports: Io, moderate
+  - → shared/fish, server/rules, server/store/redis, server/store/store
 - **test-redis.ts** (40) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker, as CI runs them (config/redis-test.yml).
+- tests: moderate.test.ts
 
 ## server
 - **cookie.ts** (45) — The "my fish" cookie: `v1.<fish id>.<HMAC>` ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)).
@@ -55,7 +59,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/limits, server/routes/fish, server/routes/report, server/store/memory, server/store/redis
 - **rules.ts** (39) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
   - exports: BODY_MAX, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, REPORTS, LIST_CACHE, HEALTH_CACHE
-  - ← server/cookie, server/form-token, server/http, server/limits, server/routes/fish, server/routes/health, server/routes/report
+  - ← scripts/moderate, server/cookie, server/form-token, server/http, server/limits, server/routes/fish, server/routes/health, server/routes/report
 - **serve.ts** (24) — Runs a route of `api/` with the settings of this function instance, and turns what breaks into the API's errors: a production setting mis...
   - exports: Route, serve
   - → server/http, server/settings, server/store/store
@@ -100,21 +104,21 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: fish.test.ts, form-token.test.ts, health.test.ts, me.test.ts, report.test.ts
 
 ## server/store
-- **contract.ts** (244) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
+- **contract.ts** (366) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
   - exports: newFish, storeContract
   - → shared/fish, server/store/store
-- **memory.ts** (100) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
+- **memory.ts** (166) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
   - → shared/fish, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
-- **redis.ts** (198) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+- **redis.ts** (299) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: RedisStore
   - → shared/fish, server/network, server/store/store
-  - ← server/settings
-- **store.ts** (81) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
-  - exports: FishState, Counter, ReportInput, ReportOutcome, Store, cleanFish, AUTO_HIDDEN_TTL_S, StoreUnavailable
+  - ← scripts/moderate, server/settings
+- **store.ts** (107) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
+  - exports: FishState, Counter, ReportInput, ReportOutcome, Store, Waiting, OwnerOutcome, OwnerStore, cleanFish, AUTO_HIDDEN_TTL_S, StoreUnavailable
   - → shared/fish
-  - ← server/limits, server/routes/fixtures, server/serve, server/settings, server/store/contract, server/store/memory, server/store/redis
+  - ← scripts/moderate, server/limits, server/routes/fixtures, server/serve, server/settings, server/store/contract, server/store/memory, server/store/redis
 - tests: memory.test.ts, redis.test.ts
 
 ## server/words
@@ -132,7 +136,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me
 - **fish.ts** (110) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, isFishId
-  - ← server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api
+  - ← scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api
 - **name.ts** (67) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
   - exports: NAME_INPUT_MAX, NAME_MAX, NameError, nameLength, foldName, checkName
   - ← server/routes/fish, server/words, shared/api

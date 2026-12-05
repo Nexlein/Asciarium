@@ -3,10 +3,11 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { Fish } from '../../shared/fish.ts';
-import type { ReportInput, Store } from './store.ts';
+import type { OwnerStore, ReportInput } from './store.ts';
 
 const noon = Date.UTC(2026, 11, 5, 12);
 const hour = 60 * 60 * 1000;
+const day = 24 * hour;
 
 export function newFish(name = 'Nemo'): Omit<Fish, 'number'> {
     return {
@@ -35,8 +36,18 @@ function report(target: string, block: string, more: Partial<ReportInput> = {}):
     };
 }
 
+/** A fish hidden by reports from 3 blocks. */
+async function hidden(store: OwnerStore, fishName = 'Hidden'): Promise<Fish> {
+    const fish = await store.create(newFish(fishName));
+    for (const block of ['n1', 'n2', 'n3']) {
+        // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
+        await store.report(report(fish.id, block));
+    }
+    return fish;
+}
+
 /** Runs the contract against a fresh, empty store for each test. */
-export function storeContract(name: string, fresh: () => Promise<Store>): void {
+export function storeContract(name: string, fresh: () => Promise<OwnerStore>): void {
     describe(`${name}: fish`, () => {
         it('starts empty', async () => {
             const store = await fresh();
@@ -239,6 +250,117 @@ export function storeContract(name: string, fresh: () => Promise<Store>): void {
             const nextDay = Date.UTC(2026, 11, 6, 1);
             expect(await store.report(report(sixth, 'n4', { now: nextDay }))).toBe('hidden');
             expect(await store.list(60)).toEqual([]);
+        });
+    });
+
+    describe(`${name}: the owner`, () => {
+        it('lists what waits: hidden fish, with how many blocks reported them', async () => {
+            const store = await fresh();
+            expect(await store.waiting(noon, day)).toEqual([]);
+            const fish = await hidden(store);
+            expect(await store.waiting(noon, day)).toEqual([{ state: { status: 'hidden', fish }, blocks: 3 }]);
+            // A day later the reports are out of the window: the fish still waits, its blocks no longer count
+            expect(await store.waiting(noon + day, day)).toEqual([{ state: { status: 'hidden', fish }, blocks: 0 }]);
+        });
+
+        it('hides a swimming fish until the owner decides', async () => {
+            const store = await fresh();
+            const fish = await store.create(newFish());
+            expect(await store.hide(fish.id)).toBe('done');
+            expect(await store.find(fish.id)).toEqual({ status: 'hidden', fish });
+            expect(await store.list(60)).toEqual([]);
+            expect(await store.needsOwner()).toBe(true);
+            expect(await store.waiting(noon, day)).toEqual([{ state: { status: 'hidden', fish }, blocks: 0 }]);
+        });
+
+        it('deletes a fish for good: a record keeps its number, nothing waits, its reports go', async () => {
+            const store = await fresh();
+            const fish = await hidden(store);
+            expect(await store.remove(fish.id)).toBe('done');
+            expect(await store.find(fish.id)).toEqual({ status: 'removed', id: fish.id, number: 0 });
+            expect(await store.needsOwner()).toBe(false);
+            expect(await store.waiting(noon, day)).toEqual([]);
+            expect(await store.remove(fish.id)).toBe('removed');
+            expect(await store.restore(fish.id, noon)).toBe('removed');
+            expect((await store.create(newFish())).number).toBe(1);
+        });
+
+        it('deletes a swimming fish out of the tank', async () => {
+            const store = await fresh();
+            const fish = await store.create(newFish());
+            expect(await store.remove(fish.id)).toBe('done');
+            expect(await store.list(60)).toEqual([]);
+        });
+
+        it('restores a hidden fish with its number; hiding it again takes new reporters from new blocks', async () => {
+            const store = await fresh();
+            const fish = await store.create(newFish());
+            for (const block of ['n1', 'n2', 'n3']) {
+                // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
+                await store.report(report(fish.id, block, { reporter: `r-${block}` }));
+            }
+            expect(await store.restore(fish.id, noon + hour)).toBe('done');
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish });
+            expect(await store.list(60)).toEqual([fish]);
+            expect(await store.needsOwner()).toBe(false);
+            const later = { now: noon + 2 * hour };
+            // The overruled reporters cannot report it again within the window
+            expect(await store.report(report(fish.id, 'n1', { ...later, reporter: 'r-n1' }))).toBe('already');
+            const outcomes = [];
+            // New reporters from the blocks that reported it before count for nothing; three new blocks hide it
+            for (const block of ['n1', 'n2', 'n3', 'n4', 'n5', 'n6']) {
+                // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
+                outcomes.push(await store.report(report(fish.id, block, later)));
+            }
+            expect(outcomes).toEqual(['counted', 'counted', 'counted', 'counted', 'counted', 'hidden']);
+        });
+
+        it('restores a fish that waits past the cap', async () => {
+            const store = await fresh();
+            const fish = await store.create(newFish());
+            for (const block of ['n1', 'n2', 'n3']) {
+                // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
+                await store.report(report(fish.id, block, { autoHidePerDay: 0 }));
+            }
+            expect(await store.waiting(noon, day)).toEqual([{ state: { status: 'swimming', fish }, blocks: 3 }]);
+            expect(await store.restore(fish.id, noon)).toBe('done');
+            expect(await store.needsOwner()).toBe(false);
+            expect(await store.list(60)).toEqual([fish]);
+        });
+
+        it("swaps two numbers, in the tank too, so the owner's fish can be #0", async () => {
+            const store = await fresh();
+            const visitor = await store.create(newFish('Visitor'));
+            const owner = await store.create(newFish('Owner fish'));
+            expect(await store.swap(owner.id, visitor.id)).toBe('done');
+            const swapped = { ...owner, number: 0 };
+            expect(await store.find(owner.id)).toEqual({ status: 'swimming', fish: swapped });
+            expect(await store.list(60)).toEqual([{ ...visitor, number: 1 }, swapped]);
+            expect((await store.create(newFish())).number).toBe(2);
+        });
+
+        it('swaps with a hidden fish, which stays out of the tank', async () => {
+            const store = await fresh();
+            const fish = await hidden(store);
+            const other = await store.create(newFish('Other'));
+            expect(await store.swap(fish.id, other.id)).toBe('done');
+            expect(await store.find(fish.id)).toEqual({ status: 'hidden', fish: { ...fish, number: 1 } });
+            expect(await store.list(60)).toEqual([{ ...other, number: 0 }]);
+        });
+
+        it('changes nothing for an unknown or deleted fish', async () => {
+            const store = await fresh();
+            const unknown = randomUUID();
+            const fish = await store.create(newFish());
+            expect(await store.hide(unknown)).toBe('unknown');
+            expect(await store.remove(unknown)).toBe('unknown');
+            expect(await store.restore(unknown, noon)).toBe('unknown');
+            expect(await store.swap(fish.id, unknown)).toBe('unknown');
+            await store.remove(fish.id);
+            const other = await store.create(newFish('Other'));
+            expect(await store.hide(fish.id)).toBe('removed');
+            expect(await store.swap(fish.id, other.id)).toBe('removed');
+            expect(await store.find(other.id)).toEqual({ status: 'swimming', fish: other });
         });
     });
 }

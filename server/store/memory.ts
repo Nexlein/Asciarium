@@ -2,7 +2,7 @@
 // memory. Preview fish live as long as the function instance ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)).
 import type { Fish } from '../../shared/fish.ts';
 import { utcDay } from '../network.ts';
-import type { Counter, FishState, ReportInput, ReportOutcome, Store } from './store.ts';
+import type { Counter, FishState, OwnerOutcome, OwnerStore, ReportInput, ReportOutcome, Waiting } from './store.ts';
 import { AUTO_HIDDEN_TTL_S, cleanFish } from './store.ts';
 
 interface Expiring<T> {
@@ -10,13 +10,15 @@ interface Expiring<T> {
     expiresAt: number;
 }
 
-export class MemoryStore implements Store {
+export class MemoryStore implements OwnerStore {
     readonly #now: () => number;
     readonly #fish = new Map<string, FishState>();
     #made = 0;
     readonly #expiring = new Map<string, Expiring<number>>();
     readonly #reports = new Map<string, { by: Map<string, number>; blocks: Map<string, number> }>();
     readonly #moderation = new Set<string>();
+    /** When the owner restored a fish: blocks that reported it before no longer count. */
+    readonly #restored = new Map<string, number>();
 
     constructor(now: () => number = Date.now) {
         this.#now = now;
@@ -75,7 +77,9 @@ export class MemoryStore implements Store {
         if (!reports.blocks.has(input.block) && !reports.blocks.has(input.blockYesterday)) {
             reports.blocks.set(input.block, input.now);
         }
-        if (reports.blocks.size < input.toHide) return Promise.resolve('counted');
+        const counted = Math.max(since, this.#restored.get(input.target) ?? since);
+        const blocks = [...reports.blocks.values()].filter((at) => at > counted).length;
+        if (blocks < input.toHide) return Promise.resolve('counted');
         this.#moderation.add(input.target);
         const [hiddenToday = 0] = this.#countNow([{ key: `auto-hidden:${utcDay(input.now)}`, ttl: AUTO_HIDDEN_TTL_S }]);
         if (hiddenToday > input.autoHidePerDay) return Promise.resolve('waiting');
@@ -96,5 +100,67 @@ export class MemoryStore implements Store {
 
     needsOwner(): Promise<boolean> {
         return Promise.resolve(this.#moderation.size > 0);
+    }
+
+    waiting(now: number, windowMs: number): Promise<Waiting[]> {
+        return Promise.resolve(
+            [...this.#moderation].flatMap((id) => {
+                const state = this.#fish.get(id);
+                const times = [...(this.#reports.get(id)?.blocks.values() ?? [])];
+                return state ? [{ state, blocks: times.filter((at) => at > now - windowMs).length }] : [];
+            })
+        );
+    }
+
+    /** The fish, unless the owner can no longer change it: then the outcome to answer. */
+    #changeable(id: string): Fish | OwnerOutcome {
+        const state = this.#fish.get(id);
+        if (!state) return 'unknown';
+        return state.status === 'removed' ? 'removed' : state.fish;
+    }
+
+    hide(id: string): Promise<OwnerOutcome> {
+        const fish = this.#changeable(id);
+        if (typeof fish === 'string') return Promise.resolve(fish);
+        this.#fish.set(id, { status: 'hidden', fish });
+        this.#moderation.add(id);
+        return Promise.resolve('done');
+    }
+
+    remove(id: string): Promise<OwnerOutcome> {
+        const fish = this.#changeable(id);
+        if (typeof fish === 'string') return Promise.resolve(fish);
+        this.#fish.set(id, { status: 'removed', id, number: fish.number });
+        this.#moderation.delete(id);
+        this.#reports.delete(id);
+        this.#restored.delete(id);
+        return Promise.resolve('done');
+    }
+
+    restore(id: string, now: number): Promise<OwnerOutcome> {
+        const fish = this.#changeable(id);
+        if (typeof fish === 'string') return Promise.resolve(fish);
+        this.#fish.set(id, { status: 'swimming', fish });
+        this.#moderation.delete(id);
+        this.#restored.set(id, now);
+        return Promise.resolve('done');
+    }
+
+    swap(first: string, second: string): Promise<OwnerOutcome> {
+        const a = this.#changeable(first);
+        const b = this.#changeable(second);
+        if (typeof a === 'string') return Promise.resolve(a);
+        if (typeof b === 'string') return Promise.resolve(b);
+        this.#renumber(a, b.number);
+        this.#renumber(b, a.number);
+        return Promise.resolve('done');
+    }
+
+    /** Gives a fish another number, in the state it is in. */
+    #renumber(fish: Fish, number: number): void {
+        const state = this.#fish.get(fish.id);
+        if (state && state.status !== 'removed') {
+            this.#fish.set(fish.id, { status: state.status, fish: cleanFish(fish, number) });
+        }
     }
 }
