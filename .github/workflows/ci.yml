@@ -20,16 +20,25 @@ jobs:
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  fetch-depth: 0 # the secret scan reads every commit
                   persist-credentials: false # no job pushes: npm ci's install scripts then find no token in .git/config
 
             - uses: ./.github/actions/setup
 
-            # actionlint, shellcheck and zizmor for npm run lint:tooling, at the versions in mise.toml
+            # actionlint, shellcheck and zizmor for npm run lint:tooling, gitleaks for the secret scan, at the versions in
+            # mise.toml
             - name: Check tools
               # The version calls fail the step if a tool is not on PATH (actionlint would skip shellcheck silently)
-              run: mise install actionlint shellcheck zizmor && actionlint --version && shellcheck --version && zizmor --version
+              run: |
+                  mise install actionlint shellcheck zizmor gitleaks
+                  actionlint --version && shellcheck --version && zizmor --version && gitleaks version
               env:
                   GITHUB_TOKEN: ${{ github.token }} # mise resolves the tools on GitHub: avoids the anonymous rate limit
+
+            # The pre-commit hook's scan, over the whole history: commits made without the hooks (the web editor,
+            # Renovate, a machine without mise) are scanned too. The repo is public: a leaked key is a leaked key
+            - name: Secret scan
+              run: gitleaks git --redact --no-banner --verbose
 
             # The same command as locally (package.json): audit, then check:fast (format, lint, tooling lint, dead code,
             # typecheck, unit tests). It stops at the first that fails

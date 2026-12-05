@@ -17,6 +17,12 @@ node_modules/
 .env
 .env.*
 !.env.example
+.envrc
+# mise's local settings and env: the natural place for a secret
+mise.local.toml
+.mise.local.toml
+mise.*.local.toml
+.mise.*.local.toml
 *.pem
 
 # npm logs

@@ -19,21 +19,22 @@
         {
             "description": "One PR for every npm minor and patch update",
             "matchManagers": ["npm"],
-            "matchDepTypes": ["devDependencies"],
+            "matchDepTypes": ["dependencies", "devDependencies"],
             "matchUpdateTypes": ["minor", "patch"],
             "groupName": "npm minor and patch"
         },
         {
             "description": "Raise package.json ranges to the new version, not only the lockfile (a rule of its own: rangeStrategy applies before the update type is known)",
             "matchManagers": ["npm"],
-            "matchDepTypes": ["devDependencies"],
+            "matchDepTypes": ["dependencies", "devDependencies"],
             "rangeStrategy": "bump"
         },
         {
-            "description": "One PR for every GitHub Actions update",
+            "description": "One PR for every GitHub Actions update, 7 days after a release: a hijacked tag is usually caught by then, and non-major updates merge themselves",
             "matchManagers": ["github-actions"],
             "groupName": "GitHub Actions",
-            "semanticCommitType": "ci"
+            "semanticCommitType": "ci",
+            "minimumReleaseAge": "7 days"
         },
         {
             "description": "One PR for the exact tool versions of mise.toml, 3 days after a release: the hooks install a new version at the next commit",
