@@ -61,8 +61,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Network, networksOf, clientNetworks, utcDay, utcHour, hashNetwork
   - → server/sign
   - ← server/instance-limit, server/limits, server/routes/fish, server/routes/report, server/serve, server/store/memory, server/store/redis
-- **rules.ts** (49) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
-  - exports: BODY_MAX, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, LIST_CACHE, HEALTH_CACHE
+- **rules.ts** (53) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+  - exports: BODY_MAX, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
   - ← scripts/moderate, server/cookie, server/form-token, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report
 - **serve.ts** (37) — Runs a route of `api/` with the settings of this function instance, after its own count of the client's network (instance-limit.ts), and ...
   - exports: Route, serve
@@ -101,7 +101,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: me
   - → shared/api, server/cookie, server/http, server/settings
   - ← api/me, vite-plugins/api
-- **report.ts** (35) — POST /api/report: a visitor whose own fish swims reports another fish ([API](../../docs/api.md#reporting)).
+- **report.ts** (40) — POST /api/report: a visitor whose own fish swims reports another fish ([API](../../docs/api.md#reporting)).
   - exports: report
   - → shared/fish, server/cookie, server/http, server/limits, server/network, server/rules, server/settings
   - ← api/report, vite-plugins/api
