@@ -11,6 +11,8 @@ export interface Counter {
     key: string;
     /** Seconds before the store may drop the counter: at least the window's length. */
     ttl: number;
+    /** How many the window takes. */
+    max: number;
 }
 
 /** A report, with the rules it is judged by (server/rules.ts). */
@@ -45,8 +47,9 @@ export interface Store {
     create(fish: Omit<Fish, 'number'>): Promise<Fish>;
     /** True the first time a form token's nonce is seen; it is kept `ttl` seconds. */
     spendNonce(nonce: string, ttl: number): Promise<boolean>;
-    /** Adds one to each counter and answers their new values, in order. */
-    count(counters: readonly Counter[]): Promise<number[]>;
+    /** Adds one to every counter, or to none: when one is already at its max, nothing moves and the answer is its
+     * index (the first in order); otherwise -1. A refused attempt never counts against the limits. */
+    take(counters: readonly Counter[]): Promise<number>;
     report(input: ReportInput): Promise<ReportOutcome>;
     /** True while a hidden or reported fish waits for the owner. Also proves the store answers. */
     needsOwner(): Promise<boolean>;

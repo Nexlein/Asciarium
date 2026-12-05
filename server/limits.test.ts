@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { limitFish, limitReports } from './limits.ts';
+import type { Network } from './network.ts';
 import { networksOf } from './network.ts';
 import { MemoryStore } from './store/memory.ts';
 import type { Counter } from './store/store.ts';
@@ -10,8 +11,13 @@ const hour = 60 * 60 * 1000;
 const now = Date.UTC(2026, 11, 5, 12, 30);
 const home = networksOf('203.0.113.7');
 
-/** Runs `times` fish through the limits, one after the other, and answers the statuses of the refusals. */
-async function fishFrom(store: MemoryStore, network = home, times = 1, at = now): Promise<(number | undefined)[]> {
+/** Sends `times` fish through the limits, one after the other: the status of each answer (undefined when taken). */
+async function fishFrom(
+    store: MemoryStore,
+    network: Network,
+    times: number,
+    at = now
+): Promise<(number | undefined)[]> {
     const statuses: (number | undefined)[] = [];
     for (let made = 0; made < times; made += 1) {
         // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
@@ -20,10 +26,12 @@ async function fishFrom(store: MemoryStore, network = home, times = 1, at = now)
     return statuses;
 }
 
+const taken = (count: number) => Array.from({ length: count }, () => undefined);
+
 describe('limitFish', () => {
     it('takes 10 fish an hour from one address, then says when the hour ends', async () => {
         const store = new MemoryStore(() => now);
-        expect(await fishFrom(store, home, 10)).toEqual(Array.from({ length: 10 }, () => undefined));
+        expect(await fishFrom(store, home, 10)).toEqual(taken(10));
         const refused = await limitFish(store, key, home, now);
         expect(refused?.status).toBe(429);
         expect(refused?.headers.get('Retry-After')).toBe('1800');
@@ -35,11 +43,19 @@ describe('limitFish', () => {
         const store = new MemoryStore(() => now);
         for (const at of [now - 3 * hour, now - 2 * hour, now - hour]) {
             // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
-            expect(await fishFrom(store, home, 10, at)).not.toContain(429);
+            expect(await fishFrom(store, home, 10, at)).toEqual(taken(10));
         }
         const refused = await limitFish(store, key, home, now);
         expect(refused?.status).toBe(429);
         expect(refused?.headers.get('Retry-After')).toBe('41400');
+    });
+
+    it('counts nothing for a refused attempt: retries spend neither the day nor the block', async () => {
+        const store = new MemoryStore(() => now);
+        expect(await fishFrom(store, home, 100)).toEqual([...taken(10), ...Array.from({ length: 90 }, () => 429)]);
+        // The block's other addresses still have their own 10, and this address 20 more today
+        expect(await fishFrom(store, networksOf('203.0.113.8'), 10)).toEqual(taken(10));
+        expect(await fishFrom(store, home, 10, now + hour)).toEqual(taken(10));
     });
 
     it('takes 30 fish an hour from one block, whatever its addresses', async () => {
@@ -52,10 +68,32 @@ describe('limitFish', () => {
         expect(await limitFish(store, key, networksOf('198.51.100.1'), now)).toBeUndefined();
     });
 
-    it('counts in the tank only the fish their network let through', async () => {
+    it('takes 100 fish a day from one block', async () => {
         const store = new MemoryStore(() => now);
-        await fishFrom(store, home, 15);
-        expect(await store.count([{ key: 'limit:tank:2026-12-05', ttl: 86_400 }])).toEqual([11]);
+        for (let at = 0; at < 100; at += 1) {
+            const network = networksOf(`203.0.113.${at + 1}`);
+            // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
+            expect(await limitFish(store, key, network, now - 4 * hour + Math.floor(at / 30) * hour)).toBeUndefined();
+        }
+        const refused = await limitFish(store, key, networksOf('203.0.113.200'), now);
+        expect(refused?.status).toBe(429);
+        expect(refused?.headers.get('Retry-After')).toBe('41400');
+    });
+
+    it('counts an IPv6 /64 as one address and a /48 as one block', async () => {
+        const store = new MemoryStore(() => now);
+        for (let at = 1; at <= 10; at += 1) {
+            // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
+            expect(await limitFish(store, key, networksOf(`2001:db8:aa:bb::${at}`), now)).toBeUndefined();
+        }
+        expect((await limitFish(store, key, networksOf('2001:db8:aa:bb:ffff::1'), now))?.status).toBe(429);
+        for (let subnet = 1; subnet <= 20; subnet += 1) {
+            const networks = networksOf(`2001:db8:aa:${subnet.toString(16)}0::1`);
+            // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
+            expect(await limitFish(store, key, networks, now)).toBeUndefined();
+        }
+        expect((await limitFish(store, key, networksOf('2001:db8:aa:ff::1'), now))?.status).toBe(429);
+        expect(await limitFish(store, key, networksOf('2001:db8:ab:1::1'), now)).toBeUndefined();
     });
 
     it('takes 300 new fish a day in the whole tank, then says when the day ends', async () => {
@@ -71,12 +109,22 @@ describe('limitFish', () => {
         expect(await refused?.json()).toEqual({ error: 'tank-full' });
     });
 
+    it('says when to come back to the millisecond, never 0', async () => {
+        const store = new MemoryStore(() => now);
+        const lastMoment = Date.UTC(2026, 11, 5, 12, 59, 59, 999);
+        await fishFrom(store, home, 10, lastMoment);
+        expect((await limitFish(store, key, home, lastMoment))?.headers.get('Retry-After')).toBe('1');
+        const top = Date.UTC(2026, 11, 5, 13);
+        await fishFrom(store, home, 10, top);
+        expect((await limitFish(store, key, home, top))?.headers.get('Retry-After')).toBe('3600');
+    });
+
     it('keeps no part of the IP in its keys', async () => {
         const keys: string[] = [];
         class Spy extends MemoryStore {
-            override count(counters: readonly Counter[]) {
+            override take(counters: readonly Counter[]) {
                 keys.push(...counters.map((counter) => counter.key));
-                return super.count(counters);
+                return super.take(counters);
             }
         }
         await limitFish(new Spy(() => now), key, networksOf('2001:db8:aa:bb::1'), now);

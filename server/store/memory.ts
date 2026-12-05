@@ -55,8 +55,10 @@ export class MemoryStore implements Store {
         return Promise.resolve(true);
     }
 
-    count(counters: readonly Counter[]): Promise<number[]> {
-        return Promise.resolve(this.#countNow(counters));
+    take(counters: readonly Counter[]): Promise<number> {
+        const full = counters.findIndex(({ key, max }) => (this.#alive(key) ?? 0) >= max);
+        if (full === -1) this.#countNow(counters);
+        return Promise.resolve(full);
     }
 
     report(input: ReportInput): Promise<ReportOutcome> {
@@ -81,7 +83,7 @@ export class MemoryStore implements Store {
         return Promise.resolve('hidden');
     }
 
-    #countNow(counters: readonly Counter[]): number[] {
+    #countNow(counters: readonly Omit<Counter, 'max'>[]): number[] {
         return counters.map(({ key, ttl }) => {
             const value = (this.#alive(key) ?? 0) + 1;
             this.#expiring.set(key, {

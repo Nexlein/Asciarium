@@ -175,7 +175,7 @@ describe('POST /api/fish', () => {
         const forged = `__Host-fish=v1.${crypto.randomUUID()}.${'A'.repeat(43)}`;
         const response = await make(settings, { changes: { cookie: forged } });
         expect(response.status).toBe(201);
-        expect(store.calls).toEqual(['spendNonce', 'count', 'count', 'create']);
+        expect(store.calls).toEqual(['spendNonce', 'take', 'create']);
     });
 
     it('makes a new fish for a cookie whose fish the store no longer holds', async () => {
