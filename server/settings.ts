@@ -79,6 +79,8 @@ function productionSettings(env: Record<string, string | undefined>): SettingsRe
 /** The settings of a run, from its environment variables. */
 export function readSettings(env: Record<string, string | undefined>): SettingsResult {
     if (env.VERCEL_ENV === 'production') return productionSettings(env);
+    // On Vercel without VERCEL_ENV (system variables not exposed), production would quietly run on the memory store
+    if (env.VERCEL && !env.VERCEL_ENV) return { ok: false, problems: ['VERCEL_ENV: missing on Vercel'] };
     // A preview takes writes from its own addresses only; Vercel sets both, without the scheme
     const origins = [env.VERCEL_URL, env.VERCEL_BRANCH_URL].flatMap((host) => (host ? [`https://${host}`] : []));
     return { ok: true, settings: testSettings(new MemoryStore(), origins) };

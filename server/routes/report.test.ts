@@ -51,11 +51,11 @@ describe('POST /api/report', () => {
         expect(await response.json()).toEqual({ error: 'not-found' });
     });
 
-    it('takes a maker reporting their own fish, and counts nothing', async () => {
+    it('takes a maker reporting their own fish, and counts nothing, without a store call', async () => {
         const { settings, store } = watched();
         const mine = await store.inner.create(newFish('A'));
         expect((await send(settings, mine.id, mine)).status).toBe(204);
-        expect(store.calls).toEqual(['find']);
+        expect(store.calls).toEqual([]);
     });
 
     it('keeps the network as hashes of the block, today and yesterday', async () => {
