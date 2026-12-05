@@ -21,7 +21,9 @@ if (process.env.PREVIEW_WITHOUT_COOP) delete securityHeaders['Cross-Origin-Opene
 export default defineConfig({
     // Like Vercel, answer a missing file with 404, not with the home page (Vite's SPA fallback would hide broken links)
     appType: 'mpa',
-    preview: { headers: securityHeaders },
+    // Ports of their own: the portfolio's dev server and preview (5173, 4173) can run at the same time
+    server: { port: 5180, strictPort: true },
+    preview: { port: 4180, strictPort: true, headers: securityHeaders },
     test: {
         // Unit tests sit next to their code; tests/ holds the repo-wide ones (docs, headers, functions). e2e/: Playwright
         include: ['{src,server,shared,tests}/**/*.test.ts']

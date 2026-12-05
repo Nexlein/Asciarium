@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
-const WEBKIT_PORT = 4174; // same build and headers, minus COOP (see vite.config.ts)
+const PORT = 4180; // vite.config.ts
+const WEBKIT_PORT = 4181; // same build and headers, minus COOP (see vite.config.ts)
 const CI = !!process.env.CI;
 
 /**
