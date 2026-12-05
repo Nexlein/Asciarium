@@ -28,15 +28,15 @@ flowchart LR
 
 The one place that says where the work stands.
 
-| Step | What                                                    | State          |
-| ---- | ------------------------------------------------------- | -------------- |
-| 0    | Tooling, CI, docs, placeholder page                     | done, on `dev` |
-| 1a   | Shared contract: fish parts, colours, types, API shapes | next           |
-| 1b   | API: fish, moderation, limits, cookie, local API        | then           |
-| 2    | The tank, the 404 page, docs screenshots, visual tests  | with 1b        |
-| 3    | Making a fish                                           | later          |
-| 4    | Audit and production                                    | later          |
-| 5    | Link from the portfolio                                 | later          |
+| Step | What                                                    | State               |
+| ---- | ------------------------------------------------------- | ------------------- |
+| 0    | Tooling, CI, docs, placeholder page                     | done, in production |
+| 1a   | Shared contract: fish parts, colours, types, API shapes | next                |
+| 1b   | API: fish, moderation, limits, cookie, local API        | then                |
+| 2    | The tank, the 404 page, docs screenshots, visual tests  | with 1b             |
+| 3    | Making a fish                                           | later               |
+| 4    | Audit and production                                    | later               |
+| 5    | Link from the portfolio                                 | later               |
 
 ## Quick start
 
