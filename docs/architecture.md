@@ -28,7 +28,7 @@ Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
 ## Rules
 
 - Every file in `api/` becomes a function: helpers and tests stay out of it.
-- Code that runs in Node imports with relative paths and an extension; `tsconfig.node.json` (`nodenext`) refuses an import without one. Whether Vercel runs `.ts` specifiers or needs `.js` ones is proved on a preview deployment before the API step ([forum report](https://community.vercel.com/t/hono-api-on-vercel-crashes-with-err-module-not-found-when-importing-server-files/35901)); a test then bans the other in `api/`, `server/` and `shared/`. Scripts run under plain `node`, which needs `.ts`: if Vercel needs `.js`, the moderation script keeps its own Upstash calls instead of importing `server/`.
+- Relative imports name the `.ts` file: `tsconfig.node.json` (`nodenext`) refuses an import without an extension, and `tests/imports.test.ts` refuses a `.js` one. Vercel runs `.ts` specifiers from `api/` through `server/` into `shared/`: proved on a preview on 2026-12-05, with both forms working there. Plain `node` needs `.ts`, so the moderation script can import `server/`.
 - Unit tests sit next to their code; `tests/` holds the ones about the whole repo.
 - No inline code in HTML; styles from JavaScript go through the CSSOM; text into the page through `textContent` ([ADR 0005](adr/0005-strict-csp-no-third-party.md)).
 

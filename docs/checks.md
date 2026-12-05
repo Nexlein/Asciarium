@@ -57,6 +57,7 @@ Left out on purpose from the portfolio's CI: the CV PDF, the weekly rebuild. Vis
 | `tests/docs.test.ts`    | links, anchors, paths, file names, scripts, indexes, diagram titles, ADR shape and references, CI job names                                         |
 | `tests/headers.test.ts` | CSP, Trusted Types, security headers, `/api` cache rule, region, vercel.app redirect, asset cache, no inline code in HTML                           |
 | `tests/health.test.ts`  | `GET /api/health`                                                                                                                                   |
+| `tests/imports.test.ts` | relative imports name the `.ts` file, never a `.js` one                                                                                             |
 | `tests/tokens.test.ts`  | every theme sets the same inputs; the light fallback repeats Daylight                                                                               |
 | `e2e/smoke.spec.ts`     | the built page under the production CSP: no console error or CSP violation; `innerHTML` with a string throws (Trusted Types); unknown address → 404 |
 

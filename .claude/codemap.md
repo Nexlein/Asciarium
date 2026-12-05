@@ -31,4 +31,4 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/base.css
 
 ## tests
-- tests: docs.test.ts, headers.test.ts, health.test.ts, tokens.test.ts
+- tests: docs.test.ts, headers.test.ts, health.test.ts, imports.test.ts, tokens.test.ts
