@@ -43,6 +43,10 @@ export const REPORTS = {
     autoHidePerDay: 5
 } as const;
 
+/** A fish reports only once it is a day old: a younger fish's report is taken and not counted
+ * ([ADR 0004](../docs/adr/0004-moderation.md)). */
+export const REPORTER_MIN_AGE_MS = 24 * 60 * 60 * 1000;
+
 /** What the edge keeps: the list 15 seconds, then up to 45 more while it fetches the next; the health 5 minutes
  * ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */
 export const LIST_CACHE = 's-maxage=15, stale-while-revalidate=45';

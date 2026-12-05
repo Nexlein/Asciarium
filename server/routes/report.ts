@@ -5,7 +5,7 @@ import { readCookie } from '../cookie.ts';
 import { fail, noContent, readWrite } from '../http.ts';
 import { limitReports } from '../limits.ts';
 import { clientNetworks, hashNetwork } from '../network.ts';
-import { REPORTS } from '../rules.ts';
+import { REPORTER_MIN_AGE_MS, REPORTS } from '../rules.ts';
 import type { Settings } from '../settings.ts';
 
 export async function report(request: Request, settings: Settings, now: number): Promise<Response> {
@@ -19,7 +19,10 @@ export async function report(request: Request, settings: Settings, now: number):
     // A maker cannot report their own fish: taken, and not counted, without a Redis call
     if (target === mine.id) return noContent();
     const { store, ipKey } = settings;
-    if ((await store.find(mine.id))?.status !== 'swimming') return fail({ error: 'no-fish' });
+    const reporter = await store.find(mine.id);
+    if (reporter?.status !== 'swimming') return fail({ error: 'no-fish' });
+    // A fish younger than a day: taken, and not counted, so fish made for a raid must wait a day before they count
+    if (now - Date.parse(reporter.fish.createdAt) < REPORTER_MIN_AGE_MS) return noContent();
     const network = clientNetworks(request);
     const limited = await limitReports(store, ipKey, network, now);
     if (limited) return limited;

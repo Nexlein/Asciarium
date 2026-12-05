@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Fish } from '../../shared/fish.ts';
 import { hashNetwork, networksOf } from '../network.ts';
+import { REPORTER_MIN_AGE_MS } from '../rules.ts';
 import type { Settings } from '../settings.ts';
 import { newFish } from '../store/contract.ts';
 import type { ReportInput } from '../store/store.ts';
@@ -19,11 +20,14 @@ const send = (settings: Settings, target: string, by: Fish | string, ip = '203.0
         NOW
     );
 
+/** A fish made a day before now: just old enough for its reports to count. */
+const aged = (name: string) => ({ ...newFish(name), createdAt: new Date(NOW - REPORTER_MIN_AGE_MS).toISOString() });
+
 describe('POST /api/report', () => {
     it('takes a report, and hides a fish reported from 3 blocks', async () => {
         const { settings, store } = watched();
         const target = await store.inner.create(newFish('Target'));
-        const reporters = await Promise.all(['A', 'B', 'C'].map((name) => store.inner.create(newFish(name))));
+        const reporters = await Promise.all(['A', 'B', 'C'].map((name) => store.inner.create(aged(name))));
         const ips = ['203.0.113.7', '198.51.100.7', '192.0.2.7'];
         for (const [at, reporter] of reporters.entries()) {
             // oxlint-disable-next-line no-await-in-loop -- reports are judged in the order they come
@@ -38,14 +42,14 @@ describe('POST /api/report', () => {
     it('answers 204 again when this visitor already reported that fish', async () => {
         const { settings, store } = watched();
         const target = await store.inner.create(newFish('Target'));
-        const reporter = await store.inner.create(newFish('A'));
+        const reporter = await store.inner.create(aged('A'));
         expect((await send(settings, target.id, reporter)).status).toBe(204);
         expect((await send(settings, target.id, reporter)).status).toBe(204);
     });
 
     it('answers 404 for a fish nobody made', async () => {
         const { settings, store } = watched();
-        const reporter = await store.inner.create(newFish('A'));
+        const reporter = await store.inner.create(aged('A'));
         const response = await send(settings, crypto.randomUUID(), reporter);
         expect(response.status).toBe(404);
         expect(await response.json()).toEqual({ error: 'not-found' });
@@ -58,6 +62,17 @@ describe('POST /api/report', () => {
         expect(store.calls).toEqual([]);
     });
 
+    it('takes a report from a fish younger than a day, and counts nothing', async () => {
+        const { settings, store } = watched();
+        const target = await store.inner.create(newFish('Target'));
+        const young = await store.inner.create({
+            ...newFish('Young'),
+            createdAt: new Date(NOW - REPORTER_MIN_AGE_MS + 1).toISOString()
+        });
+        expect((await send(settings, target.id, young)).status).toBe(204);
+        expect(store.calls).toEqual(['find']);
+    });
+
     it('keeps the network as hashes of the block, today and yesterday', async () => {
         const inputs: ReportInput[] = [];
         class Spy extends WatchedStore {
@@ -68,7 +83,7 @@ describe('POST /api/report', () => {
         }
         const { settings, store } = watched(new Spy());
         const target = await store.inner.create(newFish('Target'));
-        const reporter = await store.inner.create(newFish('A'));
+        const reporter = await store.inner.create(aged('A'));
         await send(settings, target.id, reporter);
         const { block } = networksOf('203.0.113.7');
         expect(inputs[0]).toMatchObject({
@@ -130,7 +145,7 @@ describe('POST /api/report', () => {
     it('takes 10 reports a day from one address, then says when to come back', async () => {
         const { settings, store } = watched();
         const target = await store.inner.create(newFish('Target'));
-        const reporter = await store.inner.create(newFish('A'));
+        const reporter = await store.inner.create(aged('A'));
         for (let sent = 0; sent < 10; sent += 1) {
             // oxlint-disable-next-line no-await-in-loop -- the limit counts requests in the order they come
             expect((await send(settings, target.id, reporter)).status).toBe(204);

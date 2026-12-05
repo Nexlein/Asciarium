@@ -95,7 +95,7 @@ sequenceDiagram
     end
 ```
 
-A maker who reports their own fish gets 204, and nothing is counted. How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
+A maker who reports their own fish, or whose fish is less than a day old, gets 204, and nothing is counted. How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
 
 ## Health
 
