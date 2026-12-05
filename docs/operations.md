@@ -9,18 +9,18 @@ Branches, releases, incidents and keys, the owner's setup, settings on GitHub an
 ```mermaid
 flowchart LR
     accTitle: Branches, release and deploy
-    accDescr: Work branches and Renovate PRs merge into dev. A release PR merges dev into main with a merge commit once the required checks pass. A push to main deploys production on Vercel, once the project is linked.
+    accDescr: Work branches and Renovate PRs merge into dev. A release PR merges dev into main with a merge commit once the required checks pass. A push to main deploys production on Vercel.
     work["feat/*, fix/*, chore/*"] -- "PR" --> dev
     renovate["Renovate PRs, weekly"] -- "PR" --> dev
     dev -- "release PR, required checks,<br/>merge commit" --> main
-    main -.-> prod["Vercel production<br/>asciarium.nexlein.dev<br/>(once linked)"]
+    main --> prod["Vercel production<br/>asciarium.nexlein.dev"]
 ```
 
-| Branch                       | From  | Merges into         | Notes                                               |
-| ---------------------------- | ----- | ------------------- | --------------------------------------------------- |
-| `feat/*`, `fix/*`, `chore/*` | `dev` | `dev` (PR)          | a Vercel preview per PR, once the project is linked |
-| `dev`                        |       | `main` (release PR) | not protected; CI runs on its PRs                   |
-| `main`                       |       |                     | protected, deploys production                       |
+| Branch                       | From  | Merges into         | Notes                                                 |
+| ---------------------------- | ----- | ------------------- | ----------------------------------------------------- |
+| `feat/*`, `fix/*`, `chore/*` | `dev` | `dev` (PR)          | a Vercel preview per PR, behind Vercel Authentication |
+| `dev`                        |       | `main` (release PR) | not protected; CI runs on its PRs                     |
+| `main`                       |       |                     | protected, deploys production                         |
 
 Release:
 
@@ -29,8 +29,6 @@ Release:
 3. Merge with a merge commit (squash and rebase are off).
 4. Vercel deploys production from `main`.
 5. Run the uptime workflow by hand (Actions → Uptime check → Run workflow).
-
-The first release waits for the domain: `uptime.yml` runs from `main` every 6 hours and fails while `asciarium.nexlein.dev` does not answer.
 
 ## Incidents and keys
 
@@ -49,10 +47,10 @@ Done by the owner on each service; Claude prepares the repo side.
 
 | Step | Where                                                         | What                                                                                                          | State                           |
 | ---- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| 1    | Vercel → Add New → Project                                    | import `Nexlein/Asciarium`; framework Vite, build `npm run build`, output `dist`, branch `main`               | to do                           |
-| 2    | Vercel → Project → Analytics, Speed Insights                  | leave both off ([ADR 0006](adr/0006-ip-hash-24-hours.md))                                                     | to do                           |
-| 3    | Vercel → Domains, then Porkbun → DNS                          | add `asciarium.nexlein.dev`; at Porkbun a `CNAME` `asciarium` with the value Vercel shows                     | to do                           |
-| 4    | repo (Claude)                                                 | redirect the project's vercel.app address to the domain; require the "Vercel" check on `main`                 | after step 1, 3                 |
+| 1    | Vercel → Add New → Project                                    | import `Nexlein/Asciarium`; framework Vite, build `npm run build`, output `dist`, branch `main`               | done                            |
+| 2    | Vercel → Project → Analytics, Speed Insights                  | leave both off ([ADR 0006](adr/0006-ip-hash-24-hours.md))                                                     | done                            |
+| 3    | Vercel → Domains, then Porkbun → DNS                          | add `asciarium.nexlein.dev`; at Porkbun a `CNAME` `asciarium` with the value Vercel shows                     | done                            |
+| 4    | repo (Claude)                                                 | redirect the project's vercel.app address to the domain; require the "Vercel" check on `main`                 | done                            |
 | 5    | Vercel → Storage → Upstash for Redis                          | region Frankfurt (EU); connect to **Production only**                                                         | before API step                 |
 | 6    | Vercel → Settings → Environment Variables                     | the keys below, Production only, Sensitive                                                                    | before API step                 |
 | 7    | Vercel → Firewall                                             | one rate-limit rule on `/api/` per IP (Hobby allows one)                                                      | before release of the API       |
@@ -76,16 +74,27 @@ Generate each key with `openssl rand -base64 32`. Previews, local runs and tests
 
 ## GitHub settings
 
-| Setting                         | Value                                                                                                                                                            |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Merge                           | merge commits only; branches kept after merge                                                                                                                    |
-| `main` protection               | required: "Format, typecheck, test, build", "Lighthouse", "Browser tests", "Renovate config" ("Vercel" once linked); admins included; no force push, no deletion |
-| Actions                         | every action pinned by commit SHA (required); workflow token read-only; fork PRs from first-time contributors wait for approval                                  |
-| Secret scanning                 | on, with push protection; gitleaks in the hooks and in CI ([Checks](checks.md#ci))                                                                               |
-| Private vulnerability reporting | on ([SECURITY.md](../SECURITY.md))                                                                                                                               |
-| Dependabot                      | alerts on, read by Renovate; security updates off: their PRs target `main` and skip `dev`; version updates by Renovate                                           |
-| Code scanning                   | `codeql.yml`; the default setup stays off                                                                                                                        |
-| Issues                          | on; wiki and projects off                                                                                                                                        |
+| Setting                         | Value                                                                                                                                               |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Merge                           | merge commits only; branches kept after merge                                                                                                       |
+| `main` protection               | required: "Format, typecheck, test, build", "Lighthouse", "Browser tests", "Renovate config", "Vercel"; admins included; no force push, no deletion |
+| Actions                         | every action pinned by commit SHA (required); workflow token read-only; fork PRs from first-time contributors wait for approval                     |
+| Secret scanning                 | on, with push protection; gitleaks in the hooks and in CI ([Checks](checks.md#ci))                                                                  |
+| Private vulnerability reporting | on ([SECURITY.md](../SECURITY.md))                                                                                                                  |
+| Dependabot                      | alerts on, read by Renovate; security updates off: their PRs target `main` and skip `dev`; version updates by Renovate                              |
+| Code scanning                   | `codeql.yml`; the default setup stays off                                                                                                           |
+| Issues                          | on; wiki and projects off                                                                                                                           |
+
+## Vercel settings
+
+| Setting                   | Value                                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Project                   | `asciarium`, team `nexlein-s-projects`; framework Vite, build `npm run build`, output `dist`, production branch `main` |
+| Region, Node              | the region in `vercel.json`; the Node major in `package.json` `engines`                                                |
+| Domains                   | `asciarium.nexlein.dev` (a `CNAME` at Porkbun); `asciarium.vercel.app` redirects there (308) in `vercel.json`          |
+| Deployment Protection     | Vercel Authentication on previews: a preview answers 302 to Vercel's login                                             |
+| Vercel Toolbar            | off, on previews and production: it injects scripts from another Vercel host, which the CSP blocks                     |
+| Analytics, Speed Insights | off ([ADR 0006](adr/0006-ip-hash-24-hours.md))                                                                         |
 
 ## Scheduled jobs
 

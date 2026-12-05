@@ -1,6 +1,14 @@
 {
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "regions": ["fra1"],
+    "redirects": [
+        {
+            "source": "/:path(.*)",
+            "has": [{ "type": "host", "value": "asciarium\\.vercel\\.app" }],
+            "destination": "https://asciarium.nexlein.dev/:path",
+            "permanent": true
+        }
+    ],
     "headers": [
         {
             "source": "/(.*)",

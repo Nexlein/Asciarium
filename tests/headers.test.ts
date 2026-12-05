@@ -84,6 +84,17 @@ describe('vercel.json', () => {
         expect(vercel.regions).toEqual(['fra1']);
     });
 
+    it('moves asciarium.vercel.app for good to the domain, every path kept', () => {
+        expect(vercel.redirects).toEqual([
+            {
+                source: '/:path(.*)',
+                has: [{ type: 'host', value: 'asciarium\\.vercel\\.app' }],
+                destination: 'https://asciarium.nexlein.dev/:path',
+                permanent: true
+            }
+        ]);
+    });
+
     it('caches the hashed build assets for good', () => {
         const assets = vercel.headers.find((rule) => rule.source === '/assets/(.*)');
         expect(assets?.headers).toContainEqual({ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' });

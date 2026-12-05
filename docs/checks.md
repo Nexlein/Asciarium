@@ -5,20 +5,20 @@ What runs where, from a commit to a release. `npm run check` is the shared core,
 ```mermaid
 flowchart LR
     accTitle: Where each check runs
-    accDescr: A commit and a push run the Git hooks. A pull request runs the CI jobs, CodeQL, the Renovate config check and, once the project is linked, the Vercel preview. Four checks are required to merge into main, five once Vercel is linked; CodeQL is not required.
+    accDescr: A commit and a push run the Git hooks. A pull request runs the CI jobs, CodeQL, the Renovate config check and the Vercel preview. Five checks are required to merge into main; CodeQL is not required.
     commit["git commit, git push"] --> hooks["Git hooks<br/>pre-commit, commit-msg<br/>pre-push: check:fast"]
     hooks --> pr["Pull request"]
     pr --> core["Format, typecheck, test, build"]
     core --> lh["Lighthouse"]
     core --> bt["Browser tests"]
     pr --> rc["Renovate config"]
-    pr -.-> vercel["Vercel preview<br/>(once linked)"]
+    pr --> vercel["Vercel preview"]
     pr -.-> codeql["CodeQL<br/>(not required)"]
     core --> main["Required to merge into main"]
     lh --> main
     bt --> main
     rc --> main
-    vercel -.-> main
+    vercel --> main
 ```
 
 ## Local
@@ -44,7 +44,7 @@ flowchart LR
 | `ci.yml`              | Browser tests                  | green only when every engine passed                                             | yes                |
 | `codeql.yml`          | Analyze (language)             | extended security queries on TypeScript and workflows; also weekly              | no                 |
 | `renovate-config.yml` | Renovate config                | validates `renovate.json` when a PR changes it                                  | yes                |
-| Vercel                | Vercel                         | preview deployment of the PR                                                    | once linked        |
+| Vercel                | Vercel                         | preview deployment of the PR, behind Vercel Authentication                      | yes                |
 | `uptime.yml`          | Production answers             | every 6 hours from `main`: page, `/api/health`, 404                             | scheduled          |
 
 Left out on purpose from the portfolio's CI: the CV PDF, the weekly rebuild. Visual tests and the docs screenshots come with the tank.
@@ -54,7 +54,7 @@ Left out on purpose from the portfolio's CI: the CV PDF, the weekly rebuild. Vis
 | File                    | Checks                                                                                                                                              |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tests/docs.test.ts`    | links, anchors, paths, file names, scripts, indexes, diagram titles, ADR shape and references, CI job names                                         |
-| `tests/headers.test.ts` | CSP, Trusted Types, security headers, `/api` cache rule, region, asset cache, no inline code in HTML                                                |
+| `tests/headers.test.ts` | CSP, Trusted Types, security headers, `/api` cache rule, region, vercel.app redirect, asset cache, no inline code in HTML                           |
 | `tests/health.test.ts`  | `GET /api/health`                                                                                                                                   |
 | `tests/tokens.test.ts`  | every theme sets the same inputs; the light fallback repeats Daylight                                                                               |
 | `e2e/smoke.spec.ts`     | the built page under the production CSP: no console error or CSP violation; `innerHTML` with a string throws (Trusted Types); unknown address → 404 |
