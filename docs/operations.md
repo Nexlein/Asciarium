@@ -45,17 +45,17 @@ The first release waits for the domain: `uptime.yml` runs from `main` every 6 ho
 
 Done by the owner on each service; Claude prepares the repo side.
 
-| Step | Where                                        | What                                                                                               | State                           |
-| ---- | -------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------- |
-| 1    | Vercel → Add New → Project                   | import `Nexlein/aquarium`; framework Vite, build `npm run build`, output `dist`, branch `main`     | to do                           |
-| 2    | Vercel → Project → Analytics, Speed Insights | leave both off ([ADR 0006](adr/0006-ip-hash-24-hours.md))                                          | to do                           |
-| 3    | Vercel → Domains, then Porkbun → DNS         | add `aquarium.nexlein.dev`; at Porkbun a `CNAME` `aquarium` with the value Vercel shows            | to do                           |
-| 4    | repo (Claude)                                | redirect the project's vercel.app address to the domain; require the "Vercel" check on `main`      | after step 1, 3                 |
-| 5    | Vercel → Storage → Upstash for Redis         | region Frankfurt (EU); connect to **Production only**                                              | before API step                 |
-| 6    | Vercel → Settings → Environment Variables    | the keys below, Production only, Sensitive                                                         | before API step                 |
-| 7    | Vercel → Firewall                            | one rate-limit rule on `/api/` per IP (Hobby allows one)                                           | before release of the API       |
-| 8    | github.com/settings/installations            | the Renovate (Mend) app can reach `Nexlein/aquarium`                                               | to check                        |
-| 9    | aquarium.nexlein.dev                         | make your fish before the site is linked anywhere: it is #1 ([ADR 0012](adr/0012-fish-numbers.md)) | when the API reaches production |
+| Step | Where                                                         | What                                                                                                         | State                           |
+| ---- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| 1    | Vercel → Add New → Project                                    | import `Nexlein/aquarium`; framework Vite, build `npm run build`, output `dist`, branch `main`               | to do                           |
+| 2    | Vercel → Project → Analytics, Speed Insights                  | leave both off ([ADR 0006](adr/0006-ip-hash-24-hours.md))                                                    | to do                           |
+| 3    | Vercel → Domains, then Porkbun → DNS                          | add `aquarium.nexlein.dev`; at Porkbun a `CNAME` `aquarium` with the value Vercel shows                      | to do                           |
+| 4    | repo (Claude)                                                 | redirect the project's vercel.app address to the domain; require the "Vercel" check on `main`                | after step 1, 3                 |
+| 5    | Vercel → Storage → Upstash for Redis                          | region Frankfurt (EU); connect to **Production only**                                                        | before API step                 |
+| 6    | Vercel → Settings → Environment Variables                     | the keys below, Production only, Sensitive                                                                   | before API step                 |
+| 7    | Vercel → Firewall                                             | one rate-limit rule on `/api/` per IP (Hobby allows one)                                                     | before release of the API       |
+| 8    | github.com/settings/installations → Mend Renovate → Configure | add `Nexlein/aquarium`; not before: with no `renovate.json` on `main`, Renovate opens an onboarding PR there | after the first release         |
+| 9    | aquarium.nexlein.dev                                          | make your fish before the site is linked anywhere: it is #1 ([ADR 0012](adr/0012-fish-numbers.md))           | when the API reaches production |
 
 ## Environment variables
 
@@ -81,7 +81,7 @@ Generate each key with `openssl rand -base64 32`. Previews, local runs and tests
 | Actions                         | every action pinned by commit SHA (required); workflow token read-only; fork PRs from first-time contributors wait for approval                                  |
 | Secret scanning                 | on, with push protection; gitleaks in the hooks and in CI ([Checks](checks.md#ci))                                                                               |
 | Private vulnerability reporting | on ([SECURITY.md](../SECURITY.md))                                                                                                                               |
-| Dependabot                      | alerts and security updates on; version updates by Renovate                                                                                                      |
+| Dependabot                      | alerts on, read by Renovate; security updates off: their PRs target `main` and skip `dev`; version updates by Renovate                                           |
 | Code scanning                   | `codeql.yml`; the default setup stays off                                                                                                                        |
 | Issues                          | on; wiki and projects off                                                                                                                                        |
 
@@ -97,11 +97,12 @@ GitHub stops scheduled workflows after 60 days without activity on a public repo
 
 ## Updates
 
-| What           | How                                                                                |
-| -------------- | ---------------------------------------------------------------------------------- |
-| npm packages   | Renovate: one PR for minor and patch (merges itself into `dev`), one per major     |
-| GitHub Actions | Renovate, 7 days after a release, pinned by commit SHA                             |
-| mise tools     | Renovate, 3 days after a release                                                   |
-| Node           | `mise.toml` and `engines` take the major; a new major moves both and `@types/node` |
+| What           | How                                                                                                                                                                                                |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm packages   | Renovate: one PR for minor and patch (merges itself into `dev`), one per major                                                                                                                     |
+| GitHub Actions | Renovate, 7 days after a release, pinned by commit SHA                                                                                                                                             |
+| Security fixes | Renovate, from GitHub's Dependabot alerts, at once into `dev`: no schedule, no release-age wait ([`vulnerabilityAlerts`](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts)) |
+| mise tools     | Renovate, 3 days after a release                                                                                                                                                                   |
+| Node           | `mise.toml` and `engines` take the major; a new major moves both and `@types/node`                                                                                                                 |
 
 Renovate reads `renovate.json` from `main`: it starts after the first release.
