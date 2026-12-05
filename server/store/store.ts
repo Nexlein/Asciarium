@@ -55,6 +55,31 @@ export interface Store {
     needsOwner(): Promise<boolean>;
 }
 
+/** A fish that waits for the owner, and how many blocks reported it. */
+export interface Waiting {
+    state: FishState;
+    blocks: number;
+}
+
+/** What an owner's change found: done, or why not (`changed`: a fish changed meanwhile, so nothing was done). */
+export type OwnerOutcome = 'done' | 'unknown' | 'removed' | 'changed';
+
+/** The owner's moderation (scripts/moderate.ts, [ADR 0004](../../docs/adr/0004-moderation.md)) on top of what the
+ * routes use: the routes get a `Store`, so none of them can call these. */
+export interface OwnerStore extends Store {
+    /** Every fish that waits for the owner: hidden ones, and those whose reports came past the day's cap. */
+    waiting(): Promise<Waiting[]>;
+    /** Takes a fish out of the tank until the owner decides: like a fish hidden by reports, it waits for him. */
+    hide(id: string): Promise<OwnerOutcome>;
+    /** Deletes a fish for good: its name and parts go, a removal record keeps its number, its reports go. */
+    remove(id: string): Promise<OwnerOutcome>;
+    /** Puts a fish back in the tank with its number, and forgets its reports. A removed fish has nothing left to
+     * restore. */
+    restore(id: string): Promise<OwnerOutcome>;
+    /** Gives two fish each other's number (the owner's fish takes #0, [ADR 0012](../../docs/adr/0012-fish-numbers.md)). */
+    swap(first: string, second: string): Promise<OwnerOutcome>;
+}
+
 /** A fish from its own fields only, in the order the API sends them: nothing else a caller passes can slip into the
  * tank. Both stores build what they keep with it. */
 export function cleanFish(fish: Omit<Fish, 'number'>, number: number): Fish {

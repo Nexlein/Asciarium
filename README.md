@@ -51,23 +51,24 @@ npm run dev      # http://localhost:5180
 
 ## Commands
 
-| Command                | Does                                                                |
-| ---------------------- | ------------------------------------------------------------------- |
-| `npm run dev`          | dev server, port 5180 (the portfolio keeps 5173)                    |
-| `npm run build`        | `tsc`, then build to `dist/`                                        |
-| `npm run preview`      | serve `dist/` with the production page headers, port 4180           |
-| `npm run check`        | audit, format, lint, tooling lint, dead code, typecheck, unit tests |
-| `npm run check:fast`   | the same without `npm audit`: what the pre-push hook runs           |
-| `npm test`             | unit tests (Vitest)                                                 |
-| `npm run test:e2e`     | build, then browser tests (Playwright, Chromium locally)            |
-| `npm run test:redis`   | the Redis store's tests against Redis and SRH in Docker, as in CI   |
-| `npm run typecheck`    | `tsc` on the browser code, then on the Node code                    |
-| `npm run lint`         | Oxlint and Stylelint; `lint:fix` fixes what it can                  |
-| `npm run lint:tooling` | workflows and actions (actionlint, zizmor), hooks (shellcheck)      |
-| `npm run format`       | Prettier on tracked files; `format:check` only reports              |
-| `npm run knip`         | dead code and unused dependencies                                   |
-| `npm run audit`        | fail on high or critical advisories                                 |
-| `npm run codemap`      | refresh `.claude/codemap.md` (the pre-commit hook does it)          |
+| Command                | Does                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| `npm run dev`          | dev server, port 5180 (the portfolio keeps 5173)                                           |
+| `npm run build`        | `tsc`, then build to `dist/`                                                               |
+| `npm run preview`      | serve `dist/` with the production page headers, port 4180                                  |
+| `npm run check`        | audit, format, lint, tooling lint, dead code, typecheck, unit tests                        |
+| `npm run check:fast`   | the same without `npm audit`: what the pre-push hook runs                                  |
+| `npm test`             | unit tests (Vitest)                                                                        |
+| `npm run test:e2e`     | build, then browser tests (Playwright, Chromium locally)                                   |
+| `npm run test:redis`   | the Redis store's tests against Redis and SRH in Docker, as in CI                          |
+| `npm run typecheck`    | `tsc` on the browser code, then on the Node code                                           |
+| `npm run lint`         | Oxlint and Stylelint; `lint:fix` fixes what it can                                         |
+| `npm run lint:tooling` | workflows and actions (actionlint, zizmor), hooks (shellcheck)                             |
+| `npm run format`       | Prettier on tracked files; `format:check` only reports                                     |
+| `npm run knip`         | dead code and unused dependencies                                                          |
+| `npm run audit`        | fail on high or critical advisories                                                        |
+| `npm run codemap`      | refresh `.claude/codemap.md` (the pre-commit hook does it)                                 |
+| `npm run moderate`     | the owner's moderation, on production: [Operations](docs/operations.md#incidents-and-keys) |
 
 ## Docs
 

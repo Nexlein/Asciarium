@@ -1,6 +1,7 @@
 // The production store: Upstash Redis over its REST API, with fetch and no client library
 // ([ADR 0002](../../docs/adr/0002-upstash-redis-over-rest.md)). Every call is one POST to /pipeline; the steps that must
-// not interleave (a number for a new fish, a report that may hide one) are Lua scripts, which Redis runs whole.
+// not interleave (a number for a new fish, a report that may hide one, the owner's changes) are Lua scripts, which
+// Redis runs whole.
 //
 // Keys: `fish:<id>` (hash: status, json, number), `tank` (sorted set of the swimming fish's JSON by number),
 // `fish-made` (counter), `nonce:<nonce>`, the limit counters, `reports:<id>:by` and `reports:<id>:blocks` (hashes of
@@ -8,7 +9,7 @@
 // longer, ADR 0006), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner).
 import type { Fish } from '../../shared/fish.ts';
 import { utcDay } from '../network.ts';
-import type { Counter, FishState, ReportInput, ReportOutcome, Store } from './store.ts';
+import type { Counter, FishState, OwnerOutcome, OwnerStore, ReportInput, ReportOutcome, Waiting } from './store.ts';
 import { AUTO_HIDDEN_TTL_S, cleanFish, StoreUnavailable } from './store.ts';
 
 type Command = (string | number)[];
@@ -66,6 +67,53 @@ redis.call('HSET', KEYS[1], 'status', 'hidden')
 redis.call('ZREM', KEYS[2], redis.call('HGET', KEYS[1], 'json'))
 return 'hidden'`;
 
+// The owner's changes (scripts/moderate.ts). KEYS: the fish, the tank, `moderation`, its two report keys; ARGV[1]: its
+// id. A fish hidden by the owner waits for him like one hidden by reports
+const HIDE = `
+local status = redis.call('HGET', KEYS[1], 'status')
+if not status then return 'unknown' end
+if status == 'removed' then return 'removed' end
+redis.call('HSET', KEYS[1], 'status', 'hidden')
+redis.call('ZREM', KEYS[2], redis.call('HGET', KEYS[1], 'json'))
+redis.call('SADD', KEYS[3], ARGV[1])
+return 'done'`;
+
+// The removal record keeps the status and the number: the number stays taken, and the maker's cookie reads `removed`
+const REMOVE = `
+local status = redis.call('HGET', KEYS[1], 'status')
+if not status then return 'unknown' end
+if status == 'removed' then return 'removed' end
+redis.call('ZREM', KEYS[2], redis.call('HGET', KEYS[1], 'json'))
+redis.call('HSET', KEYS[1], 'status', 'removed')
+redis.call('HDEL', KEYS[1], 'json')
+redis.call('SREM', KEYS[3], ARGV[1])
+redis.call('DEL', KEYS[4], KEYS[5])
+return 'done'`;
+
+const RESTORE = `
+local status = redis.call('HGET', KEYS[1], 'status')
+if not status then return 'unknown' end
+if status == 'removed' then return 'removed' end
+redis.call('HSET', KEYS[1], 'status', 'swimming')
+redis.call('ZADD', KEYS[2], redis.call('HGET', KEYS[1], 'number'), redis.call('HGET', KEYS[1], 'json'))
+redis.call('SREM', KEYS[3], ARGV[1])
+redis.call('DEL', KEYS[4], KEYS[5])
+return 'done'`;
+
+// KEYS: both fish, the tank; ARGV: each fish's JSON as read, then as it becomes, then its new number. A fish changed
+// since it was read (swapped, deleted) leaves both alone; one hidden meanwhile is fine: its status is read here
+const SWAP = `
+for i = 1, 2 do
+    if redis.call('HGET', KEYS[i], 'json') ~= ARGV[i] then return 'changed' end
+end
+for i = 1, 2 do
+    local swimming = redis.call('HGET', KEYS[i], 'status') == 'swimming'
+    redis.call('ZREM', KEYS[3], ARGV[i])
+    redis.call('HSET', KEYS[i], 'json', ARGV[i + 2], 'number', ARGV[i + 4])
+    if swimming then redis.call('ZADD', KEYS[3], ARGV[i + 4], ARGV[i + 2]) end
+end
+return 'done'`;
+
 function evalCommand(script: string, keys: string[], args: (string | number)[]): Command {
     return ['EVAL', script, keys.length, ...keys, ...args];
 }
@@ -77,7 +125,7 @@ function isQuota(message: string): boolean {
     return /max (requests|commands).*limit|capacity quota exceeded/i.test(message);
 }
 
-export class RedisStore implements Store {
+export class RedisStore implements OwnerStore {
     readonly #url: string;
     readonly #token: string;
     readonly #fetch: typeof fetch;
@@ -140,12 +188,7 @@ export class RedisStore implements Store {
     }
 
     async find(id: string): Promise<FishState | undefined> {
-        const [status, json, number] = (await this.#one(['HMGET', `fish:${id}`, 'status', 'json', 'number'])) as (
-            string | null
-        )[];
-        if (status === 'removed') return { status, id, number: Number(number) };
-        if ((status === 'swimming' || status === 'hidden') && json) return { status, fish: JSON.parse(json) as Fish };
-        return undefined;
+        return stateOf(id, await this.#one(['HMGET', `fish:${id}`, 'status', 'json', 'number']));
     }
 
     async create(fish: Omit<Fish, 'number'>): Promise<Fish> {
@@ -195,4 +238,58 @@ export class RedisStore implements Store {
     async needsOwner(): Promise<boolean> {
         return Number(await this.#one(['SCARD', 'moderation'])) > 0;
     }
+
+    async waiting(): Promise<Waiting[]> {
+        const ids = (await this.#one(['SMEMBERS', 'moderation'])) as string[];
+        if (ids.length === 0) return [];
+        const results = await this.run(
+            ids.flatMap((id) => [
+                ['HMGET', `fish:${id}`, 'status', 'json', 'number'],
+                ['HLEN', `reports:${id}:blocks`]
+            ])
+        );
+        return ids.flatMap((id, at) => {
+            const state = stateOf(id, results[2 * at]);
+            return state ? [{ state, blocks: Number(results[2 * at + 1]) }] : [];
+        });
+    }
+
+    async #change(script: string, id: string): Promise<OwnerOutcome> {
+        const keys = [`fish:${id}`, 'tank', 'moderation', `reports:${id}:by`, `reports:${id}:blocks`];
+        return (await this.#one(evalCommand(script, keys, [id]))) as OwnerOutcome;
+    }
+
+    hide(id: string): Promise<OwnerOutcome> {
+        return this.#change(HIDE, id);
+    }
+
+    remove(id: string): Promise<OwnerOutcome> {
+        return this.#change(REMOVE, id);
+    }
+
+    restore(id: string): Promise<OwnerOutcome> {
+        return this.#change(RESTORE, id);
+    }
+
+    async swap(first: string, second: string): Promise<OwnerOutcome> {
+        const [a, b] = await Promise.all([this.find(first), this.find(second)]);
+        if (!a || !b) return 'unknown';
+        if (a.status === 'removed' || b.status === 'removed') return 'removed';
+        // The JSON as `create` wrote it (cleanFish keeps the same order of fields), then as it becomes
+        const before = [a.fish, b.fish].map((fish) => JSON.stringify(cleanFish(fish, fish.number)));
+        const after = [cleanFish(a.fish, b.fish.number), cleanFish(b.fish, a.fish.number)].map((fish) =>
+            JSON.stringify(fish)
+        );
+        const keys = [`fish:${first}`, `fish:${second}`, 'tank'];
+        const args = [...before, ...after, b.fish.number, a.fish.number];
+        return (await this.#one(evalCommand(SWAP, keys, args))) as OwnerOutcome;
+    }
+}
+
+/** A fish's state from its hash fields (status, json, number), or undefined when the store holds no such fish. */
+function stateOf(id: string, fields: unknown): FishState | undefined {
+    const [status, json, number] = fields as (string | null)[];
+    if (status === 'removed') return { status, id, number: Number(number) };
+    if ((status === 'swimming' || status === 'hidden') && json) return { status, fish: JSON.parse(json) as Fish };
+    return undefined;
 }

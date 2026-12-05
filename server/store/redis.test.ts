@@ -26,6 +26,8 @@ if (url && token) {
 
     storeContract('redis', fresh);
 
+    const REPORT_RULES = { windowMs: 86_400_000, toHide: 3, autoHidePerDay: 5 };
+
     describe('redis: what expires', () => {
         it('keeps a nonce and a counter no longer than asked', async () => {
             const store = await fresh();
@@ -94,6 +96,34 @@ if (url && token) {
                 ['HSET', `fish:${id}`, 'status', 'removed']
             ]);
             expect(await store.find(id)).toEqual({ status: 'removed', id, number: 0 });
+        });
+
+        it('keeps only the status and the number of a deleted fish, and none of its reports', async () => {
+            const store = await fresh();
+            const { id } = await store.create(newFish());
+            const now = Date.now();
+            await store.report({ target: id, reporter: 'r1', block: 'n1', blockYesterday: 'n0', now, ...REPORT_RULES });
+            await store.remove(id);
+            const [fields, reports] = await store.run([
+                ['HGETALL', `fish:${id}`],
+                ['EXISTS', `reports:${id}:by`, `reports:${id}:blocks`]
+            ]);
+            expect((fields as string[]).toSorted()).toEqual(['0', 'number', 'removed', 'status']);
+            expect(reports).toBe(0);
+        });
+
+        it('swaps nothing when a fish changed between reading it and the swap', async () => {
+            const store = await fresh();
+            const first = await store.create(newFish('First'));
+            const second = await store.create(newFish('Second'));
+            // The owner's other window deletes the second fish just before the swap runs
+            const meddled = new RedisStore(url, token, async (input, init) => {
+                if (typeof init?.body === 'string' && init.body.includes('EVAL')) await store.remove(second.id);
+                return fetch(input, init);
+            });
+            expect(await meddled.swap(first.id, second.id)).toBe('changed');
+            expect(await store.find(first.id)).toEqual({ status: 'swimming', fish: first });
+            expect(await store.list(60)).toEqual([first]);
         });
 
         it('keeps a new fish in three keys: the counter, the fish and the tank', async () => {
