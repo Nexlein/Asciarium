@@ -17,19 +17,20 @@ Fish and names:
 | Fish shape | assembled from closed lists (tail, body, eye, size, colour id): the server only accepts known parts                                                                                                                                                                         |
 | Raw input  | at most 64 UTF-16 units, refused before anything else                                                                                                                                                                                                                       |
 | Normalised | NFKC; then no default-ignorable code point (zero-width, fillers), no control or bidi character                                                                                                                                                                              |
-| Characters | Latin letters (accents included), digits, space, `-`, `'`, `_`; one letter at least; spaces collapsed, ends trimmed                                                                                                                                                         |
+| Characters | Latin letters (accents included), digits, space, `-`, `'`, `_`; `’`, `‘` and `ʼ` read as `'` (French Apple keyboards type `’`); one letter at least; spaces collapsed, ends trimmed                                                                                         |
 | Length     | 1 to 16 code points, counted by one function the page and the server share                                                                                                                                                                                                  |
 | Reserved   | nexlein, admin, owner, aquarium, and look-alikes of them                                                                                                                                                                                                                    |
 | Words      | French and English list ([LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), CC BY 4.0) plus the owner's, matched after lower case, accents and leetspeak are folded, with and without separators; short words only as whole words |
 
 Reports:
 
-| Rule         | Value                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Who          | a visitor who has a fish (valid cookie): one report per fish each                                                     |
-| Hides a fish | 3 reports within 24 hours, from 3 different networks                                                                  |
-| Daily cap    | at most 5 fish hidden automatically a day; past that, reports wait for the owner                                      |
-| Owner        | sees reported fish, deletes or restores them with a script that talks to Upstash directly; no admin route on the site |
+| Rule         | Value                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who          | a visitor who has a fish (valid cookie): one report per fish each                                                                                                                                                   |
+| Hides a fish | 3 reports within 24 hours, from 3 different networks                                                                                                                                                                |
+| Daily cap    | at most 5 fish hidden automatically a day; past that, reports wait for the owner                                                                                                                                    |
+| Alert        | while a hidden fish or a waiting report needs the owner, `/api/health` says so: the uptime check fails, and GitHub mails him                                                                                        |
+| Owner        | sees reported and hidden fish, deletes or restores them with a script that talks to Upstash directly, with the REST token from the Upstash console in his `.env.local` (ignored by Git); no admin route on the site |
 
 ## Consequences
 

@@ -21,7 +21,7 @@ Sources: [Upstash pricing](https://upstash.com/docs/redis/overall/pricing), [Neo
 - Upstash Redis, created from the Vercel Marketplace, region EU (Frankfurt), connected to Production only ([ADR 0011](0011-environments-and-local-api.md)).
 - Called with `fetch` on its REST API: no client library, no runtime dependency.
 - Fish in one sorted set by date; limits as fixed-window counters (`INCR`, `EXPIRE` on the first hit), sent together in one pipeline call.
-- The fish list is cached at the edge (`s-maxage`, `stale-while-revalidate`), sends no cookie, and returns the latest fish only, so Redis mostly sees additions.
+- The fish list returns the latest 60 fish (the page shows fewer on small screens), sends no cookie, and is cached at the edge with `s-maxage=15, stale-while-revalidate=45`: Redis mostly sees additions. Its maker sees a new fish at once, other visitors 15 to 60 seconds later.
 
 ## Consequences
 

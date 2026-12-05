@@ -12,7 +12,7 @@ Community ASCII aquarium for https://aquarium.nexlein.dev (not online yet: READM
 - Docs: diagrams (Mermaid with `accTitle` and `accDescr`), tables, lists and screenshots first; a few lines of prose at most. A change to a command, path, flow or setting updates its doc in the same commit. `tests/docs.test.ts` checks links, paths, file names, scripts, indexes, diagrams and ADR shape.
 - Code rules (api/, Node imports, CSP, `textContent`): [docs/architecture.md](docs/architecture.md#rules). Trusted Types make `innerHTML` throw.
 - Content: EN and FR together, in the same commit.
-- Never store a raw IP; never log a fish's cookie or a secret. Secrets live in Vercel's settings only ([env vars](docs/operations.md#environment-variables)); never create accounts, link projects or set secrets: the owner does ([owner setup](docs/operations.md#owner-setup)).
+- Never store a raw IP; never log a fish's cookie or a secret. Secrets live in Vercel's settings, plus the owner's `.env.local` for his moderation script ([env vars](docs/operations.md#environment-variables)); never create accounts, link projects or set secrets: the owner does ([owner setup](docs/operations.md#owner-setup)).
 - Respect `prefers-reduced-motion` and the visitor's pause; the page stays readable without JS.
 - Oxlint bans `Array#sort` (use `toSorted`), shadowed names, and inner functions that capture nothing.
 - Don't edit generated output: `dist/`, `test-results/`, `.claude/codemap.md`.

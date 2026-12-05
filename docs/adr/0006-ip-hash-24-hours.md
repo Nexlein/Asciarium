@@ -19,7 +19,7 @@ Limits and reports need to tell visitors apart. An IP address is personal data, 
 | Theme, pause, language | the visitor's browser          | until they clear it         |
 
 - The IP comes from `x-vercel-forwarded-for`, which Vercel sets; a client-sent `x-forwarded-for` is never parsed ([Vercel](https://vercel.com/docs/headers/request-headers)).
-- The hash key (`AQUARIUM_IP_KEY`) is mixed with the day's date: hashes from two days cannot be linked.
+- The hash key (`AQUARIUM_IP_KEY`) is mixed with the UTC date: hashes from two days cannot be linked. Counters use fixed windows on UTC hours and days, so the key changes on a window edge; the 24-hour report window checks a reporter against both today's and yesterday's hash.
 - No analytics and no tracking cookie.
 
 ## Consequences

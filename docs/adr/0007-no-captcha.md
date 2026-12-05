@@ -12,25 +12,25 @@ A public form attracts bots, and the free Redis tier can run out ([ADR 0002](000
 
 Checks that need no Redis run first, in this order:
 
-| Guard        | Rule                                                                                               |
-| ------------ | -------------------------------------------------------------------------------------------------- |
-| Method, size | POST only for writes; body at most 2 KB                                                            |
-| Origin       | present, and exactly one of the allowed origins of the environment; no CORS headers sent           |
-| Type         | `Content-Type: application/json` checked before parsing                                            |
-| Honeypot     | a hidden field (class, `tabindex="-1"`, `autocomplete="off"`, `aria-hidden`) a person never fills  |
-| Form token   | `v1.<issued at>.<nonce>.<HMAC>` with `AQUARIUM_FORM_KEY`; valid 3 s to 30 min after the form opens |
-| Name, parts  | [ADR 0004](0004-moderation.md)                                                                     |
-| Cookie       | [ADR 0003](0003-one-fish-per-browser-signed-cookie.md)                                             |
-| Query string | the list route refuses any: the edge cache cannot be bypassed                                      |
+| Guard        | Rule                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Method, size | POST only for writes; body at most 2 KB                                                                                                                       |
+| Origin       | present, and exactly one of the allowed origins of the environment; no CORS headers sent                                                                      |
+| Type         | `Content-Type: application/json` checked before parsing                                                                                                       |
+| Honeypot     | a hidden field (class, `tabindex="-1"`, `autocomplete="off"`, `aria-hidden`) a person never fills                                                             |
+| Form token   | `v1.<issued at>.<nonce>.<HMAC>` with `AQUARIUM_FORM_KEY`, from `GET /api/form-token` (no Redis, `private, no-store`) when the form opens; valid 3 s to 30 min |
+| Name, parts  | [ADR 0004](0004-moderation.md)                                                                                                                                |
+| Cookie       | [ADR 0003](0003-one-fish-per-browser-signed-cookie.md)                                                                                                        |
+| Query string | the list route refuses any: the edge cache cannot be bypassed                                                                                                 |
 
 Then Redis:
 
-| Guard       | Rule                                                                                        |
-| ----------- | ------------------------------------------------------------------------------------------- |
-| Token reuse | each nonce once (`SET NX`, 30 min)                                                          |
-| Per network | IPv4 address, IPv6 /64: 10 fish per hour, 30 per day; IPv6 /48 and IPv4 /24: a looser count |
-| Whole tank  | 300 new fish per day                                                                        |
-| Reports     | 10 per network per day                                                                      |
+| Guard       | Rule                                                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Token reuse | each nonce once (`SET NX`, 30 min)                                                                                                                                             |
+| Per network | IPv4 address, IPv6 /64: 10 fish per hour, 30 per day; IPv4 /24, IPv6 /48: 30 per hour, 100 per day; fixed windows on UTC hours and days ([ADR 0006](0006-ip-hash-24-hours.md)) |
+| Whole tank  | 300 new fish per day                                                                                                                                                           |
+| Reports     | 10 per network per day                                                                                                                                                         |
 
 At the edge: one Vercel firewall rate-limit rule on `/api/` per IP, set by the owner ([Vercel](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)).
 

@@ -61,10 +61,11 @@ Left out on purpose from the portfolio's CI: the CV PDF, the weekly rebuild. Vis
 
 ## Problems
 
-| Symptom                                     | Cause                                         | Fix                                                                      |
-| ------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------ |
-| `no-secrets: gitleaks not found`            | mise tools missing                            | `mise install`, in the repo                                              |
-| hooks do not run                            | `git config core.hooksPath` is not `.husky/_` | `npm install` (runs `husky`, never with arguments)                       |
-| Firefox or WebKit tests never run locally   | by design: local runs use Chromium            | `npx playwright install firefox webkit`, then `CI=1 npx playwright test` |
-| `Port 4180 is in use`                       | a preview of this repo is already running     | stop it, or let Playwright reuse it (local runs only)                    |
-| Browser tests job slow on the Ubuntu mirror | the runners' default apt mirror               | `.github/actions/browsers` switches mirrors; the timeout leaves room     |
+| Symptom                                     | Cause                                         | Fix                                                                                           |
+| ------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `no-secrets: gitleaks not found`            | mise tools missing                            | `mise install`, in the repo                                                                   |
+| hooks do not run                            | `git config core.hooksPath` is not `.husky/_` | `npm install` (runs `husky`, never with arguments)                                            |
+| Firefox or WebKit tests never run locally   | by design: local runs use Chromium            | `npx playwright install firefox webkit`, then `CI=1 npx playwright test`                      |
+| `Port 4180 is in use`                       | a preview of this repo is already running     | stop it, or let Playwright reuse it (local runs only)                                         |
+| Browser tests job slow on the Ubuntu mirror | the runners' default apt mirror               | `.github/actions/browsers` switches mirrors; the timeout leaves room                          |
+| CI step "Secret scan" fails                 | a secret in a commit, on any branch           | rotate the secret first; then add the fingerprint gitleaks prints to a `.gitleaksignore` file |

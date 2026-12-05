@@ -32,10 +32,14 @@ Release:
 
 The first release waits for the domain: `uptime.yml` runs from `main` every 6 hours and fails while `aquarium.nexlein.dev` does not answer.
 
-| If                     | Do                                                                                              |
-| ---------------------- | ----------------------------------------------------------------------------------------------- |
-| The uptime check fails | open the failed run: it names the address that broke; check Vercel's deployment and logs        |
-| A deploy is bad        | Vercel → Deployments → the last good one → Instant Rollback; then fix through `dev` and release |
+| If                                     | Do                                                                                                                                                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The uptime check fails                 | open the failed run: it names the address that broke; check Vercel's deployment and logs                                                                                                                           |
+| A deploy is bad                        | Vercel → Deployments → the last good one → Instant Rollback; then fix through `dev` and release                                                                                                                    |
+| The cookie key must change             | move its value to `AQUARIUM_COOKIE_KEY_PREVIOUS`, set a new `AQUARIUM_COOKIE_KEY`, redeploy; remove the previous one after 400 days, or at once after a leak (returning visitors then lose the link to their fish) |
+| The form or IP key must change         | set a new value, redeploy: open forms fetch a new token, today's counters restart                                                                                                                                  |
+| The Upstash token leaked               | reset it in the Upstash console; update the Vercel variable and `.env.local`; redeploy                                                                                                                             |
+| The uptime check says moderation waits | run the moderation script: delete or restore each hidden fish (from the API step on)                                                                                                                               |
 
 ## Owner setup
 
@@ -56,14 +60,16 @@ Done by the owner on each service; Claude prepares the repo side.
 
 Names in `.env.example`. Never in the repo, never in a preview ([ADR 0011](adr/0011-environments-and-local-api.md)).
 
-| Name                                   | Used for                          | Set by                      | Environments |
-| -------------------------------------- | --------------------------------- | --------------------------- | ------------ |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis over REST           | the Marketplace integration | Production   |
-| `AQUARIUM_COOKIE_KEY`                  | signs the "my fish" cookie        | the owner                   | Production   |
-| `AQUARIUM_FORM_KEY`                    | signs the form token              | the owner                   | Production   |
-| `AQUARIUM_IP_KEY`                      | hashes IPs for limits and reports | the owner                   | Production   |
+| Name                                          | Used for                                  | Set by                              | Environments                              |
+| --------------------------------------------- | ----------------------------------------- | ----------------------------------- | ----------------------------------------- |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN`        | Upstash Redis over REST                   | the Marketplace integration         | Production                                |
+| `AQUARIUM_COOKIE_KEY`                         | signs the "my fish" cookie                | the owner                           | Production                                |
+| `AQUARIUM_FORM_KEY`                           | signs the form token                      | the owner                           | Production                                |
+| `AQUARIUM_IP_KEY`                             | hashes IPs for limits and reports         | the owner                           | Production                                |
+| `AQUARIUM_COOKIE_KEY_PREVIOUS`                | the old cookie key, only while it rotates | the owner                           | Production                                |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` (copy) | the owner's moderation script             | the owner, from the Upstash console | his machine: `.env.local`, ignored by Git |
 
-Generate each key with `openssl rand -base64 32`. Previews, local runs and tests use the in-memory store and fixed test keys.
+Generate each key with `openssl rand -base64 32`. Previews, local runs and tests use the in-memory store and fixed test keys; in Production, a missing variable makes the API answer 500 ([ADR 0011](adr/0011-environments-and-local-api.md)).
 
 ## GitHub settings
 
