@@ -1,5 +1,5 @@
 // The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this
-// plugin answers /api/* through the same table as `api/[route].ts` (server/router.ts), with one memory store per server
+// plugin answers /api/* through the same table as `api/index.ts` (server/router.ts), with one memory store per server
 // and the fixed test keys ([ADR 0011](../docs/adr/0011-environments-and-local-api.md)). The cookie is `fish` without
 // Secure: WebKit refuses a Secure cookie on http://localhost, and the `__Host-` prefix needs Secure. Writes come only
 // from the addresses Vite prints; the client's address comes from the connection, as Vercel takes it, whatever the

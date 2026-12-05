@@ -12,12 +12,12 @@
 
 ## Decision
 
-| Environment                                                 | Store                                                                                                                                                  | Secrets                                                                     |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Production                                                  | Upstash Redis (EU)                                                                                                                                     | Vercel, Production only, type Secret ("Sensitive" before Vercel renamed it) |
-| Preview deployments                                         | memory store                                                                                                                                           | none; fixed preview keys                                                    |
-| `npm run dev`, `npm run preview`, browser tests, Lighthouse | memory store, served by a small Vite plugin (`vite-plugins/api.ts`) that runs `/api/*` through the same table as `api/[route].ts` (`server/router.ts`) | fixed test keys                                                             |
-| Unit tests                                                  | memory store                                                                                                                                           | fixed test keys                                                             |
+| Environment                                                 | Store                                                                                                                                                | Secrets                                                                     |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Production                                                  | Upstash Redis (EU)                                                                                                                                   | Vercel, Production only, type Secret ("Sensitive" before Vercel renamed it) |
+| Preview deployments                                         | memory store                                                                                                                                         | none; fixed preview keys                                                    |
+| `npm run dev`, `npm run preview`, browser tests, Lighthouse | memory store, served by a small Vite plugin (`vite-plugins/api.ts`) that runs `/api/*` through the same table as `api/index.ts` (`server/router.ts`) | fixed test keys                                                             |
+| Unit tests                                                  | memory store                                                                                                                                         | fixed test keys                                                             |
 
 - One store interface: Upstash over REST, or memory. The environment picks it, not the variables alone: with `VERCEL_ENV=production`, every required variable must be set (all but `ASCIARIUM_COOKIE_KEY_PREVIOUS`), or the API answers 500 and `/api/health` fails; so it does on Vercel without `VERCEL_ENV` (system variables not exposed), rather than run production on the memory store; anywhere else, the memory store and fixed keys, even if Upstash variables reach a preview.
 - Cookie: `__Host-fish` with `Secure` on every deployment; only the local plugin uses `fish` without `Secure` (WebKit refuses a `Secure` cookie on `http://localhost`, and `__Host-` requires `Secure`). The plugin passes that setting to the handlers; the request's `Host` header never decides it.
@@ -26,6 +26,7 @@
 ## Consequences
 
 - No preview, PR or local run can read or write production data, or forge a production cookie.
-- Every route is one function, `api/[route].ts`: a preview's routes share one instance's memory, so a fish made there shows in `/api/me` and the list. Fine to try the page, not to share: a second instance starts empty.
+- Every route is one function, `api/index.ts`, which `vercel.json` rewrites every address under `/api` to: a preview's routes share one instance's memory, so a fish made there shows in `/api/me` and the list. Fine to try the page, not to share: a second instance starts empty.
+- Not a dynamic file, a name in brackets such as `[route].ts`: Vercel adds `?route=<segment>` to its URL and overwrites one the visitor sent, so the list and health could no longer refuse a query string and keep the edge cache bounded (seen on a preview, 2026-12-05). The rewrite keeps the URL as sent.
 - The Vite plugin is code of ours, with its own tests: no new dependency.
 - The owner's moderation script holds the one production token outside Vercel ([ADR 0004](0004-moderation.md)).

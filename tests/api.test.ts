@@ -15,19 +15,28 @@ function methodsOf(routes: Iterable<[string, string[]]>): Record<string, string[
 }
 
 type Handler = (request: Request) => Promise<Response>;
-const fn = (await import('../api/[route].ts')) as Record<string, Handler>;
+const fn = (await import('../api/index.ts')) as Record<string, Handler>;
+const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as { rewrites?: unknown };
 const site = 'https://asciarium.nexlein.dev';
 function call(path: string, method = 'GET'): Promise<Response> {
     const handler = fn[method];
-    if (!handler) throw new Error(`api/[route].ts has no ${method}`);
+    if (!handler) throw new Error(`api/index.ts has no ${method}`);
     const body = method === 'POST' ? '{}' : undefined;
     return handler(new Request(`${site}${path}`, { method, headers: { origin: site }, body }));
 }
 
 describe('api/', () => {
-    it('is one function, api/[route].ts, exporting every method of docs/api.md', () => {
-        expect(readdirSync(new URL('../api/', import.meta.url))).toEqual(['[route].ts']);
-        expect(Object.keys(fn).toSorted()).toEqual([...new Set([...documented.values()].flat())].toSorted());
+    it('is one function, api/index.ts, that vercel.json sends every address under /api to, as sent', () => {
+        expect(readdirSync(new URL('../api/', import.meta.url))).toEqual(['index.ts']);
+        // A rewrite with an unnamed group adds no query to the URL, unlike a dynamic file name in brackets (ADR 0011)
+        expect(vercel.rewrites).toEqual([{ source: '/api/(.*)', destination: '/api' }]);
+    });
+
+    it('takes every method, so the router answers each one, 405 included', async () => {
+        expect(Object.keys(fn).toSorted()).toEqual(['DELETE', 'GET', 'HEAD', 'OPTIONS', 'PATCH', 'POST', 'PUT']);
+        const put = await call('/api/fish', 'PUT');
+        expect(put.status).toBe(405);
+        expect(put.headers.get('allow')).toBe('GET, POST');
     });
 
     it('routes exactly the routes of docs/api.md, method for method', () => {

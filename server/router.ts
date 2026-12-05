@@ -1,7 +1,7 @@
-// Every route of the API, one table: `api/[route].ts` answers all of them as one Vercel Function, and the local API
-// plugin (vite-plugins/api.ts) through the same table ([API](../docs/api.md)). One function means one instance for all
-// routes: one warm instance in production, and one memory store on a preview
-// ([ADR 0011](../docs/adr/0011-environments-and-local-api.md)).
+// Every route of the API, one table: `api/index.ts` answers all of them as one Vercel Function (vercel.json rewrites
+// every address under /api to it, with the URL as sent), and the local API plugin (vite-plugins/api.ts) answers through
+// the same table ([API](../docs/api.md)). One function means one instance for all routes: one warm instance in
+// production, and one memory store on a preview ([ADR 0011](../docs/adr/0011-environments-and-local-api.md)).
 import { fail } from './http.ts';
 import { createFish, listFish } from './routes/fish.ts';
 import { formToken } from './routes/form-token.ts';
@@ -34,8 +34,8 @@ export const ROUTES: ReadonlyMap<string, Readonly<Record<string, Handler>>> = ne
     ['/api/health', { GET: (request, read) => health(request, read()) }]
 ]);
 
-/** The answer of the route at the request's address: 404 for an address no route has (`/api/fish/` neither), 405 with
- * the methods it takes for one the route does not. */
+/** The answer of the route at the request's address: 404 for an address no route has (`/api/fish/`, `/api/a/b` neither),
+ * 405 with the methods it takes for a method the route does not. */
 export function answer(request: Request, read: () => SettingsResult = settings): Promise<Response> {
     const handlers = ROUTES.get(new URL(request.url).pathname);
     if (!handlers) return Promise.resolve(fail({ error: 'not-found' }));
