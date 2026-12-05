@@ -15,7 +15,7 @@ on:
 permissions: {}
 
 env:
-    SITE: https://aquarium.nexlein.dev
+    SITE: https://asciarium.nexlein.dev
 
 jobs:
     check:
@@ -34,5 +34,5 @@ jobs:
                   expect "unknown address is a 404" 404 "$(status "$SITE/no-such-page")"
                   expect "/api/health" '{"status":"ok"}' "$(curl --silent --max-time 20 "$SITE/api/health")"
                   body=$(curl --silent --max-time 20 "$SITE/")
-                  case "$body" in *'aquarium'*) echo "ok    the page names the aquarium" ;; *) echo "::error::the page does not mention the aquarium"; fail=1 ;; esac
+                  case "$body" in *'asciarium'*) echo "ok    the page names Asciarium" ;; *) echo "::error::the page does not name Asciarium"; fail=1 ;; esac
                   exit $fail

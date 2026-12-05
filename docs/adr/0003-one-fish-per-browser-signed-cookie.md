@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-05
-- Links: [#1](https://github.com/Nexlein/aquarium/pull/1)
+- Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 
 ## Context
 
@@ -18,14 +18,14 @@ The owner's rule: each visitor adds one fish, never a second. Coming back, they 
 
 ## Decision
 
-| Point   | Rule                                                                                                                                                                                                                    |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cookie  | `__Host-fish`: `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` 400 days; host-only by name; a plain `fish` without `Secure` only on the local API plugin ([ADR 0011](0011-environments-and-local-api.md))  |
-| Value   | `v1.<fish id>.<HMAC-SHA256>` with `AQUARIUM_COOKIE_KEY`; while it rotates, `AQUARIUM_COOKIE_KEY_PREVIOUS` passes too, and the cookie is signed again with the new key ([rotation](../operations.md#incidents-and-keys)) |
-| Check   | constant-time compare, before any Redis call                                                                                                                                                                            |
-| Create  | with a valid cookie, creating answers 409 with the existing fish                                                                                                                                                        |
-| Return  | `GET /api/me` (never cached: `private, no-store`) shows the fish and renews the cookie                                                                                                                                  |
-| Removed | a fish removed by moderation keeps its cookie: the page says so, and no new fish can be made                                                                                                                            |
+| Point   | Rule                                                                                                                                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cookie  | `__Host-fish`: `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` 400 days; host-only by name; a plain `fish` without `Secure` only on the local API plugin ([ADR 0011](0011-environments-and-local-api.md))    |
+| Value   | `v1.<fish id>.<HMAC-SHA256>` with `ASCIARIUM_COOKIE_KEY`; while it rotates, `ASCIARIUM_COOKIE_KEY_PREVIOUS` passes too, and the cookie is signed again with the new key ([rotation](../operations.md#incidents-and-keys)) |
+| Check   | constant-time compare, before any Redis call                                                                                                                                                                              |
+| Create  | with a valid cookie, creating answers 409 with the existing fish                                                                                                                                                          |
+| Return  | `GET /api/me` (never cached: `private, no-store`) shows the fish and renews the cookie                                                                                                                                    |
+| Removed | a fish removed by moderation keeps its cookie: the page says so, and no new fish can be made                                                                                                                              |
 
 ## Consequences
 

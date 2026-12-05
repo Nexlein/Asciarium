@@ -1,14 +1,14 @@
-# Aquarium
+# Asciarium
 
-[![CI](https://github.com/Nexlein/aquarium/actions/workflows/ci.yml/badge.svg)](https://github.com/Nexlein/aquarium/actions/workflows/ci.yml)
+[![CI](https://github.com/Nexlein/Asciarium/actions/workflows/ci.yml/badge.svg)](https://github.com/Nexlein/Asciarium/actions/workflows/ci.yml)
 
 A shared ASCII aquarium: every visitor adds one fish with a name, and everyone watches them swim. Part of [nexlein.dev](https://nexlein.dev).
 
-**aquarium.nexlein.dev**: not online yet ([status](#status)).
+**asciarium.nexlein.dev**: not online yet ([status](#status)).
 
 ```mermaid
 flowchart LR
-    accTitle: The aquarium in one picture
+    accTitle: Asciarium in one picture
     accDescr: A visitor's browser loads the page from Vercel, then lists and adds fish through Vercel Functions, which keep them in Upstash Redis in the EU. Only the page and a health route exist so far.
     visitor["Visitor"] --> page["Page<br/>vanilla TypeScript, Vite"]
     page -- "/api/*" --> functions["Vercel Functions<br/>Frankfurt"]
@@ -28,15 +28,15 @@ flowchart LR
 
 The one place that says where the work stands.
 
-| Step | What                                                    | State     |
-| ---- | ------------------------------------------------------- | --------- |
-| 0    | Tooling, CI, docs, placeholder page                     | in review |
-| 1a   | Shared contract: fish parts, colours, types, API shapes | next      |
-| 1b   | API: fish, moderation, limits, cookie, local API        | then      |
-| 2    | The tank, the 404 page, docs screenshots, visual tests  | with 1b   |
-| 3    | Making a fish                                           | later     |
-| 4    | Audit and production                                    | later     |
-| 5    | Link from the portfolio                                 | later     |
+| Step | What                                                    | State          |
+| ---- | ------------------------------------------------------- | -------------- |
+| 0    | Tooling, CI, docs, placeholder page                     | done, on `dev` |
+| 1a   | Shared contract: fish parts, colours, types, API shapes | next           |
+| 1b   | API: fish, moderation, limits, cookie, local API        | then           |
+| 2    | The tank, the 404 page, docs screenshots, visual tests  | with 1b        |
+| 3    | Making a fish                                           | later          |
+| 4    | Audit and production                                    | later          |
+| 5    | Link from the portfolio                                 | later          |
 
 ## Quick start
 

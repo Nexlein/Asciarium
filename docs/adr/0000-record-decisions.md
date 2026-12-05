@@ -2,11 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-12-05
-- Links: [#1](https://github.com/Nexlein/aquarium/pull/1)
+- Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 
 ## Context
 
-The aquarium was framed with the owner before any code: scope, stack, storage, abuse, privacy, look. Those reasons would otherwise live only in a conversation.
+Asciarium was framed with the owner before any code: scope, stack, storage, abuse, privacy, look. Those reasons would otherwise live only in a conversation.
 
 ## Decision
 
