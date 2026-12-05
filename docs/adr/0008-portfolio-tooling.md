@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-05
-- Links: [#1](https://github.com/Nexlein/aquarium/pull/1)
+- Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 
 ## Context
 
@@ -10,9 +10,9 @@ The owner's portfolio ([Nexlein/Portfolio](https://github.com/Nexlein/Portfolio)
 
 ## Decision
 
-Copy the portfolio's tooling, adapt it, keep both in step. Where the aquarium differs:
+Copy the portfolio's tooling, adapt it, keep both in step. Where Asciarium differs:
 
-| Point             | Aquarium                                                                       | Why                                             |
+| Point             | Asciarium                                                                      | Why                                             |
 | ----------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
 | CI jobs           | no CV PDF, no weekly rebuild                                                   | nothing to print, nothing time-based to build   |
 | Secret scan       | gitleaks over the history in CI too                                            | the site will hold secrets                      |

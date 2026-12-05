@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-05
-- Links: [#1](https://github.com/Nexlein/aquarium/pull/1)
+- Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 
 ## Context
 

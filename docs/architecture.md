@@ -4,7 +4,7 @@ One page, a few Vercel Functions, one Redis database ([ADR 0001](adr/0001-vanill
 
 ```mermaid
 flowchart LR
-    accTitle: How the aquarium is served
+    accTitle: How Asciarium is served
     accDescr: The browser loads the page from Vercel's CDN, with the security headers of vercel.json, and calls the functions under /api. Planned: the functions call a server folder, which talks to Upstash Redis in the EU over HTTPS.
     browser["Browser<br/>index.html, src/"] -- "page, CSS, JS" --> cdn["Vercel CDN<br/>dist/ + vercel.json headers"]
     browser -- "fetch /api/*" --> functions["Vercel Functions, fra1<br/>api/"]

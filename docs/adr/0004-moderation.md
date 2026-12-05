@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-05
-- Links: [#1](https://github.com/Nexlein/aquarium/pull/1)
+- Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 
 ## Context
 
@@ -19,7 +19,7 @@ Fish and names:
 | Normalised | NFKC; then no default-ignorable code point (zero-width, fillers), no control or bidi character                                                                                                                                                                              |
 | Characters | Latin letters (accents included), digits, space, `-`, `'`, `_`; `’`, `‘` and `ʼ` read as `'` (French Apple keyboards type `’`); one letter at least; spaces collapsed, ends trimmed                                                                                         |
 | Length     | 1 to 16 code points, counted by one function the page and the server share                                                                                                                                                                                                  |
-| Reserved   | nexlein, admin, owner, aquarium, and look-alikes of them                                                                                                                                                                                                                    |
+| Reserved   | nexlein, admin, owner, asciarium, aquarium, and look-alikes of them                                                                                                                                                                                                         |
 | Words      | French and English list ([LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), CC BY 4.0) plus the owner's, matched after lower case, accents and leetspeak are folded, with and without separators; short words only as whole words |
 
 Reports:

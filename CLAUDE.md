@@ -1,6 +1,6 @@
-# Aquarium
+# Asciarium
 
-Community ASCII aquarium for https://aquarium.nexlein.dev (not online yet: README status): every visitor adds one fish, everyone sees them swim. Vanilla TypeScript + Vite, Vercel Functions, Upstash Redis. EN + FR. Sister repo and model: Nexlein/Portfolio. Versions: `mise.toml` (Node, tools), `package.json` (packages).
+Community ASCII aquarium for https://asciarium.nexlein.dev (not online yet: README status): every visitor adds one fish, everyone sees them swim. Vanilla TypeScript + Vite, Vercel Functions, Upstash Redis. EN + FR. Sister repo and model: Nexlein/Portfolio. Versions: `mise.toml` (Node, tools), `package.json` (packages).
 
 ## Start here (save tokens)
 
