@@ -1,0 +1,87 @@
+// The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with
+// its HTTP status. docs/api.md draws the same contract; the guards themselves are docs/adr/0007-no-captcha.md.
+import type { Fish, FishParts } from './fish.ts';
+import type { NameError } from './name.ts';
+
+/** `GET /api/fish`: the latest fish, the highest number first. */
+export interface FishList {
+    fish: Fish[];
+}
+
+/** `POST /api/fish`: the body. */
+export interface NewFish extends FishParts {
+    /** Checked by `checkName` (shared/name.ts), then by the server's reserved names and word list. */
+    name: string;
+    /** From `GET /api/form-token`, fetched when the form opens. */
+    token: string;
+    /** The honeypot: hidden from people, so it stays empty. */
+    website: string;
+}
+
+/** `POST /api/fish`, 201: the new fish. The answer also sets the "my fish" cookie. */
+export interface Created {
+    fish: Fish;
+}
+
+/** `GET /api/me`: the visitor's own fish, found by the cookie. */
+export type Me =
+    /** No cookie, one this server did not sign, or one whose fish the store no longer holds. */
+    | { status: 'none' }
+    | { status: 'swimming'; fish: Fish }
+    /** Hidden by reports until the owner looks: only its maker still sees it. */
+    | { status: 'hidden'; fish: Fish }
+    /** Deleted by the owner, who leaves a removal record: the cookie stays, and no new fish can be made. */
+    | { status: 'removed' };
+
+/** `POST /api/report`: the body. 204 when taken, and again when this visitor had already reported that fish. */
+export interface Report {
+    id: string;
+}
+
+/** `GET /api/form-token`. */
+export interface FormToken {
+    token: string;
+}
+
+/** `GET /api/health`: 200 with "ok", or with "moderation" while a hidden fish or a report waits for the owner; 503
+ * with "unavailable" when the store does not answer; 500 with "misconfigured" when a required setting is missing in
+ * production. Never the error shape. Anything but "ok" fails the uptime check. */
+export interface Health {
+    status: 'ok' | 'moderation' | 'unavailable' | 'misconfigured';
+}
+
+/** Every error code and its HTTP status. */
+export const ERRORS = {
+    /** A body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, or a
+     * query string on the list or the health route. */
+    'bad-request': 400,
+    /** The name is refused: `reason` says why. */
+    'bad-name': 400,
+    /** On a POST: no Origin, or not one of this environment's. */
+    'bad-origin': 403,
+    /** The form token is missing, forged, too fresh, too old or already used. */
+    'bad-token': 403,
+    /** Reporting takes a fish of your own that swims: not a hidden or a removed one. */
+    'no-fish': 403,
+    'not-found': 404,
+    /** This browser already made a fish: `fish` is that one. */
+    'has-fish': 409,
+    /** This browser's fish was removed by the owner: no new fish. */
+    'fish-removed': 409,
+    /** Too many fish or reports from this network: wait for Retry-After. */
+    'too-many': 429,
+    /** The tank took all its new fish of the day: wait for Retry-After. */
+    'tank-full': 429,
+    /** A required setting is missing in production, or something broke. */
+    'server-error': 500,
+    /** The store does not answer. */
+    unavailable: 503
+} as const;
+
+export type ApiErrorCode = keyof typeof ERRORS;
+
+/** An error answer. Only "bad-name" and "has-fish" carry more than the code. */
+export type ApiError =
+    | { error: Exclude<ApiErrorCode, 'bad-name' | 'has-fish'> }
+    | { error: 'bad-name'; reason: NameError | 'refused' }
+    | { error: 'has-fish'; fish: Fish };

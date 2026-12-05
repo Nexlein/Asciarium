@@ -4,6 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ERRORS } from '../shared/api.ts';
+import { BODIES, EYES, SIZES, TAILS, drawFish } from '../shared/fish.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
@@ -127,6 +129,12 @@ const localLinks = (prose: string): string[] =>
         .map(([, target = '']) => target)
         .filter((target) => !/^[a-z]+:/i.test(target));
 
+/** The parts shown in backticks on one row of the docs/design.md parts table. */
+function designRow(part: string): string[] {
+    const cell = new RegExp(`^\\| ${part} +\\|([^|]+)\\|`, 'm').exec(read('docs/design.md'))?.[1] ?? '';
+    return [...cell.matchAll(/`([^`]+)`/g)].map(([, value = '']) => value);
+}
+
 describe('docs', () => {
     it('finds the docs', () => {
         expect(DOCS).toContain('README.md');
@@ -234,6 +242,38 @@ describe('docs', () => {
                 .map((id) => `${file}: ADR ${id}`)
         );
         expect(missing).toEqual([]);
+    });
+
+    it('lists in docs/api.md every error code of shared/api.ts, with its status', () => {
+        const rows = [
+            ...(read('docs/api.md').split('## Errors')[1] ?? '').matchAll(/^\| `([a-z-]+)` +\| (\d{3}) +\|/gm)
+        ].map(([, code = '', status = '']) => [code, Number(status)]);
+        expect(rows).toEqual(Object.entries(ERRORS));
+    });
+
+    it('shows in docs/design.md every part of shared/fish.ts, in order', () => {
+        expect(designRow('Tail')).toEqual([...TAILS]);
+        expect(designRow('Body')).toEqual([...BODIES]);
+        expect(designRow('Eye')).toEqual([...EYES]);
+        expect(designRow('Size')).toEqual(SIZES.map(String));
+    });
+
+    it('counts in docs/design.md the shapes and the widest fish of shared/fish.ts', () => {
+        const design = read('docs/design.md');
+        const shapes = TAILS.length * BODIES.length * EYES.length * SIZES.length;
+        const widest = Math.max(
+            ...TAILS.flatMap((tail) =>
+                BODIES.flatMap((body) =>
+                    EYES.flatMap((eye) =>
+                        SIZES.map(
+                            (size) => drawFish({ tail, body, eye, size, colours: { tail: 0, body: 0, eye: 0 } }).length
+                        )
+                    )
+                )
+            )
+        );
+        expect(design).toContain(`That makes ${shapes} shapes`);
+        expect(design).toContain(`The widest fish is ${widest} characters.`);
     });
 
     describe('CI job names', () => {

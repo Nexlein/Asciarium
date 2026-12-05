@@ -25,7 +25,7 @@ The owner's rule: each visitor adds one fish, never a second. Coming back, they 
 | Check   | constant-time compare, before any Redis call                                                                                                                                                                              |
 | Create  | with a valid cookie, creating answers 409 with the existing fish                                                                                                                                                          |
 | Return  | `GET /api/me` (never cached: `private, no-store`) shows the fish and renews the cookie                                                                                                                                    |
-| Removed | a fish removed by moderation keeps its cookie: the page says so, and no new fish can be made                                                                                                                              |
+| Removed | a fish removed by moderation keeps its cookie: the page says so, and no new fish can be made (409 `fish-removed`)                                                                                                         |
 
 ## Consequences
 

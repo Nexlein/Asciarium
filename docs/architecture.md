@@ -14,21 +14,22 @@ flowchart LR
 
 ## Parts
 
-| Part      | Where                | Now                    | Planned                                                                                      |
-| --------- | -------------------- | ---------------------- | -------------------------------------------------------------------------------------------- |
-| Page      | `index.html`, `src/` | placeholder            | the tank, the fish maker; English at `/`, French at `/fr/`                                   |
-| Styles    | `src/styles/`        | the portfolio's tokens | Midnight and Daylight, a theme switch, a pause                                               |
-| Functions | `api/`               | `api/health.ts`        | list, create, "my fish", report, form token                                                  |
-| Logic     | server/              |                        | validation, moderation, limits, cookie, store                                                |
-| Shared    | shared/              |                        | fish parts, colours, types, API shapes: page and server alike                                |
-| Store     | Upstash Redis        |                        | production only; memory store elsewhere ([ADR 0011](adr/0011-environments-and-local-api.md)) |
+| Part      | Where                | Now                                                                                   | Planned                                                                                      |
+| --------- | -------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Page      | `index.html`, `src/` | placeholder                                                                           | the tank, the fish maker; English at `/`, French at `/fr/`                                   |
+| Styles    | `src/styles/`        | the portfolio's tokens: Midnight and Daylight, the lightness and chroma of fish hues  | a theme switch, a pause                                                                      |
+| Functions | `api/`               | `api/health.ts`                                                                       | list, create, "my fish", report, form token                                                  |
+| Logic     | server/              |                                                                                       | validation, moderation, limits, cookie, store                                                |
+| Shared    | `shared/`            | name rules, fish parts and drawing, API shapes, used by the page and the server alike |                                                                                              |
+| Store     | Upstash Redis        |                                                                                       | production only; memory store elsewhere ([ADR 0011](adr/0011-environments-and-local-api.md)) |
 
 Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
 
 ## Rules
 
 - Every file in `api/` becomes a function: helpers and tests stay out of it.
-- Code that runs in Node imports with relative paths and an extension; `tsconfig.node.json` (`nodenext`) refuses an import without one. Whether Vercel runs `.ts` specifiers or needs `.js` ones is proved on a preview deployment before the API step ([forum report](https://community.vercel.com/t/hono-api-on-vercel-crashes-with-err-module-not-found-when-importing-server-files/35901)); a test then bans the other in `api/`, `server/` and `shared/`. Scripts run under plain `node`, which needs `.ts`: if Vercel needs `.js`, the moderation script keeps its own Upstash calls instead of importing `server/`.
+- Relative imports name the `.ts` file: `tsconfig.node.json` (`nodenext`) refuses an import without an extension, and `tests/imports.test.ts` refuses a `.js` one. Vercel runs `.ts` specifiers from `api/` through `server/` into `shared/`: proved on a preview on 2026-12-05, with both forms working there. Plain `node` needs `.ts`, so the moderation script can import `server/`.
+- What the page and the server must agree on lives once in `shared/`: the name rules, the fish parts, the API shapes ([API](api.md), [Design](design.md)). Neither side keeps a copy.
 - Unit tests sit next to their code; `tests/` holds the ones about the whole repo.
 - No inline code in HTML; styles from JavaScript go through the CSSOM; text into the page through `textContent` ([ADR 0005](adr/0005-strict-csp-no-third-party.md)).
 

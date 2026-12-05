@@ -18,12 +18,24 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **codemap.ts** (115) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
 
+## shared
+- **api.ts** (87) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+  - exports: FishList, NewFish, Created, Me, Report, FormToken, Health, ERRORS, ApiErrorCode, ApiError
+  - → shared/fish, shared/name
+- **fish.ts** (110) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
+  - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, isFishId
+  - ← shared/api
+- **name.ts** (67) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
+  - exports: NAME_INPUT_MAX, NAME_MAX, NameError, nameLength, foldName, checkName
+  - ← shared/api
+- tests: fish.test.ts, name.test.ts
+
 ## src/styles
 - **base.css** (67) — Page base: tokens, type and the placeholder shown until the tank lands.
   - → styles/tokens.css
   - ← index.html
-- **tokens.css** (80) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
+- **tokens.css** (89) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
 
 ## tests
-- tests: docs.test.ts, headers.test.ts, health.test.ts, tokens.test.ts
+- tests: docs.test.ts, headers.test.ts, health.test.ts, imports.test.ts, tokens.test.ts
