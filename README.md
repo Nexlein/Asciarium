@@ -72,7 +72,9 @@ npm run dev      # http://localhost:5180
 
 | Page                                         | Read it to                                          |
 | -------------------------------------------- | --------------------------------------------------- |
+| [docs/api.md](docs/api.md)                   | see each API route, its answers and its errors      |
 | [docs/architecture.md](docs/architecture.md) | see the parts, the files and the security headers   |
+| [docs/design.md](docs/design.md)             | see a fish's parts, both ways, and its colours      |
 | [docs/checks.md](docs/checks.md)             | know what each hook, test and CI job checks         |
 | [docs/operations.md](docs/operations.md)     | release, GitHub and Vercel settings, scheduled jobs |
 | [docs/repo-map.md](docs/repo-map.md)         | find where something is configured                  |

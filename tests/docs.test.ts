@@ -4,6 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ERRORS } from '../shared/api.ts';
+import { BODIES, EYES, SIZES, TAILS } from '../shared/fish.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
@@ -127,6 +129,12 @@ const localLinks = (prose: string): string[] =>
         .map(([, target = '']) => target)
         .filter((target) => !/^[a-z]+:/i.test(target));
 
+/** The parts shown in backticks on one row of the docs/design.md parts table. */
+function designRow(part: string): string[] {
+    const cell = new RegExp(`^\\| ${part} +\\|([^|]+)\\|`, 'm').exec(read('docs/design.md'))?.[1] ?? '';
+    return [...cell.matchAll(/`([^`]+)`/g)].map(([, value = '']) => value);
+}
+
 describe('docs', () => {
     it('finds the docs', () => {
         expect(DOCS).toContain('README.md');
@@ -234,6 +242,20 @@ describe('docs', () => {
                 .map((id) => `${file}: ADR ${id}`)
         );
         expect(missing).toEqual([]);
+    });
+
+    it('lists in docs/api.md every error code of shared/api.ts, with its status', () => {
+        const rows = [...read('docs/api.md').matchAll(/^\| `([a-z-]+)` +\| (\d{3}) +\|/gm)].map(
+            ([, code = '', status = '']) => [code, Number(status)]
+        );
+        expect(Object.fromEntries(rows)).toEqual(ERRORS);
+    });
+
+    it('shows in docs/design.md every part of shared/fish.ts, in order', () => {
+        expect(designRow('Tail')).toEqual([...TAILS]);
+        expect(designRow('Body')).toEqual([...BODIES]);
+        expect(designRow('Eye')).toEqual([...EYES]);
+        expect(designRow('Size')).toEqual(SIZES.map(String));
     });
 
     describe('CI job names', () => {
