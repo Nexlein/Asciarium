@@ -211,4 +211,47 @@ describe('docs', () => {
             expect(text.match(/^## .+$/gm), adr).toEqual(['## Context', '## Decision', '## Consequences']);
         }
     });
+
+    it('refers only to ADRs that exist, in docs, code and workflows (links to other repos aside)', () => {
+        const adrs = new Set(
+            FILES.map((file) => file.match(/^docs\/adr\/(\d{4})-/)?.[1]).filter((id): id is string => !!id)
+        );
+        const text = FILES.filter(
+            (file) => /\.(md|ts|ya?ml|json|css|html|sh)$/.test(file) && existsSync(join(ROOT, file))
+        );
+        const missing = text.flatMap((file) =>
+            [
+                ...read(file)
+                    .replace(/https?:\/\/\S+/g, '')
+                    .matchAll(/\b(?:ADR |docs\/adr\/)(\d{4})\b/g)
+            ]
+                .map(([, id = '']) => id)
+                .filter((id) => !adrs.has(id))
+                .map((id) => `${file}: ADR ${id}`)
+        );
+        expect(missing).toEqual([]);
+    });
+
+    it('names every CI job in docs/checks.md, as GitHub shows it (required checks go by name)', () => {
+        const checks = read('docs/checks.md');
+        const workflows = FILES.filter((file) => /^\.github\/workflows\/.+\.ya?ml$/.test(file));
+        const jobs = workflows.flatMap((file) =>
+            [...read(file).matchAll(/^ {8}name: (.+)$/gm)].map(([, name = '']) =>
+                name.replace(/\$\{\{\s*matrix\.(\w+)\s*\}\}/g, '$1').trim()
+            )
+        );
+        expect(jobs.length).toBeGreaterThan(3);
+        expect(jobs.filter((job) => !checks.includes(job))).toEqual([]);
+    });
+
+    it('keeps each ADR index row in step with its file: date and status', () => {
+        const index = read(`${ADR_DIR}/README.md`);
+        const rows = [...index.matchAll(/^\| \[(\d{4})\]\(([^)]+)\)\s*\|[^|]+\|\s*([\d-]+)\s*\|\s*([^|]+?)\s*\|$/gm)];
+        expect(rows.length).toBeGreaterThan(5);
+        for (const [, id, file = '', date, status] of rows) {
+            const text = read(`${ADR_DIR}/${file}`);
+            expect(text, id).toContain(`- Date: ${date}`);
+            expect(text, id).toContain(`- Status: ${status}`);
+        }
+    });
 });

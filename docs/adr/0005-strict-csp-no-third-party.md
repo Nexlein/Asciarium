@@ -12,10 +12,11 @@ Visitors type names that every other visitor sees: the page must not run anythin
 
 - Every fetch, script, style, font and image from our own origin only (`vercel.json`).
 - No inline script, style or event handler. Styles set from JavaScript go through the CSSOM.
+- Trusted Types with no policy: string-to-HTML sinks such as `innerHTML` throw, so names reach the page through `textContent` only.
 - Fonts self-hosted (Fontsource). No CDN, analytics, CAPTCHA or embed.
-- Names reach the page through `textContent`, never `innerHTML`.
 
 ## Consequences
 
 - `tests/headers.test.ts` fails on any loosened directive or inline code in HTML; the browser tests fail on a CSP violation.
-- An inline head script (theme before first paint) would need its hash in the policy.
+- Trusted Types are enforced by Chromium-based browsers; the others rely on the `textContent` rule and its tests.
+- An inline head script (theme and language before the first paint) needs its hash in the policy, and a test that prints it.

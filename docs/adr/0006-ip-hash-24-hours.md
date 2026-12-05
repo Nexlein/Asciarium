@@ -6,22 +6,24 @@
 
 ## Context
 
-Rate limits and reports need to tell visitors apart. An IP address is personal data, and so is its hash: pseudonymised data stays personal data ([GDPR, recital 26](https://eur-lex.europa.eu/eli/reg/2016/679/oj)).
+Limits and reports need to tell visitors apart. An IP address is personal data, and so is its hash: pseudonymised data stays personal data ([GDPR, recital 26](https://eur-lex.europa.eu/eli/reg/2016/679/oj)).
 
 ## Decision
 
-| Data               | Where                 | How long                    |
-| ------------------ | --------------------- | --------------------------- |
-| The fish           | Redis                 | until deleted               |
-| IP                 | nowhere in clear      |                             |
-| HMAC of the IP     | Redis, limit counters | 24 hours at most (expiry)   |
-| My fish (cookie)   | the visitor's browser | 400 days, renewed per visit |
-| Theme, pause, lang | the visitor's browser | until they clear it         |
+| Data                   | Where                          | How long                    |
+| ---------------------- | ------------------------------ | --------------------------- |
+| The fish               | Redis                          | until deleted               |
+| IP in clear            | never stored by the aquarium   |                             |
+| HMAC of the network    | Redis: limit counters, reports | 24 hours at most (expiry)   |
+| My fish (cookie)       | the visitor's browser          | 400 days, renewed per visit |
+| Theme, pause, language | the visitor's browser          | until they clear it         |
 
-- The HMAC key is a secret in Vercel's settings, never in the repo.
+- The IP comes from `x-vercel-forwarded-for`, which Vercel sets; a client-sent `x-forwarded-for` is never parsed ([Vercel](https://vercel.com/docs/headers/request-headers)).
+- The hash key (`AQUARIUM_IP_KEY`) is mixed with the day's date: hashes from two days cannot be linked.
 - No analytics and no tracking cookie.
 
 ## Consequences
 
-- The legal page (nexlein.dev) gets an aquarium section: what is stored, why (legitimate interest, GDPR Art. 6(1)(f)), for how long, Upstash as processor, how to have a fish removed.
-- Upstash's data processing terms: to check when the database is created.
+- Vercel also sees IPs, as host: in its request logs, kept by Vercel. Upstash is a processor for the hashes.
+- The legal page (nexlein.dev) gets an aquarium section: what is stored, why (legitimate interest, GDPR Art. 6(1)(f)), for how long, Vercel and Upstash, how to have a fish removed.
+- Upstash's data processing terms: checked when the database is created.

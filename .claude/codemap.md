@@ -11,7 +11,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: smoke.spec.ts
 
 ## (root)
-- **index.html** (29) — The aquarium's page: a placeholder until the tank and the fish maker land (docs/architecture.md).
+- **index.html** (30) — The aquarium's page: a placeholder until the tank and the fish maker land (docs/architecture.md).
   - → styles/base.css
 
 ## scripts

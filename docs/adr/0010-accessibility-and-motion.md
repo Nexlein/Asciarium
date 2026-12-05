@@ -1,0 +1,26 @@
+# ADR 0010: Accessibility, motion and the page without JavaScript
+
+- Status: Accepted
+- Date: 2026-12-05
+- Links: [#1](https://github.com/Nexlein/aquarium/pull/1)
+
+## Context
+
+A tank of moving text is hard for screen readers, tiring for some visitors, and empty without JavaScript, since the fish arrive by `fetch`. The owner asked for the portfolio's standards: reduced motion respected, a pause, a description for screen readers, readable on phones.
+
+## Decision
+
+| Need               | Answer                                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Screen readers     | the tank is one described image ("24 fish swim, among them ..."); a list view gives every name, focusable, with Report |
+| Reduced motion     | `prefers-reduced-motion`: fish drawn once, still                                                                       |
+| Pause              | a button, remembered in the browser, as in the portfolio                                                               |
+| Phones             | fewer fish, text at 14 px at least, a tap shows a name                                                                 |
+| Keyboard           | every control reachable; focus visible                                                                                 |
+| Without JavaScript | the still tank decor and a line saying the fish need JavaScript                                                        |
+| Colour             | text contrast at WCAG AA in both themes; a fish is never told apart by colour alone                                    |
+
+## Consequences
+
+- Browser tests cover the pause, reduced motion, the list view and the page without JavaScript.
+- Lighthouse accessibility stays at 95 or more.

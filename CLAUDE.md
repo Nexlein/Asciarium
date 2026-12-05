@@ -1,6 +1,6 @@
 # Aquarium
 
-Community ASCII aquarium on https://aquarium.nexlein.dev: every visitor adds one fish, everyone sees them swim. Vanilla TypeScript + Vite, Vercel Functions, Upstash Redis. EN + FR. Sister repo and model: Nexlein/Portfolio. Versions: `mise.toml` (Node, tools), `package.json` (packages).
+Community ASCII aquarium for https://aquarium.nexlein.dev (not online yet: README status): every visitor adds one fish, everyone sees them swim. Vanilla TypeScript + Vite, Vercel Functions, Upstash Redis. EN + FR. Sister repo and model: Nexlein/Portfolio. Versions: `mise.toml` (Node, tools), `package.json` (packages).
 
 ## Start here (save tokens)
 
@@ -10,10 +10,9 @@ Community ASCII aquarium on https://aquarium.nexlein.dev: every visitor adds one
 ## Rules
 
 - Docs: diagrams (Mermaid with `accTitle` and `accDescr`), tables, lists and screenshots first; a few lines of prose at most. A change to a command, path, flow or setting updates its doc in the same commit. `tests/docs.test.ts` checks links, paths, file names, scripts, indexes, diagrams and ADR shape.
-- Strict CSP (`vercel.json`): no inline `style=`, scripts or handlers in HTML; set styles from JS via the CSSOM; names into the DOM with `textContent`, never `innerHTML`.
-- Every file in `api/` becomes a Vercel Function: helpers and tests stay out of it.
-- Code that runs in Node: relative imports with the `.ts` extension.
-- Never store a raw IP; never log a fish's cookie or a secret. Secrets live in Vercel's settings only.
+- Code rules (api/, Node imports, CSP, `textContent`): [docs/architecture.md](docs/architecture.md#rules). Trusted Types make `innerHTML` throw.
+- Content: EN and FR together, in the same commit.
+- Never store a raw IP; never log a fish's cookie or a secret. Secrets live in Vercel's settings only ([env vars](docs/operations.md#environment-variables)); never create accounts, link projects or set secrets: the owner does ([owner setup](docs/operations.md#owner-setup)).
 - Respect `prefers-reduced-motion` and the visitor's pause; the page stays readable without JS.
 - Oxlint bans `Array#sort` (use `toSorted`), shadowed names, and inner functions that capture nothing.
 - Don't edit generated output: `dist/`, `test-results/`, `.claude/codemap.md`.

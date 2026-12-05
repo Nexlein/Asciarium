@@ -18,14 +18,20 @@ The owner's rule: each visitor adds one fish, never a second. Coming back, they 
 
 ## Decision
 
-- Creating a fish sets a cookie: the fish id and an HMAC signature, `HttpOnly`, `Secure`, `SameSite=Strict`.
-- With that cookie, creating another fish answers 409 with the existing fish.
-- Every visit asks the server for "my fish", which highlights it and renews the cookie.
-- A fish removed by moderation keeps its cookie: the page says so, and no new fish can be made.
+| Point   | Rule                                                                                                      |
+| ------- | --------------------------------------------------------------------------------------------------------- |
+| Cookie  | `__Host-fish`: `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` 400 days; host-only by name   |
+| Value   | `v1.<fish id>.<HMAC-SHA256>` with `AQUARIUM_COOKIE_KEY`; the previous key still accepted while it rotates |
+| Check   | constant-time compare, before any Redis call                                                              |
+| Create  | with a valid cookie, creating answers 409 with the existing fish                                          |
+| Return  | `GET /api/me` (never cached: `private, no-store`) shows the fish and renews the cookie                    |
+| Removed | a fish removed by moderation keeps its cookie: the page says so, and no new fish can be made              |
 
 ## Consequences
 
 - Chrome caps a cookie at 400 days; renewing it on each visit keeps it alive ([Chrome](https://developer.chrome.com/blog/cookie-max-age-expires)). Safari's 7-day cap applies to storage written by scripts ([WebKit](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/)).
-- Clearing cookies or switching browsers gets around it: rate limits per IP and a global daily cap keep that small ([ADR 0007](0007-no-captcha.md)).
+- `SameSite` does not stop requests from other `*.nexlein.dev` sites: the exact `Origin` check does ([ADR 0007](0007-no-captcha.md)).
+- WebKit keeps no `Secure` cookie on `http://localhost`: browser tests need a test-only way around it ([ADR 0011](0011-environments-and-local-api.md)).
+- Clearing cookies or switching browsers gets around the rule: the limits per network keep that small.
 - The cookie serves only the feature the visitor asked for: exempt from consent in our reading of the CNIL rules ([CNIL](https://www.cnil.fr/fr/cookies-traceurs-que-dit-la-loi)), and listed on the legal page.
 - Out of v1: getting one's fish back on another device.
