@@ -11,11 +11,24 @@ export const RESERVED_WORDS: readonly string[] = ['admin', 'owner'];
  * other word of 4 letters or fewer counts only as a whole word, so Butterfly, Spoon, Grape or Peacock swim. */
 export const ANYWHERE_EVEN_SHORT: readonly string[] = ['fuck', 'shit', 'cunt', 'twat', 'wank', 'jizz', 'slut'];
 
-/** The owner's own words, added to the lists. */
-export const OWNER_WORDS: readonly string[] = [];
+/** The owner's own words, added to the lists: spellings the lists miss, hate, and French and English abbreviations.
+ * Those of 4 letters or fewer count as whole words only. */
+export const OWNER_WORDS: readonly string[] = [
+    'fuk',
+    'phuck',
+    'biatch',
+    'dickhead',
+    'hitler',
+    'nazi',
+    'kys',
+    'fdp',
+    'ntm',
+    'pd'
+];
 
-/** Innocent words that hold a listed one: set aside before the check, each side of them checked on its own
- * ("Twinklefuck" is still refused). "péter" folds to Peter; "tanche" is a fish, the tench. */
+/** Innocent words that hold a listed one. A match is excused only when it lies wholly inside one of them, within one
+ * word of the name ("Twinklefuck" and "The Rapist" are still refused); an entry of several words matches them whole,
+ * in a row. "péter" folds to Peter; "tanche" is a fish, the tench. */
 export const ALLOWED: readonly string[] = [
     'peter',
     'tanche',
@@ -26,5 +39,12 @@ export const ALLOWED: readonly string[] = [
     'raccoons',
     'cocoons',
     'therapist',
-    'scunthorpe'
+    'scunthorpe',
+    'shiitake',
+    'swanky',
+    'wankel',
+    'salopette',
+    'pussycat',
+    'chatterbox',
+    'moby dick'
 ];
