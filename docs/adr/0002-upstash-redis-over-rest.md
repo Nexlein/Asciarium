@@ -21,12 +21,12 @@ Sources: [Upstash pricing](https://upstash.com/docs/redis/overall/pricing), [Neo
 - Upstash Redis, created from the Vercel Marketplace, region EU (Frankfurt), connected to Production only ([ADR 0011](0011-environments-and-local-api.md)).
 - Called with `fetch` on its REST API: no client library, no runtime dependency.
 - Fish in one sorted set by their number ([ADR 0012](0012-fish-numbers.md)); limits as fixed-window counters (`INCR`, `EXPIRE` on the first hit), sent together in one pipeline call.
-- The fish list returns the latest 60 fish (the page shows fewer on small screens), sends no cookie, and is cached at the edge with `s-maxage=15, stale-while-revalidate=45`: Redis mostly sees additions. Its maker sees a new fish at once, other visitors 15 to 60 seconds later.
+- The fish list returns the latest 60 fish (the page shows fewer on small screens), sends no cookie, and is cached at the edge with `s-maxage=15, stale-while-revalidate=45`: Redis mostly sees additions. Its maker sees a new fish at once, other visitors within about a minute.
 
 ## Consequences
 
 - Free: going past the plan needs a card and an upgrade on Upstash's side ([pricing](https://upstash.com/docs/redis/overall/pricing)); billing through the Marketplace is checked when the store is created.
 - Running out of commands would stop the site until the month ends: every check that needs no Redis runs first, and a Vercel firewall rule caps `/api/` per IP ([ADR 0007](0007-no-captcha.md)).
 - Tests, previews and local runs use an in-memory store behind the same interface.
-- `/api/health` will also ping Redis, so the uptime check sees a dead store.
+- `/api/health` will also ping Redis, so the uptime check sees a dead store. It is cached at the edge for 5 minutes (`s-maxage=300`) and refuses query strings, like the list: a bot cannot spend Redis commands through it.
 - The owner creates the database; Claude never signs up for a service.

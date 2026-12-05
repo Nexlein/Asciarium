@@ -21,7 +21,7 @@ Checks that need no Redis run first, in this order:
 | Form token   | `v1.<issued at>.<nonce>.<HMAC>` with `AQUARIUM_FORM_KEY`, from `GET /api/form-token` (no Redis, `private, no-store`) when the form opens; valid 3 s to 30 min |
 | Name, parts  | [ADR 0004](0004-moderation.md)                                                                                                                                |
 | Cookie       | [ADR 0003](0003-one-fish-per-browser-signed-cookie.md)                                                                                                        |
-| Query string | the list route refuses any: the edge cache cannot be bypassed                                                                                                 |
+| Query string | the list and health routes refuse any: the edge cache cannot be bypassed                                                                                      |
 
 Then Redis:
 

@@ -19,7 +19,7 @@
 | `npm run dev`, `npm run preview`, browser tests, Lighthouse | memory store, served by a small Vite plugin that routes `/api/*` to the handlers in `api/` | fixed test keys                    |
 | Unit tests                                                  | memory store                                                                               | fixed test keys                    |
 
-- One store interface: Upstash over REST, or memory. The environment picks it, not the variables alone: with `VERCEL_ENV=production`, every variable must be set, or the API answers 500 and `/api/health` fails; anywhere else, the memory store and fixed keys, even if Upstash variables reach a preview.
+- One store interface: Upstash over REST, or memory. The environment picks it, not the variables alone: with `VERCEL_ENV=production`, every required variable must be set (all but `AQUARIUM_COOKIE_KEY_PREVIOUS`), or the API answers 500 and `/api/health` fails; anywhere else, the memory store and fixed keys, even if Upstash variables reach a preview.
 - Cookie: `__Host-fish` with `Secure` on every deployment; only the local plugin uses `fish` without `Secure` (WebKit refuses a `Secure` cookie on `http://localhost`, and `__Host-` requires `Secure`). The plugin passes that setting to the handlers; the request's `Host` header never decides it.
 - The plugin also applies the `/api/(.*)` headers of `vercel.json`: `vite preview` applies only the `/(.*)` rule.
 
