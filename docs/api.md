@@ -15,7 +15,7 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 
 - The two POST routes check the Origin; a GET from the page carries none, and reads only. No route sends CORS headers ([ADR 0007](adr/0007-no-captcha.md)).
 - How many fish the list holds, the body size cap and the caches, with their reasons: [ADR 0002](adr/0002-upstash-redis-over-rest.md) and [ADR 0007](adr/0007-no-captcha.md).
-- A method a route does not take gets Vercel's 405 with an empty body, an unknown address under `/api` Vercel's plain-text 404: neither has the error shape below.
+- Every route is one function, `api/[route].ts`, through the table in `server/router.ts`. A method a route does not take gets 405 with an empty body and `Allow`; an address no route has gets 404 `not-found` (`/api/fish/` too), but for a deeper one (`/api/a/b`), which gets Vercel's plain-text 404.
 
 ## Shapes
 
@@ -120,7 +120,7 @@ Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one 
 | `bad-origin`   | 403    | on a POST: no Origin, or not one of this environment's                                                                                                                   |
 | `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                                                                    |
 | `no-fish`      | 403    | reporting without a fish of your own that swims (a hidden or removed fish cannot report)                                                                                 |
-| `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed                                                                                                                   |
+| `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed; or no route has that address under `/api`                                                                        |
 | `has-fish`     | 409    | this browser already made a fish                                                                                                                                         |
 | `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                                                                                |
 | `too-many`     | 429    | too many fish, reports or requests from this network; `Retry-After` says when to try again                                                                               |

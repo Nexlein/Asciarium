@@ -91,12 +91,13 @@ describe('the local API', () => {
         expect((await fetch(`${site}/api/fish?x=1`)).status).toBe(400);
     });
 
-    it('answers as Vercel does an unknown address (404) and a method a route does not take (405)', async () => {
+    it('answers as the function does an unknown address (404) and a method a route does not take (405)', async () => {
         const unknown = await fetch(`${site}/api/nope`);
         expect(unknown.status).toBe(404);
-        expect(unknown.headers.get('content-type')).toMatch(/^text\/plain/);
+        expect(await unknown.json()).toEqual({ error: 'not-found' });
         const put = await fetch(`${site}/api/fish`, { method: 'PUT' });
         expect(put.status).toBe(405);
+        expect(put.headers.get('allow')).toBe('GET, POST');
         expect(await put.text()).toBe('');
     });
 
