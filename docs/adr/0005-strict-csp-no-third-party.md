@@ -18,5 +18,5 @@ Visitors type names that every other visitor sees: the page must not run anythin
 ## Consequences
 
 - `tests/headers.test.ts` fails on any loosened directive or inline code in HTML; the browser tests fail on a CSP violation.
-- Trusted Types are enforced by Chromium-based browsers; the others rely on the `textContent` rule and its tests.
+- Trusted Types are Baseline since February 2026: current Chromium, Firefox and Safari enforce them ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/require-trusted-types-for)), and the browser tests run in all three. Older browsers rely on the `textContent` rule and its tests.
 - An inline head script (theme and language before the first paint) needs its hash in the policy, and a test that prints it.

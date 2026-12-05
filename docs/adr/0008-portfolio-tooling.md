@@ -12,14 +12,14 @@ The owner's portfolio ([Nexlein/Portfolio](https://github.com/Nexlein/Portfolio)
 
 Copy the portfolio's tooling, adapt it, keep both in step. Where the aquarium differs:
 
-| Point             | Aquarium                                                 | Why                                             |
-| ----------------- | -------------------------------------------------------- | ----------------------------------------------- |
-| CI jobs           | no CV PDF, no weekly rebuild                             | nothing to print, nothing time-based to build   |
-| Secret scan       | gitleaks over the history in CI too                      | the site will hold secrets                      |
-| CodeQL            | extended security queries                                | the page shows text visitors type               |
-| Renovate          | GitHub Actions wait 7 days; runtime packages grouped too | a hijacked action tag is usually caught by then |
-| TypeScript (Node) | `nodenext` for `api/`, `scripts/`, `tests/`              | Vercel runs the functions as Node ES modules    |
-| Ports             | 5180 dev, 4180 preview                                   | both repos can run at once                      |
+| Point             | Aquarium                                                                       | Why                                             |
+| ----------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
+| CI jobs           | no CV PDF, no weekly rebuild                                                   | nothing to print, nothing time-based to build   |
+| Secret scan       | gitleaks over the history in CI too                                            | the site will hold secrets                      |
+| CodeQL            | extended security queries                                                      | the page shows text visitors type               |
+| Renovate          | GitHub Actions wait 7 days; runtime packages grouped too                       | a hijacked action tag is usually caught by then |
+| TypeScript (Node) | `nodenext` for `api/`, `server/`, `shared/`, `scripts/`, `tests/`, the configs | Vercel runs the functions as Node ES modules    |
+| Ports             | 5180 dev, 4180 preview                                                         | both repos can run at once                      |
 
 ## Consequences
 

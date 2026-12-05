@@ -55,7 +55,7 @@ npm run dev      # http://localhost:5180
 | ---------------------- | ------------------------------------------------------------------- |
 | `npm run dev`          | dev server, port 5180 (the portfolio keeps 5173)                    |
 | `npm run build`        | `tsc`, then build to `dist/`                                        |
-| `npm run preview`      | serve `dist/` with the production headers, port 4180                |
+| `npm run preview`      | serve `dist/` with the production page headers, port 4180           |
 | `npm run check`        | audit, format, lint, tooling lint, dead code, typecheck, unit tests |
 | `npm run check:fast`   | the same without `npm audit`: what the pre-push hook runs           |
 | `npm test`             | unit tests (Vitest)                                                 |

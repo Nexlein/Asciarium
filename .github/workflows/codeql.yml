@@ -1,5 +1,6 @@
-# Code scanning (advanced setup, docs/adr/0008): the default setup cannot leave the tests out. The default query suite,
-# languages and categories. GitHub's default setup must stay off: with both on, GitHub rejects these results.
+# Code scanning (advanced setup, docs/adr/0008): the default setup cannot leave the tests out. The extended security
+# queries (.github/codeql/codeql-config.yml), languages and categories. GitHub's default setup must stay off: with both
+# on, GitHub rejects these results.
 name: CodeQL
 
 on:
