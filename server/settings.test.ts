@@ -66,6 +66,13 @@ describe('readSettings, everywhere else', () => {
         }
     );
 
+    it('refuses to run on Vercel without VERCEL_ENV: production would quietly lose its store', () => {
+        expect(readSettings({ ...production, VERCEL_ENV: undefined, VERCEL: '1' })).toEqual({
+            ok: false,
+            problems: ['VERCEL_ENV: missing on Vercel']
+        });
+    });
+
     it("takes writes from the preview's own addresses only", () => {
         const result = readSettings({
             VERCEL_ENV: 'preview',
