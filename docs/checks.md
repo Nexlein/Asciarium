@@ -53,6 +53,7 @@ Left out on purpose from the portfolio's CI: the CV PDF, the weekly rebuild. Vis
 
 | File                    | Checks                                                                                                                                              |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/name.test.ts`   | the name rules of ADR 0004: accepted scripts and characters, NFKC, apostrophes, spaces, lengths, invisible and look-alike characters refused        |
 | `tests/docs.test.ts`    | links, anchors, paths, file names, scripts, indexes, diagram titles, ADR shape and references, CI job names                                         |
 | `tests/headers.test.ts` | CSP, Trusted Types, security headers, `/api` cache rule, region, vercel.app redirect, asset cache, no inline code in HTML                           |
 | `tests/health.test.ts`  | `GET /api/health`                                                                                                                                   |

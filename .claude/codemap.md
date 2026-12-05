@@ -18,6 +18,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **codemap.ts** (115) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
 
+## shared
+- **name.ts** (36) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
+  - exports: NAME_INPUT_MAX, NAME_MAX, NameError, nameLength, checkName
+- tests: name.test.ts
+
 ## src/styles
 - **base.css** (67) — Page base: tokens, type and the placeholder shown until the tank lands.
   - → styles/tokens.css
