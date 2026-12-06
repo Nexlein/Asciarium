@@ -34,13 +34,13 @@ flowchart LR
 
 `npm run check` = audit, format, lint (Oxlint, Stylelint), tooling lint (actionlint, zizmor offline, shellcheck), knip, typecheck (browser code, then Node code), unit tests. The commands: [README](../README.md#commands).
 
-The Redis store's tests need a real Redis behind SRH, the open-source stand-in for Upstash's REST API ([Upstash](https://upstash.com/docs/redis/sdks/ts/developing)): CI always runs them; locally `npm run test` skips them, and `npm run test:redis` runs them in Docker (`config/redis-test.yml`).
+The Redis store's tests need a real Redis behind SRH, the open-source stand-in for Upstash's REST API ([Upstash](https://upstash.com/docs/redis/sdks/ts/developing)): `npm run test:redis` runs them in Docker (`config/redis-test.yml`), and `npm run test:redis -- check` runs the whole check with them, as CI does. Locally, `npm run test` skips them.
 
 ## CI
 
 | Workflow              | Job                            | Does                                                                                                           | Required on `main` |
 | --------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `ci.yml`              | Format, typecheck, test, build | tool versions, gitleaks over the history, `npm run check` with Redis and SRH as services, zizmor online, build | yes                |
+| `ci.yml`              | Format, typecheck, test, build | tool versions, gitleaks over the history, `npm run check` with Redis and SRH via Compose, zizmor online, build | yes                |
 | `ci.yml`              | Lighthouse                     | its own build with production headers, median of 3: performance ≥ 85, others ≥ 95                              | yes                |
 | `ci.yml`              | Browser tests (engine)         | Playwright on its own build: Chromium (desktop, mobile), Firefox, WebKit                                       | via the next one   |
 | `ci.yml`              | Browser tests                  | green only when every engine passed                                                                            | yes                |
@@ -106,7 +106,7 @@ Left out on purpose from the portfolio's CI: the CV PDF, the weekly rebuild. Vis
 | every commit fails with `sh: 0: Illegal option --`                                      | `husky` was run with an argument: it rewrote `core.hooksPath`                                   | `npx husky` with no argument; delete the stray folder it made                                                      |
 | a hook stops with "mise is needed"                                                      | the Git client cannot find `mise` (an editor, Git for Windows)                                  | install mise so a new terminal finds it ([mise](https://mise.jdx.dev/installing-mise.html)), then `mise run setup` |
 | a hook fails while it installs a tool                                                   | `mise.toml` names a version not installed yet (a Renovate bump), offline                        | go online, or `mise install` once you are                                                                          |
-| `redis.test.ts`: "CI must test the Redis store"                                         | CI without the Redis variables                                                                  | the `check` job sets them, next to its services (`.github/workflows/ci.yml`)                                       |
+| `redis.test.ts`: "CI must test the Redis store"                                         | CI without the Redis variables                                                                  | run them through `npm run test:redis`, which sets them, as CI does (`.github/workflows/ci.yml`)                    |
 | `redis.test.ts`: "must be a local address"                                              | `ASCIARIUM_TEST_REDIS_URL` names another host: the tests empty the database they reach          | point it at `localhost`, never at Upstash                                                                          |
 | `npm run test:redis`: port 8079 in use                                                  | another SRH or service holds it                                                                 | stop it; `docker compose -f config/redis-test.yml down` clears a run that was cut short                            |
 | `npm run check` fails at `npm audit`                                                    | the audit needs the npm registry                                                                | run it online; `npm run check:fast` runs the rest offline                                                          |

@@ -10,6 +10,10 @@
         "enabled": true,
         "schedule": ["* * * * 1"]
     },
+    "docker-compose": {
+        "description": "The Redis test images live in config/redis-test.yml, a name the manager's default pattern (compose*.yml) misses",
+        "managerFilePatterns": ["/(^|/)config/redis-test\\.yml$/"]
+    },
     "packageRules": [
         {
             "description": "Non-major updates merge themselves into dev once every check is green; majors and the lockfile refresh (no release-age wait can apply to it) wait for a review. Renovate merges on its own next run (platformAutomerge off): dev has no required checks, so GitHub's auto-merge would not wait for CI",
@@ -42,6 +46,17 @@
             "matchDepNames": ["!node"],
             "groupName": "mise tools",
             "minimumReleaseAge": "3 days"
+        },
+        {
+            "description": "One PR for Redis and SRH, the images of the Redis store's tests (npm run test:redis, locally and in CI)",
+            "matchFileNames": ["config/redis-test.yml"],
+            "groupName": "Redis test images"
+        },
+        {
+            "description": "Redis stays on 8.4, the newest protocol Upstash speaks: only its digest moves. Raise it here when Upstash does",
+            "matchFileNames": ["config/redis-test.yml"],
+            "matchDepNames": ["redis"],
+            "allowedVersions": "/^8\\.4[.-]/"
         },
         {
             "description": "A new Node major moves mise.toml, engines and @types/node together",
