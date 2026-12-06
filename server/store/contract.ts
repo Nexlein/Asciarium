@@ -435,6 +435,16 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect((await store.create(newFish())).number).toBe(1);
         });
 
+        it('says done for the same backup loaded again: an import run twice', async () => {
+            const source = await fresh();
+            await source.create(newFish('Twice'));
+            const backup = await source.backup();
+            const copy = await fresh();
+            expect(await copy.load(backup)).toBe('done');
+            expect(await copy.load(backup)).toBe('done');
+            expect(await copy.backup()).toEqual(backup);
+        });
+
         it('loads only into an empty store', async () => {
             const store = await fresh();
             await store.create(newFish());

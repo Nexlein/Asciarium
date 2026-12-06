@@ -131,6 +131,10 @@ export function cleanFish(fish: Omit<Fish, 'number'>, number: number): Fish {
     };
 }
 
+/** How long a loaded backup is remembered: the same backup loaded again within it says done (a cut or unanswered
+ * import, run again). */
+export const LOADED_TTL_S = 24 * 60 * 60;
+
 /** The day counter of automatic hides outlives its day, so the count stays right until the day ends. */
 export const AUTO_HIDDEN_TTL_S = 2 * 24 * 60 * 60;
 

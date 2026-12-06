@@ -182,15 +182,18 @@ export async function moderate(args: readonly string[], store: OwnerStore, io: I
     return outcomes.every((outcome) => outcome === 'done') ? 0 : 1;
 }
 
-/** Writes the file beside it, then moves it over it: a cut write leaves the last backup whole. A file held open
- * (Windows: an editor, a sync tool) refuses the move; the draft is then removed. */
+/** Writes the file beside it, then moves it over it: a cut write leaves the last backup whole. A full disk, or a file
+ * held open (Windows: an editor, a sync tool) that refuses the move, leaves no draft. */
 export async function writeWhole(file: string, text: string): Promise<void> {
     const draft = `${file}.tmp`;
-    await writeFile(draft, text);
-    await rename(draft, file).catch(async (error: unknown) => {
-        await rm(draft, { force: true });
+    try {
+        await writeFile(draft, text);
+        await rename(draft, file);
+    } catch (error) {
+        // The draft goes, whatever stopped it; the error said is the one that stopped the write
+        await rm(draft, { force: true }).catch(() => undefined);
         throw error;
-    });
+    }
 }
 
 /** A yes from the terminal; input that ends before an answer is a no. */

@@ -22,7 +22,7 @@ import type {
     ReportOutcome,
     Waiting
 } from './store.ts';
-import { AUTO_HIDDEN_TTL_S, byNumber, cleanFish, idAndNumber, StoreUnavailable } from './store.ts';
+import { AUTO_HIDDEN_TTL_S, byNumber, cleanFish, idAndNumber, LOADED_TTL_S, StoreUnavailable } from './store.ts';
 
 type Command = (string | number)[];
 
@@ -164,9 +164,6 @@ for i = 5, #KEYS do
 end
 if ARGV[4] == '1' then redis.call('SET', KEYS[4], 'done:' .. ARGV[1], 'EX', ARGV[5]) end
 return 'done'`;
-
-/** How long an import's mark lasts: a cut import goes on, or a finished one says done, for a day. */
-const RESTORING_S = 24 * 60 * 60;
 
 /** Fish per request of an import: about 300 bytes each, far under Upstash's 10 MB a request. */
 const LOAD_BATCH = 1000;
@@ -401,7 +398,7 @@ export class RedisStore implements OwnerStore {
                 backup.made,
                 batch === 0 ? 1 : 0,
                 batch === batches - 1 ? 1 : 0,
-                RESTORING_S,
+                LOADED_TTL_S,
                 ...fish.flatMap((state, at) => {
                     const waiting = waits.has(ids[at] ?? '') ? 1 : 0;
                     return state.status === 'removed'

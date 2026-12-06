@@ -13,7 +13,7 @@ import type {
     ReportOutcome,
     Waiting
 } from './store.ts';
-import { AUTO_HIDDEN_TTL_S, byNumber, cleanFish, idAndNumber } from './store.ts';
+import { AUTO_HIDDEN_TTL_S, byNumber, cleanFish, idAndNumber, LOADED_TTL_S } from './store.ts';
 
 interface Expiring<T> {
     value: T;
@@ -29,6 +29,8 @@ export class MemoryStore implements OwnerStore {
     readonly #moderation = new Set<string>();
     /** When the owner restored a fish: blocks that reported it before no longer count. */
     readonly #restored = new Map<string, number>();
+    /** The last backup loaded, as JSON, and until when the same one loaded again says done (as Redis's mark). */
+    #loaded: Expiring<string> | undefined;
 
     constructor(now: () => number = Date.now) {
         this.#now = now;
@@ -181,8 +183,11 @@ export class MemoryStore implements OwnerStore {
     }
 
     load(backup: Backup): Promise<LoadOutcome> {
+        const json = JSON.stringify(backup);
+        if (this.#loaded?.value === json && this.#loaded.expiresAt > this.#now()) return Promise.resolve('done');
         // As the Redis script: a number taken, or a fish, means the store is not empty
         if (this.#made > 0 || this.#fish.size > 0) return Promise.resolve('not-empty');
+        this.#loaded = { value: json, expiresAt: this.#now() + LOADED_TTL_S * 1000 };
         this.#made = backup.made;
         for (const state of backup.fish) {
             this.#fish.set(
