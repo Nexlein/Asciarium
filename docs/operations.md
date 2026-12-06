@@ -117,6 +117,7 @@ GitHub stops scheduled workflows after 60 days without activity on a public repo
 | Security fixes    | Renovate, from GitHub's Dependabot alerts, at once into `dev`: no schedule, no release-age wait ([`vulnerabilityAlerts`](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts)) |
 | mise tools        | Renovate, 3 days after a release                                                                                                                                                                   |
 | Redis test images | Renovate, one PR for Redis and SRH (`config/redis-test.yml`), 7 days after a release; Redis held on 8.4, the newest Upstash speaks (`renovate.json`)                                               |
+| Playwright        | Renovate, one PR for `@playwright/test` and the browser tests' image (`ci.yml`), once the package is 3 days old: the image carries that version's browsers                                         |
 | Node              | `mise.toml` and `engines` take the major; a new major moves both and `@types/node`                                                                                                                 |
 
 Renovate reads `renovate.json` from `main`: it starts after the first release.

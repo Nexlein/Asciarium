@@ -41,6 +41,18 @@
             "minimumReleaseAge": "7 days"
         },
         {
+            "description": "Playwright's image, the browser tests' container in ci.yml, carries the browsers of one @playwright/test version: one PR moves both. Each takes its newest version (internalChecksFilter none: a version still in its waiting time cannot drop out of the PR), and the branch waits until the package is 3 days old, as every npm package does (prCreation not-pending). After the npm and Actions rules, which would split them",
+            "matchDepNames": ["@playwright/test", "mcr.microsoft.com/playwright"],
+            "groupName": "Playwright",
+            "internalChecksFilter": "none",
+            "prCreation": "not-pending"
+        },
+        {
+            "description": "No waiting time of its own for the image: its registry gives no release dates (Renovate reads them on Docker Hub only), so a wait would hold it back for ever. The package's 3 days hold the PR, image included",
+            "matchDepNames": ["mcr.microsoft.com/playwright"],
+            "minimumReleaseAge": null
+        },
+        {
             "description": "One PR for the exact tool versions of mise.toml, 3 days after a release: the hooks install a new version at the next commit",
             "matchManagers": ["mise"],
             "matchDepNames": ["!node"],
