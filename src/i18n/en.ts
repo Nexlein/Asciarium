@@ -17,6 +17,9 @@ export const en = {
         describedOne: '1 fish swims in the tank: {names}.',
         describedFew: '{count} fish swim in the tank: {names}.',
         describedMany: '{count} fish swim in the tank, among them {names}.',
+        days: '{count} d',
+        yours: 'Your fish',
+        newest: 'Newest',
         empty: 'No fish yet.',
         error: 'The fish could not be loaded. Try again later.'
     },

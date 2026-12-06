@@ -3,7 +3,7 @@
  *
  * A theme is SIX colours plus a colour scheme and a depth, in one block keyed on [data-theme='<id>'], with the
  * lightness and chroma (--fish-l, --fish-c) that every fish hue takes. Everything else (surfaces, text tones,
- * lines, shadows, the water) is derived below, the same way for every theme.
+ * lines, shadows, the water, a card's glass) is derived below, the same way for every theme.
  *
  *   --bg       page background           --signal  the accent: activity, the one bright colour, used sparingly
  *   --surface  cards and panels          --cold    the quiet blue-grey of anything idle
@@ -96,6 +96,14 @@
     --kelp-dark: color-mix(in oklab, var(--third) 38%, var(--bg));
     --rock: color-mix(in oklab, var(--ink) 52%, var(--bg));
     --rock-fill: color-mix(in oklab, var(--ink) 22%, var(--bg));
+
+    /* A fish's card: frosted glass, the surface seen through, its edge catching the light */
+    --glass: color-mix(in oklab, var(--surface) 60%, transparent);
+    --glass-edge: light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 28%));
+    --sheen: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 10%));
+    --glass-shadow:
+        0 30px 60px -18px light-dark(rgb(30 41 59 / 30%), rgb(0 0 0 / 70%)),
+        0 10px 20px -10px light-dark(rgb(30 41 59 / 20%), rgb(0 0 0 / 50%));
 }
 
 :root {

@@ -300,7 +300,8 @@
 /* What moves through the water: made by src/tank/ */
 
 /* A fish: one line of characters, each part in its own hue at the theme's lightness and chroma (docs/design.md).
-   src/tank/render.ts sets its font size per plane and screen; the far ones are hazed into the water */
+   src/tank/render.ts sets its font size per plane and screen; the far ones are hazed into the water. A mouse finds it
+   through its planes, over a small margin (::before); a finger takes the fish nearest to it (src/tank/pointer.ts) */
 .fish {
     position: absolute;
     left: 0;
@@ -309,7 +310,27 @@
     font-weight: 500;
     line-height: 1;
     white-space: pre;
+    pointer-events: auto;
     will-change: transform;
+}
+
+.fish::before {
+    content: '';
+    position: absolute;
+    inset: -6px -4px;
+}
+
+.fish-fading {
+    pointer-events: none;
+}
+
+/* The fish the visitor looks at glows in its body's colour (src/tank/render.ts: glowLike) */
+.fish-held {
+    filter: drop-shadow(0 0 10px oklch(var(--fish-l) var(--fish-c) var(--hue) / 70%));
+}
+
+.fish-held.glow-ink {
+    filter: drop-shadow(0 0 10px color-mix(in oklab, var(--ink) 50%, transparent));
 }
 
 .fish-part {
@@ -367,7 +388,136 @@
     text-shadow: 0 0 5px color-mix(in oklab, var(--ink) 45%, transparent);
 }
 
-/* The words, on a pool of calm water (::before) that hides the fish passing behind them */
+/* The card of the fish the visitor looks at (src/tank/card.ts): a pane of frosted glass that turns toward the mouse,
+   its edge lit from above, a sheen sliding across as it turns. It comes in tipped back, unless motion is reduced */
+.card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    width: 252px;
+    pointer-events: none;
+    perspective: 900px;
+}
+
+.card-pane {
+    position: relative;
+    padding: 0 18px 16px;
+    border-radius: 18px;
+    background: var(--glass);
+    box-shadow:
+        var(--glass-shadow),
+        inset 0 1px 0 color-mix(in oklab, var(--glass-edge) 60%, transparent);
+    font-variant-numeric: tabular-nums;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(0);
+    transition:
+        transform 0.5s var(--ease-out),
+        opacity 0.35s var(--ease-out);
+    backdrop-filter: blur(18px) saturate(160%);
+}
+
+@starting-style {
+    .card-pane {
+        opacity: 0;
+        transform: rotateX(16deg) rotateY(0deg) translateY(10px);
+    }
+}
+
+.card-pane::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(
+        150deg,
+        var(--glass-edge),
+        transparent 38%,
+        transparent 62%,
+        color-mix(in oklab, var(--cold) 50%, transparent)
+    );
+    mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+}
+
+.card-pane::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(115deg, transparent 35%, var(--sheen) 48%, transparent 60%) var(--sheen-at, 50%) 0 /
+        250% 100%;
+}
+
+/* The fish itself, big, on a glow of its body's colour */
+.card-specimen {
+    --glow: oklch(var(--fish-l) var(--fish-c) var(--hue) / 28%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 92px;
+    margin: 0 -18px 12px;
+    border-radius: 18px 18px 0 0;
+    background: radial-gradient(closest-side, var(--glow), transparent);
+    font: 500 30px/1 var(--font-mono);
+    white-space: pre;
+}
+
+.card-specimen.glow-ink {
+    --glow: color-mix(in oklab, var(--ink) 20%, transparent);
+}
+
+.card-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.card-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 650 21px/1.2 var(--font-sans);
+    letter-spacing: -0.01em;
+}
+
+.card-number {
+    color: var(--muted);
+    font: 500 14px/1 var(--font-mono);
+}
+
+.card-meta {
+    margin-top: 6px;
+    color: var(--muted);
+    font: 400 13px/1.3 var(--font-mono);
+}
+
+.card-marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.card-mark {
+    padding: 3px 10px;
+    border: 1px solid color-mix(in oklab, var(--signal) 45%, transparent);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--signal) 10%, transparent);
+    color: var(--signal);
+    font: 600 12px/1.3 var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-pane {
+        transition: none;
+    }
+}
+
+/* The words, on a pool of calm water (::before) that hides the fish passing behind them; the pool lets the pointer
+   through, so a fish at its edge can still be looked at */
 .intro {
     position: absolute;
     left: clamp(22px, 6vw, 88px);
@@ -381,6 +531,7 @@
     position: absolute;
     inset: -80px -140px;
     z-index: -1;
+    pointer-events: none;
     background: radial-gradient(closest-side, color-mix(in oklab, var(--water-top) 92%, var(--bg)) 62%, transparent);
 }
 
@@ -433,7 +584,9 @@ html:not(.js) .intro-count {
 
     /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md) */
     .fish-own,
-    .intro-count {
+    .intro-count,
+    .card-meta,
+    .card-mark {
         font-size: 14px;
     }
 

@@ -1,16 +1,20 @@
 // The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and
-// draws it: the fish, the bubbles, the light, the planes' parallax. The loop runs only while the tank is on screen, the page
-// visible, and nothing holds it still (the pause, reduced motion); otherwise everything stays where it is.
+// draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at. The loop
+// runs only while the tank is on screen, the page visible, and nothing holds it still (the pause, reduced motion);
+// otherwise everything stays where it is.
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
+import { createCard } from './card.ts';
+import type { Member } from './cast.ts';
 import { loadFish } from './data.ts';
 import { startDecor } from './decor.ts';
 import { FONT, createLight } from './light.ts';
 import type { Lang } from '../core/lang.ts';
-import { OVERHANG, bubbleDrawer, fishDrawer } from './render.ts';
+import { followPointer } from './pointer.ts';
+import { OVERHANG, bubbleDrawer, fishDrawer, fishSize } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
 import type { School } from './school.ts';
-import { advance, createWorld, resize, ripple, setVents, tap } from './sim.ts';
+import { advance, createWorld, hold, release, resize, setVents } from './sim.ts';
 import type { Tank } from './sim.ts';
 import { screen } from './screen.ts';
 import { countText, describedText, loadErrorText } from './words.ts';
@@ -25,11 +29,10 @@ const DRIFT: Readonly<Record<string, number>> = {
     'plane-near': 0.9,
     'plane-front': 1.6
 };
+/** The planes the fish swim in, by depth: far, middle, near. */
+const FISH_PLANES = ['plane-far', 'plane-mid', 'plane-near'] as const;
 /** How far a plane of drift 1 moves with the mouse at the window's edge, in pixels, each way. */
 const PARALLAX = { x: 14, y: 8 } as const;
-/** The pointer leaves a ring of light every so far and so often: pixels, milliseconds. */
-const RING_GAP = 60;
-const RING_WAIT = 250;
 
 /** Where the fish swim and where bubbles pop, in a tank this big: below the surface, above the floor. */
 function bounds(width: number, height: number): Tank {
@@ -65,11 +68,20 @@ export function startTank(): void {
     const light = createLight(canvas);
     const world = createWorld(seed(), bounds(tank.clientWidth, tank.clientHeight));
     const drawBubbles = bubbleDrawer(near);
+    const drawer = fishDrawer([far, mid, near]);
     // Where the pointer looks from, -1 to 1 each way, and where the planes have got to
     const look = { x: 0, y: 0, toX: 0, toY: 0 };
-    // The fish, once the list is in
+    // How far a plane of this drift has moved against the pointer, in pixels
+    const shift = (drift: number) => ({ x: -look.x * PARALLAX.x * drift, y: -look.y * PARALLAX.y * drift });
+    // The tank's size, as last laid out
+    const size = { width: tank.clientWidth, height: tank.clientHeight };
+    // The fish, once the list is in, and the one the visitor looks at
     let school: School | undefined;
+    let held: Member | undefined;
+    // The name under the held fish, if it is the visitor's: the card keeps clear of it
+    let heldName: { width: number; bottom: number } | undefined;
     const lang = pageLang();
+    const card = createCard(tank, lang);
     const say = (text: string, description = text) => {
         count.textContent = text;
         described.textContent = description;
@@ -84,10 +96,44 @@ export function startTank(): void {
             )
         );
 
-    // Every layout read happens here, never in the loop
+    // The held fish's card follows it as its plane drifts; gone with it, if it swam out of the cast
+    const placeCard = () => {
+        if (!held) return;
+        const { depth, fish } = held;
+        const swimmer = world.fish.find(({ id }) => id === fish.id);
+        if (!swimmer) return lookAt(undefined);
+        const moved = shift(DRIFT[FISH_PLANES[depth]] ?? 0);
+        // The fish and the name centred under it
+        const width = Math.max(swimmer.width, heldName?.width ?? 0);
+        card.place(
+            {
+                left: swimmer.x + (swimmer.width - width) / 2 + moved.x,
+                top: swimmer.y + moved.y,
+                width,
+                height: Math.max(fishSize(depth), heldName?.bottom ?? 0)
+            },
+            size
+        );
+    };
+    // The visitor looks at a fish: it stops and shows its card. Undefined: it swims on, and the card goes
+    const lookAt = (member: Member | undefined) => {
+        if (member === held) return;
+        if (held) release(world, held.fish.id);
+        held = member;
+        drawer.highlight(member?.fish.id);
+        if (!member) return card.hide();
+        hold(world, member.fish.id);
+        heldName = drawer.nameSize(member.fish.id);
+        card.show(member, Date.now());
+        placeCard();
+    };
+
+    // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop
     const layout = () => {
         const width = tank.clientWidth;
         const height = tank.clientHeight;
+        size.width = width;
+        size.height = height;
         // A phone's fish are smaller: each takes its width again before the world fits them in
         school?.refit();
         resize(world, bounds(width, height));
@@ -106,6 +152,7 @@ export function startTank(): void {
         });
         light?.draw(world);
         school?.draw();
+        placeCard();
         decor.resize(width, height);
     };
 
@@ -129,11 +176,13 @@ export function startTank(): void {
         look.y += (look.toY - look.y) * ease;
         // Written only when it moves: once the planes settle, they cost nothing
         for (const layer of planes) {
-            const shift = `translate(${(-look.x * PARALLAX.x * layer.drift).toFixed(2)}px, ${(-look.y * PARALLAX.y * layer.drift).toFixed(2)}px)`;
-            if (shift === layer.shift) continue;
-            layer.plane.style.transform = shift;
-            layer.shift = shift;
+            const { x, y } = shift(layer.drift);
+            const moved = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+            if (moved === layer.shift) continue;
+            layer.plane.style.transform = moved;
+            layer.shift = moved;
         }
+        placeCard();
         if (now >= lightDue) {
             light?.draw(world);
             lightDue = now + LIGHT_EVERY;
@@ -171,28 +220,17 @@ export function startTank(): void {
         resizing = window.setTimeout(layout, 120);
     });
 
-    // The pointer: the planes follow a mouse, rings follow any pointer, a tap startles the fish close by. Held still,
-    // the world does not move: a ring or a tap would wait, and play out once it goes again
-    let ring = { x: -Infinity, y: -Infinity, at: -Infinity };
-    const local = (event: PointerEvent) => {
-        const box = tank.getBoundingClientRect();
-        return { x: event.clientX - box.left, y: event.clientY - box.top };
-    };
-    tank.addEventListener('pointermove', (event) => {
-        const { x, y } = local(event);
-        if (event.pointerType === 'mouse') {
-            look.toX = (x / tank.clientWidth) * 2 - 1;
-            look.toY = (y / tank.clientHeight) * 2 - 1;
-        }
-        if (holdStill() || Math.hypot(x - ring.x, y - ring.y) < RING_GAP || event.timeStamp - ring.at < RING_WAIT)
-            return;
-        ripple(world, x, y);
-        ring = { x, y, at: event.timeStamp };
-    });
-    tank.addEventListener('pointerdown', (event) => {
-        if (holdStill() || (event.target as Element).closest('a, button')) return;
-        const { x, y } = local(event);
-        tap(world, x, y);
+    // The planes and the card follow a mouse; a mouse over a fish holds it, a finger or a pen holds it with a press
+    followPointer(tank, world, {
+        find: (target) => drawer.find(target),
+        nearest: (x, y, reach) => drawer.nearest(x, y, reach),
+        mouse(x, y) {
+            look.toX = (x / (size.width || 1)) * 2 - 1;
+            look.toY = (y / (size.height || 1)) * 2 - 1;
+            card.tilt(x, y);
+        },
+        hover: lookAt,
+        press: (member) => lookAt(member === held ? undefined : member)
     });
 
     // The light's glyphs need the font's width: measure once it is in, or with the fallback's if it fails
@@ -206,7 +244,7 @@ export function startTank(): void {
     // The fish join once the tank is laid out; still, they are drawn once where they start
     void Promise.all([loadFish(), ready])
         .then(([{ pool, own }]) => {
-            school = startSchool(world, fishDrawer([far, mid, near]), pool, own, CAST_SIZE[screen()]);
+            school = startSchool(world, drawer, pool, own, CAST_SIZE[screen()]);
             sayCast(school);
             school.draw();
         })
