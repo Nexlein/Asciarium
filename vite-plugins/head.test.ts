@@ -2,10 +2,13 @@
 // html.js and html.still before the first paint, the first-visit French redirect, and the 404's move to
 // /fr/404.html. The portfolio's own (src/pages/head-script.test.ts there), without a DOM library: the script touches
 // only what is faked here.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HtmlTagDescriptor } from 'vite';
 import { THEME_COLORS } from '../src/ui/themes.ts';
 import { HEAD_SCRIPT, sharedHead } from './head.ts';
+import { PAGES } from './pages.ts';
 
 interface Page {
     path: string;
@@ -71,9 +74,27 @@ afterEach(() => {
 });
 
 describe('the shared head of every page', () => {
-    it('comes last in the head, after the icon and the browser bar colour of each system theme', () => {
-        const tags = (sharedHead().transformIndexHtml as () => HtmlTagDescriptor[])();
-        expect(tags).toEqual([
+    const transform = sharedHead().transformIndexHtml as (html: string) => { html: string; tags: HtmlTagDescriptor[] };
+
+    const CHARSET = '<meta charset="UTF-8" />';
+    const STYLESHEET = '<link rel="stylesheet" href="/a.css" />';
+
+    it('puts the script right after the charset, before any stylesheet can hold it back', () => {
+        const html = `<head>\n    ${CHARSET}\n    ${STYLESHEET}\n</head>\n`;
+        expect(transform(html).html).toBe(
+            `<head>\n    ${CHARSET}\n    <script>${HEAD_SCRIPT}</script>\n    ${STYLESHEET}\n</head>\n`
+        );
+        expect(() => transform('<head></head>')).toThrow(`no ${CHARSET} line`);
+    });
+
+    it.each(PAGES.map(({ template }) => template))('%s keeps its charset in the first 1024 bytes', (template) => {
+        const html = readFileSync(resolve(import.meta.dirname, '..', template), 'utf8');
+        expect(html).toContain(CHARSET);
+        expect(html.indexOf(CHARSET) + CHARSET.length).toBeLessThan(1024);
+    });
+
+    it('ends the head with the icon and the browser bar colour of each system theme', () => {
+        expect(transform('<meta charset="UTF-8" />\n').tags).toEqual([
             { tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }, injectTo: 'head' },
             {
                 tag: 'meta',
@@ -84,8 +105,7 @@ describe('the shared head of every page', () => {
                 tag: 'meta',
                 attrs: { name: 'theme-color', content: THEME_COLORS.daylight, media: '(prefers-color-scheme: light)' },
                 injectTo: 'head'
-            },
-            { tag: 'script', children: HEAD_SCRIPT, injectTo: 'head' }
+            }
         ]);
     });
 
