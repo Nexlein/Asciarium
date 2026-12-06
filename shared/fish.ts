@@ -102,6 +102,21 @@ export function readParts(value: unknown): FishParts | undefined {
     return { tail, body, eye, size, colours: { tail: tailColour, body: bodyColour, eye: eyeColour } };
 }
 
+/** A fish from an untrusted value (an API answer, a backup file): its parts in their lists, a fish id, a whole number
+ * from 0, a name, and the date as the server writes it (ISO 8601, UTC). Undefined when anything is off; whoever trusts
+ * less checks more (server/store/backup.ts: the name rules, the clock). */
+export function readFish(value: unknown): Fish | undefined {
+    const parts = readParts(value);
+    if (!parts) return undefined;
+    const { id, number, name, createdAt } = value as Record<string, unknown>;
+    if (!isFishId(id) || typeof number !== 'number' || !Number.isSafeInteger(number) || number < 0) return undefined;
+    if (typeof name !== 'string' || typeof createdAt !== 'string') return undefined;
+    const made = Date.parse(createdAt);
+    if (Number.isNaN(made) || new Date(made).toISOString() !== createdAt) return undefined;
+    const { tail, body, eye, size, colours } = parts;
+    return { id, number, name, tail, body, eye, size, colours, createdAt };
+}
+
 const FISH_ID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
 
 /** A fish id as the server makes it: `crypto.randomUUID()`, lower case. */

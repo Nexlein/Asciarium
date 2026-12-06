@@ -1,0 +1,96 @@
+// The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one
+// swapped now and then, the leaving one fading out as the new one fades in. No DOM here: a FishDrawer draws.
+import type { Fish } from '../../shared/fish.ts';
+import { firstCast, nextSwap } from './cast.ts';
+import type { Member } from './cast.ts';
+import { addFish, between, removeFish } from './sim.ts';
+import type { Swimmer, World } from './sim.ts';
+
+/** How many fish swim at once: on a wide screen, on a phone. */
+export const CAST_SIZE = { wide: 24, phone: 10 } as const;
+/** Seconds of the world's time between two swaps, drawn between these. */
+const SWAP_WAIT = { min: 25, max: 40 } as const;
+/** Seconds a fish takes to fade in or out. */
+export const FADE = 1.2;
+
+/** What draws the fish (src/tank/render.ts). */
+export interface FishDrawer {
+    /** Builds a fish, and gives its width in pixels. */
+    add(member: Member): number;
+    remove(id: string): void;
+    /** A fish's width again, for this screen. */
+    width(id: string): number;
+    /** Places every fish; `opacity` says how far each has faded in, 0 to 1. */
+    draw(fish: readonly Swimmer[], opacity: (id: string) => number): void;
+}
+
+export interface School {
+    /** Who swims, in the cast's order: the visitor's fish, the newest, then the others. */
+    readonly cast: readonly Member[];
+    /** Swaps a fish when its time comes, then draws: once a frame, after the world moved. True when the cast changed. */
+    frame(): boolean;
+    /** Draws the fish where they are, without moving anything. */
+    draw(): void;
+    /** Every fish's width again, for this screen (call `resize` on the world after). */
+    refit(): void;
+}
+
+export function startSchool(
+    world: World,
+    drawer: FishDrawer,
+    pool: readonly Fish[],
+    own: Fish | undefined,
+    size: number
+): School {
+    const cast = firstCast(pool, own, size, world.random);
+    // Fish fading, in or out, and since when (the world's time)
+    const fades = new Map<string, { since: number; leaving: boolean }>();
+    const join = (member: Member) =>
+        addFish(world, {
+            id: member.fish.id,
+            width: drawer.add(member),
+            depth: member.depth,
+            marked: member.newest
+        });
+    for (const member of cast) join(member);
+    let swapAt = world.t + between(world.random, SWAP_WAIT.min, SWAP_WAIT.max);
+
+    const opacity = (id: string) => {
+        const fade = fades.get(id);
+        if (!fade) return 1;
+        const done = Math.min(1, (world.t - fade.since) / FADE);
+        return fade.leaving ? 1 - done : done;
+    };
+    const draw = () => drawer.draw(world.fish, opacity);
+
+    return {
+        cast,
+        frame() {
+            let changed = false;
+            for (const [id, fade] of fades) {
+                if (world.t - fade.since < FADE) continue;
+                fades.delete(id);
+                if (!fade.leaving) continue;
+                removeFish(world, id);
+                drawer.remove(id);
+            }
+            if (world.t >= swapAt) {
+                swapAt = world.t + between(world.random, SWAP_WAIT.min, SWAP_WAIT.max);
+                const swap = nextSwap(cast, pool, world.held, world.random);
+                if (swap) {
+                    cast[cast.indexOf(swap.leaving)] = swap.coming;
+                    fades.set(swap.leaving.fish.id, { since: world.t, leaving: true });
+                    join(swap.coming);
+                    fades.set(swap.coming.fish.id, { since: world.t, leaving: false });
+                    changed = true;
+                }
+            }
+            draw();
+            return changed;
+        },
+        draw,
+        refit() {
+            for (const fish of world.fish) fish.width = drawer.width(fish.id);
+        }
+    };
+}

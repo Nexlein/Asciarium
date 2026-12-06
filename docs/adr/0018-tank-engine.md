@@ -45,3 +45,7 @@
 | A link per fish        | a field on the fish and a line on its card, no engine change. Its own step: checks, moderation, `rel="ugc"`, notices             |
 | Schools, chases        | more steering rules in the same states                                                                                           |
 | Sign-in to make a fish | the server only, no engine change                                                                                                |
+
+## Errata
+
+- 2026-12-06, Decision, Renderer: "each frame sets `style.transform` and nothing else" → "each frame sets `style.transform`, and `opacity` while a fish fades in or out (a swap)"

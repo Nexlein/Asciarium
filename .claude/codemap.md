@@ -6,7 +6,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## (root)
 - **404.html** (30) — The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html for every address that ma...
   - → styles/base.css, pages/not-found
-- **index.html** (366) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
+- **index.html** (368) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
   - → styles/base.css, styles/tank.css, pages/home
 
 ## api
@@ -104,7 +104,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: fish.test.ts, form-token.test.ts, health.test.ts, me.test.ts, report.test.ts
 
 ## server/store
-- **backup.ts** (78) — A backup file of `npm run moderate -- export`, read back for `import` ([ADR 0017](../../docs/adr/0017-backup-the-fish-only.md)): the file...
+- **backup.ts** (72) — A backup file of `npm run moderate -- export`, read back for `import` ([ADR 0017](../../docs/adr/0017-backup-the-fish-only.md)): the file...
   - exports: readBackup, summary
   - → shared/fish, shared/name, server/store/store
   - ← scripts/moderate
@@ -134,13 +134,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/words
 
 ## shared
-- **api.ts** (93) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
-  - exports: FishList, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, Health, ERRORS, ApiErrorCode, ApiError
+- **api.ts** (114) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+  - exports: FishList, readFishList, readMe, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, Health, ERRORS, ApiErrorCode, ApiError
   - → shared/fish, shared/name
-  - ← server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me
-- **fish.ts** (110) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
-  - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, isFishId
-  - ← scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, tank/cast, tests/fixtures
+  - ← server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, tank/data
+- **fish.ts** (125) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
+  - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, readFish, isFishId
+  - ← scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, tank/cast, tank/data, tank/render, tank/school, tests/fixtures
 - **name.ts** (67) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
   - exports: NAME_INPUT_MAX, NAME_MAX, NameError, nameLength, foldName, checkName
   - ← server/routes/fish, server/store/backup, server/words, shared/api
@@ -152,18 +152,18 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## src/core
 - **lang.ts** (14) — Languages and localized paths, as the portfolio has them: English at /, French at /fr/.
   - exports: Lang, LANGS, DEFAULT_LANG, localizedPath
-  - ← i18n/dictionaries, vite-plugins/pages
+  - ← i18n/dictionaries, tank/tank, tank/words, vite-plugins/pages
 - tests: lang.test.ts
 
 ## src/i18n
 - **dictionaries.ts** (18) — Every language's words, and the lookup of a dotted key ('page.intro').
   - exports: DICTIONARIES, lookup
   - → core/lang, i18n/en, i18n/fr
-  - ← vite-plugins/pages
-- **en.ts** (32) — The page's words in English.
+  - ← tank/words, vite-plugins/pages
+- **en.ts** (42) — The page's words in English.
   - exports: en, Dictionary
   - ← i18n/dictionaries, i18n/fr
-- **fr.ts** (32) — The page's words in French: the same keys as src/i18n/en.ts.
+- **fr.ts** (41) — The page's words in French: the same keys as src/i18n/en.ts.
   - exports: fr
   - → i18n/en
   - ← i18n/dictionaries
@@ -178,10 +178,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← 404.html
 
 ## src/styles
-- **base.css** (208) — Page base: tokens, type, the bar at the top, and the frame both pages share.
+- **base.css** (218) — Page base: tokens, type, the bar at the top, and the frame both pages share.
   - → styles/tokens.css
   - ← 404.html, index.html
-- **tank.css** (417) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (475) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
 - **tokens.css** (112) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
@@ -190,26 +190,42 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **cast.ts** (59) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Member, firstCast, nextSwap
   - → shared/fish, tank/sim
-- **decor.ts** (155) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
+  - ← tank/render, tank/school
+- **data.ts** (27) — The fish the tank shows (docs/api.md): the latest from `GET /api/fish`, and the visitor's own from `GET /api/me`, asked together.
+  - exports: Catch, loadFish
+  - → shared/api, shared/fish
+  - ← tank/tank
+- **decor.ts** (154) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
   - exports: Decor, startDecor
-  - → ui/motion
+  - → ui/motion, tank/screen
   - ← tank/tank
 - **light.ts** (132) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
   - → tank/sim
   - ← tank/tank
-- **render.ts** (40) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
-  - exports: OVERHANG, bubbleDrawer
-  - → tank/sim
+- **render.ts** (143) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
+  - exports: OVERHANG, bubbleDrawer, fishDrawer
+  - → shared/fish, tank/cast, tank/school, tank/screen, tank/sim
   - ← tank/tank
+- **school.ts** (96) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
+  - exports: CAST_SIZE, FADE, FishDrawer, School, startSchool
+  - → shared/fish, tank/cast, tank/sim
+  - ← tank/render, tank/tank
+- **screen.ts** (11) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
+  - exports: Screen, screen
+  - ← tank/decor, tank/render, tank/tank
 - **sim.ts** (391) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
-  - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
-  - ← tank/cast, tank/light, tank/render, tank/tank
-- **tank.ts** (171) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the bubbles, t...
+  - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
+  - ← tank/cast, tank/light, tank/render, tank/school, tank/tank
+- **tank.ts** (214) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
-  - → ui/motion, ui/themes, tank/decor, tank/light, tank/render, tank/sim
+  - → ui/motion, ui/themes, tank/data, tank/decor, tank/light, core/lang, tank/render, tank/school, tank/sim, tank/screen, tank/words
   - ← pages/home
-- tests: cast.test.ts, light.test.ts, sim.test.ts
+- **words.ts** (31) — The tank's words in the page's language (docs/design.md, "Fish on the page"): how many fish swim, and the sentence a screen reader reads ...
+  - exports: countText, loadErrorText, describedText
+  - → core/lang, i18n/dictionaries
+  - ← tank/tank
+- tests: cast.test.ts, data.test.ts, light.test.ts, school.test.ts, sim.test.ts, words.test.ts
 
 ## src/ui
 - **bar.ts** (95) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...

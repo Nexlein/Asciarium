@@ -1,6 +1,6 @@
 # Design
 
-What the page draws: a fish, its parts and its colours, how it swims, and the tank around it. The lists live in `shared/fish.ts`, the colours in `src/styles/tokens.css`, the motion in `src/tank/` ([ADR 0018](adr/0018-tank-engine.md)). The fish on the page and their card come next.
+What the page draws: a fish, its parts and its colours, how it swims, and the tank around it. The lists live in `shared/fish.ts`, the colours in `src/styles/tokens.css`, the motion in `src/tank/` ([ADR 0018](adr/0018-tank-engine.md)). Their card and the list come next.
 
 ## A fish
 
@@ -54,6 +54,7 @@ The tail, the body and the eye each take their own colour; the mouth follows the
 - Any hue, not any colour: a free lightness would hide some fish in one theme, a dark blue on Midnight, a pale yellow on Daylight.
 - `--signal` marks activity around a fish, your own and the newest one, never as its colour.
 - A fish is never told apart by its colour alone: its name and its number do that ([ADR 0010](adr/0010-accessibility-and-motion.md)).
+- Far fish are hazed into the water, below AA on purpose: depth, not information. Their name and number read at AA on the card and in the list.
 
 ## How a fish swims
 
@@ -109,3 +110,19 @@ flowchart LR
 | Off screen, or the page hidden | the loop stops: no bubbles, light or parallax until it shows again                                             |
 | A phone (640 px wide or less)  | two rays, one rock, two anemones, three kelp stalks on the floor and none far, 12 specks of snow instead of 26 |
 | A theme picked                 | the light field takes the new colour at once                                                                   |
+
+## Fish on the page
+
+The tank asks `GET /api/fish` and `GET /api/me` together (`src/tank/data.ts`), then puts the cast in the world (`src/tank/school.ts`) and draws each fish as a line of text (`src/tank/render.ts`).
+
+| What               | How                                                                                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How many           | 24 on a wide screen, 10 on a phone (`CAST_SIZE`), as the page opens: your fish and the newest always, the others drawn from the latest 60                       |
+| Sizes, far to near | 14, 18, 23 px; on a phone 14, 16, 19 px (14 at least, [ADR 0010](adr/0010-accessibility-and-motion.md)). Far fish are hazed into the water                      |
+| Your fish          | its name under it, in `--signal`; still shown while hidden by reports, to you alone                                                                             |
+| The newest         | blows a stream of `--signal` bubbles                                                                                                                            |
+| Swaps              | every 25 to 40 s of swimming, one fish fades out as another fades in, on the same plane; never yours, the newest or the one held                                |
+| The count          | under the words: "24 fish" ("24 poissons"); "No fish yet." when the tank is empty, and a line when the list cannot be had                                       |
+| Screen readers     | the tank is one described image: "24 fish swim in the tank, among them Nemo, Ada and Bubbles." (up to three: "3 fish swim in the tank: Nemo, Ada and Bubbles.") |
+| Still              | under reduced motion or the pause, the fish are drawn once where they start, or stop where they are                                                             |
+| A bad answer       | a fish whose shape is off is left out (`readFish` in `shared/fish.ts`); without "my fish", the tank swims all the same                                          |

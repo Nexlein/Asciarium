@@ -138,7 +138,7 @@ export function seeded(seed: number): () => number {
 }
 
 /** A number from `low` to `high`, drawn. */
-function between(random: () => number, low: number, high: number): number {
+export function between(random: () => number, low: number, high: number): number {
     return low + random() * (high - low);
 }
 

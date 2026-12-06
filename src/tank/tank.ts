@@ -1,13 +1,19 @@
 // The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and
-// draws it: the bubbles, the light, the planes' parallax. The loop runs only while the tank is on screen, the page
+// draws it: the fish, the bubbles, the light, the planes' parallax. The loop runs only while the tank is on screen, the page
 // visible, and nothing holds it still (the pause, reduced motion); otherwise everything stays where it is.
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
+import { loadFish } from './data.ts';
 import { startDecor } from './decor.ts';
 import { FONT, createLight } from './light.ts';
-import { OVERHANG, bubbleDrawer } from './render.ts';
+import type { Lang } from '../core/lang.ts';
+import { OVERHANG, bubbleDrawer, fishDrawer } from './render.ts';
+import { CAST_SIZE, startSchool } from './school.ts';
+import type { School } from './school.ts';
 import { advance, createWorld, resize, ripple, setVents, tap } from './sim.ts';
 import type { Tank } from './sim.ts';
+import { screen } from './screen.ts';
+import { countText, describedText, loadErrorText } from './words.ts';
 
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
@@ -30,6 +36,11 @@ function bounds(width: number, height: number): Tank {
     return { left: 16, right: width - 16, top: 130, bottom: height - 190, surface: 30 };
 }
 
+/** The page's language, from <html lang>. */
+function pageLang(): Lang {
+    return document.documentElement.lang === 'fr' ? 'fr' : 'en';
+}
+
 /** One random seed per visit: the world takes its own path each time. Motion only, so no secret rests on it. */
 function seed(): number {
     return Math.floor(Math.random() * 2 ** 32);
@@ -38,9 +49,13 @@ function seed(): number {
 export function startTank(): void {
     const tank = document.querySelector<HTMLElement>('.tank');
     const canvas = tank?.querySelector<HTMLCanvasElement>('.tank-light');
+    const far = tank?.querySelector<HTMLElement>('.plane-far');
+    const mid = tank?.querySelector<HTMLElement>('.plane-mid');
     const near = tank?.querySelector<HTMLElement>('.plane-near');
     const words = tank?.querySelector<HTMLElement>('.intro');
-    if (!tank || !canvas || !near || !words) return;
+    const count = words?.querySelector<HTMLElement>('.intro-count');
+    const described = words?.querySelector<HTMLElement>('.intro-described');
+    if (!tank || !canvas || !far || !mid || !near || !words || !count || !described) return;
     const planes = [...tank.querySelectorAll<HTMLElement>('.plane')].map((plane) => ({
         plane,
         drift: DRIFT[[...plane.classList].find((name) => name in DRIFT) ?? ''] ?? 0,
@@ -52,11 +67,29 @@ export function startTank(): void {
     const drawBubbles = bubbleDrawer(near);
     // Where the pointer looks from, -1 to 1 each way, and where the planes have got to
     const look = { x: 0, y: 0, toX: 0, toY: 0 };
+    // The fish, once the list is in
+    let school: School | undefined;
+    const lang = pageLang();
+    const say = (text: string, description = text) => {
+        count.textContent = text;
+        described.textContent = description;
+    };
+    // How many fish swim, and their names in the cast's order: the visitor's fish, the newest, then the others
+    const sayCast = ({ cast }: School) =>
+        say(
+            countText(cast.length, lang),
+            describedText(
+                cast.map((member) => member.fish.name),
+                lang
+            )
+        );
 
     // Every layout read happens here, never in the loop
     const layout = () => {
         const width = tank.clientWidth;
         const height = tank.clientHeight;
+        // A phone's fish are smaller: each takes its width again before the world fits them in
+        school?.refit();
         resize(world, bounds(width, height));
         // The anemones let bubbles out from just above their core (offsets in their plane, which overhangs the tank)
         setVents(
@@ -72,6 +105,7 @@ export function startTank(): void {
             bottom: words.offsetTop + words.offsetHeight
         });
         light?.draw(world);
+        school?.draw();
         decor.resize(width, height);
     };
 
@@ -87,6 +121,7 @@ export function startTank(): void {
         const seconds = last ? (now - last) / 1000 : 0;
         last = now;
         advance(world, seconds);
+        if (school?.frame()) sayCast(school);
         drawBubbles(world.bubbles);
         // The planes ease toward the pointer, the near ones furthest
         const ease = 1 - Math.exp(-seconds * 2.4);
@@ -161,11 +196,19 @@ export function startTank(): void {
     });
 
     // The light's glyphs need the font's width: measure once it is in, or with the fallback's if it fails
-    void document.fonts
+    const ready = document.fonts
         .load(FONT)
         .catch(() => [])
         .then(() => {
             layout();
             wake();
         });
+    // The fish join once the tank is laid out; still, they are drawn once where they start
+    void Promise.all([loadFish(), ready])
+        .then(([{ pool, own }]) => {
+            school = startSchool(world, fishDrawer([far, mid, near]), pool, own, CAST_SIZE[screen()]);
+            sayCast(school);
+            school.draw();
+        })
+        .catch(() => say(loadErrorText(lang)));
 }
