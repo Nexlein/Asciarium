@@ -31,6 +31,7 @@ async function waitForSrh(): Promise<void> {
 const script = process.argv[2];
 const npm = process.env.npm_execpath;
 if (script && !npm) throw new Error('Name a script through npm: npm run test:redis -- <script>');
+if (script?.startsWith('-')) throw new Error('npm run test:redis -- <script>: a script name, not a flag');
 const command =
     script && npm ? [npm, 'run', script] : [resolve(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', 'server/store'];
 
