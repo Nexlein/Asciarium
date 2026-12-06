@@ -25,7 +25,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **moderate.ts** (131) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
   - exports: Io, moderate
   - → shared/fish, server/rules, server/store/redis, server/store/store
-- **test-redis.ts** (47) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
+- **test-redis.ts** (48) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
 - tests: moderate.test.ts
 
 ## server
