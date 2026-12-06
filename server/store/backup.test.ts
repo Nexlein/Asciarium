@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { NEMO } from '../../tests/fixtures.ts';
+import { readBackup, summary } from './backup.ts';
+import type { Backup } from './store.ts';
+
+const fish = (id: string, number: number, name = 'Nemo') => ({
+    id,
+    number,
+    name,
+    ...NEMO,
+    createdAt: '2026-12-05T12:00:00.000Z'
+});
+/** The day of the export: no fish is made later. */
+const NOW = Date.UTC(2026, 11, 6);
+const A = '6f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b';
+const B = '0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d';
+const C = 'f0e1d2c3-b4a5-4968-b7a6-958473625140';
+
+const backup: Backup = {
+    version: 1,
+    made: 4,
+    fish: [
+        { status: 'swimming', fish: fish(A, 0) },
+        { status: 'hidden', fish: fish(B, 1, 'Dory') },
+        { status: 'removed', id: C, number: 3 }
+    ],
+    waiting: [B]
+};
+const text = (value: unknown) => JSON.stringify(value);
+/** A backup of these fish only, none waiting: each case below breaks one rule and no other. */
+const only = (...states: unknown[]) => text({ ...backup, fish: states, waiting: [] });
+
+describe('a backup file', () => {
+    it('reads back what export wrote', () => {
+        expect(readBackup(text(backup), NOW)).toEqual(backup);
+        expect(readBackup(only(backup.fish[0]), NOW)).toEqual({ ...backup, fish: [backup.fish[0]], waiting: [] });
+    });
+
+    it("reads a fish made a little after the owner's clock, which may run behind", () => {
+        const later = { status: 'swimming', fish: { ...fish(A, 0), createdAt: '2026-12-06T01:00:00.000Z' } };
+        expect(readBackup(only(later), NOW)?.fish).toEqual([later]);
+    });
+
+    it('keeps only the fields a fish has', () => {
+        const more = { status: 'swimming', extra: 1, fish: { ...fish(A, 0), admin: true } };
+        expect(readBackup(only(more), NOW)).toEqual({ ...backup, fish: [backup.fish[0]], waiting: [] });
+    });
+
+    it.each([
+        ['not JSON', '{'],
+        ['not an object', text([])],
+        ['another version', text({ ...backup, version: 2 })],
+        ['a negative count', text({ ...backup, made: -1 })],
+        ['a count past what the store writes exactly', text({ ...backup, made: 1e15 })],
+        ['a count as text', text({ ...backup, made: '4' })],
+        ['a fish with a part out of its list', only({ status: 'swimming', fish: { ...fish(A, 0), eye: '!' } })],
+        ['a fish with a name the site would change', only({ status: 'swimming', fish: fish(A, 0, ' Nemo') })],
+        [
+            'a fish with a date that is not ISO',
+            only({ status: 'swimming', fish: { ...fish(A, 0), createdAt: '5 Dec 2026' } })
+        ],
+        [
+            'a fish made more than a day after the import',
+            only({ status: 'swimming', fish: { ...fish(A, 0), createdAt: '2026-12-07T00:00:00.001Z' } })
+        ],
+        ['a hidden fish that does not wait', only({ status: 'hidden', fish: fish(B, 1, 'Dory') })],
+        ['an unknown status', only({ status: 'eaten', fish: fish(A, 0) })],
+        ['an id that is not a fish id', only({ status: 'removed', id: 'nemo', number: 0 })],
+        ['a fish whose id is not a fish id', only({ status: 'swimming', fish: fish('nemo', 0) })],
+        ['an id twice', only(backup.fish[0], { status: 'removed', id: A, number: 2 })],
+        ['a number twice', only(backup.fish[0], { status: 'removed', id: C, number: 0 })],
+        ['a number not yet taken', text({ ...backup, made: 3 })],
+        ['a deleted fish waiting', text({ ...backup, waiting: [B, C] })]
+    ])('refuses %s', (_case, content) => {
+        expect(readBackup(content, NOW)).toBeUndefined();
+    });
+
+    it('sums up its fish by state, and the next number', () => {
+        expect(summary(backup)).toBe('3 fish (1 swimming, 1 hidden, 1 deleted), the next one #4');
+    });
+});

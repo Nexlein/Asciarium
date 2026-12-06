@@ -8,17 +8,22 @@
 //   npm run moderate -- delete <id>...      deletes them for good; their numbers stay taken
 //   npm run moderate -- restore <id>...     puts them back in the tank; hiding one again takes new reporters
 //   npm run moderate -- swap <id> <id>      gives two fish each other's number (your fish takes #0, ADR 0012)
+//   npm run moderate -- export <file>       writes every fish to the file, replacing it: the backup (ADR 0017)
+//   npm run moderate -- import <file>       loads that file into an empty database, after asking
 //
 // Several ids take one answer, so a wave of spam goes in one run. A swimming fish's id is also in `/api/fish` (the
 // latest only: `find` reaches the older ones by number), and your own fish's in `/api/me`.
+import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { drawFish, isFishId } from '../shared/fish.ts';
 import { REPORTS } from '../server/rules.ts';
+import { readBackup, summary } from '../server/store/backup.ts';
 import { RedisStore } from '../server/store/redis.ts';
-import type { FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
+import type { Backup, FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
 
 const USAGE =
-    'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | swap <id> <id>';
+    'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | ' +
+    'swap <id> <id> | export <file> | import <file>';
 
 const OUTCOMES: Readonly<Record<OwnerOutcome, string>> = {
     done: 'Done.',
@@ -42,10 +47,13 @@ const CHANGES = new Map<string, Change>([
     ]
 ]);
 
-/** What the script reads and writes: the terminal, or a test. */
+/** What the script reads and writes: the terminal and the files, or a test. */
 export interface Io {
     ask: (question: string) => Promise<boolean>;
     print: (text: string) => void;
+    read: (file: string) => Promise<string>;
+    /** Replaces the file whole, or leaves it as it was. */
+    write: (file: string, text: string) => Promise<void>;
 }
 
 /** One line per fish: its number, name, drawing, state and id. */
@@ -76,11 +84,74 @@ async function find(store: OwnerStore, numbers: readonly string[], io: Io): Prom
     return found.includes(undefined) ? 1 : 0;
 }
 
+/** What to ask before replacing the file: when it is not a backup, or when it took more numbers than this database
+ * (numbers never go back: this database is another one, or a new one waiting for that backup); nothing otherwise. */
+async function replaceQuestion(file: string, backup: Backup, io: Io): Promise<string | undefined> {
+    const previous = await io.read(file).catch(() => undefined);
+    if (previous === undefined) return undefined;
+    const old = readBackup(previous, Date.now());
+    if (!old) return `${file} is not a backup: replace it?`;
+    if (old.made <= backup.made) return undefined;
+    return `${file} holds ${summary(old)}: more numbers than this database. Replace it?`;
+}
+
+/** Writes every fish to the file, which it replaces: one backup, so a fish deleted since leaves it. */
+async function exportTo(store: OwnerStore, file: string, io: Io): Promise<number> {
+    const backup = await store.backup();
+    const text = `${JSON.stringify(backup, undefined, 2)}\n`;
+    // A fish that changed between two reads (made, hidden, swapped) can make a backup that would not load back
+    if (!readBackup(text, Date.now())) {
+        io.print('The database changed during the export: nothing written. Run it again.');
+        return 1;
+    }
+    const question = await replaceQuestion(file, backup, io);
+    if (question !== undefined && !(await io.ask(question))) {
+        io.print('Nothing done.');
+        return 0;
+    }
+    await io.write(file, text);
+    io.print(`Saved ${summary(backup)}, to ${file}.`);
+    return 0;
+}
+
+/** Loads a backup into an empty database, after asking. */
+async function importFrom(store: OwnerStore, file: string, io: Io): Promise<number> {
+    const backup = readBackup(await io.read(file), Date.now());
+    if (!backup) {
+        io.print(`${file}: not a backup from \`npm run moderate -- export\`.`);
+        return 1;
+    }
+    if (!(await io.ask(`Load ${summary(backup)}, into this database?`))) {
+        io.print('Nothing done.');
+        return 0;
+    }
+    if ((await store.load(backup)) === 'not-empty') {
+        io.print('This database already holds fish: nothing done. Import only into an empty one.');
+        return 1;
+    }
+    io.print(OUTCOMES.done);
+    return 0;
+}
+
+const FILE_COMMANDS = new Map([
+    ['export', exportTo],
+    ['import', importFrom]
+]);
+
 /** Runs one command against a store, and answers the exit code. */
 export async function moderate(args: readonly string[], store: OwnerStore, io: Io): Promise<number> {
     const [command = '', ...ids] = args;
     if (command === 'list' && ids.length === 0) return list(store, io);
     if (command === 'find') return find(store, ids, io);
+    const fileCommand = FILE_COMMANDS.get(command);
+    if (fileCommand) {
+        const [file] = ids;
+        if (ids.length !== 1 || file === undefined) {
+            io.print(USAGE);
+            return 1;
+        }
+        return fileCommand(store, file, io);
+    }
     const change = CHANGES.get(command);
     const distinct = new Set(ids).size === ids.length;
     const valid = command === 'swap' ? ids.length === 2 : change !== undefined && ids.length > 0;
@@ -111,6 +182,20 @@ export async function moderate(args: readonly string[], store: OwnerStore, io: I
     return outcomes.every((outcome) => outcome === 'done') ? 0 : 1;
 }
 
+/** Writes the file beside it, then moves it over it: a cut write leaves the last backup whole. A full disk, or a file
+ * held open (Windows: an editor, a sync tool) that refuses the move, leaves no draft. */
+export async function writeWhole(file: string, text: string): Promise<void> {
+    const draft = `${file}.tmp`;
+    try {
+        await writeFile(draft, text);
+        await rename(draft, file);
+    } catch (error) {
+        // The draft goes, whatever stopped it; the error said is the one that stopped the write
+        await rm(draft, { force: true }).catch(() => undefined);
+        throw error;
+    }
+}
+
 /** A yes from the terminal; input that ends before an answer is a no. */
 async function ask(question: string): Promise<boolean> {
     const prompt = createInterface({ input: process.stdin, output: process.stdout });
@@ -139,7 +224,9 @@ if (import.meta.main) {
     try {
         process.exitCode = await moderate(process.argv.slice(2), new RedisStore(url, token), {
             ask,
-            print: console.log
+            print: console.log,
+            read: (file) => readFile(file, 'utf8'),
+            write: writeWhole
         });
     } catch (error) {
         console.error(error instanceof Error ? error.message : error);

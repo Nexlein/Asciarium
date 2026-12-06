@@ -2,8 +2,18 @@
 // memory. Preview fish live as long as the function instance ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)).
 import type { Fish } from '../../shared/fish.ts';
 import { utcDay } from '../network.ts';
-import type { Counter, FishState, OwnerOutcome, OwnerStore, ReportInput, ReportOutcome, Waiting } from './store.ts';
-import { AUTO_HIDDEN_TTL_S, cleanFish } from './store.ts';
+import type {
+    Backup,
+    Counter,
+    FishState,
+    LoadOutcome,
+    OwnerOutcome,
+    OwnerStore,
+    ReportInput,
+    ReportOutcome,
+    Waiting
+} from './store.ts';
+import { AUTO_HIDDEN_TTL_S, byNumber, cleanFish, idAndNumber, LOADED_TTL_S } from './store.ts';
 
 interface Expiring<T> {
     value: T;
@@ -19,6 +29,8 @@ export class MemoryStore implements OwnerStore {
     readonly #moderation = new Set<string>();
     /** When the owner restored a fish: blocks that reported it before no longer count. */
     readonly #restored = new Map<string, number>();
+    /** The last backup loaded, as JSON, and until when the same one loaded again says done (as Redis's mark). */
+    #loaded: Expiring<string> | undefined;
 
     constructor(now: () => number = Date.now) {
         this.#now = now;
@@ -158,6 +170,34 @@ export class MemoryStore implements OwnerStore {
         if (typeof b === 'string') return Promise.resolve(b);
         this.#renumber(a, b.number);
         this.#renumber(b, a.number);
+        return Promise.resolve('done');
+    }
+
+    backup(): Promise<Backup> {
+        return Promise.resolve({
+            version: 1,
+            made: this.#made,
+            fish: [...this.#fish.values()].toSorted(byNumber),
+            waiting: [...this.#moderation].toSorted()
+        });
+    }
+
+    load(backup: Backup): Promise<LoadOutcome> {
+        const json = JSON.stringify(backup);
+        if (this.#loaded?.value === json && this.#loaded.expiresAt > this.#now()) return Promise.resolve('done');
+        // As the Redis script: a number taken, or a fish, means the store is not empty
+        if (this.#made > 0 || this.#fish.size > 0) return Promise.resolve('not-empty');
+        this.#loaded = { value: json, expiresAt: this.#now() + LOADED_TTL_S * 1000 };
+        this.#made = backup.made;
+        for (const state of backup.fish) {
+            this.#fish.set(
+                idAndNumber(state).id,
+                state.status === 'removed'
+                    ? { status: 'removed', id: state.id, number: state.number }
+                    : { status: state.status, fish: cleanFish(state.fish, state.fish.number) }
+            );
+        }
+        for (const id of backup.waiting) this.#moderation.add(id);
         return Promise.resolve('done');
     }
 

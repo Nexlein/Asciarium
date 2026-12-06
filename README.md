@@ -28,15 +28,15 @@ flowchart LR
 
 The one place that says where the work stands.
 
-| Step | What                                                    | State               |
-| ---- | ------------------------------------------------------- | ------------------- |
-| 0    | Tooling, CI, docs, placeholder page                     | done, in production |
-| 1a   | Shared contract: fish parts, colours, types, API shapes | done, on `dev`      |
-| 1b   | API: fish, moderation, limits, cookie, local API        | done, on `dev`      |
-| 2    | The tank, the 404 page, docs screenshots, visual tests  | in progress         |
-| 3    | Making a fish                                           | later               |
-| 4    | Audit and production                                    | later               |
-| 5    | Link from the portfolio                                 | later               |
+| Step | What                                                                       | State               |
+| ---- | -------------------------------------------------------------------------- | ------------------- |
+| 0    | Tooling, CI, docs, placeholder page                                        | done, in production |
+| 1a   | Shared contract: fish parts, colours, types, API shapes                    | done, on `dev`      |
+| 1b   | API: fish, moderation, limits, cookie, local API                           | done, on `dev`      |
+| 2    | The tank, the 404 page, docs screenshots, visual tests                     | in progress         |
+| 3    | Making a fish                                                              | later               |
+| 4    | Audit, a pass on real phones, a screen reader and Windows, then production | later               |
+| 5    | Link from the portfolio                                                    | later               |
 
 ## Quick start
 
@@ -51,24 +51,24 @@ npm run dev      # http://localhost:5180
 
 ## Commands
 
-| Command                | Does                                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------ |
-| `npm run dev`          | dev server, port 5180 (the portfolio keeps 5173)                                           |
-| `npm run build`        | build to `dist/` (no typecheck: the hooks and CI run it)                                   |
-| `npm run preview`      | serve `dist/` with the production page headers, port 4180                                  |
-| `npm run check`        | audit, format, lint, tooling lint, dead code, typecheck, unit tests                        |
-| `npm run check:fast`   | the same without `npm audit`: what the pre-push hook runs                                  |
-| `npm test`             | unit tests (Vitest)                                                                        |
-| `npm run test:e2e`     | build, then browser tests (Playwright, Chromium locally)                                   |
-| `npm run test:redis`   | the Redis store's tests in Docker (Redis, SRH); `-- check` wraps the whole check, as in CI |
-| `npm run typecheck`    | `tsc` on the browser code, then on the Node code                                           |
-| `npm run lint`         | Oxlint and Stylelint; `lint:fix` fixes what it can                                         |
-| `npm run lint:tooling` | workflows and actions (actionlint, zizmor), hooks (shellcheck)                             |
-| `npm run format`       | Prettier on tracked files; `format:check` only reports                                     |
-| `npm run knip`         | dead code and unused dependencies                                                          |
-| `npm run audit`        | fail on high or critical advisories                                                        |
-| `npm run codemap`      | refresh `.claude/codemap.md` (the pre-commit hook does it)                                 |
-| `npm run moderate`     | the owner's moderation, on production: [Operations](docs/operations.md#incidents-and-keys) |
+| Command                | Does                                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`          | dev server, port 5180 (the portfolio keeps 5173)                                                                 |
+| `npm run build`        | build to `dist/` (no typecheck: the hooks and CI run it)                                                         |
+| `npm run preview`      | serve `dist/` with the production page headers, port 4180                                                        |
+| `npm run check`        | audit, format, lint, tooling lint, dead code, typecheck, unit tests                                              |
+| `npm run check:fast`   | the same without `npm audit`: what the pre-push hook runs                                                        |
+| `npm test`             | unit tests (Vitest)                                                                                              |
+| `npm run test:e2e`     | build, then browser tests (Playwright, Chromium locally)                                                         |
+| `npm run test:redis`   | the Redis store's tests in Docker (Redis, SRH); `-- check` wraps the whole check, as in CI                       |
+| `npm run typecheck`    | `tsc` on the browser code, then on the Node code                                                                 |
+| `npm run lint`         | Oxlint and Stylelint; `lint:fix` fixes what it can                                                               |
+| `npm run lint:tooling` | workflows and actions (actionlint, zizmor), hooks (shellcheck)                                                   |
+| `npm run format`       | Prettier on tracked files; `format:check` only reports                                                           |
+| `npm run knip`         | dead code and unused dependencies                                                                                |
+| `npm run audit`        | fail on high or critical advisories                                                                              |
+| `npm run codemap`      | refresh `.claude/codemap.md` (the pre-commit hook does it)                                                       |
+| `npm run moderate`     | the owner's moderation and the fish's backup, on production: [Operations](docs/operations.md#incidents-and-keys) |
 
 ## Docs
 

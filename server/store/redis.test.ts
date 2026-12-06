@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { newFish, storeContract } from './contract.ts';
 import { RedisStore } from './redis.ts';
-import { StoreUnavailable } from './store.ts';
+import type { Backup, FishState } from './store.ts';
+import { cleanFish, idAndNumber, StoreUnavailable } from './store.ts';
 
 const url = process.env.ASCIARIUM_TEST_REDIS_URL;
 const token = process.env.ASCIARIUM_TEST_REDIS_TOKEN;
@@ -131,6 +132,101 @@ if (url && token) {
             const { id } = await store.create(newFish('Nemo'));
             const keys = (await store.run([['KEYS', '*']]))[0] as string[];
             expect(keys.toSorted()).toEqual([`fish:${id}`, 'fish-made', 'tank'].toSorted());
+        });
+    });
+
+    describe('redis: backup', () => {
+        it('takes no backup into a database that holds fish, even without its counter', async () => {
+            const store = await fresh();
+            const swimming = await store.create(newFish('Swims'));
+            const backup = await store.backup();
+            await store.run([['DEL', 'fish-made']]);
+            // Another fish's backup: only the tank tells
+            const other = cleanFish(newFish('Other'), 0);
+            expect(await store.load({ ...backup, fish: [{ status: 'swimming', fish: other }] })).toBe('not-empty');
+            expect(await store.load(backup)).toBe('not-empty');
+            // Only a deleted fish's record left: no tank, no counter, but its key
+            await store.remove(swimming.id);
+            expect(await store.load({ ...backup, fish: [{ status: 'removed', id: swimming.id, number: 0 }] })).toBe(
+                'not-empty'
+            );
+        });
+
+        it('loads thousands of fish in requests under a megabyte; a cut import run again keeps what changed since', async () => {
+            await fresh();
+            const fish = Array.from({ length: 2500 }, (_, number): FishState => {
+                const made = cleanFish(newFish(`Fish ${number}`), number);
+                if (number % 7 === 0) return { status: 'removed', id: made.id, number };
+                return number % 5 === 1 ? { status: 'hidden', fish: made } : { status: 'swimming', fish: made };
+            });
+            const waiting = fish.flatMap((state) => (state.status === 'hidden' ? [state.fish.id] : [])).toSorted();
+            const backup: Backup = { version: 1, made: 2600, fish, waiting };
+            const sizes: number[] = [];
+            let cut = true;
+            const store = new RedisStore(url, token, (input, init) => {
+                sizes.push(typeof init?.body === 'string' ? init.body.length : 0);
+                // The second request of the first import never arrives
+                if (cut && sizes.length === 2) {
+                    cut = false;
+                    return Promise.reject(new TypeError('fetch failed'));
+                }
+                return fetch(input, init);
+            });
+            await expect(store.load(backup)).rejects.toBeInstanceOf(StoreUnavailable);
+            const [, hidden, swimming] = fish.map((state) => idAndNumber(state).id);
+            // The first batch's hidden fish already waits for the owner, who restores it and deletes another
+            expect(await store.find(hidden ?? '')).toMatchObject({ status: 'hidden' });
+            expect(await store.needsOwner()).toBe(true);
+            await store.restore(hidden ?? '', Date.now());
+            await store.remove(swimming ?? '');
+            // A visitor's fish takes the next number after the backup's
+            const visitor = await store.create(newFish('Visitor'));
+            expect(visitor.number).toBe(2600);
+            const [ttl] = (await store.run([['TTL', 'restoring']])) as number[];
+            expect(ttl).toBeGreaterThan(86_000);
+            expect(ttl).toBeLessThanOrEqual(86_400);
+
+            expect(await store.load(backup)).toBe('done');
+            const changed = fish.map((state): FishState => {
+                if (state.status === 'hidden' && state.fish.id === hidden)
+                    return { status: 'swimming', fish: state.fish };
+                if (state.status === 'swimming' && state.fish.id === swimming) {
+                    return { status: 'removed', id: state.fish.id, number: state.fish.number };
+                }
+                return state;
+            });
+            const after = await store.backup();
+            expect(after).toEqual({
+                version: 1,
+                made: 2601,
+                fish: [...changed, { status: 'swimming', fish: visitor }],
+                waiting: waiting.filter((id) => id !== hidden)
+            });
+            // One member of the tank per swimming fish: none written twice
+            const swimmers = after.fish.filter((state) => state.status === 'swimming').length;
+            expect(await store.run([['ZCARD', 'tank']])).toEqual([swimmers]);
+            expect(Math.max(...sizes)).toBeLessThan(1_000_000);
+        });
+
+        it('says done when the last batch ran but its answer was lost, and again the same day', async () => {
+            const clean = await fresh();
+            const fish = Array.from({ length: 1500 }, (_, number): FishState => ({
+                status: 'swimming',
+                fish: cleanFish(newFish(`Fish ${number}`), number)
+            }));
+            const backup: Backup = { version: 1, made: 1500, fish, waiting: [] };
+            let loads = 0;
+            const store = new RedisStore(url, token, async (input, init) => {
+                const response = await fetch(input, init);
+                if (typeof init?.body === 'string' && init.body.includes('EVAL')) loads += 1;
+                // The second batch, the last, runs; its answer never comes back
+                if (loads === 2) throw new TypeError('fetch failed');
+                return response;
+            });
+            await expect(store.load(backup)).rejects.toBeInstanceOf(StoreUnavailable);
+            expect(await clean.load(backup)).toBe('done');
+            expect(await clean.load(backup)).toBe('done');
+            expect(await clean.backup()).toEqual(backup);
         });
     });
 }
