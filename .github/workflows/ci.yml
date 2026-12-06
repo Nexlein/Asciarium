@@ -77,9 +77,8 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
 
-            # Typecheck already ran: only the bundle is left (npm run build would run tsc again)
             - name: Build
-              run: npx vite build
+              run: npm run build
 
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:

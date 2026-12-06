@@ -6,7 +6,7 @@
     "description": "Community ASCII aquarium: every visitor adds one fish, everyone watches them swim. Vanilla TypeScript, Vite, Vercel Functions and Upstash Redis.",
     "scripts": {
         "dev": "vite",
-        "build": "tsc && vite build",
+        "build": "vite build",
         "preview": "vite preview",
         "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
         "check": "npm run audit && npm run check:fast",
