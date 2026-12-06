@@ -43,7 +43,7 @@ describe('readCookie', () => {
         expect(readCookie(`theme=dark; ${sent(settings)}; x=1`, settings)).toEqual({ id });
     });
 
-    it('takes the previous key while the key rotates, and asks to sign the cookie again', () => {
+    it('takes the previous key while the key rotates', () => {
         const rotating = { ...settings, key: newKey, previousKey: key };
         expect(readCookie(sent(settings), rotating)).toEqual({ id });
         expect(readCookie(sent(rotating), rotating)).toEqual({ id });

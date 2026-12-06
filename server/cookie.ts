@@ -1,6 +1,6 @@
 // The "my fish" cookie: `v1.<fish id>.<HMAC>` ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)).
-// It is checked in constant time before any Redis call; while the key rotates, the previous key passes too, and the
-// cookie is signed again with the new one.
+// It is checked in constant time before any Redis call; while the key rotates, the previous key passes too, and
+// `routes/me.ts` signs the cookie again with the new one.
 import { isFishId } from '../shared/fish.ts';
 import { COOKIE_MAX_AGE_S } from './rules.ts';
 import { sameSignature, sign } from './sign.ts';
