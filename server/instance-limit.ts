@@ -34,8 +34,8 @@ export class InstanceLimit {
         ];
         if (keys.some(({ key, max }) => (this.#counts.get(key) ?? 0) >= max)) return refuse('too-many', now, HOUR_S);
         for (const { key } of keys) {
-            // Past this many networks in an hour (addresses rotated inside a block), only the ones already seen and the
-            // blocks are counted: the memory stays small, and the block still holds
+            // Past this many networks in an hour (addresses rotated inside a block), only networks already seen are
+            // counted: the memory stays small; a known block still holds, a new one waits for the next hour
             if (this.#counts.has(key) || this.#counts.size < this.#limits.networksKept) {
                 this.#counts.set(key, (this.#counts.get(key) ?? 0) + 1);
             }
