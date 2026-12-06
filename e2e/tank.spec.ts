@@ -560,7 +560,6 @@ test.describe('reporting a fish', () => {
             const said = page.locator('.report-said');
             for (const [answered, text] of [
                 [{ status: 429, json: { error: 'too-many' } }, fr.tank.reportTooMany],
-                [{ status: 404, json: { error: 'not-found' } }, fr.tank.reportGone],
                 [{ status: 500, json: { error: 'server-error' } }, fr.tank.reportFailed]
             ] as const) {
                 refusal = answered;
@@ -569,6 +568,16 @@ test.describe('reporting a fish', () => {
                 await expect(said).toHaveText(text);
                 await expect(report).toBeEnabled();
             }
+            // Gone meanwhile: said so, and it leaves the tank and the list
+            await expect(page.getByRole('option').nth(2).locator('.fish-row-name')).toHaveText('Ada');
+            refusal = { status: 404, json: { error: 'not-found' } };
+            await report.click();
+            await page.getByRole('button', { name: fr.tank.reportYes, exact: true }).click();
+            await expect(said).toHaveText(fr.tank.reportGone);
+            await expect(page.getByRole('option')).toHaveCount(3);
+            await expect(page.locator('.fish-row-name')).not.toContainText(['Ada']);
+            await expect(page.locator('.tank .fish')).toHaveCount(3);
+            await expect(page.locator('.intro-count')).toHaveText('3 poissons');
         });
     });
 

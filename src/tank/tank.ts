@@ -90,9 +90,17 @@ export function startTank(): void {
         cast: () => school?.cast ?? [],
         look: (member) => lookAt(member),
         async report(member) {
-            const outcome = await sendReport(member.fish.id);
-            if (outcome === 'reported') member.reported = true;
-            else if (outcome === 'no-fish') {
+            const { id } = member.fish;
+            const outcome = await sendReport(id);
+            // Reported: marked so, and once a swap takes it out it does not come back this visit
+            if (outcome === 'reported') {
+                member.reported = true;
+                school?.keepOut(id);
+            } else if (outcome === 'gone') {
+                // It swims no more: it leaves the tank at once
+                if (school?.leave(id)) sayCast(school);
+                return outcome;
+            } else if (outcome === 'no-fish') {
                 // The visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say where
                 // it stands. Neither: nothing sure to say, so the report failed
                 const { status } = await loadMe();
