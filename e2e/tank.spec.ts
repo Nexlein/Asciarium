@@ -195,6 +195,22 @@ test.describe('the fish', () => {
         expect(await transform(first)).toBe(held);
     });
 
+    test('swim in the window when the styles come after the script, as WebKit may have them', async ({ page }) => {
+        // Unstyled, the tank is pages tall: laid out then, it would keep the fish far below the window
+        await page.route('**/assets/*.css', async (route) => {
+            await new Promise((done) => setTimeout(done, 600));
+            await route.continue();
+        });
+        await answer(page, { fish: latest(5) });
+        await page.goto('/');
+        await expect(page.locator('.tank .fish')).toHaveCount(5);
+        const height = page.viewportSize()?.height ?? 0;
+        const tops = await page
+            .locator('.tank .fish')
+            .evaluateAll((fish) => fish.map((one) => one.getBoundingClientRect().top));
+        expect(tops.filter((top) => top < 0 || top > height)).toEqual([]);
+    });
+
     test('an empty tank says so', async ({ page }) => {
         await answer(page, { fish: [] });
         await page.goto('/');

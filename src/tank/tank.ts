@@ -250,9 +250,15 @@ export function startTank(): void {
         press: (member) => lookAt(member === held ? undefined : member)
     });
 
-    // The light's glyphs need the font's width: measure once it is in, or with the fallback's if it fails
-    const ready = document.fonts
-        .load(FONT)
+    // The light's glyphs need the font's width: measure once it is in, or with the fallback's if it fails. The styles
+    // first: WebKit may run this before the stylesheet applies, and then knows no such font yet and finds the tank, still
+    // unstyled, pages tall
+    const styled = new Promise((done) => {
+        if (document.readyState === 'complete') done(undefined);
+        else window.addEventListener('load', done, { once: true });
+    });
+    const ready = styled
+        .then(() => document.fonts.load(FONT))
         .catch(() => [])
         .then(() => {
             layout();
