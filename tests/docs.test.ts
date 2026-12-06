@@ -294,9 +294,11 @@ describe('docs', () => {
             expect(documented.toSorted(byName)).toEqual(jobs.toSorted(byName));
         });
 
-        it('requires on main (docs/operations.md) only checks that exist', () => {
-            const row = read('docs/operations.md').match(/^\| `main` protection +\| (.+)$/m)?.[1] ?? '';
-            const required = [...row.matchAll(/"([^"]+)"/g)].map(([, name = '']) => name);
+        it('requires on main (docs/checks.md) only checks that exist', () => {
+            // Rows of the CI table whose last cell, "Required on main", says yes
+            const required = [...read('docs/checks.md').matchAll(/^\| [^|]+\| ([^|]+?) +\|[^|]+\| yes +\|$/gm)].map(
+                ([, name = '']) => name
+            );
             expect(required.length).toBeGreaterThan(2);
             // "Vercel" is the deployment check, not a workflow job.
             expect(required.filter((name) => name !== 'Vercel' && !jobs.includes(name))).toEqual([]);
