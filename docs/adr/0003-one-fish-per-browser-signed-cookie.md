@@ -24,7 +24,7 @@ The owner's rule: each visitor adds one fish, never a second. Coming back, they 
 | Value   | `v1.<fish id>.<HMAC-SHA256>` with `ASCIARIUM_COOKIE_KEY`; while it rotates, `ASCIARIUM_COOKIE_KEY_PREVIOUS` passes too, and the cookie is signed again with the new key ([rotation](../operations.md#incidents-and-keys))              |
 | Check   | constant-time compare, before any Redis call                                                                                                                                                                                           |
 | Create  | with a valid cookie whose fish the store holds, creating answers 409 `has-fish` with that fish, swimming or hidden; a removed one 409 `fish-removed` (below); a cookie whose fish the store no longer holds lets a new fish replace it |
-| Return  | `GET /api/me` (never cached: `private, no-store`) shows the fish and renews the cookie                                                                                                                                                 |
+| Return  | `GET /api/me` (never cached: `private, no-store`) shows the fish, and renews the cookie while the store holds it                                                                                                                       |
 | Removed | a fish removed by moderation keeps its cookie: the page says so, and no new fish can be made (409 `fish-removed`)                                                                                                                      |
 
 ## Consequences
@@ -39,3 +39,4 @@ The owner's rule: each visitor adds one fish, never a second. Coming back, they 
 ## Errata
 
 - 2026-12-06, Decision, Create: "with a valid cookie, creating answers 409 with the existing fish" → its three cases: a fish the store holds (409 `has-fish`, swimming or hidden), a removed one (409 `fish-removed`), a fish the store no longer holds (a new fish replaces it)
+- 2026-12-06, Decision, Return: "shows the fish and renews the cookie" → "shows the fish, and renews the cookie while the store holds it"

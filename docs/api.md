@@ -1,6 +1,6 @@
 # API
 
-The routes under `/api`, what each takes and answers, and every error. The shapes are types in `shared/api.ts` and `shared/fish.ts`, which the page and the server both import; the guards and their order are in [ADR 0007](adr/0007-no-captcha.md).
+The routes under `/api`, what each takes and answers, and every error. The shapes are types in `shared/api.ts` and `shared/fish.ts`, which the page and the server both import; the guards and their order are in [ADR 0007](adr/0007-no-captcha.md), the order of the limits' counters in [ADR 0015](adr/0015-one-fish-per-browser-limits-only-against-scripts.md).
 
 ## Routes
 
