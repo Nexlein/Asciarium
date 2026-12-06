@@ -137,7 +137,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **api.ts** (114) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
   - exports: FishList, readFishList, readMe, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, Health, ERRORS, ApiErrorCode, ApiError
   - → shared/fish, shared/name
-  - ← server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, tank/data, tank/school, tank/tank, tank/words
+  - ← server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, tank/cast, tank/data, tank/school, tank/tank, tank/words
 - **fish.ts** (125) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, readFish, isFishId
   - ← scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, tank/cast, tank/data, tank/render, tank/school, tests/fixtures
@@ -191,13 +191,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Box, NameBox, withName, cardSpot, Card, createCard
   - → core/lang, ui/motion, tank/cast, tank/facts, tank/render
   - ← tank/list, tank/render, tank/tank
-- **cast.ts** (72) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
-  - exports: Member, Own, firstCast, nextSwap
-  - → shared/fish, tank/sim
-  - ← tank/card, tank/data, tank/facts, tank/list, tank/pointer, tank/render, tank/school, tank/tank, tank/words
-- **data.ts** (77) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
+- **cast.ts** (69) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
+  - exports: Member, firstCast, nextSwap
+  - → shared/api, shared/fish, tank/sim
+  - ← tank/card, tank/facts, tank/list, tank/pointer, tank/render, tank/school, tank/tank, tank/words
+- **data.ts** (69) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
   - exports: Catch, ReportOutcome, loadMe, loadFish, sendReport
-  - → shared/api, shared/fish, tank/cast
+  - → shared/api, shared/fish
   - ← tank/list, tank/tank, tank/words
 - **decor.ts** (154) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
   - exports: Decor, startDecor
@@ -227,7 +227,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: OVERHANG, NAME, nameShift, bubbleDrawer, fishSize, paint, glowLike, ShownFish, fishDrawer
   - → shared/fish, tank/card, tank/cast, tank/school, tank/screen, tank/sim
   - ← tank/card, tank/facts, tank/tank
-- **school.ts** (142) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
+- **school.ts** (136) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, FADE, FishDrawer, School, startSchool
   - → shared/api, shared/fish, tank/cast, tank/sim
   - ← tank/render, tank/tank

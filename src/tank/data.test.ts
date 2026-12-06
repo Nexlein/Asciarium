@@ -47,35 +47,26 @@ describe('loading the fish', () => {
             '/api/fish': [200, { fish: [fish(2), fish(1)] }],
             '/api/me': [200, { status: 'swimming', fish: fish(1) }]
         });
-        expect(await loadFish()).toEqual({
-            pool: [fish(2), fish(1)],
-            own: { fish: fish(1), hidden: false },
-            status: 'swimming'
-        });
+        expect(await loadFish()).toEqual({ pool: [fish(2), fish(1)], me: { status: 'swimming', fish: fish(1) } });
         expect(asked.map(({ path }) => path).toSorted()).toEqual(['/api/fish', '/api/me']);
         expect(asked.every(({ init }) => init?.signal instanceof AbortSignal)).toBe(true);
     });
 
-    it.each([
-        [
-            'shows a hidden fish to its maker, marked',
-            { status: 'hidden', fish: fish(1) },
-            { fish: fish(1), hidden: true }
-        ],
-        ['shows no fish of a visitor who has none', { status: 'none' }, undefined],
-        ['shows no fish of a visitor whose fish was removed', { status: 'removed' }, undefined]
-    ])('%s', async (_label, me, own) => {
-        serve({ '/api/fish': [200, { fish: [fish(2)] }], '/api/me': [200, me] });
-        expect(await loadFish()).toEqual({ pool: [fish(2)], own, status: me.status });
-    });
+    it.each([{ status: 'hidden', fish: fish(1) }, { status: 'none' }, { status: 'removed' }])(
+        "brings the visitor's fish as the API sees it: $status",
+        async (me) => {
+            serve({ '/api/fish': [200, { fish: [fish(2)] }], '/api/me': [200, me] });
+            expect(await loadFish()).toEqual({ pool: [fish(2)], me });
+        }
+    );
 
     it("swims without the visitor's fish when /api/me fails, as if there were none", async () => {
         serve({ '/api/fish': [200, { fish: [fish(2)] }], '/api/me': [503, { error: 'unavailable' }] });
-        expect(await loadFish()).toEqual({ pool: [fish(2)], own: undefined, status: 'none' });
+        expect(await loadFish()).toEqual({ pool: [fish(2)], me: { status: 'none' } });
         serve({ '/api/fish': [200, { fish: [fish(2)] }], '/api/me': [200, new Error('offline')] });
-        expect((await loadFish()).status).toBe('none');
+        expect((await loadFish()).me).toEqual({ status: 'none' });
         serve({ '/api/fish': [200, { fish: [fish(2)] }], '/api/me': [200, { status: 'swimming' }] });
-        expect((await loadFish()).status).toBe('none');
+        expect((await loadFish()).me).toEqual({ status: 'none' });
     });
 
     it('leaves out a fish whose shape is off', async () => {

@@ -4,7 +4,6 @@
 import { readFishList, readMe } from '../../shared/api.ts';
 import type { Me, Report } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
-import type { Own } from './cast.ts';
 
 /** How long the page waits for an answer from the API before it takes the request as failed, in milliseconds: a list
  * that never comes would leave the tank empty and silent. */
@@ -13,10 +12,8 @@ const API_WAIT = 10_000;
 export interface Catch {
     /** The latest fish, the highest number first. */
     pool: Fish[];
-    /** The visitor's own fish while it swims, or while reports hide it and only its maker sees it. */
-    own: Own | undefined;
-    /** Where the visitor's own fish stands: none, swimming, hidden or removed. */
-    status: Me['status'];
+    /** The visitor's own fish as the API sees it: none, swimming, hidden by reports, or removed. */
+    me: Me;
 }
 
 /** What became of a report: taken; too many from this network today; the fish swims no more; the visitor's own fish
@@ -43,12 +40,7 @@ export async function loadFish(): Promise<Catch> {
     const [list, me] = await Promise.all([getJson('/api/fish'), loadMe()]);
     const pool = readFishList(list);
     if (!pool) throw new Error('/api/fish: not a list');
-    // A hidden fish still shows to its maker
-    const own =
-        me.status === 'swimming' || me.status === 'hidden'
-            ? { fish: me.fish, hidden: me.status === 'hidden' }
-            : undefined;
-    return { pool, own, status: me.status };
+    return { pool, me };
 }
 
 /** Reports this fish, as a visitor whose own fish swims. Never rejects: a request that fails, or takes too long, is

@@ -311,13 +311,13 @@ export function startTank(): void {
         loading = true;
         clearTimeout(retry);
         void Promise.all([loadFish(), ready])
-            .then(([{ pool, own, status }]) => {
-                school = startSchool(world, drawer, pool, own, CAST_SIZE[screen()]);
-                showOwn(status);
+            .then(([{ pool, me }]) => {
+                school = startSchool(world, drawer, pool, me, CAST_SIZE[screen()]);
+                showOwn(me.status);
                 sayCast(school);
                 school.draw();
                 // Reporting takes a fish of one's own that swims
-                if (school.cast.length) list.enable(status === 'swimming');
+                if (school.cast.length) list.enable(me.status === 'swimming');
             })
             .catch(() => {
                 say(loadErrorText(lang));
