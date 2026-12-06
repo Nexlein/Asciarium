@@ -1,9 +1,10 @@
 // The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does
 // (docs/architecture.md). A template marks each text with `{{key}}`: a dotted key of the dictionaries (src/i18n/), or
-// a link this plugin works out for the page (`link.home`, `link.other`, `lang.other`, `link.portfolio`, `link.legal`). Every value
-// is escaped, and a key with no text fails the build. `<!-- bar -->` takes the bar every page shares
-// (src/ui/bar.html), `<!-- seo -->` the canonical and alternate links. The dev server renders the same addresses on
-// the fly; it and the preview move `/fr` to `/fr/`, as Vercel does. Relative imports only: this runs in Node.
+// a link this plugin works out for the page (`link.home`, `link.other`, `lang.other`, `link.portfolio`,
+// `link.legal`). Every value is escaped, and a key with no text fails the build. `<!-- bar -->` takes the bar every
+// page shares (src/ui/bar.html), `<!-- seo -->` the canonical and alternate links. The dev server renders the same
+// addresses on the fly; it and the preview move `/fr` to `/fr/`, as Vercel does. Relative imports only: this runs in
+// Node.
 import { readFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
