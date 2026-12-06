@@ -32,4 +32,5 @@
 
 ## Errata
 
+- 2026-12-06, Consequences, legal page: "does not name this record yet: a sentence for it waits for the owner's text" → "the legal page names it since Portfolio [#183](https://github.com/Nexlein/Portfolio/pull/183), merged into the Portfolio's `dev` and not yet released to its `main`, so not yet live"
 - 2026-12-06, Decision, Export: "asks before replacing a file that is not a backup or that took more numbers" → "asks before replacing a file that is not a backup, that took more numbers, or that holds more fish"
