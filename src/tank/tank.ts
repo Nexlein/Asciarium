@@ -1,7 +1,7 @@
 // The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and
-// draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at. The loop
-// runs only while the tank is on screen, the page visible, and nothing holds it still (the pause, reduced motion);
-// otherwise everything stays where it is.
+// draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at, and the
+// list of fish. The loop runs only while the tank is on screen, the page visible, and nothing holds it still (the
+// pause, reduced motion); otherwise everything stays where it is.
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createCard } from './card.ts';
@@ -10,6 +10,7 @@ import { loadFish } from './data.ts';
 import { startDecor } from './decor.ts';
 import { FONT, createLight } from './light.ts';
 import type { Lang } from '../core/lang.ts';
+import { createList } from './list.ts';
 import { followPointer } from './pointer.ts';
 import { OVERHANG, bubbleDrawer, fishDrawer, fishSize } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
@@ -58,7 +59,11 @@ export function startTank(): void {
     const words = tank?.querySelector<HTMLElement>('.intro');
     const count = words?.querySelector<HTMLElement>('.intro-count');
     const described = words?.querySelector<HTMLElement>('.intro-described');
-    if (!tank || !canvas || !far || !mid || !near || !words || !count || !described) return;
+    const button = words?.querySelector<HTMLButtonElement>('.intro-list');
+    const pane = words?.querySelector<HTMLElement>('.fish-list');
+    const rows = pane?.querySelector<HTMLElement>('.fish-list-rows');
+    if (!tank || !canvas || !far || !mid || !near || !words || !count || !described || !button || !pane || !rows)
+        return;
     const planes = [...tank.querySelectorAll<HTMLElement>('.plane')].map((plane) => ({
         plane,
         drift: DRIFT[[...plane.classList].find((name) => name in DRIFT) ?? ''] ?? 0,
@@ -82,6 +87,10 @@ export function startTank(): void {
     let heldName: { width: number; bottom: number } | undefined;
     const lang = pageLang();
     const card = createCard(tank, lang);
+    const list = createList({ button, pane, rows }, lang, {
+        cast: () => school?.cast ?? [],
+        look: (member) => lookAt(member)
+    });
     const say = (text: string, description = text) => {
         count.textContent = text;
         described.textContent = description;
@@ -96,12 +105,13 @@ export function startTank(): void {
             )
         );
 
-    // The held fish's card follows it as its plane drifts; gone with it, if it swam out of the cast
+    // The held fish's card follows it as its plane drifts, clear of the words and the list while it is open; gone with
+    // the fish, if it swam out of the cast
     const placeCard = () => {
         if (!held) return;
         const { depth, fish } = held;
         const swimmer = world.fish.find(({ id }) => id === fish.id);
-        if (!swimmer) return lookAt(undefined);
+        if (!swimmer) return pick(undefined);
         const moved = shift(DRIFT[FISH_PLANES[depth]] ?? 0);
         // The fish and the name centred under it
         const width = Math.max(swimmer.width, heldName?.width ?? 0);
@@ -112,11 +122,15 @@ export function startTank(): void {
                 width,
                 height: Math.max(fishSize(depth), heldName?.bottom ?? 0)
             },
-            size
+            size,
+            list.area()
         );
     };
-    // The visitor looks at a fish: it stops and shows its card. Undefined: it swims on, and the card goes
-    const lookAt = (member: Member | undefined) => {
+    // The visitor looks at a fish: it stops and shows its card. Undefined: back to the fish chosen in the list while it
+    // is open; else the fish swims on, and the card goes
+    const lookAt = (looked: Member | undefined) => pick(looked ?? list.chosen());
+    // This fish stops and shows its card; none: the one held swims on, and the card goes
+    const pick = (member: Member | undefined) => {
         if (member === held) return;
         if (held) release(world, held.fish.id);
         held = member;
@@ -152,6 +166,7 @@ export function startTank(): void {
         });
         light?.draw(world);
         school?.draw();
+        list.measure();
         placeCard();
         decor.resize(width, height);
     };
@@ -168,7 +183,8 @@ export function startTank(): void {
         const seconds = last ? (now - last) / 1000 : 0;
         last = now;
         advance(world, seconds);
-        if (school?.frame()) sayCast(school);
+        // No swap while the list is open: it shows every fish swimming
+        if (school?.frame(!list.isOpen())) sayCast(school);
         drawBubbles(world.bubbles);
         // The planes ease toward the pointer, the near ones furthest
         const ease = 1 - Math.exp(-seconds * 2.4);
@@ -220,9 +236,10 @@ export function startTank(): void {
         resizing = window.setTimeout(layout, 120);
     });
 
-    // The planes and the card follow a mouse; a mouse over a fish holds it, a finger or a pen holds it with a press
+    // The planes and the card follow a mouse; a mouse over a fish, or over its row in the list, holds it; a finger or a
+    // pen holds it with a press
     followPointer(tank, world, {
-        find: (target) => drawer.find(target),
+        find: (target) => drawer.find(target) ?? list.find(target),
         nearest: (x, y, reach) => drawer.nearest(x, y, reach),
         mouse(x, y) {
             look.toX = (x / (size.width || 1)) * 2 - 1;
@@ -247,6 +264,7 @@ export function startTank(): void {
             school = startSchool(world, drawer, pool, own, CAST_SIZE[screen()]);
             sayCast(school);
             school.draw();
+            if (school.cast.length) list.enable();
         })
         .catch(() => say(loadErrorText(lang)));
 }

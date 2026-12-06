@@ -15,18 +15,39 @@ describe("the card's place", () => {
     });
 
     it('stays inside the tank, under the bar and above the floor of the window', () => {
-        expect(cardSpot({ ...fish, top: 100 }, card, tank).y).toBe(70);
-        expect(cardSpot({ ...fish, top: 880 }, card, tank).y).toBe(900 - 190 - 16);
+        expect(cardSpot({ ...fish, top: 100 }, card, tank)?.y).toBe(70);
+        expect(cardSpot({ ...fish, top: 880 }, card, tank)?.y).toBe(900 - 190 - 16);
     });
 
     it('goes under its fish when neither side has room, as on a phone, centred on it and inside the tank', () => {
         const phone = { width: 412, height: 800 };
         expect(cardSpot({ left: 160, top: 300, width: 90, height: 14 }, card, phone)).toEqual({ x: 79, y: 336 });
-        expect(cardSpot({ left: 250, top: 300, width: 100, height: 14 }, card, phone).x).toBe(412 - 252 - 12);
+        expect(cardSpot({ left: 250, top: 300, width: 100, height: 14 }, card, phone)?.x).toBe(412 - 252 - 12);
     });
 
     it('goes over its fish when there is no room under it either', () => {
         const phone = { width: 412, height: 800 };
-        expect(cardSpot({ left: 160, top: 600, width: 90, height: 14 }, card, phone).y).toBe(600 - 190 - 22);
+        expect(cardSpot({ left: 160, top: 600, width: 90, height: 14 }, card, phone)?.y).toBe(600 - 190 - 22);
+    });
+
+    describe('with the list of fish open', () => {
+        it('keeps clear of the list, on the next side that has room', () => {
+            const right = { left: 722, top: 290, width: 368, height: 410 };
+            expect(cardSpot({ ...fish, left: 600 }, card, tank, right)).toEqual({ x: 326, y: 314 });
+            const beside = { left: 300, top: 150, width: 700, height: 200 };
+            expect(cardSpot({ ...fish, left: 600, top: 310 }, card, tank, beside)).toEqual({ x: 524, y: 350 });
+        });
+
+        it('goes beside the list, level with its fish, when the fish swims behind it', () => {
+            const list = { left: 88, top: 290, width: 368, height: 410 };
+            expect(cardSpot({ ...fish, left: 150 }, card, tank, list)).toEqual({ x: 478, y: 314 });
+        });
+
+        it('stays away when every place would cover the list, as on a phone', () => {
+            const phone = { width: 412, height: 915 };
+            const pane = { left: 22, top: 240, width: 368, height: 415 };
+            expect(cardSpot({ left: 160, top: 690, width: 90, height: 14 }, card, phone, pane)).toBeUndefined();
+            expect(cardSpot({ left: 160, top: 150, width: 90, height: 14 }, card, phone, pane)).toBeUndefined();
+        });
     });
 });

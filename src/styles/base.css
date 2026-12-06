@@ -7,6 +7,11 @@
     box-sizing: border-box;
 }
 
+/* Hidden means hidden, whatever display a class gives the element */
+[hidden] {
+    display: none !important;
+}
+
 body {
     display: grid;
     grid-template-rows: auto 1fr auto;

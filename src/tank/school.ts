@@ -27,8 +27,9 @@ export interface FishDrawer {
 export interface School {
     /** Who swims, in the cast's order: the visitor's fish, the newest, then the others. */
     readonly cast: readonly Member[];
-    /** Swaps a fish when its time comes, then draws: once a frame, after the world moved. True when the cast changed. */
-    frame(): boolean;
+    /** Swaps a fish when its time comes, unless `swapping` is false (the list of fish is open: it shows every fish
+     * swimming), then draws: once a frame, after the world moved. True when the cast changed. */
+    frame(swapping: boolean): boolean;
     /** Draws the fish where they are, without moving anything. */
     draw(): void;
     /** Every fish's width again, for this screen (call `resize` on the world after). */
@@ -65,7 +66,7 @@ export function startSchool(
 
     return {
         cast,
-        frame() {
+        frame(swapping) {
             let changed = false;
             for (const [id, fade] of fades) {
                 if (world.t - fade.since < FADE) continue;
@@ -74,7 +75,9 @@ export function startSchool(
                 removeFish(world, id);
                 drawer.remove(id);
             }
-            if (world.t >= swapAt) {
+            // Held off while the list is open, and the shortest wait once it closes
+            if (!swapping) swapAt = Math.max(swapAt, world.t + SWAP_WAIT.min);
+            else if (world.t >= swapAt) {
                 swapAt = world.t + between(world.random, SWAP_WAIT.min, SWAP_WAIT.max);
                 const swap = nextSwap(cast, pool, world.held, world.random);
                 if (swap) {

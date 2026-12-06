@@ -1,6 +1,6 @@
 # Design
 
-What the page draws: a fish, its parts and its colours, how it swims, and the tank around it. The lists live in `shared/fish.ts`, the colours in `src/styles/tokens.css`, the motion in `src/tank/` ([ADR 0018](adr/0018-tank-engine.md)). The list of fish comes next.
+What the page draws: a fish, its parts and its colours, how it swims, and the tank around it. The lists live in `shared/fish.ts`, the colours in `src/styles/tokens.css`, the motion in `src/tank/` ([ADR 0018](adr/0018-tank-engine.md)). On the page: the fish, a fish's card and the list of fish.
 
 ## A fish
 
@@ -115,17 +115,17 @@ flowchart LR
 
 The tank asks `GET /api/fish` and `GET /api/me` together (`src/tank/data.ts`), then puts the cast in the world (`src/tank/school.ts`) and draws each fish as a line of text (`src/tank/render.ts`).
 
-| What               | How                                                                                                                                                             |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| How many           | 24 on a wide screen, 10 on a phone (`CAST_SIZE`), as the page opens: your fish and the newest always, the others drawn from the latest 60                       |
-| Sizes, far to near | 14, 18, 23 px; on a phone 14, 16, 19 px (14 at least, [ADR 0010](adr/0010-accessibility-and-motion.md)). Far fish are hazed into the water                      |
-| Your fish          | its name under it, in `--signal`; still shown while hidden by reports, to you alone                                                                             |
-| The newest         | blows a stream of `--signal` bubbles                                                                                                                            |
-| Swaps              | every 25 to 40 s of swimming, one fish fades out as another fades in, on the same plane; never yours, the newest or the one held                                |
-| The count          | under the words: "24 fish" ("24 poissons"); "No fish yet." when the tank is empty, and a line when the list cannot be had                                       |
-| Screen readers     | the tank is one described image: "24 fish swim in the tank, among them Nemo, Ada and Bubbles." (up to three: "3 fish swim in the tank: Nemo, Ada and Bubbles.") |
-| Still              | under reduced motion or the pause, the fish are drawn once where they start, or stop where they are                                                             |
-| A bad answer       | a fish whose shape is off is left out (`readFish` in `shared/fish.ts`); without "my fish", the tank swims all the same                                          |
+| What               | How                                                                                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How many           | 24 on a wide screen, 10 on a phone (`CAST_SIZE`), as the page opens: your fish and the newest always, the others drawn from the latest 60                         |
+| Sizes, far to near | 14, 18, 23 px; on a phone 14, 16, 19 px (14 at least, [ADR 0010](adr/0010-accessibility-and-motion.md)). Far fish are hazed into the water                        |
+| Your fish          | its name under it, in `--signal`; still shown while hidden by reports, to you alone                                                                               |
+| The newest         | blows a stream of `--signal` bubbles                                                                                                                              |
+| Swaps              | every 25 to 40 s of swimming, one fish fades out as another fades in, on the same plane; never yours, the newest or the one held, and none while the list is open |
+| The count          | under the words: "24 fish" ("24 poissons"); "No fish yet." when the tank is empty, and a line when the list cannot be had                                         |
+| Screen readers     | the tank is one described image: "24 fish swim in the tank, among them Nemo, Ada and Bubbles." (up to three: "3 fish swim in the tank: Nemo, Ada and Bubbles.")   |
+| Still              | under reduced motion or the pause, the fish are drawn once where they start, or stop where they are                                                               |
+| A bad answer       | a fish whose shape is off is left out (`readFish` in `shared/fish.ts`); without "my fish", the tank swims all the same                                            |
 
 ## The card
 
@@ -141,13 +141,42 @@ A fish looked at stops and shows its card beside it (`src/tank/card.ts`): a pane
 +----------------------------+
 ```
 
-| What           | How                                                                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Opens          | a mouse over a fish, or a tap with a finger or a pen on it or within 24 px of it, the nearest one (`src/tank/pointer.ts`): the fish stops and glows in its body's colour |
-| Closes         | the mouse leaves it, or another tap, on it or on the water: the fish swims on. A fish swapped out takes its card with it                                                 |
-| Where          | to the right of the fish, else to its left, level with it; on a phone, under it or over it. Below the bar, in the tank, following the drift                              |
-| The date       | the day it was made, in the visitor's time zone, as digits: `2026-12-03`                                                                                                 |
-| Days           | in the tank, by the calendar so they agree with the date: "3 d" ("3 j"); 0 on its first day                                                                              |
-| Marks          | "Your fish" ("Votre poisson"), "Newest" ("Dernier arrivé")                                                                                                               |
-| Motion         | it comes in tipped back, then turns toward the mouse with a sheen sliding across; under reduced motion it shows at once, flat                                            |
-| Screen readers | the card is hidden from them. Until the list of fish comes (next), they hear the tank's described image only; the list is to give each fish's name, number and days      |
+| What           | How                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Opens          | a mouse over a fish, or a tap with a finger or a pen on it or within 24 px of it, the nearest one (`src/tank/pointer.ts`): the fish stops and glows in its body's colour                                                 |
+| Closes         | the mouse leaves it, or another tap, on it or on the water: the fish swims on. A fish swapped out takes its card with it                                                                                                 |
+| Where          | to the right of the fish, else to its left, level with it; on a phone, under it or over it. Below the bar, in the tank, following the drift. With the list open, clear of the words and the list ([The list](#the-list)) |
+| The date       | the day it was made, in the visitor's time zone, as digits: `2026-12-03`                                                                                                                                                 |
+| Days           | in the tank, by the calendar so they agree with the date: "3 d" ("3 j"); 0 on its first day                                                                                                                              |
+| Marks          | "Your fish" ("Votre poisson"), "Newest" ("Dernier arrivé")                                                                                                                                                               |
+| Motion         | it comes in tipped back, then turns toward the mouse with a sheen sliding across; under reduced motion it shows at once, flat                                                                                            |
+| Screen readers | the card is hidden from them: the list of fish reads them the same words ([The list](#the-list))                                                                                                                         |
+
+## The list
+
+A button under the count, "List of fish" ("Liste des poissons"), opens the list of every fish swimming (`src/tank/list.ts`), on a pane of the same glass as the card. It is the tank for the keyboard and screen readers ([ADR 0010](adr/0010-accessibility-and-motion.md)), and for anyone who would rather read than chase a fish.
+
+```text
+24 fish  ( List of fish ^ )
++---------------------------------------+
+| ]<====O>  Wolfgang Amadeus       #15  |  your fish first; the one chosen, raised
+|           2026-12-06  0 d (Your fish) |
+| ><((°>    Nemo                   #29  |  then the newest first
+|           2026-12-06  0 d (Newest)    |
+| }<~~~o>   Ada                    #28  |
+|           2026-12-05  1 d             |
++---------------------------------------+
+```
+
+| What           | How                                                                                                                                                                                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shows          | once the fish are in; not without JavaScript, nor when the tank is empty or the list cannot be had                                                                                                                                                                            |
+| Order          | your fish first, then the newest first                                                                                                                                                                                                                                        |
+| A row          | the fish, drawn small; its name and number; its date, days and marks, as on its card                                                                                                                                                                                          |
+| Choosing       | opening chooses the first row; the arrows, Home, End and a name's first letters move the choice; a click or a tap chooses. The fish chosen stops, glows and shows its card                                                                                                    |
+| A mouse        | over a row, it looks at that row's fish; off the list, back at the one chosen                                                                                                                                                                                                 |
+| The card       | keeps clear of the words and the list: beside its fish, else beside the list, level with it; on a phone, none, and the fish still glows                                                                                                                                       |
+| Closes         | the button again, or Escape, which takes the focus back to the button: the fish swims on                                                                                                                                                                                      |
+| Swaps          | none while the list is open, so every row stays true, and the next one at least 25 s after it closes                                                                                                                                                                          |
+| Screen readers | one stop for Tab; each row read as one line: "Nemo, number 12, 3 December 2026, 3 days in the tank, Your fish" ("Nemo, numéro 12, 3 décembre 2026, 3 jours dans l'aquarium, Votre poisson"); one "day", and in French "0 jour" and "1 jour", and the first of the month "1er" |
+| Motion         | the pane slides in and the chevron turns over; under reduced motion, both at once                                                                                                                                                                                             |

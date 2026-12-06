@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { countText, dateText, daysText, describedText } from './words.ts';
+import { NEMO } from '../../tests/fixtures.ts';
+import { countText, dateText, daysText, describedText, marksText, spokenText } from './words.ts';
 
 describe('the count', () => {
     it('says how many fish swim, in each language', () => {
@@ -52,5 +53,57 @@ describe("a fish's date", () => {
 
     it("never counts below 0 when the visitor's clock runs behind", () => {
         expect(daysText(made, new Date(2026, 11, 1).getTime(), 'en')).toBe('0 d');
+    });
+});
+
+describe("a fish's marks", () => {
+    it("are the visitor's own fish and the newest, in that order, in each language", () => {
+        expect(marksText({ own: true, newest: true }, 'en')).toEqual(['Your fish', 'Newest']);
+        expect(marksText({ own: false, newest: true }, 'fr')).toEqual(['Dernier arrivé']);
+        expect(marksText({ own: false, newest: false }, 'en')).toEqual([]);
+    });
+});
+
+/** Noon on this day of December 2026, in the visitor's time zone. */
+const day = (date: number) => new Date(2026, 11, date, 12, 0).getTime();
+
+describe('a fish read aloud from the list', () => {
+    // Made at 23:30 on 3 December in the visitor's own time zone, as the date shown
+    const fish = {
+        ...NEMO,
+        id: '00000000-0000-4000-8000-000000000012',
+        number: 12,
+        name: 'Nemo',
+        createdAt: new Date(2026, 11, 3, 23, 30).toISOString()
+    };
+    const member = { fish, depth: 1 as const, own: true, newest: false };
+
+    it('gives its name, number, date in words, days in the tank and marks', () => {
+        expect(spokenText(member, day(6), 'en')).toBe(
+            'Nemo, number 12, 3 December 2026, 3 days in the tank, Your fish'
+        );
+        expect(spokenText(member, day(6), 'fr')).toBe(
+            "Nemo, numéro 12, 3 décembre 2026, 3 jours dans l'aquarium, Votre poisson"
+        );
+    });
+
+    it('says "day" for one, and in French for none too', () => {
+        expect(spokenText(member, day(4), 'en')).toContain(', 1 day in the tank,');
+        expect(spokenText(member, day(3), 'en')).toContain(', 0 days in the tank,');
+        expect(spokenText(member, day(4), 'fr')).toContain(", 1 jour dans l'aquarium,");
+        expect(spokenText(member, day(3), 'fr')).toContain(", 0 jour dans l'aquarium,");
+    });
+
+    it('says the first of the month as French says it: "1er"', () => {
+        const first = { ...member, fish: { ...fish, createdAt: new Date(2026, 11, 1, 9, 0).toISOString() } };
+        expect(spokenText(first, day(6), 'fr')).toContain(', 1er décembre 2026,');
+        expect(spokenText(first, day(6), 'en')).toContain(', 1 December 2026,');
+    });
+
+    it('ends with its days when it has no mark, and gives both marks when it has both', () => {
+        expect(spokenText({ ...member, own: false }, day(6), 'en')).toBe(
+            'Nemo, number 12, 3 December 2026, 3 days in the tank'
+        );
+        expect(spokenText({ ...member, newest: true }, day(6), 'en')).toMatch(/, Your fish, Newest$/);
     });
 });

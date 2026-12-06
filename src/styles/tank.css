@@ -388,8 +388,49 @@
     text-shadow: 0 0 5px color-mix(in oklab, var(--ink) 45%, transparent);
 }
 
-/* The card of the fish the visitor looks at (src/tank/card.ts): a pane of frosted glass that turns toward the mouse,
-   its edge lit from above, a sheen sliding across as it turns. It comes in tipped back, unless motion is reduced */
+/* Frosted glass, for a fish's card and the list of fish: the surface seen through, its edge lit from above */
+.glass {
+    position: relative;
+    border-radius: 18px;
+    background: var(--glass);
+    box-shadow:
+        var(--glass-shadow),
+        inset 0 1px 0 color-mix(in oklab, var(--glass-edge) 60%, transparent);
+    font-variant-numeric: tabular-nums;
+    backdrop-filter: blur(18px) saturate(160%);
+}
+
+.glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+        150deg,
+        var(--glass-edge),
+        transparent 38%,
+        transparent 62%,
+        color-mix(in oklab, var(--cold) 50%, transparent)
+    );
+    mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+}
+
+/* A fish's marks, "Your fish" and "Newest": pills in --signal */
+.mark {
+    padding: 3px 10px;
+    border: 1px solid color-mix(in oklab, var(--signal) 45%, transparent);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--signal) 10%, transparent);
+    color: var(--signal);
+    font: 600 12px/1.3 var(--font-sans);
+}
+
+/* The card of the fish the visitor looks at (src/tank/card.ts): a pane of glass that turns toward the mouse, a sheen
+   sliding across as it turns. It comes in tipped back, unless motion is reduced */
 .card {
     position: absolute;
     left: 0;
@@ -401,19 +442,15 @@
 }
 
 .card-pane {
-    position: relative;
     padding: 0 18px 16px;
-    border-radius: 18px;
-    background: var(--glass);
-    box-shadow:
-        var(--glass-shadow),
-        inset 0 1px 0 color-mix(in oklab, var(--glass-edge) 60%, transparent);
-    font-variant-numeric: tabular-nums;
     transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(0);
     transition:
         transform 0.5s var(--ease-out),
         opacity 0.35s var(--ease-out);
-    backdrop-filter: blur(18px) saturate(160%);
+}
+
+.card-away {
+    visibility: hidden;
 }
 
 @starting-style {
@@ -421,24 +458,6 @@
         opacity: 0;
         transform: rotateX(16deg) rotateY(0deg) translateY(10px);
     }
-}
-
-.card-pane::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    padding: 1px;
-    border-radius: inherit;
-    background: linear-gradient(
-        150deg,
-        var(--glass-edge),
-        transparent 38%,
-        transparent 62%,
-        color-mix(in oklab, var(--cold) 50%, transparent)
-    );
-    mask:
-        linear-gradient(#000 0 0) content-box exclude,
-        linear-gradient(#000 0 0);
 }
 
 .card-pane::after {
@@ -501,15 +520,6 @@
     margin-top: 12px;
 }
 
-.card-mark {
-    padding: 3px 10px;
-    border: 1px solid color-mix(in oklab, var(--signal) 45%, transparent);
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--signal) 10%, transparent);
-    color: var(--signal);
-    font: 600 12px/1.3 var(--font-sans);
-}
-
 @media (prefers-reduced-motion: reduce) {
     .card-pane {
         transition: none;
@@ -548,16 +558,174 @@
     line-height: 1.45;
 }
 
-/* How many fish swim; a line kept from the start, so the words and the light's blank around them never move */
+/* How many fish swim, and the button to their list: a row kept from the start, so the words and the light's blank
+   around them never move */
+.intro-fish {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    min-height: 2.75rem;
+    margin-top: 6px;
+}
+
+html:not(.js) .intro-fish {
+    display: none;
+}
+
 .intro-count {
-    min-height: 1lh;
-    margin: 18px 0 0;
+    margin: 0;
     color: var(--muted);
     font: 400 13px/1 var(--font-mono);
 }
 
-html:not(.js) .intro-count {
-    display: none;
+/* The button to the list: a pill, as in the bar but with a firmer edge to stand out on the water, its chevron turning
+   over as the list opens */
+.intro-list {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 2.75rem;
+    padding: 0 16px;
+    border: 1px solid color-mix(in oklab, var(--ink) 24%, transparent);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--surface) 40%, transparent);
+    color: var(--muted);
+    font: 500 0.875rem/1 var(--font-mono);
+    cursor: pointer;
+    transition:
+        color 0.2s,
+        border-color 0.2s,
+        background-color 0.2s;
+}
+
+.intro-list:hover,
+.intro-list[aria-expanded='true'] {
+    border-color: color-mix(in oklab, var(--ink) 40%, var(--bg));
+    color: var(--ink);
+}
+
+.intro-list[aria-expanded='true'] {
+    background: var(--surface);
+}
+
+.intro-list::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-right: 1.5px solid;
+    border-bottom: 1.5px solid;
+    rotate: 45deg;
+    transition:
+        rotate 0.3s var(--ease-out),
+        margin 0.3s var(--ease-out);
+}
+
+.intro-list[aria-expanded='true']::after {
+    margin-top: 3px;
+    rotate: 225deg;
+}
+
+/* The list of fish (src/tank/list.ts): a pane of glass under the words, its rows scrolling inside. It slides in,
+   unless motion is reduced */
+.fish-list {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    width: min(23rem, calc(100vw - 2 * clamp(22px, 6vw, 88px)));
+    transition:
+        opacity 0.25s var(--ease-out),
+        translate 0.3s var(--ease-out);
+}
+
+@starting-style {
+    .fish-list {
+        opacity: 0;
+        translate: 0 -8px;
+    }
+}
+
+.fish-list-rows {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    max-height: min(26rem, 52svh);
+    margin: 0;
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: inherit;
+    list-style: none;
+    scrollbar-color: color-mix(in oklab, var(--ink) 25%, transparent) transparent;
+    scrollbar-width: thin;
+}
+
+/* A row: the fish, its name and number, then its date, days and marks; the fish of every row in one column */
+.fish-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    gap: 4px 14px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.fish-row:hover {
+    background: color-mix(in oklab, var(--raised) 55%, transparent);
+}
+
+/* The fish chosen: a raised row (its text at AA, tests/tokens.test.ts) */
+.fish-row[aria-selected='true'] {
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--hair);
+
+    /* Forced colours drop backgrounds and shadows: the system's highlight round it instead */
+    @media (forced-colors: active) {
+        outline: 2px solid Highlight;
+    }
+}
+
+.fish-row:focus-visible,
+.fish-row[aria-selected='true'] {
+    outline-offset: -2px;
+}
+
+.fish-row-fish {
+    grid-row: span 2;
+    align-self: center;
+    font: 500 15px/1 var(--font-mono);
+    white-space: pre;
+}
+
+.fish-row-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 600 15px/1.25 var(--font-sans);
+}
+
+.fish-row-number {
+    color: var(--muted);
+    font: 500 13px/1 var(--font-mono);
+}
+
+.fish-row-meta {
+    display: flex;
+    grid-column: 2 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    color: var(--muted);
+    font: 400 13px/1.3 var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .intro-list,
+    .intro-list::after,
+    .fish-list {
+        transition: none;
+    }
 }
 
 /* A phone: fewer rays, rocks and stalks, the near ones smaller */
@@ -586,7 +754,9 @@ html:not(.js) .intro-count {
     .fish-own,
     .intro-count,
     .card-meta,
-    .card-mark {
+    .mark,
+    .fish-row-number,
+    .fish-row-meta {
         font-size: 14px;
     }
 

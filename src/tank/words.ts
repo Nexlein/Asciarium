@@ -1,8 +1,9 @@
-// The tank's words in the page's language (docs/design.md, "Fish on the page" and "The card"): how many fish swim, the
-// sentence a screen reader reads for the whole tank, one described image (docs/adr/0010-accessibility-and-motion.md),
-// and a fish's date on its card.
+// The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many
+// fish swim, the sentence a screen reader reads for the whole tank, one described image
+// (docs/adr/0010-accessibility-and-motion.md), a fish's date and marks on its card, and a fish read aloud from the list.
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
+import type { Member } from './cast.ts';
 
 /** How many names the described image gives: past this, "among them" the first ones. */
 const NAMED = 3;
@@ -43,9 +44,44 @@ export function dateText(createdAt: string): string {
     return new Date(calendarDay(Date.parse(createdAt))).toISOString().slice(0, 10);
 }
 
-/** How many days a fish has been in the tank, by the calendar so it agrees with its date: "10 d", "10 j". 0 on the day
- * it was made, and when the visitor's clock runs behind the server's. */
+/** How many days a fish has been in the tank, by the calendar so it agrees with its date. 0 on the day it was made,
+ * and when the visitor's clock runs behind the server's. */
+function daysIn(createdAt: string, now: number): number {
+    return Math.max(0, Math.round((calendarDay(now) - calendarDay(Date.parse(createdAt))) / 86_400_000));
+}
+
+/** A fish's days in the tank, short: "10 d", "10 j". */
 export function daysText(createdAt: string, now: number, lang: Lang): string {
-    const days = Math.max(0, Math.round((calendarDay(now) - calendarDay(Date.parse(createdAt))) / 86_400_000));
-    return DICTIONARIES[lang].tank.days.replace('{count}', String(days));
+    return DICTIONARIES[lang].tank.days.replace('{count}', String(daysIn(createdAt, now)));
+}
+
+/** A fish's marks: "Your fish" for the visitor's own, "Newest" for the newest. */
+export function marksText({ own, newest }: Pick<Member, 'own' | 'newest'>, lang: Lang): string[] {
+    const words = DICTIONARIES[lang].tank;
+    return [...(own ? [words.yours] : []), ...(newest ? [words.newest] : [])];
+}
+
+/** A day in words, in the visitor's time zone as the digits shown: "3 December 2026", "3 décembre 2026"; French says
+ * the first of the month "1er". */
+function spokenDate(createdAt: string, lang: Lang): string {
+    const parts = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr', { dateStyle: 'long' }).formatToParts(
+        Date.parse(createdAt)
+    );
+    return parts.map(({ type, value }) => (lang === 'fr' && type === 'day' && value === '1' ? '1er' : value)).join('');
+}
+
+/** A fish as the list reads it aloud: "Nemo, number 12, 3 December 2026, 3 days in the tank, Your fish". "day" for
+ * one, and in French for none too. */
+export function spokenText(member: Member, now: number, lang: Lang): string {
+    const words = DICTIONARIES[lang].tank;
+    const { name, number, createdAt } = member.fish;
+    const days = daysIn(createdAt, now);
+    const spokenDays = new Intl.PluralRules(lang).select(days) === 'one' ? words.spokenDaysOne : words.spokenDaysOther;
+    return [
+        name,
+        words.spokenNumber.replace('{number}', String(number)),
+        spokenDate(createdAt, lang),
+        spokenDays.replace('{count}', String(days)),
+        ...marksText(member, lang)
+    ].join(', ');
 }

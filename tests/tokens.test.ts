@@ -1,6 +1,6 @@
 // The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, also
-// on a fish's card of glass over the water, and the no-JavaScript fallback for a light system preference repeats
-// Daylight's values exactly.
+// on a fish's card of glass over the water and on the row chosen in the list of fish, and the no-JavaScript fallback
+// for a light system preference repeats Daylight's values exactly.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -225,5 +225,20 @@ describe('themes', () => {
         const ink = fromHex(tokens['--ink']);
         expect(contrast(ink, fromHex(tokens['--bg']))).toBeGreaterThanOrEqual(4.5);
         expect(contrast(ink, fromHex(tokens['--surface']))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each([
+        ['Midnight', midnight],
+        ['Daylight', daylight]
+    ])('%s: on the row chosen in the list of fish, raised, the text, muted and the marks read at AA', (_, tokens) => {
+        const texts: [string, Rgb][] = [
+            ['ink', fromHex(tokens['--ink'])],
+            ['muted', evaluate(derived['--muted'] ?? '', tokens)],
+            ['signal, the marks', fromHex(tokens['--signal'])]
+        ];
+        const failing = texts
+            .filter(([, text]) => contrast(text, raised(tokens)) < 4.5)
+            .map(([name, text]) => `${name}: ${contrast(text, raised(tokens)).toFixed(2)}:1`);
+        expect(failing).toEqual([]);
     });
 });
