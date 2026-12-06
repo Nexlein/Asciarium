@@ -1,8 +1,9 @@
 // The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one
 // swapped now and then, the leaving one fading out as the new one fades in. No DOM here: a FishDrawer draws.
+import type { Me } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { firstCast, nextSwap } from './cast.ts';
-import type { Member } from './cast.ts';
+import type { Member, Own } from './cast.ts';
 import { addFish, between, removeFish } from './sim.ts';
 import type { Swimmer, World } from './sim.ts';
 
@@ -34,13 +35,16 @@ export interface School {
     draw(): void;
     /** Every fish's width again, for this screen (call `resize` on the world after). */
     refit(): void;
+    /** The visitor's own fish as the API now sees it, asked again during the visit: hidden by reports, it swims on,
+     * marked so; removed, it leaves. True when the cast changed. */
+    ownStands(status: Me['status']): boolean;
 }
 
 export function startSchool(
     world: World,
     drawer: FishDrawer,
     pool: readonly Fish[],
-    own: Fish | undefined,
+    own: Own | undefined,
     size: number
 ): School {
     const cast = firstCast(pool, own, size, world.random);
@@ -94,6 +98,19 @@ export function startSchool(
         draw,
         refit() {
             for (const fish of world.fish) fish.width = drawer.width(fish.id);
+        },
+        ownStands(status) {
+            const index = cast.findIndex((member) => member.own);
+            const member = cast[index];
+            if (!member) return false;
+            if (status === 'hidden') member.hidden = true;
+            if (status !== 'removed') return false;
+            // At once, not faded out: no frame runs while the tank is held still
+            cast.splice(index, 1);
+            fades.delete(member.fish.id);
+            removeFish(world, member.fish.id);
+            drawer.remove(member.fish.id);
+            return true;
         }
     };
 }

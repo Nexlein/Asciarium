@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { NEMO } from '../../tests/fixtures.ts';
-import { countText, dateText, daysText, describedText, marksText, spokenText } from './words.ts';
+import {
+    askText,
+    countText,
+    dateText,
+    daysText,
+    describedText,
+    marksText,
+    ownText,
+    reportText,
+    spokenText,
+    statesText
+} from './words.ts';
 
 describe('the count', () => {
     it('says how many fish swim, in each language', () => {
@@ -64,6 +75,50 @@ describe("a fish's marks", () => {
     });
 });
 
+describe("a fish's states", () => {
+    it("say when reports hide the visitor's own fish, and when the visitor reported a fish, in each language", () => {
+        expect(statesText({ hidden: true, reported: false }, 'en')).toEqual(['Hidden']);
+        expect(statesText({ hidden: false, reported: true }, 'fr')).toEqual(['Signalé']);
+        expect(statesText({ hidden: true, reported: true }, 'fr')).toEqual(['Masqué', 'Signalé']);
+        expect(statesText({ hidden: false, reported: false }, 'en')).toEqual([]);
+    });
+});
+
+describe('a report', () => {
+    it('is asked for with the name of the fish, in each language', () => {
+        expect(askText('Nemo', 'en')).toBe('Report Nemo? It will be checked.');
+        // French puts a space before "?", one that never breaks the line there
+        expect(askText('Nemo', 'fr')).toBe('Signaler Nemo\u00a0? Il sera vérifié.');
+    });
+
+    it('says what became of it', () => {
+        expect(reportText('reported', 'Nemo', 'en')).toBe('Nemo is reported. Thank you.');
+        expect(reportText('reported', 'Nemo', 'fr')).toBe('Nemo est signalé. Merci.');
+        expect(reportText('too-many', 'Nemo', 'en')).toBe(
+            'Too many reports from your network today. Try again tomorrow.'
+        );
+        expect(reportText('gone', 'Nemo', 'fr')).toBe("Ce poisson a déjà quitté l'aquarium.");
+        expect(reportText('failed', 'Nemo', 'en')).toBe('The report could not be sent. Try again later.');
+        expect(reportText('failed', 'Nemo', 'fr')).toBe("Le signalement n'a pas pu être envoyé. Réessayez plus tard.");
+    });
+
+    it('takes a name as it is, even one that looks like a replacement pattern', () => {
+        expect(askText("$& $' $1", 'en')).toBe("Report $& $' $1? It will be checked.");
+        expect(reportText('reported', '$&', 'en')).toBe('$& is reported. Thank you.');
+    });
+});
+
+describe("the visitor's own fish", () => {
+    it('says when reports hide it or it was removed, and nothing otherwise', () => {
+        expect(ownText('hidden', 'en')).toBe('Your fish is hidden while it is checked.');
+        expect(ownText('hidden', 'fr')).toBe("Votre poisson est masqué le temps d'une vérification.");
+        expect(ownText('removed', 'en')).toBe('Your fish was removed.');
+        expect(ownText('removed', 'fr')).toBe('Votre poisson a été retiré.');
+        expect(ownText('swimming', 'en')).toBe('');
+        expect(ownText('none', 'fr')).toBe('');
+    });
+});
+
 /** Noon on this day of December 2026, in the visitor's time zone. */
 const day = (date: number) => new Date(2026, 11, date, 12, 0).getTime();
 
@@ -76,7 +131,7 @@ describe('a fish read aloud from the list', () => {
         name: 'Nemo',
         createdAt: new Date(2026, 11, 3, 23, 30).toISOString()
     };
-    const member = { fish, depth: 1 as const, own: true, newest: false };
+    const member = { fish, depth: 1 as const, own: true, newest: false, hidden: false, reported: false };
 
     it('gives its name, number, date in words, days in the tank and marks', () => {
         expect(spokenText(member, day(6), 'en')).toBe(
@@ -105,5 +160,12 @@ describe('a fish read aloud from the list', () => {
             'Nemo, number 12, 3 December 2026, 3 days in the tank'
         );
         expect(spokenText({ ...member, newest: true }, day(6), 'en')).toMatch(/, Your fish, Newest$/);
+    });
+
+    it('ends with its states: hidden, then reported', () => {
+        expect(spokenText({ ...member, hidden: true }, day(6), 'en')).toMatch(/, Your fish, Hidden$/);
+        expect(spokenText({ ...member, own: false, reported: true }, day(6), 'fr')).toMatch(
+            /, 3 jours dans l'aquarium, Signalé$/
+        );
     });
 });

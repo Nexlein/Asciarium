@@ -25,9 +25,22 @@ export const fr: Dictionary = {
         spokenDaysOther: "{count} jours dans l'aquarium",
         yours: 'Votre poisson',
         newest: 'Dernier arrivé',
+        hidden: 'Masqué',
+        reported: 'Signalé',
         list: 'Liste des poissons',
         empty: "Aucun poisson pour l'instant.",
-        error: "Les poissons n'ont pas pu être chargés. Réessayez plus tard."
+        error: "Les poissons n'ont pas pu être chargés. Réessayez plus tard.",
+        ownHidden: "Votre poisson est masqué le temps d'une vérification.",
+        ownRemoved: 'Votre poisson a été retiré.',
+        report: 'Signaler ce poisson',
+        // A space before "?" that never breaks the line there
+        reportAsk: 'Signaler {name}\u00a0? Il sera vérifié.',
+        reportYes: 'Signaler',
+        reportNo: 'Annuler',
+        reportDone: '{name} est signalé. Merci.',
+        reportTooMany: "Trop de signalements depuis votre réseau aujourd'hui. Réessayez demain.",
+        reportGone: "Ce poisson a déjà quitté l'aquarium.",
+        reportFailed: "Le signalement n'a pas pu être envoyé. Réessayez plus tard."
     },
     controls: {
         label: 'Affichage',

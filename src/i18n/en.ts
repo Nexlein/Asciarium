@@ -10,8 +10,8 @@ export const en = {
         footer: 'A nexlein.dev project',
         legal: 'Legal notice and privacy'
     },
-    /** The tank's words, filled in by src/tank/words.ts: {count} and {number} numbers, {names} a list of names. The
-     * spoken ones are read aloud from the list of fish. */
+    /** The tank's words, filled in by src/tank/words.ts: {count} and {number} numbers, {name} a fish's name, {names} a
+     * list of names. The spoken ones are read aloud from the list of fish. */
     tank: {
         countOne: '1 fish',
         countOther: '{count} fish',
@@ -24,9 +24,21 @@ export const en = {
         spokenDaysOther: '{count} days in the tank',
         yours: 'Your fish',
         newest: 'Newest',
+        hidden: 'Hidden',
+        reported: 'Reported',
         list: 'List of fish',
         empty: 'No fish yet.',
-        error: 'The fish could not be loaded. Try again later.'
+        error: 'The fish could not be loaded. Try again later.',
+        ownHidden: 'Your fish is hidden while it is checked.',
+        ownRemoved: 'Your fish was removed.',
+        report: 'Report this fish',
+        reportAsk: 'Report {name}? It will be checked.',
+        reportYes: 'Report',
+        reportNo: 'Cancel',
+        reportDone: '{name} is reported. Thank you.',
+        reportTooMany: 'Too many reports from your network today. Try again tomorrow.',
+        reportGone: 'This fish has already left the tank.',
+        reportFailed: 'The report could not be sent. Try again later.'
     },
     controls: {
         label: 'Display',

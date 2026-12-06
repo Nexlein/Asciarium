@@ -1,7 +1,7 @@
 // The tank (src/tank/), as the production build serves it: the decor moves, the light glints and follows the theme,
 // the anemones let bubbles out; the fish from the API swim, the visitor's with its name; a fish looked at stops and
-// shows its card; the list of fish reads each one aloud and looks at the one chosen; the pause and reduced motion stop
-// every frame; without JavaScript the decor still shows. The API is answered here: the preview's store is shared by
+// shows its card; the list of fish reads each one aloud, looks at the one chosen and reports it; the page says where
+// the visitor's own fish stands; the pause and reduced motion stop every frame; without JavaScript the decor still shows. The API is answered here: the preview's store is shared by
 // every test. Every test also fails on a console error or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 import type { Fish } from '../shared/fish.ts';
@@ -27,14 +27,53 @@ const latest = (count: number): Fish[] =>
 const named = (): Fish[] =>
     latest(4).map((fish, at) => Object.assign(fish, { name: ['Nemo', 'Ada', 'Bubbles', 'Dory'][at] ?? '' }));
 
-/** Answers the tank's two questions: the list, and the visitor's own fish. */
-async function answer(page: Page, list: { status?: number; fish?: Fish[] }, own?: Fish): Promise<void> {
+/** Answers the tank's two questions: the list, and the visitor's own fish, swimming unless `status` says otherwise. */
+async function answer(
+    page: Page,
+    list: { status?: number; fish?: Fish[] },
+    own?: Fish,
+    status?: 'hidden' | 'removed'
+): Promise<void> {
     await page.route('**/api/fish', (route) =>
         route.fulfill({ status: list.status ?? 200, json: list.fish ? { fish: list.fish } : { error: 'unavailable' } })
     );
     await page.route('**/api/me', (route) =>
-        route.fulfill({ json: own ? { status: 'swimming', fish: own } : { status: 'none' } })
+        route.fulfill({
+            json:
+                status === 'removed'
+                    ? { status }
+                    : own
+                      ? { status: status ?? 'swimming', fish: own }
+                      : { status: 'none' }
+        })
     );
+}
+
+/** Answers reports with this status and error code (none: 204), and keeps the ids reported. */
+async function answerReports(page: Page, answers: { status: number; error?: string }): Promise<string[]> {
+    const ids: string[] = [];
+    await page.route('**/api/report', (route) => {
+        ids.push((route.request().postDataJSON() as { id: string }).id);
+        return route.fulfill(
+            answers.status === 204 ? { status: 204 } : { status: answers.status, json: { error: answers.error } }
+        );
+    });
+    return ids;
+}
+
+/** The visitor's fish swims at first, then stands as `later` once asked again. */
+async function standsLater(page: Page, later: 'hidden' | 'removed' | 'none') {
+    const fish = named();
+    const asked = { times: 0 };
+    await page.route('**/api/fish', (route) => route.fulfill({ json: { fish } }));
+    await page.route('**/api/me', (route) => {
+        asked.times += 1;
+        const status = asked.times === 1 ? 'swimming' : later;
+        return route.fulfill({
+            json: later !== 'hidden' && asked.times > 1 ? { status } : { status, fish: fish[2] }
+        });
+    });
+    return asked;
 }
 
 /** How many fish a screen this wide shows (CAST_SIZE in src/tank/school.ts). */
@@ -448,6 +487,216 @@ test.describe('the list of fish', () => {
         await button.tap();
         await expect(options).toHaveCount(0);
         await expect(page.locator('.tank .fish-held')).toHaveCount(0);
+    });
+});
+
+test.describe('reporting a fish', () => {
+    test("the keyboard reports the fish chosen, once asked again; never the visitor's own; Escape drops the question", async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(isMobile, 'a keyboard');
+        const fish = named();
+        await answer(page, { fish }, fish[2]);
+        const ids = await answerReports(page, { status: 204 });
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        const options = page.getByRole('option');
+        const report = page.getByRole('button', { name: en.tank.report });
+        const ask = page.getByRole('group', { name: 'Report Nemo? It will be checked.' });
+        // Bubbles, the visitor's own, comes first: it cannot be reported
+        await expect(options.nth(0)).toBeFocused();
+        await expect(report).toBeDisabled();
+        await page.keyboard.press('ArrowDown');
+        await expect(report).toBeEnabled();
+        await page.keyboard.press('Tab');
+        await expect(report).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(ask).toBeVisible();
+        await expect(report).toBeHidden();
+        await expect(ask.getByRole('button', { name: en.tank.reportYes })).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(ask).toBeHidden();
+        await expect(report).toBeFocused();
+        expect(ids).toEqual([]);
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('status').filter({ hasText: 'Nemo is reported. Thank you.' })).toBeVisible();
+        expect(ids).toEqual([fish[0]?.id]);
+        await expect(options.nth(1)).toBeFocused();
+        await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
+        await expect(options.nth(1)).toHaveAccessibleName(/^Nemo, number 3, .*, Newest, Reported$/);
+        await expect(options.nth(1).locator('.mark-quiet')).toHaveText(en.tank.reported);
+        await expect(page.locator('.card .mark-quiet')).toHaveText(en.tank.reported);
+        await expect(report).toBeDisabled();
+        // Kept for the visit: the list opened again still says so
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Enter');
+        await expect(options.nth(1).locator('.mark-quiet')).toHaveText(en.tank.reported);
+    });
+
+    test.describe('when the report is not taken', () => {
+        // The browser logs each refused request itself
+        test.use({ allowedErrors: [/429|404|500/] });
+
+        test('the list says why, in French, and the fish may be reported again', async ({ page }) => {
+            const fish = named();
+            await answer(page, { fish }, fish[2]);
+            let refusal = { status: 429, error: 'too-many' };
+            await page.route('**/api/report', (route) =>
+                route.fulfill({ status: refusal.status, json: { error: refusal.error } })
+            );
+            await page.goto('/fr/');
+            await page.getByRole('button', { name: fr.tank.list }).click();
+            await page.getByRole('option').nth(2).click();
+            const report = page.getByRole('button', { name: fr.tank.report });
+            const said = page.locator('.report-said');
+            for (const [answered, text] of [
+                [{ status: 429, error: 'too-many' }, fr.tank.reportTooMany],
+                [{ status: 404, error: 'not-found' }, fr.tank.reportGone],
+                [{ status: 500, error: 'server-error' }, fr.tank.reportFailed]
+            ] as const) {
+                refusal = answered;
+                await report.click();
+                await page.getByRole('button', { name: fr.tank.reportYes, exact: true }).click();
+                await expect(said).toHaveText(text);
+                await expect(report).toBeEnabled();
+            }
+        });
+    });
+
+    test("there is no report without a fish of one's own that swims", async ({ page }) => {
+        await answer(page, { fish: named() });
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await expect(page.getByRole('option')).toHaveCount(4);
+        await expect(page.locator('.fish-list-foot')).toBeHidden();
+        await expect(page.locator('.intro-own')).toBeHidden();
+    });
+
+    test("the visitor's fish hidden by reports still swims for them, said hidden, and they report no more", async ({
+        page
+    }) => {
+        const fish = named();
+        await answer(page, { fish }, fish[2], 'hidden');
+        await page.goto('/');
+        await expect(page.getByRole('status').filter({ hasText: en.tank.ownHidden })).toBeVisible();
+        await expect(page.locator('.tank .fish-own')).toHaveText('Bubbles');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await expect(page.getByRole('option').nth(0)).toHaveAccessibleName(/^Bubbles, .*, Your fish, Hidden$/);
+        await expect(page.locator('.card .mark-quiet')).toHaveText(en.tank.hidden);
+        await expect(page.locator('.fish-list-foot')).toBeHidden();
+    });
+
+    test("the visitor's fish removed is said so, in French, and swims no more", async ({ page }) => {
+        await answer(page, { fish: latest(3) }, undefined, 'removed');
+        await page.goto('/fr/');
+        await expect(page.locator('.intro-own')).toHaveText(fr.tank.ownRemoved);
+        await expect(page.locator('.tank .fish')).toHaveCount(3);
+        await expect(page.locator('.tank .fish-own')).toHaveCount(0);
+        await page.getByRole('button', { name: fr.tank.list }).click();
+        await expect(page.locator('.fish-list-foot')).toBeHidden();
+    });
+
+    test.describe("when the visitor's fish is hidden or removed during the visit", () => {
+        test.use({ allowedErrors: [/403/] });
+
+        test('a report says where it stands, marks it hidden, and the list reports no more', async ({ page }) => {
+            const asked = await standsLater(page, 'hidden');
+            await answerReports(page, { status: 403, error: 'no-fish' });
+            await page.goto('/');
+            await page.getByRole('button', { name: en.tank.list }).click();
+            const options = page.getByRole('option');
+            await options.nth(1).click();
+            await page.getByRole('button', { name: en.tank.report }).click();
+            await page.getByRole('button', { name: en.tank.reportYes, exact: true }).click();
+            await expect(page.getByRole('status').filter({ hasText: en.tank.ownHidden })).toBeVisible();
+            await expect(page.locator('.fish-list-foot')).toBeHidden();
+            await expect(options.nth(0)).toHaveAccessibleName(/^Bubbles, .*, Your fish, Hidden$/);
+            await expect(options.nth(1)).toBeFocused();
+            await expect(page.locator('.tank .fish-own')).toHaveText('Bubbles');
+            expect(asked.times).toBe(2);
+        });
+
+        test('a report says it was removed, and it leaves the tank and the list, in French', async ({ page }) => {
+            await standsLater(page, 'removed');
+            await answerReports(page, { status: 403, error: 'no-fish' });
+            await page.goto('/fr/');
+            await page.getByRole('button', { name: fr.tank.list }).click();
+            const options = page.getByRole('option');
+            await expect(options).toHaveCount(4);
+            await options.nth(1).click();
+            await page.getByRole('button', { name: fr.tank.report }).click();
+            await page.getByRole('button', { name: fr.tank.reportYes, exact: true }).click();
+            await expect(page.locator('.intro-own')).toHaveText(fr.tank.ownRemoved);
+            await expect(options).toHaveCount(3);
+            await expect(options.nth(0)).toBeFocused();
+            await expect(options.nth(0)).toHaveAccessibleName(/^Nemo, /);
+            await expect(page.locator('.tank .fish')).toHaveCount(3);
+            await expect(page.locator('.tank .fish-own')).toHaveCount(0);
+            await expect(page.locator('.intro-count')).toHaveText('3 poissons');
+        });
+
+        test('a report refused when the API no longer knows it says it failed, and the list may try again', async ({
+            page
+        }) => {
+            const asked = await standsLater(page, 'none');
+            await answerReports(page, { status: 403, error: 'no-fish' });
+            await page.goto('/');
+            await page.getByRole('button', { name: en.tank.list }).click();
+            await page.getByRole('option').nth(1).click();
+            const report = page.getByRole('button', { name: en.tank.report });
+            await report.click();
+            await page.getByRole('button', { name: en.tank.reportYes, exact: true }).click();
+            await expect(page.locator('.report-said')).toHaveText(en.tank.reportFailed);
+            await expect(report).toBeEnabled();
+            await expect(page.locator('.intro-own')).toBeHidden();
+            expect(asked.times).toBe(2);
+        });
+
+        test('a list closed while the report is out reports no more once opened again', async ({ page, isMobile }) => {
+            test.skip(isMobile, 'a keyboard');
+            await standsLater(page, 'hidden');
+            const held = Promise.withResolvers<void>();
+            await page.route('**/api/report', async (route) => {
+                await held.promise;
+                await route.fulfill({ status: 403, json: { error: 'no-fish' } });
+            });
+            await page.goto('/');
+            const button = page.getByRole('button', { name: en.tank.list });
+            await button.click();
+            await page.keyboard.press('ArrowDown');
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Enter');
+            const yes = page.getByRole('button', { name: en.tank.reportYes, exact: true });
+            await page.keyboard.press('Enter');
+            // Waiting for its answer, said so, and pressed again in vain
+            await expect(yes).toHaveAttribute('aria-disabled', 'true');
+            await expect(yes).toBeFocused();
+            await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
+            await expect(page.locator('.fish-list')).toBeHidden();
+            held.resolve();
+            await expect(page.locator('.intro-own')).toHaveText(en.tank.ownHidden);
+            await button.click();
+            await expect(page.getByRole('option')).toHaveCount(4);
+            await expect(page.locator('.fish-list-foot')).toBeHidden();
+        });
+    });
+
+    test('on a short screen, the question and its answers stay in the tank', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        const fish = latest(24);
+        await answer(page, { fish }, fish[5]);
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await page.getByRole('option').nth(1).click();
+        await page.getByRole('button', { name: en.tank.report }).click();
+        const answers = page.locator('.report-answers');
+        await expect(answers).toBeVisible();
+        const tank = await page.locator('.tank').boundingBox();
+        const box = await answers.boundingBox();
+        expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual((tank?.y ?? 0) + (tank?.height ?? 0));
     });
 });
 

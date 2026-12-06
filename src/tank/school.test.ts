@@ -53,7 +53,7 @@ describe('the fish on the page', () => {
     it("puts the cast in the world, the visitor's fish and the newest first, with the drawer's widths", () => {
         const world = createWorld(1, TANK);
         const { drawer, built } = fakeDrawer();
-        const school = startSchool(world, drawer, pool, fish(3), 24);
+        const school = startSchool(world, drawer, pool, { fish: fish(3), hidden: false }, 24);
         expect(school.cast.map((member) => member.fish.number).slice(0, 2)).toEqual([3, 59]);
         expect(world.fish).toHaveLength(24);
         expect(built.size).toBe(24);
@@ -63,7 +63,7 @@ describe('the fish on the page', () => {
 
     it('swaps a fish every 25 to 40 seconds, never yours or the newest', () => {
         const world = createWorld(1, TANK);
-        const school = startSchool(world, fakeDrawer().drawer, pool, fish(3), 24);
+        const school = startSchool(world, fakeDrawer().drawer, pool, { fish: fish(3), hidden: false }, 24);
         expect(run(world, school, 24)).toBe(0);
         const swaps = run(world, school, 400);
         expect(swaps).toBeGreaterThanOrEqual(9);
@@ -116,5 +116,42 @@ describe('the fish on the page', () => {
         const school = startSchool(world, fakeDrawer().drawer, pool, undefined, 10);
         school.refit();
         expect(world.fish.every((swimmer) => swimmer.width === 80)).toBe(true);
+    });
+});
+
+describe("the visitor's own fish, asked again during the visit", () => {
+    const mine = fish(3);
+    const start = () => {
+        const world = createWorld(1, TANK);
+        const { drawer, built } = fakeDrawer();
+        const school = startSchool(world, drawer, pool, { fish: mine, hidden: false }, 24);
+        return { world, built, school };
+    };
+
+    it('swims on, marked hidden, once reports hide it', () => {
+        const { world, school } = start();
+        expect(school.ownStands('hidden')).toBe(false);
+        expect(school.cast.filter((member) => member.hidden).map((member) => member.fish.number)).toEqual([3]);
+        expect(world.fish).toHaveLength(24);
+    });
+
+    it('leaves at once once removed, from the cast, the world and the drawer', () => {
+        const { world, built, school } = start();
+        expect(school.ownStands('removed')).toBe(true);
+        expect(school.cast.some((member) => member.own)).toBe(false);
+        expect(school.cast).toHaveLength(23);
+        expect(world.fish.some((swimmer) => swimmer.id === mine.id)).toBe(false);
+        expect(built.has(mine.id)).toBe(false);
+    });
+
+    it('stays as it was when the answer says nothing new, or there is no fish of their own', () => {
+        const { school } = start();
+        expect(school.ownStands('swimming')).toBe(false);
+        expect(school.ownStands('none')).toBe(false);
+        expect(school.cast.find((member) => member.own)).toMatchObject({ hidden: false });
+        const world = createWorld(1, TANK);
+        const theirs = startSchool(world, fakeDrawer().drawer, pool, undefined, 24);
+        expect(theirs.ownStands('removed')).toBe(false);
+        expect(theirs.cast).toHaveLength(24);
     });
 });

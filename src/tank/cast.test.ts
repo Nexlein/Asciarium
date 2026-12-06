@@ -22,26 +22,34 @@ function latest(count: number, top = count - 1): Fish[] {
 
 const numbers = (cast: { fish: Fish }[]) => cast.map((member) => member.fish.number);
 
+/** Fish number `n` as the visitor's own, swimming. */
+const mine = (n: number) => ({ fish: fish(n), hidden: false });
+
 describe('the first cast', () => {
     it("puts the visitor's fish and the newest in, on the middle plane", () => {
-        const cast = firstCast(latest(60), fish(3), 24, seeded(1));
+        const cast = firstCast(latest(60), mine(3), 24, seeded(1));
         const newest = cast.find((member) => member.fish.number === 59);
         const own = cast.find((member) => member.fish.number === 3);
-        expect(newest).toMatchObject({ depth: 1, newest: true, own: false });
-        expect(own).toMatchObject({ depth: 1, newest: false, own: true });
+        expect(newest).toMatchObject({ depth: 1, newest: true, own: false, hidden: false, reported: false });
+        expect(own).toMatchObject({ depth: 1, newest: false, own: true, hidden: false, reported: false });
+    });
+
+    it("marks the visitor's fish hidden while reports hide it, and no other", () => {
+        const cast = firstCast(latest(60), { fish: fish(3), hidden: true }, 24, seeded(1));
+        expect(cast.filter((member) => member.hidden).map((member) => member.fish.number)).toEqual([3]);
     });
 
     it("finds room for the visitor's fish when it is older than the latest 60", () => {
-        const cast = firstCast(latest(60, 159), fish(5), 24, seeded(1));
+        const cast = firstCast(latest(60, 159), mine(5), 24, seeded(1));
         expect(numbers(cast)).toContain(5);
         expect(cast).toHaveLength(24);
     });
 
     it('holds 24 fish at most, each once; every fish when there are fewer', () => {
-        const full = firstCast(latest(60), fish(59), 24, seeded(1));
+        const full = firstCast(latest(60), mine(59), 24, seeded(1));
         expect(new Set(numbers(full)).size).toBe(24);
         expect(full.filter((member) => member.own && member.newest)).toHaveLength(1);
-        expect(numbers(firstCast(latest(7), fish(2), 24, seeded(1))).toSorted((a, b) => a - b)).toEqual([
+        expect(numbers(firstCast(latest(7), mine(2), 24, seeded(1))).toSorted((a, b) => a - b)).toEqual([
             0, 1, 2, 3, 4, 5, 6
         ]);
     });
@@ -54,7 +62,7 @@ describe('the first cast', () => {
 
     it("is empty in an empty tank, or holds only the visitor's fish", () => {
         expect(firstCast([], undefined, 24, seeded(1))).toEqual([]);
-        expect(numbers(firstCast([], fish(0), 24, seeded(1)))).toEqual([0]);
+        expect(numbers(firstCast([], mine(0), 24, seeded(1)))).toEqual([0]);
     });
 });
 
@@ -62,7 +70,7 @@ describe('a swap', () => {
     it("never takes out the visitor's fish or the newest, and brings one not swimming yet, on the same plane", () => {
         const pool = latest(60);
         const random = seeded(1);
-        const cast = firstCast(pool, fish(3), 24, random);
+        const cast = firstCast(pool, mine(3), 24, random);
         for (let i = 0; i < 200; i++) {
             const swap = nextSwap(cast, pool, undefined, random);
             if (!swap) throw new Error('no swap with 36 fish waiting');

@@ -358,12 +358,32 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <!-- The count, and the button to the list of fish: shown once the fish are in (src/tank/list.ts) -->
                 <div class="intro-fish">
                     <p class="intro-count" aria-hidden="true"></p>
-                    <button type="button" class="intro-list" aria-expanded="false" aria-controls="fish-list" hidden>
+                    <button
+                        type="button"
+                        class="pill intro-list"
+                        aria-expanded="false"
+                        aria-controls="fish-list"
+                        hidden
+                    >
                         {{tank.list}}
                     </button>
                 </div>
+                <!-- Where the visitor's own fish stands, when reports hide it or it was removed -->
+                <p class="intro-own" role="status"></p>
                 <div class="fish-list glass" hidden>
                     <ul class="fish-list-rows" id="fish-list" role="listbox" aria-label="{{tank.list}}"></ul>
+                    <!-- Reporting the fish chosen, while the visitor's own fish swims: asked again first -->
+                    <div class="fish-list-foot" hidden>
+                        <button type="button" class="pill report">{{tank.report}}</button>
+                        <div class="report-ask" role="group" aria-labelledby="report-question" hidden>
+                            <p class="report-question" id="report-question"></p>
+                            <div class="report-answers">
+                                <button type="button" class="pill pill-strong report-yes">{{tank.reportYes}}</button>
+                                <button type="button" class="pill report-no">{{tank.reportNo}}</button>
+                            </div>
+                        </div>
+                        <p class="report-said" role="status"></p>
+                    </div>
                 </div>
                 <p class="visually-hidden intro-described"></p>
             </div>

@@ -10,6 +10,16 @@ export interface Member {
     own: boolean;
     /** The highest number: its bubbles are marked. */
     newest: boolean;
+    /** The visitor's own fish while reports hide it: only its maker sees it, and is told so. */
+    hidden: boolean;
+    /** Reported by the visitor on this visit, from the list. */
+    reported: boolean;
+}
+
+/** The visitor's own fish, and whether reports hide it from everyone else. */
+export interface Own {
+    fish: Fish;
+    hidden: boolean;
 }
 
 /** A drawn fish's plane: the middle one half the time, the far and the near one a quarter each. */
@@ -21,18 +31,19 @@ function drawDepth(random: () => number): Depth {
 
 /** A member drawn from the pool: neither the visitor's fish nor the newest. */
 function drawn(fish: Fish, depth: Depth): Member {
-    return { fish, depth, own: false, newest: false };
+    return { fish, depth, own: false, newest: false, hidden: false, reported: false };
 }
 
 /** The fish that swim first. `pool` is the API's list, the highest number first; `own` the visitor's fish, if any.
  * The own fish and the newest come first, on the middle plane, so they take the middle of the tank. */
-export function firstCast(pool: readonly Fish[], own: Fish | undefined, size: number, random: () => number): Member[] {
+export function firstCast(pool: readonly Fish[], own: Own | undefined, size: number, random: () => number): Member[] {
     const newest = pool.at(0);
+    const mine = own?.fish;
     const cast: Member[] = [];
-    if (own) cast.push({ fish: own, depth: 1, own: true, newest: own.id === newest?.id });
-    if (newest && newest.id !== own?.id) cast.push({ ...drawn(newest, 1), newest: true });
+    if (own) cast.push({ ...own, depth: 1, own: true, newest: own.fish.id === newest?.id, reported: false });
+    if (newest && newest.id !== mine?.id) cast.push({ ...drawn(newest, 1), newest: true });
     // The rest drawn one by one, each taken out of `rest`, until the cast is full or nobody is left
-    const rest = pool.filter((fish) => fish.id !== own?.id && fish.id !== newest?.id);
+    const rest = pool.filter((fish) => fish.id !== mine?.id && fish.id !== newest?.id);
     while (cast.length < size) {
         const [fish] = rest.splice(Math.floor(random() * rest.length), 1);
         if (!fish) break;
