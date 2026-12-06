@@ -1,6 +1,7 @@
 // The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where
 // the pointer passed, drawn as characters on a canvas about 15 times a second. A canvas, because a <pre> of 8,500
 // characters cost a text layout per redraw. Decor only: aria-hidden, and blank under the words.
+import { screen } from './screen.ts';
 import { RIPPLE_LIFE } from './sim.ts';
 import type { World } from './sim.ts';
 
@@ -83,8 +84,9 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
         layout(w, h, words) {
             width = w;
             height = h;
-            // Pixels to match the screen's, up to 2 per CSS pixel
-            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            // Pixels to match the screen's, up to 2 per CSS pixel; 1 on a phone, where faint dots need no more and a
+            // sharp screen would give four times the pixels to draw about 15 times a second
+            const dpr = screen() === 'phone' ? 1 : Math.min(2, window.devicePixelRatio || 1);
             canvas.width = Math.round(w * dpr);
             canvas.height = Math.round(h * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

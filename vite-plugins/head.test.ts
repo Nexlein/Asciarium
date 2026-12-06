@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HtmlTagDescriptor } from 'vite';
+import type { HtmlTagDescriptor, IndexHtmlTransformContext } from 'vite';
 import { THEME_COLORS } from '../src/ui/themes.ts';
 import { HEAD_SCRIPT, sharedHead } from './head.ts';
 import { PAGES } from './pages.ts';
@@ -65,6 +65,13 @@ function visitor(stored: Record<string, string> | null, light = false) {
 
 const browser = (language: string) => vi.stubGlobal('navigator', { language });
 
+/** The tag that preloads a built font file. */
+const preload = (file: string) => ({
+    tag: 'link',
+    attrs: { rel: 'preload', href: `/assets/${file}`, as: 'font', type: 'font/woff2', crossorigin: true },
+    injectTo: 'head'
+});
+
 beforeEach(() => {
     browser('en-US');
     visitor({});
@@ -74,7 +81,13 @@ afterEach(() => {
 });
 
 describe('the shared head of every page', () => {
-    const transform = sharedHead().transformIndexHtml as (html: string) => { html: string; tags: HtmlTagDescriptor[] };
+    const hook = sharedHead().transformIndexHtml as (
+        html: string,
+        ctx: IndexHtmlTransformContext
+    ) => { html: string; tags: HtmlTagDescriptor[] };
+    /** The page as the dev server serves it, or, with a bundle, as the build writes it. */
+    const transform = (html: string, bundle?: IndexHtmlTransformContext['bundle']) =>
+        hook(html, { path: '/', filename: 'index.html', bundle });
 
     const CHARSET = '<meta charset="UTF-8" />';
     const STYLESHEET = '<link rel="stylesheet" href="/a.css" />';
@@ -107,6 +120,33 @@ describe('the shared head of every page', () => {
                 injectTo: 'head'
             }
         ]);
+    });
+
+    it('preloads the Latin font files every page shows, by their built names, before those', () => {
+        const files = [
+            ['ibm-plex-mono-latin-400-normal-A1.woff2', 'ibm-plex-mono-latin-400-normal.woff2'],
+            ['ibm-plex-mono-latin-400-normal-B2.woff', 'ibm-plex-mono-latin-400-normal.woff'],
+            ['ibm-plex-mono-latin-ext-400-normal-C3.woff2', 'ibm-plex-mono-latin-ext-400-normal.woff2'],
+            ['ibm-plex-mono-latin-500-normal-D4.woff2', 'ibm-plex-mono-latin-500-normal.woff2'],
+            ['schibsted-grotesk-latin-wght-normal-E5.woff2', 'schibsted-grotesk-latin-wght-normal.woff2'],
+            ['schibsted-grotesk-latin-ext-wght-normal-F6.woff2', 'schibsted-grotesk-latin-ext-wght-normal.woff2']
+        ];
+        const bundle = Object.fromEntries(
+            files.map(([file, name]) => [
+                `assets/${file}`,
+                { type: 'asset', fileName: `assets/${file}`, names: [name] }
+            ])
+        ) as unknown as IndexHtmlTransformContext['bundle'];
+        expect(transform(`${CHARSET}\n`, bundle).tags).toEqual([
+            preload('ibm-plex-mono-latin-400-normal-A1.woff2'),
+            preload('ibm-plex-mono-latin-500-normal-D4.woff2'),
+            preload('schibsted-grotesk-latin-wght-normal-E5.woff2'),
+            ...transform(`${CHARSET}\n`).tags
+        ]);
+    });
+
+    it('fails the build when a font to preload is not in it', () => {
+        expect(() => transform(`${CHARSET}\n`, {})).toThrow('no built ibm-plex-mono-latin-400-normal.woff2');
     });
 
     it('marks html.js', () => {

@@ -1,6 +1,6 @@
 // What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icon, the
-// browser bar's colour per system theme, and the one inline script.
-import type { HtmlTagDescriptor, Plugin } from 'vite';
+// browser bar's colour per system theme, the one inline script, and the preloads of the fonts every page shows.
+import type { HtmlTagDescriptor, IndexHtmlTransformContext, Plugin } from 'vite';
 import { THEME_COLORS } from '../src/ui/themes.ts';
 
 /**
@@ -54,6 +54,31 @@ const HEAD_TAGS: readonly HtmlTagDescriptor[] = [
 ];
 
 /**
+ * The font files every page draws its words with, from the first paint (src/styles/tokens.css): the Latin letters of
+ * IBM Plex Mono in both weights and of Schibsted Grotesk. Preloaded, they load with the stylesheet, not after it.
+ */
+const FIRST_FONTS = [
+    'ibm-plex-mono-latin-400-normal.woff2',
+    'ibm-plex-mono-latin-500-normal.woff2',
+    'schibsted-grotesk-latin-wght-normal.woff2'
+] as const;
+
+/** A preload of each first font, by its hashed name in the build; none on the dev server, which builds no bundle. */
+function fontPreloads(bundle: IndexHtmlTransformContext['bundle']): HtmlTagDescriptor[] {
+    if (!bundle) return [];
+    const assets = Object.values(bundle).filter((file) => file.type === 'asset');
+    return FIRST_FONTS.map((name) => {
+        const font = assets.find((file) => file.names.includes(name));
+        if (!font) throw new Error(`no built ${name}: did src/styles/tokens.css or Fontsource change?`);
+        return {
+            tag: 'link',
+            attrs: { rel: 'preload', href: `/${font.fileName}`, as: 'font', type: 'font/woff2', crossorigin: true },
+            injectTo: 'head'
+        };
+    });
+}
+
+/**
  * Every template's charset line. The head script goes right after it: a script after a stylesheet waits for it to load,
  * which would hold the French redirect back; and before it, the charset would leave the first 1024 bytes.
  */
@@ -62,13 +87,13 @@ const CHARSET = /^([ \t]*)<meta charset="UTF-8" \/>\n/m;
 export function sharedHead(): Plugin {
     return {
         name: 'asciarium:head',
-        transformIndexHtml(html) {
+        transformIndexHtml(html, { bundle }) {
             if (!CHARSET.test(html)) throw new Error('a template has no <meta charset="UTF-8" /> line');
             const withScript = html.replace(
                 CHARSET,
                 (line, indent: string) => `${line}${indent}<script>${HEAD_SCRIPT}</script>\n`
             );
-            return { html: withScript, tags: [...HEAD_TAGS] };
+            return { html: withScript, tags: [...fontPreloads(bundle), ...HEAD_TAGS] };
         }
     };
 }

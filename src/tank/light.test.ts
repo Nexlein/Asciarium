@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { glyphFor, lightAt } from './light.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createLight, glyphFor, lightAt } from './light.ts';
 import { RIPPLE_LIFE } from './sim.ts';
 
 /** A window of 1,440 by 900 CSS pixels in cells of 8.4 by 18 */
@@ -64,5 +64,49 @@ describe('a glyph', () => {
         expect(glyphFor(0.6)).toBe('·');
         expect(glyphFor(0.9)).toBe(':');
         expect(glyphFor(1.8)).toBe(':');
+    });
+});
+
+/**
+ * The light on a made-up canvas, on a screen of `density` pixels per CSS pixel. The function it returns lays it out
+ * in a window of the size given, and reports the canvas's pixels and the scale it draws at.
+ */
+function lightOn(density: number) {
+    let windowWidth = 0;
+    vi.stubGlobal('window', { devicePixelRatio: density, matchMedia: () => ({ matches: windowWidth <= 640 }) });
+    vi.stubGlobal('getComputedStyle', () => ({ color: 'rgb(255, 255, 255)' }));
+    let scale = 0;
+    const context = {
+        setTransform: (x: number) => {
+            scale = x;
+        },
+        measureText: (text: string) => ({ width: text.length * 8.4 })
+    };
+    const canvas = { width: 0, height: 0, getContext: () => context };
+    const light = createLight(canvas as unknown as HTMLCanvasElement);
+    if (!light) throw new Error('no light');
+    return (width: number, height: number) => {
+        windowWidth = width;
+        light.layout(width, height, { left: 0, top: 0, right: 0, bottom: 0 });
+        return `${canvas.width}x${canvas.height} at ${scale}`;
+    };
+}
+
+describe('the canvas', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('matches a sharp screen up to 2 pixels per CSS pixel', () => {
+        expect(lightOn(1)(1280, 800)).toBe('1280x800 at 1');
+        expect(lightOn(1.5)(1280, 800)).toBe('1920x1200 at 1.5');
+        expect(lightOn(3)(1280, 800)).toBe('2560x1600 at 2');
+    });
+
+    it('takes 1 pixel per CSS pixel on a phone, and the sharp screen back when the window widens again', () => {
+        const layOut = lightOn(2.625);
+        expect(layOut(1280, 800)).toBe('2560x1600 at 2');
+        expect(layOut(412, 915)).toBe('412x915 at 1');
+        expect(layOut(1280, 800)).toBe('2560x1600 at 2');
     });
 });

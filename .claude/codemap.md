@@ -203,9 +203,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Decor, startDecor
   - → ui/motion, tank/screen
   - ← tank/tank
-- **light.ts** (132) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
+- **light.ts** (134) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
-  - → tank/sim
+  - → tank/screen, tank/sim
   - ← tank/tank
 - **list.ts** (308) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: listOrder, typedRow, ListParts, listParts, FishList, createList
@@ -225,7 +225,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/render, tank/tank
 - **screen.ts** (11) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
   - exports: Screen, screen
-  - ← tank/decor, tank/render, tank/tank
+  - ← tank/decor, tank/light, tank/render, tank/tank
 - **sim.ts** (391) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
   - ← tank/cast, tank/light, tank/pointer, tank/render, tank/school, tank/tank
@@ -263,7 +263,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **api.ts** (91) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
   - exports: vercelHeaders, apiMiddleware, localApi
   - → server/router, server/settings, server/store/memory
-- **head.ts** (74) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icon, the browser bar's colour per syst...
+- **head.ts** (99) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icon, the browser bar's colour per syst...
   - exports: HEAD_SCRIPT, sharedHead
   - → ui/themes
 - **pages.ts** (166) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
