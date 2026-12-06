@@ -82,9 +82,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: listFish, createFish
   - → shared/api, shared/fish, shared/name, server/cookie, server/form-token, server/http, server/limits, server/network, server/rules, server/settings, server/words
   - ← server/router
-- **fixtures.ts** (110) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
-  - exports: NOW, PARTS, WatchedStore, RemovedStore, watched, cookieFor, request, newFishBody
-  - → shared/fish, server/cookie, server/form-token, server/settings, server/store/memory, server/store/store
+- **fixtures.ts** (103) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
+  - exports: NOW, WatchedStore, RemovedStore, watched, cookieFor, request, newFishBody
+  - → server/cookie, server/form-token, server/settings, server/store/memory, server/store/store, shared/fish, shared/site, tests/fixtures
 - **form-token.ts** (9) — GET /api/form-token: a token for the form, fetched when it opens; no Redis ([ADR 0007](../../docs/adr/0007-no-captcha.md)).
   - exports: formToken
   - → shared/api, server/form-token, server/http, server/settings
@@ -104,9 +104,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: fish.test.ts, form-token.test.ts, health.test.ts, me.test.ts, report.test.ts
 
 ## server/store
-- **contract.ts** (379) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
+- **contract.ts** (376) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
   - exports: newFish, storeContract
-  - → shared/fish, server/store/store
+  - → shared/fish, server/store/store, tests/fixtures
 - **memory.ts** (171) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
   - → shared/fish, server/network, server/store/store
@@ -136,13 +136,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me
 - **fish.ts** (110) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, isFishId
-  - ← scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api
+  - ← scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, tests/fixtures
 - **name.ts** (67) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
   - exports: NAME_INPUT_MAX, NAME_MAX, NameError, nameLength, foldName, checkName
   - ← server/routes/fish, server/words, shared/api
 - **site.ts** (3) — The site's address: the canonical links (vite-plugins/pages.ts) and the one origin the API takes in production (server/settings.ts).
   - exports: SITE
-  - ← server/settings, vite-plugins/pages
+  - ← server/routes/fixtures, server/settings, vite-plugins/pages
 - tests: fish.test.ts, name.test.ts
 
 ## src/core
@@ -194,6 +194,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: bar.test.ts, motion.test.ts
 
 ## tests
+- **fixtures.ts** (12) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
+  - exports: NEMO
+  - → shared/fish
+  - ← server/routes/fixtures, server/store/contract
 - tests: api.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins

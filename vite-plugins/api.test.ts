@@ -7,6 +7,7 @@ import type { SettingsResult } from '../server/settings.ts';
 import { testSettings } from '../server/settings.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import { apiMiddleware, vercelHeaders } from './api.ts';
+import { NEMO } from '../tests/fixtures.ts';
 
 let site = '';
 let settings: Extract<SettingsResult, { ok: true }>['settings'];
@@ -31,11 +32,7 @@ afterAll(() => {
 
 const fishBody = (more: Record<string, unknown> = {}) => ({
     name: 'Nemo',
-    tail: '><',
-    body: '(',
-    eye: 'o',
-    size: 3,
-    colours: { tail: 30, body: 200, eye: 'ink' },
+    ...NEMO,
     token: issueToken(settings.formKey, Date.now() - 10_000),
     website: '',
     ...more

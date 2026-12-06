@@ -4,7 +4,8 @@ import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
 import { newFish } from '../store/contract.ts';
 import { createFish, listFish } from './fish.ts';
-import { cookieFor, newFishBody, NOW, PARTS, RemovedStore, request, watched } from './fixtures.ts';
+import { cookieFor, newFishBody, NOW, RemovedStore, request, watched } from './fixtures.ts';
+import { NEMO } from '../../tests/fixtures.ts';
 
 const make = (settings: Settings, more: Parameters<typeof request>[1] = {}) =>
     createFish(request('/api/fish', { body: newFishBody(settings), ...more }), settings, NOW);
@@ -40,7 +41,7 @@ describe('POST /api/fish', () => {
             id: expect.stringMatching(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/),
             number: 0,
             name: 'Zoé',
-            ...PARTS,
+            ...NEMO,
             createdAt: '2026-12-05T12:30:00.000Z'
         });
         expect(response.headers.get('Set-Cookie')).toMatch(
