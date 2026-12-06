@@ -29,3 +29,8 @@
 - The backup holds the names of hidden fish, on the owner's machine only. A deleted fish keeps its number and id, in the database ([ADR 0004](0004-moderation.md)) and so in the backup; the legal page says a fish is kept "until it is removed" and does not name this record yet: a sentence for it waits for the owner's text.
 - Restoring needs an empty database, before visitors make fish: the steps are in [operations](../operations.md#incidents-and-keys).
 - Revisit if the fish move to a paid plan with replicas, or if the backup must run on its own.
+
+## Errata
+
+- 2026-12-06, Consequences, legal page: "does not name this record yet: a sentence for it waits for the owner's text" → "the legal page names it since Portfolio [#183](https://github.com/Nexlein/Portfolio/pull/183), merged into the Portfolio's `dev` and not yet released to its `main`, so not yet live"
+- 2026-12-06, Decision, Export: "asks before replacing a file that is not a backup or that took more numbers" → "asks before replacing a file that is not a backup, that took more numbers, or that holds more fish"

@@ -4,12 +4,12 @@
 
 A shared ASCII aquarium: every visitor adds one fish with a name, and everyone watches them swim. Part of [nexlein.dev](https://nexlein.dev).
 
-**asciarium.nexlein.dev**: a placeholder page for now ([status](#status)).
+**asciarium.nexlein.dev**: a placeholder page in production (`main`); the tank, with the fish, yours and reports, runs on `dev` and goes live with the next release ([status](#status)).
 
 ```mermaid
 flowchart LR
     accTitle: Asciarium in one picture
-    accDescr: A visitor's browser loads the page from Vercel, then lists and adds fish through Vercel Functions, which keep them in Upstash Redis in the EU. The API is built; the page does not call it yet.
+    accDescr: A visitor's browser loads the page from Vercel, then lists and adds fish through Vercel Functions, which keep them in Upstash Redis in the EU. On `dev`, the page loads the fish, the visitor's own and sends reports; production still serves the placeholder until the next release.
     visitor["Visitor"] --> page["Page<br/>vanilla TypeScript, Vite"]
     page -- "/api/*" --> functions["Vercel Functions<br/>Frankfurt"]
     functions --> redis[("Upstash Redis, EU")]

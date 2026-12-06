@@ -84,15 +84,18 @@ async function find(store: OwnerStore, numbers: readonly string[], io: Io): Prom
     return found.includes(undefined) ? 1 : 0;
 }
 
-/** What to ask before replacing the file: when it is not a backup, or when it took more numbers than this database
- * (numbers never go back: this database is another one, or a new one waiting for that backup); nothing otherwise. */
+/** What to ask before replacing the file: when it is not a backup, when it took more numbers than this database
+ * (numbers never go back: this database is another one, or a new one waiting for that backup), or when it holds more
+ * fish (a partial loss: fish gone while the numbers stay); nothing otherwise. */
 async function replaceQuestion(file: string, backup: Backup, io: Io): Promise<string | undefined> {
     const previous = await io.read(file).catch(() => undefined);
     if (previous === undefined) return undefined;
     const old = readBackup(previous, Date.now());
     if (!old) return `${file} is not a backup: replace it?`;
-    if (old.made <= backup.made) return undefined;
-    return `${file} holds ${summary(old)}: more numbers than this database. Replace it?`;
+    if (old.made > backup.made) return `${file} holds ${summary(old)}: more numbers than this database. Replace it?`;
+    if (old.fish.length > backup.fish.length)
+        return `${file} holds ${summary(old)}: more fish than this database. Replace it?`;
+    return undefined;
 }
 
 /** Writes every fish to the file, which it replaces: one backup, so a fish deleted since leaves it. */
