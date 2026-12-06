@@ -40,8 +40,9 @@ export function limitFish(
     const block = hashNetwork(ipKey, network.block, now);
     const [hour, day] = [utcHour(now), utcDay(now)];
     const { fishPerAddress, fishPerBlock, tankPerDay } = LIMITS;
-    // The store answers the first full counter: the tank first, then the days, then the hours. A visitor whose hour and
-    // the tank are both full learns that the tank is full until the day ends, not to wait an hour and meet it then
+    // The store answers the first full counter: the tank first, then the days, then the hours
+    // ([ADR 0015](../docs/adr/0015-one-fish-per-browser-limits-only-against-scripts.md)). A visitor whose hour and the tank are both full learns that the
+    // tank is full until the day ends, not to wait an hour and meet it then
     return take(
         store,
         [

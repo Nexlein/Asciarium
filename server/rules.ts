@@ -13,13 +13,14 @@ export const LIST_SIZE = 60;
 
 /** New fish and reports per network and window, and new fish a UTC day for the whole tank
  * ([ADR 0007](../docs/adr/0007-no-captcha.md)). Fixed windows on UTC hours and days. Guards against scripts, never a
- * limit a person meets. */
+ * limit a person meets ([ADR 0015](../docs/adr/0015-one-fish-per-browser-limits-only-against-scripts.md)). */
 export const LIMITS = {
     /** An IPv4 address, an IPv6 /64. */
     fishPerAddress: { hour: 10, day: 30 },
     /** An IPv4 /24, an IPv6 /48. */
     fishPerBlock: { hour: 30, day: 100 },
-    /** A brake against scripts: full every day for a month, it stays under the free quota (ADR 0007). */
+    /** A brake against scripts: full every day for a month, it stays under the free quota
+     * ([ADR 0015](../docs/adr/0015-one-fish-per-browser-limits-only-against-scripts.md)). */
     tankPerDay: 500,
     /** An IPv4 address, an IPv6 /64. */
     reportsPerDay: 10

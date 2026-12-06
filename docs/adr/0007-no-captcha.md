@@ -1,6 +1,6 @@
 # ADR 0007: No CAPTCHA: request checks, a signed form token, limits per network
 
-- Status: Accepted
+- Status: Superseded by [ADR 0015](0015-one-fish-per-browser-limits-only-against-scripts.md), partly: the tank's cap and the order of the counters
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 
@@ -26,14 +26,14 @@ Checks that need no Redis run first, in this order:
 
 Then Redis:
 
-| Guard       | Rule                                                                                                                                                                                                                                                                                                                          |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Token reuse | each nonce once (`SET NX`, 30 min)                                                                                                                                                                                                                                                                                            |
-| Per network | IPv4 address, IPv6 /64: 10 fish per hour, 30 per day; IPv4 /24, IPv6 /48: 30 per hour, 100 per day; fixed windows on UTC hours and days ([ADR 0006](0006-ip-hash-24-hours.md))                                                                                                                                                |
-| Whole tank  | 500 new fish per UTC day, a brake against scripts: full every day for a month, the tank stays under the free quota (500 fish × at most 19 commands × 30 days ≈ 285K < 500K commands a month, [ADR 0002](0002-upstash-redis-over-rest.md)), and no launch peak near it is expected. Raised from 300 by the owner on 2026-12-06 |
-| Reports     | 10 per address (IPv4 address, IPv6 /64) per day                                                                                                                                                                                                                                                                               |
+| Guard       | Rule                                                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Token reuse | each nonce once (`SET NX`, 30 min)                                                                                                                                             |
+| Per network | IPv4 address, IPv6 /64: 10 fish per hour, 30 per day; IPv4 /24, IPv6 /48: 30 per hour, 100 per day; fixed windows on UTC hours and days ([ADR 0006](0006-ip-hash-24-hours.md)) |
+| Whole tank  | 300 new fish per day                                                                                                                                                           |
+| Reports     | 10 per address (IPv4 address, IPv6 /64) per day                                                                                                                                |
 
-The limits per network and the tank's cap are guards against scripts, never a limit a person meets (the owner, 2026-12-06). A request's counters move together: when one is full, the request is refused and none counts it, so refused attempts never use up the limits; `Retry-After` gives the end of the window that refused it. When several are full, the tank answers first, then the days, then the hours: a visitor never waits an hour to meet a full tank.
+A request's counters move together: when one is full, the request is refused and none counts it, so refused attempts never use up the limits; `Retry-After` gives the end of the window that refused it.
 
 At the edge: one Vercel firewall rate-limit rule on `/api/` per IP, set by the owner ([Vercel](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)).
 
