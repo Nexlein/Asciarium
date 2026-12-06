@@ -112,14 +112,14 @@ GitHub stops scheduled workflows after 60 days without activity on a public repo
 
 ## Updates
 
-| What              | How                                                                                                                                                                                                |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| npm packages      | Renovate: one PR for minor and patch (merges itself into `dev`), one per major                                                                                                                     |
-| GitHub Actions    | Renovate, 7 days after a release, pinned by commit SHA                                                                                                                                             |
-| Security fixes    | Renovate, from GitHub's Dependabot alerts, at once into `dev`: no schedule, no release-age wait ([`vulnerabilityAlerts`](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts)) |
-| mise tools        | Renovate, 3 days after a release                                                                                                                                                                   |
-| Redis test images | Renovate, one PR for Redis and SRH (`config/redis-test.yml`), 7 days after a release; Redis held on 8.4, the newest Upstash speaks (`renovate.json`)                                               |
-| Playwright        | Renovate, one PR for `@playwright/test` and the browser tests' image (`ci.yml`), once the package is 3 days old: the image carries that version's browsers                                         |
-| Node              | `mise.toml` and `engines` take the major; a new major moves both and `@types/node`                                                                                                                 |
+| What              | How                                                                                                                                                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm packages      | Renovate: one PR for minor and patch (merges itself into `dev`), one per major                                                                                                                                                                        |
+| GitHub Actions    | Renovate, 7 days after a release, pinned by commit SHA                                                                                                                                                                                                |
+| Security fixes    | Renovate, from GitHub's Dependabot alerts, at once into `dev`: no schedule, no release-age wait ([`vulnerabilityAlerts`](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts))                                                    |
+| mise tools        | Renovate, 3 days after a release                                                                                                                                                                                                                      |
+| Redis test images | Renovate, one PR for Redis and SRH (`config/redis-test.yml`), 7 days after a release; Redis held on 8.4, the newest Upstash speaks (`renovate.json`)                                                                                                  |
+| Playwright        | Renovate, one PR for `@playwright/test` (pinned exactly in `package.json`) and the browser tests' image (`ci.yml`), merged once the package is 3 days old: the image carries that version's browsers; a new digest of the same tag waits for a review |
+| Node              | `mise.toml` and `engines` take the major; a new major moves both and `@types/node`                                                                                                                                                                    |
 
 Renovate reads `renovate.json` from `main`: it starts after the first release.
