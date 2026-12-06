@@ -107,7 +107,7 @@ jobs:
                     - engine: firefox
                       projects: --project=firefox
                     - engine: webkit
-                      projects: --project=webkit
+                      projects: --project=webkit --project=webkit-mobile
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:

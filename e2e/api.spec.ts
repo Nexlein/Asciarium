@@ -1,11 +1,11 @@
 // The API as the page will call it, served by `vite preview` through the local API plugin (vite-plugins/api.ts): each
 // engine keeps the `fish` cookie on http://localhost, sends it back, and never shows it to page scripts.
-import { expect, test } from '@playwright/test';
 import { NEMO } from '../tests/fixtures.ts';
+import { expect, test } from './fixtures.ts';
 
-test('a visitor makes a fish and finds it again, with the cookie this engine keeps', async ({ page }, testInfo) => {
-    // The same engine as desktop: one fish less against the limit of 10 an hour per address
-    test.skip(testInfo.project.name === 'mobile', 'same engine as desktop');
+test('a visitor makes a fish and finds it again, with the cookie this engine keeps', async ({ page, isMobile }) => {
+    // A phone runs the same engine as a desktop project: one fish less against the limit of 10 an hour per address
+    test.skip(isMobile, 'same engine as a desktop project');
     await page.goto('/');
     const result = await page.evaluate(async (parts) => {
         const health = (await (await fetch('/api/health')).json()) as unknown;

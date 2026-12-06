@@ -4,6 +4,7 @@
 // the visitor's own fish stands; the pause and reduced motion stop every frame; without JavaScript the decor still shows. The API is answered here: the preview's store is shared by
 // every test. Every test also fails on a console error or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
+import type { ApiError, FishList, Me, Report } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
@@ -27,7 +28,14 @@ const latest = (count: number): Fish[] =>
 const named = (): Fish[] =>
     latest(4).map((fish, at) => Object.assign(fish, { name: ['Nemo', 'Ada', 'Bubbles', 'Dory'][at] ?? '' }));
 
-/** Answers the tank's two questions: the list, and the visitor's own fish, swimming unless `status` says otherwise. */
+/** A request refused as the API answers it (shared/api.ts): a renamed error code fails typecheck. */
+interface Refusal {
+    status: number;
+    json: ApiError;
+}
+
+/** Answers the tank's two questions: the list, and the visitor's own fish, swimming unless `status` says otherwise.
+ * Each answer satisfies the API's contract (shared/api.ts), so a renamed field fails typecheck. */
 async function answer(
     page: Page,
     list: { status?: number; fish?: Fish[] },
@@ -35,28 +43,28 @@ async function answer(
     status?: 'hidden' | 'removed'
 ): Promise<void> {
     await page.route('**/api/fish', (route) =>
-        route.fulfill({ status: list.status ?? 200, json: list.fish ? { fish: list.fish } : { error: 'unavailable' } })
+        route.fulfill({
+            status: list.status ?? 200,
+            json: list.fish ? ({ fish: list.fish } satisfies FishList) : ({ error: 'unavailable' } satisfies ApiError)
+        })
     );
     await page.route('**/api/me', (route) =>
         route.fulfill({
-            json:
-                status === 'removed'
-                    ? { status }
-                    : own
-                      ? { status: status ?? 'swimming', fish: own }
-                      : { status: 'none' }
+            json: (status === 'removed'
+                ? { status }
+                : own
+                  ? { status: status ?? 'swimming', fish: own }
+                  : { status: 'none' }) satisfies Me
         })
     );
 }
 
-/** Answers reports with this status and error code (none: 204), and keeps the ids reported. */
-async function answerReports(page: Page, answers: { status: number; error?: string }): Promise<string[]> {
+/** Takes every report (204), or refuses it so, and keeps the ids reported. */
+async function answerReports(page: Page, refusal?: Refusal): Promise<string[]> {
     const ids: string[] = [];
     await page.route('**/api/report', (route) => {
-        ids.push((route.request().postDataJSON() as { id: string }).id);
-        return route.fulfill(
-            answers.status === 204 ? { status: 204 } : { status: answers.status, json: { error: answers.error } }
-        );
+        ids.push((route.request().postDataJSON() as Report).id);
+        return route.fulfill(refusal ?? { status: 204 });
     });
     return ids;
 }
@@ -65,12 +73,12 @@ async function answerReports(page: Page, answers: { status: number; error?: stri
 async function standsLater(page: Page, later: 'hidden' | 'removed' | 'none') {
     const fish = named();
     const asked = { times: 0 };
-    await page.route('**/api/fish', (route) => route.fulfill({ json: { fish } }));
+    await page.route('**/api/fish', (route) => route.fulfill({ json: { fish } satisfies FishList }));
     await page.route('**/api/me', (route) => {
         asked.times += 1;
         const status = asked.times === 1 ? 'swimming' : later;
         return route.fulfill({
-            json: later !== 'hidden' && asked.times > 1 ? { status } : { status, fish: fish[2] }
+            json: (status === 'removed' || status === 'none' ? { status } : { status, fish: fish[2]! }) satisfies Me
         });
     });
     return asked;
@@ -83,7 +91,8 @@ const castSize = (page: Page) => ((page.viewportSize()?.width ?? 1280) <= 640 ? 
 const transform = (locator: Locator) => locator.evaluate((element) => (element as HTMLElement).style.transform);
 
 /** The middle of a fish, once the pointer can reach it there: a fish swimming behind the words cannot be looked at. A
- * slow fish on the far plane takes some seconds to swim out from behind them. */
+ * slow fish on the far plane takes some seconds to swim out from behind them; a still one (reduced motion, the pause)
+ * may never: reach it through its row in the list. */
 async function reach(fish: Locator): Promise<{ x: number; y: number }> {
     let point: { x: number; y: number } | undefined;
     await expect
@@ -498,7 +507,7 @@ test.describe('reporting a fish', () => {
         test.skip(isMobile, 'a keyboard');
         const fish = named();
         await answer(page, { fish }, fish[2]);
-        const ids = await answerReports(page, { status: 204 });
+        const ids = await answerReports(page);
         await page.goto('/');
         await page.getByRole('button', { name: en.tank.list }).click();
         const options = page.getByRole('option');
@@ -542,19 +551,17 @@ test.describe('reporting a fish', () => {
         test('the list says why, in French, and the fish may be reported again', async ({ page }) => {
             const fish = named();
             await answer(page, { fish }, fish[2]);
-            let refusal = { status: 429, error: 'too-many' };
-            await page.route('**/api/report', (route) =>
-                route.fulfill({ status: refusal.status, json: { error: refusal.error } })
-            );
+            let refusal: Refusal = { status: 429, json: { error: 'too-many' } };
+            await page.route('**/api/report', (route) => route.fulfill(refusal));
             await page.goto('/fr/');
             await page.getByRole('button', { name: fr.tank.list }).click();
             await page.getByRole('option').nth(2).click();
             const report = page.getByRole('button', { name: fr.tank.report });
             const said = page.locator('.report-said');
             for (const [answered, text] of [
-                [{ status: 429, error: 'too-many' }, fr.tank.reportTooMany],
-                [{ status: 404, error: 'not-found' }, fr.tank.reportGone],
-                [{ status: 500, error: 'server-error' }, fr.tank.reportFailed]
+                [{ status: 429, json: { error: 'too-many' } }, fr.tank.reportTooMany],
+                [{ status: 404, json: { error: 'not-found' } }, fr.tank.reportGone],
+                [{ status: 500, json: { error: 'server-error' } }, fr.tank.reportFailed]
             ] as const) {
                 refusal = answered;
                 await report.click();
@@ -600,10 +607,11 @@ test.describe('reporting a fish', () => {
 
     test.describe("when the visitor's fish is hidden or removed during the visit", () => {
         test.use({ allowedErrors: [/403/] });
+        const noFish = { status: 403, json: { error: 'no-fish' } } satisfies Refusal;
 
         test('a report says where it stands, marks it hidden, and the list reports no more', async ({ page }) => {
             const asked = await standsLater(page, 'hidden');
-            await answerReports(page, { status: 403, error: 'no-fish' });
+            await answerReports(page, noFish);
             await page.goto('/');
             await page.getByRole('button', { name: en.tank.list }).click();
             const options = page.getByRole('option');
@@ -620,7 +628,7 @@ test.describe('reporting a fish', () => {
 
         test('a report says it was removed, and it leaves the tank and the list, in French', async ({ page }) => {
             await standsLater(page, 'removed');
-            await answerReports(page, { status: 403, error: 'no-fish' });
+            await answerReports(page, noFish);
             await page.goto('/fr/');
             await page.getByRole('button', { name: fr.tank.list }).click();
             const options = page.getByRole('option');
@@ -641,7 +649,7 @@ test.describe('reporting a fish', () => {
             page
         }) => {
             const asked = await standsLater(page, 'none');
-            await answerReports(page, { status: 403, error: 'no-fish' });
+            await answerReports(page, noFish);
             await page.goto('/');
             await page.getByRole('button', { name: en.tank.list }).click();
             await page.getByRole('option').nth(1).click();
@@ -660,7 +668,7 @@ test.describe('reporting a fish', () => {
             const held = Promise.withResolvers<void>();
             await page.route('**/api/report', async (route) => {
                 await held.promise;
-                await route.fulfill({ status: 403, json: { error: 'no-fish' } });
+                await route.fulfill(noFish);
             });
             await page.goto('/');
             const button = page.getByRole('button', { name: en.tank.list });
@@ -720,13 +728,16 @@ test.describe('with reduced motion', () => {
 
     test('a fish still shows its card, at once and without turning', async ({ page, isMobile }) => {
         test.skip(isMobile, 'a mouse');
-        await answer(page, { fish: latest(1) });
+        await answer(page, { fish: latest(2) });
         await page.goto('/');
-        const fish = page.locator('.tank .fish');
-        await expect(fish).toHaveCount(1);
-        const { x, y } = await reach(fish);
-        await page.mouse.move(x, y);
-        await page.mouse.move(x + 3, y + 2);
+        // Through its row in the list, which a mouse always reaches: drawn once where a random seed puts it, a still fish
+        // behind the words would stay out of reach. The list shows the newest's card; the mouse turns to the other
+        await page.getByRole('button', { name: en.tank.list }).click();
+        const row = page.getByRole('option').nth(1);
+        await row.hover();
+        // A step inside the row, clear of its rounded corners: a move that would turn the card if motion were allowed
+        await row.hover({ position: { x: 40, y: 30 } });
+        await expect(page.locator('.card .card-name')).toHaveText('Fish 0');
         const pane = page.locator('.card-pane');
         await expect(pane).toBeVisible();
         await expect(pane).toHaveCSS('transition-duration', '0s');
