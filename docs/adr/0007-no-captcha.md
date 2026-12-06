@@ -33,7 +33,7 @@ Then Redis:
 | Whole tank  | 300 new fish per day                                                                                                                                                           |
 | Reports     | 10 per network per day                                                                                                                                                         |
 
-A request's counters move together: when one is full, the request is refused and none counts it, so refused attempts never use up the limits; `Retry-After` gives the end of the window that refused it.
+A request's counters move together: when one is full, the request is refused and none counts it, so refused attempts never use up the limits; `Retry-After` gives the end of the window that refused it. When several are full, the tank answers first, then the days, then the hours: a visitor never waits an hour to meet a full tank.
 
 At the edge: one Vercel firewall rate-limit rule on `/api/` per IP, set by the owner ([Vercel](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)).
 

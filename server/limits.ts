@@ -41,15 +41,16 @@ export function limitFish(
     const block = hashNetwork(ipKey, network.block, now);
     const [hour, day] = [utcHour(now), utcDay(now)];
     const { fishPerAddress, fishPerBlock, tankPerDay } = LIMITS;
-    // Days first: when a day and an hour are both full, the visitor waits for the day
+    // The store answers the first full counter: the tank first, then the days, then the hours. A visitor whose hour and
+    // the tank are both full learns that the tank is full until the day ends, not to wait an hour and meet it then
     return take(
         store,
         [
+            { key: `limit:tank:${day}`, ttl: DAY_S, max: tankPerDay, error: 'tank-full' },
             { key: `limit:fish:address:${day}:${address}`, ttl: DAY_S, max: fishPerAddress.day, error: 'too-many' },
             { key: `limit:fish:block:${day}:${block}`, ttl: DAY_S, max: fishPerBlock.day, error: 'too-many' },
             { key: `limit:fish:address:${hour}:${address}`, ttl: HOUR_S, max: fishPerAddress.hour, error: 'too-many' },
-            { key: `limit:fish:block:${hour}:${block}`, ttl: HOUR_S, max: fishPerBlock.hour, error: 'too-many' },
-            { key: `limit:tank:${day}`, ttl: DAY_S, max: tankPerDay, error: 'tank-full' }
+            { key: `limit:fish:block:${hour}:${block}`, ttl: HOUR_S, max: fishPerBlock.hour, error: 'too-many' }
         ],
         now
     );

@@ -45,7 +45,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: InstanceLimit
   - → server/limits, server/network, server/rules
   - ← server/serve
-- **limits.ts** (68) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
+- **limits.ts** (69) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
   - exports: refuse, limitFish, limitReports
   - → shared/api, server/http, server/network, server/rules, server/store/store
   - ← server/instance-limit, server/routes/fish, server/routes/report
