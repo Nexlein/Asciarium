@@ -30,3 +30,4 @@ Community ASCII aquarium for https://asciarium.nexlein.dev (a placeholder page f
 - `main` = production (Vercel), `dev` = integration. Branch `feat/*`, `fix/*`, `chore/*` from `dev`, PR into `dev`; release `dev` → `main`, merge commits only (`docs/operations.md`).
 - `main` requires checks by job `name:`: renaming a CI job blocks PRs into `main`.
 - Conventional commits (`feat(tank): ...`). Pre-commit runs a secret scan, lint-staged, typecheck, tests, codemap; pre-push runs `npm run check:fast`. Never `--no-verify`.
+- A new Git worktree needs `npm run prepare` once (`npm ci` and `mise run setup` run it too): `core.hooksPath` is the relative `.husky/_`, which `husky` makes in each worktree; without it the hooks silently do not run there.
