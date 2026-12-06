@@ -160,6 +160,23 @@ describe('npm run moderate', () => {
         expect(yes.printed).toEqual(['Saved 0 fish (0 swimming, 0 hidden, 0 deleted), the next one #0, to notes.txt.']);
     });
 
+    it('asks before replacing a backup that holds more fish, even with the same numbers', async () => {
+        const io = terminal(false);
+        const full = await threeFish();
+        await moderate(['export', 'fish.json'], full, io);
+        const saved = io.files.get('fish.json');
+        // A partial loss: the fish keys are gone while the count of numbers taken stays
+        const whole = await full.backup();
+        const lost = Object.create(full, {
+            backup: { value: () => Promise.resolve({ ...whole, fish: whole.fish.slice(0, 1), waiting: [] }) }
+        }) as MemoryStore;
+        expect(await moderate(['export', 'fish.json'], lost, io)).toBe(0);
+        expect(io.asked).toEqual([
+            'fish.json holds 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #3: more fish than this database. Replace it?'
+        ]);
+        expect(io.files.get('fish.json')).toBe(saved);
+    });
+
     it('writes nothing when the database changed during the export', async () => {
         // A fish hidden between two reads: it waits, but the fish were read before it was made
         class Changing extends MemoryStore {
