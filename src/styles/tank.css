@@ -347,12 +347,13 @@
     color: color-mix(in oklab, var(--tone) 55%, var(--bg));
 }
 
-/* The visitor's own fish carries its name under it */
+/* The visitor's own fish carries its name under it, moved along by a wall to stay in the tank (--name-shift, set by
+   src/tank/render.ts) */
 .fish-own {
     position: absolute;
     left: 50%;
     top: calc(100% + 7px);
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% + var(--name-shift, 0px)));
     color: var(--signal);
     font: 600 12px/1 var(--font-sans);
     letter-spacing: 0.01em;

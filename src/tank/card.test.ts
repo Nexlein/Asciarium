@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardSpot } from './card.ts';
+import { cardSpot, withName } from './card.ts';
 
 describe("the card's place", () => {
     const tank = { width: 1440, height: 900 };
@@ -49,5 +49,37 @@ describe("the card's place", () => {
             expect(cardSpot({ left: 160, top: 690, width: 90, height: 14 }, card, phone, pane)).toBeUndefined();
             expect(cardSpot({ left: 160, top: 150, width: 90, height: 14 }, card, phone, pane)).toBeUndefined();
         });
+    });
+});
+
+describe("the visitor's own fish, with the name under it", () => {
+    const fish = { left: 100, top: 50, width: 60, height: 18 };
+
+    it('takes the name centred under it, wider than the fish, and as deep as it goes', () => {
+        expect(withName(fish, { left: -20, width: 100, bottom: 33 })).toEqual({
+            left: 80,
+            top: 50,
+            width: 100,
+            height: 33
+        });
+    });
+
+    it('takes the name where a wall moved it, to either side', () => {
+        expect(withName(fish, { left: 20, width: 100, bottom: 33 })).toEqual({
+            left: 100,
+            top: 50,
+            width: 120,
+            height: 33
+        });
+        expect(withName(fish, { left: -60, width: 100, bottom: 33 })).toEqual({
+            left: 40,
+            top: 50,
+            width: 120,
+            height: 33
+        });
+    });
+
+    it('is the fish alone without a name', () => {
+        expect(withName(fish, undefined)).toEqual(fish);
     });
 });

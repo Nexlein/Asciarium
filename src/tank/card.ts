@@ -33,6 +33,21 @@ export interface Box extends Size {
     top: number;
 }
 
+/** Where the name under the visitor's own fish sits, in pixels from the fish's left and top. */
+export interface NameBox {
+    left: number;
+    width: number;
+    bottom: number;
+}
+
+/** A fish's box with the name under it, if any: the name may stand out on either side, moved along by a wall. */
+export function withName(fish: Box, name: NameBox | undefined): Box {
+    if (!name) return fish;
+    const left = Math.min(0, name.left);
+    const right = Math.max(fish.width, name.left + name.width);
+    return { left: fish.left + left, top: fish.top, width: right - left, height: Math.max(fish.height, name.bottom) };
+}
+
 /** Where the card goes, in the tank: to the right of its fish when there is room, else to its left, level with it. When
  * neither side has room (a phone), under it, or over it, centred on it. With the list of fish open, `clear` is the
  * words and the list: the first of these places that leaves them uncovered, else beside them, level with the fish

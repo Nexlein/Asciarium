@@ -5,8 +5,8 @@
 import type { Me } from '../../shared/api.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
-import { createCard } from './card.ts';
-import type { Box } from './card.ts';
+import { createCard, withName } from './card.ts';
+import type { Box, NameBox } from './card.ts';
 import type { Member } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
 import { startDecor } from './decor.ts';
@@ -87,7 +87,7 @@ export function startTank(): void {
     let school: School | undefined;
     let held: Member | undefined;
     // The name under the held fish, if it is the visitor's: the card keeps clear of it
-    let heldName: { width: number; bottom: number } | undefined;
+    let heldName: NameBox | undefined;
     const lang = pageLang();
     const card = createCard(tank, lang);
     const list = createList(parts, lang, {
@@ -150,18 +150,13 @@ export function startTank(): void {
         const swimmer = world.fish.find(({ id }) => id === fish.id);
         if (!swimmer) return pick(undefined);
         const moved = shift(DRIFT[FISH_PLANES[depth]] ?? 0);
-        // The fish and the name centred under it
-        const width = Math.max(swimmer.width, heldName?.width ?? 0);
-        card.place(
-            {
-                left: swimmer.x + (swimmer.width - width) / 2 + moved.x,
-                top: swimmer.y + moved.y,
-                width,
-                height: Math.max(fishSize(depth), heldName?.bottom ?? 0)
-            },
-            size,
-            list.area() ?? wordsBox
-        );
+        const line = {
+            left: swimmer.x + moved.x,
+            top: swimmer.y + moved.y,
+            width: swimmer.width,
+            height: fishSize(depth)
+        };
+        card.place(withName(line, heldName), size, list.area() ?? wordsBox);
     };
     // The visitor looks at a fish: it stops and shows its card. Undefined: back to the fish chosen in the list while it
     // is open; else the fish swims on, and the card goes
@@ -174,7 +169,7 @@ export function startTank(): void {
         drawer.highlight(member?.fish.id);
         if (!member) return card.hide();
         hold(world, member.fish.id);
-        heldName = drawer.nameSize(member.fish.id);
+        heldName = drawer.nameBox(member.fish.id);
         card.show(member, Date.now());
         placeCard();
     };
@@ -208,6 +203,7 @@ export function startTank(): void {
             bottom: wordsBox.top + wordsBox.height
         });
         light?.draw(world);
+        drawer.resize(width);
         school?.draw();
         list.measure();
         placeCard();
@@ -274,12 +270,15 @@ export function startTank(): void {
         light?.recolour();
         light?.draw(world);
     });
-    // Resizing the canvas clears it: once the window stops moving, not on every event
+    // Resizing the canvas clears it: once the window stops moving, not on every event. A font come in changes the words
+    // and the name under the visitor's fish (render.ts measures it): laid out again too
     let resizing = 0;
-    window.addEventListener('resize', () => {
+    const relayout = () => {
         clearTimeout(resizing);
         resizing = window.setTimeout(layout, 120);
-    });
+    };
+    window.addEventListener('resize', relayout);
+    document.fonts.addEventListener('loadingdone', relayout);
 
     // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from
     // the mouse until it leaves it. Back to the fish chosen while the list is open, which takes its own Escape first

@@ -6,6 +6,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { ApiError, FishList, Me, Report } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
+import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { NEMO } from '../tests/fixtures.ts';
@@ -219,6 +220,31 @@ test.describe('the fish', () => {
         await expect(page.locator('.intro-described')).toHaveText(
             new RegExp(`^${size} fish swim in the tank, among them Fish 9, Fish 29 and Fish \\d+\\.$`)
         );
+    });
+
+    test("the visitor's longest name stays in the tank on a narrow phone, moved along by a side", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        const fish = latest(5);
+        await answer(page, { fish }, { ...fish[2]!, name: 'W'.repeat(NAME_MAX) });
+        await page.goto('/');
+        await expect(page.locator('.fish-own')).toHaveText('W'.repeat(NAME_MAX));
+        // Frame by frame until the fish has swum by a side, so the name had to move: never out of the tank
+        const seen = await page.evaluate(async () => {
+            const tank = document.querySelector('.tank')!.getBoundingClientRect();
+            const name = document.querySelector<HTMLElement>('.fish-own')!;
+            const end = performance.now() + 15_000;
+            let out = 0;
+            let moved = false;
+            while (performance.now() < end && !moved) {
+                await new Promise(requestAnimationFrame);
+                const box = name.getBoundingClientRect();
+                out = Math.max(out, tank.left - box.left, box.right - tank.right);
+                moved = !['', '0px'].includes(name.style.getPropertyValue('--name-shift'));
+            }
+            return { out, moved };
+        });
+        expect(seen.moved).toBe(true);
+        expect(seen.out).toBeLessThanOrEqual(0);
     });
 
     test('in French, the words are French', async ({ page }) => {
