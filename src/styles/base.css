@@ -1,4 +1,4 @@
-/* Page base: tokens, type, the bar at the top, and the frame both pages share. The tank brings its own styles. */
+/* Page base: tokens, type, the bar at the top, and the 404's frame. The tank brings its own styles. */
 @import './tokens.css';
 
 *,
@@ -70,7 +70,7 @@ a {
 .bar-lang {
     display: inline-flex;
     align-items: center;
-    min-height: 2.75rem;
+    min-height: var(--target);
     padding: 0 0.5rem;
     color: var(--muted);
 }
@@ -80,10 +80,9 @@ a {
     gap: 0.25rem;
 }
 
-/* 44 px targets, for a finger as much as a mouse */
 .bar button {
-    min-width: 2.75rem;
-    min-height: 2.75rem;
+    min-width: var(--target);
+    min-height: var(--target);
     padding: 0 0.75rem;
     border: 1px solid var(--line);
     border-radius: 999px;
@@ -152,7 +151,7 @@ html:not(.js) .bar-pause {
     display: none;
 }
 
-/* The page between the bar and the footer: the tank, or the 404 */
+/* The 404, between the bar and the footer (the home page lays the tank out itself, in tank.css) */
 .frame {
     display: grid;
     place-content: center;
