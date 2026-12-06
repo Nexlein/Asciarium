@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { newFish, storeContract } from './contract.ts';
 import { RedisStore } from './redis.ts';
-import { StoreUnavailable } from './store.ts';
+import type { Backup, FishState } from './store.ts';
+import { cleanFish, StoreUnavailable } from './store.ts';
 
 const url = process.env.ASCIARIUM_TEST_REDIS_URL;
 const token = process.env.ASCIARIUM_TEST_REDIS_TOKEN;
@@ -131,6 +132,58 @@ if (url && token) {
             const { id } = await store.create(newFish('Nemo'));
             const keys = (await store.run([['KEYS', '*']]))[0] as string[];
             expect(keys.toSorted()).toEqual([`fish:${id}`, 'fish-made', 'tank'].toSorted());
+        });
+    });
+
+    describe('redis: backup', () => {
+        it('takes no backup into a database that holds fish, even without its counter', async () => {
+            const store = await fresh();
+            const swimming = await store.create(newFish('Swims'));
+            const backup = await store.backup();
+            await store.run([['DEL', 'fish-made']]);
+            // Another fish's backup: only the tank tells
+            const other = cleanFish(newFish('Other'), 0);
+            expect(await store.load({ ...backup, fish: [{ status: 'swimming', fish: other }] })).toBe('not-empty');
+            expect(await store.load(backup)).toBe('not-empty');
+            // Only a deleted fish's record left: no tank, no counter, but its key
+            await store.remove(swimming.id);
+            expect(await store.load({ ...backup, fish: [{ status: 'removed', id: swimming.id, number: 0 }] })).toBe(
+                'not-empty'
+            );
+        });
+
+        it('backs up and loads thousands of fish in requests of under a megabyte, and resumes a cut import', async () => {
+            await fresh();
+            const fish = Array.from({ length: 2500 }, (_, number): FishState => {
+                const made = cleanFish(newFish(`Fish ${number}`), number);
+                if (number % 7 === 0) return { status: 'removed', id: made.id, number };
+                return number % 5 === 1 ? { status: 'hidden', fish: made } : { status: 'swimming', fish: made };
+            });
+            const waiting = fish.flatMap((state) => (state.status === 'hidden' ? [state.fish.id] : [])).toSorted();
+            const backup: Backup = { version: 1, made: 2600, fish, waiting };
+            const sizes: number[] = [];
+            let cut = true;
+            const store = new RedisStore(url, token, (input, init) => {
+                sizes.push(typeof init?.body === 'string' ? init.body.length : 0);
+                // The second request of the first import never arrives
+                if (cut && sizes.length === 2) {
+                    cut = false;
+                    return Promise.reject(new TypeError('fetch failed'));
+                }
+                return fetch(input, init);
+            });
+            await expect(store.load(backup)).rejects.toBeInstanceOf(StoreUnavailable);
+            // A visitor makes a fish meanwhile: it takes the next number after the backup's
+            const visitor = await store.create(newFish('Visitor'));
+            expect(visitor.number).toBe(2600);
+            expect(await store.load(backup)).toBe('done');
+            expect(await store.backup()).toEqual({
+                ...backup,
+                made: 2601,
+                fish: [...fish, { status: 'swimming', fish: visitor }]
+            });
+            expect(await store.run([['EXISTS', 'restoring']])).toEqual([0]);
+            expect(Math.max(...sizes)).toBeLessThan(1_000_000);
         });
     });
 }

@@ -124,14 +124,50 @@ describe('npm run moderate', () => {
         expect((await store.find(fish.id))?.status).toBe('swimming');
     });
 
-    it('exports every fish to a file, overwriting it, and asks nothing', async () => {
+    it('exports every fish to a file, replacing an older backup, and asks nothing', async () => {
         const store = await threeFish();
         const io = terminal();
-        io.files.set('fish.json', 'an older backup');
+        const older = new MemoryStore();
+        await older.create(newFish());
+        await moderate(['export', 'fish.json'], older, io);
         expect(await moderate(['export', 'fish.json'], store, io)).toBe(0);
         expect(io.files.get('fish.json')).toBe(`${JSON.stringify(await store.backup(), undefined, 2)}\n`);
-        expect(io.printed).toEqual(['Saved 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #3, to fish.json.']);
+        expect(io.printed.at(-1)).toBe(
+            'Saved 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #3, to fish.json.'
+        );
         expect(io.asked).toEqual([]);
+    });
+
+    it('asks before replacing a backup that took more numbers, or a file that is not a backup', async () => {
+        const io = terminal(false);
+        await moderate(['export', 'fish.json'], await threeFish(), io);
+        const saved = io.files.get('fish.json');
+        io.files.set('notes.txt', 'my notes');
+        expect(await moderate(['export', 'fish.json'], new MemoryStore(), io)).toBe(0);
+        expect(await moderate(['export', 'notes.txt'], new MemoryStore(), io)).toBe(0);
+        expect(io.asked).toEqual([
+            'fish.json holds 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #3: more numbers than this database. Replace it?',
+            'notes.txt is not a backup: replace it?'
+        ]);
+        expect(io.printed.slice(-2)).toEqual(['Nothing done.', 'Nothing done.']);
+        expect([io.files.get('fish.json'), io.files.get('notes.txt')]).toEqual([saved, 'my notes']);
+        const yes = terminal();
+        yes.files.set('notes.txt', 'my notes');
+        expect(await moderate(['export', 'notes.txt'], new MemoryStore(), yes)).toBe(0);
+        expect(yes.printed).toEqual(['Saved 0 fish (0 swimming, 0 hidden, 0 deleted), the next one #0, to notes.txt.']);
+    });
+
+    it('writes nothing when the database changed during the export', async () => {
+        // A fish hidden between two reads: it waits, but the fish were read before it was made
+        class Changing extends MemoryStore {
+            override async backup() {
+                return { ...(await super.backup()), waiting: [crypto.randomUUID()] };
+            }
+        }
+        const io = terminal();
+        expect(await moderate(['export', 'fish.json'], new Changing(), io)).toBe(1);
+        expect(io.printed).toEqual(['The database changed during the export: nothing written. Run it again.']);
+        expect(io.files.has('fish.json')).toBe(false);
     });
 
     it('imports a backup into an empty database after asking', async () => {

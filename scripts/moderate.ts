@@ -8,18 +8,18 @@
 //   npm run moderate -- delete <id>...      deletes them for good; their numbers stay taken
 //   npm run moderate -- restore <id>...     puts them back in the tank; hiding one again takes new reporters
 //   npm run moderate -- swap <id> <id>      gives two fish each other's number (your fish takes #0, ADR 0012)
-//   npm run moderate -- export <file>       writes every fish to the file, overwriting it: the backup (ADR 0017)
+//   npm run moderate -- export <file>       writes every fish to the file, replacing it: the backup (ADR 0017)
 //   npm run moderate -- import <file>       loads that file into an empty database, after asking
 //
 // Several ids take one answer, so a wave of spam goes in one run. A swimming fish's id is also in `/api/fish` (the
 // latest only: `find` reaches the older ones by number), and your own fish's in `/api/me`.
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rename, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { drawFish, isFishId } from '../shared/fish.ts';
 import { REPORTS } from '../server/rules.ts';
 import { readBackup, summary } from '../server/store/backup.ts';
 import { RedisStore } from '../server/store/redis.ts';
-import type { FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
+import type { Backup, FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
 
 const USAGE =
     'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | ' +
@@ -52,6 +52,7 @@ export interface Io {
     ask: (question: string) => Promise<boolean>;
     print: (text: string) => void;
     read: (file: string) => Promise<string>;
+    /** Replaces the file whole, or leaves it as it was. */
     write: (file: string, text: string) => Promise<void>;
 }
 
@@ -83,17 +84,39 @@ async function find(store: OwnerStore, numbers: readonly string[], io: Io): Prom
     return found.includes(undefined) ? 1 : 0;
 }
 
-/** Writes every fish to the file, which it overwrites: one backup, so a fish deleted since leaves it. */
+/** What to ask before replacing the file: when it is not a backup, or when it took more numbers than this database
+ * (numbers never go back: this database is another one, or a new one waiting for that backup); nothing otherwise. */
+async function replaceQuestion(file: string, backup: Backup, io: Io): Promise<string | undefined> {
+    const previous = await io.read(file).catch(() => undefined);
+    if (previous === undefined) return undefined;
+    const old = readBackup(previous, Date.now());
+    if (!old) return `${file} is not a backup: replace it?`;
+    if (old.made <= backup.made) return undefined;
+    return `${file} holds ${summary(old)}: more numbers than this database. Replace it?`;
+}
+
+/** Writes every fish to the file, which it replaces: one backup, so a fish deleted since leaves it. */
 async function exportTo(store: OwnerStore, file: string, io: Io): Promise<number> {
     const backup = await store.backup();
-    await io.write(file, `${JSON.stringify(backup, undefined, 2)}\n`);
+    const text = `${JSON.stringify(backup, undefined, 2)}\n`;
+    // A fish that changed between two reads (made, hidden, swapped) can make a backup that would not load back
+    if (!readBackup(text, Date.now())) {
+        io.print('The database changed during the export: nothing written. Run it again.');
+        return 1;
+    }
+    const question = await replaceQuestion(file, backup, io);
+    if (question !== undefined && !(await io.ask(question))) {
+        io.print('Nothing done.');
+        return 0;
+    }
+    await io.write(file, text);
     io.print(`Saved ${summary(backup)}, to ${file}.`);
     return 0;
 }
 
 /** Loads a backup into an empty database, after asking. */
 async function importFrom(store: OwnerStore, file: string, io: Io): Promise<number> {
-    const backup = readBackup(await io.read(file));
+    const backup = readBackup(await io.read(file), Date.now());
     if (!backup) {
         io.print(`${file}: not a backup from \`npm run moderate -- export\`.`);
         return 1;
@@ -189,7 +212,11 @@ if (import.meta.main) {
             ask,
             print: console.log,
             read: (file) => readFile(file, 'utf8'),
-            write: (file, text) => writeFile(file, text)
+            write: async (file, text) => {
+                // Written beside it, then moved over it: a cut write leaves the last backup whole
+                await writeFile(`${file}.tmp`, text);
+                await rename(`${file}.tmp`, file);
+            }
         });
     } catch (error) {
         console.error(error instanceof Error ? error.message : error);

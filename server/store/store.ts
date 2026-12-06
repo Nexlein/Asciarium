@@ -109,6 +109,11 @@ export function idAndNumber(state: FishState): { id: string; number: number } {
     return state.status === 'removed' ? state : state.fish;
 }
 
+/** Puts fish states in the order of their numbers. */
+export function byNumber(a: FishState, b: FishState): number {
+    return idAndNumber(a).number - idAndNumber(b).number;
+}
+
 /** A fish from its own fields only, in the order the API sends them: nothing else a caller passes can slip into the
  * tank. Both stores build what they keep with it. */
 export function cleanFish(fish: Omit<Fish, 'number'>, number: number): Fish {

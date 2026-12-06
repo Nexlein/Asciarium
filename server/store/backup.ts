@@ -1,15 +1,22 @@
 // A backup file of `npm run moderate -- export`, read back for `import` ([ADR 0017](../../docs/adr/0017-backup-the-fish-only.md)):
-// the file sits on the owner's machine, so nothing in it is trusted before every fish is whole, as the site makes it.
+// the file sits on the owner's machine, so nothing in it is trusted before every fish is whole. The word list is not
+// applied again: a name it let through must still load once the list grows (ADR 0004).
 import type { Fish } from '../../shared/fish.ts';
 import { isFishId, readParts } from '../../shared/fish.ts';
 import { checkName } from '../../shared/name.ts';
 import type { Backup, FishState } from './store.ts';
 import { cleanFish, idAndNumber } from './store.ts';
 
-const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+/** Numbers stay under a trillion: the Redis store writes a fish's number into its JSON as Lua prints it, exactly up to
+ * 14 digits only. */
+const MAX_COUNT = 1e12;
 
-/** A fish as the site makes it: its parts in their lists, a name the name check keeps as it is, an ISO date. */
-function readFish(value: unknown): Fish | undefined {
+const isCount = (value: unknown): value is number =>
+    Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) < MAX_COUNT;
+
+/** A fish as the site makes it: its parts in their lists, a name the name check keeps as it is, an ISO date no later
+ * than the import. */
+function readFish(value: unknown, now: number): Fish | undefined {
     const parts = readParts(value);
     if (!parts) return undefined;
     const { id, number, name, createdAt } = value as Record<string, unknown>;
@@ -17,22 +24,23 @@ function readFish(value: unknown): Fish | undefined {
         return undefined;
     const checked = checkName(name);
     if (!checked.ok || checked.name !== name) return undefined;
-    if (Number.isNaN(Date.parse(createdAt)) || new Date(createdAt).toISOString() !== createdAt) return undefined;
+    const made = Date.parse(createdAt);
+    if (Number.isNaN(made) || made > now || new Date(made).toISOString() !== createdAt) return undefined;
     return cleanFish({ id, name, ...parts, createdAt }, number);
 }
 
-function readState(value: unknown): FishState | undefined {
+function readState(value: unknown, now: number): FishState | undefined {
     if (typeof value !== 'object' || value === null) return undefined;
     const { status, id, number, fish } = value as Record<string, unknown>;
     if (status === 'removed') return isFishId(id) && isCount(number) ? { status, id, number } : undefined;
     if (status !== 'swimming' && status !== 'hidden') return undefined;
-    const read = readFish(fish);
+    const read = readFish(fish, now);
     return read && { status, fish: read };
 }
 
 /** A backup's content, or undefined when it is not one `export` wrote: every fish whole, each id and number once and
- * already taken, each waiting id a fish that is not deleted. */
-export function readBackup(text: string): Backup | undefined {
+ * already taken, each hidden fish waiting, and each one that waits not deleted. */
+export function readBackup(text: string, now: number): Backup | undefined {
     let value: unknown;
     try {
         value = JSON.parse(text);
@@ -42,14 +50,17 @@ export function readBackup(text: string): Backup | undefined {
     if (typeof value !== 'object' || value === null) return undefined;
     const { version, made, fish, waiting } = value as Record<string, unknown>;
     if (version !== 1 || !isCount(made) || !Array.isArray(fish) || !Array.isArray(waiting)) return undefined;
-    const states = fish.map((state) => readState(state));
+    const states = fish.map((state) => readState(state, now));
     if (!states.every((state) => state !== undefined)) return undefined;
     const ids = states.map((state) => idAndNumber(state).id);
     const numbers = states.map((state) => idAndNumber(state).number);
     if (new Set(ids).size !== ids.length || new Set(numbers).size !== numbers.length) return undefined;
     if (numbers.some((number) => number >= made)) return undefined;
+    const waits = new Set(waiting);
     const canWait = new Set(states.flatMap((state) => (state.status === 'removed' ? [] : [state.fish.id])));
-    if (new Set(waiting).size !== waiting.length || !waiting.every((id) => canWait.has(id))) return undefined;
+    if (waits.size !== waiting.length || !waiting.every((id) => canWait.has(id))) return undefined;
+    // The site never hides a fish without telling the owner: a hidden fish that did not wait would stay out of sight
+    if (states.some((state) => state.status === 'hidden' && !waits.has(state.fish.id))) return undefined;
     return { version, made, fish: states, waiting: waiting as string[] };
 }
 

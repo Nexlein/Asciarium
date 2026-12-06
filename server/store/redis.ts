@@ -6,7 +6,9 @@
 // Keys: `fish:<id>` (hash: status, json, number), `tank` (sorted set of the swimming fish's JSON by number),
 // `fish-made` (counter), `nonce:<nonce>`, the limit counters, `reports:<id>:by` and `reports:<id>:blocks` (hashes of
 // reporter or block to the report's time, each field expiring on its own after the window: a network hash is never kept
-// longer, ADR 0006), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner).
+// longer, ADR 0006), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner), `restoring` (while an
+// import runs).
+import { createHash } from 'node:crypto';
 import type { Fish } from '../../shared/fish.ts';
 import { utcDay } from '../network.ts';
 import type {
@@ -20,7 +22,7 @@ import type {
     ReportOutcome,
     Waiting
 } from './store.ts';
-import { AUTO_HIDDEN_TTL_S, cleanFish, idAndNumber, StoreUnavailable } from './store.ts';
+import { AUTO_HIDDEN_TTL_S, byNumber, cleanFish, idAndNumber, StoreUnavailable } from './store.ts';
 
 type Command = (string | number)[];
 
@@ -126,25 +128,44 @@ for i = 1, 2 do
 end
 return 'done'`;
 
-// A backup into an empty store (scripts/moderate.ts). KEYS: `fish-made`, the tank, `moderation`, then each fish;
-// ARGV: the numbers taken, then each fish's status, JSON (empty for a removed one) and number, then the ids that wait
+// A backup into an empty store (scripts/moderate.ts), in batches of fish. The first batch checks that the store holds no
+// fish, then sets the numbers taken, so a visitor's fish made meanwhile takes the next one, and `restoring` to the
+// backup's digest; while it holds that digest, the same backup's batches go on, so a cut import is run again whole.
+// KEYS: `fish-made`, the tank, `moderation`, `restoring`, then this batch's fish. ARGV: the digest, the numbers taken,
+// 1 on the first batch, 1 on the last, then each fish's status, JSON (empty for a removed one) and number, then, on the
+// last batch, the ids that wait
 const LOAD = `
-if redis.call('EXISTS', KEYS[1]) == 1 then return 'not-empty' end
-redis.call('SET', KEYS[1], ARGV[1])
-local count = #KEYS - 3
+if redis.call('GET', KEYS[4]) ~= ARGV[1] then
+    if ARGV[3] ~= '1' then return 'not-empty' end
+    if tonumber(redis.call('GET', KEYS[1]) or '0') > 0 or redis.call('EXISTS', KEYS[2], KEYS[3]) > 0 then
+        return 'not-empty'
+    end
+    for i = 5, #KEYS do
+        if redis.call('EXISTS', KEYS[i]) == 1 then return 'not-empty' end
+    end
+    redis.call('SET', KEYS[1], ARGV[2])
+    redis.call('SET', KEYS[4], ARGV[1])
+end
+local count = #KEYS - 4
 for i = 1, count do
-    local status, json, number = ARGV[3 * i - 1], ARGV[3 * i], ARGV[3 * i + 1]
+    local status, json, number = ARGV[3 * i + 2], ARGV[3 * i + 3], ARGV[3 * i + 4]
     if status == 'removed' then
-        redis.call('HSET', KEYS[i + 3], 'status', status, 'number', number)
+        redis.call('HSET', KEYS[i + 4], 'status', status, 'number', number)
     else
-        redis.call('HSET', KEYS[i + 3], 'status', status, 'json', json, 'number', number)
+        redis.call('HSET', KEYS[i + 4], 'status', status, 'json', json, 'number', number)
         if status == 'swimming' then redis.call('ZADD', KEYS[2], number, json) end
     end
 end
-for i = 3 * count + 2, #ARGV do redis.call('SADD', KEYS[3], ARGV[i]) end
+if ARGV[4] == '1' then
+    for i = 3 * count + 5, #ARGV do redis.call('SADD', KEYS[3], ARGV[i]) end
+    redis.call('DEL', KEYS[4])
+end
 return 'done'`;
 
-/** How many keys a SCAN page asks for: a backup of a few thousand fish takes a few pages. */
+/** Fish per request of an import: about 300 bytes each, far under Upstash's 10 MB a request. */
+const LOAD_BATCH = 1000;
+
+/** How many keys a SCAN page asks for: an export reads each page's fish in one request. */
 const SCAN_COUNT = 1000;
 
 function evalCommand(script: string, keys: string[], args: (string | number)[]): Command {
@@ -327,25 +348,27 @@ export class RedisStore implements OwnerStore {
     }
 
     async backup(): Promise<Backup> {
-        // SCAN may name a key twice: the set keeps it once
-        const keys = new Set<string>();
+        // SCAN may name a key twice: the map keeps one state per id
+        const states = new Map<string, FishState>();
         let cursor = '0';
         do {
             // oxlint-disable-next-line no-await-in-loop -- each page names the next
-            const [next, page] = (await this.#one(['SCAN', cursor, 'MATCH', 'fish:*', 'COUNT', SCAN_COUNT])) as [
+            const [next, keys] = (await this.#one(['SCAN', cursor, 'MATCH', 'fish:*', 'COUNT', SCAN_COUNT])) as [
                 string,
                 string[]
             ];
             cursor = next;
-            for (const key of page) keys.add(key);
+            const fields =
+                keys.length === 0
+                    ? []
+                    : // oxlint-disable-next-line no-await-in-loop -- one request per page keeps each one small
+                      await this.run(keys.map((key) => ['HMGET', key, 'status', 'json', 'number']));
+            for (const [at, key] of keys.entries()) {
+                const id = key.slice('fish:'.length);
+                const state = stateOf(id, fields[at]);
+                if (state) states.set(id, state);
+            }
         } while (cursor !== '0');
-        const names = [...keys];
-        const fields =
-            names.length === 0 ? [] : await this.run(names.map((key) => ['HMGET', key, 'status', 'json', 'number']));
-        const fish = names.flatMap((key, at) => {
-            const state = stateOf(key.slice('fish:'.length), fields[at]);
-            return state ? [state] : [];
-        });
         // Read last: a fish made meanwhile is left out, but its number stays taken
         const [made, waiting] = await this.run([
             ['GET', 'fish-made'],
@@ -354,28 +377,40 @@ export class RedisStore implements OwnerStore {
         return {
             version: 1,
             made: Number(made ?? 0),
-            fish: fish.toSorted((a, b) => idAndNumber(a).number - idAndNumber(b).number),
+            fish: [...states.values()].toSorted(byNumber),
             waiting: (waiting as string[]).toSorted()
         };
     }
 
     async load(backup: Backup): Promise<LoadOutcome> {
-        const keys = [
-            'fish-made',
-            'tank',
-            'moderation',
-            ...backup.fish.map((state) => `fish:${idAndNumber(state).id}`)
-        ];
-        const args = [
-            backup.made,
-            ...backup.fish.flatMap((state) =>
-                state.status === 'removed'
-                    ? ['removed', '', state.number]
-                    : [state.status, JSON.stringify(cleanFish(state.fish, state.fish.number)), state.fish.number]
-            ),
-            ...backup.waiting
-        ];
-        return (await this.#one(evalCommand(LOAD, keys, args))) as LoadOutcome;
+        const digest = createHash('sha256').update(JSON.stringify(backup)).digest('base64url');
+        const batches = Math.max(1, Math.ceil(backup.fish.length / LOAD_BATCH));
+        for (let batch = 0; batch < batches; batch += 1) {
+            const fish = backup.fish.slice(batch * LOAD_BATCH, (batch + 1) * LOAD_BATCH);
+            const last = batch === batches - 1;
+            const keys = [
+                'fish-made',
+                'tank',
+                'moderation',
+                'restoring',
+                ...fish.map((state) => `fish:${idAndNumber(state).id}`)
+            ];
+            const args = [
+                digest,
+                backup.made,
+                batch === 0 ? 1 : 0,
+                last ? 1 : 0,
+                ...fish.flatMap((state) =>
+                    state.status === 'removed'
+                        ? ['removed', '', state.number]
+                        : [state.status, JSON.stringify(cleanFish(state.fish, state.fish.number)), state.fish.number]
+                ),
+                ...(last ? backup.waiting : [])
+            ];
+            // oxlint-disable-next-line no-await-in-loop -- the first batch decides whether the next ones may run
+            if ((await this.#one(evalCommand(LOAD, keys, args))) === 'not-empty') return 'not-empty';
+        }
+        return 'done';
     }
 }
 

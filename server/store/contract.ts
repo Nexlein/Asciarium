@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { Fish } from '../../shared/fish.ts';
 import type { OwnerStore, ReportInput } from './store.ts';
+import { cleanFish } from './store.ts';
 import { NEMO } from '../../tests/fixtures.ts';
 
 const noon = Date.UTC(2026, 11, 5, 12);
@@ -421,6 +422,17 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             for (const secret of ['net-', 'nonce-kept', 'limit:kept', ...reports.map(({ reporter }) => reporter)]) {
                 expect(text).not.toContain(secret);
             }
+        });
+
+        it('takes a backup after an empty one', async () => {
+            const store = await fresh();
+            expect(await store.load({ version: 1, made: 0, fish: [], waiting: [] })).toBe('done');
+            const fish = cleanFish(newFish('Back'), 0);
+            expect(await store.load({ version: 1, made: 1, fish: [{ status: 'swimming', fish }], waiting: [] })).toBe(
+                'done'
+            );
+            expect(await store.list(60)).toEqual([fish]);
+            expect((await store.create(newFish())).number).toBe(1);
         });
 
         it('loads only into an empty store', async () => {

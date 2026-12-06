@@ -13,7 +13,7 @@ import type {
     ReportOutcome,
     Waiting
 } from './store.ts';
-import { AUTO_HIDDEN_TTL_S, cleanFish, idAndNumber } from './store.ts';
+import { AUTO_HIDDEN_TTL_S, byNumber, cleanFish, idAndNumber } from './store.ts';
 
 interface Expiring<T> {
     value: T;
@@ -175,14 +175,14 @@ export class MemoryStore implements OwnerStore {
         return Promise.resolve({
             version: 1,
             made: this.#made,
-            fish: [...this.#fish.values()].toSorted((a, b) => idAndNumber(a).number - idAndNumber(b).number),
+            fish: [...this.#fish.values()].toSorted(byNumber),
             waiting: [...this.#moderation].toSorted()
         });
     }
 
     load(backup: Backup): Promise<LoadOutcome> {
-        // As the Redis script: a number taken means the store is not empty
-        if (this.#made > 0) return Promise.resolve('not-empty');
+        // As the Redis script: a number taken, or a fish, means the store is not empty
+        if (this.#made > 0 || this.#fish.size > 0) return Promise.resolve('not-empty');
         this.#made = backup.made;
         for (const state of backup.fish) {
             this.#fish.set(
