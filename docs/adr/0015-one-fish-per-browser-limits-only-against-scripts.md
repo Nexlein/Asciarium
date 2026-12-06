@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-06
-- Links: branch `fix/audit-server`, the PR into `dev`
+- Links: [#17](https://github.com/Nexlein/Asciarium/pull/17)
 
 ## Context
 
