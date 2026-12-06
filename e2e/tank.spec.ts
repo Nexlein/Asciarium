@@ -1,8 +1,9 @@
 // The tank (src/tank/), as the production build serves it: the decor moves, the light glints and follows the theme,
-// the anemones let bubbles out; the fish from the API swim, the visitor's with its name; the pause and reduced motion
-// stop every frame; without JavaScript the decor still shows. The API is answered here: the preview's store is shared
-// by every test. Every test also fails on a console error or a CSP violation (fixtures.ts).
-import type { Page } from '@playwright/test';
+// the anemones let bubbles out; the fish from the API swim, the visitor's with its name; a fish looked at stops and
+// shows its card; the pause and reduced motion stop every frame; without JavaScript the decor still shows. The API is
+// answered here: the preview's store is shared by every test. Every test also fails on a console error or a CSP
+// violation (fixtures.ts).
+import type { Locator, Page } from '@playwright/test';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
@@ -34,6 +35,25 @@ async function answer(page: Page, list: { status?: number; fish?: Fish[] }, own?
 
 /** How many fish a screen this wide shows (CAST_SIZE in src/tank/school.ts). */
 const castSize = (page: Page) => ((page.viewportSize()?.width ?? 1280) <= 640 ? 10 : 24);
+
+/** Where an element is drawn now: its transform. */
+const transform = (locator: Locator) => locator.evaluate((element) => (element as HTMLElement).style.transform);
+
+/** The middle of a fish, once the pointer can reach it there: a fish swimming behind the words cannot be looked at. */
+async function reach(fish: Locator): Promise<{ x: number; y: number }> {
+    let point: { x: number; y: number } | undefined;
+    await expect
+        .poll(async () => {
+            point = await fish.evaluate((element) => {
+                const box = element.getBoundingClientRect();
+                const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+                return document.elementFromPoint(middle.x, middle.y)?.closest('.fish') === element ? middle : undefined;
+            });
+            return point !== undefined;
+        })
+        .toBe(true);
+    return point ?? { x: 0, y: 0 };
+}
 
 /** Counts the animation frames the page asks for, from its first script on (the portfolio's pause test). */
 async function countFrames(page: Page): Promise<() => Promise<number>> {
@@ -144,14 +164,13 @@ test.describe('the fish', () => {
         await answer(page, { fish: latest(5) });
         await page.goto('/');
         const first = page.locator('.tank .fish').first();
-        const transform = () => first.evaluate((element) => (element as HTMLElement).style.transform);
-        const before = await transform();
-        await expect.poll(transform).not.toBe(before);
+        const before = await transform(first);
+        await expect.poll(() => transform(first)).not.toBe(before);
         await page.getByRole('button', { name: en.controls.pause }).click();
         await page.waitForTimeout(200);
-        const held = await transform();
+        const held = await transform(first);
         await page.waitForTimeout(500);
-        expect(await transform()).toBe(held);
+        expect(await transform(first)).toBe(held);
     });
 
     test('an empty tank says so', async ({ page }) => {
@@ -177,6 +196,97 @@ test.describe('the fish', () => {
     });
 });
 
+test.describe("a fish's card", () => {
+    // The day the card counts to, in one time zone: its date and days in the tank are the visitor's own. Only Date is
+    // fixed: the frames go on
+    test.use({ timezoneId: 'Europe/Paris' });
+    test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-09T12:00:00+01:00')));
+
+    test('a mouse over a fish holds it and shows its card; off it, the fish swims on and the card goes', async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(isMobile, 'a mouse');
+        const only = latest(1);
+        await answer(page, { fish: only }, only[0]);
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        const card = page.locator('.card');
+        await expect(fish).toHaveCount(1);
+        const { x, y } = await reach(fish);
+        await page.mouse.move(x, y);
+        await expect(card).toBeVisible();
+        await expect(card).toHaveAttribute('aria-hidden', 'true');
+        await expect(card.locator('.card-name')).toHaveText('Fish 0');
+        await expect(card.locator('.card-number')).toHaveText('#0');
+        await expect(card.locator('.card-meta > span')).toHaveText(['2026-12-06', '3 d']);
+        await expect(card.locator('.card-mark')).toHaveText([en.tank.yours, en.tank.newest]);
+        await expect(fish).toHaveClass(/fish-held/);
+        const held = await transform(fish);
+        await page.waitForTimeout(500);
+        expect(await transform(fish)).toBe(held);
+        await page.mouse.move(x < 640 ? x + 400 : x - 400, y);
+        await expect(card).toBeHidden();
+        await expect(fish).not.toHaveClass(/fish-held/);
+        await expect.poll(() => transform(fish)).not.toBe(held);
+    });
+
+    test("only the newest and the visitor's own fish are marked; in French, the card is French", async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(isMobile, 'a mouse');
+        const two = latest(2);
+        await answer(page, { fish: two }, two[1]);
+        await page.goto('/fr/');
+        const card = page.locator('.card');
+        await expect(page.locator('.tank .fish')).toHaveCount(2);
+        const marks: Record<string, string[]> = {};
+        for (const fish of await page.locator('.tank .fish').all()) {
+            const { x, y } = await reach(fish);
+            await page.mouse.move(x, y);
+            await expect(card).toBeVisible();
+            await expect(card.locator('.card-meta > span')).toHaveText(['2026-12-06', '3 j']);
+            marks[(await card.locator('.card-name').textContent()) ?? ''] = await card
+                .locator('.card-mark')
+                .allTextContents();
+            await page.mouse.move(1, (page.viewportSize()?.height ?? 720) - 1);
+            await expect(card).toBeHidden();
+        }
+        expect(marks).toEqual({ 'Fish 1': [fr.tank.newest], 'Fish 0': [fr.tank.yours] });
+    });
+
+    test('a finger holds a fish with a tap, and lets go with another, on it or on the water', async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(!isMobile, 'a touch screen');
+        await answer(page, { fish: latest(1) });
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        const card = page.locator('.card');
+        await expect(fish).toHaveCount(1);
+        const { x, y } = await reach(fish);
+        await page.touchscreen.tap(x, y);
+        await expect(card).toBeVisible();
+        await expect(card.locator('.card-mark')).toHaveText([en.tank.newest]);
+        const held = await reach(fish);
+        await page.touchscreen.tap(held.x, held.y);
+        await expect(card).toBeHidden();
+        // A fish is a thin line to a finger: a tap just under it takes it too
+        const below = await fish
+            .locator('span')
+            .first()
+            .evaluate((line) => line.getBoundingClientRect().bottom);
+        await page.touchscreen.tap(held.x, below + 16);
+        await expect(card).toBeVisible();
+        // The water, well away from the fish: the other half of the tank
+        await page.touchscreen.tap(held.x, held.y < 450 ? held.y + 250 : held.y - 250);
+        await expect(card).toBeHidden();
+        await expect(fish).not.toHaveClass(/fish-held/);
+    });
+});
+
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
 
@@ -193,6 +303,21 @@ test.describe('with reduced motion', () => {
         expect(await frames()).toBe(0);
         expect((await animations(page)).all).toBe(0);
         await expect(page.locator('.tank .bubble, .tank .snow')).toHaveCount(0);
+    });
+
+    test('a fish still shows its card, at once and without turning', async ({ page, isMobile }) => {
+        test.skip(isMobile, 'a mouse');
+        await answer(page, { fish: latest(1) });
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        await expect(fish).toHaveCount(1);
+        const { x, y } = await reach(fish);
+        await page.mouse.move(x, y);
+        await page.mouse.move(x + 3, y + 2);
+        const pane = page.locator('.card-pane');
+        await expect(pane).toBeVisible();
+        await expect(pane).toHaveCSS('transition-duration', '0s');
+        await expect(pane).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
     });
 });
 

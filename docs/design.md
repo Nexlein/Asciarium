@@ -1,6 +1,6 @@
 # Design
 
-What the page draws: a fish, its parts and its colours, how it swims, and the tank around it. The lists live in `shared/fish.ts`, the colours in `src/styles/tokens.css`, the motion in `src/tank/` ([ADR 0018](adr/0018-tank-engine.md)). Their card and the list come next.
+What the page draws: a fish, its parts and its colours, how it swims, and the tank around it. The lists live in `shared/fish.ts`, the colours in `src/styles/tokens.css`, the motion in `src/tank/` ([ADR 0018](adr/0018-tank-engine.md)). The list of fish comes next.
 
 ## A fish
 
@@ -126,3 +126,28 @@ The tank asks `GET /api/fish` and `GET /api/me` together (`src/tank/data.ts`), t
 | Screen readers     | the tank is one described image: "24 fish swim in the tank, among them Nemo, Ada and Bubbles." (up to three: "3 fish swim in the tank: Nemo, Ada and Bubbles.") |
 | Still              | under reduced motion or the pause, the fish are drawn once where they start, or stop where they are                                                             |
 | A bad answer       | a fish whose shape is off is left out (`readFish` in `shared/fish.ts`); without "my fish", the tank swims all the same                                          |
+
+## The card
+
+A fish looked at stops and shows its card beside it (`src/tank/card.ts`): a pane of frosted glass.
+
+```text
++----------------------------+
+|         ]<====O>           |  the fish, big, on a glow of its body's colour
+|                            |
+|  Wolfgang            #15   |  its name and number
+|  2026-12-03          3 d   |  the day it was made, its days in the tank
+|  (Your fish) (Newest)      |  its marks, in --signal
++----------------------------+
+```
+
+| What           | How                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Opens          | a mouse over a fish, or a tap with a finger or a pen on it or within 24 px of it, the nearest one (`src/tank/pointer.ts`): the fish stops and glows in its body's colour |
+| Closes         | the mouse leaves it, or another tap, on it or on the water: the fish swims on. A fish swapped out takes its card with it                                                 |
+| Where          | to the right of the fish, else to its left, level with it; on a phone, under it or over it. Below the bar, in the tank, following the drift                              |
+| The date       | the day it was made, in the visitor's time zone, as digits: `2026-12-03`                                                                                                 |
+| Days           | in the tank, by the calendar so they agree with the date: "3 d" ("3 j"); 0 on its first day                                                                              |
+| Marks          | "Your fish" ("Votre poisson"), "Newest" ("Dernier arrivé")                                                                                                               |
+| Motion         | it comes in tipped back, then turns toward the mouse with a sheen sliding across; under reduced motion it shows at once, flat                                            |
+| Screen readers | the card is hidden from them. Until the list of fish comes (next), they hear the tank's described image only; the list is to give each fish's name, number and days      |

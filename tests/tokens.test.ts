@@ -1,5 +1,6 @@
-// The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, and
-// the no-JavaScript fallback for a light system preference repeats Daylight's values exactly.
+// The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, also
+// on a fish's card of glass over the water, and the no-JavaScript fallback for a light system preference repeats
+// Daylight's values exactly.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -83,6 +84,59 @@ function contrast(x: Rgb, y: Rgb): number {
     return (light + 0.05) / (dark + 0.05);
 }
 
+/** Linear sRGB as the 0-1 values the screen shows, where CSS blends a see-through colour over another. */
+function encode(rgb: Rgb): Rgb {
+    return rgb.map((channel) =>
+        channel <= 0.003_130_8 ? channel * 12.92 : 1.055 * channel ** (1 / 2.4) - 0.055
+    ) as Rgb;
+}
+
+function decode(rgb: Rgb): Rgb {
+    return rgb.map((channel) => (channel <= 0.040_45 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)) as Rgb;
+}
+
+/** The arguments of a CSS function, split at its own commas only. */
+function args(expression: string): string[] {
+    const inner = expression.slice(expression.indexOf('(') + 1, expression.lastIndexOf(')'));
+    const parts = [''];
+    let depth = 0;
+    for (const character of inner) {
+        if (character === ',' && depth === 0) {
+            parts.push('');
+            continue;
+        }
+        if (character === '(') depth++;
+        if (character === ')') depth--;
+        parts[parts.length - 1] += character;
+    }
+    return parts.map((part) => part.trim());
+}
+
+/** A colour the derived block writes (`#hex`, `var(--x)`, `color-mix(in oklab, …)`, `light-dark(…)`) as linear sRGB. */
+function evaluate(expression: string, tokens: Record<string, string>): Rgb {
+    const value = expression.trim();
+    if (value.startsWith('#')) return fromHex(value);
+    if (value.startsWith('var(')) {
+        const name = value.slice(4, -1);
+        const named = tokens[name] ?? derived[name];
+        expect(named, name).toBeDefined();
+        return evaluate(named ?? '', tokens);
+    }
+    if (value.startsWith('light-dark(')) {
+        const [light = '', dark = ''] = args(value);
+        return evaluate(tokens['color-scheme'] === 'light' ? light : dark, tokens);
+    }
+    expect(value, 'a colour the test can read').toMatch(/^color-mix\(in oklab,/);
+    const [, first = '', second = ''] = args(value);
+    const share = Number(/(\d+)%$/.exec(first)?.[1]) / 100;
+    const x = toOklab(evaluate(first.replace(/\s+\d+%$/, ''), tokens));
+    const y = toOklab(evaluate(second, tokens));
+    return fromOklab(x.map((channel, at) => share * channel + (1 - share) * (y[at] ?? 0)) as Rgb);
+}
+
+/** The derived block: surfaces, text tones, the water, the glass. */
+const derived = block('[data-theme] {');
+
 describe('themes', () => {
     const midnight = block("[data-theme='midnight']");
     const daylight = block("[data-theme='daylight']");
@@ -127,6 +181,39 @@ describe('themes', () => {
                     if (contrast(colour, under) < 4.5) failing.push(`${hue}: ${contrast(colour, under).toFixed(2)}:1`);
                 }
             }
+            expect(failing).toEqual([]);
+        }
+    );
+
+    it.each([
+        ['Midnight', midnight],
+        ['Daylight', daylight]
+    ])(
+        "%s: on a fish's card, glass over the water top to bottom, every hue, the text, muted and the marks read at AA",
+        (_, tokens) => {
+            // The glass is the surface, see-through: drawn over the water as the screen blends it
+            const glass = /--glass: color-mix\(in oklab, var\(--surface\) (\d+)%, transparent\);/.exec(css);
+            expect(glass, '--glass').not.toBeNull();
+            const opacity = Number(glass?.[1]) / 100;
+            const surface = encode(fromHex(tokens['--surface']));
+            const unders = ['var(--water-top)', 'var(--bg)', 'var(--water-deep)'].map((water) => {
+                const behind = encode(evaluate(water, tokens));
+                return decode(
+                    surface.map((channel, at) => opacity * channel + (1 - opacity) * (behind[at] ?? 0)) as Rgb
+                );
+            });
+            const texts: [string, Rgb][] = [
+                ['ink', fromHex(tokens['--ink'])],
+                ['muted', evaluate(derived['--muted'] ?? '', tokens)],
+                ['signal, the marks', fromHex(tokens['--signal'])]
+            ];
+            for (let hue = 0; hue < 360; hue += 1)
+                texts.push([`hue ${hue}`, fromOklch(Number(tokens['--fish-l']), Number(tokens['--fish-c']), hue)]);
+            const failing = texts.flatMap(([name, text]) =>
+                unders
+                    .filter((under) => contrast(text, under) < 4.5)
+                    .map((under) => `${name}: ${contrast(text, under).toFixed(2)}:1`)
+            );
             expect(failing).toEqual([]);
         }
     );

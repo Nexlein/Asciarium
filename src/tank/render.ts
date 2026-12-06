@@ -61,13 +61,13 @@ export function bubbleDrawer(plane: HTMLElement): (bubbles: readonly Bubble[]) =
     };
 }
 
-/** A fish's font size on this screen. */
-function fishSize(depth: Depth): number {
+/** A fish's font size on this screen, on its plane: its height too (line-height 1). */
+export function fishSize(depth: Depth): number {
     return FISH_SIZE[screen()][depth];
 }
 
 /** Writes the fish's line facing its way: one span per run of one colour, its hue through a custom property. */
-function paint(line: HTMLElement, fish: Fish, facing: 'right' | 'left'): void {
+export function paint(line: HTMLElement, fish: Fish, facing: 'right' | 'left'): void {
     line.replaceChildren(
         ...fishSegments(fish, facing).map(({ text, colour }) => {
             const part = document.createElement('span');
@@ -79,18 +79,40 @@ function paint(line: HTMLElement, fish: Fish, facing: 'right' | 'left'): void {
     );
 }
 
+/** Gives an element its fish's body colour to glow in: its hue as --hue, or .glow-ink for the text colour. */
+export function glowLike(element: HTMLElement, fish: Fish): void {
+    const { body } = fish.colours;
+    element.classList.toggle('glow-ink', body === 'ink');
+    if (body !== 'ink') element.style.setProperty('--hue', String(body));
+}
+
 interface Drawn {
     element: HTMLElement;
     line: HTMLElement;
+    name: HTMLElement | undefined;
     member: Member;
     /** The way its line was last written, none before the first draw. */
     facing: 'right' | 'left' | undefined;
     opacity: number;
 }
 
+/** The fish as the page shows them, for the pointer and the card. */
+export interface ShownFish extends FishDrawer {
+    /** The cast member this element draws, itself or one of its parts, if any. */
+    find(target: EventTarget | null): Member | undefined;
+    /** The fish whose characters are nearest this point of the window, within `reach` pixels; none fading in or out.
+     * Reads the page: on a visitor's action only. */
+    nearest(x: number, y: number, reach: number): Member | undefined;
+    /** Lights the held fish up, and no other (none for undefined). */
+    highlight(id: string | undefined): void;
+    /** The size of the name under the visitor's own fish, read from the page: on a visitor's action only. */
+    nameSize(id: string): { width: number; bottom: number } | undefined;
+}
+
 /** Draws the cast into the planes, far, middle and near: a span per fish, its own fish's name under it. */
-export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLElement]): FishDrawer {
+export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLElement]): ShownFish {
     const shown = new Map<string, Drawn>();
+    let held: HTMLElement | undefined;
     // Sets the fish's font size for this screen, and returns its width
     const fit = ({ member, element }: Drawn) => {
         const size = fishSize(member.depth);
@@ -104,14 +126,15 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
             element.className = 'fish';
             const line = document.createElement('span');
             element.append(line);
+            let name: HTMLElement | undefined;
             if (member.own) {
-                const label = document.createElement('span');
-                label.className = 'fish-own';
-                label.textContent = member.fish.name;
-                element.append(label);
+                name = document.createElement('span');
+                name.className = 'fish-own';
+                name.textContent = member.fish.name;
+                element.append(name);
             }
             planes[member.depth].append(element);
-            const drawn: Drawn = { element, line, member, facing: undefined, opacity: 1 };
+            const drawn: Drawn = { element, line, name, member, facing: undefined, opacity: 1 };
             shown.set(member.fish.id, drawn);
             return fit(drawn);
         },
@@ -122,6 +145,40 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         width(id) {
             const drawn = shown.get(id);
             return drawn ? fit(drawn) : 0;
+        },
+        find(target) {
+            const element = target instanceof Element ? target.closest('.fish') : null;
+            if (!element) return undefined;
+            for (const drawn of shown.values()) if (drawn.element === element) return drawn.member;
+            return undefined;
+        },
+        nearest(x, y, reach) {
+            let found: Member | undefined;
+            let best = reach;
+            for (const { line, member, opacity } of shown.values()) {
+                if (opacity < 1) continue;
+                const box = line.getBoundingClientRect();
+                const away = Math.hypot(
+                    Math.max(box.left - x, 0, x - box.right),
+                    Math.max(box.top - y, 0, y - box.bottom)
+                );
+                if (away > best) continue;
+                found = member;
+                best = away;
+            }
+            return found;
+        },
+        highlight(id) {
+            held?.classList.remove('fish-held');
+            const drawn = id === undefined ? undefined : shown.get(id);
+            held = drawn?.element;
+            if (!drawn) return;
+            glowLike(drawn.element, drawn.member.fish);
+            drawn.element.classList.add('fish-held');
+        },
+        nameSize(id) {
+            const name = shown.get(id)?.name;
+            return name && { width: name.offsetWidth, bottom: name.offsetTop + name.offsetHeight };
         },
         draw(fish: readonly Swimmer[], opacity) {
             for (const swimmer of fish) {
@@ -134,6 +191,8 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 const seen = opacity(swimmer.id);
                 if (seen !== drawn.opacity) {
                     drawn.element.style.opacity = seen === 1 ? '' : seen.toFixed(2);
+                    // A fish fading in or out cannot be looked at: half there, it would soon be gone
+                    drawn.element.classList.toggle('fish-fading', seen < 1);
                     drawn.opacity = seen;
                 }
                 place(drawn.element, swimmer.x, swimmer.y);

@@ -19,6 +19,9 @@ export const fr: Dictionary = {
         describedOne: "1 poisson nage dans l'aquarium : {names}.",
         describedFew: "{count} poissons nagent dans l'aquarium : {names}.",
         describedMany: "{count} poissons nagent dans l'aquarium, dont {names}.",
+        days: '{count} j',
+        yours: 'Votre poisson',
+        newest: 'Dernier arrivé',
         empty: "Aucun poisson pour l'instant.",
         error: "Les poissons n'ont pas pu être chargés. Réessayez plus tard."
     },
