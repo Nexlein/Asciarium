@@ -1,8 +1,9 @@
 // The tank (src/tank/), as the production build serves it: the decor moves, the light glints and follows the theme,
 // the anemones let bubbles out; the fish from the API swim, the visitor's with its name; a fish looked at stops and
 // shows its card; the list of fish reads each one aloud, looks at the one chosen and reports it; the page says where
-// the visitor's own fish stands; the pause and reduced motion stop every frame; without JavaScript the decor still shows. The API is answered here: the preview's store is shared by
-// every test. Every test also fails on a console error or a CSP violation (fixtures.ts).
+// the visitor's own fish stands; the pause and reduced motion stop every frame; without JavaScript the decor still
+// shows. The API is answered here: the preview's store is shared by every test. Every test also fails on a console
+// error or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 import type { ApiError, FishList, Me, Report } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
@@ -891,8 +892,8 @@ test.describe('with reduced motion', () => {
         test.skip(isMobile, 'a mouse');
         await answer(page, { fish: latest(2) });
         await page.goto('/');
-        // Through its row in the list, which a mouse always reaches: drawn once where a random seed puts it, a still fish
-        // behind the words would stay out of reach. The list shows the newest's card; the mouse turns to the other
+        // Through its row in the list, which a mouse always reaches: drawn once where a random seed puts it, a still
+        // fish behind the words would stay out of reach. The list shows the newest's card; the mouse turns to the other
         await page.getByRole('button', { name: en.tank.list }).click();
         const row = page.getByRole('option').nth(1);
         await row.hover();

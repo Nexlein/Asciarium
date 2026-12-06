@@ -275,7 +275,8 @@ function bobbed(fish: Pick<Swimmer, 'line' | 'bob' | 'phase'>, t: number): numbe
     return fish.line + Math.sin(t * BOB_RATE + fish.phase) * fish.bob;
 }
 
-/** Starts a turn: from the start, slowing down; or `quick`, from half way, at a standstill, so it faces round at once. */
+/** Starts a turn: from the start, slowing down; or `quick`, from half way, at a standstill, so it faces round at
+ * once. */
 function startTurn(fish: Swimmer, quick: boolean): void {
     fish.state = 'turn';
     fish.turning = quick ? TURN_TIME / 2 - STEP / 2 : 0;
