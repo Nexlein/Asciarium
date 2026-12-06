@@ -13,6 +13,8 @@ runs:
           with:
               path: ~/.npm
               key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+              # A new lockfile starts from the last cache: npm ci then fetches only what changed
+              restore-keys: npm-${{ runner.os }}-
 
         - run: npm ci --no-audit --no-fund # CI audits in npm run check
           shell: bash
