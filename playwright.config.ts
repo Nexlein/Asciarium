@@ -23,7 +23,8 @@ export default defineConfig({
         {
             command: `npx vite preview --port ${PORT} --strictPort`,
             url: `http://localhost:${PORT}`,
-            reuseExistingServer: !CI
+            // Never one already running: it may serve a stale build, or another worktree's. A busy port fails the run
+            reuseExistingServer: false
         },
         ...(CI
             ? [
@@ -48,6 +49,11 @@ export default defineConfig({
                   {
                       name: 'webkit',
                       use: { ...devices['Desktop Safari'], baseURL: `http://localhost:${WEBKIT_PORT}` }
+                  },
+                  // A finger on WebKit, as on an iPhone: the touch tests (isMobile) run in mobile and here only
+                  {
+                      name: 'webkit-mobile',
+                      use: { ...devices['iPhone 17'], baseURL: `http://localhost:${WEBKIT_PORT}` }
                   }
               ]
             : [])

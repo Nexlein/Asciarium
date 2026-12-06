@@ -47,7 +47,7 @@ mise run setup   # Node and the hook tools (mise.toml), npm packages and Git hoo
 npm run dev      # http://localhost:5180
 ```
 
-`git config core.hooksPath` should print `.husky/_`: the hooks are on. They run inside mise, so any Git client finds their tools.
+`git config core.hooksPath` should print `.husky/_`: the hooks are on. They run inside mise, so any Git client finds their tools. A new Git worktree needs `mise run setup` there too, or at least `npm ci` (which runs `prepare`): `husky` makes `.husky/_` in each worktree, and without it the hooks silently do not run.
 
 ## Commands
 
