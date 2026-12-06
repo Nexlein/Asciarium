@@ -1,5 +1,5 @@
 // The bar's back-button resync (src/ui/bar.ts): a page the browser restores from its back/forward cache takes the
-// pause and the theme chosen on another page since. Playwright's Chromium runs with that cache off, so this runs the
+// pause and the theme chosen on another page since, and tells the tank (the events it fires on window). Playwright's Chromium runs with that cache off, so this runs the
 // bar on a made-up page, without a DOM library, as vite-plugins/head.test.ts does: the bar touches only what is faked
 // here.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,14 +40,19 @@ function open(theme: string, paused: boolean) {
         querySelector: (selector: string) => (selector === '.bar' ? bar : null),
         querySelectorAll: () => []
     });
+    const fired: string[] = [];
     vi.stubGlobal('window', {
         matchMedia: () => ({ matches: false, addEventListener: ignore }),
         addEventListener: (type: string, listener: typeof pageshow) => {
             if (type === 'pageshow') pageshow = listener;
-        }
+        },
+        dispatchEvent: (event: Event) => fired.push(event.type)
     });
     initBar();
+    // From here on: what the bar announces once the page runs
+    fired.length = 0;
     return {
+        fired,
         still: () => classes.has('still'),
         pressed: () => attributes.get('aria-pressed'),
         theme: () => root.dataset.theme
@@ -83,6 +88,7 @@ describe('the bar, when the back button restores a page', () => {
         pageshow({ persisted: true });
         expect(page.still()).toBe(true);
         expect(page.pressed()).toBe('true');
+        expect(page.fired).toEqual(['motionpause']);
     });
 
     it('sets it going again, when the visitor did so on another page', () => {
@@ -92,6 +98,7 @@ describe('the bar, when the back button restores a page', () => {
         pageshow({ persisted: true });
         expect(page.still()).toBe(false);
         expect(page.pressed()).toBe('false');
+        expect(page.fired).toEqual(['motionpause']);
     });
 
     it('takes the theme picked on another page', () => {
@@ -99,6 +106,7 @@ describe('the bar, when the back button restores a page', () => {
         storage.set('theme', 'daylight');
         pageshow({ persisted: true });
         expect(page.theme()).toBe('daylight');
+        expect(page.fired).toEqual(['themechange']);
     });
 
     it('keeps its own pause when storage is blocked: nothing is known', () => {
@@ -106,6 +114,7 @@ describe('the bar, when the back button restores a page', () => {
         blocked = true;
         pageshow({ persisted: true });
         expect(page.still()).toBe(true);
+        expect(page.fired).toEqual([]);
     });
 
     it('leaves a page loaded afresh alone: the head script read the storage already', () => {
@@ -116,5 +125,6 @@ describe('the bar, when the back button restores a page', () => {
         expect(page.still()).toBe(false);
         expect(page.pressed()).toBe('false');
         expect(page.theme()).toBe('midnight');
+        expect(page.fired).toEqual([]);
     });
 });

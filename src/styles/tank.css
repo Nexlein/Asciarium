@@ -1,0 +1,417 @@
+/*
+ * The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md). Light from
+ * above, then planes back to front: far, middle (fish), floor, near (fish, bubbles), front (out of focus). Every
+ * piece here is still; src/tank/decor.ts sets the decor moving, src/tank/tank.ts the rest. Colours: tokens.css.
+ */
+
+/* The bar floats on the water; the footer follows the tank */
+.home {
+    display: block;
+}
+
+.home .bar {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+}
+
+.tank {
+    position: relative;
+    height: 100svh;
+    min-height: 560px;
+    overflow: hidden;
+    isolation: isolate;
+    background: linear-gradient(to bottom, var(--water-top), var(--bg) 55%, var(--water-deep));
+}
+
+.tank pre {
+    margin: 0;
+}
+
+/* A plane overhangs the tank on every side, so the pointer's parallax never shows its edge */
+.plane {
+    position: absolute;
+    inset: -24px;
+    pointer-events: none;
+    will-change: transform;
+}
+
+/* Light from above: soft rays, and the water's own light, drawn in characters on a canvas */
+.tank-rays,
+.tank-light,
+.tank-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.ray {
+    position: absolute;
+    top: -20%;
+    width: 220px;
+    height: 120%;
+    transform-origin: 50% 0;
+    background: linear-gradient(to bottom, var(--ray), transparent 75%);
+    mask-image: linear-gradient(to right, transparent, #000 45%, #000 55%, transparent);
+    will-change: transform, opacity;
+}
+
+.ray:nth-child(1) {
+    left: 10%;
+    rotate: 12deg;
+}
+
+.ray:nth-child(2) {
+    left: 27%;
+    rotate: 18deg;
+}
+
+.ray:nth-child(3) {
+    left: 44%;
+    rotate: 14deg;
+}
+
+.ray:nth-child(4) {
+    left: 61%;
+    rotate: 19deg;
+}
+
+.ray:nth-child(5) {
+    left: 78%;
+    rotate: 11deg;
+}
+
+.tank-light {
+    width: 100%;
+    height: 100%;
+    color: var(--water-light);
+    mask-image: linear-gradient(to bottom, transparent 3%, #000 12%, rgb(0 0 0 / 40%) 55%, transparent 85%);
+}
+
+.tank-surface {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 26px;
+    overflow: hidden;
+    color: color-mix(in oklab, var(--cold) 65%, var(--ink));
+    font: 400 15px/26px var(--font-mono);
+    opacity: 0.7;
+    mask-image: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
+}
+
+.tank-wave {
+    display: inline-block;
+    will-change: transform;
+}
+
+.tank-vignette {
+    background: radial-gradient(ellipse 85% 75% at 50% 32%, transparent 50%, var(--vignette));
+}
+
+/* The floor: dunes, rocks, kelp and anemones, in characters */
+.dunes {
+    position: absolute;
+    left: 0;
+    bottom: 20px;
+    color: color-mix(in oklab, var(--ink) 45%, var(--bg));
+    font: 400 15px/16px var(--font-mono);
+}
+
+.rock {
+    position: absolute;
+    bottom: 30px;
+    color: var(--rock);
+    font: 500 15px/16px var(--font-mono);
+}
+
+.rock-fill {
+    color: var(--rock-fill);
+}
+
+.rock-left {
+    left: 10px;
+}
+
+.rock-right {
+    left: calc(100% - 378px);
+}
+
+/* A stalk of kelp: one column of characters, leaning from its foot */
+.kelp {
+    position: absolute;
+    bottom: 42px;
+    color: var(--kelp);
+    font: 500 16px/0.92 var(--font-mono);
+    transform-origin: 50% 100%;
+    will-change: transform;
+}
+
+.kelp-1 {
+    left: 44px;
+}
+
+.kelp-2 {
+    left: 76px;
+}
+
+.kelp-3 {
+    left: 99px;
+}
+
+.kelp-4 {
+    left: 256px;
+}
+
+.kelp-5 {
+    left: 38%;
+}
+
+.kelp-6 {
+    left: 62%;
+}
+
+.kelp-7 {
+    left: calc(100% - 168px);
+}
+
+.kelp-8 {
+    left: calc(100% - 136px);
+}
+
+.kelp-9 {
+    left: calc(100% - 104px);
+}
+
+.kelp-far {
+    color: var(--kelp-dark);
+    font-size: 14px;
+}
+
+.kelp-far-1 {
+    left: 20%;
+}
+
+.kelp-far-2 {
+    left: 80%;
+}
+
+/* Out of focus: each glyph drawn only as its blurred shadow */
+.kelp-front {
+    color: transparent;
+    font-size: 34px;
+    text-shadow: 0 0 5px var(--kelp-dark);
+}
+
+.kelp-front-1 {
+    left: 24px;
+}
+
+.kelp-front-2 {
+    left: calc(100% - 78px);
+}
+
+/* An anemone: tentacles fanned out from its core, each a bead on a stem, in a hue of its own */
+.anemone {
+    position: absolute;
+    width: 9px;
+    height: 15px;
+    font: 500 15px/1 var(--font-mono);
+}
+
+.anemone-core {
+    position: absolute;
+    inset: 0;
+    color: oklch(var(--fish-l) var(--fish-c) var(--hue));
+}
+
+.tentacle {
+    position: absolute;
+    left: 4.5px;
+    top: 3px;
+    color: oklch(var(--fish-l) var(--fish-c) var(--hue) / 90%);
+    font: inherit;
+    line-height: 0.8;
+    text-align: center;
+    translate: -50% -100%;
+    transform-origin: 50% 100%;
+    will-change: transform;
+}
+
+.tentacle-tip {
+    color: oklch(var(--fish-l) var(--fish-c) var(--tip));
+}
+
+.tentacle:nth-child(1) {
+    rotate: -66deg;
+}
+
+.tentacle:nth-child(2) {
+    rotate: -44deg;
+}
+
+.tentacle:nth-child(3) {
+    rotate: -22deg;
+}
+
+.tentacle:nth-child(5) {
+    rotate: 22deg;
+}
+
+.tentacle:nth-child(6) {
+    rotate: 44deg;
+}
+
+.tentacle:nth-child(7) {
+    rotate: 66deg;
+}
+
+.anemone-1 {
+    --hue: 340;
+    --tip: 20;
+
+    left: 190px;
+    bottom: 113px;
+}
+
+.anemone-2 {
+    --hue: 20;
+    --tip: 60;
+
+    left: 120px;
+    bottom: 95px;
+}
+
+.anemone-3 {
+    --hue: 290;
+    --tip: 330;
+
+    left: calc(100% - 218px);
+    bottom: 97px;
+}
+
+.anemone-4 {
+    --hue: 200;
+    --tip: 240;
+
+    left: 55%;
+    bottom: 55px;
+}
+
+/* What moves through the water: made by src/tank/ */
+.bubble,
+.snow {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font: 400 13px/1 var(--font-mono);
+    will-change: transform;
+}
+
+.bubble {
+    color: color-mix(in oklab, var(--ink) 60%, transparent);
+    text-shadow: 0 0 6px color-mix(in oklab, var(--cold) 60%, transparent);
+}
+
+.bubble-marked {
+    color: var(--signal);
+    text-shadow: 0 0 6px color-mix(in oklab, var(--signal) 50%, transparent);
+}
+
+.snow {
+    color: color-mix(in oklab, var(--ink) 45%, transparent);
+    font-size: 14px;
+}
+
+.plane-front .snow {
+    color: transparent;
+    font-size: 18px;
+    text-shadow: 0 0 5px color-mix(in oklab, var(--ink) 45%, transparent);
+}
+
+/* The words, on a pool of calm water */
+.intro {
+    position: absolute;
+    left: clamp(22px, 6vw, 88px);
+    top: 92px;
+    max-width: 32ch;
+}
+
+.intro::before {
+    content: '';
+    position: absolute;
+    inset: -80px -140px;
+    z-index: -1;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--water-top) 92%, var(--bg)) 62%, transparent);
+}
+
+.intro-title {
+    margin: 0;
+    font: 500 clamp(2rem, 4.6vw, 4rem) / 1 var(--font-mono);
+    letter-spacing: -0.035em;
+}
+
+.intro-text {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 1.0625rem;
+    line-height: 1.45;
+}
+
+/* A phone: fewer rays, rocks and stalks, the near ones smaller */
+@media (width <= 640px) {
+    .ray:nth-child(2),
+    .ray:nth-child(3),
+    .ray:nth-child(5),
+    .rock-right,
+    .anemone-2,
+    .anemone-3,
+    .kelp-3,
+    .kelp-4,
+    .kelp-5,
+    .kelp-6,
+    .kelp-7,
+    .kelp-8,
+    .kelp-far {
+        display: none;
+    }
+
+    .rock-left {
+        left: -60px;
+    }
+
+    .anemone-1 {
+        left: 120px;
+    }
+
+    .anemone-4 {
+        left: calc(100% - 138px);
+    }
+
+    .kelp-1 {
+        left: 30px;
+    }
+
+    .kelp-2 {
+        left: 60px;
+    }
+
+    .kelp-9 {
+        left: calc(100% - 88px);
+    }
+
+    .kelp-front {
+        font-size: 26px;
+    }
+
+    .kelp-front-1 {
+        left: 8px;
+    }
+
+    .kelp-front-2 {
+        left: calc(100% - 58px);
+    }
+
+    .intro {
+        top: 84px;
+    }
+}

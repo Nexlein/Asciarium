@@ -3,7 +3,7 @@
 // adds what they do, as the portfolio's nav does (src/components/Nav/Nav.ts there).
 import { motionPaused, pauseMotion, storedPause } from './motion.ts';
 import type { Theme } from './themes.ts';
-import { isTheme, THEME_COLORS } from './themes.ts';
+import { isTheme, THEME_COLORS, THEME_EVENT } from './themes.ts';
 
 /** Where the chosen theme is kept; the head script reads it before the first paint. */
 const THEME_KEY = 'theme';
@@ -49,6 +49,8 @@ export function initBar(): void {
         root.dataset.theme = theme;
         paintBar(theme);
         for (const button of themes) button.setAttribute('aria-pressed', String(button.dataset.themeId === theme));
+        // What draws its own colours (the tank's light on a canvas) reads them again
+        window.dispatchEvent(new Event(THEME_EVENT));
     };
     // Until the visitor picks a theme, the page follows the system's light or dark setting, also when it changes
     const initial = stored(THEME_KEY);

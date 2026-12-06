@@ -3,7 +3,7 @@
  *
  * A theme is SIX colours plus a colour scheme and a depth, in one block keyed on [data-theme='<id>'], with the
  * lightness and chroma (--fish-l, --fish-c) that every fish hue takes. Everything else (surfaces, text tones,
- * lines, shadows) is derived below, the same way for every theme.
+ * lines, shadows, the water) is derived below, the same way for every theme.
  *
  *   --bg       page background           --signal  the accent: activity, the one bright colour, used sparingly
  *   --surface  cards and panels          --cold    the quiet blue-grey of anything idle
@@ -78,6 +78,24 @@
     --hair: color-mix(in oklab, var(--ink) 10%, transparent);
     --shadow:
         0 1px 0 rgb(255 255 255 / calc(var(--depth) * 12%)) inset, 0 10px 30px rgb(0 0 0 / calc(var(--depth) * 100%));
+
+    /* The water (src/styles/tank.css): light-dark() takes the theme's colour scheme, so a dark theme gets deep water
+       lit in --cold, a light one sky water with white rays */
+    --water-top: light-dark(
+        color-mix(in oklab, var(--bg) 88%, #7dd3fc),
+        color-mix(in oklab, var(--bg) 80%, var(--cold))
+    );
+    --water-deep: light-dark(color-mix(in oklab, var(--bg) 82%, var(--cold)), color-mix(in oklab, var(--bg) 70%, #000));
+    --water-light: light-dark(
+        color-mix(in oklab, var(--cold) 30%, var(--bg)),
+        color-mix(in oklab, var(--cold) 50%, var(--bg))
+    );
+    --ray: light-dark(rgb(255 255 255 / 70%), color-mix(in oklab, var(--cold) 22%, transparent));
+    --vignette: light-dark(rgb(30 41 59 / 12%), rgb(0 0 0 / 60%));
+    --kelp: color-mix(in oklab, var(--third) 70%, var(--bg));
+    --kelp-dark: color-mix(in oklab, var(--third) 38%, var(--bg));
+    --rock: color-mix(in oklab, var(--ink) 52%, var(--bg));
+    --rock-fill: color-mix(in oklab, var(--ink) 22%, var(--bg));
 }
 
 :root {

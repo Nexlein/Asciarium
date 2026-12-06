@@ -12,18 +12,350 @@
         <meta name="description" content="{{page.description}}" />
         <!-- seo -->
         <link rel="stylesheet" href="/src/styles/base.css" />
+        <link rel="stylesheet" href="/src/styles/tank.css" />
         <script type="module" src="/src/pages/home.ts"></script>
     </head>
 
-    <body>
+    <body class="home">
         <a class="skip" href="#tank">{{page.skip}}</a>
         <!-- bar -->
 
-        <main class="frame" id="tank">
-            <pre class="frame-fish" aria-hidden="true">&gt;&lt;(((°&gt;</pre>
-            <h1 class="frame-title">asciarium</h1>
-            <p class="frame-intro">{{page.intro}}</p>
-            <p class="no-js">{{page.noScript}}</p>
+        <main class="tank" id="tank">
+            <!-- The decor: still without JavaScript; src/tank/decor.ts sets it moving. Planes back to front -->
+            <div class="tank-rays" aria-hidden="true">
+                <div class="ray"></div>
+                <div class="ray"></div>
+                <div class="ray"></div>
+                <div class="ray"></div>
+                <div class="ray"></div>
+            </div>
+            <canvas class="tank-light" aria-hidden="true"></canvas>
+            <div class="plane plane-far" aria-hidden="true">
+                <pre class="kelp kelp-far kelp-far-1">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+                <pre class="kelp kelp-far kelp-far-2">
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+            </div>
+            <div class="plane plane-mid" aria-hidden="true"></div>
+            <div class="plane plane-floor" aria-hidden="true">
+                <pre class="dunes">
+       . ...   .                    ..      . .  ..  ..... .                                                                                       .  .  .  .    ..  .               . .    .. . ...  .                                                                                             ...  .      .. ..  ..                .  ..   ...   .                                                                                           . ..
+.,,..:,,::.::,.:.,,:::.:,.,.::.:...,....,,,,.,,,,:...,,,...:.,,..:.,,.                                                                   ..:..,,..,,,,:,:,,.::,..:::,:.:.:.,,,,,,.:,::,..:,.,,.,:::.:..:...,.,.:,..:                                                                   :..,..:,,:,.,.,,.....:,:,.,,,.,,.,.,...,:,..,,.:::.,:..:,:,.,:::.,.,,..:.::,                                                                   ,.::,,::::...,:..:
+;;.`,:;`';``:`.:;:;'`'``'',`.:,`;'``;:.`:;`'`...'''::;''':,::`,;',''.',::::`..```:``,'`;;,:,.;,'.`'```;.',,;;:`;:,`:':,;','`''.;`.,,;::'...`;,;:,;.;'::,.``:;'...,.`';'.;,,'::.`''':.`',,,`,:,`:;``,`,',:.:'::;:.;`.`:'',';','`';.::'';,;;,`;.`.,';;;:,,.'';':,:`.;,':,:;':`.,..'',,:'';:;,''`;;,;';;;`':;``'':.,';'`:,',,,.:.:.:`..:.,:,'.;..,'.``:,`:','':':',;``'::.:`.;..;,..;;.,`,;:';';,,.'..`,`.:,';;'`:;:.`;',;:'.::.;':;;,:`:..'``:`::,.;':,:'`</pre>
+                <pre class="rock rock-left">            _.--~~--._
+        _.-'<span class="rock-fill">::::::::::</span>'-._
+     .-'<span class="rock-fill">::::::::::::::::::::</span>'-.__
+   _/<span class="rock-fill">:::::::::::::::::::::::::::::</span>'-.
+ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
+                <pre class="rock rock-right">              _.-'<span class="rock-fill">::::::::::</span>'-._
+       __.-'<span class="rock-fill">::::::::::::::::::::</span>'-.
+   .-'<span class="rock-fill">:::::::::::::::::::::::::::::</span>\_
+_/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
+                <div class="anemone anemone-1">
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <span class="anemone-core">@</span>
+                </div>
+                <div class="anemone anemone-2">
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <span class="anemone-core">@</span>
+                </div>
+                <div class="anemone anemone-3">
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <span class="anemone-core">@</span>
+                </div>
+                <div class="anemone anemone-4">
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <span class="anemone-core">@</span>
+                </div>
+                <pre class="kelp kelp-1">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-2">
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-3">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-4">
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-5">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-6">
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+                <pre class="kelp kelp-7">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+                <pre class="kelp kelp-8">
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+                <pre class="kelp kelp-9">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+            </div>
+            <div class="plane plane-near" aria-hidden="true"></div>
+            <div class="plane plane-front" aria-hidden="true">
+                <pre class="kelp kelp-front kelp-front-1">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-front kelp-front-2">
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+            </div>
+            <div class="tank-surface" aria-hidden="true">
+                <pre class="tank-wave">
+~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ </pre>
+            </div>
+            <div class="tank-vignette" aria-hidden="true"></div>
+            <div class="intro">
+                <h1 class="intro-title">asciarium</h1>
+                <p class="intro-text">{{page.intro}}</p>
+                <p class="no-js">{{page.noScript}}</p>
+            </div>
         </main>
 
         <footer class="foot">

@@ -1,6 +1,6 @@
 # Design
 
-What the page draws: a fish, its parts and its colours, and how it swims. The lists live in `shared/fish.ts`, each theme's fish lightness and chroma in `src/styles/tokens.css`, the motion in `src/tank/` ([ADR 0018](adr/0018-tank-engine.md)). The tank's look, its decor and the card come with step 2.
+What the page draws: a fish, its parts and its colours, how it swims, and the tank around it. The lists live in `shared/fish.ts`, the colours in `src/styles/tokens.css`, the motion in `src/tank/` ([ADR 0018](adr/0018-tank-engine.md)). The fish on the page and their card come next.
 
 ## A fish
 
@@ -76,3 +76,36 @@ stateDiagram-v2
 | The pointer           | rings of light where it passes; the fish ignore it, so a hover can reach them                             |
 | A bubble              | `.` `°` `o` `O` as it rises, `*` when it pops at the surface. 30 at most; the newest fish's always fit    |
 | Who swims (`cast.ts`) | your fish and the newest always; the others drawn from the latest 60, one swapped now and then            |
+
+## The tank's look
+
+The window is the glass: the tank fills it, seen at night, lit from the surface. `index.html` writes the decor at build time, so the page shows it without JavaScript; `src/tank/` sets it moving.
+
+```mermaid
+flowchart LR
+    accTitle: The tank's layers, back to front
+    accDescr: Back to front: the water and its rays, the light field, the far plane, the middle plane, the floor, the near plane, the front plane, then the surface, the vignette and the words on the glass. The planes drift against the mouse, the front one most.
+    water["water, rays"] --> light["light field"] --> far["far plane"] --> mid["middle plane"] --> floor["floor"] --> near["near plane"] --> front["front plane"] --> glass["surface, vignette, words"]
+```
+
+| Layer        | Shows                                                                                                  | Moves                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| Water        | a gradient: Midnight deep water lit in `--cold`, Daylight sky water (`--water-*` in `tokens.css`)      |                                                             |
+| Rays         | five soft beams from the surface                                                                       | sway and brighten, 14 to 24 s each way                      |
+| Light field  | `.` `·` `:` on a canvas, where three slow waves cancel out, and rings where the pointer passes or taps | drawn again about 15 times a second (`light.ts`)            |
+| Far plane    | two hazed kelp stalks                                                                                  | drifts against the mouse by a quarter                       |
+| Middle plane | marine snow                                                                                            | falls; drifts by half                                       |
+| Floor        | dunes, two rocks, four anemones, nine kelp stalks                                                      | kelp leans 5 to 10°, tentacles sway 9° each way; drifts 0.7 |
+| Near plane   | bubbles from the anemones, one to three at a time                                                      | rise, grow, pop at the surface (`render.ts`); drifts 0.9    |
+| Front plane  | two dark kelp stalks out of focus, big snow                                                            | drifts most, 1.6                                            |
+| Surface      | a line of waves                                                                                        | drifts by one wave, 28 characters, in 30 s                  |
+| Vignette     | the corners darker, the glass's edge                                                                   |                                                             |
+
+| When                           | The tank                                                                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| No JavaScript                  | the decor, still; no light field, snow or bubbles                                                              |
+| Reduced motion                 | the decor still, the light field drawn once; no snow or bubbles                                                |
+| The pause                      | everything stops where it is, and goes on from there                                                           |
+| Off screen, or the page hidden | the loop stops: no bubbles, light or parallax until it shows again                                             |
+| A phone (640 px wide or less)  | two rays, one rock, two anemones, three kelp stalks on the floor and none far, 12 specks of snow instead of 26 |
+| A theme picked                 | the light field takes the new colour at once                                                                   |
