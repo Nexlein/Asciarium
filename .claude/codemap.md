@@ -190,7 +190,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **card.ts** (174) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
   - exports: Box, NameBox, withName, cardSpot, Card, createCard
   - → core/lang, ui/motion, tank/cast, tank/facts, tank/render
-  - ← tank/list, tank/render, tank/tank
+  - ← tank/light, tank/list, tank/render, tank/tank
 - **cast.ts** (69) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Member, firstCast, nextSwap
   - → shared/api, shared/fish, tank/sim
@@ -199,17 +199,17 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Catch, ReportOutcome, loadMe, loadFish, sendReport
   - → shared/api, shared/fish
   - ← tank/list, tank/tank, tank/words
-- **decor.ts** (154) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
+- **decor.ts** (151) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
   - exports: Decor, startDecor
-  - → ui/motion, tank/screen
+  - → ui/motion, tank/screen, tank/sim
   - ← tank/tank
 - **facts.ts** (44) — A fish's facts, as its card (card.ts) and its row in the list of fish (list.ts) show them: its line of characters, its name and number, t...
   - exports: piece, Facts, facts
   - → core/lang, tank/cast, tank/render, tank/words
   - ← tank/card, tank/list
-- **light.ts** (134) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
+- **light.ts** (135) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
-  - → tank/screen, tank/sim
+  - → tank/card, tank/screen, tank/sim
   - ← tank/tank
 - **list.ts** (307) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: listOrder, typedRow, ListParts, listParts, FishList, createList
@@ -236,8 +236,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/decor, tank/light, tank/render, tank/tank
 - **sim.ts** (392) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
-  - ← tank/cast, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
-- **tank.ts** (339) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+  - ← tank/cast, tank/decor, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
+- **tank.ts** (334) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
   - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/light, core/lang, tank/list, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
   - ← pages/home

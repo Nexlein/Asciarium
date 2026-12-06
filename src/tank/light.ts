@@ -1,6 +1,7 @@
 // The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where
 // the pointer passed, drawn as characters on a canvas about 15 times a second. A canvas, because a <pre> of 8,500
 // characters cost a text layout per redraw. Decor only: aria-hidden, and blank under the words.
+import type { Box } from './card.ts';
 import { screen } from './screen.ts';
 import { RIPPLE_LIFE } from './sim.ts';
 import type { World } from './sim.ts';
@@ -54,8 +55,8 @@ export function glyphFor(light: number): string | undefined {
     return RAMP[Math.min(RAMP.length - 1, Math.floor(((light - DIMMEST) / (1 - DIMMEST)) * RAMP.length))];
 }
 
-/** A box in the tank's CSS pixels. */
-interface Box {
+/** A run of the field's cells, by column and row, both ends in. */
+interface Cells {
     left: number;
     top: number;
     right: number;
@@ -77,7 +78,7 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
     let width = 0;
     let height = 0;
     let cellWidth = 8.4;
-    let blank: Box = { left: 0, top: 0, right: -1, bottom: -1 };
+    let blank: Cells = { left: 0, top: 0, right: -1, bottom: -1 };
     let colour = '';
 
     return {
@@ -96,9 +97,9 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
             // The words' cells, with a margin, stay dark
             blank = {
                 left: Math.floor((words.left - 30) / cellWidth),
-                right: Math.ceil((words.right + 30) / cellWidth),
+                right: Math.ceil((words.left + words.width + 30) / cellWidth),
                 top: Math.floor((words.top - 20) / CELL_HEIGHT),
-                bottom: Math.ceil((words.bottom + 20) / CELL_HEIGHT)
+                bottom: Math.ceil((words.top + words.height + 20) / CELL_HEIGHT)
             };
             colour = getComputedStyle(canvas).color;
         },

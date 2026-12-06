@@ -27,7 +27,7 @@ interface Size {
     height: number;
 }
 
-/** A box in the tank, in pixels from its top left corner: a fish's, the list's. */
+/** A box in the tank, in pixels from its top left corner: a fish's, the words', the list's. */
 export interface Box extends Size {
     left: number;
     top: number;

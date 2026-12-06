@@ -186,12 +186,7 @@ export function startTank(): void {
             width: words.offsetWidth,
             height: words.offsetHeight
         };
-        light?.layout(width, height, {
-            left: wordsBox.left,
-            top: wordsBox.top,
-            right: wordsBox.left + wordsBox.width,
-            bottom: wordsBox.top + wordsBox.height
-        });
+        light?.layout(width, height, wordsBox);
         light?.draw(world);
         drawer.resize(width);
         school?.draw();
