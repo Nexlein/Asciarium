@@ -9,10 +9,16 @@ runs:
               install_args: node # the other mise.toml tools install in the job that needs them
               cache_max_age_days: 7 # a cached Node 26.x satisfies "26": rebuild weekly to stay on the latest patch
 
+        # actions/cache stores ~/.npm by its path from the workspace, and both differ in a container job (the browser
+        # tests): HOME in the key keeps each side from unpacking the other's archive in the wrong place
+        - id: home
+          shell: bash
+          run: echo "key=${HOME//\//-}" >> "$GITHUB_OUTPUT"
+
         - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
           with:
               path: ~/.npm
-              key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+              key: npm-${{ runner.os }}${{ steps.home.outputs.key }}-${{ hashFiles('package-lock.json') }}
 
         - run: npm ci --no-audit --no-fund # CI audits in npm run check
           shell: bash
