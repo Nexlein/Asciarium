@@ -97,9 +97,9 @@ describe('limitFish', () => {
         expect(await limitFish(store, key, networksOf('2001:db8:ab:1::1'), now)).toBeUndefined();
     });
 
-    it('takes 300 new fish a day in the whole tank, then says when the day ends', async () => {
+    it('takes 500 new fish a day in the whole tank, then says when the day ends', async () => {
         const store = new MemoryStore(() => now);
-        for (let block = 0; block < 300; block += 1) {
+        for (let block = 0; block < 500; block += 1) {
             const network = networksOf(`10.${Math.floor(block / 256)}.${block % 256}.1`);
             // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
             expect(await limitFish(store, key, network, now)).toBeUndefined();
