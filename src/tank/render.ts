@@ -1,8 +1,10 @@
 // The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with
-// textContent, moved by its transform alone; a glyph is written only when it changes. No layout is read here.
+// textContent, moved by its transform alone; a glyph is written only when it changes. Widths are measured on a canvas:
+// the page's layout is read only on a visitor's action (nameBox, nearest).
 import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { Fish } from '../../shared/fish.ts';
 import type { Lang } from '../core/lang.ts';
+import type { NameBox } from './card.ts';
 import type { Member } from './cast.ts';
 import type { FishDrawer } from './school.ts';
 import { screen } from './screen.ts';
@@ -19,14 +21,46 @@ const FISH_SIZE = { wide: [14, 18, 23], phone: [14, 16, 19] } as const;
 /** The fish's font, as .fish in src/styles/tank.css and --font-mono in tokens.css, at 100 px. */
 const MEASURED_FONT = '500 100px "IBM Plex Mono", ui-monospace, monospace';
 
-/** How wide a character of the mono font is, per pixel of font size: measured once on a canvas, so a fish's width
- * needs no layout read, and follows the fallback font if IBM Plex Mono failed to load. */
+/** The name under the visitor's own fish, as .fish-own in src/styles/tank.css: its size in pixels on a wide screen and
+ * on a phone, and its letter spacing, in ems. */
+const NAME_SIZE = { wide: 12, phone: 14 } as const;
+const NAME_SPACING = 0.01;
+/** How far the name keeps from the tank's sides, in pixels: more than its plane drifts with the mouse (tank.ts). */
+const NAME_MARGIN = 8;
+
+/** The name's font at this size, as .fish-own. */
+function nameFont(size: number): string {
+    return `600 ${size}px "Schibsted Grotesk Variable", system-ui, sans-serif`;
+}
+
+/** How wide this text is in this font, in pixels, measured on a canvas: no layout read, and the fallback font's width
+ * if the font has not loaded. Undefined without a canvas. */
+let measuring: CanvasRenderingContext2D | null | undefined;
+function textWidth(font: string, text: string): number | undefined {
+    measuring ??= document.createElement('canvas').getContext('2d');
+    if (!measuring) return undefined;
+    measuring.font = font;
+    return measuring.measureText(text).width;
+}
+
+/** How wide a character of the mono font is, per pixel of font size: measured once, so a fish's width needs no layout
+ * read, and follows the fallback font if IBM Plex Mono failed to load. */
 let advance: number | undefined;
 function measureAdvance(): number {
-    const context = document.createElement('canvas').getContext('2d');
-    if (!context) return 0.6;
-    context.font = MEASURED_FONT;
-    return context.measureText('x'.repeat(10)).width / 1000;
+    return (textWidth(MEASURED_FONT, 'x'.repeat(10)) ?? 600) / 1000;
+}
+
+/** How wide the name under the visitor's own fish is on this screen, in pixels. */
+function nameWidth(name: string): number {
+    const size = NAME_SIZE[screen()];
+    return (textWidth(nameFont(size), name) ?? 0) + Array.from(name).length * size * NAME_SPACING;
+}
+
+/** How far a name this wide, starting `left` pixels into a tank `room` pixels wide, moves along to stay inside it: to
+ * the right at the left side, to the left at the right side, not at all in between. */
+export function nameShift(left: number, width: number, room: number): number {
+    if (left < NAME_MARGIN) return NAME_MARGIN - left;
+    return Math.min(0, room - NAME_MARGIN - (left + width));
 }
 
 /** Places an element at a point of the tank, in a plane. */
@@ -112,6 +146,10 @@ interface Drawn {
     /** The way its line was last written, none before the first draw. */
     facing: 'right' | 'left' | undefined;
     opacity: number;
+    /** The widths of its line and of the name under it (the visitor's own fish), and how far the name was last moved
+     * along to stay in the tank, in pixels. */
+    widths: { line: number; name: number };
+    shift: number;
 }
 
 /** The fish as the page shows them, for the pointer and the card. */
@@ -123,20 +161,29 @@ export interface ShownFish extends FishDrawer {
     nearest(x: number, y: number, reach: number): Member | undefined;
     /** Lights the held fish up, and no other (none for undefined). */
     highlight(id: string | undefined): void;
-    /** The size of the name under the visitor's own fish, read from the page: on a visitor's action only. */
-    nameSize(id: string): { width: number; bottom: number } | undefined;
+    /** Where the name under the visitor's own fish sits, moved along by a wall, read from the page: on a visitor's
+     * action only. */
+    nameBox(id: string): NameBox | undefined;
+    /** The tank's width, as laid out: the name under the visitor's own fish stays inside it. */
+    resize(width: number): void;
 }
 
 /** Draws the cast into the planes, far, middle and near: a span per fish, its own fish's name under it. */
 export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLElement]): ShownFish {
     const shown = new Map<string, Drawn>();
     let held: HTMLElement | undefined;
-    // Sets the fish's font size for this screen, and returns its width
-    const fit = ({ member, element }: Drawn) => {
+    let room = Infinity;
+    // Sets the fish's font size for this screen, and returns its width; measures the name under it, if any
+    const fit = (drawn: Drawn) => {
+        const { member, element, name } = drawn;
         const size = fishSize(member.depth);
         element.style.fontSize = `${size}px`;
         advance ??= measureAdvance();
-        return Array.from(drawFish(member.fish)).length * size * advance;
+        drawn.widths = {
+            line: Array.from(drawFish(member.fish)).length * size * advance,
+            name: name ? nameWidth(member.fish.name) : 0
+        };
+        return drawn.widths.line;
     };
     return {
         add(member) {
@@ -152,7 +199,16 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 element.append(name);
             }
             planes[member.depth].append(element);
-            const drawn: Drawn = { element, line, name, member, facing: undefined, opacity: 1 };
+            const drawn: Drawn = {
+                element,
+                line,
+                name,
+                member,
+                facing: undefined,
+                opacity: 1,
+                widths: { line: 0, name: 0 },
+                shift: 0
+            };
             shown.set(member.fish.id, drawn);
             return fit(drawn);
         },
@@ -194,9 +250,16 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
             glowLike(drawn.element, drawn.member.fish);
             drawn.element.classList.add('fish-held');
         },
-        nameSize(id) {
-            const name = shown.get(id)?.name;
-            return name && { width: name.offsetWidth, bottom: name.offsetTop + name.offsetHeight };
+        nameBox(id) {
+            const drawn = shown.get(id);
+            const name = drawn?.name;
+            if (!drawn || !name) return undefined;
+            const width = name.offsetWidth;
+            return {
+                left: (drawn.widths.line - width) / 2 + drawn.shift,
+                width,
+                bottom: name.offsetTop + name.offsetHeight
+            };
         },
         draw(fish: readonly Swimmer[], opacity) {
             for (const swimmer of fish) {
@@ -214,7 +277,17 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                     drawn.opacity = seen;
                 }
                 place(drawn.element, swimmer.x, swimmer.y);
+                if (!drawn.name) continue;
+                // Centred under its fish, the name moves along by a wall so it stays in the tank; written on a change
+                const { widths } = drawn;
+                const shift = Math.round(nameShift(swimmer.x + (widths.line - widths.name) / 2, widths.name, room));
+                if (shift === drawn.shift) continue;
+                drawn.name.style.setProperty('--name-shift', `${shift}px`);
+                drawn.shift = shift;
             }
+        },
+        resize(width) {
+            room = width;
         }
     };
 }

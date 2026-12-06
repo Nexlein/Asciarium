@@ -33,6 +33,21 @@ export interface Box extends Size {
     top: number;
 }
 
+/** Where the name under the visitor's own fish sits, in pixels from the fish's left and top. */
+export interface NameBox {
+    left: number;
+    width: number;
+    bottom: number;
+}
+
+/** A fish's box with the name under it, if any: the name may stand out on either side, moved along by a wall. */
+export function withName(fish: Box, name: NameBox | undefined): Box {
+    if (!name) return fish;
+    const left = Math.min(0, name.left);
+    const right = Math.max(fish.width, name.left + name.width);
+    return { left: fish.left + left, top: fish.top, width: right - left, height: Math.max(fish.height, name.bottom) };
+}
+
 /** Where the card goes, in the tank: to the right of its fish when there is room, else to its left, level with it. When
  * neither side has room (a phone), under it, or over it, centred on it. With the list of fish open, `clear` is the
  * words and the list: the first of these places that leaves them uncovered, else beside them, level with the fish
@@ -73,6 +88,8 @@ export interface Card {
     place(fish: Box, tank: Size, clear?: Box): void;
     /** Turns the pane toward a mouse at this point of the tank. */
     tilt(x: number, y: number): void;
+    /** Whether this element is in the card: a mouse on it keeps its fish held. */
+    holds(target: EventTarget | null): boolean;
 }
 
 /** How far a mouse this far from the card's middle turns it: -1 to 1. */
@@ -157,6 +174,7 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             pane.style.setProperty(rotateY, `${(sideways * TILT.sideways).toFixed(2)}deg`);
             pane.style.setProperty(rotateX, `${(back * TILT.back).toFixed(2)}deg`);
             pane.style.setProperty(sheen, `${(50 - sideways * 45).toFixed(1)}%`);
-        }
+        },
+        holds: (target) => target instanceof Node && card.contains(target)
     };
 }

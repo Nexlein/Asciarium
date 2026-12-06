@@ -38,15 +38,24 @@ export interface School {
     /** The visitor's own fish as the API now sees it, asked again during the visit: hidden by reports, it swims on,
      * marked so; removed, it leaves. True when the cast changed. */
     ownStands(status: Me['status']): boolean;
+    /** This fish leaves at once and never comes back on this visit: it swims no more. True when the cast changed. */
+    leave(id: string): boolean;
+    /** This fish swims on, but never comes back once a swap takes it out: the visitor reported it. */
+    keepOut(id: string): void;
+    /** Every fade done at once: the leaving fish gone, the coming ones whole. For a tank held still, whose frames
+     * would never finish them. */
+    settle(): void;
 }
 
 export function startSchool(
     world: World,
     drawer: FishDrawer,
-    pool: readonly Fish[],
+    latest: readonly Fish[],
     own: Own | undefined,
     size: number
 ): School {
+    // The fish a swap may bring in: the latest, less those that must not come back
+    const pool = [...latest];
     const cast = firstCast(pool, own, size, world.random);
     // Fish fading, in or out, and since when (the world's time)
     const fades = new Map<string, { since: number; leaving: boolean }>();
@@ -58,6 +67,11 @@ export function startSchool(
             marked: member.newest
         });
     for (const member of cast) join(member);
+    // Out of the world and the page
+    const drop = (id: string) => {
+        removeFish(world, id);
+        drawer.remove(id);
+    };
     let swapAt = world.t + between(world.random, SWAP_WAIT.min, SWAP_WAIT.max);
 
     const opacity = (id: string) => {
@@ -67,6 +81,20 @@ export function startSchool(
         return fade.leaving ? 1 - done : done;
     };
     const draw = () => drawer.draw(world.fish, opacity);
+    const keepOut = (id: string) => {
+        const index = pool.findIndex((fish) => fish.id === id);
+        if (index >= 0) pool.splice(index, 1);
+    };
+    // Out of the cast, the world and the page at once, not faded out: no frame runs while the tank is held still
+    const leave = (id: string) => {
+        keepOut(id);
+        const index = cast.findIndex((member) => member.fish.id === id);
+        if (index < 0) return false;
+        cast.splice(index, 1);
+        fades.delete(id);
+        drop(id);
+        return true;
+    };
 
     return {
         cast,
@@ -75,9 +103,7 @@ export function startSchool(
             for (const [id, fade] of fades) {
                 if (world.t - fade.since < FADE) continue;
                 fades.delete(id);
-                if (!fade.leaving) continue;
-                removeFish(world, id);
-                drawer.remove(id);
+                if (fade.leaving) drop(id);
             }
             // Held off while the list is open, and the shortest wait once it closes
             if (!swapping) swapAt = Math.max(swapAt, world.t + SWAP_WAIT.min);
@@ -100,17 +126,17 @@ export function startSchool(
             for (const fish of world.fish) fish.width = drawer.width(fish.id);
         },
         ownStands(status) {
-            const index = cast.findIndex((member) => member.own);
-            const member = cast[index];
+            const member = cast.find((swimming) => swimming.own);
             if (!member) return false;
             if (status === 'hidden') member.hidden = true;
-            if (status !== 'removed') return false;
-            // At once, not faded out: no frame runs while the tank is held still
-            cast.splice(index, 1);
-            fades.delete(member.fish.id);
-            removeFish(world, member.fish.id);
-            drawer.remove(member.fish.id);
-            return true;
+            return status === 'removed' && leave(member.fish.id);
+        },
+        leave,
+        keepOut,
+        settle() {
+            for (const [id, fade] of fades) if (fade.leaving) drop(id);
+            fades.clear();
+            draw();
         }
     };
 }

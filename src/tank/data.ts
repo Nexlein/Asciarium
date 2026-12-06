@@ -6,8 +6,9 @@ import type { Me, Report } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import type { Own } from './cast.ts';
 
-/** How long a report may take before the page says it failed, in milliseconds. */
-const REPORT_WAIT = 10_000;
+/** How long the page waits for an answer from the API before it takes the request as failed, in milliseconds: a list
+ * that never comes would leave the tank empty and silent. */
+const API_WAIT = 10_000;
 
 export interface Catch {
     /** The latest fish, the highest number first. */
@@ -23,7 +24,10 @@ export interface Catch {
 export type ReportOutcome = 'reported' | 'too-many' | 'gone' | 'no-fish' | 'failed';
 
 async function getJson(path: string): Promise<unknown> {
-    const response = await fetch(path, { headers: { accept: 'application/json' } });
+    const response = await fetch(path, {
+        headers: { accept: 'application/json' },
+        signal: AbortSignal.timeout(API_WAIT)
+    });
     if (!response.ok) throw new Error(`${path}: ${response.status}`);
     return response.json();
 }
@@ -56,7 +60,7 @@ export async function sendReport(id: string): Promise<ReportOutcome> {
             method: 'POST',
             headers: { 'content-type': 'application/json', accept: 'application/json' },
             body: JSON.stringify(body),
-            signal: AbortSignal.timeout(REPORT_WAIT)
+            signal: AbortSignal.timeout(API_WAIT)
         });
         if (response.status === 204) return 'reported';
         if (response.status === 429) return 'too-many';

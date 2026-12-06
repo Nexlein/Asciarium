@@ -34,17 +34,20 @@ function fakeDrawer() {
     return { drawer, built, opacity };
 }
 
-/** Runs the world and the school for `seconds`, a frame at a time; `swapping` false as while the list is open. */
+/** Runs the world and the school for `seconds`, a frame at a time, `each` after every frame; `swapping` false as
+ * while the list is open. The swaps made. */
 function run(
     world: ReturnType<typeof createWorld>,
     school: ReturnType<typeof startSchool>,
     seconds: number,
-    swapping = true
+    swapping = true,
+    each?: () => void
 ): number {
     let swaps = 0;
     for (let i = 0; i < seconds * 60; i++) {
         advance(world, 1 / 60);
         if (school.frame(swapping)) swaps++;
+        each?.();
     }
     return swaps;
 }
@@ -153,5 +156,74 @@ describe("the visitor's own fish, asked again during the visit", () => {
         const theirs = startSchool(world, fakeDrawer().drawer, pool, undefined, 24);
         expect(theirs.ownStands('removed')).toBe(false);
         expect(theirs.cast).toHaveLength(24);
+    });
+});
+
+/** A school of 24 out of 26 fish: a swap brings in one of the two or three not swimming, so any fish soon comes
+ * back. */
+function crowded() {
+    const world = createWorld(1, TANK);
+    const { drawer, built, opacity } = fakeDrawer();
+    const school = startSchool(world, drawer, pool.slice(0, 26), undefined, 24);
+    return { world, built, opacity, school };
+}
+
+/** Whether this fish is in the cast. */
+const swims = (school: ReturnType<typeof startSchool>, id: string) =>
+    school.cast.some((member) => member.fish.id === id);
+
+/** Runs for `seconds`, a frame at a time: whether this fish swam in any frame. */
+function swamIn(
+    world: ReturnType<typeof createWorld>,
+    school: ReturnType<typeof startSchool>,
+    id: string,
+    seconds: number
+): boolean {
+    let found = false;
+    run(world, school, seconds, true, () => (found ||= swims(school, id)));
+    return found;
+}
+
+describe('fish that must not come back this visit', () => {
+    it('a fish gone leaves at once, from the cast, the world and the drawer, and no swap brings it back', () => {
+        const { world, built, school } = crowded();
+        const gone = school.cast[5]!.fish.id;
+        expect(school.leave(gone)).toBe(true);
+        expect(school.cast).toHaveLength(23);
+        expect(world.fish.some((swimmer) => swimmer.id === gone)).toBe(false);
+        expect(built.has(gone)).toBe(false);
+        expect(swamIn(world, school, gone, 900)).toBe(false);
+    });
+
+    it('a fish gone that is not swimming never comes in, and the cast stays whole', () => {
+        const { world, school } = crowded();
+        const waiting = pool.slice(0, 26).find(({ id }) => !swims(school, id))!.id;
+        expect(school.leave(waiting)).toBe(false);
+        expect(school.cast).toHaveLength(24);
+        expect(swamIn(world, school, waiting, 900)).toBe(false);
+    });
+
+    it('a fish reported swims on, but once a swap takes it out it does not come back', () => {
+        const { world, school } = crowded();
+        const reported = school.cast[5]!.fish.id;
+        school.keepOut(reported);
+        expect(swims(school, reported)).toBe(true);
+        for (let second = 0; swims(school, reported) && second < 3600; second++) run(world, school, 1);
+        expect(swims(school, reported)).toBe(false);
+        expect(swamIn(world, school, reported, 900)).toBe(false);
+    });
+});
+
+describe('a tank held still', () => {
+    it('ends a swap at once: the leaving fish gone, the coming one whole', () => {
+        const { world, built, opacity, school } = crowded();
+        const before = new Set(school.cast.map((member) => member.fish.id));
+        while (!school.frame(true)) advance(world, 1 / 60);
+        const leaving = [...before].find((id) => !swims(school, id))!;
+        expect(world.fish).toHaveLength(25);
+        school.settle();
+        expect(world.fish).toHaveLength(24);
+        expect(built.has(leaving)).toBe(false);
+        expect([...opacity.values()].every((seen) => seen === 1)).toBe(true);
     });
 });

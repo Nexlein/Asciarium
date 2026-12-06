@@ -15,10 +15,12 @@
     z-index: 1;
 }
 
+/* As tall as the window, but tall enough for the list of fish under the words, a few rows at least (.fish-list): a
+   phone on its side scrolls to the floor */
 .tank {
     position: relative;
     height: 100svh;
-    min-height: 560px;
+    min-height: 460px;
     overflow: hidden;
     isolation: isolate;
     background: linear-gradient(to bottom, var(--water-top), var(--bg) 55%, var(--water-deep));
@@ -347,12 +349,13 @@
     color: color-mix(in oklab, var(--tone) 55%, var(--bg));
 }
 
-/* The visitor's own fish carries its name under it */
+/* The visitor's own fish carries its name under it, moved along by a wall to stay in the tank (--name-shift, set by
+   src/tank/render.ts) */
 .fish-own {
     position: absolute;
     left: 50%;
     top: calc(100% + 7px);
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% + var(--name-shift, 0px)));
     color: var(--signal);
     font: 600 12px/1 var(--font-sans);
     letter-spacing: 0.01em;
@@ -437,14 +440,14 @@
 }
 
 /* The card of the fish the visitor looks at (src/tank/card.ts): a pane of glass that turns toward the mouse, a sheen
-   sliding across as it turns. It comes in tipped back, unless motion is reduced */
+   sliding across as it turns. It comes in tipped back, unless motion is reduced. It takes the pointer: a mouse on it
+   keeps its fish held (src/tank/pointer.ts) */
 .card {
     position: absolute;
     left: 0;
     top: 0;
     z-index: 2;
     width: 252px;
-    pointer-events: none;
     perspective: 900px;
 }
 
@@ -704,10 +707,12 @@ html:not(.js) .intro-fish {
     background: color-mix(in oklab, var(--raised) 55%, transparent);
 }
 
-/* The fish chosen: a raised row (its text at AA, tests/tokens.test.ts) */
+/* The fish chosen: a raised row, its text at AA, ringed in --muted so it stands out from the other rows without the
+   focus: muted reads at AA on the raised row and on the glass round it (tests/tokens.test.ts), past the 3:1 of
+   WCAG 1.4.11 */
 .fish-row[aria-selected='true'] {
     background: var(--raised);
-    box-shadow: inset 0 0 0 1px var(--hair);
+    box-shadow: inset 0 0 0 1px var(--muted);
 
     /* Forced colours drop backgrounds and shadows: the system's highlight round it instead */
     @media (forced-colors: active) {
