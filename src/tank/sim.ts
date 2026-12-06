@@ -1,0 +1,391 @@
+// The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test
+// runs it in Node. Every length is a CSS pixel of the tank; the renderer measures, the world only moves things.
+
+/**
+ * Where a fish may swim, and where a bubble pops: pixels from the tank's top left corner. A fish's left edge stays
+ * from `left`, its right edge up to `right`; its line's top from `top` to `bottom`, so the renderer sets `bottom` a
+ * line above the floor.
+ */
+export interface Tank {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    surface: number;
+}
+
+/** The plane a fish swims in: far (small, slow, hazed), middle, near (big, quick). */
+export type Depth = 0 | 1 | 2;
+
+export interface Swimmer {
+    id: string;
+    /** The fish's left edge and its line's top. */
+    x: number;
+    y: number;
+    facing: 'right' | 'left';
+    /** Measured by the renderer, in pixels, and again when the font or its size changes (then it calls `resize`). */
+    width: number;
+    depth: Depth;
+    /** Pixels per second at cruise. */
+    speed: number;
+    /** `cruise` along its line, bobbing; `turn`: slows down, turns round, speeds up again. */
+    state: 'cruise' | 'turn';
+    /** Seconds into the turn. */
+    turning: number;
+    /** Its place in the height, 0 the top, 1 the bottom: the line follows it when the tank is resized. */
+    lane: number;
+    /** The line it bobs around, and how: pixels, and a phase so no two fish bob together. */
+    line: number;
+    bob: number;
+    phase: number;
+    /** The newest fish: its bubbles are marked, drawn in the signal colour, and always find room. */
+    marked: boolean;
+    /** Seconds to its next bubble. */
+    nextBubble: number;
+    /** Seconds of a dash still to go, once a tap startled it. */
+    dash: number;
+}
+
+/** A ring on the water where the pointer passed or tapped: the light field draws it, spreading and fading. */
+interface Ripple {
+    x: number;
+    y: number;
+    /** The world's time when it started. */
+    t0: number;
+}
+
+/** A bubble's look as it rises: a dot, then bigger rings, a star when it pops at the surface. */
+type BubbleGlyph = '.' | '°' | 'o' | 'O' | '*';
+
+export interface Bubble {
+    /** Unique in its world: the renderer keys its element on it. */
+    id: number;
+    x: number;
+    y: number;
+    glyph: BubbleGlyph;
+    /** Blown by the newest fish. */
+    marked: boolean;
+    /** Where it started, how long it has risen, how fast, and its sway's phase. */
+    from: number;
+    life: number;
+    rise: number;
+    phase: number;
+    /** Seconds its star still shows, once it reached the surface. */
+    popping: number | undefined;
+}
+
+/** A spot on the floor that lets bubbles out now and then: an anemone. */
+interface Vent {
+    x: number;
+    y: number;
+    /** Seconds between two bursts, on average, and to the next one. */
+    every: number;
+    next: number;
+}
+
+export interface World {
+    tank: Tank;
+    /** Seconds simulated. */
+    t: number;
+    fish: Swimmer[];
+    /** The fish the visitor looks at (hovered, tapped, focused): it stops. One at a time, like its card. */
+    held: string | undefined;
+    bubbles: Bubble[];
+    vents: Vent[];
+    ripples: Ripple[];
+    /** The id the next bubble takes. */
+    bubbleId: number;
+    random: () => number;
+    /** Time received but not simulated yet: less than one step. */
+    pending: number;
+}
+
+/** One step of the world, in seconds: as often as most screens draw. */
+export const STEP = 1 / 60;
+/** The longest gap between two frames the world plays, in seconds. */
+const MAX_GAP = 0.25;
+// The cruise speed of each plane, against the middle one
+const DEPTH_SPEED = [0.55, 0.85, 1.15] as const;
+/** How long a turn takes, in seconds: it turns round half way, at a standstill. */
+const TURN_TIME = 0.8;
+/** How often a fish turns round with no wall ahead: once in this many seconds, on average. */
+const WANDER = 40;
+/** Radians per second of the bob. */
+const BOB_RATE = 0.45;
+/** Bubbles at once, at most; the ordinary ones stop short, so the newest fish's stream always finds room. */
+const MAX_BUBBLES = 30;
+const ORDINARY_BUBBLES = 20;
+/** How long a popped bubble's star shows, in seconds. */
+const POP_TIME = 0.18;
+/** Ripples at once, at most, and how long each lasts, in seconds. */
+const MAX_RIPPLES = 8;
+const RIPPLE_LIFE = 3.5;
+/** A tap startles the fish this close to it, in pixels, from the middle of its line: they dart off for DASH_TIME
+ * seconds, at up to 1 + DASH_BOOST times their speed. */
+const STARTLE_RADIUS = 140;
+const DASH_TIME = 1.5;
+const DASH_BOOST = 2.5;
+
+/** mulberry32: a seeded generator of numbers from 0 to 1, so one seed gives one path. */
+export function seeded(seed: number): () => number {
+    let state = seed | 0;
+    return () => {
+        state = (state + 0x6d2b79f5) | 0;
+        let n = Math.imul(state ^ (state >>> 15), 1 | state);
+        n = (n + Math.imul(n ^ (n >>> 7), 61 | n)) ^ n;
+        return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/** A number from `low` to `high`, drawn. */
+function between(random: () => number, low: number, high: number): number {
+    return low + random() * (high - low);
+}
+
+function clamp(value: number, low: number, high: number): number {
+    return Math.min(Math.max(value, low), high);
+}
+
+/** How far a fish's left edge may travel: none in a tank narrower than the fish, which then stays at the left wall. */
+function room(tank: Tank, width: number): number {
+    return Math.max(tank.right - width - tank.left, 0);
+}
+
+export function createWorld(seed: number, tank: Tank): World {
+    return {
+        tank,
+        t: 0,
+        fish: [],
+        held: undefined,
+        bubbles: [],
+        vents: [],
+        ripples: [],
+        bubbleId: 0,
+        random: seeded(seed),
+        pending: 0
+    };
+}
+
+export function addFish(world: World, fish: { id: string; width: number; depth: Depth; marked?: boolean }): Swimmer {
+    const { tank, random } = world;
+    const marked = fish.marked ?? false;
+    const bob = between(random, 4, 14);
+    const lane = emptiestLane(world);
+    const line = lineOf(tank, lane, bob);
+    const phase = between(random, 0, 2 * Math.PI);
+    const swimmer: Swimmer = {
+        ...fish,
+        x: tank.left + random() * room(tank, fish.width),
+        y: bobbed({ line, bob, phase }, world.t),
+        facing: random() < 0.5 ? 'right' : 'left',
+        speed: between(random, 18, 38) * DEPTH_SPEED[fish.depth],
+        state: 'cruise',
+        turning: 0,
+        lane,
+        line,
+        bob,
+        phase,
+        marked,
+        // Its first bubble comes sooner than the next ones
+        nextBubble: bubbleWait(marked, random) / 2,
+        dash: 0
+    };
+    world.fish.push(swimmer);
+    return swimmer;
+}
+
+/** The middle of the widest gap between the lanes taken, give or take a tenth of it, so the fish spread out. */
+function emptiestLane(world: World): number {
+    let start = 0;
+    let gap = 0;
+    let previous = 0;
+    for (const lane of [...world.fish.map((fish) => fish.lane).toSorted((a, b) => a - b), 1]) {
+        if (lane - previous > gap) {
+            start = previous;
+            gap = lane - previous;
+        }
+        previous = lane;
+    }
+    return start + gap * between(world.random, 0.4, 0.6);
+}
+
+/** The line of a lane: its bob stays inside the tank, unless the tank is lower than the bob. */
+function lineOf(tank: Tank, lane: number, bob: number): number {
+    return tank.top + bob + lane * Math.max(tank.bottom - tank.top - 2 * bob, 0);
+}
+
+/** Seconds to a fish's next bubble: the newest blows a stream, the others one now and then. */
+function bubbleWait(marked: boolean, random: () => number): number {
+    return marked ? between(random, 0.6, 1.4) : between(random, 6, 18);
+}
+
+/** Lets out a bubble, unless the tank holds enough already. */
+function blow(world: World, x: number, y: number, marked: boolean): void {
+    if (world.bubbles.length >= (marked ? MAX_BUBBLES : ORDINARY_BUBBLES)) return;
+    world.bubbles.push({
+        id: world.bubbleId++,
+        x,
+        y,
+        glyph: '.',
+        marked,
+        from: y,
+        life: 0,
+        rise: between(world.random, 34, 52),
+        phase: between(world.random, 0, 2 * Math.PI),
+        popping: undefined
+    });
+}
+
+/** The floor's anemones: each lets out a burst of one to three bubbles now and then. */
+export function setVents(world: World, spots: readonly { x: number; y: number }[]): void {
+    world.vents = spots.map(({ x, y }) => ({
+        x,
+        y,
+        every: between(world.random, 1.2, 2.8),
+        next: between(world.random, 0, 2)
+    }));
+}
+
+/** The glyph for how far a bubble has risen to the surface, 0 to 1. */
+function bubbleGlyph(risen: number): BubbleGlyph {
+    if (risen < 0.12) return '.';
+    if (risen < 0.4) return '°';
+    if (risen < 0.75) return 'o';
+    return 'O';
+}
+
+/** Moves a bubble up, swaying; false once it has popped and gone. */
+function moveBubble(world: World, bubble: Bubble): boolean {
+    if (bubble.popping !== undefined) {
+        bubble.popping -= STEP;
+        return bubble.popping > 0;
+    }
+    bubble.life += STEP;
+    bubble.y -= bubble.rise * (1 + bubble.life * 0.08) * STEP;
+    bubble.x += Math.sin(bubble.life * 3 + bubble.phase) * 24 * STEP;
+    const { surface } = world.tank;
+    if (bubble.y <= surface) {
+        bubble.glyph = '*';
+        bubble.popping = POP_TIME;
+    } else bubble.glyph = bubbleGlyph((bubble.from - bubble.y) / (bubble.from - surface));
+    return true;
+}
+
+function bobbed(fish: Pick<Swimmer, 'line' | 'bob' | 'phase'>, t: number): number {
+    return fish.line + Math.sin(t * BOB_RATE + fish.phase) * fish.bob;
+}
+
+/** Starts a turn: from the start, slowing down; or `quick`, from half way, at a standstill, so it faces round at once. */
+function startTurn(fish: Swimmer, quick: boolean): void {
+    fish.state = 'turn';
+    fish.turning = quick ? TURN_TIME / 2 - STEP / 2 : 0;
+}
+
+function swim(world: World, fish: Swimmer): void {
+    const { tank } = world;
+    let pace = 1;
+    if (fish.state === 'turn') {
+        const before = fish.turning;
+        fish.turning += STEP;
+        // Half way, at a standstill, it faces the other way
+        if (before < TURN_TIME / 2 && fish.turning >= TURN_TIME / 2)
+            fish.facing = fish.facing === 'right' ? 'left' : 'right';
+        if (fish.turning >= TURN_TIME) fish.state = 'cruise';
+        pace = Math.abs(1 - (2 * fish.turning) / TURN_TIME);
+    }
+    if (fish.dash > 0) {
+        pace *= 1 + (DASH_BOOST * fish.dash) / DASH_TIME;
+        fish.dash = Math.max(fish.dash - STEP, 0);
+    }
+    const heading = fish.facing === 'right' ? 1 : -1;
+    fish.x = clamp(fish.x + heading * fish.speed * pace * STEP, tank.left, tank.left + room(tank, fish.width));
+    fish.y = bobbed(fish, world.t);
+    // Far fish blow none: their bubbles would cross the planes in front of them
+    if (fish.depth > 0) {
+        fish.nextBubble -= STEP;
+        if (fish.nextBubble <= 0) {
+            fish.nextBubble = bubbleWait(fish.marked, world.random);
+            blow(world, heading > 0 ? fish.x + fish.width : fish.x - 8, fish.y - 2, fish.marked);
+        }
+    }
+    if (fish.state === 'cruise') {
+        const atWall = heading > 0 ? fish.x >= tank.left + room(tank, fish.width) : fish.x <= tank.left;
+        if (atWall || world.random() < STEP / WANDER) startTurn(fish, false);
+    }
+}
+
+/** Takes a fish out of the world (swapped for another): the lane it held is free again. */
+export function removeFish(world: World, id: string): void {
+    world.fish = world.fish.filter((fish) => fish.id !== id);
+    release(world, id);
+}
+
+/** The tank changed size (a resized window, a turned phone): every fish keeps its place relative to the walls. */
+export function resize(world: World, tank: Tank): void {
+    const before = world.tank;
+    world.tank = tank;
+    for (const fish of world.fish) {
+        const travel = room(before, fish.width);
+        const across = travel > 0 ? clamp((fish.x - before.left) / travel, 0, 1) : 0;
+        fish.x = tank.left + across * room(tank, fish.width);
+        fish.line = lineOf(tank, fish.lane, fish.bob);
+        fish.y = bobbed(fish, world.t);
+    }
+}
+
+/** The visitor looks at this fish: it stops, and the one held before swims on. */
+export function hold(world: World, id: string): void {
+    world.held = id;
+}
+
+/** The visitor looks away from this fish. A fish that is not the held one changes nothing. */
+export function release(world: World, id: string): void {
+    if (world.held === id) world.held = undefined;
+}
+
+/** A ring on the water, where the pointer passed: light only. */
+export function ripple(world: World, x: number, y: number): void {
+    world.ripples.push({ x, y, t0: world.t });
+    if (world.ripples.length > MAX_RIPPLES) world.ripples.shift();
+}
+
+/** A tap on the water: a ring, and the fish close by dart away from it. The held fish stays still. */
+export function tap(world: World, x: number, y: number): void {
+    ripple(world, x, y);
+    for (const fish of world.fish) {
+        const middle = fish.x + fish.width / 2;
+        if (fish.id === world.held || Math.hypot(middle - x, fish.y - y) > STARTLE_RADIUS) continue;
+        const away = middle < x ? 'left' : 'right';
+        if (fish.facing !== away) startTurn(fish, true);
+        else if (fish.state === 'turn' && fish.turning < TURN_TIME / 2) fish.state = 'cruise';
+        fish.dash = DASH_TIME;
+    }
+}
+
+function step(world: World): void {
+    world.t += STEP;
+    for (const fish of world.fish) if (fish.id !== world.held) swim(world, fish);
+    for (const vent of world.vents) {
+        vent.next -= STEP;
+        if (vent.next > 0) continue;
+        vent.next = vent.every * (0.5 + world.random());
+        const burst = 1 + Math.floor(world.random() * 3);
+        for (let k = 0; k < burst; k++) blow(world, vent.x + world.random() * 6, vent.y - k * 14, false);
+    }
+    world.bubbles = world.bubbles.filter((bubble) => moveBubble(world, bubble));
+    world.ripples = world.ripples.filter((ring) => world.t - ring.t0 < RIPPLE_LIFE);
+}
+
+/**
+ * Moves the world on by `seconds` of the page's time, in whole steps; the rest waits for the next call. A gap longer
+ * than MAX_GAP (a tab in the background, a debugger) moves it MAX_GAP only: the fish pick up where they were.
+ */
+export function advance(world: World, seconds: number): void {
+    // A frame time that is no time (NaN on a first frame, a clock that stepped back) would stop the world for good
+    if (!(seconds > 0)) return;
+    world.pending = Math.min(world.pending + seconds, MAX_GAP);
+    while (world.pending >= STEP) {
+        step(world);
+        world.pending -= STEP;
+    }
+}
