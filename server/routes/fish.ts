@@ -2,6 +2,7 @@
 // Redis come first, in the order of [ADR 0007](../../docs/adr/0007-no-captcha.md): a refused fish costs no command.
 import { randomUUID } from 'node:crypto';
 import type { Created, FishList } from '../../shared/api.ts';
+import { TOKEN_MAX_AGE_MS } from '../../shared/api.ts';
 import { readParts } from '../../shared/fish.ts';
 import { checkName } from '../../shared/name.ts';
 import { readCookie, setCookie } from '../cookie.ts';
@@ -9,7 +10,7 @@ import { checkToken } from '../form-token.ts';
 import { fail, json, readWrite, refuseUncached } from '../http.ts';
 import { limitFish } from '../limits.ts';
 import { clientNetworks } from '../network.ts';
-import { LIST_CACHE, LIST_SIZE, TOKEN_MAX_AGE_MS } from '../rules.ts';
+import { LIST_CACHE, LIST_SIZE } from '../rules.ts';
 import type { Settings } from '../settings.ts';
 import { isRefusedName } from '../words.ts';
 
@@ -39,6 +40,7 @@ export async function createFish(request: Request, settings: Settings, now: numb
     const state = mine ? await store.find(mine.id) : undefined;
     if (state?.status === 'removed') return fail({ error: 'fish-removed' });
     if (state) return fail({ error: 'has-fish', fish: state.fish });
+    // The token before the limits: a replayed one never counts on a limit, and one refused by a limit is spent
     if (!(await store.spendNonce(nonce, TOKEN_MAX_AGE_MS / 1000))) return fail({ error: 'bad-token' });
     const limited = await limitFish(store, settings.ipKey, clientNetworks(request), now);
     if (limited) return limited;

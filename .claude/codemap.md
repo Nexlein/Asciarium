@@ -35,7 +35,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/routes/fish, server/routes/fixtures, server/routes/me, server/routes/report, server/settings
 - **form-token.ts** (21) — The form token: `v1.<issued at, ms>.<nonce>.<HMAC>` with the form key ([ADR 0007](../docs/adr/0007-no-captcha.md)).
   - exports: issueToken, checkToken
-  - → server/rules, server/sign
+  - → shared/api, server/sign
   - ← server/routes/fish, server/routes/fixtures, server/routes/form-token
 - **http.ts** (86) — The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md), [API](../docs/api.md)).
   - exports: json, PRIVATE, noContent, fail, refuseUncached, checkOrigin, checkJsonType, readBody, parseObject, readWrite
@@ -57,9 +57,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ROUTES, answer
   - → server/http, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, server/settings
   - ← api/index, vite-plugins/api
-- **rules.ts** (53) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
-  - exports: BODY_MAX, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
-  - ← scripts/moderate, server/cookie, server/form-token, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report
+- **rules.ts** (50) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+  - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
+  - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report
 - **serve.ts** (37) — Runs a route of `api/` with the settings of this function instance, after its own count of the client's network (instance-limit.ts), and ...
   - exports: Route, serve
   - → server/http, server/instance-limit, server/network, server/settings, server/store/store
@@ -78,7 +78,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cookie.test.ts, form-token.test.ts, http.test.ts, instance-limit.test.ts, limits.test.ts, network.test.ts, router.test.ts, serve.test.ts, settings.test.ts, words.test.ts
 
 ## server/routes
-- **fish.ts** (52) — GET /api/fish, the latest fish, and POST /api/fish, a new one ([API](../../docs/api.md)).
+- **fish.ts** (54) — GET /api/fish, the latest fish, and POST /api/fish, a new one ([API](../../docs/api.md)).
   - exports: listFish, createFish
   - → shared/api, shared/fish, shared/name, server/cookie, server/form-token, server/http, server/limits, server/network, server/rules, server/settings, server/words
   - ← server/router
@@ -130,10 +130,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/words
 
 ## shared
-- **api.ts** (87) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
-  - exports: FishList, NewFish, Created, Me, Report, FormToken, Health, ERRORS, ApiErrorCode, ApiError
+- **api.ts** (93) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+  - exports: FishList, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, Health, ERRORS, ApiErrorCode, ApiError
   - → shared/fish, shared/name
-  - ← server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me
+  - ← server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me
 - **fish.ts** (110) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, isFishId
   - ← scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api

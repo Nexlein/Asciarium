@@ -53,6 +53,13 @@ sequenceDiagram
 
 A refused fish uses no number ([ADR 0012](adr/0012-fish-numbers.md)). A browser that already made one gets 409 `has-fish` with that fish ([ADR 0003](adr/0003-one-fish-per-browser-signed-cookie.md)).
 
+The token is spent before the limits count, on purpose: a replayed token never counts on a limit.
+
+| Refused by                                              | The token                                                                                                                          |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| a check without Redis, `has-fish`, `fish-removed`       | not spent                                                                                                                          |
+| a limit, after the token check: `too-many`, `tank-full` | spent: the page fetches a fresh token for each attempt, and sends it once it is old enough (`TOKEN_MIN_AGE_MS` in `shared/api.ts`) |
+
 ## Coming back
 
 ```mermaid
