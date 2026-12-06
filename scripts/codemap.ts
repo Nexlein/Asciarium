@@ -32,8 +32,9 @@ function exportsOf(src: string): string[] {
     const names = [
         ...src.matchAll(/^export (?:default )?(?:async )?(?:function|const|class|interface|type|let)\s+(\w+)/gm)
     ].map(([, name = '']) => name); // the group always matches
-    // A default object, `export default { fetch }`, has no name: its first key says what it holds
-    const key = /^export default \{\s*(?:\/\/.*\s*)*(\w+)/m.exec(src)?.[1];
+    // A default object, `export default { fetch }`, has no name: its first key says what it holds. Each comment line
+    // ends at its own newline, so the pattern cannot backtrack over lines (CodeQL: inefficient regular expression)
+    const key = /^export default \{\s*(?:\/\/[^\n]*\n\s*)*(\w+)/m.exec(src)?.[1];
     if (key) names.push(`default { ${key} }`);
     return [...new Set(names)];
 }
