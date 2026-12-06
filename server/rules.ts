@@ -19,7 +19,8 @@ export const LIMITS = {
     fishPerAddress: { hour: 10, day: 30 },
     /** An IPv4 /24, an IPv6 /48. */
     fishPerBlock: { hour: 30, day: 100 },
-    /** A brake against scripts: full every day for a month, it stays under the free quota
+    /** A brake against scripts: its fish take at most about 285K of the free 500K commands a month; refused attempts
+     * and reads come on top, guarded by the firewall and the count per instance, not by this cap
      * ([ADR 0015](../docs/adr/0015-one-fish-per-browser-limits-only-against-scripts.md)). */
     tankPerDay: 500,
     /** An IPv4 address, an IPv6 /64. */
