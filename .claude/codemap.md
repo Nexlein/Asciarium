@@ -10,8 +10,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → styles/base.css, pages/home
 
 ## api
-- **index.ts** (33) — Every route of docs/api.md, as one Vercel Function: vercel.json rewrites every address under /api here, so the routes share one instance:...
-  - exports: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
+- **index.ts** (13) — Every route of docs/api.md, as one Vercel Function: vercel.json rewrites every address under /api here, so the routes share one instance:...
+  - exports: default { fetch }
   - → server/router
 
 ## e2e
@@ -20,52 +20,52 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts
 
 ## scripts
-- **codemap.ts** (115) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
+- **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
-- **moderate.ts** (131) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
+- **moderate.ts** (148) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
   - exports: Io, moderate
   - → shared/fish, server/rules, server/store/redis, server/store/store
 - **test-redis.ts** (48) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
 - tests: moderate.test.ts
 
 ## server
-- **cookie.ts** (45) — The "my fish" cookie: `v1.<fish id>.<HMAC>` ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)).
+- **cookie.ts** (44) — The "my fish" cookie: `v1.<fish id>.<HMAC>` ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)).
   - exports: CookieSettings, MyCookie, readCookie, setCookie
   - → shared/fish, server/rules, server/sign
   - ← server/routes/fish, server/routes/fixtures, server/routes/me, server/routes/report, server/settings
 - **form-token.ts** (21) — The form token: `v1.<issued at, ms>.<nonce>.<HMAC>` with the form key ([ADR 0007](../docs/adr/0007-no-captcha.md)).
   - exports: issueToken, checkToken
-  - → server/rules, server/sign
+  - → shared/api, server/sign
   - ← server/routes/fish, server/routes/fixtures, server/routes/form-token
 - **http.ts** (86) — The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md), [API](../docs/api.md)).
   - exports: json, PRIVATE, noContent, fail, refuseUncached, checkOrigin, checkJsonType, readBody, parseObject, readWrite
   - → shared/api, server/rules
   - ← server/limits, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve
-- **instance-limit.ts** (39) — The first guard of every route but health, before any Redis call ([ADR 0007](../docs/adr/0007-no-captcha.md)): how many requests one netw...
+- **instance-limit.ts** (45) — The first guard of every route but health, before any Redis call ([ADR 0007](../docs/adr/0007-no-captcha.md)): how many requests one netw...
   - exports: InstanceLimit
   - → server/limits, server/network, server/rules
   - ← server/serve
-- **limits.ts** (68) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
+- **limits.ts** (69) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
   - exports: refuse, limitFish, limitReports
   - → shared/api, server/http, server/network, server/rules, server/store/store
   - ← server/instance-limit, server/routes/fish, server/routes/report
-- **network.ts** (83) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
-  - exports: Network, networksOf, clientNetworks, utcDay, utcHour, hashNetwork
+- **network.ts** (86) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
+  - exports: Network, networksOf, clientNetworks, HOUR_S, utcDay, utcHour, hashNetwork
   - → server/sign
   - ← server/instance-limit, server/limits, server/routes/fish, server/routes/report, server/serve, server/store/memory, server/store/redis
 - **router.ts** (50) — Every route of the API, one table: `api/index.ts` answers all of them as one Vercel Function (vercel.json rewrites every address under /a...
   - exports: ROUTES, answer
   - → server/http, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, server/settings
   - ← api/index, vite-plugins/api
-- **rules.ts** (53) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
-  - exports: BODY_MAX, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
-  - ← scripts/moderate, server/cookie, server/form-token, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report
+- **rules.ts** (54) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+  - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
+  - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report
 - **serve.ts** (37) — Runs a route of `api/` with the settings of this function instance, after its own count of the client's network (instance-limit.ts), and ...
   - exports: Route, serve
   - → server/http, server/instance-limit, server/network, server/settings, server/store/store
   - ← server/router
-- **settings.ts** (95) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
-  - exports: Settings, SettingsResult, testSettings, readSettings, settings
+- **settings.ts** (100) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
+  - exports: Settings, SettingsResult, testSettings, readSettings, logProblems, settings
   - → server/cookie, server/store/memory, server/store/redis, server/store/store, shared/site
   - ← server/router, server/routes/fish, server/routes/fixtures, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, vite-plugins/api
 - **sign.ts** (15) — Signatures for the cookie and the form token, and the network hash: HMAC-SHA256, one key per purpose ([ADR 0003](../docs/adr/0003-one-fis...
@@ -78,7 +78,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cookie.test.ts, form-token.test.ts, http.test.ts, instance-limit.test.ts, limits.test.ts, network.test.ts, router.test.ts, serve.test.ts, settings.test.ts, words.test.ts
 
 ## server/routes
-- **fish.ts** (52) — GET /api/fish, the latest fish, and POST /api/fish, a new one ([API](../../docs/api.md)).
+- **fish.ts** (54) — GET /api/fish, the latest fish, and POST /api/fish, a new one ([API](../../docs/api.md)).
   - exports: listFish, createFish
   - → shared/api, shared/fish, shared/name, server/cookie, server/form-token, server/http, server/limits, server/network, server/rules, server/settings, server/words
   - ← server/router
@@ -89,7 +89,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: formToken
   - → shared/api, server/form-token, server/http, server/settings
   - ← server/router
-- **health.ts** (23) — GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold and the store answers, and whether someth...
+- **health.ts** (24) — GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold and the store answers, and whether someth...
   - exports: health
   - → shared/api, server/http, server/rules, server/settings
   - ← server/router
@@ -104,18 +104,18 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: fish.test.ts, form-token.test.ts, health.test.ts, me.test.ts, report.test.ts
 
 ## server/store
-- **contract.ts** (366) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
+- **contract.ts** (379) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
   - exports: newFish, storeContract
   - → shared/fish, server/store/store
-- **memory.ts** (166) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
+- **memory.ts** (171) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
   - → shared/fish, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
-- **redis.ts** (299) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+- **redis.ts** (305) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: RedisStore
   - → shared/fish, server/network, server/store/store
   - ← scripts/moderate, server/settings
-- **store.ts** (107) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
+- **store.ts** (110) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
   - exports: FishState, Counter, ReportInput, ReportOutcome, Store, Waiting, OwnerOutcome, OwnerStore, cleanFish, AUTO_HIDDEN_TTL_S, StoreUnavailable
   - → shared/fish
   - ← scripts/moderate, server/limits, server/routes/fixtures, server/serve, server/settings, server/store/contract, server/store/memory, server/store/redis
@@ -130,10 +130,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/words
 
 ## shared
-- **api.ts** (87) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
-  - exports: FishList, NewFish, Created, Me, Report, FormToken, Health, ERRORS, ApiErrorCode, ApiError
+- **api.ts** (93) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+  - exports: FishList, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, Health, ERRORS, ApiErrorCode, ApiError
   - → shared/fish, shared/name
-  - ← server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me
+  - ← server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me
 - **fish.ts** (110) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, isFishId
   - ← scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api

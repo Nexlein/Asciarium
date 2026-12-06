@@ -5,12 +5,13 @@ import type { Health } from '../../shared/api.ts';
 import { json, refuseUncached } from '../http.ts';
 import { HEALTH_CACHE } from '../rules.ts';
 import type { SettingsResult } from '../settings.ts';
+import { logProblems } from '../settings.ts';
 
 export async function health(request: Request, result: SettingsResult): Promise<Response> {
     const refused = refuseUncached(request);
     if (refused) return refused;
     if (!result.ok) {
-        console.error(`Asciarium settings: ${result.problems.join('; ')}`);
+        logProblems(result.problems);
         return json({ status: 'misconfigured' } satisfies Health, 500);
     }
     try {

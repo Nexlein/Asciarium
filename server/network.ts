@@ -67,6 +67,9 @@ export function clientNetworks(request: Request): Network {
     return networksOf(request.headers.get('x-vercel-forwarded-for')?.split(',')[0]);
 }
 
+/** An hour, in seconds: the window of the hourly limits. */
+export const HOUR_S = 60 * 60;
+
 /** The UTC day of a moment: `YYYY-MM-DD`. */
 export function utcDay(now: number): string {
     return new Date(now).toISOString().slice(0, 10);

@@ -1,6 +1,6 @@
 // The "my fish" cookie: `v1.<fish id>.<HMAC>` ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)).
-// It is checked in constant time before any Redis call; while the key rotates, the previous key passes too, and the
-// cookie is signed again with the new one.
+// It is checked in constant time before any Redis call; while the key rotates, the previous key passes too, and
+// `routes/me.ts` signs the cookie again with the new one.
 import { isFishId } from '../shared/fish.ts';
 import { COOKIE_MAX_AGE_S } from './rules.ts';
 import { sameSignature, sign } from './sign.ts';
@@ -13,10 +13,9 @@ export interface CookieSettings {
     previousKey?: Uint8Array;
 }
 
-/** A cookie that passed: the fish it names, and whether it must be signed again with the current key. */
+/** A cookie that passed: the fish it names. */
 export interface MyCookie {
     id: string;
-    resign: boolean;
 }
 
 function value(id: string, key: Uint8Array): string {
@@ -32,8 +31,8 @@ export function readCookie(header: string | null, settings: CookieSettings): MyC
         ?.slice(settings.name.length + 1);
     const [version, id, signature, ...rest] = raw?.split('.') ?? [];
     if (version !== 'v1' || !isFishId(id) || signature === undefined || rest.length > 0) return undefined;
-    if (sameSignature(raw ?? '', value(id, settings.key))) return { id, resign: false };
-    if (settings.previousKey && sameSignature(raw ?? '', value(id, settings.previousKey))) return { id, resign: true };
+    if (sameSignature(raw ?? '', value(id, settings.key))) return { id };
+    if (settings.previousKey && sameSignature(raw ?? '', value(id, settings.previousKey))) return { id };
     return undefined;
 }
 

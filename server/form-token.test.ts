@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { TOKEN_MAX_AGE_MS, TOKEN_MIN_AGE_MS } from '../shared/api.ts';
 import { checkToken, issueToken } from './form-token.ts';
-import { TOKEN_MAX_AGE_MS, TOKEN_MIN_AGE_MS } from './rules.ts';
 import { sign } from './sign.ts';
 
 const key = Buffer.alloc(32, 3);

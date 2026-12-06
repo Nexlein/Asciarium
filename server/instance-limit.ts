@@ -6,14 +6,20 @@
 // limit.
 import { refuse } from './limits.ts';
 import type { Network } from './network.ts';
-import { hashNetwork, utcHour } from './network.ts';
+import { HOUR_S, hashNetwork, utcHour } from './network.ts';
 import { INSTANCE_LIMITS } from './rules.ts';
 
-const HOUR_S = 60 * 60;
+/** What an instance counts by: INSTANCE_LIMITS, or smaller numbers in a test. */
+type Limits = Readonly<Record<keyof typeof INSTANCE_LIMITS, number>>;
 
 export class InstanceLimit {
     #hour = '';
     readonly #counts = new Map<string, number>();
+    readonly #limits: Limits;
+
+    constructor(limits: Limits = INSTANCE_LIMITS) {
+        this.#limits = limits;
+    }
 
     /** Counts a request: undefined when it may go on, or the 429 to send. */
     admit(network: Network, ipKey: Uint8Array, now: number): Response | undefined {
@@ -23,14 +29,14 @@ export class InstanceLimit {
             this.#counts.clear();
         }
         const keys = [
-            { key: `block:${hashNetwork(ipKey, network.block, now)}`, max: INSTANCE_LIMITS.perBlockHour },
-            { key: `address:${hashNetwork(ipKey, network.address, now)}`, max: INSTANCE_LIMITS.perAddressHour }
+            { key: `block:${hashNetwork(ipKey, network.block, now)}`, max: this.#limits.perBlockHour },
+            { key: `address:${hashNetwork(ipKey, network.address, now)}`, max: this.#limits.perAddressHour }
         ];
         if (keys.some(({ key, max }) => (this.#counts.get(key) ?? 0) >= max)) return refuse('too-many', now, HOUR_S);
         for (const { key } of keys) {
-            // Past this many networks in an hour (addresses rotated inside a block), only the ones already seen and the
-            // blocks are counted: the memory stays small, and the block still holds
-            if (this.#counts.has(key) || this.#counts.size < INSTANCE_LIMITS.networksKept) {
+            // Past this many networks in an hour (addresses rotated inside a block), only networks already seen are
+            // counted: the memory stays small; a known block still holds, a new one waits for the next hour
+            if (this.#counts.has(key) || this.#counts.size < this.#limits.networksKept) {
                 this.#counts.set(key, (this.#counts.get(key) ?? 0) + 1);
             }
         }

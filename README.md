@@ -4,7 +4,7 @@
 
 A shared ASCII aquarium: every visitor adds one fish with a name, and everyone watches them swim. Part of [nexlein.dev](https://nexlein.dev).
 
-**asciarium.nexlein.dev**: not online yet ([status](#status)).
+**asciarium.nexlein.dev**: a placeholder page for now ([status](#status)).
 
 ```mermaid
 flowchart LR

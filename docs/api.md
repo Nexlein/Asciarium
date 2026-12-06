@@ -1,21 +1,21 @@
 # API
 
-The routes under `/api`, what each takes and answers, and every error. The shapes are types in `shared/api.ts` and `shared/fish.ts`, which the page and the server both import; the guards and their order are in [ADR 0007](adr/0007-no-captcha.md).
+The routes under `/api`, what each takes and answers, and every error. The shapes are types in `shared/api.ts` and `shared/fish.ts`, which the page and the server both import; the guards and their order are in [ADR 0007](adr/0007-no-captcha.md), the order of the limits' counters in [ADR 0015](adr/0015-one-fish-per-browser-limits-only-against-scripts.md).
 
 ## Routes
 
-| Route                 | Takes                                                           | Answers                                                    | Cache                                          | Redis  |
-| --------------------- | --------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- | ------ |
-| `GET /api/fish`       | nothing: a query string or an `Authorization` header is refused | 200 `FishList`: the latest fish, the highest number first  | edge, `s-maxage=15, stale-while-revalidate=45` | reads  |
-| `POST /api/fish`      | `NewFish` as JSON                                               | 201 `Created`, and sets the cookie                         | none                                           | writes |
-| `GET /api/me`         | the cookie                                                      | 200 `Me`, and renews the cookie                            | `private, no-store`                            | reads  |
-| `POST /api/report`    | `Report` as JSON, and the cookie                                | 204, also when this visitor had already reported that fish | none                                           | writes |
-| `GET /api/form-token` | nothing                                                         | 200 `FormToken`                                            | `private, no-store`                            | none   |
-| `GET /api/health`     | nothing: a query string or an `Authorization` header is refused | 200, 500 or 503 `Health`                                   | edge, `s-maxage=300`                           | reads  |
+| Route                 | Takes                                                           | Answers                                                        | Cache                                                                | Redis  |
+| --------------------- | --------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------- | ------ |
+| `GET /api/fish`       | nothing: a query string or an `Authorization` header is refused | 200 `FishList`: the latest fish, the highest number first      | edge ([ADR 0002](adr/0002-upstash-redis-over-rest.md))               | reads  |
+| `POST /api/fish`      | `NewFish` as JSON                                               | 201 `Created`, and sets the cookie                             | none                                                                 | writes |
+| `GET /api/me`         | the cookie                                                      | 200 `Me`, and renews the cookie while the store holds its fish | `private, no-store`                                                  | reads  |
+| `POST /api/report`    | `Report` as JSON, and the cookie                                | 204, also when this visitor had already reported that fish     | none                                                                 | writes |
+| `GET /api/form-token` | nothing                                                         | 200 `FormToken`                                                | `private, no-store`                                                  | none   |
+| `GET /api/health`     | nothing: a query string or an `Authorization` header is refused | 200, 500 or 503 `Health`                                       | edge, the 200 only ([ADR 0002](adr/0002-upstash-redis-over-rest.md)) | reads  |
 
 - The two POST routes check the Origin; a GET from the page carries none, and reads only. No route sends CORS headers ([ADR 0007](adr/0007-no-captcha.md)).
 - How many fish the list holds, the body size cap and the caches, with their reasons: [ADR 0002](adr/0002-upstash-redis-over-rest.md) and [ADR 0007](adr/0007-no-captcha.md).
-- Every address under `/api` reaches one function, `api/index.ts` (a rewrite in `vercel.json`), which answers through the table in `server/router.ts`: a method a route does not take gets 405 with an empty body and `Allow`, an address no route has 404 `not-found` (`/api/fish/` and `/api/a/b` too).
+- Every address under `/api` reaches one function, `api/index.ts` (a rewrite in `vercel.json`), whose one `fetch` export takes every method and answers through the table in `server/router.ts`: a method a route does not take gets 405 with an empty body and `Allow`, an address no route has 404 `not-found` (`/api/fish/` and `/api/a/b` too).
 
 ## Shapes
 
@@ -53,19 +53,28 @@ sequenceDiagram
 
 A refused fish uses no number ([ADR 0012](adr/0012-fish-numbers.md)). A browser that already made one gets 409 `has-fish` with that fish ([ADR 0003](adr/0003-one-fish-per-browser-signed-cookie.md)).
 
+The token is spent before the limits count, on purpose: a replayed token never counts on a limit.
+
+| Refused by                                              | The token                                                                                                                          |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| a check without Redis, `has-fish`, `fish-removed`       | not spent                                                                                                                          |
+| a limit, after the token check: `too-many`, `tank-full` | spent: the page fetches a fresh token for each attempt, and sends it once it is old enough (`TOKEN_MIN_AGE_MS` in `shared/api.ts`) |
+
+Known edge: when Redis wrote the fish but its answer never came back (a timeout), the API answers 503 `unavailable` and sets no cookie. The fish swims with no maker; the visitor may make another with a fresh token. The owner deletes the first on request ([Operations](operations.md#incidents-and-keys)).
+
 ## Coming back
 
 ```mermaid
 sequenceDiagram
     accTitle: Coming back
-    accDescr: On each visit the page asks for its own fish. The functions check the cookie's signature before any Redis call, read the fish, renew the cookie and answer with one of four states.
+    accDescr: On each visit the page asks for its own fish. The functions check the cookie's signature before any Redis call, read the fish, and answer with one of four states; they renew the cookie while the store holds its fish, swimming, hidden or removed.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
     page->>api: GET /api/me, with the cookie
     Note over api: the signature first: no Redis for a forged cookie
     api->>redis: the fish
-    api-->>page: 200, the state, and the cookie renewed
+    api-->>page: 200, the state, and the cookie renewed while the store holds its fish
 ```
 
 | `Me` status | When                                                                                 | The page                                          |
@@ -80,14 +89,15 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     accTitle: Reporting a fish
-    accDescr: A visitor with a fish of their own reports another fish by its id. The functions run the same guards as for making a fish, up to the cookie, then count the report in Redis. A report of one's own fish, or from a fish less than a day old, gets 204 and counts nothing. Enough reports from enough networks hide the fish until the owner looks. An id that names no swimming fish gets 404.
+    accDescr: A visitor with a fish of their own reports another fish by its id. Before any Redis call, the functions check the body's size, the Origin, the content type, a JSON object, the id and the cookie's signature; a report carries no honeypot and no form token. A report of one's own fish gets 204 and counts nothing, whatever that fish's state. In Redis, the reporter's fish must swim, and one less than a day old gets 204 and counts nothing. The address's reports of the day are counted, then the store judges the report. Enough reports from enough networks hide the fish until the owner looks. An id that names no swimming fish gets 404.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
     page->>api: POST /api/report, the fish id, with the cookie
-    Note over api: the guards of making a fish, up to the cookie:<br/>a malformed id 400, no fish of your own 403
-    Note over api: your own fish, or yours is less than a day old:<br/>204, nothing counted
-    api->>redis: the fish, one report per visitor and fish, the network's reports of the day
+    Note over api: size, Origin, type, JSON object, id, cookie signature:<br/>no honeypot, no form token
+    Note over api: your own fish, whatever its state: 204, nothing counted
+    api->>redis: your fish: it swims, and is a day old
+    api->>redis: the address's reports of the day, then the fish, one report per visitor and fish
     Note over redis: enough reports from enough networks: hidden
     alt no fish swims with that id
         api-->>page: 404
@@ -96,7 +106,21 @@ sequenceDiagram
     end
 ```
 
-A maker who reports their own fish, or whose fish is less than a day old (or of an age that cannot be read), gets 204, and nothing is counted. How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
+| Step | Checks                                                                                    | Refused, or taken without counting                              |
+| ---- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 1    | the count per instance, as on every route but health ([ADR 0007](adr/0007-no-captcha.md)) | 429 `too-many`                                                  |
+| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish        | 400 `bad-request`, 403 `bad-origin`                             |
+| 3    | `id` is a fish id                                                                         | 400 `bad-request`                                               |
+| 4    | the cookie's signature                                                                    | 403 `no-fish`                                                   |
+| 5    | the reported fish is the reporter's own                                                   | 204, nothing counted, no Redis call, whatever that fish's state |
+| 6    | Redis: the reporter's fish swims                                                          | 403 `no-fish`                                                   |
+| 7    | it is a day old, or older; an age that cannot be read is not                              | 204, nothing counted                                            |
+| 8    | the address's reports of the day                                                          | 429 `too-many`                                                  |
+| 9    | the store: the fish swims, and this visitor has not reported it yet                       | 404 `not-found`; 204 when already reported                      |
+
+- No honeypot and no form token: a report carries only an id; a swimming fish of its own, a day old, and the limit per address guard it instead.
+- Every report that passes step 8 counts on the address's limit, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.
+- How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
 
 ## Health
 
@@ -108,6 +132,8 @@ A maker who reports their own fish, or whose fish is less than a day old (or of 
 | `moderation`    | 200  | a hidden fish or a report waits for the owner; it says nothing more in public                    | its moderation job fails: GitHub mails the owner |
 | `unavailable`   | 503  | the store does not answer                                                                        | fails                                            |
 | `misconfigured` | 500  | a required setting is missing in production ([ADR 0011](adr/0011-environments-and-local-api.md)) | fails                                            |
+
+The edge keeps an `ok` or `moderation` answer for a few minutes (`HEALTH_CACHE` in `server/rules.ts`, [ADR 0002](adr/0002-upstash-redis-over-rest.md)): a fish hidden just now shows as `moderation` only once that copy expires, and the next uptime run after that mails the owner. After the owner's changes, `moderation` lingers the same way.
 
 ## Errors
 

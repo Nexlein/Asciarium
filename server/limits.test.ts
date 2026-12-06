@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { limitFish, limitReports } from './limits.ts';
 import type { Network } from './network.ts';
 import { networksOf } from './network.ts';
+import { LIMITS } from './rules.ts';
 import { MemoryStore } from './store/memory.ts';
 import type { Counter } from './store/store.ts';
 
@@ -96,14 +97,28 @@ describe('limitFish', () => {
         expect(await limitFish(store, key, networksOf('2001:db8:ab:1::1'), now)).toBeUndefined();
     });
 
-    it('takes 300 new fish a day in the whole tank, then says when the day ends', async () => {
+    it('takes 500 new fish a day in the whole tank, then says when the day ends', async () => {
         const store = new MemoryStore(() => now);
-        for (let block = 0; block < 300; block += 1) {
+        for (let block = 0; block < 500; block += 1) {
             const network = networksOf(`10.${Math.floor(block / 256)}.${block % 256}.1`);
             // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
             expect(await limitFish(store, key, network, now)).toBeUndefined();
         }
         const refused = await limitFish(store, key, networksOf('192.0.2.1'), now);
+        expect(refused?.status).toBe(429);
+        expect(refused?.headers.get('Retry-After')).toBe('41400');
+        expect(await refused?.json()).toEqual({ error: 'tank-full' });
+    });
+
+    it('says the tank is full before a full hour: no visitor waits an hour to meet a full tank', async () => {
+        const store = new MemoryStore(() => now);
+        expect(await fishFrom(store, home, LIMITS.fishPerAddress.hour)).toEqual(taken(LIMITS.fishPerAddress.hour));
+        for (let block = LIMITS.fishPerAddress.hour; block < LIMITS.tankPerDay; block += 1) {
+            const network = networksOf(`10.${Math.floor(block / 256)}.${block % 256}.1`);
+            // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
+            expect(await limitFish(store, key, network, now)).toBeUndefined();
+        }
+        const refused = await limitFish(store, key, home, now);
         expect(refused?.status).toBe(429);
         expect(refused?.headers.get('Retry-After')).toBe('41400');
         expect(await refused?.json()).toEqual({ error: 'tank-full' });

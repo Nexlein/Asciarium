@@ -5,7 +5,7 @@ import { fail } from './http.ts';
 import { InstanceLimit } from './instance-limit.ts';
 import { clientNetworks } from './network.ts';
 import type { Settings, SettingsResult } from './settings.ts';
-import { settings } from './settings.ts';
+import { logProblems, settings } from './settings.ts';
 import { StoreUnavailable } from './store/store.ts';
 
 /** A route: the request, the settings it runs with, and the moment it is judged at. */
@@ -22,7 +22,7 @@ export async function serve(
 ): Promise<Response> {
     const result = read();
     if (!result.ok) {
-        console.error(`Asciarium settings: ${result.problems.join('; ')}`);
+        logProblems(result.problems);
         return fail({ error: 'server-error' });
     }
     const now = Date.now();
