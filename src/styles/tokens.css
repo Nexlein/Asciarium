@@ -10,14 +10,14 @@
  *   --ink      text                      --third   a third hue: success
  *   --depth    shadow strength (0 flat, 0.35 deep)
  */
-@import '@fontsource-variable/schibsted-grotesk/wght.css';
-@import '@fontsource/ibm-plex-mono/latin-400.css';
-@import '@fontsource/ibm-plex-mono/latin-500.css';
 
-/* Names may hold Latin letters beyond French (ł, ő, ș: ADR 0004): the mono font draws them too, each subset loaded
-   only when a page shows one of its letters (unicode-range) */
-@import '@fontsource/ibm-plex-mono/latin-ext-400.css';
-@import '@fontsource/ibm-plex-mono/latin-ext-500.css';
+/* Each font file holds one subset of letters, and loads only when the page shows one of them (unicode-range): the
+   Latin files for the page's words, preloaded (vite-plugins/head.ts); Latin Extended only for a name that needs it
+   (ł, ő, ș: ADR 0004). A weight's file (400.css) gives every subset its range; the one-subset files (latin-ext-400.css)
+   give none, so they would load on every page */
+@import '@fontsource-variable/schibsted-grotesk/wght.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
 
 /* Midnight (default): ink-blue black, a sharp orange for what is active, a steel blue for what is idle */
 :root,
