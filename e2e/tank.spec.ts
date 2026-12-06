@@ -1,9 +1,39 @@
-// The tank's decor and loop (src/tank/), as the production build serves it: the decor moves, the light glints and
-// follows the theme, the anemones let bubbles out; the pause and reduced motion stop every frame; without JavaScript
-// the decor still shows. Every test also fails on a console error or a CSP violation (fixtures.ts).
+// The tank (src/tank/), as the production build serves it: the decor moves, the light glints and follows the theme,
+// the anemones let bubbles out; the fish from the API swim, the visitor's with its name; the pause and reduced motion
+// stop every frame; without JavaScript the decor still shows. The API is answered here: the preview's store is shared
+// by every test. Every test also fails on a console error or a CSP violation (fixtures.ts).
 import type { Page } from '@playwright/test';
+import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
+import { fr } from '../src/i18n/fr.ts';
+import { NEMO } from '../tests/fixtures.ts';
 import { expect, test } from './fixtures.ts';
+
+/** `count` fish as the API lists them, the highest number first: fish n is named "Fish n". */
+const latest = (count: number): Fish[] =>
+    Array.from({ length: count }, (_, i) => {
+        const n = count - 1 - i;
+        return {
+            ...NEMO,
+            id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+            number: n,
+            name: `Fish ${n}`,
+            createdAt: '2026-12-06T09:30:00.000Z'
+        };
+    });
+
+/** Answers the tank's two questions: the list, and the visitor's own fish. */
+async function answer(page: Page, list: { status?: number; fish?: Fish[] }, own?: Fish): Promise<void> {
+    await page.route('**/api/fish', (route) =>
+        route.fulfill({ status: list.status ?? 200, json: list.fish ? { fish: list.fish } : { error: 'unavailable' } })
+    );
+    await page.route('**/api/me', (route) =>
+        route.fulfill({ json: own ? { status: 'swimming', fish: own } : { status: 'none' } })
+    );
+}
+
+/** How many fish a screen this wide shows (CAST_SIZE in src/tank/school.ts). */
+const castSize = (page: Page) => ((page.viewportSize()?.width ?? 1280) <= 640 ? 10 : 24);
 
 /** Counts the animation frames the page asks for, from its first script on (the portfolio's pause test). */
 async function countFrames(page: Page): Promise<() => Promise<number>> {
@@ -85,12 +115,79 @@ test('the pause holds every frame and the decor where they are, and lets them go
     expect((await animations(page)).paused).toBe(0);
 });
 
+test.describe('the fish', () => {
+    test("swim from the API's list, the visitor's with its name, and the tank says how many and who", async ({
+        page
+    }) => {
+        const fish = latest(30);
+        await answer(page, { fish }, fish[20]);
+        await page.goto('/');
+        const size = castSize(page);
+        await expect(page.locator('.tank .fish')).toHaveCount(size);
+        await expect(page.locator('.fish-own')).toHaveText('Fish 9');
+        await expect(page.locator('.intro-count')).toHaveText(`${size} fish`);
+        await expect(page.locator('.intro-described')).toHaveText(
+            new RegExp(`^${size} fish swim in the tank, among them Fish 9, Fish 29 and Fish \\d+\\.$`)
+        );
+    });
+
+    test('in French, the words are French', async ({ page }) => {
+        await answer(page, { fish: latest(2) });
+        await page.goto('/fr/');
+        await expect(page.locator('.intro-count')).toHaveText('2 poissons');
+        await expect(page.locator('.intro-described')).toHaveText(
+            "2 poissons nagent dans l'aquarium : Fish 1 et Fish 0."
+        );
+    });
+
+    test('move while the tank runs, and stand still under the pause', async ({ page }) => {
+        await answer(page, { fish: latest(5) });
+        await page.goto('/');
+        const first = page.locator('.tank .fish').first();
+        const transform = () => first.evaluate((element) => (element as HTMLElement).style.transform);
+        const before = await transform();
+        await expect.poll(transform).not.toBe(before);
+        await page.getByRole('button', { name: en.controls.pause }).click();
+        await page.waitForTimeout(200);
+        const held = await transform();
+        await page.waitForTimeout(500);
+        expect(await transform()).toBe(held);
+    });
+
+    test('an empty tank says so', async ({ page }) => {
+        await answer(page, { fish: [] });
+        await page.goto('/');
+        await expect(page.locator('.intro-count')).toHaveText(en.tank.empty);
+        await expect(page.locator('.intro-described')).toHaveText(en.tank.empty);
+        await expect(page.locator('.tank .fish')).toHaveCount(0);
+    });
+
+    test.describe('when the list cannot be had', () => {
+        // The browser logs the failed request itself
+        test.use({ allowedErrors: [/503/] });
+
+        test('the tank says so, in each language', async ({ page }) => {
+            await answer(page, { status: 503 });
+            await page.goto('/');
+            await expect(page.locator('.intro-count')).toHaveText(en.tank.error);
+            await page.goto('/fr/');
+            await expect(page.locator('.intro-count')).toHaveText(fr.tank.error);
+            await expect(page.locator('.tank .fish')).toHaveCount(0);
+        });
+    });
+});
+
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
 
-    test('nothing moves: no frame, no animation, no bubble; the light shows a still picture', async ({ page }) => {
+    test('nothing moves: no frame, no animation, no bubble; the light and the fish are drawn once, still', async ({
+        page
+    }) => {
         const frames = await countFrames(page);
+        await answer(page, { fish: latest(5) });
         await page.goto('/');
+        await expect(page.locator('.tank .fish')).toHaveCount(5);
+        await expect(page.locator('.tank .fish').first()).toHaveCSS('transform', /matrix/);
         await expect.poll(async () => (await light(page)).lit).toBeGreaterThan(0);
         await page.waitForTimeout(500);
         expect(await frames()).toBe(0);

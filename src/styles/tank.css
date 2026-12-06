@@ -298,6 +298,45 @@
 }
 
 /* What moves through the water: made by src/tank/ */
+
+/* A fish: one line of characters, each part in its own hue at the theme's lightness and chroma (docs/design.md).
+   src/tank/render.ts sets its font size per plane and screen; the far ones are hazed into the water */
+.fish {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    line-height: 1;
+    white-space: pre;
+    will-change: transform;
+}
+
+.fish-part {
+    --tone: oklch(var(--fish-l) var(--fish-c) var(--hue, 0));
+
+    color: var(--tone);
+}
+
+.fish-ink {
+    --tone: var(--ink);
+}
+
+.plane-far .fish-part {
+    color: color-mix(in oklab, var(--tone) 55%, var(--bg));
+}
+
+/* The visitor's own fish carries its name under it */
+.fish-own {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 7px);
+    transform: translateX(-50%);
+    color: var(--signal);
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.01em;
+}
+
 .bubble,
 .snow {
     position: absolute;
@@ -328,11 +367,12 @@
     text-shadow: 0 0 5px color-mix(in oklab, var(--ink) 45%, transparent);
 }
 
-/* The words, on a pool of calm water */
+/* The words, on a pool of calm water (::before) that hides the fish passing behind them */
 .intro {
     position: absolute;
     left: clamp(22px, 6vw, 88px);
     top: 92px;
+    z-index: 1;
     max-width: 32ch;
 }
 
@@ -357,6 +397,18 @@
     line-height: 1.45;
 }
 
+/* How many fish swim; a line kept from the start, so the words and the light's blank around them never move */
+.intro-count {
+    min-height: 1lh;
+    margin: 18px 0 0;
+    color: var(--muted);
+    font: 400 13px/1 var(--font-mono);
+}
+
+html:not(.js) .intro-count {
+    display: none;
+}
+
 /* A phone: fewer rays, rocks and stalks, the near ones smaller */
 @media (width <= 640px) {
     .ray:nth-child(2),
@@ -377,6 +429,12 @@
 
     .rock-left {
         left: -60px;
+    }
+
+    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md) */
+    .fish-own,
+    .intro-count {
+        font-size: 14px;
     }
 
     .anemone-1 {

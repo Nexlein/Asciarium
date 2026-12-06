@@ -1,0 +1,11 @@
+// Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the
+// decor at the same width.
+
+const PHONE = '(width <= 640px)';
+
+export type Screen = 'phone' | 'wide';
+
+/** The screen the tank is on now. */
+export function screen(): Screen {
+    return window.matchMedia(PHONE).matches ? 'phone' : 'wide';
+}

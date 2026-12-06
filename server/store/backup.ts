@@ -2,10 +2,10 @@
 // the file sits on the owner's machine, so nothing in it is trusted before every fish is whole. The word list is not
 // applied again: a name it let through must still load once the list grows (ADR 0004).
 import type { Fish } from '../../shared/fish.ts';
-import { isFishId, readParts } from '../../shared/fish.ts';
+import { isFishId, readFish } from '../../shared/fish.ts';
 import { checkName } from '../../shared/name.ts';
 import type { Backup, FishState } from './store.ts';
-import { cleanFish, idAndNumber } from './store.ts';
+import { idAndNumber } from './store.ts';
 
 /** Numbers stay under a trillion: the Redis store writes a fish's number into its JSON as Lua prints it, exactly up to
  * 14 digits only. */
@@ -17,20 +17,14 @@ const CLOCK_MARGIN_MS = 24 * 60 * 60 * 1000;
 const isCount = (value: unknown): value is number =>
     Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) < MAX_COUNT;
 
-/** A fish as the site makes it: its parts in their lists, a name the name check keeps as it is, an ISO date before the
- * import (give or take the owner's clock). */
-function readFish(value: unknown, now: number): Fish | undefined {
-    const parts = readParts(value);
-    if (!parts) return undefined;
-    const { id, number, name, createdAt } = value as Record<string, unknown>;
-    if (!isFishId(id) || !isCount(number) || typeof name !== 'string' || typeof createdAt !== 'string')
-        return undefined;
-    const checked = checkName(name);
-    if (!checked.ok || checked.name !== name) return undefined;
-    const made = Date.parse(createdAt);
-    if (Number.isNaN(made) || made > now + CLOCK_MARGIN_MS || new Date(made).toISOString() !== createdAt)
-        return undefined;
-    return cleanFish({ id, name, ...parts, createdAt }, number);
+/** A fish as the site makes it: whole (readFish), a number Redis keeps exactly, a name the name check keeps as it is,
+ * a date before the import (give or take the owner's clock). */
+function backedUpFish(value: unknown, now: number): Fish | undefined {
+    const fish = readFish(value);
+    if (!fish || !isCount(fish.number)) return undefined;
+    const checked = checkName(fish.name);
+    if (!checked.ok || checked.name !== fish.name) return undefined;
+    return Date.parse(fish.createdAt) > now + CLOCK_MARGIN_MS ? undefined : fish;
 }
 
 function readState(value: unknown, now: number): FishState | undefined {
@@ -38,7 +32,7 @@ function readState(value: unknown, now: number): FishState | undefined {
     const { status, id, number, fish } = value as Record<string, unknown>;
     if (status === 'removed') return isFishId(id) && isCount(number) ? { status, id, number } : undefined;
     if (status !== 'swimming' && status !== 'hidden') return undefined;
-    const read = readFish(fish, now);
+    const read = backedUpFish(fish, now);
     return read && { status, fish: read };
 }
 

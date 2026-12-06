@@ -3,11 +3,10 @@
 // (CSS keyframes that read var() ran on the main thread). The marine snow is made here: it is motion only. Reduced
 // motion leaves the decor as the HTML draws it; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../ui/motion.ts';
+import { screen } from './screen.ts';
 
 /** Snow specks on a wide screen and on a phone; a third of them in front, big and out of focus. */
 const SNOW = { wide: 26, phone: 12 } as const;
-/** The phone's width, as in src/styles/tank.css, which hides part of the decor there. */
-const PHONE = '(width <= 640px)';
 
 /** A number from `low` to `high`, drawn. */
 function between(low: number, high: number): number {
@@ -100,7 +99,7 @@ export function startDecor(tank: HTMLElement): Decor {
         const mid = tank.querySelector('.plane-mid');
         const front = tank.querySelector('.plane-front');
         if (!mid || !front) return;
-        const count = window.matchMedia(PHONE).matches ? SNOW.phone : SNOW.wide;
+        const count = SNOW[screen()];
         for (let i = 0; i < count; i++) {
             const near = i % 3 === 0;
             const element = document.createElement('span');

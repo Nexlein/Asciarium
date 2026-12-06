@@ -1,11 +1,32 @@
 // The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with
 // its HTTP status. docs/api.md draws the same contract; the guards themselves are docs/adr/0007-no-captcha.md.
 import type { Fish, FishParts } from './fish.ts';
+import { readFish } from './fish.ts';
 import type { NameError } from './name.ts';
 
 /** `GET /api/fish`: the latest fish, the highest number first. */
 export interface FishList {
     fish: Fish[];
+}
+
+/** An answer's fields, or undefined when it is not an object. */
+function fieldsOf(value: unknown): Record<string, unknown> | undefined {
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
+}
+
+/** The fish of a `FishList` answer, each one whole (readFish), or undefined when the answer is not a list. */
+export function readFishList(value: unknown): Fish[] | undefined {
+    const fish = fieldsOf(value)?.fish;
+    return Array.isArray(fish) ? fish.map((item) => readFish(item)).filter((item) => item !== undefined) : undefined;
+}
+
+/** A `Me` answer, or undefined when it is not one. */
+export function readMe(value: unknown): Me | undefined {
+    const fields = fieldsOf(value);
+    if (fields?.status === 'none' || fields?.status === 'removed') return { status: fields.status };
+    if (fields?.status !== 'swimming' && fields?.status !== 'hidden') return undefined;
+    const fish = readFish(fields.fish);
+    return fish && { status: fields.status, fish };
 }
 
 /** `POST /api/fish`: the body. */

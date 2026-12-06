@@ -178,6 +178,16 @@ html:not(.js) .bar-pause {
     color: var(--muted);
 }
 
+/* Read by screen readers only (the tank's described image) */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* Without JavaScript no fish swims: the page says so. With it, the line goes */
 .no-js {
     margin: 1rem 0 0;

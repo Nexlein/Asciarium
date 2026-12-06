@@ -1,5 +1,5 @@
-// The page's words in French: the same keys as src/i18n/en.ts. Texts signed off by the owner on 2026-12-05, to
-// revisit once he sees the page.
+// The page's words in French: the same keys as src/i18n/en.ts. Texts signed off by the owner on 2026-12-05 (the tank's
+// on 2026-12-06), to revisit once he sees the page.
 import type { Dictionary } from './en.ts';
 
 export const fr: Dictionary = {
@@ -12,6 +12,15 @@ export const fr: Dictionary = {
         skip: "Aller à l'aquarium",
         footer: 'Un projet nexlein.dev',
         legal: 'Mentions légales et confidentialité'
+    },
+    tank: {
+        countOne: '1 poisson',
+        countOther: '{count} poissons',
+        describedOne: "1 poisson nage dans l'aquarium : {names}.",
+        describedFew: "{count} poissons nagent dans l'aquarium : {names}.",
+        describedMany: "{count} poissons nagent dans l'aquarium, dont {names}.",
+        empty: "Aucun poisson pour l'instant.",
+        error: "Les poissons n'ont pas pu être chargés. Réessayez plus tard."
     },
     controls: {
         label: 'Affichage',

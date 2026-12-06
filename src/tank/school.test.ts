@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import type { Fish } from '../../shared/fish.ts';
+import { NEMO } from '../../tests/fixtures.ts';
+import { FADE, startSchool } from './school.ts';
+import type { FishDrawer } from './school.ts';
+import { advance, createWorld } from './sim.ts';
+import type { Tank } from './sim.ts';
+
+const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 };
+
+/** Fish number `n`. */
+const fish = (n: number): Fish => ({
+    ...NEMO,
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    number: n,
+    name: `Fish ${n}`,
+    createdAt: '2026-12-06T09:30:00.000Z'
+});
+const pool = Array.from({ length: 60 }, (_, i) => fish(59 - i));
+
+/** A drawer that keeps what it was told: the fish built, and each one's opacity at the last draw. */
+function fakeDrawer() {
+    const built = new Set<string>();
+    const opacity = new Map<string, number>();
+    const drawer: FishDrawer = {
+        add: (member) => (built.add(member.fish.id), 100),
+        remove: (id) => void built.delete(id),
+        width: () => 80,
+        draw: (swimmers, seen) => {
+            opacity.clear();
+            for (const swimmer of swimmers) opacity.set(swimmer.id, seen(swimmer.id));
+        }
+    };
+    return { drawer, built, opacity };
+}
+
+/** Runs the world and the school for `seconds`, a frame at a time. */
+function run(world: ReturnType<typeof createWorld>, school: ReturnType<typeof startSchool>, seconds: number): number {
+    let swaps = 0;
+    for (let i = 0; i < seconds * 60; i++) {
+        advance(world, 1 / 60);
+        if (school.frame()) swaps++;
+    }
+    return swaps;
+}
+
+describe('the fish on the page', () => {
+    it("puts the cast in the world, the visitor's fish and the newest first, with the drawer's widths", () => {
+        const world = createWorld(1, TANK);
+        const { drawer, built } = fakeDrawer();
+        const school = startSchool(world, drawer, pool, fish(3), 24);
+        expect(school.cast.map((member) => member.fish.number).slice(0, 2)).toEqual([3, 59]);
+        expect(world.fish).toHaveLength(24);
+        expect(built.size).toBe(24);
+        expect(world.fish.every((swimmer) => swimmer.width === 100)).toBe(true);
+        expect(world.fish.find((swimmer) => swimmer.id === fish(59).id)?.marked).toBe(true);
+    });
+
+    it('swaps a fish every 25 to 40 seconds, never yours or the newest', () => {
+        const world = createWorld(1, TANK);
+        const school = startSchool(world, fakeDrawer().drawer, pool, fish(3), 24);
+        expect(run(world, school, 24)).toBe(0);
+        const swaps = run(world, school, 400);
+        expect(swaps).toBeGreaterThanOrEqual(9);
+        expect(swaps).toBeLessThanOrEqual(16);
+        expect(school.cast.map((member) => member.fish.number).slice(0, 2)).toEqual([3, 59]);
+        expect(world.fish).toHaveLength(24);
+    });
+
+    it('fades the leaving fish out as the new one fades in, then takes the leaving one away', () => {
+        const world = createWorld(1, TANK);
+        const { drawer, built, opacity } = fakeDrawer();
+        const school = startSchool(world, drawer, pool, undefined, 24);
+        const before = new Set(school.cast.map((member) => member.fish.id));
+        while (!school.frame()) advance(world, 1 / 60);
+        const coming = school.cast.find((member) => !before.has(member.fish.id))!.fish.id;
+        const leaving = [...before].find((id) => !school.cast.some((member) => member.fish.id === id))!;
+        run(world, school, FADE / 2);
+        expect(opacity.get(coming)).toBeCloseTo(0.5, 1);
+        expect(opacity.get(leaving)).toBeCloseTo(0.5, 1);
+        expect(world.fish).toHaveLength(25);
+        run(world, school, FADE / 2 + 0.1);
+        expect(opacity.get(coming)).toBe(1);
+        expect(world.fish.some((swimmer) => swimmer.id === leaving)).toBe(false);
+        expect(built.has(leaving)).toBe(false);
+        expect(world.fish).toHaveLength(24);
+    });
+
+    it('never swaps the fish held', () => {
+        const world = createWorld(1, TANK);
+        const school = startSchool(world, fakeDrawer().drawer, pool.slice(0, 26), undefined, 24);
+        const held = school.cast[5]!.fish.id;
+        world.held = held;
+        run(world, school, 600);
+        expect(school.cast.some((member) => member.fish.id === held)).toBe(true);
+    });
+
+    it('takes each fish its width again for a new screen', () => {
+        const world = createWorld(1, TANK);
+        const school = startSchool(world, fakeDrawer().drawer, pool, undefined, 10);
+        school.refit();
+        expect(world.fish.every((swimmer) => swimmer.width === 80)).toBe(true);
+    });
+});

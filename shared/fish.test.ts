@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODIES, EYES, SIZES, TAILS, drawFish, fishSegments, isFishId, readParts } from './fish.ts';
+import { BODIES, EYES, SIZES, TAILS, drawFish, fishSegments, isFishId, readFish, readParts } from './fish.ts';
 import type { FishParts } from './fish.ts';
 import { NEMO } from '../tests/fixtures.ts';
 
@@ -105,6 +105,36 @@ describe('readParts', () => {
         ['parts hidden in __proto__', JSON.parse(`{"__proto__": ${JSON.stringify(NEMO)}}`)]
     ])('refuses %s', (_label, value) => {
         expect(readParts(value)).toBeUndefined();
+    });
+});
+
+describe('readFish', () => {
+    const fish = {
+        ...NEMO,
+        id: '00000000-0000-4000-8000-000000000007',
+        number: 7,
+        name: 'Nemo',
+        createdAt: '2026-12-06T09:30:00.000Z'
+    };
+
+    it('takes a fish as the API sends it, and nothing else', () => {
+        expect(readFish({ ...fish, owner: 'x', colours: { ...NEMO.colours, mouth: 90 } })).toEqual(fish);
+    });
+
+    it.each([
+        ['bad parts', { ...fish, tail: '<>' }],
+        ['no id', { ...fish, id: undefined }],
+        ['an id the server never makes', { ...fish, id: 'nemo' }],
+        ['a negative number', { ...fish, number: -1 }],
+        ['a number with decimals', { ...fish, number: 1.5 }],
+        ['a number as text', { ...fish, number: '7' }],
+        ['a name that is not text', { ...fish, name: 7 }],
+        ['no date', { ...fish, createdAt: undefined }],
+        ['a date that is not one', { ...fish, createdAt: 'yesterday' }],
+        ['a date not in the server form', { ...fish, createdAt: '2026-12-06' }],
+        ['null', null]
+    ])('refuses %s', (_label, value) => {
+        expect(readFish(value)).toBeUndefined();
     });
 });
 
