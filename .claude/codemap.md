@@ -41,7 +41,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: json, PRIVATE, noContent, fail, refuseUncached, checkOrigin, checkJsonType, readBody, parseObject, readWrite
   - → shared/api, server/rules
   - ← server/limits, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve
-- **instance-limit.ts** (37) — The first guard of every route but health, before any Redis call ([ADR 0007](../docs/adr/0007-no-captcha.md)): how many requests one netw...
+- **instance-limit.ts** (45) — The first guard of every route but health, before any Redis call ([ADR 0007](../docs/adr/0007-no-captcha.md)): how many requests one netw...
   - exports: InstanceLimit
   - → server/limits, server/network, server/rules
   - ← server/serve

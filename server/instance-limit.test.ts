@@ -39,26 +39,19 @@ describe('InstanceLimit', () => {
         expect(send(limit, '2001:db8:ab::1', 1)).toBe(1);
     });
 
-    // A hundred thousand networks hashed: 20 seconds leave room for a slow runner
     it('past the networks it keeps in an hour, counts only those it has seen: a known block still holds', () => {
-        const limit = new InstanceLimit();
-        // Each request from its own /24 keeps two networks: its address and its block
-        let through = 0;
-        for (let at = 0; at < INSTANCE_LIMITS.networksKept / 2; at += 1) {
-            through += send(limit, `10.${(at >> 8) & 255}.${at & 255}.1`, 1);
-        }
-        expect(through).toBe(INSTANCE_LIMITS.networksKept / 2);
-        const { perAddressHour, perBlockHour } = INSTANCE_LIMITS;
+        const limit = new InstanceLimit({ perAddressHour: 3, perBlockHour: 5, networksKept: 4 });
+        // Two addresses in two /24s: four networks, all it keeps
+        expect(send(limit, '10.0.0.1', 1) + send(limit, '10.0.1.1', 1)).toBe(2);
         // A network it has not seen is not counted: the memory stays small
-        expect(send(limit, '192.0.2.1', perAddressHour + 1)).toBe(perAddressHour + 1);
-        // A known address still counts
-        expect(send(limit, '10.0.1.1', perAddressHour)).toBe(perAddressHour - 1);
-        // A new address in a known block counts on the block: rotating addresses does not get past it
-        expect(send(limit, '10.0.0.2', perBlockHour)).toBe(perBlockHour - 1);
+        expect(send(limit, '192.0.2.1', 4)).toBe(4);
+        // A known address still counts: it had 1 of its 3
+        expect(send(limit, '10.0.1.1', 3)).toBe(2);
+        // A new address in a known block counts on the block, 1 of 5 so far: rotating addresses does not get past it
+        expect(send(limit, '10.0.0.2', 5)).toBe(4);
         // The next hour starts from nothing, and counts every network again
-        const next = Date.UTC(2026, 11, 5, 13);
-        expect(send(limit, '192.0.2.1', perAddressHour + 1, next)).toBe(perAddressHour);
-    }, 20_000);
+        expect(send(limit, '192.0.2.1', 4, Date.UTC(2026, 11, 5, 13))).toBe(3);
+    });
 
     it('a refused request counts nothing', () => {
         const limit = new InstanceLimit();
