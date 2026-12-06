@@ -1,6 +1,6 @@
 # Checks
 
-What runs where, from a commit to a release. `npm run check` is the shared core, the same locally and in CI; CI adds the secret scan over the history, zizmor online, the build, Lighthouse and the browser tests ([ADR 0008](adr/0008-portfolio-tooling.md)).
+What runs where, from a commit to a release. `npm run check` is the shared core, the same locally and in CI; CI adds the secret scan over the history, the code map check (the hooks do not run everywhere), zizmor online, the build, Lighthouse and the browser tests ([ADR 0008](adr/0008-portfolio-tooling.md)).
 
 ```mermaid
 flowchart LR
@@ -38,19 +38,17 @@ The Redis store's tests need a real Redis behind SRH, the open-source stand-in f
 
 ## CI
 
-| Workflow              | Job                            | Does                                                                                                            | Required on `main` |
-| --------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `ci.yml`              | Format, typecheck, test, build | tool versions, gitleaks over the history, `npm run check` with Redis and SRH via Compose, zizmor online, build  | yes                |
-| `ci.yml`              | Lighthouse                     | its own build with production headers, median of 3: performance ≥ 85, others ≥ 95                               | yes                |
-| `ci.yml`              | Browser tests (engine)         | Playwright in its image (browsers included), on its own build: Chromium (desktop, mobile), Firefox, WebKit      | via the next one   |
-| `ci.yml`              | Browser tests                  | green only when every engine passed                                                                             | yes                |
-| `codeql.yml`          | Analyze (language)             | extended security queries on TypeScript and workflows; also weekly                                              | no                 |
-| `renovate-config.yml` | Renovate config                | validates `renovate.json` when a PR changes it                                                                  | yes                |
-| Vercel                | Vercel                         | preview deployment of the PR, behind Vercel Authentication                                                      | yes                |
-| `uptime.yml`          | Production answers             | every 6 hours from `main`: the page answers and names Asciarium, `/api/health` up (`ok` or `moderation`), a 404 | scheduled          |
-| `uptime.yml`          | Nothing waits for moderation   | the same schedule: fails while `/api/health` says `moderation`, so an outage never hides behind it              | scheduled          |
-
-Left out on purpose from the portfolio's CI: the CV PDF, the weekly rebuild. Visual tests and the docs screenshots come with the tank.
+| Workflow              | Job                            | Does                                                                                                                                    | Required on `main` |
+| --------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `ci.yml`              | Format, typecheck, test, build | tool versions, gitleaks over the history, `npm run check` with Redis and SRH via Compose, the code map up to date, zizmor online, build | yes                |
+| `ci.yml`              | Lighthouse                     | its own build with production headers, median of 3: performance ≥ 85, others ≥ 95                                                       | yes                |
+| `ci.yml`              | Browser tests (engine)         | Playwright in its image (browsers included), on its own build: Chromium (desktop, mobile), Firefox, WebKit                              | via the next one   |
+| `ci.yml`              | Browser tests                  | green only when every engine passed                                                                                                     | yes                |
+| `codeql.yml`          | Analyze (language)             | extended security queries on TypeScript and workflows; also weekly                                                                      | no                 |
+| `renovate-config.yml` | Renovate config                | validates `renovate.json` when a PR changes it                                                                                          | yes                |
+| Vercel                | Vercel                         | preview deployment of the PR, behind Vercel Authentication                                                                              | yes                |
+| `uptime.yml`          | Production answers             | every 6 hours from `main`: the page answers and names Asciarium, `/api/health` up (`ok` or `moderation`), a 404                         | scheduled          |
+| `uptime.yml`          | Nothing waits for moderation   | the same schedule: fails while `/api/health` says `moderation`, so an outage never hides behind it                                      | scheduled          |
 
 ## Tests
 

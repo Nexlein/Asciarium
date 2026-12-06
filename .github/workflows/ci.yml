@@ -47,6 +47,11 @@ jobs:
             - name: Check
               run: npm run test:redis -- check
 
+            # The pre-commit hook regenerates .claude/codemap.md, but hooks do not run everywhere (the web editor,
+            # Renovate, a Git worktree without its .husky/_): a map that no longer matches the code fails here
+            - name: Code map up to date
+              run: npm run codemap && git diff --exit-code .claude/codemap.md
+
             # zizmor's online audits, which need the GitHub API: impostor commits, known-vulnerable actions, stale refs
             - name: Workflow security, online
               run: zizmor --quiet .github
