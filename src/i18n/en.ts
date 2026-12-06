@@ -10,7 +10,8 @@ export const en = {
         footer: 'A nexlein.dev project',
         legal: 'Legal notice and privacy'
     },
-    /** The tank's words, filled in by src/tank/words.ts: {count} a number, {names} a list of names. */
+    /** The tank's words, filled in by src/tank/words.ts: {count} and {number} numbers, {names} a list of names. The
+     * spoken ones are read aloud from the list of fish. */
     tank: {
         countOne: '1 fish',
         countOther: '{count} fish',
@@ -18,8 +19,12 @@ export const en = {
         describedFew: '{count} fish swim in the tank: {names}.',
         describedMany: '{count} fish swim in the tank, among them {names}.',
         days: '{count} d',
+        spokenNumber: 'number {number}',
+        spokenDaysOne: '{count} day in the tank',
+        spokenDaysOther: '{count} days in the tank',
         yours: 'Your fish',
         newest: 'Newest',
+        list: 'List of fish',
         empty: 'No fish yet.',
         error: 'The fish could not be loaded. Try again later.'
     },

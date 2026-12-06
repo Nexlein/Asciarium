@@ -13,10 +13,12 @@ const RING_GAP = 60;
 const RING_WAIT = 250;
 /** How far from a fish's characters a finger or a pen still takes it, in pixels: a fish is a thin line to a finger. */
 const FINGER_REACH = 24;
+/** The page's controls in the tank, the list of fish among them: they take their own presses. */
+const CONTROLS = 'a, button, .fish-list';
 
 /** What the page does with the pointer. Points are in the tank's pixels, from its top left corner. */
 export interface PointerHandlers {
-    /** Which fish this element draws, if any. */
+    /** Which fish this element shows, if any: the fish itself, or its row in the list. */
     find(target: EventTarget | null): Member | undefined;
     /** The fish nearest this point of the window, within `reach` pixels. */
     nearest(x: number, y: number, reach: number): Member | undefined;
@@ -44,7 +46,7 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     });
     tank.addEventListener('pointerdown', (event) => {
         const target = event.target as Element;
-        if (target.closest('a, button')) return;
+        if (target.closest(CONTROLS)) return;
         const mouse = event.pointerType === 'mouse';
         // The words hide the fish behind them: a press there takes none
         const member = mouse

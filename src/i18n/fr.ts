@@ -20,8 +20,12 @@ export const fr: Dictionary = {
         describedFew: "{count} poissons nagent dans l'aquarium : {names}.",
         describedMany: "{count} poissons nagent dans l'aquarium, dont {names}.",
         days: '{count} j',
+        spokenNumber: 'numéro {number}',
+        spokenDaysOne: "{count} jour dans l'aquarium",
+        spokenDaysOther: "{count} jours dans l'aquarium",
         yours: 'Votre poisson',
         newest: 'Dernier arrivé',
+        list: 'Liste des poissons',
         empty: "Aucun poisson pour l'instant.",
         error: "Les poissons n'ont pas pu être chargés. Réessayez plus tard."
     },

@@ -34,12 +34,17 @@ function fakeDrawer() {
     return { drawer, built, opacity };
 }
 
-/** Runs the world and the school for `seconds`, a frame at a time. */
-function run(world: ReturnType<typeof createWorld>, school: ReturnType<typeof startSchool>, seconds: number): number {
+/** Runs the world and the school for `seconds`, a frame at a time; `swapping` false as while the list is open. */
+function run(
+    world: ReturnType<typeof createWorld>,
+    school: ReturnType<typeof startSchool>,
+    seconds: number,
+    swapping = true
+): number {
     let swaps = 0;
     for (let i = 0; i < seconds * 60; i++) {
         advance(world, 1 / 60);
-        if (school.frame()) swaps++;
+        if (school.frame(swapping)) swaps++;
     }
     return swaps;
 }
@@ -72,7 +77,7 @@ describe('the fish on the page', () => {
         const { drawer, built, opacity } = fakeDrawer();
         const school = startSchool(world, drawer, pool, undefined, 24);
         const before = new Set(school.cast.map((member) => member.fish.id));
-        while (!school.frame()) advance(world, 1 / 60);
+        while (!school.frame(true)) advance(world, 1 / 60);
         const coming = school.cast.find((member) => !before.has(member.fish.id))!.fish.id;
         const leaving = [...before].find((id) => !school.cast.some((member) => member.fish.id === id))!;
         run(world, school, FADE / 2);
@@ -93,6 +98,17 @@ describe('the fish on the page', () => {
         world.held = held;
         run(world, school, 600);
         expect(school.cast.some((member) => member.fish.id === held)).toBe(true);
+    });
+
+    it('swaps none while the list of fish is open, and swaps again once it closes', () => {
+        const world = createWorld(1, TANK);
+        const school = startSchool(world, fakeDrawer().drawer, pool, undefined, 24);
+        const cast = school.cast.map((member) => member.fish.id);
+        expect(run(world, school, 120, false)).toBe(0);
+        expect(school.cast.map((member) => member.fish.id)).toEqual(cast);
+        // Not the moment it closes: the fish just looked at would fade out under the visitor's eyes
+        expect(run(world, school, 24)).toBe(0);
+        expect(run(world, school, 2)).toBe(1);
     });
 
     it('takes each fish its width again for a new screen', () => {

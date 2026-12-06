@@ -79,6 +79,14 @@ export function paint(line: HTMLElement, fish: Fish, facing: 'right' | 'left'): 
     );
 }
 
+/** A span with a class and its text: a piece of a card or of a row of the list. */
+export function piece(className: string, text = ''): HTMLElement {
+    const element = document.createElement('span');
+    element.className = className;
+    element.textContent = text;
+    return element;
+}
+
 /** Gives an element its fish's body colour to glow in: its hue as --hue, or .glow-ink for the text colour. */
 export function glowLike(element: HTMLElement, fish: Fish): void {
     const { body } = fish.colours;
