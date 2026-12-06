@@ -5,12 +5,12 @@ What runs where, from a commit to a release. `npm run check` is the shared core,
 ```mermaid
 flowchart LR
     accTitle: Where each check runs
-    accDescr: A commit and a push run the Git hooks. A pull request runs the CI jobs, CodeQL, the Renovate config check and the Vercel preview. Five checks are required to merge into main; CodeQL is not required.
+    accDescr: A commit and a push run the Git hooks. A pull request runs, side by side, the CI jobs (each builds the site itself), CodeQL, the Renovate config check and the Vercel preview. Five checks are required to merge into main; CodeQL is not required.
     commit["git commit, git push"] --> hooks["Git hooks<br/>pre-commit, commit-msg<br/>pre-push: check:fast"]
     hooks --> pr["Pull request"]
     pr --> core["Format, typecheck, test, build"]
-    core --> lh["Lighthouse"]
-    core --> bt["Browser tests"]
+    pr --> lh["Lighthouse"]
+    pr --> bt["Browser tests"]
     pr --> rc["Renovate config"]
     pr --> vercel["Vercel preview"]
     pr -.-> codeql["CodeQL<br/>(not required)"]
@@ -41,8 +41,8 @@ The Redis store's tests need a real Redis behind SRH, the open-source stand-in f
 | Workflow              | Job                            | Does                                                                                                           | Required on `main` |
 | --------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------ |
 | `ci.yml`              | Format, typecheck, test, build | tool versions, gitleaks over the history, `npm run check` with Redis and SRH as services, zizmor online, build | yes                |
-| `ci.yml`              | Lighthouse                     | `dist/` with production headers, median of 3: performance ≥ 85, others ≥ 95                                    | yes                |
-| `ci.yml`              | Browser tests (engine)         | Playwright: Chromium (desktop, mobile), Firefox, WebKit                                                        | via the next one   |
+| `ci.yml`              | Lighthouse                     | its own build with production headers, median of 3: performance ≥ 85, others ≥ 95                              | yes                |
+| `ci.yml`              | Browser tests (engine)         | Playwright on its own build: Chromium (desktop, mobile), Firefox, WebKit                                       | via the next one   |
 | `ci.yml`              | Browser tests                  | green only when every engine passed                                                                            | yes                |
 | `codeql.yml`          | Analyze (language)             | extended security queries on TypeScript and workflows; also weekly                                             | no                 |
 | `renovate-config.yml` | Renovate config                | validates `renovate.json` when a PR changes it                                                                 | yes                |

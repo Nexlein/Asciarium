@@ -80,15 +80,9 @@ jobs:
             - name: Build
               run: npm run build
 
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              with:
-                  name: dist
-                  path: dist
-                  retention-days: 7
-
+    # The browser jobs build dist/ themselves (under a second) rather than wait for the job above
     lighthouse:
         name: Lighthouse
-        needs: check
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -98,10 +92,8 @@ jobs:
 
             - uses: ./.github/actions/setup
 
-            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-              with:
-                  name: dist
-                  path: dist
+            - name: Build
+              run: npm run build
 
             # Audits pages from dist/ served by vite preview with the production headers, CSP included (median of 3
             # runs): accessibility, best practices and SEO must stay >= 95, performance >= 85 (it scores 94 to 99
@@ -114,7 +106,6 @@ jobs:
     # One job per engine, in parallel: each installs only its browser. "Browser tests" below is the check main requires
     e2e:
         name: Browser tests (${{ matrix.engine }})
-        needs: check
         runs-on: ubuntu-latest
         # About 4 minutes; the margin is for the Ubuntu mirror, which can take 14 minutes for the browsers' packages
         timeout-minutes: 30
@@ -135,10 +126,8 @@ jobs:
 
             - uses: ./.github/actions/setup
 
-            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-              with:
-                  name: dist
-                  path: dist
+            - name: Build
+              run: npm run build
 
             - uses: ./.github/actions/browsers
               with:
