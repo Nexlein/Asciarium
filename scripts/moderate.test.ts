@@ -1,9 +1,12 @@
+import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { drawFish } from '../shared/fish.ts';
 import { newFish } from '../server/store/contract.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import type { Io } from './moderate.ts';
-import { moderate } from './moderate.ts';
+import { moderate, writeWhole } from './moderate.ts';
 
 const USAGE =
     'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | ' +
@@ -246,5 +249,24 @@ describe('npm run moderate', () => {
             'That fish was deleted: nothing left to change.'
         ]);
         expect(io.asked).toEqual([]);
+    });
+});
+
+describe('the backup file on disk', () => {
+    it('is replaced whole, and a refused move leaves no draft', async () => {
+        const folder = await mkdtemp(join(tmpdir(), 'asciarium-'));
+        try {
+            const file = join(folder, 'fish.json');
+            await writeWhole(file, 'first');
+            await writeWhole(file, 'second');
+            expect(await readFile(file, 'utf8')).toBe('second');
+            // A folder where the file should go: the move fails, as it does over a file held open
+            const held = join(folder, 'held.json');
+            await mkdir(held);
+            await expect(writeWhole(held, 'third')).rejects.toHaveProperty('code');
+            expect((await readdir(folder)).toSorted()).toEqual(['fish.json', 'held.json']);
+        } finally {
+            await rm(folder, { recursive: true, force: true });
+        }
     });
 });

@@ -36,6 +36,11 @@ describe('a backup file', () => {
         expect(readBackup(only(backup.fish[0]), NOW)).toEqual({ ...backup, fish: [backup.fish[0]], waiting: [] });
     });
 
+    it("reads a fish made a little after the owner's clock, which may run behind", () => {
+        const later = { status: 'swimming', fish: { ...fish(A, 0), createdAt: '2026-12-06T01:00:00.000Z' } };
+        expect(readBackup(only(later), NOW)?.fish).toEqual([later]);
+    });
+
     it('keeps only the fields a fish has', () => {
         const more = { status: 'swimming', extra: 1, fish: { ...fish(A, 0), admin: true } };
         expect(readBackup(only(more), NOW)).toEqual({ ...backup, fish: [backup.fish[0]], waiting: [] });
@@ -55,8 +60,8 @@ describe('a backup file', () => {
             only({ status: 'swimming', fish: { ...fish(A, 0), createdAt: '5 Dec 2026' } })
         ],
         [
-            'a fish made after the export',
-            only({ status: 'swimming', fish: { ...fish(A, 0), createdAt: '2026-12-07T00:00:00.000Z' } })
+            'a fish made more than a day after the import',
+            only({ status: 'swimming', fish: { ...fish(A, 0), createdAt: '2026-12-07T00:00:00.001Z' } })
         ],
         ['a hidden fish that does not wait', only({ status: 'hidden', fish: fish(B, 1, 'Dory') })],
         ['an unknown status', only({ status: 'eaten', fish: fish(A, 0) })],

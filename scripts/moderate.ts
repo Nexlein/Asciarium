@@ -13,7 +13,7 @@
 //
 // Several ids take one answer, so a wave of spam goes in one run. A swimming fish's id is also in `/api/fish` (the
 // latest only: `find` reaches the older ones by number), and your own fish's in `/api/me`.
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { drawFish, isFishId } from '../shared/fish.ts';
 import { REPORTS } from '../server/rules.ts';
@@ -182,6 +182,17 @@ export async function moderate(args: readonly string[], store: OwnerStore, io: I
     return outcomes.every((outcome) => outcome === 'done') ? 0 : 1;
 }
 
+/** Writes the file beside it, then moves it over it: a cut write leaves the last backup whole. A file held open
+ * (Windows: an editor, a sync tool) refuses the move; the draft is then removed. */
+export async function writeWhole(file: string, text: string): Promise<void> {
+    const draft = `${file}.tmp`;
+    await writeFile(draft, text);
+    await rename(draft, file).catch(async (error: unknown) => {
+        await rm(draft, { force: true });
+        throw error;
+    });
+}
+
 /** A yes from the terminal; input that ends before an answer is a no. */
 async function ask(question: string): Promise<boolean> {
     const prompt = createInterface({ input: process.stdin, output: process.stdout });
@@ -212,11 +223,7 @@ if (import.meta.main) {
             ask,
             print: console.log,
             read: (file) => readFile(file, 'utf8'),
-            write: async (file, text) => {
-                // Written beside it, then moved over it: a cut write leaves the last backup whole
-                await writeFile(`${file}.tmp`, text);
-                await rename(`${file}.tmp`, file);
-            }
+            write: writeWhole
         });
     } catch (error) {
         console.error(error instanceof Error ? error.message : error);

@@ -11,11 +11,14 @@ import { cleanFish, idAndNumber } from './store.ts';
  * 14 digits only. */
 const MAX_COUNT = 1e12;
 
+/** The owner's clock may run behind the server's: a fish counts as made after the import only past a day. */
+const CLOCK_MARGIN_MS = 24 * 60 * 60 * 1000;
+
 const isCount = (value: unknown): value is number =>
     Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) < MAX_COUNT;
 
-/** A fish as the site makes it: its parts in their lists, a name the name check keeps as it is, an ISO date no later
- * than the import. */
+/** A fish as the site makes it: its parts in their lists, a name the name check keeps as it is, an ISO date before the
+ * import (give or take the owner's clock). */
 function readFish(value: unknown, now: number): Fish | undefined {
     const parts = readParts(value);
     if (!parts) return undefined;
@@ -25,7 +28,8 @@ function readFish(value: unknown, now: number): Fish | undefined {
     const checked = checkName(name);
     if (!checked.ok || checked.name !== name) return undefined;
     const made = Date.parse(createdAt);
-    if (Number.isNaN(made) || made > now || new Date(made).toISOString() !== createdAt) return undefined;
+    if (Number.isNaN(made) || made > now + CLOCK_MARGIN_MS || new Date(made).toISOString() !== createdAt)
+        return undefined;
     return cleanFish({ id, name, ...parts, createdAt }, number);
 }
 

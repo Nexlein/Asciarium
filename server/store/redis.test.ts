@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { newFish, storeContract } from './contract.ts';
 import { RedisStore } from './redis.ts';
 import type { Backup, FishState } from './store.ts';
-import { cleanFish, StoreUnavailable } from './store.ts';
+import { cleanFish, idAndNumber, StoreUnavailable } from './store.ts';
 
 const url = process.env.ASCIARIUM_TEST_REDIS_URL;
 const token = process.env.ASCIARIUM_TEST_REDIS_TOKEN;
@@ -152,7 +152,7 @@ if (url && token) {
             );
         });
 
-        it('backs up and loads thousands of fish in requests of under a megabyte, and resumes a cut import', async () => {
+        it('loads thousands of fish in requests under a megabyte; a cut import run again keeps what changed since', async () => {
             await fresh();
             const fish = Array.from({ length: 2500 }, (_, number): FishState => {
                 const made = cleanFish(newFish(`Fish ${number}`), number);
@@ -173,17 +173,60 @@ if (url && token) {
                 return fetch(input, init);
             });
             await expect(store.load(backup)).rejects.toBeInstanceOf(StoreUnavailable);
-            // A visitor makes a fish meanwhile: it takes the next number after the backup's
+            const [, hidden, swimming] = fish.map((state) => idAndNumber(state).id);
+            // The first batch's hidden fish already waits for the owner, who restores it and deletes another
+            expect(await store.find(hidden ?? '')).toMatchObject({ status: 'hidden' });
+            expect(await store.needsOwner()).toBe(true);
+            await store.restore(hidden ?? '', Date.now());
+            await store.remove(swimming ?? '');
+            // A visitor's fish takes the next number after the backup's
             const visitor = await store.create(newFish('Visitor'));
             expect(visitor.number).toBe(2600);
+            const [ttl] = (await store.run([['TTL', 'restoring']])) as number[];
+            expect(ttl).toBeGreaterThan(86_000);
+            expect(ttl).toBeLessThanOrEqual(86_400);
+
             expect(await store.load(backup)).toBe('done');
-            expect(await store.backup()).toEqual({
-                ...backup,
-                made: 2601,
-                fish: [...fish, { status: 'swimming', fish: visitor }]
+            const changed = fish.map((state): FishState => {
+                if (state.status === 'hidden' && state.fish.id === hidden)
+                    return { status: 'swimming', fish: state.fish };
+                if (state.status === 'swimming' && state.fish.id === swimming) {
+                    return { status: 'removed', id: state.fish.id, number: state.fish.number };
+                }
+                return state;
             });
-            expect(await store.run([['EXISTS', 'restoring']])).toEqual([0]);
+            const after = await store.backup();
+            expect(after).toEqual({
+                version: 1,
+                made: 2601,
+                fish: [...changed, { status: 'swimming', fish: visitor }],
+                waiting: waiting.filter((id) => id !== hidden)
+            });
+            // One member of the tank per swimming fish: none written twice
+            const swimmers = after.fish.filter((state) => state.status === 'swimming').length;
+            expect(await store.run([['ZCARD', 'tank']])).toEqual([swimmers]);
             expect(Math.max(...sizes)).toBeLessThan(1_000_000);
+        });
+
+        it('says done when the last batch ran but its answer was lost, and again the same day', async () => {
+            const clean = await fresh();
+            const fish = Array.from({ length: 1500 }, (_, number): FishState => ({
+                status: 'swimming',
+                fish: cleanFish(newFish(`Fish ${number}`), number)
+            }));
+            const backup: Backup = { version: 1, made: 1500, fish, waiting: [] };
+            let loads = 0;
+            const store = new RedisStore(url, token, async (input, init) => {
+                const response = await fetch(input, init);
+                if (typeof init?.body === 'string' && init.body.includes('EVAL')) loads += 1;
+                // The second batch, the last, runs; its answer never comes back
+                if (loads === 2) throw new TypeError('fetch failed');
+                return response;
+            });
+            await expect(store.load(backup)).rejects.toBeInstanceOf(StoreUnavailable);
+            expect(await clean.load(backup)).toBe('done');
+            expect(await clean.load(backup)).toBe('done');
+            expect(await clean.backup()).toEqual(backup);
         });
     });
 }
