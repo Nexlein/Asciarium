@@ -6,8 +6,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## (root)
 - **404.html** (30) — The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html for every address that ma...
   - → styles/base.css, pages/not-found
-- **index.html** (34) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
-  - → styles/base.css, pages/home
+- **index.html** (366) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
+  - → styles/base.css, styles/tank.css, pages/home
 
 ## api
 - **index.ts** (13) — Every route of docs/api.md, as one Vercel Function: vercel.json rewrites every address under /api here, so the routes share one instance:...
@@ -17,7 +17,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## e2e
 - **fixtures.ts** (34) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
   - exports: test
-- tests: api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts
+- tests: api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank.spec.ts
 
 ## scripts
 - **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
@@ -170,8 +170,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: dictionaries.test.ts
 
 ## src/pages
-- **home.ts** (4) — The tank's page (index.html): the bar for now; the tank comes next (README status).
-  - → ui/bar
+- **home.ts** (6) — The tank's page (index.html): the bar, and the tank (src/tank/tank.ts).
+  - → ui/bar, tank/tank
   - ← index.html
 - **not-found.ts** (4) — The 404 (404.html): the bar.
   - → ui/bar
@@ -181,29 +181,47 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **base.css** (208) — Page base: tokens, type, the bar at the top, and the frame both pages share.
   - → styles/tokens.css
   - ← 404.html, index.html
-- **tokens.css** (94) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
+- **tank.css** (417) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+  - ← index.html
+- **tokens.css** (112) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
 
 ## src/tank
 - **cast.ts** (59) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Member, firstCast, nextSwap
   - → shared/fish, tank/sim
+- **decor.ts** (155) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
+  - exports: Decor, startDecor
+  - → ui/motion
+  - ← tank/tank
+- **light.ts** (132) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
+  - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
+  - → tank/sim
+  - ← tank/tank
+- **render.ts** (40) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
+  - exports: OVERHANG, bubbleDrawer
+  - → tank/sim
+  - ← tank/tank
 - **sim.ts** (391) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
-  - exports: Tank, Depth, Swimmer, Bubble, World, STEP, seeded, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
-  - ← tank/cast
-- tests: cast.test.ts, sim.test.ts
+  - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
+  - ← tank/cast, tank/light, tank/render, tank/tank
+- **tank.ts** (171) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the bubbles, t...
+  - exports: startTank
+  - → ui/motion, ui/themes, tank/decor, tank/light, tank/render, tank/sim
+  - ← pages/home
+- tests: cast.test.ts, light.test.ts, sim.test.ts
 
 ## src/ui
-- **bar.ts** (93) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...
+- **bar.ts** (95) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...
   - exports: initBar
   - → ui/motion, ui/themes
   - ← pages/home, pages/not-found
-- **motion.ts** (38) — The visitor's pause: remembered, and marked on <html> as html.still.
-  - exports: motionPaused, pauseMotion, storedPause
-  - ← ui/bar
-- **themes.ts** (15) — The themes the bar offers.
-  - exports: THEMES, Theme, THEME_COLORS, isTheme
-  - ← ui/bar, vite-plugins/head
+- **motion.ts** (65) — Whether anything may move by itself: the visitor's pause (remembered, marked on <html> as html.still) and their reduced-motion setting.
+  - exports: prefersReducedMotion, motionPaused, pauseMotion, storedPause, holdStill, onStillChange
+  - ← tank/decor, tank/tank, ui/bar
+- **themes.ts** (19) — The themes the bar offers.
+  - exports: THEMES, Theme, THEME_COLORS, THEME_EVENT, isTheme
+  - ← tank/tank, ui/bar, vite-plugins/head
 - tests: bar.test.ts, motion.test.ts
 
 ## tests

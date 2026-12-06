@@ -119,7 +119,7 @@ const ORDINARY_BUBBLES = 20;
 const POP_TIME = 0.18;
 /** Ripples at once, at most, and how long each lasts, in seconds. */
 const MAX_RIPPLES = 8;
-const RIPPLE_LIFE = 3.5;
+export const RIPPLE_LIFE = 3.5;
 /** A tap startles the fish this close to it, in pixels, from the middle of its line: they dart off for DASH_TIME
  * seconds, at up to 1 + DASH_BOOST times their speed. */
 const STARTLE_RADIUS = 140;
@@ -241,7 +241,7 @@ export function setVents(world: World, spots: readonly { x: number; y: number }[
     world.vents = spots.map(({ x, y }) => ({
         x,
         y,
-        every: between(world.random, 1.2, 2.8),
+        every: between(world.random, 2.2, 4.2),
         next: between(world.random, 0, 2)
     }));
 }
