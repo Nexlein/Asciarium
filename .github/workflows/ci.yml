@@ -79,12 +79,20 @@ jobs:
                   configPath: ./config/lighthouserc.json
                   uploadArtifacts: true
 
-    # One job per engine, in parallel: each installs only its browser. "Browser tests" below is the check main requires
+    # One job per engine, in parallel, in Playwright's image: it carries the three browsers and their system packages,
+    # so nothing installs them through apt. Its tag is the installed @playwright/test version (Playwright finds no
+    # browser otherwise); Renovate moves both in one PR. "Browser tests" below is the check main requires
     e2e:
         name: Browser tests (${{ matrix.engine }})
         runs-on: ubuntu-latest
-        # About 4 minutes; the margin is for the Ubuntu mirror, which can take 14 minutes for the browsers' packages
-        timeout-minutes: 30
+        # The tests take under a minute; most of the job is the image pull (1 GB): the margin is for a slow one
+        timeout-minutes: 15
+        container:
+            image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+            # --user 1001 as in https://playwright.dev/docs/ci#via-containers: the runner's user, who owns the
+            # workspace and HOME (/github/home); Firefox refuses to start as root in another user's HOME.
+            # --ipc=host: Chromium can run out of shared memory without it (https://playwright.dev/docs/docker)
+            options: --user 1001 --ipc=host
         strategy:
             fail-fast: false # a failure in one engine still shows the others' results
             matrix:
@@ -100,14 +108,11 @@ jobs:
               with:
                   persist-credentials: false
 
+            # mise's Node, as in the other jobs: its directory comes first on PATH, ahead of the image's Node
             - uses: ./.github/actions/setup
 
             - name: Build
               run: npm run build
-
-            - uses: ./.github/actions/browsers
-              with:
-                  browsers: ${{ matrix.engine }}
 
             # Against the production build, served with the production headers (playwright.config.ts)
             - name: Run Playwright
