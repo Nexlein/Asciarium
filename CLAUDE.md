@@ -15,7 +15,7 @@ Community ASCII aquarium for https://asciarium.nexlein.dev (a placeholder page f
 - Pages: words in `src/i18n/en.ts` and `fr.ts`, marked `{{key}}` in the templates and rendered per language at build time ([architecture](docs/architecture.md#pages-and-languages)). Editing the head script (`vite-plugins/head.ts`) means a new hash in `vercel.json`: `tests/headers.test.ts` prints it.
 - Never store a raw IP; never log a fish's cookie or a secret. Secrets live in Vercel's settings, plus the owner's `.env.local` for his moderation script ([env vars](docs/operations.md#environment-variables)); never create accounts, link projects or set secrets: the owner does ([owner setup](docs/operations.md#owner-setup)).
 - Respect `prefers-reduced-motion` and the visitor's pause; the page stays readable without JS.
-- Oxlint bans `Array#sort` (use `toSorted`), shadowed names, and inner functions that capture nothing.
+- Oxlint bans `Array#sort` (use `toSorted`), shadowed names, inner functions that capture nothing, and a second import of one module (a type import beside the value import is fine).
 - Don't edit generated output: `dist/`, `test-results/`, `.claude/codemap.md`.
 - Prettier: 4 spaces, 120 cols, single quotes, no trailing commas. Format touched files only.
 - New dependency: ask the owner first, with a one-line reason.

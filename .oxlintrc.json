@@ -14,6 +14,8 @@
     "rules": {
         // DOM code narrows event.target by hand: a guard for each one would only add noise
         "typescript/no-unsafe-type-assertion": "off",
+        // One import per module and kind: a type import may sit beside the value import of its module
+        "import/no-duplicates": "error",
         "vitest/no-focused-tests": "error",
         // expect(value, message) is Vitest's own form
         "vitest/valid-expect": ["error", { "maxArgs": 2 }],
