@@ -14,7 +14,9 @@ const member = (number: number, own = false): Member => ({
     },
     depth: 1,
     own,
-    newest: false
+    newest: false,
+    hidden: false,
+    reported: false
 });
 
 describe("the list's order", () => {

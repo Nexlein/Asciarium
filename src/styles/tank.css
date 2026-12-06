@@ -429,6 +429,13 @@
     font: 600 12px/1.3 var(--font-sans);
 }
 
+/* Its states, "Hidden" and "Reported": quieter pills, in the text's tones */
+.mark-quiet {
+    border-color: color-mix(in oklab, var(--ink) 24%, transparent);
+    background: transparent;
+    color: var(--muted);
+}
+
 /* The card of the fish the visitor looks at (src/tank/card.ts): a pane of glass that turns toward the mouse, a sheen
    sliding across as it turns. It comes in tipped back, unless motion is reduced */
 .card {
@@ -579,11 +586,12 @@ html:not(.js) .intro-fish {
     font: 400 13px/1 var(--font-mono);
 }
 
-/* The button to the list: a pill, as in the bar but with a firmer edge to stand out on the water, its chevron turning
-   over as the list opens */
-.intro-list {
+/* A button on the water or the glass: a pill, as in the bar but with a firmer edge to stand out (the list's button,
+   the report's); the strong one in the text colour, for the answer that acts */
+.pill {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 10px;
     min-height: 2.75rem;
     padding: 0 16px;
@@ -599,12 +607,27 @@ html:not(.js) .intro-fish {
         background-color 0.2s;
 }
 
-.intro-list:hover,
+/* Off, or waiting for an answer (aria-disabled, so it keeps the focus) */
+.pill:disabled,
+.pill[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.pill:hover:not(:disabled, [aria-disabled='true']),
 .intro-list[aria-expanded='true'] {
     border-color: color-mix(in oklab, var(--ink) 40%, var(--bg));
     color: var(--ink);
 }
 
+.pill-strong,
+.pill-strong:hover:not(:disabled, [aria-disabled='true']) {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+}
+
+/* The button to the list: its chevron turns over as the list opens */
 .intro-list[aria-expanded='true'] {
     background: var(--surface);
 }
@@ -627,13 +650,17 @@ html:not(.js) .intro-fish {
     rotate: 225deg;
 }
 
-/* The list of fish (src/tank/list.ts): a pane of glass under the words, its rows scrolling inside. It slides in,
+/* The list of fish (src/tank/list.ts): a pane of glass under the words, its rows scrolling inside, kept within the
+   room the tank leaves under them (--room, set by the list), though never shorter than a few rows. It slides in,
    unless motion is reduced */
 .fish-list {
+    display: flex;
     position: absolute;
     top: calc(100% + 10px);
     left: 0;
+    flex-direction: column;
     width: min(23rem, calc(100vw - 2 * clamp(22px, 6vw, 88px)));
+    max-height: max(12rem, var(--room, 100svh));
     transition:
         opacity 0.25s var(--ease-out),
         translate 0.3s var(--ease-out);
@@ -649,6 +676,7 @@ html:not(.js) .intro-fish {
 .fish-list-rows {
     display: grid;
     grid-template-columns: auto 1fr auto;
+    min-height: 0;
     max-height: min(26rem, 52svh);
     margin: 0;
     padding: 8px;
@@ -720,8 +748,58 @@ html:not(.js) .intro-fish {
     font: 400 13px/1.3 var(--font-mono);
 }
 
+/* The list's foot: reporting the fish chosen, under a hairline */
+.fish-list-foot {
+    display: grid;
+    justify-items: start;
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--hair);
+}
+
+.report-ask {
+    display: grid;
+    gap: 10px;
+}
+
+.report-question,
+.report-said {
+    margin: 0;
+    font: 400 14px/1.4 var(--font-sans);
+}
+
+.report-question {
+    color: var(--ink);
+}
+
+.report-answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.report-said {
+    color: var(--muted);
+}
+
+/* Always in the page, so screen readers hear it when it speaks; nothing but its words takes room */
+.report-said:not(:empty) {
+    margin-top: 10px;
+}
+
+/* Where the visitor's own fish stands, under the count: in the page even when empty, as .report-said */
+.intro-own {
+    max-width: 23rem;
+    margin: 0;
+    color: var(--ink);
+    font: 500 14px/1.4 var(--font-sans);
+}
+
+.intro-own:not(:empty) {
+    margin-top: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .intro-list,
+    .pill,
     .intro-list::after,
     .fish-list {
         transition: none;

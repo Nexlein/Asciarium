@@ -80,8 +80,8 @@ sequenceDiagram
 | `Me` status | When                                                                                 | The page                                          |
 | ----------- | ------------------------------------------------------------------------------------ | ------------------------------------------------- |
 | `none`      | no cookie, one this server did not sign, or one whose fish the store no longer holds | offers to make a fish                             |
-| `swimming`  | the fish is in the tank                                                              | shows it, with its number                         |
-| `hidden`    | reports hid it until the owner looks ([ADR 0004](adr/0004-moderation.md))            | shows it to its maker only                        |
+| `swimming`  | the fish is in the tank                                                              | shows it, with its name; the list may report      |
+| `hidden`    | reports hid it until the owner looks ([ADR 0004](adr/0004-moderation.md))            | shows it to its maker only, and says so           |
 | `removed`   | the owner deleted it: the store keeps a removal record, so this is not `none`        | says so; making a fish answers 409 `fish-removed` |
 
 ## Reporting
@@ -121,6 +121,7 @@ sequenceDiagram
 - No honeypot and no form token: a report carries only an id; a swimming fish of its own, a day old, and the limit per address guard it instead.
 - Every report that passes step 8 counts on the address's limit, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.
 - How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
+- The page reports from the list of fish (`sendReport` in `src/tank/data.ts`, [The list](design.md#the-list)): 204 is taken, 429 too many, 404 gone, 403 `no-fish` makes it ask `/api/me` again; any other answer, or none within 10 s, could not be sent.
 
 ## Health
 

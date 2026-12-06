@@ -6,8 +6,8 @@
 import type { Lang } from '../core/lang.ts';
 import { prefersReducedMotion } from '../ui/motion.ts';
 import type { Member } from './cast.ts';
-import { glowLike, paint, piece } from './render.ts';
-import { dateText, daysText, marksText } from './words.ts';
+import { glowLike, paint, piece, pills } from './render.ts';
+import { dateText, daysText } from './words.ts';
 
 /** In pixels: how far the card keeps from its fish (GAP) and from the tank's sides (SIDE); it stays below the bar (TOP)
  * and above the bottom of the window (BOTTOM). */
@@ -131,10 +131,10 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
                 piece('card-date', dateText(fish.createdAt)),
                 piece('card-days', daysText(fish.createdAt, now, lang))
             );
-            const marks = marksText(member, lang);
-            const pills = piece('card-marks');
-            pills.append(...marks.map((mark) => piece('mark', mark)));
-            pane.replaceChildren(specimen, title, meta, ...(marks.length ? [pills] : []));
+            const marks = pills(member, lang);
+            const box = piece('card-marks');
+            box.append(...marks);
+            pane.replaceChildren(specimen, title, meta, ...(marks.length ? [box] : []));
             for (const name of TILT_PROPERTIES) pane.style.removeProperty(name);
             // Shown from hidden, so it comes in again from one fish to the next (@starting-style in tank.css)
             if (!card.hidden) {

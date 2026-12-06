@@ -2,15 +2,16 @@
 // draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at, and the
 // list of fish. The loop runs only while the tank is on screen, the page visible, and nothing holds it still (the
 // pause, reduced motion); otherwise everything stays where it is.
+import type { Me } from '../../shared/api.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createCard } from './card.ts';
 import type { Member } from './cast.ts';
-import { loadFish } from './data.ts';
+import { loadFish, loadMe, sendReport } from './data.ts';
 import { startDecor } from './decor.ts';
 import { FONT, createLight } from './light.ts';
 import type { Lang } from '../core/lang.ts';
-import { createList } from './list.ts';
+import { createList, listParts } from './list.ts';
 import { followPointer } from './pointer.ts';
 import { OVERHANG, bubbleDrawer, fishDrawer, fishSize } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
@@ -18,7 +19,7 @@ import type { School } from './school.ts';
 import { advance, createWorld, hold, release, resize, setVents } from './sim.ts';
 import type { Tank } from './sim.ts';
 import { screen } from './screen.ts';
-import { countText, describedText, loadErrorText } from './words.ts';
+import { countText, describedText, loadErrorText, ownText } from './words.ts';
 
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
@@ -59,11 +60,9 @@ export function startTank(): void {
     const words = tank?.querySelector<HTMLElement>('.intro');
     const count = words?.querySelector<HTMLElement>('.intro-count');
     const described = words?.querySelector<HTMLElement>('.intro-described');
-    const button = words?.querySelector<HTMLButtonElement>('.intro-list');
-    const pane = words?.querySelector<HTMLElement>('.fish-list');
-    const rows = pane?.querySelector<HTMLElement>('.fish-list-rows');
-    if (!tank || !canvas || !far || !mid || !near || !words || !count || !described || !button || !pane || !rows)
-        return;
+    const ownLine = words?.querySelector<HTMLElement>('.intro-own');
+    const parts = words && listParts(words);
+    if (!tank || !canvas || !far || !mid || !near || !words || !count || !described || !ownLine || !parts) return;
     const planes = [...tank.querySelectorAll<HTMLElement>('.plane')].map((plane) => ({
         plane,
         drift: DRIFT[[...plane.classList].find((name) => name in DRIFT) ?? ''] ?? 0,
@@ -87,10 +86,33 @@ export function startTank(): void {
     let heldName: { width: number; bottom: number } | undefined;
     const lang = pageLang();
     const card = createCard(tank, lang);
-    const list = createList({ button, pane, rows }, lang, {
+    const list = createList(parts, lang, {
         cast: () => school?.cast ?? [],
-        look: (member) => lookAt(member)
+        look: (member) => lookAt(member),
+        async report(member) {
+            const outcome = await sendReport(member.fish.id);
+            if (outcome === 'reported') member.reported = true;
+            else if (outcome === 'no-fish') {
+                // The visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say where
+                // it stands. Neither: nothing sure to say, so the report failed
+                const { status } = await loadMe();
+                if (status !== 'hidden' && status !== 'removed') return 'failed';
+                if (school?.ownStands(status)) sayCast(school);
+                showOwn(status);
+            } else return outcome;
+            // The card shown takes the change
+            if (held) {
+                card.show(held, Date.now());
+                placeCard();
+            }
+            return outcome;
+        }
     });
+    // Where the visitor's own fish stands, under the count: only when reports hide it or it was removed. The line
+    // stays in the page, empty, so screen readers hear it when it speaks
+    const showOwn = (status: Me['status']) => {
+        ownLine.textContent = ownText(status, lang);
+    };
     const say = (text: string, description = text) => {
         count.textContent = text;
         described.textContent = description;
@@ -266,11 +288,13 @@ export function startTank(): void {
         });
     // The fish join once the tank is laid out; still, they are drawn once where they start
     void Promise.all([loadFish(), ready])
-        .then(([{ pool, own }]) => {
+        .then(([{ pool, own, status }]) => {
             school = startSchool(world, drawer, pool, own, CAST_SIZE[screen()]);
+            showOwn(status);
             sayCast(school);
             school.draw();
-            if (school.cast.length) list.enable();
+            // Reporting takes a fish of one's own that swims
+            if (school.cast.length) list.enable(status === 'swimming');
         })
         .catch(() => say(loadErrorText(lang)));
 }

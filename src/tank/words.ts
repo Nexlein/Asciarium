@@ -1,9 +1,12 @@
 // The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many
 // fish swim, the sentence a screen reader reads for the whole tank, one described image
-// (docs/adr/0010-accessibility-and-motion.md), a fish's date and marks on its card, and a fish read aloud from the list.
+// (docs/adr/0010-accessibility-and-motion.md), a fish's date and marks on its card, a fish read aloud from the list, a
+// report asked for and what became of it, and where the visitor's own fish stands.
+import type { Me } from '../../shared/api.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import type { Member } from './cast.ts';
+import type { ReportOutcome } from './data.ts';
 
 /** How many names the described image gives: past this, "among them" the first ones. */
 const NAMED = 3;
@@ -61,6 +64,43 @@ export function marksText({ own, newest }: Pick<Member, 'own' | 'newest'>, lang:
     return [...(own ? [words.yours] : []), ...(newest ? [words.newest] : [])];
 }
 
+/** What a fish's states are, quieter than its marks: "Hidden" for the visitor's own while reports hide it, "Reported"
+ * once the visitor reported it on this visit. */
+export function statesText({ hidden, reported }: Pick<Member, 'hidden' | 'reported'>, lang: Lang): string[] {
+    const words = DICTIONARIES[lang].tank;
+    return [...(hidden ? [words.hidden] : []), ...(reported ? [words.reported] : [])];
+}
+
+/** A fish's name put in a line: as it is, never read as a replacement pattern ("$&"). */
+function named(template: string, name: string): string {
+    return template.replace('{name}', () => name);
+}
+
+/** The question before a report: "Report Nemo? It will be checked." */
+export function askText(name: string, lang: Lang): string {
+    return named(DICTIONARIES[lang].tank.reportAsk, name);
+}
+
+/** What became of a report, said once it is done. The visitor's own fish swimming no more is said by ownText. */
+export function reportText(outcome: Exclude<ReportOutcome, 'no-fish'>, name: string, lang: Lang): string {
+    const words = DICTIONARIES[lang].tank;
+    const said = {
+        reported: named(words.reportDone, name),
+        'too-many': words.reportTooMany,
+        gone: words.reportGone,
+        failed: words.reportFailed
+    };
+    return said[outcome];
+}
+
+/** Where the visitor's own fish stands, when it is not swimming as any other: hidden by reports, or removed. Empty
+ * otherwise. */
+export function ownText(status: Me['status'], lang: Lang): string {
+    const words = DICTIONARIES[lang].tank;
+    if (status === 'hidden') return words.ownHidden;
+    return status === 'removed' ? words.ownRemoved : '';
+}
+
 /** A day in words, in the visitor's time zone as the digits shown: "3 December 2026", "3 décembre 2026"; French says
  * the first of the month "1er". */
 function spokenDate(createdAt: string, lang: Lang): string {
@@ -70,8 +110,8 @@ function spokenDate(createdAt: string, lang: Lang): string {
     return parts.map(({ type, value }) => (lang === 'fr' && type === 'day' && value === '1' ? '1er' : value)).join('');
 }
 
-/** A fish as the list reads it aloud: "Nemo, number 12, 3 December 2026, 3 days in the tank, Your fish". "day" for
- * one, and in French for none too. */
+/** A fish as the list reads it aloud: "Nemo, number 12, 3 December 2026, 3 days in the tank, Your fish", then its
+ * states. "day" for one, and in French for none too. */
 export function spokenText(member: Member, now: number, lang: Lang): string {
     const words = DICTIONARIES[lang].tank;
     const { name, number, createdAt } = member.fish;
@@ -82,6 +122,7 @@ export function spokenText(member: Member, now: number, lang: Lang): string {
         words.spokenNumber.replace('{number}', String(number)),
         spokenDate(createdAt, lang),
         spokenDays.replace('{count}', String(days)),
-        ...marksText(member, lang)
+        ...marksText(member, lang),
+        ...statesText(member, lang)
     ].join(', ');
 }

@@ -2,10 +2,12 @@
 // textContent, moved by its transform alone; a glyph is written only when it changes. No layout is read here.
 import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { Fish } from '../../shared/fish.ts';
+import type { Lang } from '../core/lang.ts';
 import type { Member } from './cast.ts';
 import type { FishDrawer } from './school.ts';
 import { screen } from './screen.ts';
 import type { Bubble, Depth, Swimmer } from './sim.ts';
+import { marksText, statesText } from './words.ts';
 
 /** How far a plane overhangs the tank on each side (.plane in src/styles/tank.css): world points sit this far in. */
 export const OVERHANG = 24;
@@ -85,6 +87,14 @@ export function piece(className: string, text = ''): HTMLElement {
     element.className = className;
     element.textContent = text;
     return element;
+}
+
+/** A fish's marks as pills, then its states as quieter ones (words.ts: marksText, statesText). */
+export function pills(member: Member, lang: Lang): HTMLElement[] {
+    return [
+        ...marksText(member, lang).map((mark) => piece('mark', mark)),
+        ...statesText(member, lang).map((state) => piece('mark mark-quiet', state))
+    ];
 }
 
 /** Gives an element its fish's body colour to glow in: its hue as --hue, or .glow-ink for the text colour. */
