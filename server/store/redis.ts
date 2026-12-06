@@ -258,6 +258,12 @@ export class RedisStore implements OwnerStore {
         });
     }
 
+    /** The tank's sorted set scores each swimming fish by its number. */
+    async numbered(number: number): Promise<Fish | undefined> {
+        const [member] = (await this.#one(['ZRANGE', 'tank', number, number, 'BYSCORE'])) as string[];
+        return member === undefined ? undefined : (JSON.parse(member) as Fish);
+    }
+
     async #change(script: string, id: string, ...more: number[]): Promise<OwnerOutcome> {
         const keys = [`fish:${id}`, 'tank', 'moderation', `reports:${id}:by`, `reports:${id}:blocks`];
         return (await this.#one(evalCommand(script, keys, [id, ...more]))) as OwnerOutcome;

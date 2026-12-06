@@ -43,6 +43,12 @@ export interface FormToken {
     token: string;
 }
 
+/** A form token is valid from 3 seconds to 30 minutes after it was issued ([ADR 0007](../docs/adr/0007-no-captcha.md)).
+ * The server spends it before it counts the limits, so a create refused by a limit has spent it: the page fetches a
+ * fresh token for each attempt, and sends it once it is old enough. */
+export const TOKEN_MIN_AGE_MS = 3000;
+export const TOKEN_MAX_AGE_MS = 30 * 60 * 1000;
+
 /** `GET /api/health`: 200 with "ok", or with "moderation" while a hidden fish or a report waits for the owner; 503
  * with "unavailable" when the store does not answer; 500 with "misconfigured" when a required setting is missing in
  * production. Never the error shape. Anything but "ok" fails the uptime check. */

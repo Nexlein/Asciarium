@@ -3,20 +3,22 @@
 // directly. No route of the site can do any of this. Each change shows the fish and asks before it is made.
 //
 //   npm run moderate -- list                the fish that wait for you, with their ids
+//   npm run moderate -- find <number>...    swimming fish by their public number, with their ids
 //   npm run moderate -- hide <id>...        takes fish out of the tank until you decide
 //   npm run moderate -- delete <id>...      deletes them for good; their numbers stay taken
 //   npm run moderate -- restore <id>...     puts them back in the tank; hiding one again takes new reporters
 //   npm run moderate -- swap <id> <id>      gives two fish each other's number (your fish takes #0, ADR 0012)
 //
-// Several ids take one answer, so a wave of spam goes in one run. A swimming fish's id is also in `/api/fish`, and
-// your own fish's in `/api/me`.
+// Several ids take one answer, so a wave of spam goes in one run. A swimming fish's id is also in `/api/fish` (the
+// latest only: `find` reaches the older ones by number), and your own fish's in `/api/me`.
 import { createInterface } from 'node:readline/promises';
 import { drawFish, isFishId } from '../shared/fish.ts';
 import { REPORTS } from '../server/rules.ts';
 import { RedisStore } from '../server/store/redis.ts';
 import type { FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
 
-const USAGE = 'Usage: npm run moderate -- list | hide <id>... | delete <id>... | restore <id>... | swap <id> <id>';
+const USAGE =
+    'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | swap <id> <id>';
 
 const OUTCOMES: Readonly<Record<OwnerOutcome, string>> = {
     done: 'Done.',
@@ -60,10 +62,25 @@ async function list(store: OwnerStore, io: Io): Promise<number> {
     return 0;
 }
 
+/** The swimming fish with each number, with their ids: a notice may name a fish by its number only. */
+async function find(store: OwnerStore, numbers: readonly string[], io: Io): Promise<number> {
+    if (numbers.length === 0 || !numbers.every((number) => /^\d{1,15}$/.test(number))) {
+        io.print(USAGE);
+        return 1;
+    }
+    const found = await Promise.all(numbers.map((number) => store.numbered(Number(number))));
+    for (const [at, fish] of found.entries()) {
+        const number = Number(numbers[at]);
+        io.print(fish ? line({ status: 'swimming', fish }) : `#${number}: no fish swims with that number (see list)`);
+    }
+    return found.includes(undefined) ? 1 : 0;
+}
+
 /** Runs one command against a store, and answers the exit code. */
 export async function moderate(args: readonly string[], store: OwnerStore, io: Io): Promise<number> {
     const [command = '', ...ids] = args;
     if (command === 'list' && ids.length === 0) return list(store, io);
+    if (command === 'find') return find(store, ids, io);
     const change = CHANGES.get(command);
     const distinct = new Set(ids).size === ids.length;
     const valid = command === 'swap' ? ids.length === 2 : change !== undefined && ids.length > 0;

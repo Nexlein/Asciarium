@@ -69,6 +69,9 @@ export type OwnerOutcome = 'done' | 'unknown' | 'removed' | 'changed';
 export interface OwnerStore extends Store {
     /** Every fish that waits for the owner: hidden ones, and those whose reports came past the day's cap. */
     waiting(now: number, windowMs: number): Promise<Waiting[]>;
+    /** The swimming fish with that public number, or undefined: a notice may name a fish only by its number, and the
+     * list shows the latest only. A hidden fish is in `waiting`. */
+    numbered(number: number): Promise<Fish | undefined>;
     /** Takes a fish out of the tank until the owner decides: like a fish hidden by reports, it waits for him. */
     hide(id: string): Promise<OwnerOutcome>;
     /** Deletes a fish for good: its name and parts go, a removal record keeps its number, its reports go. */

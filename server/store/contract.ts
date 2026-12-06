@@ -263,6 +263,19 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.waiting(noon + day, day)).toEqual([{ state: { status: 'hidden', fish }, blocks: 0 }]);
         });
 
+        it('finds a swimming fish by its number, and no hidden or deleted one', async () => {
+            const store = await fresh();
+            const first = await store.create(newFish('First'));
+            const second = await store.create(newFish('Second'));
+            expect(await store.numbered(0)).toEqual(first);
+            expect(await store.numbered(1)).toEqual(second);
+            expect(await store.numbered(2)).toBeUndefined();
+            await store.hide(first.id);
+            expect(await store.numbered(0)).toBeUndefined();
+            await store.remove(second.id);
+            expect(await store.numbered(1)).toBeUndefined();
+        });
+
         it('hides a swimming fish until the owner decides', async () => {
             const store = await fresh();
             const fish = await store.create(newFish());

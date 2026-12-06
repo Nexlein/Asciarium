@@ -5,7 +5,8 @@ import { MemoryStore } from '../server/store/memory.ts';
 import type { Io } from './moderate.ts';
 import { moderate } from './moderate.ts';
 
-const USAGE = 'Usage: npm run moderate -- list | hide <id>... | delete <id>... | restore <id>... | swap <id> <id>';
+const USAGE =
+    'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | swap <id> <id>';
 
 /** A terminal that answers every question with `yes`, and keeps what was printed and asked. */
 function terminal(yes = true): Io & { printed: string[]; asked: string[] } {
@@ -38,6 +39,22 @@ describe('npm run moderate', () => {
         const io = terminal();
         expect(await moderate(['list'], store, io)).toBe(0);
         expect(io.printed).toEqual([`#0  Nemo  ${drawFish(fish)}  hidden  ${fish.id}  reported from 0 blocks`]);
+    });
+
+    it('finds swimming fish by their number, with their ids, and asks nothing', async () => {
+        const store = new MemoryStore();
+        const old = await store.create(newFish('Old'));
+        const hidden = await store.create(newFish('Hidden'));
+        await store.hide(hidden.id);
+        const io = terminal();
+        expect(await moderate(['find', '0'], store, io)).toBe(0);
+        expect(await moderate(['find', '1', '2'], store, io)).toBe(1);
+        expect(io.printed).toEqual([
+            `#0  Old  ${drawFish(old)}  swimming  ${old.id}`,
+            '#1: no fish swims with that number (see list)',
+            '#2: no fish swims with that number (see list)'
+        ]);
+        expect(io.asked).toEqual([]);
     });
 
     it('hides, restores and deletes a fish, each after asking', async () => {
@@ -93,6 +110,9 @@ describe('npm run moderate', () => {
         ['a name inherited by every object', ['constructor', crypto.randomUUID()]],
         ['a change without an id', ['hide']],
         ['a list with an id', ['list', crypto.randomUUID()]],
+        ['a find without a number', ['find']],
+        ['a find by name', ['find', 'Nemo']],
+        ['a find by a number with a sign', ['find', '#12']],
         ['an id that is not one', ['delete', 'Nemo']],
         ['a swap of one fish', ['swap', crypto.randomUUID()]],
         ['a swap of a fish with itself', ['swap', ...Array<string>(2).fill('6f1c2a3e-8b4d-4c5e-9f60-718293a4b5c6')]],

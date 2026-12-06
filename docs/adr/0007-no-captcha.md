@@ -1,6 +1,6 @@
 # ADR 0007: No CAPTCHA: request checks, a signed form token, limits per network
 
-- Status: Accepted
+- Status: Superseded by [ADR 0015](0015-one-fish-per-browser-limits-only-against-scripts.md), partly: the tank's cap and the order of the counters
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 
@@ -31,7 +31,7 @@ Then Redis:
 | Token reuse | each nonce once (`SET NX`, 30 min)                                                                                                                                             |
 | Per network | IPv4 address, IPv6 /64: 10 fish per hour, 30 per day; IPv4 /24, IPv6 /48: 30 per hour, 100 per day; fixed windows on UTC hours and days ([ADR 0006](0006-ip-hash-24-hours.md)) |
 | Whole tank  | 300 new fish per day                                                                                                                                                           |
-| Reports     | 10 per network per day                                                                                                                                                         |
+| Reports     | 10 per address (IPv4 address, IPv6 /64) per day                                                                                                                                |
 
 A request's counters move together: when one is full, the request is refused and none counts it, so refused attempts never use up the limits; `Retry-After` gives the end of the window that refused it.
 
@@ -43,3 +43,7 @@ At the edge: one Vercel firewall rate-limit rule on `/api/` per IP, set by the o
 - Each guard has its own test, and the order is tested too: a refused request costs no Redis command.
 - After the first deploy: check that `/api` responses carry no `access-control-allow-origin` (Vercel adds one to static files).
 - Plan B if spam gets through: Vercel BotID, Basic mode (free, invisible); its CSP needs to be checked first ([BotID](https://vercel.com/docs/botid)).
+
+## Errata
+
+- 2026-12-06, Then Redis, Reports: "10 per network per day" → "10 per address (IPv4 address, IPv6 /64) per day"
