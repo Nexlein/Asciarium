@@ -34,7 +34,7 @@ flowchart LR
 
 `npm run check` = audit, format, lint (Oxlint, Stylelint), tooling lint (actionlint, zizmor offline, shellcheck), knip, typecheck (browser code, then Node code), unit tests. The commands: [README](../README.md#commands).
 
-The Redis store's tests need a real Redis behind SRH, the open-source stand-in for Upstash's REST API ([Upstash](https://upstash.com/docs/redis/sdks/ts/developing)): `npm run test:redis` runs them in Docker (`config/redis-test.yml`), and `npm run test:redis -- check` runs the whole check with them, as CI does. Locally, `npm run test` skips them.
+The Redis store's tests need a real Redis behind SRH, the open-source stand-in for Upstash's REST API ([Upstash](https://upstash.com/docs/redis/sdks/ts/developing)): `npm run test:redis` runs them in Docker (`config/redis-test.yml`), and `npm run test:redis -- check` runs the whole check with them, as CI does. Locally, `npm run test` skips them, and counts them skipped.
 
 ## CI
 

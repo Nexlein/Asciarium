@@ -1,13 +1,14 @@
 // The Redis store against a real Redis behind SRH, the open-source stand-in for Upstash's REST API (docs/checks.md):
-// CI always runs it; locally it runs when ASCIARIUM_TEST_REDIS_URL and ASCIARIUM_TEST_REDIS_TOKEN are set.
+// CI always runs it; locally it runs when ASCIARIUM_TEST_REDIS_URL and ASCIARIUM_TEST_REDIS_TOKEN are set
+// (npm run test:redis sets them), and otherwise shows as skipped.
 import { describe, expect, it } from 'vitest';
 import { newFish, storeContract } from './contract.ts';
 import { RedisStore } from './redis.ts';
 import type { Backup, FishState } from './store.ts';
 import { cleanFish, idAndNumber, StoreUnavailable } from './store.ts';
 
-const url = process.env.ASCIARIUM_TEST_REDIS_URL;
-const token = process.env.ASCIARIUM_TEST_REDIS_TOKEN;
+const url = process.env.ASCIARIUM_TEST_REDIS_URL ?? '';
+const token = process.env.ASCIARIUM_TEST_REDIS_TOKEN ?? '';
 
 if (process.env.CI && !(url && token)) {
     throw new Error('CI must test the Redis store: set ASCIARIUM_TEST_REDIS_URL and ASCIARIUM_TEST_REDIS_TOKEN');
@@ -18,13 +19,14 @@ if (url && !['localhost', '127.0.0.1'].includes(new URL(url).hostname)) {
     throw new Error('ASCIARIUM_TEST_REDIS_URL must be a local address (localhost): these tests empty the database');
 }
 
-if (url && token) {
-    const fresh = async () => {
-        const store = new RedisStore(url, token);
-        await store.run([['FLUSHDB']]);
-        return store;
-    };
+/** An empty database: only the tests below call it, and they run with both variables set. */
+const fresh = async () => {
+    const store = new RedisStore(url, token);
+    await store.run([['FLUSHDB']]);
+    return store;
+};
 
+describe.skipIf(!(url && token))('redis behind SRH', () => {
     storeContract('redis', fresh);
 
     const REPORT_RULES = { windowMs: 86_400_000, toHide: 3, autoHidePerDay: 5 };
@@ -229,7 +231,7 @@ if (url && token) {
             expect(await clean.backup()).toEqual(backup);
         });
     });
-}
+});
 
 describe('redis: the REST calls', () => {
     const calls: { url: string; init: RequestInit }[] = [];

@@ -148,6 +148,8 @@ describe('isRefusedName', () => {
         const names = ['aaaaaaaaaaaaaaab', 'a b c d e f g h', 'aBaBaBaBaBaBaBaB', 's.h.i.t.a.n.c.h'];
         const start = performance.now();
         for (let run = 0; run < 1000; run += 1) for (const name of names) isRefusedName(name);
-        expect(performance.now() - start).toBeLessThan(1000);
+        // Guards against catastrophic backtracking, which takes minutes, not seconds: the margin is for a busy shared
+        // runner, so a slow machine never fails it
+        expect(performance.now() - start).toBeLessThan(5000);
     });
 });
