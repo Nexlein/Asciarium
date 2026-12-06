@@ -191,7 +191,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **themes.ts** (15) — The themes the bar offers.
   - exports: THEMES, Theme, THEME_COLORS, isTheme
   - ← ui/bar, vite-plugins/head
-- tests: motion.test.ts
+- tests: bar.test.ts, motion.test.ts
 
 ## tests
 - tests: api.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, themes.test.ts, tokens.test.ts
