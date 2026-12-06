@@ -48,9 +48,10 @@
             "minimumReleaseAge": "3 days"
         },
         {
-            "description": "One PR for Redis and SRH, the images of the Redis store's tests (npm run test:redis, locally and in CI)",
+            "description": "One PR for Redis and SRH, the images of the Redis store's tests (npm run test:redis, locally and in CI), 7 days after a release, like the Actions: SRH is a one-maintainer image",
             "matchFileNames": ["config/redis-test.yml"],
-            "groupName": "Redis test images"
+            "groupName": "Redis test images",
+            "minimumReleaseAge": "7 days"
         },
         {
             "description": "Redis stays on 8.4, the newest protocol Upstash speaks: only its digest moves. Raise it here when Upstash does",
