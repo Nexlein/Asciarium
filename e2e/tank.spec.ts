@@ -127,6 +127,30 @@ const cardCoversList = (page: Page) =>
         });
     });
 
+/** The middle of the water on the way from `from` to `to`: the stretch with neither a fish nor the card under it. */
+async function waterBetween(
+    page: Page,
+    from: { x: number; y: number },
+    to: { x: number; y: number }
+): Promise<{ x: number; y: number }> {
+    const point = await page.evaluate(
+        ([a, b]) => {
+            const water = Array.from({ length: 99 }, (_, i) => (i + 1) / 100).filter((at) => {
+                const under = document.elementFromPoint(a.x + (b.x - a.x) * at, a.y + (b.y - a.y) * at);
+                return !under?.closest('.fish, .card');
+            });
+            const first = water.at(0);
+            const last = water.at(-1);
+            if (first === undefined || last === undefined) return undefined;
+            const at = (first + last) / 2;
+            return { x: a.x + (b.x - a.x) * at, y: a.y + (b.y - a.y) * at };
+        },
+        [from, to] as const
+    );
+    if (!point) throw new Error('no water between the fish and its card');
+    return point;
+}
+
 /** Counts the animation frames the page asks for, from its first script on (the portfolio's pause test). */
 async function countFrames(page: Page): Promise<() => Promise<number>> {
     await page.addInitScript(() => {
@@ -408,13 +432,20 @@ test.describe("a fish's card", () => {
         const { x, y } = await reach(fish);
         await page.mouse.move(x, y);
         await expect(card).toBeVisible();
-        // Across the water to the card, then resting on it (WCAG 1.4.13: hoverable)
+        // Across the water to the card, then resting on it (WCAG 1.4.13: hoverable). The page's clock stops first, so
+        // nothing drifts, and only the time run here counts, however slowly a busy machine moves the mouse
+        await page.clock.pauseAt(new Date('2026-12-09T12:00:01+01:00'));
         const box = await card.boundingBox();
         if (!box) throw new Error('no card');
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
-        await page.waitForTimeout(600);
+        const onCard = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        const water = await waterBetween(page, { x, y }, onCard);
+        await page.mouse.move(water.x, water.y);
+        await page.clock.runFor(200);
+        await page.mouse.move(onCard.x, onCard.y);
+        await page.clock.runFor(600);
         await expect(card).toBeVisible();
         await expect(fish).toHaveClass(/fish-held/);
+        await page.clock.resume();
         // Dismissible: Escape, the mouse where it was
         await page.keyboard.press('Escape');
         await expect(card).toBeHidden();
