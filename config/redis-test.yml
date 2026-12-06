@@ -1,6 +1,6 @@
 # Redis behind SRH, the open-source stand-in for Upstash's REST API, for the Redis store's tests
-# (server/store/redis.test.ts). `npm run test:redis` starts and stops it; CI runs the same images as job services
-# (.github/workflows/ci.yml). Redis 8.4: the newest protocol Upstash speaks.
+# (server/store/redis.test.ts). `npm run test:redis` starts and stops it, locally and in CI (.github/workflows/ci.yml).
+# Redis 8.4: the newest protocol Upstash speaks; Renovate keeps it there and moves the digests (renovate.json).
 name: asciarium-redis-test
 services:
     redis:

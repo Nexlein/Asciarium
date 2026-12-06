@@ -2,7 +2,6 @@
     // The browser code and the browser tests. Server side, scripts and configs: tsconfig.node.json
     "compilerOptions": {
         "target": "ES2022",
-        "useDefineForClassFields": true,
         "module": "ESNext",
         "lib": ["ES2024", "DOM", "DOM.Iterable"],
         "skipLibCheck": true,

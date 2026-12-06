@@ -1,12 +1,14 @@
 // The page plugin: every template renders in every language with the shared bar and each key filled and escaped, the
 // canonical and alternate links on listed pages only, and a template that asks for a missing text fails the build.
 import { readFileSync } from 'node:fs';
+import type { ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LANGS } from '../src/core/lang.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
+import vercel from '../vercel.json' with { type: 'json' };
 import type { PageSpec } from './pages.ts';
-import { outputFile, pageForPath, PAGES, renderPage } from './pages.ts';
+import { homeSlash, outputFile, pageForPath, PAGES, renderPage } from './pages.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const template = (page: PageSpec) => readFileSync(resolve(ROOT, page.template), 'utf8');
@@ -141,4 +143,32 @@ describe('the files and addresses', () => {
             expect(pageForPath(path)).toBeUndefined();
         }
     );
+});
+
+/** What homeSlash answers for `url`: its status and Location, or `next` when it lets the request go on. */
+function answer(url: string) {
+    const headers = new Map<string, string>();
+    const res = { statusCode: 200, setHeader: (name: string, value: string) => headers.set(name, value), end() {} };
+    let passed = false;
+    homeSlash({ url }, res as unknown as ServerResponse, () => {
+        passed = true;
+    });
+    return passed ? 'next' : `${res.statusCode} ${headers.get('Location')}`;
+}
+
+describe('homeSlash, on the dev server and the preview', () => {
+    it('moves each address as vercel.json has Vercel move it (host rules aside)', () => {
+        const redirects = vercel.redirects.filter((rule) => !('has' in rule));
+        expect(redirects.length).toBeGreaterThan(0);
+        for (const { source, destination, permanent } of redirects) {
+            expect(permanent).toBe(true);
+            expect(answer(source), source).toBe(`308 ${destination}`);
+        }
+    });
+
+    it('keeps the query, and lets every other address go on', () => {
+        expect(answer('/fr?from=mail')).toBe('308 /fr/?from=mail');
+        for (const url of ['/', '/fr/', '/frozen', '/fr/404.html', '/en', '/api/fish'])
+            expect(answer(url), url).toBe('next');
+    });
 });

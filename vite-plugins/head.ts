@@ -38,7 +38,7 @@ export const HEAD_SCRIPT = `(function () {
     location.replace('/fr' + location.pathname + location.search + location.hash);
 })();`;
 
-/** The tags, in order: the browser bar takes the colour of the theme the system preference picks. */
+/** The tags at the end of the head, in order: the browser bar takes the colour of the system preference's theme. */
 const HEAD_TAGS: readonly HtmlTagDescriptor[] = [
     { tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }, injectTo: 'head' },
     {
@@ -50,13 +50,25 @@ const HEAD_TAGS: readonly HtmlTagDescriptor[] = [
         tag: 'meta',
         attrs: { name: 'theme-color', content: THEME_COLORS.daylight, media: '(prefers-color-scheme: light)' },
         injectTo: 'head'
-    },
-    { tag: 'script', children: HEAD_SCRIPT, injectTo: 'head' }
+    }
 ];
+
+/**
+ * Every template's charset line. The head script goes right after it: a script after a stylesheet waits for it to load,
+ * which would hold the French redirect back; and before it, the charset would leave the first 1024 bytes.
+ */
+const CHARSET = /^([ \t]*)<meta charset="UTF-8" \/>\n/m;
 
 export function sharedHead(): Plugin {
     return {
         name: 'asciarium:head',
-        transformIndexHtml: () => [...HEAD_TAGS]
+        transformIndexHtml(html) {
+            if (!CHARSET.test(html)) throw new Error('a template has no <meta charset="UTF-8" /> line');
+            const withScript = html.replace(
+                CHARSET,
+                (line, indent: string) => `${line}${indent}<script>${HEAD_SCRIPT}</script>\n`
+            );
+            return { html: withScript, tags: [...HEAD_TAGS] };
+        }
     };
 }

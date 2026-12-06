@@ -78,6 +78,12 @@ test.describe('the language switch', () => {
     });
 });
 
+test('/fr leads to the French home, its query kept, as on Vercel', async ({ page }) => {
+    await page.goto('/fr?from=link');
+    await expect(page).toHaveURL(/\/fr\/\?from=link$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+});
+
 test.describe('a French browser', () => {
     test.use({ locale: 'fr-FR' });
 
