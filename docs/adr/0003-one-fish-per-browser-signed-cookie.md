@@ -3,6 +3,7 @@
 - Status: Superseded by [ADR 0015](0015-one-fish-per-browser-limits-only-against-scripts.md), partly: the owner's rule and the options weighed
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
+- Corrected 2026-12-06 to match the code
 
 ## Context
 

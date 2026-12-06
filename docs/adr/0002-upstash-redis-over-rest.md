@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
+- Corrected 2026-12-06 to match the code
 
 ## Context
 
