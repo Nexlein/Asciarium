@@ -14,8 +14,6 @@
     "rules": {
         // DOM code narrows event.target by hand: a guard for each one would only add noise
         "typescript/no-unsafe-type-assertion": "off",
-        // `return void x` and exhaustive switches: both end every path on purpose
-        "typescript/consistent-return": "off",
         "vitest/no-focused-tests": "error",
         // expect(value, message) is Vitest's own form
         "vitest/valid-expect": ["error", { "maxArgs": 2 }],
@@ -26,11 +24,6 @@
         "vitest/require-mock-type-parameters": "off"
     },
     "overrides": [
-        {
-            // Server side and tooling run in Node, not in the browser
-            "files": ["api/**", "server/**", "scripts/**", "tests/**", "vite-plugins/**", "*.config.ts"],
-            "env": { "browser": false, "node": true }
-        },
         {
             "files": ["e2e/**", "scripts/**"],
             "rules": {

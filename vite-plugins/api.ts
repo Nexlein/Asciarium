@@ -13,11 +13,19 @@ import type { SettingsResult } from '../server/settings.ts';
 import { testSettings } from '../server/settings.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 
-/** The headers vercel.json gives every answer under /api; a route's own headers win, as on Vercel. */
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
     headers: { source: string; headers: { key: string; value: string }[] }[];
 };
-const API_HEADERS = vercel.headers.find((rule) => rule.source === '/api/(.*)')?.headers ?? [];
+
+/** The headers vercel.json gives the addresses of `source`, by name; a rule that is not there throws. */
+export function vercelHeaders(source: string): Record<string, string> {
+    const rule = vercel.headers.find((one) => one.source === source);
+    if (!rule) throw new Error(`vercel.json: no headers for ${source}`);
+    return Object.fromEntries(rule.headers.map(({ key, value }) => [key, value]));
+}
+
+/** The headers vercel.json gives every answer under /api; a route's own headers win, as on Vercel. */
+const API_HEADERS = vercelHeaders('/api/(.*)');
 
 function toRequest(req: IncomingMessage & { originalUrl?: string }): Request {
     const headers = new Headers();
@@ -34,7 +42,7 @@ function toRequest(req: IncomingMessage & { originalUrl?: string }): Request {
 
 async function send(res: ServerResponse, response: Response): Promise<void> {
     res.statusCode = response.status;
-    for (const { key, value } of API_HEADERS) res.setHeader(key, value);
+    for (const [key, value] of Object.entries(API_HEADERS)) res.setHeader(key, value);
     for (const [name, value] of response.headers) if (name !== 'set-cookie') res.setHeader(name, value);
     const cookies = response.headers.getSetCookie();
     if (cookies.length > 0) res.setHeader('Set-Cookie', cookies);

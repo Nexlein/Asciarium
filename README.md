@@ -54,13 +54,13 @@ npm run dev      # http://localhost:5180
 | Command                | Does                                                                                       |
 | ---------------------- | ------------------------------------------------------------------------------------------ |
 | `npm run dev`          | dev server, port 5180 (the portfolio keeps 5173)                                           |
-| `npm run build`        | `tsc`, then build to `dist/`                                                               |
+| `npm run build`        | build to `dist/` (no typecheck: the hooks and CI run it)                                   |
 | `npm run preview`      | serve `dist/` with the production page headers, port 4180                                  |
 | `npm run check`        | audit, format, lint, tooling lint, dead code, typecheck, unit tests                        |
 | `npm run check:fast`   | the same without `npm audit`: what the pre-push hook runs                                  |
 | `npm test`             | unit tests (Vitest)                                                                        |
 | `npm run test:e2e`     | build, then browser tests (Playwright, Chromium locally)                                   |
-| `npm run test:redis`   | the Redis store's tests against Redis and SRH in Docker, as in CI                          |
+| `npm run test:redis`   | the Redis store's tests in Docker (Redis, SRH); `-- check` wraps the whole check, as in CI |
 | `npm run typecheck`    | `tsc` on the browser code, then on the Node code                                           |
 | `npm run lint`         | Oxlint and Stylelint; `lint:fix` fixes what it can                                         |
 | `npm run lint:tooling` | workflows and actions (actionlint, zizmor), hooks (shellcheck)                             |

@@ -17,19 +17,6 @@ jobs:
         name: Format, typecheck, test, build
         runs-on: ubuntu-latest
         timeout-minutes: 10
-        # Redis behind SRH, the stand-in for Upstash's REST API: the Redis store's tests run against it
-        # (server/store/redis.test.ts). The same images as config/redis-test.yml, for npm run test:redis
-        services:
-            redis:
-                image: redis:8.4-alpine@sha256:c64b96d6536e15e0ab770ad32fd52e8022ba87cd2c3bcc97c031e50a75176ad3
-            srh:
-                image: hiett/serverless-redis-http:0.0.10@sha256:65128347949bca511e448fd7238780d624573d74c22b79155a7563db19e9b678
-                ports:
-                    - 8079:80
-                env:
-                    SRH_MODE: env
-                    SRH_TOKEN: test-token
-                    SRH_CONNECTION_STRING: redis://redis:6379
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -54,22 +41,11 @@ jobs:
               run: gitleaks git --redact --no-banner --verbose
 
             # The same command as locally (package.json): audit, then check:fast (format, lint, tooling lint, dead code,
-            # typecheck, unit tests). It stops at the first that fails
-            # SRH starts with the job, but may still be booting: the store tests need it to answer
-            - name: Wait for Redis
-              run: |
-                  for _ in $(seq 60); do
-                      curl -sf -X POST -H 'Authorization: Bearer test-token' -H 'Content-Type: application/json' \
-                          -d '[["PING"]]' http://localhost:8079/pipeline && exit 0
-                      sleep 1
-                  done
-                  exit 1
-
+            # typecheck, unit tests). It stops at the first that fails. scripts/test-redis.ts runs it with Redis behind
+            # SRH, the stand-in for Upstash's REST API, up in Docker (config/redis-test.yml), as npm run test:redis does
+            # locally: the Redis store's tests (server/store/redis.test.ts) run against them, once
             - name: Check
-              run: npm run check
-              env:
-                  ASCIARIUM_TEST_REDIS_URL: http://localhost:8079
-                  ASCIARIUM_TEST_REDIS_TOKEN: test-token
+              run: npm run test:redis -- check
 
             # zizmor's online audits, which need the GitHub API: impostor commits, known-vulnerable actions, stale refs
             - name: Workflow security, online
@@ -77,19 +53,12 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
 
-            # Typecheck already ran: only the bundle is left (npm run build would run tsc again)
             - name: Build
-              run: npx vite build
+              run: npm run build
 
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              with:
-                  name: dist
-                  path: dist
-                  retention-days: 7
-
+    # The browser jobs build dist/ themselves (under a second) rather than wait for the job above
     lighthouse:
         name: Lighthouse
-        needs: check
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -99,10 +68,8 @@ jobs:
 
             - uses: ./.github/actions/setup
 
-            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-              with:
-                  name: dist
-                  path: dist
+            - name: Build
+              run: npm run build
 
             # Audits pages from dist/ served by vite preview with the production headers, CSP included (median of 3
             # runs): accessibility, best practices and SEO must stay >= 95, performance >= 85 (it scores 94 to 99
@@ -115,7 +82,6 @@ jobs:
     # One job per engine, in parallel: each installs only its browser. "Browser tests" below is the check main requires
     e2e:
         name: Browser tests (${{ matrix.engine }})
-        needs: check
         runs-on: ubuntu-latest
         # About 4 minutes; the margin is for the Ubuntu mirror, which can take 14 minutes for the browsers' packages
         timeout-minutes: 30
@@ -136,10 +102,8 @@ jobs:
 
             - uses: ./.github/actions/setup
 
-            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-              with:
-                  name: dist
-                  path: dist
+            - name: Build
+              run: npm run build
 
             - uses: ./.github/actions/browsers
               with:

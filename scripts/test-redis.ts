@@ -1,5 +1,7 @@
-// npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker, as CI runs them
-// (config/redis-test.yml). Starts the containers, waits for SRH, runs the store tests, stops the containers.
+// npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
+// Starts the containers, waits for SRH, runs the store tests, stops the containers. `npm run test:redis -- <script>`
+// runs that npm script in place of the store tests, with the same variables: CI runs `npm run test:redis -- check`, so
+// the store tests run once, inside the check.
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
@@ -25,16 +27,22 @@ async function waitForSrh(): Promise<void> {
     throw new Error(`SRH did not answer on ${URL}`);
 }
 
+/** The npm script to run, if one is named; npm's own path keeps it working where `npm` is a .cmd (Windows). */
+const script = process.argv[2];
+const npm = process.env.npm_execpath;
+if (script && !npm) throw new Error('Name a script through npm: npm run test:redis -- <script>');
+if (script?.startsWith('-')) throw new Error('npm run test:redis -- <script>: a script name, not a flag');
+const command =
+    script && npm ? [npm, 'run', script] : [resolve(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', 'server/store'];
+
 execFileSync('docker', [...COMPOSE, 'up', '--detach', '--wait'], { stdio: 'inherit' });
 try {
     await waitForSrh();
-    execFileSync(process.execPath, [resolve(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', 'server/store'], {
+    execFileSync(process.execPath, command, {
         cwd: ROOT,
         stdio: 'inherit',
         env: { ...process.env, ASCIARIUM_TEST_REDIS_URL: URL, ASCIARIUM_TEST_REDIS_TOKEN: TOKEN }
     });
-} catch {
-    process.exitCode = 1;
 } finally {
     execFileSync('docker', [...COMPOSE, 'down'], { stdio: 'inherit' });
 }
