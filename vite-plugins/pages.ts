@@ -3,8 +3,9 @@
 // a link this plugin works out for the page (`link.home`, `link.other`, `lang.other`, `link.portfolio`). Every value
 // is escaped, and a key with no text fails the build. `<!-- bar -->` takes the bar every page shares
 // (src/ui/bar.html), `<!-- seo -->` the canonical and alternate links. The dev server renders the same addresses on
-// the fly. Relative imports only: this runs in Node.
+// the fly; it and the preview move `/fr` to `/fr/`, as Vercel does. Relative imports only: this runs in Node.
 import { readFileSync } from 'node:fs';
+import type { ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import type { Lang } from '../src/core/lang.ts';
@@ -86,6 +87,23 @@ export function renderPage(html: string, page: PageSpec, lang: Lang): string {
     return rendered;
 }
 
+/** Each other language's home without its slash: `/fr`. */
+const BARE_HOMES = new Set(LANGS.filter((lang) => lang !== DEFAULT_LANG).map((lang) => `/${lang}`));
+
+/** `/fr` moves to `/fr/`, its query kept, with a 308 as vercel.json has Vercel do it; any other address goes on. */
+export function homeSlash(req: { url?: string }, res: ServerResponse, next: () => void): void {
+    const url = req.url ?? '';
+    const query = url.indexOf('?');
+    const path = query === -1 ? url : url.slice(0, query);
+    if (!BARE_HOMES.has(path)) {
+        next();
+        return;
+    }
+    res.statusCode = 308;
+    res.setHeader('Location', `${path}/${query === -1 ? '' : url.slice(query)}`);
+    res.end();
+}
+
 /** The page and language a path serves, on the dev server. */
 export function pageForPath(path: string): { page: PageSpec; lang: Lang } | undefined {
     const wanted = path.replace(/\/index\.html$/, '/');
@@ -119,6 +137,7 @@ export function sitePages(): Plugin {
             server.watcher.on('change', (file) => {
                 if (resolve(file) === BAR_FILE) server.ws.send({ type: 'full-reload' });
             });
+            server.middlewares.use(homeSlash);
             server.middlewares.use((req, res, next) => {
                 const [path = ''] = (req.url ?? '').split(/[?#]/);
                 const match = pageForPath(path);
@@ -136,6 +155,9 @@ export function sitePages(): Plugin {
                     // Shown in Vite's overlay, rather than a request that hangs
                     .catch(next);
             });
+        },
+        configurePreviewServer(server) {
+            server.middlewares.use(homeSlash);
         }
     };
 }

@@ -200,10 +200,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **api.ts** (91) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
   - exports: vercelHeaders, apiMiddleware, localApi
   - → server/router, server/settings, server/store/memory
-- **head.ts** (62) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icon, the browser bar's colour per syst...
+- **head.ts** (74) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icon, the browser bar's colour per syst...
   - exports: HEAD_SCRIPT, sharedHead
   - → ui/themes
-- **pages.ts** (141) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
-  - exports: PageSpec, PAGES, outputFile, renderPage, pageForPath, sitePages
+- **pages.ts** (163) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
+  - exports: PageSpec, PAGES, outputFile, renderPage, homeSlash, pageForPath, sitePages
   - → core/lang, i18n/dictionaries, shared/site
 - tests: api.test.ts, head.test.ts, pages.test.ts
