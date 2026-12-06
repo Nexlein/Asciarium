@@ -845,20 +845,28 @@ test.describe('reporting a fish', () => {
         });
     });
 
-    test('on a short screen, the question and its answers stay in the tank', async ({ page }) => {
-        await page.setViewportSize({ width: 320, height: 568 });
-        const fish = latest(24);
-        await answer(page, { fish }, fish[5]);
-        await page.goto('/');
-        await page.getByRole('button', { name: en.tank.list }).click();
-        await page.getByRole('option').nth(1).click();
-        await page.getByRole('button', { name: en.tank.report }).click();
-        const answers = page.locator('.report-answers');
-        await expect(answers).toBeVisible();
-        const tank = await page.locator('.tank').boundingBox();
-        const box = await answers.boundingBox();
-        expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual((tank?.y ?? 0) + (tank?.height ?? 0));
-    });
+    for (const [width, height] of [
+        [320, 568],
+        [844, 390],
+        [568, 320],
+        [640, 360]
+    ] as const)
+        test(`on a short screen, ${width}×${height}, the question and its answers stay in the tank`, async ({
+            page
+        }) => {
+            await page.setViewportSize({ width, height });
+            const fish = latest(24);
+            await answer(page, { fish }, fish[5]);
+            await page.goto('/');
+            await page.getByRole('button', { name: en.tank.list }).click();
+            await page.getByRole('option').nth(1).click();
+            await page.getByRole('button', { name: en.tank.report }).click();
+            const answers = page.locator('.report-answers');
+            await expect(answers).toBeVisible();
+            const tank = await page.locator('.tank').boundingBox();
+            const box = await answers.boundingBox();
+            expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual((tank?.y ?? 0) + (tank?.height ?? 0));
+        });
 });
 
 test.describe('with reduced motion', () => {

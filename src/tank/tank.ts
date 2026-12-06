@@ -40,9 +40,16 @@ const FISH_PLANES = ['plane-far', 'plane-mid', 'plane-near'] as const;
 /** How far a plane of drift 1 moves with the mouse at the window's edge, in pixels, each way. */
 const PARALLAX = { x: 14, y: 8 } as const;
 
-/** Where the fish swim and where bubbles pop, in a tank this big: below the surface, above the floor. */
+/** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
+ * short tank (a phone on its side) keeps them in less room, so they still have some to swim in. */
 function bounds(width: number, height: number): Tank {
-    return { left: 16, right: width - 16, top: 130, bottom: height - 190, surface: 30 };
+    return {
+        left: 16,
+        right: width - 16,
+        top: Math.min(130, height * 0.25),
+        bottom: height - Math.min(190, height * 0.3),
+        surface: 30
+    };
 }
 
 /** The page's language, from <html lang>. */

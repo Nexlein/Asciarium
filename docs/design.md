@@ -102,14 +102,15 @@ flowchart LR
 | Surface      | a line of waves                                                                                        | drifts by one wave, 28 characters, in 30 s                  |
 | Vignette     | the corners darker, the glass's edge                                                                   |                                                             |
 
-| When                           | The tank                                                                                                                                                                             |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| No JavaScript                  | the decor, still; no light field, snow or bubbles                                                                                                                                    |
-| Reduced motion                 | the decor still, the light field drawn once; no snow or bubbles                                                                                                                      |
-| The pause                      | everything stops where it is, and goes on from there                                                                                                                                 |
-| Off screen, or the page hidden | the loop stops: no bubbles, light or parallax until it shows again                                                                                                                   |
-| A phone (640 px wide or less)  | two rays, one rock, two anemones, three kelp stalks on the floor and none far, 12 specks of snow instead of 26; the light field's canvas at 1 pixel per CSS pixel instead of up to 2 |
-| A theme picked                 | the light field takes the new colour at once                                                                                                                                         |
+| When                           | The tank                                                                                                                                                                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No JavaScript                  | the decor, still; no light field, snow or bubbles                                                                                                                                                                                               |
+| Reduced motion                 | the decor still, the light field drawn once; no snow or bubbles                                                                                                                                                                                 |
+| The pause                      | everything stops where it is, and goes on from there                                                                                                                                                                                            |
+| Off screen, or the page hidden | the loop stops: no bubbles, light or parallax until it shows again                                                                                                                                                                              |
+| A phone (640 px wide or less)  | two rays, one rock, two anemones, three kelp stalks on the floor and none far, 12 specks of snow instead of 26; the light field's canvas at 1 pixel per CSS pixel instead of up to 2                                                            |
+| A theme picked                 | the light field takes the new colour at once                                                                                                                                                                                                    |
+| A short window                 | the tank keeps 460 px at least (`.tank` in `src/styles/tank.css`), room for the list of fish under the words: on a phone on its side, the floor is a short scroll away. The fish swim in less room, clear of the bar and the floor all the same |
 
 ## Fish on the page
 

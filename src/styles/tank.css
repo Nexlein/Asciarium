@@ -15,10 +15,12 @@
     z-index: 1;
 }
 
+/* As tall as the window, but tall enough for the list of fish under the words, a few rows at least (.fish-list): a
+   phone on its side scrolls to the floor */
 .tank {
     position: relative;
     height: 100svh;
-    min-height: 560px;
+    min-height: 460px;
     overflow: hidden;
     isolation: isolate;
     background: linear-gradient(to bottom, var(--water-top), var(--bg) 55%, var(--water-deep));
