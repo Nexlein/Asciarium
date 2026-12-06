@@ -4,8 +4,8 @@ import { INSTANCE_LIMITS } from './rules.ts';
 import type { SettingsResult } from './settings.ts';
 import { testSettings } from './settings.ts';
 import { MemoryStore } from './store/memory.ts';
+import { SITE } from '../shared/site.ts';
 
-const SITE = 'https://asciarium.nexlein.dev';
 const read = (): SettingsResult => ({ ok: true, settings: testSettings(new MemoryStore(), [SITE], '__Host-fish') });
 const call = (path: string, method = 'GET') => answer(new Request(`${SITE}${path}`, { method }), read);
 /** A GET from one address, for the count per network. */

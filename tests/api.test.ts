@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ROUTES } from '../server/router.ts';
+import { SITE } from '../shared/site.ts';
 
 const doc = readFileSync(new URL('../docs/api.md', import.meta.url), 'utf8');
 /** The methods of each route in the table of docs/api.md: `/api/fish` → GET, POST. */
@@ -16,10 +17,9 @@ function methodsOf(routes: Iterable<[string, string[]]>): Record<string, string[
 
 const fn = await import('../api/index.ts');
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as { rewrites?: unknown };
-const site = 'https://asciarium.nexlein.dev';
 function call(path: string, method = 'GET'): Promise<Response> {
     const body = method === 'POST' ? '{}' : undefined;
-    return fn.default.fetch(new Request(`${site}${path}`, { method, headers: { origin: site }, body }));
+    return fn.default.fetch(new Request(`${SITE}${path}`, { method, headers: { origin: SITE }, body }));
 }
 
 describe('api/', () => {
@@ -47,10 +47,8 @@ describe('api/', () => {
     });
 
     it('answers through the routes, outside production with the memory store', async () => {
+        // Each route's answer: server/router.test.ts. Here, what the function adds: its settings and its store
         expect(await (await call('/api/health')).json()).toEqual({ status: 'ok' });
-        expect(await (await call('/api/fish')).json()).toEqual({ fish: [] });
-        expect(await (await call('/api/me')).json()).toEqual({ status: 'none' });
-        expect(await (await call('/api/form-token')).json()).toEqual({ token: expect.stringMatching(/^v1\./) });
         // No preview address is set here, so no Origin is allowed
         expect((await call('/api/fish', 'POST')).status).toBe(403);
         expect((await call('/api/report', 'POST')).status).toBe(403);

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { Fish } from '../../shared/fish.ts';
 import type { OwnerStore, ReportInput } from './store.ts';
+import { NEMO } from '../../tests/fixtures.ts';
 
 const noon = Date.UTC(2026, 11, 5, 12);
 const hour = 60 * 60 * 1000;
@@ -13,11 +14,7 @@ export function newFish(name = 'Nemo'): Omit<Fish, 'number'> {
     return {
         id: randomUUID(),
         name,
-        tail: '><',
-        body: '(',
-        eye: '°',
-        size: 3,
-        colours: { tail: 30, body: 200, eye: 'ink' },
+        ...NEMO,
         createdAt: new Date(noon).toISOString()
     };
 }

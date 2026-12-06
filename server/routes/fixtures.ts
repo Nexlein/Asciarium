@@ -1,6 +1,5 @@
 // What the route tests share: settings with fixed keys around a store that records each call (a refused request must
 // cost no Redis command), and requests as the page sends them.
-import type { FishParts } from '../../shared/fish.ts';
 import { setCookie } from '../cookie.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
@@ -8,17 +7,11 @@ import { testSettings } from '../settings.ts';
 import { MemoryStore } from '../store/memory.ts';
 import type { Counter, FishState, ReportInput, ReportOutcome, Store } from '../store/store.ts';
 import type { Fish } from '../../shared/fish.ts';
+import { SITE } from '../../shared/site.ts';
+import { NEMO } from '../../tests/fixtures.ts';
 
-const ORIGIN = 'https://asciarium.nexlein.dev';
 /** 12:30 UTC: 1800 seconds to the next hour, 41400 to the next day. */
 export const NOW = Date.UTC(2026, 11, 5, 12, 30);
-export const PARTS: FishParts = {
-    tail: '><',
-    body: '(',
-    eye: '°',
-    size: 3,
-    colours: { tail: 30, body: 200, eye: 'ink' }
-};
 
 /** A memory store that records the name of each call. */
 export class WatchedStore implements Store {
@@ -70,7 +63,7 @@ export class RemovedStore extends WatchedStore {
 }
 
 export function watched(store = new WatchedStore()): { settings: Settings; store: WatchedStore } {
-    return { settings: testSettings(store, [ORIGIN]), store };
+    return { settings: testSettings(store, [SITE]), store };
 }
 
 /** The `Cookie` header of a browser that made this fish. */
@@ -93,7 +86,7 @@ export function request(
 ): Request {
     const headers = new Headers({ 'x-vercel-forwarded-for': '203.0.113.7' });
     if (method === 'POST') {
-        headers.set('origin', ORIGIN);
+        headers.set('origin', SITE);
         headers.set('content-type', 'application/json');
     }
     for (const [name, value] of Object.entries(changes)) {
@@ -101,10 +94,10 @@ export function request(
         else headers.set(name, value);
     }
     const text = body === undefined || typeof body === 'string' ? body : JSON.stringify(body);
-    return new Request(`${ORIGIN}${path}`, { method, headers, ...(text === undefined ? {} : { body: text }) });
+    return new Request(`${SITE}${path}`, { method, headers, ...(text === undefined ? {} : { body: text }) });
 }
 
 /** The body of a new fish, with a token issued 10 seconds ago. */
 export function newFishBody(settings: Settings, more: Record<string, unknown> = {}): Record<string, unknown> {
-    return { name: 'Nemo', ...PARTS, token: issueToken(settings.formKey, NOW - 10_000), website: '', ...more };
+    return { name: 'Nemo', ...NEMO, token: issueToken(settings.formKey, NOW - 10_000), website: '', ...more };
 }
