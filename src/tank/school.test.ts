@@ -163,9 +163,9 @@ describe("the visitor's own fish, asked again during the visit", () => {
  * back. */
 function crowded() {
     const world = createWorld(1, TANK);
-    const { drawer, built } = fakeDrawer();
+    const { drawer, built, opacity } = fakeDrawer();
     const school = startSchool(world, drawer, pool.slice(0, 26), undefined, 24);
-    return { world, built, school };
+    return { world, built, opacity, school };
 }
 
 /** Whether this fish is in the cast. */
@@ -211,5 +211,19 @@ describe('fish that must not come back this visit', () => {
         for (let second = 0; swims(school, reported) && second < 3600; second++) run(world, school, 1);
         expect(swims(school, reported)).toBe(false);
         expect(swamIn(world, school, reported, 900)).toBe(false);
+    });
+});
+
+describe('a tank held still', () => {
+    it('ends a swap at once: the leaving fish gone, the coming one whole', () => {
+        const { world, built, opacity, school } = crowded();
+        const before = new Set(school.cast.map((member) => member.fish.id));
+        while (!school.frame(true)) advance(world, 1 / 60);
+        const leaving = [...before].find((id) => !swims(school, id))!;
+        expect(world.fish).toHaveLength(25);
+        school.settle();
+        expect(world.fish).toHaveLength(24);
+        expect(built.has(leaving)).toBe(false);
+        expect([...opacity.values()].every((seen) => seen === 1)).toBe(true);
     });
 });

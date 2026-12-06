@@ -42,6 +42,9 @@ export interface School {
     leave(id: string): boolean;
     /** This fish swims on, but never comes back once a swap takes it out: the visitor reported it. */
     keepOut(id: string): void;
+    /** Every fade done at once: the leaving fish gone, the coming ones whole. For a tank held still, whose frames
+     * would never finish them. */
+    settle(): void;
 }
 
 export function startSchool(
@@ -129,6 +132,11 @@ export function startSchool(
             return status === 'removed' && leave(member.fish.id);
         },
         leave,
-        keepOut
+        keepOut,
+        settle() {
+            for (const [id, fade] of fades) if (fade.leaving) drop(id);
+            fades.clear();
+            draw();
+        }
     };
 }

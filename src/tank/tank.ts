@@ -249,6 +249,8 @@ export function startTank(): void {
     document.addEventListener('visibilitychange', wake);
     onStillChange(() => {
         decor.sync();
+        // Held still: no frame would finish a swap, so it ends at once, and the tank shows the fish it counts
+        if (holdStill()) school?.settle();
         wake();
         // Reduced motion turned on: no bubbles, and the light shows its still picture
         if (!prefersReducedMotion()) return;
