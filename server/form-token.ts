@@ -6,13 +6,13 @@ import { sameSignature, sign } from './sign.ts';
 
 const TOKEN = /^v1\.(\d{13})\.([\w-]{22})\.([\w-]{43})$/;
 
-export function issueToken(key: Uint8Array, now = Date.now()): string {
+export function issueToken(key: Uint8Array, now: number): string {
     const body = `v1.${now}.${randomBytes(16).toString('base64url')}`;
     return `${body}.${sign(key, body)}`;
 }
 
 /** The nonce of a token that is well signed and neither too fresh nor too old, or undefined. */
-export function checkToken(token: unknown, key: Uint8Array, now = Date.now()): string | undefined {
+export function checkToken(token: unknown, key: Uint8Array, now: number): string | undefined {
     if (typeof token !== 'string') return undefined;
     const [, issuedAt = '', nonce = '', signature = ''] = TOKEN.exec(token) ?? [];
     if (!sameSignature(signature, sign(key, `v1.${issuedAt}.${nonce}`))) return undefined;

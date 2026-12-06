@@ -86,6 +86,11 @@ export function readSettings(env: Record<string, string | undefined>): SettingsR
     return { ok: true, settings: testSettings(new MemoryStore(), origins) };
 }
 
+/** Logs what a run's settings lack: the names of the variables, never their values. */
+export function logProblems(problems: readonly string[]): void {
+    console.error(`Asciarium settings: ${problems.join('; ')}`);
+}
+
 let current: SettingsResult | undefined;
 
 /** The settings of this function instance, read from its environment once. */

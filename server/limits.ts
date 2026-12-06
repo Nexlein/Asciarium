@@ -4,11 +4,10 @@
 import { ERRORS } from '../shared/api.ts';
 import { json } from './http.ts';
 import type { Network } from './network.ts';
-import { hashNetwork, utcDay, utcHour } from './network.ts';
+import { HOUR_S, hashNetwork, utcDay, utcHour } from './network.ts';
 import { LIMITS } from './rules.ts';
 import type { Counter, Store } from './store/store.ts';
 
-const HOUR_S = 60 * 60;
 const DAY_S = 24 * HOUR_S;
 
 /** 429, with the seconds left in the window that refused: a UTC hour or day. */

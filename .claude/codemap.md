@@ -29,7 +29,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: moderate.test.ts
 
 ## server
-- **cookie.ts** (45) — The "my fish" cookie: `v1.<fish id>.<HMAC>` ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)).
+- **cookie.ts** (44) — The "my fish" cookie: `v1.<fish id>.<HMAC>` ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)).
   - exports: CookieSettings, MyCookie, readCookie, setCookie
   - → shared/fish, server/rules, server/sign
   - ← server/routes/fish, server/routes/fixtures, server/routes/me, server/routes/report, server/settings
@@ -41,16 +41,16 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: json, PRIVATE, noContent, fail, refuseUncached, checkOrigin, checkJsonType, readBody, parseObject, readWrite
   - → shared/api, server/rules
   - ← server/limits, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve
-- **instance-limit.ts** (39) — The first guard of every route but health, before any Redis call ([ADR 0007](../docs/adr/0007-no-captcha.md)): how many requests one netw...
+- **instance-limit.ts** (37) — The first guard of every route but health, before any Redis call ([ADR 0007](../docs/adr/0007-no-captcha.md)): how many requests one netw...
   - exports: InstanceLimit
   - → server/limits, server/network, server/rules
   - ← server/serve
-- **limits.ts** (69) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
+- **limits.ts** (68) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
   - exports: refuse, limitFish, limitReports
   - → shared/api, server/http, server/network, server/rules, server/store/store
   - ← server/instance-limit, server/routes/fish, server/routes/report
-- **network.ts** (83) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
-  - exports: Network, networksOf, clientNetworks, utcDay, utcHour, hashNetwork
+- **network.ts** (86) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
+  - exports: Network, networksOf, clientNetworks, HOUR_S, utcDay, utcHour, hashNetwork
   - → server/sign
   - ← server/instance-limit, server/limits, server/routes/fish, server/routes/report, server/serve, server/store/memory, server/store/redis
 - **router.ts** (50) — Every route of the API, one table: `api/index.ts` answers all of them as one Vercel Function (vercel.json rewrites every address under /a...
@@ -64,8 +64,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Route, serve
   - → server/http, server/instance-limit, server/network, server/settings, server/store/store
   - ← server/router
-- **settings.ts** (95) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
-  - exports: Settings, SettingsResult, testSettings, readSettings, settings
+- **settings.ts** (100) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
+  - exports: Settings, SettingsResult, testSettings, readSettings, logProblems, settings
   - → server/cookie, server/store/memory, server/store/redis, server/store/store, shared/site
   - ← server/router, server/routes/fish, server/routes/fixtures, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, vite-plugins/api
 - **sign.ts** (15) — Signatures for the cookie and the form token, and the network hash: HMAC-SHA256, one key per purpose ([ADR 0003](../docs/adr/0003-one-fis...
@@ -89,7 +89,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: formToken
   - → shared/api, server/form-token, server/http, server/settings
   - ← server/router
-- **health.ts** (23) — GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold and the store answers, and whether someth...
+- **health.ts** (24) — GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold and the store answers, and whether someth...
   - exports: health
   - → shared/api, server/http, server/rules, server/settings
   - ← server/router

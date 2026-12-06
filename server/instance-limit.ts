@@ -6,10 +6,8 @@
 // limit.
 import { refuse } from './limits.ts';
 import type { Network } from './network.ts';
-import { hashNetwork, utcHour } from './network.ts';
+import { HOUR_S, hashNetwork, utcHour } from './network.ts';
 import { INSTANCE_LIMITS } from './rules.ts';
-
-const HOUR_S = 60 * 60;
 
 export class InstanceLimit {
     #hour = '';

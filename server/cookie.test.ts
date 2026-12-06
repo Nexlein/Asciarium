@@ -39,14 +39,14 @@ describe('setCookie', () => {
 
 describe('readCookie', () => {
     it('reads the fish of a cookie it signed, among other cookies', () => {
-        expect(readCookie(sent(settings), settings)).toEqual({ id, resign: false });
-        expect(readCookie(`theme=dark; ${sent(settings)}; x=1`, settings)).toEqual({ id, resign: false });
+        expect(readCookie(sent(settings), settings)).toEqual({ id });
+        expect(readCookie(`theme=dark; ${sent(settings)}; x=1`, settings)).toEqual({ id });
     });
 
     it('takes the previous key while the key rotates, and asks to sign the cookie again', () => {
         const rotating = { ...settings, key: newKey, previousKey: key };
-        expect(readCookie(sent(settings), rotating)).toEqual({ id, resign: true });
-        expect(readCookie(sent(rotating), rotating)).toEqual({ id, resign: false });
+        expect(readCookie(sent(settings), rotating)).toEqual({ id });
+        expect(readCookie(sent(rotating), rotating)).toEqual({ id });
     });
 
     it.each([
