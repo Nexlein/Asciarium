@@ -8,17 +8,22 @@
 //   npm run moderate -- delete <id>...      deletes them for good; their numbers stay taken
 //   npm run moderate -- restore <id>...     puts them back in the tank; hiding one again takes new reporters
 //   npm run moderate -- swap <id> <id>      gives two fish each other's number (your fish takes #0, ADR 0012)
+//   npm run moderate -- export <file>       writes every fish to the file, overwriting it: the backup (ADR 0017)
+//   npm run moderate -- import <file>       loads that file into an empty database, after asking
 //
 // Several ids take one answer, so a wave of spam goes in one run. A swimming fish's id is also in `/api/fish` (the
 // latest only: `find` reaches the older ones by number), and your own fish's in `/api/me`.
+import { readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { drawFish, isFishId } from '../shared/fish.ts';
 import { REPORTS } from '../server/rules.ts';
+import { readBackup, summary } from '../server/store/backup.ts';
 import { RedisStore } from '../server/store/redis.ts';
 import type { FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
 
 const USAGE =
-    'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | swap <id> <id>';
+    'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | ' +
+    'swap <id> <id> | export <file> | import <file>';
 
 const OUTCOMES: Readonly<Record<OwnerOutcome, string>> = {
     done: 'Done.',
@@ -42,10 +47,12 @@ const CHANGES = new Map<string, Change>([
     ]
 ]);
 
-/** What the script reads and writes: the terminal, or a test. */
+/** What the script reads and writes: the terminal and the files, or a test. */
 export interface Io {
     ask: (question: string) => Promise<boolean>;
     print: (text: string) => void;
+    read: (file: string) => Promise<string>;
+    write: (file: string, text: string) => Promise<void>;
 }
 
 /** One line per fish: its number, name, drawing, state and id. */
@@ -76,11 +83,52 @@ async function find(store: OwnerStore, numbers: readonly string[], io: Io): Prom
     return found.includes(undefined) ? 1 : 0;
 }
 
+/** Writes every fish to the file, which it overwrites: one backup, so a fish deleted since leaves it. */
+async function exportTo(store: OwnerStore, file: string, io: Io): Promise<number> {
+    const backup = await store.backup();
+    await io.write(file, `${JSON.stringify(backup, undefined, 2)}\n`);
+    io.print(`Saved ${summary(backup)}, to ${file}.`);
+    return 0;
+}
+
+/** Loads a backup into an empty database, after asking. */
+async function importFrom(store: OwnerStore, file: string, io: Io): Promise<number> {
+    const backup = readBackup(await io.read(file));
+    if (!backup) {
+        io.print(`${file}: not a backup from \`npm run moderate -- export\`.`);
+        return 1;
+    }
+    if (!(await io.ask(`Load ${summary(backup)}, into this database?`))) {
+        io.print('Nothing done.');
+        return 0;
+    }
+    if ((await store.load(backup)) === 'not-empty') {
+        io.print('This database already holds fish: nothing done. Import only into an empty one.');
+        return 1;
+    }
+    io.print(OUTCOMES.done);
+    return 0;
+}
+
+const FILE_COMMANDS = new Map([
+    ['export', exportTo],
+    ['import', importFrom]
+]);
+
 /** Runs one command against a store, and answers the exit code. */
 export async function moderate(args: readonly string[], store: OwnerStore, io: Io): Promise<number> {
     const [command = '', ...ids] = args;
     if (command === 'list' && ids.length === 0) return list(store, io);
     if (command === 'find') return find(store, ids, io);
+    const fileCommand = FILE_COMMANDS.get(command);
+    if (fileCommand) {
+        const [file] = ids;
+        if (ids.length !== 1 || file === undefined) {
+            io.print(USAGE);
+            return 1;
+        }
+        return fileCommand(store, file, io);
+    }
     const change = CHANGES.get(command);
     const distinct = new Set(ids).size === ids.length;
     const valid = command === 'swap' ? ids.length === 2 : change !== undefined && ids.length > 0;
@@ -139,7 +187,9 @@ if (import.meta.main) {
     try {
         process.exitCode = await moderate(process.argv.slice(2), new RedisStore(url, token), {
             ask,
-            print: console.log
+            print: console.log,
+            read: (file) => readFile(file, 'utf8'),
+            write: (file, text) => writeFile(file, text)
         });
     } catch (error) {
         console.error(error instanceof Error ? error.message : error);

@@ -2,8 +2,18 @@
 // memory. Preview fish live as long as the function instance ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)).
 import type { Fish } from '../../shared/fish.ts';
 import { utcDay } from '../network.ts';
-import type { Counter, FishState, OwnerOutcome, OwnerStore, ReportInput, ReportOutcome, Waiting } from './store.ts';
-import { AUTO_HIDDEN_TTL_S, cleanFish } from './store.ts';
+import type {
+    Backup,
+    Counter,
+    FishState,
+    LoadOutcome,
+    OwnerOutcome,
+    OwnerStore,
+    ReportInput,
+    ReportOutcome,
+    Waiting
+} from './store.ts';
+import { AUTO_HIDDEN_TTL_S, cleanFish, idAndNumber } from './store.ts';
 
 interface Expiring<T> {
     value: T;
@@ -158,6 +168,31 @@ export class MemoryStore implements OwnerStore {
         if (typeof b === 'string') return Promise.resolve(b);
         this.#renumber(a, b.number);
         this.#renumber(b, a.number);
+        return Promise.resolve('done');
+    }
+
+    backup(): Promise<Backup> {
+        return Promise.resolve({
+            version: 1,
+            made: this.#made,
+            fish: [...this.#fish.values()].toSorted((a, b) => idAndNumber(a).number - idAndNumber(b).number),
+            waiting: [...this.#moderation].toSorted()
+        });
+    }
+
+    load(backup: Backup): Promise<LoadOutcome> {
+        // As the Redis script: a number taken means the store is not empty
+        if (this.#made > 0) return Promise.resolve('not-empty');
+        this.#made = backup.made;
+        for (const state of backup.fish) {
+            this.#fish.set(
+                idAndNumber(state).id,
+                state.status === 'removed'
+                    ? { status: 'removed', id: state.id, number: state.number }
+                    : { status: state.status, fish: cleanFish(state.fish, state.fish.number) }
+            );
+        }
+        for (const id of backup.waiting) this.#moderation.add(id);
         return Promise.resolve('done');
     }
 

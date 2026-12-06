@@ -373,4 +373,62 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.find(other.id)).toEqual({ status: 'swimming', fish: other });
         });
     });
+
+    describe(`${name}: backup`, () => {
+        it('backs up an empty store as no number taken', async () => {
+            const store = await fresh();
+            expect(await store.backup()).toEqual({ version: 1, made: 0, fish: [], waiting: [] });
+        });
+
+        it('backs up every fish in its state, by number, and loads it into an empty store as it was', async () => {
+            const store = await fresh();
+            const made: Fish[] = [];
+            for (const fishName of ['A', 'B', 'C', 'D']) {
+                // oxlint-disable-next-line no-await-in-loop -- the numbers follow the order
+                made.push(await store.create(newFish(fishName)));
+            }
+            const [a, b, c, d] = made.map(({ id }) => id) as [string, string, string, string];
+            await store.hide(b);
+            await store.remove(c);
+            await store.swap(a, d);
+            const [stateA, stateB, stateC, stateD] = await Promise.all([a, b, c, d].map((id) => store.find(id)));
+            const listed = await store.list(60);
+            const backup = await store.backup();
+            expect(backup).toEqual({ version: 1, made: 4, fish: [stateD, stateB, stateC, stateA], waiting: [b] });
+
+            const copy = await fresh();
+            expect(await copy.load(backup)).toBe('done');
+            expect(await copy.backup()).toEqual(backup);
+            expect(await copy.list(60)).toEqual(listed);
+            expect(await copy.find(c)).toEqual(stateC);
+            // The list puts the highest number first: D, swapped to #0, last
+            expect(await copy.numbered(0)).toEqual(listed.at(-1));
+            expect(await copy.waiting(noon, day)).toEqual([{ state: stateB, blocks: 0 }]);
+            expect((await copy.create(newFish('E'))).number).toBe(4);
+        });
+
+        it('keeps no network hash, report, counter or nonce', async () => {
+            const store = await fresh();
+            const fish = await store.create(newFish());
+            const reports = ['net-a', 'net-b', 'net-c'].map((block) => report(fish.id, block));
+            for (const input of reports) {
+                // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
+                await store.report(input);
+            }
+            await store.spendNonce('nonce-kept', 60);
+            await store.take([{ key: 'limit:kept', ttl: 60, max: 5 }]);
+            const text = JSON.stringify(await store.backup());
+            for (const secret of ['net-', 'nonce-kept', 'limit:kept', ...reports.map(({ reporter }) => reporter)]) {
+                expect(text).not.toContain(secret);
+            }
+        });
+
+        it('loads only into an empty store', async () => {
+            const store = await fresh();
+            await store.create(newFish());
+            const backup = await store.backup();
+            expect(await store.load(backup)).toBe('not-empty');
+            expect(await store.backup()).toEqual(backup);
+        });
+    });
 }

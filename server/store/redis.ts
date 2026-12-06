@@ -9,8 +9,18 @@
 // longer, ADR 0006), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner).
 import type { Fish } from '../../shared/fish.ts';
 import { utcDay } from '../network.ts';
-import type { Counter, FishState, OwnerOutcome, OwnerStore, ReportInput, ReportOutcome, Waiting } from './store.ts';
-import { AUTO_HIDDEN_TTL_S, cleanFish, StoreUnavailable } from './store.ts';
+import type {
+    Backup,
+    Counter,
+    FishState,
+    LoadOutcome,
+    OwnerOutcome,
+    OwnerStore,
+    ReportInput,
+    ReportOutcome,
+    Waiting
+} from './store.ts';
+import { AUTO_HIDDEN_TTL_S, cleanFish, idAndNumber, StoreUnavailable } from './store.ts';
 
 type Command = (string | number)[];
 
@@ -115,6 +125,27 @@ for i = 1, 2 do
     if swimming then redis.call('ZADD', KEYS[3], ARGV[i + 4], ARGV[i + 2]) end
 end
 return 'done'`;
+
+// A backup into an empty store (scripts/moderate.ts). KEYS: `fish-made`, the tank, `moderation`, then each fish;
+// ARGV: the numbers taken, then each fish's status, JSON (empty for a removed one) and number, then the ids that wait
+const LOAD = `
+if redis.call('EXISTS', KEYS[1]) == 1 then return 'not-empty' end
+redis.call('SET', KEYS[1], ARGV[1])
+local count = #KEYS - 3
+for i = 1, count do
+    local status, json, number = ARGV[3 * i - 1], ARGV[3 * i], ARGV[3 * i + 1]
+    if status == 'removed' then
+        redis.call('HSET', KEYS[i + 3], 'status', status, 'number', number)
+    else
+        redis.call('HSET', KEYS[i + 3], 'status', status, 'json', json, 'number', number)
+        if status == 'swimming' then redis.call('ZADD', KEYS[2], number, json) end
+    end
+end
+for i = 3 * count + 2, #ARGV do redis.call('SADD', KEYS[3], ARGV[i]) end
+return 'done'`;
+
+/** How many keys a SCAN page asks for: a backup of a few thousand fish takes a few pages. */
+const SCAN_COUNT = 1000;
 
 function evalCommand(script: string, keys: string[], args: (string | number)[]): Command {
     return ['EVAL', script, keys.length, ...keys, ...args];
@@ -293,6 +324,58 @@ export class RedisStore implements OwnerStore {
         const keys = [`fish:${first}`, `fish:${second}`, 'tank'];
         const args = [...before, ...after, b.fish.number, a.fish.number];
         return (await this.#one(evalCommand(SWAP, keys, args))) as OwnerOutcome;
+    }
+
+    async backup(): Promise<Backup> {
+        // SCAN may name a key twice: the set keeps it once
+        const keys = new Set<string>();
+        let cursor = '0';
+        do {
+            // oxlint-disable-next-line no-await-in-loop -- each page names the next
+            const [next, page] = (await this.#one(['SCAN', cursor, 'MATCH', 'fish:*', 'COUNT', SCAN_COUNT])) as [
+                string,
+                string[]
+            ];
+            cursor = next;
+            for (const key of page) keys.add(key);
+        } while (cursor !== '0');
+        const names = [...keys];
+        const fields =
+            names.length === 0 ? [] : await this.run(names.map((key) => ['HMGET', key, 'status', 'json', 'number']));
+        const fish = names.flatMap((key, at) => {
+            const state = stateOf(key.slice('fish:'.length), fields[at]);
+            return state ? [state] : [];
+        });
+        // Read last: a fish made meanwhile is left out, but its number stays taken
+        const [made, waiting] = await this.run([
+            ['GET', 'fish-made'],
+            ['SMEMBERS', 'moderation']
+        ]);
+        return {
+            version: 1,
+            made: Number(made ?? 0),
+            fish: fish.toSorted((a, b) => idAndNumber(a).number - idAndNumber(b).number),
+            waiting: (waiting as string[]).toSorted()
+        };
+    }
+
+    async load(backup: Backup): Promise<LoadOutcome> {
+        const keys = [
+            'fish-made',
+            'tank',
+            'moderation',
+            ...backup.fish.map((state) => `fish:${idAndNumber(state).id}`)
+        ];
+        const args = [
+            backup.made,
+            ...backup.fish.flatMap((state) =>
+                state.status === 'removed'
+                    ? ['removed', '', state.number]
+                    : [state.status, JSON.stringify(cleanFish(state.fish, state.fish.number)), state.fish.number]
+            ),
+            ...backup.waiting
+        ];
+        return (await this.#one(evalCommand(LOAD, keys, args))) as LoadOutcome;
     }
 }
 

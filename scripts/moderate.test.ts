@@ -6,23 +6,43 @@ import type { Io } from './moderate.ts';
 import { moderate } from './moderate.ts';
 
 const USAGE =
-    'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | swap <id> <id>';
+    'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | ' +
+    'swap <id> <id> | export <file> | import <file>';
 
-/** A terminal that answers every question with `yes`, and keeps what was printed and asked. */
-function terminal(yes = true): Io & { printed: string[]; asked: string[] } {
+/** A terminal that answers every question with `yes`, and keeps what was printed and asked, and the files written. */
+function terminal(yes = true): Io & { printed: string[]; asked: string[]; files: Map<string, string> } {
     const printed: string[] = [];
     const asked: string[] = [];
+    const files = new Map<string, string>();
     return {
         printed,
         asked,
+        files,
         ask: (question) => {
             asked.push(question);
             return Promise.resolve(yes);
         },
         print: (text) => {
             printed.push(text);
+        },
+        read: (file) => {
+            const text = files.get(file);
+            return text === undefined ? Promise.reject(new Error(`${file}: no such file`)) : Promise.resolve(text);
+        },
+        write: (file, text) => {
+            files.set(file, text);
+            return Promise.resolve();
         }
     };
+}
+
+/** A store with a swimming, a hidden and a deleted fish. */
+async function threeFish(): Promise<MemoryStore> {
+    const store = new MemoryStore();
+    await store.create(newFish('Nemo'));
+    await store.hide((await store.create(newFish('Dory'))).id);
+    await store.remove((await store.create(newFish('Gone'))).id);
+    return store;
 }
 
 describe('npm run moderate', () => {
@@ -104,6 +124,54 @@ describe('npm run moderate', () => {
         expect((await store.find(fish.id))?.status).toBe('swimming');
     });
 
+    it('exports every fish to a file, overwriting it, and asks nothing', async () => {
+        const store = await threeFish();
+        const io = terminal();
+        io.files.set('fish.json', 'an older backup');
+        expect(await moderate(['export', 'fish.json'], store, io)).toBe(0);
+        expect(io.files.get('fish.json')).toBe(`${JSON.stringify(await store.backup(), undefined, 2)}\n`);
+        expect(io.printed).toEqual(['Saved 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #3, to fish.json.']);
+        expect(io.asked).toEqual([]);
+    });
+
+    it('imports a backup into an empty database after asking', async () => {
+        const io = terminal();
+        const source = await threeFish();
+        await moderate(['export', 'fish.json'], source, io);
+        const empty = new MemoryStore();
+        expect(await moderate(['import', 'fish.json'], empty, io)).toBe(0);
+        expect(io.asked).toEqual([
+            'Load 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #3, into this database?'
+        ]);
+        expect(io.printed.at(-1)).toBe('Done.');
+        expect(await empty.backup()).toEqual(await source.backup());
+    });
+
+    it('imports nothing into a database that holds a fish', async () => {
+        const io = terminal();
+        await moderate(['export', 'fish.json'], await threeFish(), io);
+        const store = new MemoryStore();
+        const fish = await store.create(newFish());
+        expect(await moderate(['import', 'fish.json'], store, io)).toBe(1);
+        expect(io.printed.at(-1)).toBe(
+            'This database already holds fish: nothing done. Import only into an empty one.'
+        );
+        expect(await store.list(60)).toEqual([fish]);
+    });
+
+    it('imports nothing when the owner says no, or from a file that is not a backup', async () => {
+        const io = terminal(false);
+        await moderate(['export', 'fish.json'], await threeFish(), io);
+        const store = new MemoryStore();
+        expect(await moderate(['import', 'fish.json'], store, io)).toBe(0);
+        expect(io.printed.at(-1)).toBe('Nothing done.');
+        io.files.set('notes.txt', 'my notes');
+        expect(await moderate(['import', 'notes.txt'], store, io)).toBe(1);
+        expect(io.printed.at(-1)).toBe('notes.txt: not a backup from `npm run moderate -- export`.');
+        expect(io.asked).toHaveLength(1);
+        expect((await store.backup()).made).toBe(0);
+    });
+
     it.each([
         ['no command', []],
         ['an unknown command', ['drop', crypto.randomUUID()]],
@@ -117,7 +185,10 @@ describe('npm run moderate', () => {
         ['a swap of one fish', ['swap', crypto.randomUUID()]],
         ['a swap of a fish with itself', ['swap', ...Array<string>(2).fill('6f1c2a3e-8b4d-4c5e-9f60-718293a4b5c6')]],
         ['a swap of three fish', ['swap', crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()]],
-        ['one id twice', ['delete', ...Array<string>(2).fill('6f1c2a3e-8b4d-4c5e-9f60-718293a4b5c6')]]
+        ['one id twice', ['delete', ...Array<string>(2).fill('6f1c2a3e-8b4d-4c5e-9f60-718293a4b5c6')]],
+        ['an export without a file', ['export']],
+        ['an export to two files', ['export', 'a.json', 'b.json']],
+        ['an import of two files', ['import', 'a.json', 'b.json']]
     ])('shows the usage for %s, and asks nothing', async (_label, args) => {
         const io = terminal();
         expect(await moderate(args, new MemoryStore(), io)).toBe(1);

@@ -64,6 +64,22 @@ export interface Waiting {
 /** What an owner's change found: done, or why not (`changed`: a fish changed meanwhile, so nothing was done). */
 export type OwnerOutcome = 'done' | 'unknown' | 'removed' | 'changed';
 
+/** The fish, as a backup keeps them on the owner's machine: never a network hash, a report, a counter or a nonce
+ * ([ADR 0017](../../docs/adr/0017-backup-the-fish-only.md)). */
+export interface Backup {
+    /** The file's format: a later change to it reads this one, or refuses it. */
+    version: 1;
+    /** How many numbers were taken: the next fish's number. */
+    made: number;
+    /** Every fish in its state, by number. */
+    fish: FishState[];
+    /** The ids that wait for the owner, in order. */
+    waiting: string[];
+}
+
+/** What loading a backup did: a store that already holds a fish takes none. */
+export type LoadOutcome = 'done' | 'not-empty';
+
 /** The owner's moderation (scripts/moderate.ts, [ADR 0004](../../docs/adr/0004-moderation.md)) on top of what the
  * routes use: the routes get a `Store`, so none of them can call these. */
 export interface OwnerStore extends Store {
@@ -82,6 +98,15 @@ export interface OwnerStore extends Store {
     restore(id: string, now: number): Promise<OwnerOutcome>;
     /** Gives two fish each other's number (the owner's fish takes #0, [ADR 0012](../../docs/adr/0012-fish-numbers.md)). */
     swap(first: string, second: string): Promise<OwnerOutcome>;
+    /** Every fish and what waits for the owner, for `npm run moderate -- export`. */
+    backup(): Promise<Backup>;
+    /** Puts a backup into an empty store, in one step. */
+    load(backup: Backup): Promise<LoadOutcome>;
+}
+
+/** A fish state's id and number, whatever its status. */
+export function idAndNumber(state: FishState): { id: string; number: number } {
+    return state.status === 'removed' ? state : state.fish;
 }
 
 /** A fish from its own fields only, in the order the API sends them: nothing else a caller passes can slip into the
