@@ -34,6 +34,15 @@ describe('the first cast', () => {
         expect(own).toMatchObject({ depth: 1, newest: false, own: true, hidden: false, reported: false });
     });
 
+    it("marks the visitor's fish the newest when it is newer than the list, which the edge may keep a minute", () => {
+        const cast = firstCast(latest(60), mine(60), 24, seeded(1));
+        expect(cast.filter((member) => member.newest).map((member) => member.fish.number)).toEqual([60]);
+        expect(cast.find((member) => member.own)).toMatchObject({ depth: 1, newest: true });
+        // Hidden by reports, it is left out of the list: newer than the list says nothing then
+        const hidden = firstCast(latest(60), { fish: fish(60), hidden: true }, 24, seeded(1));
+        expect(hidden.filter((member) => member.newest).map((member) => member.fish.number)).toEqual([59]);
+    });
+
     it("marks the visitor's fish hidden while reports hide it, and no other", () => {
         const cast = firstCast(latest(60), { fish: fish(3), hidden: true }, 24, seeded(1));
         expect(cast.filter((member) => member.hidden).map((member) => member.fish.number)).toEqual([3]);

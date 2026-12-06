@@ -37,8 +37,10 @@ function drawn(fish: Fish, depth: Depth): Member {
 /** The fish that swim first. `pool` is the API's list, the highest number first; `own` the visitor's fish, if any.
  * The own fish and the newest come first, on the middle plane, so they take the middle of the tank. */
 export function firstCast(pool: readonly Fish[], own: Own | undefined, size: number, random: () => number): Member[] {
-    const newest = pool.at(0);
+    // The visitor's own fish may be newer than the list, which the edge keeps up to a minute (server/rules.ts). Not one
+    // hidden by reports: the list leaves it out, newer or not
     const mine = own?.fish;
+    const newest = own && !own.hidden && own.fish.number > (pool[0]?.number ?? -1) ? own.fish : pool.at(0);
     const cast: Member[] = [];
     if (own) cast.push({ ...own, depth: 1, own: true, newest: own.fish.id === newest?.id, reported: false });
     if (newest && newest.id !== mine?.id) cast.push({ ...drawn(newest, 1), newest: true });

@@ -191,7 +191,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Box, cardSpot, Card, createCard
   - → core/lang, ui/motion, tank/cast, tank/render, tank/words
   - ← tank/list, tank/tank
-- **cast.ts** (70) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
+- **cast.ts** (72) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Member, Own, firstCast, nextSwap
   - → shared/fish, tank/sim
   - ← tank/card, tank/data, tank/list, tank/pointer, tank/render, tank/school, tank/tank, tank/words
