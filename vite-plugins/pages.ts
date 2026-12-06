@@ -2,9 +2,9 @@
 // (docs/architecture.md). A template marks each text with `{{key}}`: a dotted key of the dictionaries (src/i18n/), or
 // a link this plugin works out for the page (`link.home`, `link.other`, `lang.other`, `link.portfolio`,
 // `link.legal`). Every value is escaped, and a key with no text fails the build. `<!-- bar -->` takes the bar every
-// page shares (src/ui/bar.html), `<!-- seo -->` the canonical and alternate links. The dev server renders the same
-// addresses on the fly; it and the preview move `/fr` to `/fr/`, as Vercel does. Relative imports only: this runs in
-// Node.
+// page shares (src/ui/bar.html), `<!-- seo -->` the canonical and alternate links. The build also writes sitemap.xml
+// (named in public/robots.txt) from the listed pages. The dev server renders the same addresses on the fly; it and
+// the preview move `/fr` to `/fr/`, as Vercel does. Relative imports only: this runs in Node.
 import { readFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
@@ -40,15 +40,44 @@ export function outputFile(path: string): string {
     return (path.endsWith('/') ? `${path}index.html` : path).slice(1);
 }
 
+/** A page's full address in a language. */
+const pageUrl = (page: PageSpec, lang: Lang) => `${SITE}${localizedPath(page.path, lang)}`;
+
 /** The canonical link of a listed page, and its alternates in every language; none for an unlisted one. */
 function seoLinks(page: PageSpec, lang: Lang): string[] {
     if (page.unlisted) return [];
-    const href = (to: Lang) => `${SITE}${localizedPath(page.path, to)}`;
     return [
-        `<link rel="canonical" href="${href(lang)}" />`,
-        ...LANGS.map((to) => `<link rel="alternate" hreflang="${to}" href="${href(to)}" />`),
-        `<link rel="alternate" hreflang="x-default" href="${href(DEFAULT_LANG)}" />`
+        `<link rel="canonical" href="${pageUrl(page, lang)}" />`,
+        ...LANGS.map((to) => `<link rel="alternate" hreflang="${to}" href="${pageUrl(page, to)}" />`),
+        `<link rel="alternate" hreflang="x-default" href="${pageUrl(page, DEFAULT_LANG)}" />`
     ];
+}
+
+/** A page's alternates in the sitemap: one per language, plus x-default, as its own links have them. */
+const sitemapAlternates = (page: PageSpec) => [
+    ...LANGS.map((to) => `<xhtml:link rel="alternate" hreflang="${to}" href="${pageUrl(page, to)}"/>`),
+    `<xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl(page, DEFAULT_LANG)}"/>`
+];
+
+/** The sitemap: every listed page in every language, each with the same alternates as its own links. */
+export function sitemap(): string {
+    const urls = PAGES.filter((page) => !page.unlisted).flatMap((page) =>
+        LANGS.map((lang) =>
+            [
+                '  <url>',
+                `    <loc>${pageUrl(page, lang)}</loc>`,
+                ...sitemapAlternates(page).map((link) => `    ${link}`),
+                '  </url>'
+            ].join('\n')
+        )
+    );
+    return [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+        ...urls,
+        '</urlset>',
+        ''
+    ].join('\n');
 }
 
 const BAR_FILE = resolve(import.meta.dirname, '../src/ui/bar.html');
@@ -134,6 +163,7 @@ export function sitePages(): Plugin {
                     else this.emitFile({ type: 'asset', fileName, source: rendered });
                 }
             }
+            this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() });
         },
         configureServer(server) {
             // Vite reloads a page when its own HTML file changes, not when the bar it takes in does

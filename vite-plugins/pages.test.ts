@@ -8,7 +8,8 @@ import { LANGS } from '../src/core/lang.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 import type { PageSpec } from './pages.ts';
-import { homeSlash, outputFile, pageForPath, PAGES, renderPage } from './pages.ts';
+import { SITE } from '../shared/site.ts';
+import { homeSlash, outputFile, pageForPath, PAGES, renderPage, sitemap } from './pages.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const template = (page: PageSpec) => readFileSync(resolve(ROOT, page.template), 'utf8');
@@ -167,6 +168,34 @@ function answer(url: string) {
     });
     return passed ? 'next' : `${res.statusCode} ${headers.get('Location')}`;
 }
+
+describe('the sitemap', () => {
+    it('lists the home in each language, with the alternates its links give, and not the 404', () => {
+        const alternates = [
+            '    <xhtml:link rel="alternate" hreflang="en" href="https://asciarium.nexlein.dev/"/>',
+            '    <xhtml:link rel="alternate" hreflang="fr" href="https://asciarium.nexlein.dev/fr/"/>',
+            '    <xhtml:link rel="alternate" hreflang="x-default" href="https://asciarium.nexlein.dev/"/>'
+        ];
+        expect(sitemap().split('\n')).toEqual([
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+            '  <url>',
+            '    <loc>https://asciarium.nexlein.dev/</loc>',
+            ...alternates,
+            '  </url>',
+            '  <url>',
+            '    <loc>https://asciarium.nexlein.dev/fr/</loc>',
+            ...alternates,
+            '  </url>',
+            '</urlset>',
+            ''
+        ]);
+    });
+
+    it('is named in robots.txt, at the site address', () => {
+        expect(readFileSync(resolve(ROOT, 'public/robots.txt'), 'utf8')).toContain(`Sitemap: ${SITE}/sitemap.xml`);
+    });
+});
 
 describe('homeSlash, on the dev server and the preview', () => {
     it('moves each address as vercel.json has Vercel move it (host rules aside)', () => {

@@ -1,5 +1,6 @@
 // What the production headers promise, checked in a browser: Trusted Types turn a string written as HTML into an
-// error, and an unknown address answers 404. The pages themselves: pages.spec.ts.
+// error, and an unknown address answers 404; crawlers find the sitemap. The pages themselves: pages.spec.ts.
+import { SITE } from '../shared/site.ts';
 import { expect, test } from './fixtures.ts';
 
 test.describe('Trusted Types', () => {
@@ -24,4 +25,13 @@ test.describe('Trusted Types', () => {
 test('an unknown address is a 404, not the page', async ({ request }) => {
     const response = await request.get('/no-such-page');
     expect(response.status()).toBe(404);
+});
+
+test('crawlers find the sitemap through robots.txt, and every home in it', async ({ request }) => {
+    const robots = await request.get('/robots.txt');
+    expect(await robots.text()).toContain(`Sitemap: ${SITE}/sitemap.xml`);
+    const sitemap = await request.get('/sitemap.xml');
+    expect(sitemap.status()).toBe(200);
+    const locs = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
+    expect(locs).toEqual([`${SITE}/`, `${SITE}/fr/`]);
 });
