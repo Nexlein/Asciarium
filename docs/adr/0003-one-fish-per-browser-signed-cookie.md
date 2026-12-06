@@ -3,7 +3,6 @@
 - Status: Superseded by [ADR 0015](0015-one-fish-per-browser-limits-only-against-scripts.md), partly: the owner's rule and the options weighed
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
-- Corrected 2026-12-06 to match the code
 
 ## Context
 
@@ -36,3 +35,7 @@ The owner's rule: each visitor adds one fish, never a second. Coming back, they 
 - Clearing cookies or switching browsers gets around the rule: the limits per network keep that small.
 - The cookie serves only the feature the visitor asked for: exempt from consent in our reading of the CNIL rules ([CNIL](https://www.cnil.fr/fr/cookies-traceurs-que-dit-la-loi)), and listed on the legal page.
 - Out of v1: getting one's fish back on another device.
+
+## Errata
+
+- 2026-12-06, Decision, Create: "with a valid cookie, creating answers 409 with the existing fish" → its three cases: a fish the store holds (409 `has-fish`, swimming or hidden), a removed one (409 `fish-removed`), a fish the store no longer holds (a new fish replaces it)

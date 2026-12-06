@@ -3,7 +3,6 @@
 - Status: Accepted
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
-- Corrected 2026-12-06 to match the code
 
 ## Context
 
@@ -25,3 +24,7 @@ A tank of moving text is hard for screen readers, tiring for some visitors, and 
 
 - Browser tests cover the pause and the page without JavaScript (`e2e/pages.spec.ts`); reduced motion and the list view get theirs with the tank (step 2, planned).
 - Lighthouse accessibility stays at 95 or more.
+
+## Errata
+
+- 2026-12-06, Consequences, browser tests: "cover the pause, reduced motion, the list view and the page without JavaScript" → "cover the pause and the page without JavaScript; reduced motion and the list view get theirs with the tank (step 2, planned)"

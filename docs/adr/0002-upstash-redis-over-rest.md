@@ -3,7 +3,6 @@
 - Status: Accepted
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
-- Corrected 2026-12-06 to match the code
 
 ## Context
 
@@ -32,3 +31,8 @@ Sources: [Upstash pricing](https://upstash.com/docs/redis/overall/pricing), [Neo
 - Tests, previews and local runs use an in-memory store behind the same interface. Both stores pass the same contract tests; the Redis one runs them against a real Redis behind SRH, the open-source stand-in for Upstash's REST API, in CI and with `npm run test:redis` ([checks](../checks.md#local)).
 - `/api/health` also reads Redis (whether something waits for the owner, [ADR 0004](0004-moderation.md)), so the uptime check sees a dead store. It is cached at the edge for 5 minutes (`s-maxage=300`) and refuses query strings and an `Authorization` header (with it, the edge never answers from its cache), like the list: a bot cannot spend Redis commands through it. The routes that do reach Redis count each network in their instance first ([ADR 0007](0007-no-captcha.md)).
 - The owner creates the database; Claude never signs up for a service.
+
+## Errata
+
+- 2026-12-06, Consequences, the idle database: "once `/api/health` pings Redis (step 1b)" → "`/api/health` reads Redis (since step 1b; in production once it is released)"
+- 2026-12-06, Consequences, the health route: "will also ping Redis" → "also reads Redis (whether something waits for the owner)"

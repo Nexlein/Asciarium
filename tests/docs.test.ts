@@ -217,8 +217,24 @@ describe('docs', () => {
             expect(text, adr).toMatch(
                 /^# ADR \d{4}: .+\n\n- Status: (Proposed|Accepted|Superseded by .+)\n- Date: \d{4}-\d{2}-\d{2}\n- Links: .+\n/
             );
-            expect(text.match(/^## .+$/gm), adr).toEqual(['## Context', '## Decision', '## Consequences']);
+            const sections = ['## Context', '## Decision', '## Consequences'];
+            // Errata (ADR 0016) come last, if any
+            const headings = text.match(/^## .+$/gm) ?? [];
+            expect(headings, adr).toEqual(headings.length > 3 ? [...sections, '## Errata'] : sections);
         }
+    });
+
+    it('dates each erratum and gives what changed (ADR 0016)', () => {
+        const adrs = DOCS.filter((doc) => /^docs\/adr\/\d{4}-[^/]+\.md$/.test(doc));
+        const errata = adrs.flatMap((adr) => {
+            const [, section = ''] = read(adr).split(/^## Errata\n/m);
+            return section
+                .split('\n')
+                .filter((line) => line.trim() !== '')
+                .map((line) => [adr, line] as const);
+        });
+        expect(errata.length).toBeGreaterThan(0);
+        for (const [adr, line] of errata) expect(line, adr).toMatch(/^- \d{4}-\d{2}-\d{2}, [^:]+: .+ → .+$/);
     });
 
     it('refers only to ADRs that exist, in every tracked text file (links to other repos aside)', () => {

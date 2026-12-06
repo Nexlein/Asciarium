@@ -3,7 +3,6 @@
 - Status: Superseded by [ADR 0015](0015-one-fish-per-browser-limits-only-against-scripts.md), partly: the tank's cap and the order of the counters
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
-- Corrected 2026-12-06 to match the code
 
 ## Context
 
@@ -44,3 +43,7 @@ At the edge: one Vercel firewall rate-limit rule on `/api/` per IP, set by the o
 - Each guard has its own test, and the order is tested too: a refused request costs no Redis command.
 - After the first deploy: check that `/api` responses carry no `access-control-allow-origin` (Vercel adds one to static files).
 - Plan B if spam gets through: Vercel BotID, Basic mode (free, invisible); its CSP needs to be checked first ([BotID](https://vercel.com/docs/botid)).
+
+## Errata
+
+- 2026-12-06, Then Redis, Reports: "10 per network per day" → "10 per address (IPv4 address, IPv6 /64) per day"

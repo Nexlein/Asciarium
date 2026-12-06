@@ -3,7 +3,6 @@
 - Status: Accepted
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
-- Corrected 2026-12-06 to match the code
 
 ## Context
 
@@ -41,3 +40,7 @@ Reports:
 - On launch day no report counts yet: the owner watches the tank.
 - The word list is vendored, with its attribution in the repo.
 - Out of v1: free drawing in a grid.
+
+## Errata
+
+- 2026-12-06, Reports, Who: "before that they get 204" → "before that, or when its age cannot be read, they get 204"
