@@ -187,7 +187,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/base.css
 
 ## src/tank
-- **card.ts** (162) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
+- **card.ts** (165) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
   - exports: Box, cardSpot, Card, createCard
   - → core/lang, ui/motion, tank/cast, tank/render, tank/words
   - ← tank/list, tank/tank
@@ -211,7 +211,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: listOrder, typedRow, ListParts, listParts, FishList, createList
   - → core/lang, tank/card, tank/cast, tank/data, tank/render, tank/words
   - ← tank/tank
-- **pointer.ts** (69) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
+- **pointer.ts** (85) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: PointerHandlers, followPointer
   - → ui/motion, tank/cast, tank/sim
   - ← tank/tank
@@ -229,7 +229,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **sim.ts** (391) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
   - ← tank/cast, tank/light, tank/pointer, tank/render, tank/school, tank/tank
-- **tank.ts** (310) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+- **tank.ts** (331) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
   - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/light, core/lang, tank/list, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
   - ← pages/home

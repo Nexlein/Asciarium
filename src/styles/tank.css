@@ -437,14 +437,14 @@
 }
 
 /* The card of the fish the visitor looks at (src/tank/card.ts): a pane of glass that turns toward the mouse, a sheen
-   sliding across as it turns. It comes in tipped back, unless motion is reduced */
+   sliding across as it turns. It comes in tipped back, unless motion is reduced. It takes the pointer: a mouse on it
+   keeps its fish held (src/tank/pointer.ts) */
 .card {
     position: absolute;
     left: 0;
     top: 0;
     z-index: 2;
     width: 252px;
-    pointer-events: none;
     perspective: 900px;
 }
 

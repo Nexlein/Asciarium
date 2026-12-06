@@ -73,6 +73,8 @@ export interface Card {
     place(fish: Box, tank: Size, clear?: Box): void;
     /** Turns the pane toward a mouse at this point of the tank. */
     tilt(x: number, y: number): void;
+    /** Whether this element is in the card: a mouse on it keeps its fish held. */
+    holds(target: EventTarget | null): boolean;
 }
 
 /** How far a mouse this far from the card's middle turns it: -1 to 1. */
@@ -157,6 +159,7 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             pane.style.setProperty(rotateY, `${(sideways * TILT.sideways).toFixed(2)}deg`);
             pane.style.setProperty(rotateX, `${(back * TILT.back).toFixed(2)}deg`);
             pane.style.setProperty(sheen, `${(50 - sideways * 45).toFixed(1)}%`);
-        }
+        },
+        holds: (target) => target instanceof Node && card.contains(target)
     };
 }

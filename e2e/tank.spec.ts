@@ -309,6 +309,8 @@ test.describe("a fish's card", () => {
         await expect(card.locator('.card-number')).toHaveText('#0');
         await expect(card.locator('.card-meta > span')).toHaveText(['2026-12-06', '3 d']);
         await expect(card.locator('.mark')).toHaveText([en.tank.yours, en.tank.newest]);
+        // Clear of the words, the list closed
+        expect(await cardCoversList(page)).toBe(false);
         await expect(fish).toHaveClass(/fish-held/);
         const held = await transform(fish);
         await page.waitForTimeout(500);
@@ -317,6 +319,66 @@ test.describe("a fish's card", () => {
         await expect(card).toBeHidden();
         await expect(fish).not.toHaveClass(/fish-held/);
         await expect.poll(() => transform(fish)).not.toBe(held);
+    });
+
+    test('the card waits for a mouse crossing to it and stays under it; Escape puts it away, the mouse left there', async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(isMobile, 'a mouse');
+        await answer(page, { fish: latest(1) });
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        const card = page.locator('.card');
+        await expect(fish).toHaveCount(1);
+        const { x, y } = await reach(fish);
+        await page.mouse.move(x, y);
+        await expect(card).toBeVisible();
+        // Across the water to the card, then resting on it (WCAG 1.4.13: hoverable)
+        const box = await card.boundingBox();
+        if (!box) throw new Error('no card');
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+        await page.waitForTimeout(600);
+        await expect(card).toBeVisible();
+        await expect(fish).toHaveClass(/fish-held/);
+        // Dismissible: Escape, the mouse where it was
+        await page.keyboard.press('Escape');
+        await expect(card).toBeHidden();
+        await expect(fish).not.toHaveClass(/fish-held/);
+        await page.mouse.move(box.x + box.width / 2 + 2, box.y + box.height / 2);
+        await page.waitForTimeout(400);
+        await expect(card).toBeHidden();
+        // Once the mouse has left it, the fish shows its card again
+        const again = await reach(fish);
+        await page.mouse.move(again.x, again.y);
+        await expect(card).toBeVisible();
+    });
+
+    test('off its fish, the card goes a moment later however much the mouse moves on', async ({ page, isMobile }) => {
+        test.skip(isMobile, 'a mouse');
+        await answer(page, { fish: latest(1) });
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        const card = page.locator('.card');
+        await expect(fish).toHaveCount(1);
+        const { x, y } = await reach(fish);
+        await page.mouse.move(x, y);
+        await expect(card).toBeVisible();
+        // Back and forth over the words, a new part under the mouse every 0.1 s: the 0.3 s count from leaving the fish
+        const parts = [
+            await page.locator('.intro-title').boundingBox(),
+            await page.locator('.intro-text').boundingBox()
+        ];
+        const visible: boolean[] = [];
+        for (let i = 0; i < 10; i++) {
+            const part = parts[i % 2];
+            if (!part) throw new Error('no words');
+            await page.mouse.move(part.x + 8, part.y + part.height / 2);
+            await page.waitForTimeout(100);
+            visible.push(await card.isVisible());
+        }
+        expect(visible.slice(-4)).toEqual([false, false, false, false]);
+        await expect(fish).not.toHaveClass(/fish-held/);
     });
 
     test("only the newest and the visitor's own fish are marked; in French, the card is French", async ({
@@ -366,6 +428,13 @@ test.describe("a fish's card", () => {
             .evaluate((line) => line.getBoundingClientRect().bottom);
         await page.touchscreen.tap(held.x, below + 16);
         await expect(card).toBeVisible();
+        // A tap on the card keeps it: it takes its own presses
+        const pane = await card.boundingBox();
+        if (!pane) throw new Error('no card');
+        await page.touchscreen.tap(pane.x + pane.width / 2, pane.y + pane.height / 2);
+        await page.waitForTimeout(300);
+        await expect(card).toBeVisible();
+        await expect(fish).toHaveClass(/fish-held/);
         // The water, well away from the fish: the other half of the tank
         await page.touchscreen.tap(held.x, held.y < 450 ? held.y + 250 : held.y - 250);
         await expect(card).toBeHidden();

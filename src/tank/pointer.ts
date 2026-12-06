@@ -1,8 +1,8 @@
 // The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves
-// rings of light, a press on the water startles the fish close by. Over a fish, a mouse holds it while it stays there;
-// a finger or a pen holds the fish nearest it with a press, and lets go with another press, on it or on the water. Held
-// still (the pause, reduced motion), the water takes no ring or press: they would wait, and play out once it goes
-// again. A fish still shows.
+// rings of light, a press on the water startles the fish close by. Over a fish, a mouse holds it while it stays there,
+// or on its card, and a moment more to cross from one to the other (WCAG 1.4.13); a finger or a pen holds the fish
+// nearest it with a press, and lets go with another press, on it or on the water. Held still (the pause, reduced
+// motion), the water takes no ring or press: they would wait, and play out once it goes again. A fish still shows.
 import { holdStill } from '../ui/motion.ts';
 import type { Member } from './cast.ts';
 import { ripple, tap } from './sim.ts';
@@ -13,12 +13,14 @@ const RING_GAP = 60;
 const RING_WAIT = 250;
 /** How far from a fish's characters a finger or a pen still takes it, in pixels: a fish is a thin line to a finger. */
 const FINGER_REACH = 24;
-/** The page's controls in the tank, the list of fish among them: they take their own presses. */
-const CONTROLS = 'a, button, .fish-list';
+/** How long a mouse that left a fish has to reach its card, or another fish, before the fish swims on: milliseconds. */
+const LEAVE_WAIT = 300;
+/** The page's controls in the tank, the list of fish and a fish's card among them: they take their own presses. */
+const CONTROLS = 'a, button, .fish-list, .card';
 
 /** What the page does with the pointer. Points are in the tank's pixels, from its top left corner. */
 export interface PointerHandlers {
-    /** Which fish this element shows, if any: the fish itself, or its row in the list. */
+    /** Which fish this element shows, if any: the fish itself, its row in the list, or its card. */
     find(target: EventTarget | null): Member | undefined;
     /** The fish nearest this point of the window, within `reach` pixels. */
     nearest(x: number, y: number, reach: number): Member | undefined;
@@ -32,6 +34,7 @@ export interface PointerHandlers {
 
 export function followPointer(tank: HTMLElement, world: World, to: PointerHandlers): void {
     let ring = { x: -Infinity, y: -Infinity, at: -Infinity };
+    let leaving: number | undefined;
     const local = (event: PointerEvent) => {
         const box = tank.getBoundingClientRect();
         return { x: event.clientX - box.left, y: event.clientY - box.top };
@@ -59,11 +62,24 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         const { x, y } = local(event);
         tap(world, x, y);
     });
-    // A mouse over a fish: over and out bubble up from it, so one listener sees every fish
+    // A mouse over a fish: over and out bubble up from it, so one listener sees every fish. Off every fish and card,
+    // the fish swims on a moment later, counted from leaving them, unless the mouse comes to one before. Over the water
+    // too: a card hidden under the mouse (Escape) sends no out
+    const leave = () => {
+        leaving ??= window.setTimeout(() => {
+            leaving = undefined;
+            to.hover(undefined);
+        }, LEAVE_WAIT);
+    };
     tank.addEventListener('pointerover', (event) => {
-        if (event.pointerType === 'mouse') to.hover(to.find(event.target));
+        if (event.pointerType !== 'mouse') return;
+        const member = to.find(event.target);
+        if (!member) return leave();
+        clearTimeout(leaving);
+        leaving = undefined;
+        to.hover(member);
     });
     tank.addEventListener('pointerout', (event) => {
-        if (event.pointerType === 'mouse' && !to.find(event.relatedTarget)) to.hover(undefined);
+        if (event.pointerType === 'mouse' && !to.find(event.relatedTarget)) leave();
     });
 }

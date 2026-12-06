@@ -6,6 +6,7 @@ import type { Me } from '../../shared/api.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createCard } from './card.ts';
+import type { Box } from './card.ts';
 import type { Member } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
 import { startDecor } from './decor.ts';
@@ -135,8 +136,10 @@ export function startTank(): void {
             )
         );
 
-    // The held fish's card follows it as its plane drifts, clear of the words and the list while it is open; gone with
-    // the fish, if it swam out of the cast
+    // The words, as last laid out: the card keeps clear of them, so it never takes their buttons' presses
+    let wordsBox: Box | undefined;
+    // The held fish's card follows it as its plane drifts, clear of the words, and of the list under them while it is
+    // open; gone with the fish, if it swam out of the cast
     const placeCard = () => {
         if (!held) return;
         const { depth, fish } = held;
@@ -153,7 +156,7 @@ export function startTank(): void {
                 height: Math.max(fishSize(depth), heldName?.bottom ?? 0)
             },
             size,
-            list.area()
+            list.area() ?? wordsBox
         );
     };
     // The visitor looks at a fish: it stops and shows its card. Undefined: back to the fish chosen in the list while it
@@ -188,11 +191,17 @@ export function startTank(): void {
                 .filter((anemone) => anemone.offsetParent)
                 .map((anemone) => ({ x: anemone.offsetLeft - OVERHANG + 4, y: anemone.offsetTop - OVERHANG - 20 }))
         );
-        light?.layout(width, height, {
+        wordsBox = {
             left: words.offsetLeft,
             top: words.offsetTop,
-            right: words.offsetLeft + words.offsetWidth,
-            bottom: words.offsetTop + words.offsetHeight
+            width: words.offsetWidth,
+            height: words.offsetHeight
+        };
+        light?.layout(width, height, {
+            left: wordsBox.left,
+            top: wordsBox.top,
+            right: wordsBox.left + wordsBox.width,
+            bottom: wordsBox.top + wordsBox.height
         });
         light?.draw(world);
         school?.draw();
@@ -268,17 +277,29 @@ export function startTank(): void {
         resizing = window.setTimeout(layout, 120);
     });
 
-    // The planes and the card follow a mouse; a mouse over a fish, or over its row in the list, holds it; a finger or a
-    // pen holds it with a press
+    // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from
+    // the mouse until it leaves it. Back to the fish chosen while the list is open, which takes its own Escape first
+    let dismissed: Member | undefined;
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || !held || held === list.chosen()) return;
+        dismissed = held;
+        lookAt(undefined);
+    });
+    // The planes and the card follow a mouse; a mouse over a fish, over its row in the list, or over its card, holds
+    // it; a finger or a pen holds it with a press
     followPointer(tank, world, {
-        find: (target) => drawer.find(target) ?? list.find(target),
+        find: (target) => drawer.find(target) ?? list.find(target) ?? (card.holds(target) ? held : undefined),
         nearest: (x, y, reach) => drawer.nearest(x, y, reach),
         mouse(x, y) {
             look.toX = (x / (size.width || 1)) * 2 - 1;
             look.toY = (y / (size.height || 1)) * 2 - 1;
             card.tilt(x, y);
         },
-        hover: lookAt,
+        hover(member) {
+            if (member && member === dismissed) return;
+            dismissed = undefined;
+            lookAt(member);
+        },
         press: (member) => lookAt(member === held ? undefined : member)
     });
 
