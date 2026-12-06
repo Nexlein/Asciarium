@@ -30,9 +30,9 @@ function bounds(width: number, height: number): Tank {
     return { left: 16, right: width - 16, top: 130, bottom: height - 190, surface: 30 };
 }
 
-/** One random seed per visit: the world takes its own path each time. */
+/** One random seed per visit: the world takes its own path each time. Motion only, so no secret rests on it. */
 function seed(): number {
-    return crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
+    return Math.floor(Math.random() * 2 ** 32);
 }
 
 export function startTank(): void {
