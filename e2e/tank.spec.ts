@@ -680,6 +680,8 @@ test.describe('reporting a fish', () => {
             ] as const) {
                 refusal = answered;
                 await report.click();
+                // What became of the last report goes as the question comes
+                await expect(said).toBeEmpty();
                 await page.getByRole('button', { name: fr.tank.reportYes, exact: true }).click();
                 await expect(said).toHaveText(text);
                 await expect(report).toBeEnabled();

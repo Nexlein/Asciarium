@@ -217,10 +217,11 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         const index = shown.findIndex(({ option }) => option.contains(event.target as Node));
         if (index >= 0) choose(index);
     });
-    // A report: asked again, naming the fish, then sent
+    // A report: asked again, naming the fish, then sent. The line about the last report is cleared first
     report.addEventListener('click', () => {
         const member = shown[at]?.member;
         if (!member) return;
+        said.textContent = '';
         question.textContent = askText(member.fish.name, lang);
         asking(true);
         yes.focus();
@@ -241,7 +242,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         if (outcome === 'no-fish') {
             canReport = false;
             foot.hidden = true;
-        } else said.textContent = reportText(outcome, member.fish.name, lang);
+        }
         // Closed meanwhile: the rows are built again on opening
         if (pane.hidden) return;
         // The rows again, with their states, and the visitor's own fish as it now stands; the choice stays
@@ -251,6 +252,10 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         at = -1;
         const index = shown.findIndex((entry) => entry.member === chosen);
         choose(Math.max(0, index));
+        // Said once the focus has moved, which could cut it short; for "no-fish", the line under the count says why
+        if (outcome === 'no-fish') return;
+        said.textContent = reportText(outcome, member.fish.name, lang);
+        measure();
     });
     // Escape drops the question, else closes the list
     foot.addEventListener('keydown', (event) => {
