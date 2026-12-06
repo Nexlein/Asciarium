@@ -10,8 +10,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → styles/base.css, pages/home
 
 ## api
-- **index.ts** (33) — Every route of docs/api.md, as one Vercel Function: vercel.json rewrites every address under /api here, so the routes share one instance:...
-  - exports: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
+- **index.ts** (13) — Every route of docs/api.md, as one Vercel Function: vercel.json rewrites every address under /api here, so the routes share one instance:...
+  - exports: default { fetch }
   - → server/router
 
 ## e2e
@@ -20,7 +20,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts
 
 ## scripts
-- **codemap.ts** (115) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
+- **codemap.ts** (118) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
 - **moderate.ts** (148) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
   - exports: Io, moderate

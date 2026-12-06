@@ -14,15 +14,12 @@ function methodsOf(routes: Iterable<[string, string[]]>): Record<string, string[
     return Object.fromEntries([...routes].map(([path, names]) => [path, names.toSorted()]));
 }
 
-type Handler = (request: Request) => Promise<Response>;
-const fn = (await import('../api/index.ts')) as Record<string, Handler>;
+const fn = await import('../api/index.ts');
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as { rewrites?: unknown };
 const site = 'https://asciarium.nexlein.dev';
 function call(path: string, method = 'GET'): Promise<Response> {
-    const handler = fn[method];
-    if (!handler) throw new Error(`api/index.ts has no ${method}`);
     const body = method === 'POST' ? '{}' : undefined;
-    return handler(new Request(`${site}${path}`, { method, headers: { origin: site }, body }));
+    return fn.default.fetch(new Request(`${site}${path}`, { method, headers: { origin: site }, body }));
 }
 
 describe('api/', () => {
@@ -32,11 +29,16 @@ describe('api/', () => {
         expect(vercel.rewrites).toEqual([{ source: '/api/(.*)', destination: '/api' }]);
     });
 
-    it('takes every method, so the router answers each one, 405 included', async () => {
-        expect(Object.keys(fn).toSorted()).toEqual(['DELETE', 'GET', 'HEAD', 'OPTIONS', 'PATCH', 'POST', 'PUT']);
-        const put = await call('/api/fish', 'PUT');
-        expect(put.status).toBe(405);
-        expect(put.headers.get('allow')).toBe('GET, POST');
+    it('takes every method through one fetch export, so the router answers each one, 405 included', async () => {
+        expect(Object.keys(fn)).toEqual(['default']);
+        expect(Object.keys(fn.default)).toEqual(['fetch']);
+        for (const method of ['PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']) {
+            // oxlint-disable-next-line no-await-in-loop -- one method after the other, each named on failure
+            const refused = await call('/api/fish', method);
+            expect(refused.status, method).toBe(405);
+            expect(refused.headers.get('allow'), method).toBe('GET, POST');
+        }
+        expect((await call('/api/health', 'POST')).headers.get('allow')).toBe('GET');
     });
 
     it('routes exactly the routes of docs/api.md, method for method', () => {

@@ -15,7 +15,7 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 
 - The two POST routes check the Origin; a GET from the page carries none, and reads only. No route sends CORS headers ([ADR 0007](adr/0007-no-captcha.md)).
 - How many fish the list holds, the body size cap and the caches, with their reasons: [ADR 0002](adr/0002-upstash-redis-over-rest.md) and [ADR 0007](adr/0007-no-captcha.md).
-- Every address under `/api` reaches one function, `api/index.ts` (a rewrite in `vercel.json`), which answers through the table in `server/router.ts`: a method a route does not take gets 405 with an empty body and `Allow`, an address no route has 404 `not-found` (`/api/fish/` and `/api/a/b` too).
+- Every address under `/api` reaches one function, `api/index.ts` (a rewrite in `vercel.json`), whose one `fetch` export takes every method and answers through the table in `server/router.ts`: a method a route does not take gets 405 with an empty body and `Allow`, an address no route has 404 `not-found` (`/api/fish/` and `/api/a/b` too).
 
 ## Shapes
 
