@@ -98,7 +98,7 @@ flowchart LR
 | Middle plane | marine snow                                                                                            | falls; drifts by half                                       |
 | Floor        | dunes, two rocks, four anemones, nine kelp stalks                                                      | kelp leans 5 to 10°, tentacles sway 9° each way; drifts 0.7 |
 | Near plane   | bubbles from the anemones, one to three at a time                                                      | rise, grow, pop at the surface (`render.ts`); drifts 0.9    |
-| Front plane  | two dark kelp stalks out of focus, big snow                                                            | drifts most, 1.6                                            |
+| Front plane  | two dark kelp stalks out of focus, big snow                                                            | drifts most, 1.6 (`DRIFT` in `parallax.ts`)                 |
 | Surface      | a line of waves                                                                                        | drifts by one wave, 28 characters, in 30 s                  |
 | Vignette     | the corners darker, the glass's edge                                                                   |                                                             |
 

@@ -211,6 +211,32 @@ test('the light takes the colour of the theme picked', async ({ page }) => {
         .toBeGreaterThan(60);
 });
 
+test('the planes drift against a mouse, the near ones most', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a mouse');
+    await page.goto('/');
+    const tank = await page.locator('.tank').boundingBox();
+    if (!tank) throw new Error('no tank');
+    // The mouse at the tank's right edge, low in the water: the planes ease left and up, 14 px by 8 at most for a
+    // drift of 1 (docs/design.md, "The tank's look": far a quarter, middle half, floor 0.7, near 0.9, front 1.6)
+    const toward = { x: ((tank.width - 2) / tank.width) * 2 - 1, y: 0.8 };
+    await page.mouse.move(tank.x + tank.width - 2, tank.y + tank.height * 0.9);
+    const moved = () =>
+        page.evaluate(() =>
+            ['far', 'mid', 'floor', 'near', 'front'].map((plane) => {
+                const element = document.querySelector(`.plane-${plane}`);
+                const { m41, m42 } = new DOMMatrix(element ? getComputedStyle(element).transform : 'none');
+                return [m41, m42];
+            })
+        );
+    const drifts = [0.25, 0.5, 0.7, 0.9, 1.6];
+    await expect.poll(async () => (await moved()).at(-1)?.[0], { timeout: 10_000 }).toBeLessThan(-21.5);
+    for (const [at, [x, y]] of (await moved()).entries()) {
+        const drift = drifts[at] ?? 0;
+        expect(x).toBeCloseTo(-14 * drift * toward.x, 0);
+        expect(y).toBeCloseTo(-8 * drift * toward.y, 0);
+    }
+});
+
 test('the pause holds every frame and the decor where they are, and lets them go again', async ({ page }) => {
     const frames = await countFrames(page);
     await page.goto('/');

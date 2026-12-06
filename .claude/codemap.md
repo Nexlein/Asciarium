@@ -211,6 +211,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: listOrder, typedRow, ListParts, listParts, FishList, createList
   - → core/lang, tank/card, tank/cast, tank/data, tank/render, tank/words
   - ← tank/tank
+- **parallax.ts** (57) — The planes' parallax (docs/design.md, "The tank's look"): each plane of the tank drifts against a mouse, the near ones most, easing towar...
+  - exports: DRIFT, Parallax, createParallax
+  - → tank/sim
+  - ← tank/tank
 - **pointer.ts** (85) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: PointerHandlers, followPointer
   - → ui/motion, tank/cast, tank/sim
@@ -228,10 +232,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/decor, tank/light, tank/render, tank/tank
 - **sim.ts** (392) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
-  - ← tank/cast, tank/light, tank/pointer, tank/render, tank/school, tank/tank
-- **tank.ts** (367) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+  - ← tank/cast, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
+- **tank.ts** (339) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
-  - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/light, core/lang, tank/list, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
+  - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/light, core/lang, tank/list, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
   - ← pages/home
 - **words.ts** (128) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
   - exports: countText, loadErrorText, describedText, dateText, daysText, marksText, statesText, askText, reportText, ownText, spokenText
