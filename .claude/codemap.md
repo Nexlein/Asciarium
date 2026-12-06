@@ -181,7 +181,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **base.css** (223) — Page base: tokens, type, the bar at the top, and the frame both pages share.
   - → styles/tokens.css
   - ← 404.html, index.html
-- **tank.css** (881) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (882) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
 - **tokens.css** (120) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
@@ -219,16 +219,16 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: PointerHandlers, followPointer
   - → ui/motion, tank/cast, tank/sim
   - ← tank/tank
-- **render.ts** (293) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
-  - exports: OVERHANG, nameShift, bubbleDrawer, fishSize, paint, piece, pills, glowLike, ShownFish, fishDrawer
+- **render.ts** (297) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
+  - exports: OVERHANG, NAME, nameShift, bubbleDrawer, fishSize, paint, piece, pills, glowLike, ShownFish, fishDrawer
   - → shared/fish, core/lang, tank/card, tank/cast, tank/school, tank/screen, tank/sim, tank/words
   - ← tank/card, tank/list, tank/tank
 - **school.ts** (142) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, FADE, FishDrawer, School, startSchool
   - → shared/api, shared/fish, tank/cast, tank/sim
   - ← tank/render, tank/tank
-- **screen.ts** (11) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
-  - exports: Screen, screen
+- **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
+  - exports: PHONE, Screen, screen
   - ← tank/decor, tank/light, tank/render, tank/tank
 - **sim.ts** (392) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance

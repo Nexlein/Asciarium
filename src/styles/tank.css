@@ -30,7 +30,8 @@
     margin: 0;
 }
 
-/* A plane overhangs the tank on every side, so the pointer's parallax never shows its edge */
+/* A plane overhangs the tank on every side, so the pointer's parallax never shows its edge (OVERHANG in
+   src/tank/render.ts) */
 .plane {
     position: absolute;
     inset: -24px;
@@ -350,7 +351,7 @@
 }
 
 /* The visitor's own fish carries its name under it, moved along by a wall to stay in the tank (--name-shift, set by
-   src/tank/render.ts) */
+   src/tank/render.ts, which measures the name in this font: NAME) */
 .fish-own {
     position: absolute;
     left: 50%;
@@ -811,7 +812,7 @@ html:not(.js) .intro-fish {
     }
 }
 
-/* A phone: fewer rays, rocks and stalks, the near ones smaller */
+/* A phone: fewer rays, rocks and stalks, the near ones smaller (PHONE in src/tank/screen.ts) */
 @media (width <= 640px) {
     .ray:nth-child(2),
     .ray:nth-child(3),
