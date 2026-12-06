@@ -704,10 +704,12 @@ html:not(.js) .intro-fish {
     background: color-mix(in oklab, var(--raised) 55%, transparent);
 }
 
-/* The fish chosen: a raised row (its text at AA, tests/tokens.test.ts) */
+/* The fish chosen: a raised row, its text at AA, ringed in --muted so it stands out from the other rows without the
+   focus: muted reads at AA on the raised row and on the glass round it (tests/tokens.test.ts), past the 3:1 of
+   WCAG 1.4.11 */
 .fish-row[aria-selected='true'] {
     background: var(--raised);
-    box-shadow: inset 0 0 0 1px var(--hair);
+    box-shadow: inset 0 0 0 1px var(--muted);
 
     /* Forced colours drop backgrounds and shadows: the system's highlight round it instead */
     @media (forced-colors: active) {
