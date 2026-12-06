@@ -6,7 +6,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## (root)
 - **404.html** (30) — The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html for every address that ma...
   - → styles/base.css, pages/not-found
-- **index.html** (31) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
+- **index.html** (34) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
   - → styles/base.css, pages/home
 
 ## api
@@ -156,10 +156,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DICTIONARIES, lookup
   - → core/lang, i18n/en, i18n/fr
   - ← vite-plugins/pages
-- **en.ts** (31) — The page's words in English.
+- **en.ts** (32) — The page's words in English.
   - exports: en, Dictionary
   - ← i18n/dictionaries, i18n/fr
-- **fr.ts** (31) — The page's words in French: the same keys as src/i18n/en.ts.
+- **fr.ts** (32) — The page's words in French: the same keys as src/i18n/en.ts.
   - exports: fr
   - → i18n/en
   - ← i18n/dictionaries
@@ -174,7 +174,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← 404.html
 
 ## src/styles
-- **base.css** (204) — Page base: tokens, type, the bar at the top, and the frame both pages share.
+- **base.css** (208) — Page base: tokens, type, the bar at the top, and the frame both pages share.
   - → styles/tokens.css
   - ← 404.html, index.html
 - **tokens.css** (94) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
@@ -203,7 +203,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **head.ts** (74) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icon, the browser bar's colour per syst...
   - exports: HEAD_SCRIPT, sharedHead
   - → ui/themes
-- **pages.ts** (163) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
+- **pages.ts** (166) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
   - exports: PageSpec, PAGES, outputFile, renderPage, homeSlash, pageForPath, sitePages
   - → core/lang, i18n/dictionaries, shared/site
 - tests: api.test.ts, head.test.ts, pages.test.ts

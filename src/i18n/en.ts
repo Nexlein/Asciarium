@@ -7,7 +7,8 @@ export const en = {
         intro: 'One fish per visitor, all swimming together.',
         noScript: 'The fish need JavaScript to swim.',
         skip: 'Skip to the tank',
-        footer: 'A nexlein.dev project'
+        footer: 'A nexlein.dev project',
+        legal: 'Legal notice and privacy'
     },
     controls: {
         label: 'Display',

@@ -201,4 +201,8 @@ html:not(.js) .bar-pause {
     font-family: var(--font-mono);
     font-size: 0.875rem;
     text-align: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 1.5rem;
 }
