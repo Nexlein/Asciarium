@@ -8,8 +8,8 @@ import type { Lang } from '../core/lang.ts';
 import type { Box } from './card.ts';
 import type { Member } from './cast.ts';
 import type { ReportOutcome } from './data.ts';
-import { paint, piece, pills } from './render.ts';
-import { askText, dateText, daysText, reportText, spokenText } from './words.ts';
+import { facts, piece } from './facts.ts';
+import { askText, reportText, spokenText } from './words.ts';
 
 /** Letters typed less than this apart, in milliseconds, make one search. */
 const TYPED_WAIT = 700;
@@ -121,22 +121,16 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
 
     // A row: the fish, its name and number, its date, days, marks and states; read aloud as one line
     const row = (member: Member, now: number) => {
-        const { fish } = member;
         const option = document.createElement('li');
         option.className = 'fish-row';
         option.setAttribute('role', 'option');
         option.setAttribute('aria-selected', 'false');
         option.setAttribute('aria-label', spokenText(member, now, lang));
         option.tabIndex = -1;
-        const line = piece('fish-row-fish');
-        paint(line, fish, 'right');
+        const { line, name, number, date, days, marks } = facts(member, now, lang, 'fish-row');
         const meta = piece('fish-row-meta');
-        meta.append(
-            piece('fish-row-date', dateText(fish.createdAt)),
-            piece('fish-row-days', daysText(fish.createdAt, now, lang)),
-            ...pills(member, lang)
-        );
-        option.append(line, piece('fish-row-name', fish.name), piece('fish-row-number', `#${fish.number}`), meta);
+        meta.append(date, days, ...marks);
+        option.append(line, name, number, meta);
         return option;
     };
     // Who swims now, their days counted to now
