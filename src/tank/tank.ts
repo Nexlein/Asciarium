@@ -24,6 +24,9 @@ import { countText, describedText, loadErrorText, ownText } from './words.ts';
 
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
+/** When the list of fish cannot be had: how many times it is asked again, and how long after, in milliseconds. */
+const RETRIES = 2;
+const RETRY_WAIT = 10_000;
 /** How far each plane drifts against the pointer, back to front: the near ones move most. */
 const DRIFT: Readonly<Record<string, number>> = {
     'plane-far': 0.25,
@@ -122,8 +125,9 @@ export function startTank(): void {
     const showOwn = (status: Me['status']) => {
         ownLine.textContent = ownText(status, lang);
     };
+    // The count is a status line: written only when it changes, so a swap that keeps the number says nothing
     const say = (text: string, description = text) => {
-        count.textContent = text;
+        if (count.textContent !== text) count.textContent = text;
         described.textContent = description;
     };
     // How many fish swim, and their names in the cast's order: the visitor's fish, the newest, then the others
@@ -317,15 +321,41 @@ export function startTank(): void {
             layout();
             wake();
         });
-    // The fish join once the tank is laid out; still, they are drawn once where they start
-    void Promise.all([loadFish(), ready])
-        .then(([{ pool, own, status }]) => {
-            school = startSchool(world, drawer, pool, own, CAST_SIZE[screen()]);
-            showOwn(status);
-            sayCast(school);
-            school.draw();
-            // Reporting takes a fish of one's own that swims
-            if (school.cast.length) list.enable(status === 'swimming');
-        })
-        .catch(() => say(loadErrorText(lang)));
+    // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
+    // is said, then asked again a little later, a few times, and whenever the network comes back
+    let loading = false;
+    let tries = 0;
+    let retry = 0;
+    // The network came back while the list was asked: asked again once that request ends, if it failed
+    let backOnline = false;
+    const join = () => {
+        if (school || loading) return;
+        loading = true;
+        clearTimeout(retry);
+        void Promise.all([loadFish(), ready])
+            .then(([{ pool, own, status }]) => {
+                school = startSchool(world, drawer, pool, own, CAST_SIZE[screen()]);
+                showOwn(status);
+                sayCast(school);
+                school.draw();
+                // Reporting takes a fish of one's own that swims
+                if (school.cast.length) list.enable(status === 'swimming');
+            })
+            .catch(() => {
+                say(loadErrorText(lang));
+                tries += 1;
+                if (tries <= RETRIES) retry = window.setTimeout(join, RETRY_WAIT);
+            })
+            .finally(() => {
+                loading = false;
+                if (!backOnline) return;
+                backOnline = false;
+                join();
+            });
+    };
+    join();
+    window.addEventListener('online', () => {
+        if (loading) backOnline = true;
+        else join();
+    });
 }

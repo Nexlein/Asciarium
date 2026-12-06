@@ -276,10 +276,57 @@ test.describe('the fish', () => {
             await answer(page, { status: 503 });
             await page.goto('/');
             await expect(page.locator('.intro-count')).toHaveText(en.tank.error);
+            // A status line: screen readers hear it
+            await expect(page.locator('.intro-count')).toHaveRole('status');
             await page.goto('/fr/');
             await expect(page.locator('.intro-count')).toHaveText(fr.tank.error);
             await expect(page.locator('.tank .fish')).toHaveCount(0);
             await expect(page.locator('.intro-list')).toBeHidden();
+        });
+
+        test('the tank asks again a little later, and when the network comes back', async ({ page }) => {
+            await page.clock.install();
+            let asked = 0;
+            let up = false;
+            await page.route('**/api/fish', (route) => {
+                asked += 1;
+                return up
+                    ? route.fulfill({ json: { fish: latest(3) } })
+                    : route.fulfill({ status: 503, json: { error: 'unavailable' } });
+            });
+            await page.route('**/api/me', (route) => route.fulfill({ json: { status: 'none' } }));
+            await page.goto('/');
+            await expect(page.locator('.intro-count')).toHaveText(en.tank.error);
+            expect(asked).toBe(1);
+            await page.clock.runFor(10_000);
+            await expect.poll(() => asked).toBe(2);
+            await expect(page.locator('.intro-count')).toHaveText(en.tank.error);
+            up = true;
+            await page.evaluate(() => window.dispatchEvent(new Event('online')));
+            await expect(page.locator('.tank .fish')).toHaveCount(3);
+            await expect(page.locator('.intro-count')).toHaveText('3 fish');
+        });
+
+        test('the network back while the list is asked: asked again at once if that request fails', async ({
+            page
+        }) => {
+            // Asked again at once: the next try is 10 s away, longer than this test waits
+            let asked = 0;
+            let fail: (() => void) | undefined;
+            const late = new Promise<void>((done) => (fail = done));
+            await page.route('**/api/fish', async (route) => {
+                asked += 1;
+                if (asked > 1) return route.fulfill({ json: { fish: latest(3) } satisfies FishList });
+                await late;
+                return route.fulfill({ status: 503, json: { error: 'unavailable' } satisfies ApiError });
+            });
+            await page.route('**/api/me', (route) => route.fulfill({ json: { status: 'none' } satisfies Me }));
+            await page.goto('/');
+            await expect.poll(() => asked).toBe(1);
+            await page.evaluate(() => window.dispatchEvent(new Event('online')));
+            fail?.();
+            await expect(page.locator('.tank .fish')).toHaveCount(3);
+            expect(asked).toBe(2);
         });
     });
 });

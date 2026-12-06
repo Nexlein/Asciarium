@@ -24,13 +24,26 @@ function serve(answers: Record<string, [number, unknown]>): { path: string; init
     return asked;
 }
 
+/** A server that never answers, and the page's time limit, run out at once by `late()`. */
+function hang(): { late: () => void } {
+    const limit = new AbortController();
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    vi.stubGlobal(
+        'fetch',
+        (_path: string, init?: RequestInit) =>
+            new Promise((_done, fail) => init?.signal?.addEventListener('abort', () => fail(init.signal?.reason)))
+    );
+    return { late: () => limit.abort(new DOMException('The operation timed out.', 'TimeoutError')) };
+}
+
 afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 describe('loading the fish', () => {
-    it("brings the latest fish and the visitor's own", async () => {
-        serve({
+    it("brings the latest fish and the visitor's own, each asked with a time limit", async () => {
+        const asked = serve({
             '/api/fish': [200, { fish: [fish(2), fish(1)] }],
             '/api/me': [200, { status: 'swimming', fish: fish(1) }]
         });
@@ -39,6 +52,8 @@ describe('loading the fish', () => {
             own: { fish: fish(1), hidden: false },
             status: 'swimming'
         });
+        expect(asked.map(({ path }) => path).toSorted()).toEqual(['/api/fish', '/api/me']);
+        expect(asked.every(({ init }) => init?.signal instanceof AbortSignal)).toBe(true);
     });
 
     it.each([
@@ -75,6 +90,13 @@ describe('loading the fish', () => {
         await expect(loadFish()).rejects.toThrow('not a list');
         serve({ '/api/fish': [200, new Error('offline')] });
         await expect(loadFish()).rejects.toThrow('offline');
+    });
+
+    it('rejects when the list does not come in time', async () => {
+        const { late } = hang();
+        const loading = loadFish();
+        late();
+        await expect(loading).rejects.toThrow('timed out');
     });
 });
 
@@ -118,5 +140,12 @@ describe('reporting a fish', () => {
         expect(await sendReport(fish(2).id)).toBe('failed');
         vi.stubGlobal('fetch', async () => new Response('<html>', { status: 403 }));
         expect(await sendReport(fish(2).id)).toBe('failed');
+    });
+
+    it('says it failed when the answer does not come in time', async () => {
+        const { late } = hang();
+        const reporting = sendReport(fish(2).id);
+        late();
+        expect(await reporting).toBe('failed');
     });
 });
