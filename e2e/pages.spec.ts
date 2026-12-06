@@ -11,18 +11,20 @@ const PAGES = [
         lang: 'en',
         words: en,
         canonical: 'https://asciarium.nexlein.dev/',
-        portfolio: 'https://nexlein.dev/'
+        portfolio: 'https://nexlein.dev/',
+        legal: 'https://nexlein.dev/legal.html#asciarium'
     },
     {
         path: '/fr/',
         lang: 'fr',
         words: fr,
         canonical: 'https://asciarium.nexlein.dev/fr/',
-        portfolio: 'https://nexlein.dev/fr/'
+        portfolio: 'https://nexlein.dev/fr/',
+        legal: 'https://nexlein.dev/fr/legal.html#asciarium'
     }
 ] as const;
 
-for (const { path, lang, words, canonical, portfolio } of PAGES) {
+for (const { path, lang, words, canonical, portfolio, legal } of PAGES) {
     test(`${path} loads with the production headers, its words and fonts`, async ({ page }) => {
         const response = await page.goto(path);
         expect(response?.status()).toBe(200);
@@ -34,6 +36,7 @@ for (const { path, lang, words, canonical, portfolio } of PAGES) {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('asciarium');
         await expect(page.getByText(words.page.intro)).toBeVisible();
         await expect(page.getByRole('link', { name: words.page.footer })).toHaveAttribute('href', portfolio);
+        await expect(page.getByRole('link', { name: words.page.legal })).toHaveAttribute('href', legal);
         // The head script ran (html.js), so the no-JS line is gone
         await expect(page.locator('html')).toHaveClass(/\bjs\b/);
         await expect(page.getByText(words.page.noScript)).toBeHidden();

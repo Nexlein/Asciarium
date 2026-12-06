@@ -1,6 +1,6 @@
 // The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does
 // (docs/architecture.md). A template marks each text with `{{key}}`: a dotted key of the dictionaries (src/i18n/), or
-// a link this plugin works out for the page (`link.home`, `link.other`, `lang.other`, `link.portfolio`). Every value
+// a link this plugin works out for the page (`link.home`, `link.other`, `lang.other`, `link.portfolio`, `link.legal`). Every value
 // is escaped, and a key with no text fails the build. `<!-- bar -->` takes the bar every page shares
 // (src/ui/bar.html), `<!-- seo -->` the canonical and alternate links. The dev server renders the same addresses on
 // the fly; it and the preview move `/fr` to `/fr/`, as Vercel does. Relative imports only: this runs in Node.
@@ -72,7 +72,9 @@ export function renderPage(html: string, page: PageSpec, lang: Lang): string {
         'link.other': localizedPath(page.switchTo ?? page.path, other),
         'lang.other': other,
         // The portfolio in the same language
-        'link.portfolio': `${PORTFOLIO}${localizedPath('/', lang)}`
+        'link.portfolio': `${PORTFOLIO}${localizedPath('/', lang)}`,
+        // The Asciarium section of the portfolio's legal page, in the same language
+        'link.legal': `${PORTFOLIO}${localizedPath('/legal.html', lang)}#asciarium`
     };
     if (!/<html lang="[a-z]+"/.test(html)) throw new Error(`${page.template}: no <html lang>`);
     const marked = fill(fill(html, 'bar', barLines(), page.template), 'seo', seoLinks(page, lang), page.template);

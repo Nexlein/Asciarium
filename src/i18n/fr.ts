@@ -10,7 +10,8 @@ export const fr: Dictionary = {
         intro: 'Un poisson par visiteur, et tous nagent ensemble.',
         noScript: 'Les poissons ont besoin de JavaScript pour nager.',
         skip: "Aller à l'aquarium",
-        footer: 'Un projet nexlein.dev'
+        footer: 'Un projet nexlein.dev',
+        legal: 'Mentions légales et confidentialité'
     },
     controls: {
         label: 'Affichage',
