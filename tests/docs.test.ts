@@ -18,7 +18,6 @@ const UNTRACKED = [
     'test-results',
     'playwright-report',
     'node_modules',
-    'coverage',
     '.vercel',
     '.husky/_',
     '.claude/settings.local.json',
