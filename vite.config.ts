@@ -1,18 +1,12 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { localApi } from './vite-plugins/api.ts';
+import { localApi, vercelHeaders } from './vite-plugins/api.ts';
 import { sharedHead } from './vite-plugins/head.ts';
 import { PAGES, sitePages } from './vite-plugins/pages.ts';
 
 // Serve `vite preview` with the same security headers as production, so CSP issues show up locally and in e2e tests
-const vercel = JSON.parse(readFileSync(resolve(import.meta.dirname, 'vercel.json'), 'utf8'));
-const securityHeaders: Record<string, string> = Object.fromEntries(
-    vercel.headers
-        .find((rule: { source: string }) => rule.source === '/(.*)')
-        .headers.map((h: { key: string; value: string }) => [h.key, h.value])
-);
+const securityHeaders = vercelHeaders('/(.*)');
 // WebKit applies upgrade-insecure-requests to http://localhost, so every asset would fail locally (it matters on https only)
 const csp = securityHeaders['Content-Security-Policy'];
 if (!csp) throw new Error('vercel.json: no Content-Security-Policy header for /(.*)');

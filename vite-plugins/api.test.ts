@@ -6,7 +6,7 @@ import { issueToken } from '../server/form-token.ts';
 import type { SettingsResult } from '../server/settings.ts';
 import { testSettings } from '../server/settings.ts';
 import { MemoryStore } from '../server/store/memory.ts';
-import { apiMiddleware } from './api.ts';
+import { apiMiddleware, vercelHeaders } from './api.ts';
 
 let site = '';
 let settings: Extract<SettingsResult, { ok: true }>['settings'];
@@ -46,6 +46,13 @@ const post = (path: string, body: unknown, headers: Record<string, string> = {})
         headers: { origin: site, 'content-type': 'application/json', ...headers },
         body: typeof body === 'string' ? body : JSON.stringify(body)
     });
+
+describe('vercelHeaders', () => {
+    it('reads the headers of a vercel.json rule by its source, and throws for a rule that is not there', () => {
+        expect(vercelHeaders('/api/(.*)')).toHaveProperty('Cache-Control', 'no-store');
+        expect(() => vercelHeaders('/nowhere/(.*)')).toThrow('vercel.json: no headers for /nowhere/(.*)');
+    });
+});
 
 describe('the local API', () => {
     it('answers the routes, with the /api headers of vercel.json under their own', async () => {
