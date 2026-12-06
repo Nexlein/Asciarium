@@ -112,6 +112,11 @@ export class MemoryStore implements OwnerStore {
         );
     }
 
+    numbered(number: number): Promise<Fish | undefined> {
+        const swimming = [...this.#fish.values()].flatMap((state) => (state.status === 'swimming' ? [state.fish] : []));
+        return Promise.resolve(swimming.find((fish) => fish.number === number));
+    }
+
     /** The fish, unless the owner can no longer change it: then the outcome to answer. */
     #changeable(id: string): Fish | OwnerOutcome {
         const state = this.#fish.get(id);
