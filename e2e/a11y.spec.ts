@@ -1,6 +1,7 @@
-// What axe-core finds against WCAG 2.2 AA on each home, in each theme: as it loads, then with the list of fish open on
-// a fish and its card. axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it); motion is
-// reduced, so it reads each piece where it rests, not halfway in. Keyboard and screen reader flows: tank.spec.ts.
+// What axe-core finds against WCAG 2.2 AA on each home and each 404, in each theme, on a computer and a phone: as it
+// loads, then on the home with the list of fish open on a fish and its card, and asked to report it. axe is put in the
+// page, so the CSP is set aside here (smoke.spec.ts checks it); motion is reduced, so it reads each piece where it
+// rests, not halfway in. Keyboard and screen reader flows: tank.spec.ts.
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
 import { en } from '../src/i18n/en.ts';
@@ -26,15 +27,17 @@ function violations(page: Page) {
 
 test.use({ bypassCSP: true, reducedMotion: 'reduce' });
 
+const THEMES = [
+    ['dark', 'midnight'],
+    ['light', 'daylight']
+] as const;
+
 for (const { path, words } of [
     { path: '/', words: en },
     { path: '/fr/', words: fr }
 ]) {
-    for (const [colorScheme, theme] of [
-        ['dark', 'midnight'],
-        ['light', 'daylight']
-    ] as const) {
-        test(`${path} in ${theme}: nothing against WCAG 2.2 AA, as it loads and with the list open`, async ({
+    for (const [colorScheme, theme] of THEMES) {
+        test(`${path} in ${theme}: nothing against WCAG 2.2 AA, as it loads, with the list open and asked to report`, async ({
             page
         }) => {
             const fish = named();
@@ -51,6 +54,24 @@ for (const { path, words } of [
             await expect(
                 page.getByRole('listbox', { name: words.tank.list }).getByRole('option').first()
             ).toBeFocused();
+            expect(await violations(page)).toEqual([]);
+            // The next fish, not the visitor's own: its report asked again
+            await page.keyboard.press('ArrowDown');
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Enter');
+            await expect(page.getByRole('button', { name: words.tank.reportYes, exact: true })).toBeVisible();
+            expect(await violations(page)).toEqual([]);
+        });
+    }
+}
+
+for (const path of ['/404.html', '/fr/404.html']) {
+    for (const [colorScheme, theme] of THEMES) {
+        test(`${path} in ${theme}: nothing against WCAG 2.2 AA`, async ({ page }) => {
+            await page.emulateMedia({ colorScheme });
+            await page.goto(path);
+            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await page.evaluate(axe.source);
             expect(await violations(page)).toEqual([]);
         });
     }
