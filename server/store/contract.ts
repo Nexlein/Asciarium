@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { Fish } from '../../shared/fish.ts';
+import { REPORTS } from '../rules.ts';
 import type { OwnerStore, ReportInput } from './store.ts';
 import { cleanFish } from './store.ts';
 import { NEMO } from '../../tests/fixtures.ts';
@@ -27,9 +28,7 @@ function report(target: string, block: string, more: Partial<ReportInput> = {}):
         block,
         blockYesterday: `${block}-yesterday`,
         now: noon,
-        windowMs: 24 * hour,
-        toHide: 3,
-        autoHidePerDay: 5,
+        ...REPORTS,
         ...more
     };
 }

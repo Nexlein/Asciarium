@@ -72,7 +72,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← api/index, vite-plugins/api
 - **rules.ts** (55) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
   - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
-  - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report
+  - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/store/contract
 - **serve.ts** (44) — Runs a route of `api/` with the settings of this function instance, after its own count of the client's network (instance-limit.ts), and ...
   - exports: Route, Context, serve
   - → server/http, server/instance-limit, server/network, server/settings, server/store/store
@@ -121,9 +121,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: readBackup, summary
   - → shared/fish, shared/name, server/store/store
   - ← scripts/moderate
-- **contract.ts** (456) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
+- **contract.ts** (455) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
   - exports: newFish, storeContract
-  - → shared/fish, server/store/store, tests/fixtures
+  - → shared/fish, server/rules, server/store/store, tests/fixtures
 - **memory.ts** (212) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
   - → shared/fish, server/network, server/store/store

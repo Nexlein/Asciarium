@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Fish } from '../../shared/fish.ts';
 import { hashNetwork, networksOf } from '../network.ts';
-import { REPORTER_MIN_AGE_MS } from '../rules.ts';
+import { REPORTER_MIN_AGE_MS, REPORTS } from '../rules.ts';
 import type { Settings } from '../settings.ts';
 import { newFish } from '../store/contract.ts';
 import type { ReportInput } from '../store/store.ts';
@@ -99,9 +99,7 @@ describe('POST /api/report', () => {
             reporter: reporter.id,
             block: hashNetwork(settings.ipKey, block, NOW),
             blockYesterday: hashNetwork(settings.ipKey, block, NOW - 24 * 60 * 60 * 1000),
-            windowMs: 24 * 60 * 60 * 1000,
-            toHide: 3,
-            autoHidePerDay: 5
+            ...REPORTS
         });
         expect(JSON.stringify(inputs)).not.toContain('203.0.113');
     });
