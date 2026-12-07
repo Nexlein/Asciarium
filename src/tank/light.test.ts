@@ -87,7 +87,7 @@ function lightOn(density: number) {
     if (!light) throw new Error('no light');
     return (width: number, height: number) => {
         windowWidth = width;
-        light.layout(width, height, { left: 0, top: 0, right: 0, bottom: 0 });
+        light.layout(width, height, { left: 0, top: 0, width: 0, height: 0 });
         return `${canvas.width}x${canvas.height} at ${scale}`;
     };
 }

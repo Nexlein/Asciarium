@@ -3,7 +3,7 @@
 import type { Me } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { firstCast, nextSwap } from './cast.ts';
-import type { Member, Own } from './cast.ts';
+import type { Member } from './cast.ts';
 import { addFish, between, removeFish } from './sim.ts';
 import type { Swimmer, World } from './sim.ts';
 
@@ -47,16 +47,10 @@ export interface School {
     settle(): void;
 }
 
-export function startSchool(
-    world: World,
-    drawer: FishDrawer,
-    latest: readonly Fish[],
-    own: Own | undefined,
-    size: number
-): School {
+export function startSchool(world: World, drawer: FishDrawer, latest: readonly Fish[], me: Me, size: number): School {
     // The fish a swap may bring in: the latest, less those that must not come back
     const pool = [...latest];
-    const cast = firstCast(pool, own, size, world.random);
+    const cast = firstCast(pool, me, size, world.random);
     // Fish fading, in or out, and since when (the world's time)
     const fades = new Map<string, { since: number; leaving: boolean }>();
     const join = (member: Member) =>

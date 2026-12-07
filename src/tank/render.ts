@@ -1,15 +1,14 @@
 // The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with
 // textContent, moved by its transform alone; a glyph is written only when it changes. Widths are measured on a canvas:
-// the page's layout is read only on a visitor's action (nameBox, nearest).
+// the page's layout is read only on a visitor's action (nameBox, nearest). A fish's line and glow are written here for
+// its card and its row in the list too (paint, glowLike).
 import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { Fish } from '../../shared/fish.ts';
-import type { Lang } from '../core/lang.ts';
 import type { NameBox } from './card.ts';
 import type { Member } from './cast.ts';
 import type { FishDrawer } from './school.ts';
 import { screen } from './screen.ts';
 import type { Bubble, Depth, Swimmer } from './sim.ts';
-import { marksText, statesText } from './words.ts';
 
 /** How far a plane overhangs the tank on each side (.plane in src/styles/tank.css): world points sit this far in. */
 export const OVERHANG = 24;
@@ -21,16 +20,20 @@ const FISH_SIZE = { wide: [14, 18, 23], phone: [14, 16, 19] } as const;
 /** The fish's font, as .fish in src/styles/tank.css and --font-mono in tokens.css, at 100 px. */
 const MEASURED_FONT = '500 100px "IBM Plex Mono", ui-monospace, monospace';
 
-/** The name under the visitor's own fish, as .fish-own in src/styles/tank.css: its size in pixels on a wide screen and
- * on a phone, and its letter spacing, in ems. */
-const NAME_SIZE = { wide: 12, phone: 14 } as const;
-const NAME_SPACING = 0.01;
+/** The name under the visitor's own fish, as .fish-own in src/styles/tank.css: its family (--font-sans in tokens.css),
+ * its weight, its size in pixels on a wide screen and on a phone, and its letter spacing, in ems. */
+export const NAME = {
+    family: '"Schibsted Grotesk Variable", system-ui, sans-serif',
+    weight: 600,
+    size: { wide: 12, phone: 14 },
+    spacing: 0.01
+} as const;
 /** How far the name keeps from the tank's sides, in pixels: more than its plane drifts with the mouse (tank.ts). */
 const NAME_MARGIN = 8;
 
 /** The name's font at this size, as .fish-own. */
 function nameFont(size: number): string {
-    return `600 ${size}px "Schibsted Grotesk Variable", system-ui, sans-serif`;
+    return `${NAME.weight} ${size}px ${NAME.family}`;
 }
 
 /** How wide this text is in this font, in pixels, measured on a canvas: no layout read, and the fallback font's width
@@ -52,8 +55,8 @@ function measureAdvance(): number {
 
 /** How wide the name under the visitor's own fish is on this screen, in pixels. */
 function nameWidth(name: string): number {
-    const size = NAME_SIZE[screen()];
-    return (textWidth(nameFont(size), name) ?? 0) + Array.from(name).length * size * NAME_SPACING;
+    const size = NAME.size[screen()];
+    return (textWidth(nameFont(size), name) ?? 0) + Array.from(name).length * size * NAME.spacing;
 }
 
 /** How far a name this wide, starting `left` pixels into a tank `room` pixels wide, moves along to stay inside it: to
@@ -113,22 +116,6 @@ export function paint(line: HTMLElement, fish: Fish, facing: 'right' | 'left'): 
             return part;
         })
     );
-}
-
-/** A span with a class and its text: a piece of a card or of a row of the list. */
-export function piece(className: string, text = ''): HTMLElement {
-    const element = document.createElement('span');
-    element.className = className;
-    element.textContent = text;
-    return element;
-}
-
-/** A fish's marks as pills, then its states as quieter ones (words.ts: marksText, statesText). */
-export function pills(member: Member, lang: Lang): HTMLElement[] {
-    return [
-        ...marksText(member, lang).map((mark) => piece('mark', mark)),
-        ...statesText(member, lang).map((state) => piece('mark mark-quiet', state))
-    ];
 }
 
 /** Gives an element its fish's body colour to glow in: its hue as --hue, or .glow-ink for the text colour. */

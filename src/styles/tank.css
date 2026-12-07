@@ -30,7 +30,8 @@
     margin: 0;
 }
 
-/* A plane overhangs the tank on every side, so the pointer's parallax never shows its edge */
+/* A plane overhangs the tank on every side, so the pointer's parallax never shows its edge (OVERHANG in
+   src/tank/render.ts) */
 .plane {
     position: absolute;
     inset: -24px;
@@ -350,7 +351,7 @@
 }
 
 /* The visitor's own fish carries its name under it, moved along by a wall to stay in the tank (--name-shift, set by
-   src/tank/render.ts) */
+   src/tank/render.ts, which measures the name in this font: NAME) */
 .fish-own {
     position: absolute;
     left: 50%;
@@ -539,8 +540,10 @@
 /* The words, on a pool of calm water (::before) that hides the fish passing behind them; the pool lets the pointer
    through, so a fish at its edge can still be looked at */
 .intro {
+    --intro-left: clamp(22px, 6vw, 88px);
+
     position: absolute;
-    left: clamp(22px, 6vw, 88px);
+    left: var(--intro-left);
     top: 92px;
     z-index: 1;
     max-width: 32ch;
@@ -575,7 +578,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 16px;
-    min-height: 2.75rem;
+    min-height: var(--target);
     margin-top: 6px;
 }
 
@@ -596,7 +599,7 @@ html:not(.js) .intro-fish {
     align-items: center;
     justify-content: center;
     gap: 10px;
-    min-height: 2.75rem;
+    min-height: var(--target);
     padding: 0 16px;
     border: 1px solid color-mix(in oklab, var(--ink) 24%, transparent);
     border-radius: 999px;
@@ -662,7 +665,7 @@ html:not(.js) .intro-fish {
     top: calc(100% + 10px);
     left: 0;
     flex-direction: column;
-    width: min(23rem, calc(100vw - 2 * clamp(22px, 6vw, 88px)));
+    width: min(23rem, calc(100vw - 2 * var(--intro-left)));
     max-height: max(12rem, var(--room, 100svh));
     transition:
         opacity 0.25s var(--ease-out),
@@ -811,7 +814,7 @@ html:not(.js) .intro-fish {
     }
 }
 
-/* A phone: fewer rays, rocks and stalks, the near ones smaller */
+/* A phone: fewer rays, rocks and stalks, the near ones smaller (PHONE in src/tank/screen.ts) */
 @media (width <= 640px) {
     .ray:nth-child(2),
     .ray:nth-child(3),

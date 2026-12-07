@@ -13,6 +13,7 @@ import { startDecor } from './decor.ts';
 import { FONT, createLight } from './light.ts';
 import type { Lang } from '../core/lang.ts';
 import { createList, listParts } from './list.ts';
+import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
 import { OVERHANG, bubbleDrawer, fishDrawer, fishSize } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
@@ -27,18 +28,6 @@ const LIGHT_EVERY = 1000 / 15;
 /** When the list of fish cannot be had: how many times it is asked again, and how long after, in milliseconds. */
 const RETRIES = 2;
 const RETRY_WAIT = 10_000;
-/** How far each plane drifts against the pointer, back to front: the near ones move most. */
-const DRIFT: Readonly<Record<string, number>> = {
-    'plane-far': 0.25,
-    'plane-mid': 0.5,
-    'plane-floor': 0.7,
-    'plane-near': 0.9,
-    'plane-front': 1.6
-};
-/** The planes the fish swim in, by depth: far, middle, near. */
-const FISH_PLANES = ['plane-far', 'plane-mid', 'plane-near'] as const;
-/** How far a plane of drift 1 moves with the mouse at the window's edge, in pixels, each way. */
-const PARALLAX = { x: 14, y: 8 } as const;
 
 /** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
  * short tank (a phone on its side) keeps them in less room, so they still have some to swim in. */
@@ -74,20 +63,12 @@ export function startTank(): void {
     const ownLine = words?.querySelector<HTMLElement>('.intro-own');
     const parts = words && listParts(words);
     if (!tank || !canvas || !far || !mid || !near || !words || !count || !described || !ownLine || !parts) return;
-    const planes = [...tank.querySelectorAll<HTMLElement>('.plane')].map((plane) => ({
-        plane,
-        drift: DRIFT[[...plane.classList].find((name) => name in DRIFT) ?? ''] ?? 0,
-        shift: ''
-    }));
+    const parallax = createParallax(tank);
     const decor = startDecor(tank);
     const light = createLight(canvas);
     const world = createWorld(seed(), bounds(tank.clientWidth, tank.clientHeight));
     const drawBubbles = bubbleDrawer(near);
     const drawer = fishDrawer([far, mid, near]);
-    // Where the pointer looks from, -1 to 1 each way, and where the planes have got to
-    const look = { x: 0, y: 0, toX: 0, toY: 0 };
-    // How far a plane of this drift has moved against the pointer, in pixels
-    const shift = (drift: number) => ({ x: -look.x * PARALLAX.x * drift, y: -look.y * PARALLAX.y * drift });
     // The tank's size, as last laid out
     const size = { width: tank.clientWidth, height: tank.clientHeight };
     // The fish, once the list is in, and the one the visitor looks at
@@ -97,36 +78,6 @@ export function startTank(): void {
     let heldName: NameBox | undefined;
     const lang = pageLang();
     const card = createCard(tank, lang);
-    const list = createList(parts, lang, {
-        cast: () => school?.cast ?? [],
-        look: (member) => lookAt(member),
-        async report(member) {
-            const { id } = member.fish;
-            const outcome = await sendReport(id);
-            // Reported: marked so, and once a swap takes it out it does not come back this visit
-            if (outcome === 'reported') {
-                member.reported = true;
-                school?.keepOut(id);
-            } else if (outcome === 'gone') {
-                // It swims no more: it leaves the tank at once
-                if (school?.leave(id)) sayCast(school);
-                return outcome;
-            } else if (outcome === 'no-fish') {
-                // The visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say where
-                // it stands. Neither: nothing sure to say, so the report failed
-                const { status } = await loadMe();
-                if (status !== 'hidden' && status !== 'removed') return 'failed';
-                if (school?.ownStands(status)) sayCast(school);
-                showOwn(status);
-            } else return outcome;
-            // The card shown takes the change
-            if (held) {
-                card.show(held, Date.now());
-                placeCard();
-            }
-            return outcome;
-        }
-    });
     // Where the visitor's own fish stands, under the count: only when reports hide it or it was removed. The line
     // stays in the page, empty, so screen readers hear it when it speaks
     const showOwn = (status: Me['status']) => {
@@ -156,7 +107,7 @@ export function startTank(): void {
         const { depth, fish } = held;
         const swimmer = world.fish.find(({ id }) => id === fish.id);
         if (!swimmer) return pick(undefined);
-        const moved = shift(DRIFT[FISH_PLANES[depth]] ?? 0);
+        const moved = parallax.shift(depth);
         const line = {
             left: swimmer.x + moved.x,
             top: swimmer.y + moved.y,
@@ -181,6 +132,38 @@ export function startTank(): void {
         placeCard();
     };
 
+    // The list of fish: it looks at a fish and reports it through the helpers above
+    const list = createList(parts, lang, {
+        cast: () => school?.cast ?? [],
+        look: lookAt,
+        async report(member) {
+            const { id } = member.fish;
+            const outcome = await sendReport(id);
+            // Reported: marked so, and once a swap takes it out it does not come back this visit
+            if (outcome === 'reported') {
+                member.reported = true;
+                school?.keepOut(id);
+            } else if (outcome === 'gone') {
+                // It swims no more: it leaves the tank at once
+                if (school?.leave(id)) sayCast(school);
+                return outcome;
+            } else if (outcome === 'no-fish') {
+                // The visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say where
+                // it stands. Neither: nothing sure to say, so the report failed
+                const { status } = await loadMe();
+                if (status !== 'hidden' && status !== 'removed') return 'failed';
+                if (school?.ownStands(status)) sayCast(school);
+                showOwn(status);
+            } else return outcome;
+            // The card shown takes the change
+            if (held) {
+                card.show(held, Date.now());
+                placeCard();
+            }
+            return outcome;
+        }
+    });
+
     // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop
     const layout = () => {
         const width = tank.clientWidth;
@@ -203,12 +186,7 @@ export function startTank(): void {
             width: words.offsetWidth,
             height: words.offsetHeight
         };
-        light?.layout(width, height, {
-            left: wordsBox.left,
-            top: wordsBox.top,
-            right: wordsBox.left + wordsBox.width,
-            bottom: wordsBox.top + wordsBox.height
-        });
+        light?.layout(width, height, wordsBox);
         light?.draw(world);
         drawer.resize(width);
         school?.draw();
@@ -233,17 +211,7 @@ export function startTank(): void {
         if (school?.frame(!list.isOpen())) sayCast(school);
         drawBubbles(world.bubbles);
         // The planes ease toward the pointer, the near ones furthest
-        const ease = 1 - Math.exp(-seconds * 2.4);
-        look.x += (look.toX - look.x) * ease;
-        look.y += (look.toY - look.y) * ease;
-        // Written only when it moves: once the planes settle, they cost nothing
-        for (const layer of planes) {
-            const { x, y } = shift(layer.drift);
-            const moved = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
-            if (moved === layer.shift) continue;
-            layer.plane.style.transform = moved;
-            layer.shift = moved;
-        }
+        parallax.ease(seconds);
         placeCard();
         if (now >= lightDue) {
             light?.draw(world);
@@ -301,8 +269,7 @@ export function startTank(): void {
         find: (target) => drawer.find(target) ?? list.find(target) ?? (card.holds(target) ? held : undefined),
         nearest: (x, y, reach) => drawer.nearest(x, y, reach),
         mouse(x, y) {
-            look.toX = (x / (size.width || 1)) * 2 - 1;
-            look.toY = (y / (size.height || 1)) * 2 - 1;
+            parallax.aim(x, y, size.width, size.height);
             card.tilt(x, y);
         },
         hover(member) {
@@ -339,13 +306,13 @@ export function startTank(): void {
         loading = true;
         clearTimeout(retry);
         void Promise.all([loadFish(), ready])
-            .then(([{ pool, own, status }]) => {
-                school = startSchool(world, drawer, pool, own, CAST_SIZE[screen()]);
-                showOwn(status);
+            .then(([{ pool, me }]) => {
+                school = startSchool(world, drawer, pool, me, CAST_SIZE[screen()]);
+                showOwn(me.status);
                 sayCast(school);
                 school.draw();
                 // Reporting takes a fish of one's own that swims
-                if (school.cast.length) list.enable(status === 'swimming');
+                if (school.cast.length) list.enable(me.status === 'swimming');
             })
             .catch(() => {
                 say(loadErrorText(lang));

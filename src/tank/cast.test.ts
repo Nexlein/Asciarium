@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { Me } from '../../shared/api.ts';
+import type { Fish } from '../../shared/fish.ts';
 import { firstCast, nextSwap } from './cast.ts';
 import { seeded } from './sim.ts';
-import type { Fish } from '../../shared/fish.ts';
 import { NEMO } from '../../tests/fixtures.ts';
 
 /** Fish number `n`, made on day `n` of December 2026. */
@@ -22,8 +23,11 @@ function latest(count: number, top = count - 1): Fish[] {
 
 const numbers = (cast: { fish: Fish }[]) => cast.map((member) => member.fish.number);
 
-/** Fish number `n` as the visitor's own, swimming. */
-const mine = (n: number) => ({ fish: fish(n), hidden: false });
+/** Fish number `n` as the visitor's own, swimming; or hidden by reports. */
+const mine = (n: number): Me => ({ status: 'swimming', fish: fish(n) });
+const hiddenMine = (n: number): Me => ({ status: 'hidden', fish: fish(n) });
+/** A visitor without a fish. */
+const NONE: Me = { status: 'none' };
 
 describe('the first cast', () => {
     it("puts the visitor's fish and the newest in, on the middle plane", () => {
@@ -39,12 +43,12 @@ describe('the first cast', () => {
         expect(cast.filter((member) => member.newest).map((member) => member.fish.number)).toEqual([60]);
         expect(cast.find((member) => member.own)).toMatchObject({ depth: 1, newest: true });
         // Hidden by reports, it is left out of the list: newer than the list says nothing then
-        const hidden = firstCast(latest(60), { fish: fish(60), hidden: true }, 24, seeded(1));
+        const hidden = firstCast(latest(60), hiddenMine(60), 24, seeded(1));
         expect(hidden.filter((member) => member.newest).map((member) => member.fish.number)).toEqual([59]);
     });
 
     it("marks the visitor's fish hidden while reports hide it, and no other", () => {
-        const cast = firstCast(latest(60), { fish: fish(3), hidden: true }, 24, seeded(1));
+        const cast = firstCast(latest(60), hiddenMine(3), 24, seeded(1));
         expect(cast.filter((member) => member.hidden).map((member) => member.fish.number)).toEqual([3]);
     });
 
@@ -64,13 +68,19 @@ describe('the first cast', () => {
     });
 
     it('draws the others at random from the whole pool, not only the latest', () => {
-        const cast = firstCast(latest(60), undefined, 24, seeded(1));
+        const cast = firstCast(latest(60), NONE, 24, seeded(1));
         expect(numbers(cast).some((n) => n < 36)).toBe(true);
-        expect(numbers(firstCast(latest(60), undefined, 24, seeded(2)))).not.toEqual(numbers(cast));
+        expect(numbers(firstCast(latest(60), NONE, 24, seeded(2)))).not.toEqual(numbers(cast));
+    });
+
+    it.each<Me>([NONE, { status: 'removed' }])("has no fish of the visitor's when the API says $status", (me) => {
+        const cast = firstCast(latest(60), me, 24, seeded(1));
+        expect(cast.filter((member) => member.own)).toEqual([]);
+        expect(cast.filter((member) => member.newest).map((member) => member.fish.number)).toEqual([59]);
     });
 
     it("is empty in an empty tank, or holds only the visitor's fish", () => {
-        expect(firstCast([], undefined, 24, seeded(1))).toEqual([]);
+        expect(firstCast([], NONE, 24, seeded(1))).toEqual([]);
         expect(numbers(firstCast([], mine(0), 24, seeded(1)))).toEqual([0]);
     });
 });
@@ -93,13 +103,13 @@ describe('a swap', () => {
     it('leaves the held fish in, its card open', () => {
         const pool = latest(60);
         const random = seeded(1);
-        const cast = firstCast(pool, undefined, 24, random);
+        const cast = firstCast(pool, NONE, 24, random);
         const held = cast[5]?.fish.id;
         for (let i = 0; i < 200; i++) expect(nextSwap(cast, pool, held, random)?.leaving.fish.id).not.toBe(held);
     });
 
     it('waits when every fish of the pool swims already', () => {
         const pool = latest(7);
-        expect(nextSwap(firstCast(pool, undefined, 24, seeded(1)), pool, undefined, seeded(1))).toBeUndefined();
+        expect(nextSwap(firstCast(pool, NONE, 24, seeded(1)), pool, undefined, seeded(1))).toBeUndefined();
     });
 });

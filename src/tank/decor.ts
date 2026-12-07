@@ -4,14 +4,10 @@
 // motion leaves the decor as the HTML draws it; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../ui/motion.ts';
 import { screen } from './screen.ts';
+import { between } from './sim.ts';
 
 /** Snow specks on a wide screen and on a phone; a third of them in front, big and out of focus. */
 const SNOW = { wide: 26, phone: 12 } as const;
-
-/** A number from `low` to `high`, drawn. */
-function between(low: number, high: number): number {
-    return low + Math.random() * (high - low);
-}
 
 /** An endless animation, started paused while the visitor holds animations paused. */
 function endless(element: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Animation {
@@ -36,11 +32,11 @@ export function startDecor(tank: HTMLElement): Decor {
     const startStill = () => {
         // Kelp leans from its foot, each stalk at its own pace
         for (const stalk of tank.querySelectorAll('.kelp')) {
-            const lean = between(5, 10);
+            const lean = between(Math.random, 5, 10);
             still.push(
                 endless(stalk, [{ transform: `skewX(${-lean}deg)` }, { transform: `skewX(${lean}deg)` }], {
                     duration: 5700,
-                    delay: -between(0, 11_400),
+                    delay: -between(Math.random, 0, 11_400),
                     direction: 'alternate',
                     easing: 'ease-in-out'
                 })
@@ -48,7 +44,7 @@ export function startDecor(tank: HTMLElement): Decor {
         }
         // Tentacles sway from their foot, a wave running along each anemone
         for (const anemone of tank.querySelectorAll('.anemone')) {
-            const phase = between(0, 7000);
+            const phase = between(Math.random, 0, 7000);
             anemone.querySelectorAll('.tentacle').forEach((tentacle, i) => {
                 still.push(
                     endless(tentacle, [{ transform: 'rotate(-9deg)' }, { transform: 'rotate(9deg)' }], {
@@ -69,8 +65,8 @@ export function startDecor(tank: HTMLElement): Decor {
                         { transform: 'rotate(4deg)', opacity: 0.9 }
                     ],
                     {
-                        duration: between(14_000, 24_000),
-                        delay: -between(0, 20_000),
+                        duration: between(Math.random, 14_000, 24_000),
+                        delay: -between(Math.random, 0, 20_000),
                         direction: 'alternate',
                         easing: 'ease-in-out'
                     }
@@ -106,16 +102,17 @@ export function startDecor(tank: HTMLElement): Decor {
             element.className = 'snow';
             element.textContent = near ? '•' : '·';
             (near ? front : mid).append(element);
-            const x = between(0, width);
+            const x = between(Math.random, 0, width);
             // Pixels per second: the near specks fall faster
-            const duration = ((height + 60) / (near ? between(9, 14) : between(5, 10))) * 1000;
+            const duration =
+                ((height + 60) / (near ? between(Math.random, 9, 14) : between(Math.random, 5, 10))) * 1000;
             const animation = endless(
                 element,
                 [
                     { transform: `translate(${x.toFixed(0)}px, -30px)` },
-                    { transform: `translate(${(x + between(-20, 20)).toFixed(0)}px, ${height + 60}px)` }
+                    { transform: `translate(${(x + between(Math.random, -20, 20)).toFixed(0)}px, ${height + 60}px)` }
                 ],
-                { duration, delay: -between(0, duration) }
+                { duration, delay: -between(Math.random, 0, duration) }
             );
             snow.push({ element, animation });
         }

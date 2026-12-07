@@ -117,4 +117,7 @@
 
     /* Layout */
     --gutter: 20px;
+
+    /* A control's least height and width: 44 px, for a finger as much as a mouse */
+    --target: 2.75rem;
 }

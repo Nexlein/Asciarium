@@ -6,8 +6,8 @@
 import type { Lang } from '../core/lang.ts';
 import { prefersReducedMotion } from '../ui/motion.ts';
 import type { Member } from './cast.ts';
-import { glowLike, paint, piece, pills } from './render.ts';
-import { dateText, daysText } from './words.ts';
+import { facts, piece } from './facts.ts';
+import { glowLike } from './render.ts';
 
 /** In pixels: how far the card keeps from its fish (GAP) and from the tank's sides (SIDE); it stays below the bar (TOP)
  * and above the bottom of the window (BOTTOM). */
@@ -27,7 +27,7 @@ interface Size {
     height: number;
 }
 
-/** A box in the tank, in pixels from its top left corner: a fish's, the list's. */
+/** A box in the tank, in pixels from its top left corner: a fish's, the words', the list's. */
 export interface Box extends Size {
     left: number;
     top: number;
@@ -135,24 +135,18 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
 
     return {
         show(member, now) {
-            const { fish } = member;
+            const { line, name, number, date, days, marks } = facts(member, now, lang, 'card');
             const specimen = piece('card-specimen');
-            const line = piece('card-fish');
-            paint(line, fish, 'right');
             specimen.append(line);
-            glowLike(specimen, fish);
+            glowLike(specimen, member.fish);
             const title = piece('card-row');
-            title.append(piece('card-name', fish.name), piece('card-number', `#${fish.number}`));
+            title.append(name, number);
             const meta = piece('card-row card-meta');
-            meta.append(
-                piece('card-date', dateText(fish.createdAt)),
-                piece('card-days', daysText(fish.createdAt, now, lang))
-            );
-            const marks = pills(member, lang);
+            meta.append(date, days);
             const box = piece('card-marks');
             box.append(...marks);
             pane.replaceChildren(specimen, title, meta, ...(marks.length ? [box] : []));
-            for (const name of TILT_PROPERTIES) pane.style.removeProperty(name);
+            for (const property of TILT_PROPERTIES) pane.style.removeProperty(property);
             // Shown from hidden, so it comes in again from one fish to the next (@starting-style in tank.css)
             if (!card.hidden) {
                 card.hidden = true;

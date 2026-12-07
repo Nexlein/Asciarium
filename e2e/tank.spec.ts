@@ -10,6 +10,9 @@ import type { Fish } from '../shared/fish.ts';
 import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
+import { DRIFT } from '../src/tank/parallax.ts';
+import { NAME, OVERHANG } from '../src/tank/render.ts';
+import { PHONE } from '../src/tank/screen.ts';
 import { NEMO } from '../tests/fixtures.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -115,6 +118,15 @@ async function reach(fish: Locator): Promise<{ x: number; y: number }> {
     return point ?? { x: 0, y: 0 };
 }
 
+/** The name under the visitor's fish at this size, as render.ts measures it: family (its quotes left out), weight, size
+ * and letter spacing, as the page computes them. */
+const nameFont = (size: number) => [
+    NAME.family.replaceAll('"', ''),
+    String(NAME.weight),
+    `${size}px`,
+    `${size * NAME.spacing}px`
+];
+
 /** Whether the card, while it shows, covers the words or the list of fish under them. */
 const cardCoversList = (page: Page) =>
     page.evaluate(() => {
@@ -209,6 +221,66 @@ test('the light takes the colour of the theme picked', async ({ page }) => {
             return daylight.reduce((sum, channel, i) => sum + Math.abs(channel - (midnight[i] ?? 0)), 0);
         })
         .toBeGreaterThan(60);
+});
+
+test('the planes drift against a mouse, the near ones most', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a mouse');
+    await page.goto('/');
+    const tank = await page.locator('.tank').boundingBox();
+    if (!tank) throw new Error('no tank');
+    // The mouse at the tank's right edge, low in the water: the planes ease left and up, 14 px by 8 at most for a
+    // drift of 1 (docs/design.md, "The tank's look": far a quarter, middle half, floor 0.7, near 0.9, front 1.6)
+    const toward = { x: ((tank.width - 2) / tank.width) * 2 - 1, y: 0.8 };
+    await page.mouse.move(tank.x + tank.width - 2, tank.y + tank.height * 0.9);
+    const moved = () =>
+        page.evaluate(() =>
+            ['far', 'mid', 'floor', 'near', 'front'].map((plane) => {
+                const element = document.querySelector(`.plane-${plane}`);
+                const { m41, m42 } = new DOMMatrix(element ? getComputedStyle(element).transform : 'none');
+                return [m41, m42];
+            })
+        );
+    // They ease there, ever closer: each within half a pixel, however slow the frames
+    const settled = [0.25, 0.5, 0.7, 0.9, 1.6].map((drift) => [
+        expect.closeTo(-14 * drift * toward.x, 0),
+        expect.closeTo(-8 * drift * toward.y, 0)
+    ]);
+    await expect.poll(moved, { timeout: 10_000 }).toEqual(settled);
+});
+
+test('the styles hold what the code draws with: the planes and their overhang, a phone, the name under your fish', async ({
+    page
+}) => {
+    const fish = latest(3);
+    await answer(page, { fish }, fish[1]);
+    await page.setViewportSize({ width: 641, height: 800 });
+    await page.goto('/');
+    await expect(page.locator('.fish-own')).toBeAttached();
+    const styled = () =>
+        page.evaluate((phone) => {
+            const planes = [...document.querySelectorAll('.plane')];
+            const name = document.querySelector('.fish-own');
+            const font = name ? getComputedStyle(name) : undefined;
+            return {
+                phone: matchMedia(phone).matches,
+                planes: planes.map((plane) => [...plane.classList].find((part) => part !== 'plane')),
+                insets: planes.map((plane) => {
+                    const { top, right, bottom, left } = getComputedStyle(plane);
+                    return [top, right, bottom, left];
+                }),
+                name: [font?.fontFamily.replaceAll(/["']/g, ''), font?.fontWeight, font?.fontSize, font?.letterSpacing]
+            };
+        }, PHONE);
+    const planes = Object.keys(DRIFT);
+    expect(await styled()).toEqual({
+        phone: false,
+        planes,
+        insets: planes.map(() => Array(4).fill(`-${OVERHANG}px`)),
+        name: nameFont(NAME.size.wide)
+    });
+    // One pixel narrower: a phone for the code and for the styles alike
+    await page.setViewportSize({ width: 640, height: 800 });
+    expect(await styled()).toMatchObject({ phone: true, name: nameFont(NAME.size.phone) });
 });
 
 test('the pause holds every frame and the decor where they are, and lets them go again', async ({ page }) => {
