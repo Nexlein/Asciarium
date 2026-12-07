@@ -77,6 +77,7 @@ function seoTags(page: PageSpec, lang: Lang, html: string): string[] {
     const { title, description } = shareWords(html, page.template);
     const openGraph = {
         type: 'website',
+        site_name: 'Asciarium',
         url: pageUrl(page, lang),
         title,
         description,
