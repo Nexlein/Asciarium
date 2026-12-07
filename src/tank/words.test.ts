@@ -33,8 +33,8 @@ describe('the described image', () => {
     it('names one fish, or every fish up to three', () => {
         expect(describedText(['Nemo'], 'en')).toBe('1 fish swims in the tank: Nemo.');
         expect(describedText(names.slice(0, 3), 'en')).toBe('3 fish swim in the tank: Nemo, Ada and Bubbles.');
-        expect(describedText(names.slice(0, 2), 'fr')).toBe("2 poissons nagent dans l'aquarium : Nemo et Ada.");
-        expect(describedText(['Bulle'], 'fr')).toBe("1 poisson nage dans l'aquarium : Bulle.");
+        expect(describedText(names.slice(0, 2), 'fr')).toBe("2 poissons nagent dans l'aquarium\u00a0: Nemo et Ada.");
+        expect(describedText(['Bulle'], 'fr')).toBe("1 poisson nage dans l'aquarium\u00a0: Bulle.");
     });
 
     it('names the first three among more', () => {
