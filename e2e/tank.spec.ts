@@ -240,13 +240,12 @@ test('the planes drift against a mouse, the near ones most', async ({ page, isMo
                 return [m41, m42];
             })
         );
-    const drifts = [0.25, 0.5, 0.7, 0.9, 1.6];
-    await expect.poll(async () => (await moved()).at(-1)?.[0], { timeout: 10_000 }).toBeLessThan(-21.5);
-    for (const [at, [x, y]] of (await moved()).entries()) {
-        const drift = drifts[at] ?? 0;
-        expect(x).toBeCloseTo(-14 * drift * toward.x, 0);
-        expect(y).toBeCloseTo(-8 * drift * toward.y, 0);
-    }
+    // They ease there, ever closer: each within half a pixel, however slow the frames
+    const settled = [0.25, 0.5, 0.7, 0.9, 1.6].map((drift) => [
+        expect.closeTo(-14 * drift * toward.x, 0),
+        expect.closeTo(-8 * drift * toward.y, 0)
+    ]);
+    await expect.poll(moved, { timeout: 10_000 }).toEqual(settled);
 });
 
 test('the styles hold what the code draws with: the planes and their overhang, a phone, the name under your fish', async ({
