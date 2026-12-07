@@ -21,7 +21,8 @@ const LEAVE_WAIT = 300;
 /** The page's controls in the tank, the list of fish and a fish's card among them: they take their own presses. */
 const CONTROLS = 'a, button, .fish-list, .card';
 
-/** What the page does with the pointer. Points are in the tank's pixels, from its top left corner. */
+/** What the page does with the pointer. A mouse's points are in the tank's pixels, from its top left corner; the
+ * nearest fish is looked for from a point of the window. */
 export interface PointerHandlers {
     /** Which fish this element shows, if any: the fish itself, its row in the list, or its card. */
     find(target: EventTarget | null): Member | undefined;
