@@ -15,8 +15,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → server/router
 
 ## e2e
-- **answers.ts** (54) — The tank's API, answered in a browser test: made-up fish, and the two questions the page asks as it loads.
-  - exports: latest, named, Refusal, answer
+- **answers.ts** (44) — The tank's API, answered in a browser test: made-up fish, and the two questions the page asks as it loads.
+  - exports: named, Refusal, answer
   - → shared/api, shared/fish, tests/fixtures
   - ← e2e/picture, scripts/brand-images
 - **fixtures.ts** (34) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
