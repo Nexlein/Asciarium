@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-07
-- Links: the cleanup after the second audit, branch `fix/cleanup`
+- Links: [#36](https://github.com/Nexlein/Asciarium/pull/36)
 
 ## Context
 
