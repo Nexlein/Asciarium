@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Me } from '../../shared/api.ts';
-import type { Fish } from '../../shared/fish.ts';
-import { NEMO } from '../../tests/fixtures.ts';
+import { latest, numbered } from '../../tests/fixtures.ts';
 import { FADE, startSchool } from './school.ts';
 import type { FishDrawer } from './school.ts';
 import { advance, createWorld } from './sim.ts';
@@ -9,15 +8,7 @@ import type { Tank } from './sim.ts';
 
 const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 };
 
-/** Fish number `n`. */
-const fish = (n: number): Fish => ({
-    ...NEMO,
-    id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
-    number: n,
-    name: `Fish ${n}`,
-    createdAt: '2026-12-06T09:30:00.000Z'
-});
-const pool = Array.from({ length: 60 }, (_, i) => fish(59 - i));
+const pool = latest(60);
 /** A visitor without a fish. */
 const NONE: Me = { status: 'none' };
 
@@ -59,17 +50,17 @@ describe('the fish on the page', () => {
     it("puts the cast in the world, the visitor's fish and the newest first, with the drawer's widths", () => {
         const world = createWorld(1, TANK);
         const { drawer, built } = fakeDrawer();
-        const school = startSchool(world, drawer, pool, { status: 'swimming', fish: fish(3) }, 24);
+        const school = startSchool(world, drawer, pool, { status: 'swimming', fish: numbered(3) }, 24);
         expect(school.cast.map((member) => member.fish.number).slice(0, 2)).toEqual([3, 59]);
         expect(world.fish).toHaveLength(24);
         expect(built.size).toBe(24);
         expect(world.fish.every((swimmer) => swimmer.width === 100)).toBe(true);
-        expect(world.fish.find((swimmer) => swimmer.id === fish(59).id)?.marked).toBe(true);
+        expect(world.fish.find((swimmer) => swimmer.id === numbered(59).id)?.marked).toBe(true);
     });
 
     it('swaps a fish every 25 to 40 seconds, never yours or the newest', () => {
         const world = createWorld(1, TANK);
-        const school = startSchool(world, fakeDrawer().drawer, pool, { status: 'swimming', fish: fish(3) }, 24);
+        const school = startSchool(world, fakeDrawer().drawer, pool, { status: 'swimming', fish: numbered(3) }, 24);
         expect(run(world, school, 24)).toBe(0);
         const swaps = run(world, school, 400);
         expect(swaps).toBeGreaterThanOrEqual(9);
@@ -126,7 +117,7 @@ describe('the fish on the page', () => {
 });
 
 describe("the visitor's own fish, asked again during the visit", () => {
-    const mine = fish(3);
+    const mine = numbered(3);
     const start = () => {
         const world = createWorld(1, TANK);
         const { drawer, built } = fakeDrawer();

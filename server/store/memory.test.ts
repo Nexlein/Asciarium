@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { newFish, storeContract } from './contract.ts';
+import { storeContract } from './contract.ts';
+import { newFish } from '../../tests/fixtures.ts';
 import { MemoryStore } from './memory.ts';
 import { LOADED_TTL_S } from './store.ts';
 

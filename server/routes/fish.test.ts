@@ -3,10 +3,9 @@ import type { ApiError, Created } from '../../shared/api.ts';
 import { MINUTE_MS } from '../../shared/time.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
-import { newFish } from '../store/contract.ts';
 import { createFish, listFish } from './fish.ts';
 import { cookieFor, newFishBody, NOW, RemovedStore, request, watched } from './fixtures.ts';
-import { NEMO } from '../../tests/fixtures.ts';
+import { NEMO, newFish } from '../../tests/fixtures.ts';
 
 const make = (settings: Settings, more: Parameters<typeof request>[1] = {}) =>
     createFish(request('/api/fish', { body: newFishBody(settings), ...more }), settings, NOW);

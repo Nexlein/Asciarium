@@ -7,18 +7,9 @@ import { DAY_MS, HOUR_MS } from '../../shared/time.ts';
 import { REPORTS } from '../rules.ts';
 import type { OwnerStore, ReportInput } from './store.ts';
 import { cleanFish } from './store.ts';
-import { NEMO } from '../../tests/fixtures.ts';
+import { newFish } from '../../tests/fixtures.ts';
 
 const noon = Date.UTC(2026, 11, 5, 12);
-
-export function newFish(name = 'Nemo'): Omit<Fish, 'number'> {
-    return {
-        id: randomUUID(),
-        name,
-        ...NEMO,
-        createdAt: new Date(noon).toISOString()
-    };
-}
 
 function report(target: string, block: string, more: Partial<ReportInput> = {}): ReportInput {
     return {

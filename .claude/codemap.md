@@ -122,8 +122,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: readBackup, summary
   - → shared/fish, shared/name, shared/time, server/store/store
   - ← scripts/moderate
-- **contract.ts** (456) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
-  - exports: newFish, storeContract
+- **contract.ts** (447) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
+  - exports: storeContract
   - → shared/fish, shared/time, server/rules, server/store/store, tests/fixtures
 - **memory.ts** (212) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
@@ -289,8 +289,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: bar.test.ts, motion.test.ts
 
 ## tests
-- **fixtures.ts** (12) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
-  - exports: NEMO
+- **fixtures.ts** (33) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
+  - exports: NEMO, newFish, numbered, latest
   - → shared/fish
   - ← e2e/answers, server/routes/fixtures, server/store/contract
 - tests: api.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts

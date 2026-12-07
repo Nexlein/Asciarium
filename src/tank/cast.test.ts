@@ -3,29 +3,13 @@ import type { Me } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { firstCast, nextSwap } from './cast.ts';
 import { seeded } from './sim.ts';
-import { NEMO } from '../../tests/fixtures.ts';
-
-/** Fish number `n`, made on day `n` of December 2026. */
-function fish(n: number): Fish {
-    return {
-        ...NEMO,
-        id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
-        number: n,
-        name: `Fish ${n}`,
-        createdAt: new Date(Date.UTC(2026, 11, 1, n)).toISOString()
-    };
-}
-
-/** What `GET /api/fish` sends: the latest `count` fish, the highest number first, up to `top`. */
-function latest(count: number, top = count - 1): Fish[] {
-    return Array.from({ length: count }, (_, i) => fish(top - i));
-}
+import { latest, numbered } from '../../tests/fixtures.ts';
 
 const numbers = (cast: { fish: Fish }[]) => cast.map((member) => member.fish.number);
 
 /** Fish number `n` as the visitor's own, swimming; or hidden by reports. */
-const mine = (n: number): Me => ({ status: 'swimming', fish: fish(n) });
-const hiddenMine = (n: number): Me => ({ status: 'hidden', fish: fish(n) });
+const mine = (n: number): Me => ({ status: 'swimming', fish: numbered(n) });
+const hiddenMine = (n: number): Me => ({ status: 'hidden', fish: numbered(n) });
 /** A visitor without a fish. */
 const NONE: Me = { status: 'none' };
 

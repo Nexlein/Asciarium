@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { newFish } from '../store/contract.ts';
 import { StoreUnavailable } from '../store/store.ts';
 import { NOW, request, watched, WatchedStore } from './fixtures.ts';
 import { health } from './health.ts';
+import { newFish } from '../../tests/fixtures.ts';
 
 const check = (store = new WatchedStore(), path = '/api/health') => health(request(path), watched(store).settings);
 

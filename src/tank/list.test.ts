@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { NEMO } from '../../tests/fixtures.ts';
+import { numbered } from '../../tests/fixtures.ts';
 import type { Member } from './cast.ts';
 import { listOrder, typedRow } from './list.ts';
 
 /** A cast member: fish number `number`, named "Fish n". */
 const member = (number: number, own = false): Member => ({
-    fish: {
-        ...NEMO,
-        id: `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`,
-        number,
-        name: `Fish ${number}`,
-        createdAt: '2026-12-06T09:30:00.000Z'
-    },
+    fish: numbered(number),
     depth: 1,
     own,
     newest: false,

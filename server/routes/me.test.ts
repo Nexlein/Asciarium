@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { setCookie } from '../cookie.ts';
-import { newFish } from '../store/contract.ts';
 import { cookieFor, NOW, RemovedStore, request, watched } from './fixtures.ts';
 import { me } from './me.ts';
+import { newFish } from '../../tests/fixtures.ts';
 
 describe('GET /api/me', () => {
     it('says none to a browser without a cookie, without a store call', async () => {

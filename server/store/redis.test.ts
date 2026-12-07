@@ -2,7 +2,8 @@
 // CI always runs it; locally it runs when ASCIARIUM_TEST_REDIS_URL and ASCIARIUM_TEST_REDIS_TOKEN are set
 // (npm run test:redis sets them), and otherwise shows as skipped.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { newFish, storeContract } from './contract.ts';
+import { storeContract } from './contract.ts';
+import { newFish } from '../../tests/fixtures.ts';
 import { DAY_S } from '../../shared/time.ts';
 import { REPORTS } from '../rules.ts';
 import { RedisStore } from './redis.ts';
