@@ -30,6 +30,21 @@ Release:
 4. Vercel deploys production from `main`.
 5. Run the uptime workflow by hand (Actions → Uptime check → Run workflow).
 
+### First release of the tank
+
+`main` still serves the placeholder page. Before its release PR is merged:
+
+1. The firewall rule is on ([step 7](#owner-setup)).
+2. The Portfolio's legal page, with its Asciarium section, is live in production: the footer links to it (step 11).
+3. The Upstash variables are of type Secret (step 13, [variables](#environment-variables)).
+4. On a preview of `dev`, logged in, `/api/` answers carry no `access-control-allow-origin`: Vercel adds one to static files ([ADR 0007](adr/0007-no-captcha.md)).
+
+Once it is in production:
+
+1. Make fish #0 (step 10).
+2. The first export (step 12).
+3. The sitemap in Search Console (step 14), then the Portfolio's link (step 15).
+
 ## Incidents and keys
 
 | If                                                                                                                 | Do                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -62,22 +77,34 @@ Done by the owner on each service; Claude prepares the repo side.
 | 10   | asciarium.nexlein.dev                                                                                    | make your fish before the site is linked anywhere: it is #0 ([ADR 0012](adr/0012-fish-numbers.md)). If a visitor got there first: `npm run moderate -- swap <your id> <their id>` (your id is in `/api/me`, theirs in `/api/fish`)                                                 | when the API reaches production |
 | 11   | nexlein.dev's legal page (Portfolio [#182](https://github.com/Nexlein/Portfolio/pull/182), in its `dev`) | its Asciarium section ([legal.html#asciarium](https://nexlein.dev/legal.html#asciarium)) is live before the API goes public; Asciarium's footer links to it                                                                                                                        | before release of the API       |
 | 12   | your machine, with `.env.local`                                                                          | back up the fish: `npm run moderate -- export <file>`, a file outside the repo that each export replaces; after your fish #0, after each `delete`, and once a month ([ADR 0017](adr/0017-backup-the-fish-only.md))                                                                 | when the API reaches production |
+| 13   | Vercel → Storage → the database                                                                          | its variables as Secret: [the steps](#integration-variables-as-secret)                                                                                                                                                                                                             | before release of the API       |
+| 14   | Google Search Console, the `nexlein.dev` Domain property                                                 | it covers every subdomain ([Google](https://support.google.com/webmasters/answer/34592)): Sitemaps → add `https://asciarium.nexlein.dev/sitemap.xml`                                                                                                                               | after release of the tank       |
+| 15   | nexlein.dev (Portfolio repo)                                                                             | a link to asciarium.nexlein.dev, once your fish #0 swims (step 10)                                                                                                                                                                                                                 | after release of the tank       |
 
 ## Environment variables
 
-Names in `.env.example`. Every value is a Vercel variable of type Secret: it cannot be read back once saved. Never in the repo, never in a preview ([ADR 0011](adr/0011-environments-and-local-api.md)).
+Names in `.env.example`. Never in the repo, never in a preview ([ADR 0011](adr/0011-environments-and-local-api.md)). A Vercel variable of type Secret cannot be read back once saved ([Vercel](https://vercel.com/docs/environment-variables/sensitive-environment-variables)).
 
-| Name                                                 | Used for                                                      | Set by                              | Environments                              |
-| ---------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------- | ----------------------------------------- |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN`               | Upstash Redis over REST                                       | the Marketplace integration         | Production                                |
-| `ASCIARIUM_COOKIE_KEY`                               | signs the "my fish" cookie                                    | the owner                           | Production                                |
-| `ASCIARIUM_FORM_KEY`                                 | signs the form token                                          | the owner                           | Production                                |
-| `ASCIARIUM_IP_KEY`                                   | hashes IPs for limits and reports                             | the owner                           | Production                                |
-| `ASCIARIUM_COOKIE_KEY_PREVIOUS`                      | the old cookie key, only while it rotates                     | the owner                           | Production                                |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` (copy)        | the owner's moderation script                                 | the owner, from the Upstash console | his machine: `.env.local`, ignored by Git |
-| `KV_URL`, `REDIS_URL`, `KV_REST_API_READ_ONLY_TOKEN` | nothing: the integration sets them, the code never reads them | the Marketplace integration         | Production                                |
+| Name                                                 | Used for                                                      | Set by                              | Environments                              | Type                 |
+| ---------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------- | ----------------------------------------- | -------------------- |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN`               | Upstash Redis over REST                                       | the Marketplace integration         | Production                                | Secret after step 13 |
+| `ASCIARIUM_COOKIE_KEY`                               | signs the "my fish" cookie                                    | the owner                           | Production                                | Secret               |
+| `ASCIARIUM_FORM_KEY`                                 | signs the form token                                          | the owner                           | Production                                | Secret               |
+| `ASCIARIUM_IP_KEY`                                   | hashes IPs for limits and reports                             | the owner                           | Production                                | Secret               |
+| `ASCIARIUM_COOKIE_KEY_PREVIOUS`                      | the old cookie key, only while it rotates                     | the owner                           | Production                                | Secret               |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` (copy)        | the owner's moderation script                                 | the owner, from the Upstash console | his machine: `.env.local`, ignored by Git | a file               |
+| `KV_URL`, `REDIS_URL`, `KV_REST_API_READ_ONLY_TOKEN` | nothing: the integration sets them, the code never reads them | the Marketplace integration         | Production                                | Secret after step 13 |
 
 Generate each key with `openssl rand -base64 32`. Previews, local runs and tests use the in-memory store and fixed test keys; in Production, a missing required variable (all but `ASCIARIUM_COOKIE_KEY_PREVIOUS`) makes the API answer 500 ([ADR 0011](adr/0011-environments-and-local-api.md)).
+
+### Integration variables as Secret
+
+The variables list cannot make the integration's variables Secret ([Vercel](https://vercel.com/docs/environment-variables/sensitive-environment-variables#sensitive-environment-variables-for-integrations)). Step 13 of the [owner setup](#owner-setup):
+
+1. Vercel → Storage → the database: disconnect it from the project.
+2. Its Settings → Rotate Secrets, so the values that could be read stop working.
+3. Connect it to the project again: Production only, then Sensitive in the advanced options (a connection that includes Development cannot have it).
+4. Redeploy, and copy the new token from the Upstash console into `.env.local`.
 
 ## GitHub settings
 
