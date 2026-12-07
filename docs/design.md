@@ -82,6 +82,10 @@ stateDiagram-v2
 
 The window is the glass: the tank fills it, seen at night, lit from the surface. `index.html` writes the decor at build time, so the page shows it without JavaScript; `src/tank/` sets it moving.
 
+![The tank in Midnight: deep blue water, rays from the surface, fish of many colours over the sand](../e2e/visual.spec.ts-snapshots/home-en-midnight-wide.png)
+
+![The tank in Daylight: pale sky water, the same fish and decor in darker inks](../e2e/visual.spec.ts-snapshots/home-en-daylight-wide.png)
+
 ```mermaid
 flowchart LR
     accTitle: The tank's layers, back to front
@@ -104,7 +108,7 @@ flowchart LR
 
 | When                           | The tank                                                                                                                                                                                                                                        |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No JavaScript                  | the decor, still; no light field, snow or bubbles                                                                                                                                                                                               |
+| No JavaScript                  | the decor, still; no light field, snow or bubbles ([as it shows](../e2e/visual.spec.ts-snapshots/no-js-en-dark-wide.png))                                                                                                                       |
 | Reduced motion                 | the decor still, the light field drawn once; no snow or bubbles                                                                                                                                                                                 |
 | The pause                      | everything stops where it is, and goes on from there                                                                                                                                                                                            |
 | Off screen, or the page hidden | the loop stops: no bubbles, light or parallax until it shows again                                                                                                                                                                              |
@@ -131,20 +135,11 @@ The tank asks `GET /api/fish` and `GET /api/me` together (`src/tank/data.ts`), t
 
 ## The card
 
-A fish looked at stops and shows its card beside it (`src/tank/card.ts`): a pane of frosted glass.
-
-```text
-+----------------------------+
-|         ]<====O>           |  the fish, big, on a glow of its body's colour
-|                            |
-|  Wolfgang            #15   |  its name and number
-|  2026-12-03          3 d   |  the day it was made, its days in the tank
-|  (Your fish) (Newest)      |  its marks, in --signal
-+----------------------------+
-```
+A fish looked at stops and shows its card beside it (`src/tank/card.ts`): a pane of frosted glass. The first picture under [The list](#the-list) shows one.
 
 | What           | How                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shows          | the fish, big, on a glow of its body's colour; its name and number; the day it was made and its days in the tank; its marks, in `--signal`                                                                                                                                                                                                                                                                                                                                      |
 | Opens          | a mouse over a fish, or a tap with a finger or a pen on it or within 24 px of it, the nearest one (`src/tank/pointer.ts`): the fish stops and glows in its body's colour                                                                                                                                                                                                                                                                                                        |
 | Closes         | the mouse leaves the fish and the card, which it may cross to and rest on (0.3 s from leaving them, `LEAVE_WAIT` in `src/tank/pointer.ts`); Escape, the mouse left where it is, and the fish waits for the mouse to leave it before it shows again ([WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)); or another tap, on it or on the water: the fish swims on; a tap on the card keeps it. A fish swapped out takes its card with it |
 | Where          | to the right of the fish, else to its left, level with it; on a phone, under it or over it. Below the bar, in the tank, following the drift, clear of the words so their buttons stay within reach; with the list open, of the list too ([The list](#the-list)). Out of sight while no place is clear                                                                                                                                                                           |
@@ -159,24 +154,9 @@ A fish looked at stops and shows its card beside it (`src/tank/card.ts`): a pane
 
 A button under the count, "List of fish" ("Liste des poissons"), opens the list of every fish swimming (`src/tank/list.ts`), on a pane of the same glass as the card. It is the tank for the keyboard and screen readers ([ADR 0010](adr/0010-accessibility-and-motion.md)), and for anyone who would rather read than chase a fish.
 
-```text
-24 fish  ( List of fish ^ )
-+---------------------------------------+
-| ]<====O>  Wolfgang Amadeus       #15  |  your fish first; the one chosen, raised
-|           6 December 2026             |  its date and days in words: what a
-|           0 days in the tank          |  screen reader says of the row
-|           (Your fish)                 |
-| ><((°>    Nemo                   #29  |  then the newest first
-|           6 December 2026             |
-|           0 days in the tank          |
-|           (Newest)                    |
-| }<~~~o>   Ada                    #28  |
-|           5 December 2026             |
-|           1 day in the tank           |
-|---------------------------------------|
-| ( Report this fish )                  |  while your fish swims
-+---------------------------------------+
-```
+![The list open in Midnight: Fish 18, the visitor's own, first; Fish 23 chosen, its card beside the list; the question "Report Fish 23? It will be checked." with Report and Cancel](../e2e/visual.spec.ts-snapshots/list-en-midnight-wide.png)
+
+![The same on a phone, in French and Daylight: the list takes the width, and no card shows](../e2e/visual.spec.ts-snapshots/list-fr-daylight-phone.png)
 
 | What           | How                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

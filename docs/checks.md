@@ -141,6 +141,7 @@ Each shot is taken wide (1280 x 800) and on a phone (375 x 812, touch).
 | the network           | none in the container: a page that reaches out fails                                                |
 
 - Needs Docker; the first run downloads the image (about 2.6 GB). Only Playwright's own JavaScript comes from `node_modules`, so a Windows checkout should work too (not tried yet).
+- The README and [Design](design.md) show some of the shots: they change with the baselines, and the docs test fails on a link to a renamed one.
 - Arguments go to Playwright: `npm run test:visual -- --grep list`. The visual project exists only when `scripts/visual.ts` sets `VISUAL_TESTS` (`playwright.config.ts`): `npm run test:e2e` and the browser test jobs leave it out.
 - `visual-diff`, uploaded by the `Visual` job when it fails: per failed shot, the expected, actual and diff images (`test-results/`), and the HTML report (`npx playwright show-report playwright-report`).
 
