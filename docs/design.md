@@ -55,6 +55,7 @@ The tail, the body and the eye each take their own colour; the mouth follows the
 - `--signal` marks activity around a fish, your own and the newest one, never as its colour.
 - A fish is never told apart by its colour alone: its name and its number do that ([ADR 0010](adr/0010-accessibility-and-motion.md)).
 - Far fish are hazed into the water, below AA on purpose: depth, not information. Their name and number read at AA on the card and in the list.
+- The bar floats on the water: its quiet text takes `--on-water`, a step nearer the ink than `--muted`, so it reads at AA over the water's top, two rays that cross and the vignette (`tests/tokens.test.ts`).
 
 ## How a fish swims
 
@@ -115,6 +116,7 @@ flowchart LR
 | A phone (640 px wide or less)  | two rays, one rock, two anemones, three kelp stalks on the floor and none far, 12 specks of snow instead of 26; the light field's canvas at 1 pixel per CSS pixel instead of up to 2                                                            |
 | A theme picked                 | the light field takes the new colour at once                                                                                                                                                                                                    |
 | A short window                 | the tank keeps 460 px at least (`.tank` in `src/styles/tank.css`), room for the list of fish under the words: on a phone on its side, the floor is a short scroll away. The fish swim in less room, clear of the bar and the floor all the same |
+| Larger text                    | the bar grows, on two rows if it must: the words and the card keep under it, as tall as `src/tank/tank.ts` measures it                                                                                                                          |
 
 ## Fish on the page
 
@@ -147,7 +149,7 @@ A fish looked at stops and shows its card beside it (`src/tank/card.ts`): a pane
 | The number     | `#15`; in French `n° 15`, a no-break space between, since French screen readers read "#" as "dièse" ([ADR 0019](adr/0019-list-in-words.md))                                                                                                                                                                                                                                                                                                                                     |
 | Days           | in the tank, by the calendar so they agree with the date: "3 d" ("3 j"); 0 on its first day                                                                                                                                                                                                                                                                                                                                                                                     |
 | Marks          | "Your fish" ("Votre poisson"), "Newest" ("Dernier arrivé"); then, quieter, "Hidden" ("Masqué") on your fish while reports hide it                                                                                                                                                                                                                                                                                                                                               |
-| Motion         | it comes in tipped back, then turns toward the mouse with a sheen sliding across; under reduced motion it shows at once, flat                                                                                                                                                                                                                                                                                                                                                   |
+| Motion         | it comes in tipped back, then turns toward the mouse with a sheen sliding across; under reduced motion it shows at once, flat, and one the mouse turned before stands straight                                                                                                                                                                                                                                                                                                  |
 | Screen readers | the card is hidden from them: the list of fish reads them the same facts ([The list](#the-list))                                                                                                                                                                                                                                                                                                                                                                                |
 
 ## The list

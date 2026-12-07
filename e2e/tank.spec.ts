@@ -1065,7 +1065,7 @@ test.describe('with reduced motion', () => {
         const pane = page.locator('.card-pane');
         await expect(pane).toBeVisible();
         await expect(pane).toHaveCSS('transition-duration', '0s');
-        await expect(pane).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+        await expect(pane).toHaveCSS('transform', 'none');
     });
 
     test('the list of fish opens at once', async ({ page }) => {
@@ -1086,6 +1086,37 @@ test('reduced motion turned on mid-visit stops the decor and takes the bubbles a
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await expect.poll(async () => (await animations(page)).running).toBeGreaterThan(0);
     await expect(page.locator('.tank .bubble').first()).toBeAttached({ timeout: 10_000 });
+});
+
+test('a card the mouse turned stands straight once reduced motion comes on', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a mouse');
+    await answer(page, { fish: latest(2) });
+    await page.goto('/');
+    // Through its row in the list, as in the test with reduced motion from the start; the mouse inside it turns the card
+    await page.getByRole('button', { name: en.tank.list }).click();
+    const row = page.getByRole('option').nth(1);
+    await row.hover();
+    await row.hover({ position: { x: 40, y: 30 } });
+    const pane = page.locator('.card-pane');
+    await expect(pane).toHaveCSS('transform', /^matrix3d/);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(pane).toHaveCSS('transform', 'none');
+});
+
+test('the words keep under the bar, however tall larger text makes it', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    // A visitor's larger text: twice the root size, then a resize, which lays the tank out again
+    await page.evaluate(() => document.documentElement.style.setProperty('font-size', '200%'));
+    await page.setViewportSize({ width: 376, height: 812 });
+    const bar = page.locator('.bar');
+    await expect
+        .poll(async () => {
+            const under = await bar.boundingBox();
+            const title = await page.locator('.intro-title').boundingBox();
+            return (title?.y ?? 0) - ((under?.y ?? 0) + (under?.height ?? Infinity));
+        })
+        .toBeGreaterThanOrEqual(0);
 });
 
 test.describe('without JavaScript', () => {
