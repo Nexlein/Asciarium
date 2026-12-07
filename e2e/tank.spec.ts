@@ -570,6 +570,38 @@ test.describe("a fish's card", () => {
         await expect(card).toBeHidden();
         await expect(fish).not.toHaveClass(/fish-held/);
     });
+
+    test('a finger that swipes from a fish holds none: the page scrolls, or it lifts away', async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(!isMobile, 'a touch screen');
+        await answer(page, { fish: latest(1) });
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        await expect(fish).toHaveCount(1);
+        const at = await reach(fish);
+        // As a browser sends them: a swipe the page scrolls with ends in pointercancel; one it does not, in a lift far
+        // from where the finger went down
+        const swipe = async (end: 'pointercancel' | 'pointerup', moved: number) => {
+            await fish.evaluate(
+                (element, { x, y, last, by }) => {
+                    const send = (type: string, dx: number) =>
+                        element.dispatchEvent(
+                            new PointerEvent(type, { bubbles: true, pointerType: 'touch', clientX: x + dx, clientY: y })
+                        );
+                    send('pointerdown', 0);
+                    send(last, by);
+                },
+                { ...at, last: end, by: moved }
+            );
+            await page.waitForTimeout(300);
+            await expect(page.locator('.card'), end).toBeHidden();
+            await expect(fish, end).not.toHaveClass(/fish-held/);
+        };
+        await swipe('pointercancel', 0);
+        await swipe('pointerup', 120);
+    });
 });
 
 test.describe('the list of fish', () => {
@@ -695,6 +727,18 @@ test.describe('the list of fish', () => {
         await expect(button).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator('.card')).toBeHidden();
         await expect(page.locator('.tank .fish-held')).toHaveCount(0);
+        // The same with the focus in the list: the card first, then the list, the focus back on its button. Another
+        // row: Bubbles keeps away from the mouse until it has left it a moment
+        await button.click();
+        await expect(options.first()).toBeFocused();
+        await options.nth(3).hover();
+        await expect(name).toHaveText('Dory');
+        await page.keyboard.press('Escape');
+        await expect(name).toHaveText('Nemo');
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await page.keyboard.press('Escape');
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await expect(button).toBeFocused();
     });
 
     test('a finger opens it and chooses with a tap; in French, it reads French; its fish is held, no card on it', async ({
@@ -729,6 +773,31 @@ test.describe('the list of fish', () => {
 });
 
 test.describe('reporting a fish', () => {
+    test('an answer that comes once the focus has left the list leaves the focus where it went', async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(isMobile, 'a keyboard');
+        const fish = named();
+        await answer(page, { fish }, fish[2]);
+        // The answer waits until the focus has gone elsewhere
+        const { promise: answered, resolve: answerNow } = Promise.withResolvers<void>();
+        await page.route('**/api/report', async (route) => {
+            await answered;
+            await route.fulfill({ status: 204 });
+        });
+        await page.goto('/');
+        const button = page.getByRole('button', { name: en.tank.list });
+        await button.click();
+        await page.keyboard.press('ArrowDown');
+        await page.getByRole('button', { name: en.tank.report }).click();
+        await page.getByRole('button', { name: en.tank.reportYes, exact: true }).click();
+        await button.focus();
+        answerNow();
+        await expect(page.getByRole('status').filter({ hasText: 'Nemo is reported. Thank you.' })).toBeVisible();
+        await expect(button).toBeFocused();
+    });
+
     test("the keyboard reports the fish chosen, once asked again; never the visitor's own; Escape drops the question", async ({
         page,
         isMobile
@@ -745,6 +814,13 @@ test.describe('reporting a fish', () => {
         // Bubbles, the visitor's own, comes first: it cannot be reported
         await expect(options.nth(0)).toBeFocused();
         await expect(report).toBeDisabled();
+        // Off, it keeps its place in the Tab order, and Enter asks nothing
+        await page.keyboard.press('Tab');
+        await expect(report).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(ask).toBeHidden();
+        await page.keyboard.press('Shift+Tab');
+        await expect(options.nth(0)).toBeFocused();
         await page.keyboard.press('ArrowDown');
         await expect(report).toBeEnabled();
         await page.keyboard.press('Tab');

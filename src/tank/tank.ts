@@ -256,18 +256,23 @@ export function startTank(): void {
     document.fonts.addEventListener('loadingdone', relayout);
 
     // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from
-    // the mouse until it leaves it. With the list open: back to the fish chosen, the list kept open; the list's own rows
-    // and foot take their Escape first, and the list closes only on an Escape no card took (list.ts)
+    // the mouse until it leaves it. With the list open: back to the fish chosen, the list kept open. Taken on the way
+    // down, before the list's rows and foot, wherever the focus is: the list closes only on an Escape no card took
+    // (list.ts)
     let dismissed: Member | undefined;
-    document.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.defaultPrevented || !held || held === list.chosen()) return;
-        // Taken: the list, if open, stays open (list.ts)
-        event.preventDefault();
-        dismissed = held;
-        lookAt(undefined);
-    });
+    window.addEventListener(
+        'keydown',
+        (event) => {
+            if (event.key !== 'Escape' || event.defaultPrevented || !held || held === list.chosen()) return;
+            // Taken: the list, if open, stays open (list.ts)
+            event.preventDefault();
+            dismissed = held;
+            lookAt(undefined);
+        },
+        { capture: true }
+    );
     // The planes and the card follow a mouse; a mouse over a fish, over its row in the list, or over its card, holds
-    // it; a finger or a pen holds it with a press
+    // it; a finger or a pen holds it with a tap
     followPointer(tank, world, {
         find: (target) => drawer.find(target) ?? list.find(target) ?? (card.holds(target) ? held : undefined),
         nearest: (x, y, reach) => drawer.nearest(x, y, reach),
