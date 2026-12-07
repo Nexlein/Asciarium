@@ -62,9 +62,14 @@ function shareWords(html: string, template: string): { title: string; descriptio
     return { title, description };
 }
 
-/** A listed page's canonical link, its alternates in every language, and its share preview's tags; none for an
- * unlisted one. */
-function seoLinks(page: PageSpec, lang: Lang, html: string): string[] {
+/** A page's alternates: one per language, plus x-default; the same in its links and in the sitemap. */
+const alternates = (page: PageSpec) => [
+    ...LANGS.map((to) => ({ hreflang: to, href: pageUrl(page, to) })),
+    { hreflang: 'x-default', href: pageUrl(page, DEFAULT_LANG) }
+];
+
+/** A listed page's canonical link, its alternates, and its share preview's tags; none for an unlisted one. */
+function seoTags(page: PageSpec, lang: Lang, html: string): string[] {
     if (page.unlisted) return [];
     const { title, description } = shareWords(html, page.template);
     const openGraph = {
@@ -79,8 +84,9 @@ function seoLinks(page: PageSpec, lang: Lang, html: string): string[] {
     };
     return [
         `<link rel="canonical" href="${pageUrl(page, lang)}" />`,
-        ...LANGS.map((to) => `<link rel="alternate" hreflang="${to}" href="${pageUrl(page, to)}" />`),
-        `<link rel="alternate" hreflang="x-default" href="${pageUrl(page, DEFAULT_LANG)}" />`,
+        ...alternates(page).map(
+            ({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${href}" />`
+        ),
         ...Object.entries(openGraph).map(([name, content]) => `<meta property="og:${name}" content="${content}" />`),
         ...LANGS.filter((to) => to !== lang).map(
             (to) => `<meta property="og:locale:alternate" content="${OG_LOCALE[to]}" />`
@@ -89,12 +95,6 @@ function seoLinks(page: PageSpec, lang: Lang, html: string): string[] {
     ];
 }
 
-/** A page's alternates in the sitemap: one per language, plus x-default, as its own links have them. */
-const sitemapAlternates = (page: PageSpec) => [
-    ...LANGS.map((to) => `<xhtml:link rel="alternate" hreflang="${to}" href="${pageUrl(page, to)}"/>`),
-    `<xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl(page, DEFAULT_LANG)}"/>`
-];
-
 /** The sitemap: every listed page in every language, each with the same alternates as its own links. */
 export function sitemap(): string {
     const urls = PAGES.filter((page) => !page.unlisted).flatMap((page) =>
@@ -102,7 +102,9 @@ export function sitemap(): string {
             [
                 '  <url>',
                 `    <loc>${pageUrl(page, lang)}</loc>`,
-                ...sitemapAlternates(page).map((link) => `    ${link}`),
+                ...alternates(page).map(
+                    ({ hreflang, href }) => `    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`
+                ),
                 '  </url>'
             ].join('\n')
         )
@@ -143,7 +145,7 @@ export function renderPage(html: string, page: PageSpec, lang: Lang): string {
         'link.legal': `${PORTFOLIO}${localizedPath('/legal.html', lang)}#asciarium`
     };
     if (!/<html lang="[a-z]+"/.test(html)) throw new Error(`${page.template}: no <html lang>`);
-    const marked = fill(fill(html, 'bar', barLines(), page.template), 'seo', seoLinks(page, lang, html), page.template);
+    const marked = fill(fill(html, 'bar', barLines(), page.template), 'seo', seoTags(page, lang, html), page.template);
     const rendered = marked
         .replace(/<html lang="[a-z]+"/, `<html lang="${lang}"`)
         .replace(/\{\{([\w.]+)\}\}/g, (_mark, key: string) => {
