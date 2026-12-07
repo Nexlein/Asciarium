@@ -1,6 +1,6 @@
 # ADR 0002: Upstash Redis in the EU, called over REST with fetch
 
-- Status: Accepted
+- Status: Superseded by [ADR 0020](0020-command-budget-per-network.md), partly: health's guards
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 

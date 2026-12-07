@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Created, FormToken } from '../shared/api.ts';
 import { issueToken } from '../server/form-token.ts';
+import { INSTANCE_LIMITS } from '../server/rules.ts';
 import type { SettingsResult } from '../server/settings.ts';
 import { testSettings } from '../server/settings.ts';
 import { MemoryStore } from '../server/store/memory.ts';
@@ -52,6 +53,12 @@ describe('vercelHeaders', () => {
 });
 
 describe('the local API', () => {
+    it('counts nothing per network: one developer reloads all day from one address', async () => {
+        const sent = Array.from({ length: INSTANCE_LIMITS.perAddressDay + 1 }, () => fetch(`${site}/api/form-token`));
+        const statuses = (await Promise.all(sent)).map(({ status }) => status);
+        expect(statuses.filter((status) => status !== 200)).toEqual([]);
+    });
+
     it('answers the routes, with the /api headers of vercel.json under their own', async () => {
         const response = await fetch(`${site}/api/health`);
         expect(response.status).toBe(200);

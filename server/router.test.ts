@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answer } from './router.ts';
 import { INSTANCE_LIMITS } from './rules.ts';
 import type { SettingsResult } from './settings.ts';
-import { testSettings } from './settings.ts';
+import { readSettings, testSettings } from './settings.ts';
 import { MemoryStore } from './store/memory.ts';
 import { SITE } from '../shared/site.ts';
 
@@ -12,7 +12,14 @@ const call = (path: string, method = 'GET') => answer(new Request(`${SITE}${path
 const from = (path: string) =>
     answer(new Request(`${SITE}${path}`, { headers: { 'x-vercel-forwarded-for': '198.51.100.77' } }), read);
 
+/** Production with a form key too short to be one. */
+const broken = () => readSettings({ VERCEL_ENV: 'production', ASCIARIUM_FORM_KEY: 'too-short-to-be-a-key' });
+
 describe('the router', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     it('answers each route with its handler', async () => {
         expect(await (await call('/api/health')).json()).toEqual({ status: 'ok' });
         expect(await (await call('/api/fish')).json()).toEqual({ fish: [] });
@@ -43,12 +50,22 @@ describe('the router', () => {
         expect(await response.text()).toBe('');
     });
 
-    it('counts every route but health against the network, before the route runs', async () => {
-        for (let sent = 0; sent < INSTANCE_LIMITS.perAddressHour; sent += 1) {
+    it('counts every route against the network, health too, before the route runs', async () => {
+        for (let sent = 0; sent < INSTANCE_LIMITS.perAddressDay; sent += 1) {
             // oxlint-disable-next-line no-await-in-loop -- the count follows the order requests come in
             await from('/api/form-token');
         }
         expect((await from('/api/form-token')).status).toBe(429);
-        expect((await from('/api/health')).status).toBe(200);
+        expect((await from('/api/health')).status).toBe(429);
+    });
+
+    it('answers health in its own shape when production lacks a setting, and logs its name only', async () => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const response = await answer(new Request(`${SITE}/api/health`), broken);
+        expect(response.status).toBe(500);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+        expect(await response.json()).toEqual({ status: 'misconfigured' });
+        expect(String(log.mock.calls[0]?.[0])).toContain('ASCIARIUM_FORM_KEY');
+        expect(String(log.mock.calls[0]?.[0])).not.toContain('too-short-to-be-a-key');
     });
 });

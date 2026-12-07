@@ -10,7 +10,7 @@
 // import runs).
 import { createHash } from 'node:crypto';
 import type { Fish } from '../../shared/fish.ts';
-import { utcDay } from '../network.ts';
+import { utcDay, windowEnd } from '../network.ts';
 import type {
     Backup,
     Counter,
@@ -186,6 +186,10 @@ export class RedisStore implements OwnerStore {
     readonly #url: string;
     readonly #token: string;
     readonly #fetch: typeof fetch;
+    /** The counters this instance found full, and when their windows end (ms). A full counter stays full until then,
+     * as a refused attempt counts nowhere: asked again, it answers without a command
+     * ([ADR 0020](../../docs/adr/0020-command-budget-per-network.md)). */
+    readonly #full = new Map<string, number>();
 
     constructor(url: string, token: string, fetchFn: typeof fetch = fetch) {
         this.#url = url.replace(/\/+$/, '');
@@ -263,9 +267,20 @@ export class RedisStore implements OwnerStore {
 
     async take(counters: readonly Counter[]): Promise<number> {
         if (counters.length === 0) return -1;
+        const now = Date.now();
+        // A counter before it may have filled since, in another instance: the answer then names a window that ends
+        // sooner, and a script that comes back meets the other. A person never fills these
+        const held = counters.findIndex(({ key }) => (this.#full.get(key) ?? 0) > now);
+        if (held >= 0) return held;
         const keys = counters.map(({ key }) => key);
         const args = [...counters.map(({ max }) => max), ...counters.map(({ ttl }) => ttl)];
-        return Number(await this.#one(evalCommand(TAKE, keys, args)));
+        const full = Number(await this.#one(evalCommand(TAKE, keys, args)));
+        const counter = counters[full];
+        if (counter) {
+            for (const [key, ends] of this.#full) if (ends <= now) this.#full.delete(key);
+            this.#full.set(counter.key, windowEnd(now, counter.ttl));
+        }
+        return full;
     }
 
     async report(input: ReportInput): Promise<ReportOutcome> {
