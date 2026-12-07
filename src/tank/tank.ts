@@ -9,7 +9,7 @@ import { createCard, withName } from './card.ts';
 import type { Box, NameBox } from './card.ts';
 import type { Member } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
-import { startDecor } from './decor.ts';
+import { SURFACE, startDecor } from './decor.ts';
 import { keepLoading } from './keep-loading.ts';
 import { FONT, createLight } from './light.ts';
 import type { Lang } from '../core/lang.ts';
@@ -35,7 +35,7 @@ function bounds(width: number, height: number): Tank {
         right: width - 16,
         top: Math.min(130, height * 0.25),
         bottom: height - Math.min(190, height * 0.3),
-        surface: 30
+        surface: SURFACE
     };
 }
 

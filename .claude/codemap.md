@@ -212,10 +212,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Catch, ReportOutcome, loadMe, loadFish, sendReport
   - → shared/api, shared/fish
   - ← tank/list, tank/report, tank/tank, tank/words
-- **decor.ts** (151) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
-  - exports: Decor, startDecor
+- **decor.ts** (154) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
+  - exports: SURFACE, Decor, startDecor
   - → ui/motion, tank/screen, tank/sim
-  - ← tank/tank
+  - ← tank/light, tank/tank
 - **facts.ts** (50) — A fish's facts, as its card (card.ts) and its row in the list of fish (list.ts) show them: its line of characters, its name and number, t...
   - exports: piece, Form, Facts, facts
   - → core/lang, tank/cast, tank/render, tank/words
@@ -223,9 +223,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **keep-loading.ts** (42) — What the tank needs before the fish join (tank.ts: the list of fish), asked until it comes: each failure is said, then it is asked again ...
   - exports: keepLoading
   - ← tank/tank
-- **light.ts** (135) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
+- **light.ts** (138) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
-  - → tank/card, tank/screen, tank/sim
+  - → tank/card, tank/decor, tank/screen, tank/sim
   - ← tank/tank
 - **list.ts** (260) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, FishList, createList
