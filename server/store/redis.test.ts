@@ -3,6 +3,7 @@
 // (npm run test:redis sets them), and otherwise shows as skipped.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newFish, storeContract } from './contract.ts';
+import { DAY_S } from '../../shared/time.ts';
 import { REPORTS } from '../rules.ts';
 import { RedisStore } from './redis.ts';
 import type { Backup, FishState } from './store.ts';
@@ -77,7 +78,7 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             await store.report({ ...base, reporter: 'r1', block: 'n1', blockYesterday: 'n0', toHide: 1 });
             const [ttl = 0] = (await store.run([['TTL', 'auto-hidden:2026-12-05']])) as number[];
             expect(ttl).toBeGreaterThan(0);
-            expect(ttl).toBeLessThanOrEqual(2 * 86_400);
+            expect(ttl).toBeLessThanOrEqual(2 * DAY_S);
         });
 
         it('gives a counter its lifetime when it starts, and keeps it as it grows', async () => {

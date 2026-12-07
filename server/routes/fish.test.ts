@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiError, Created } from '../../shared/api.ts';
+import { MINUTE_MS } from '../../shared/time.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
 import { newFish } from '../store/contract.ts';
@@ -101,7 +102,7 @@ describe('POST /api/fish', () => {
         ],
         [
             'a token too old',
-            (s) => ({ body: newFishBody(s, { token: issueToken(s.formKey, NOW - 30 * 60 * 1000 - 1) }) }),
+            (s) => ({ body: newFishBody(s, { token: issueToken(s.formKey, NOW - 30 * MINUTE_MS - 1) }) }),
             403,
             { error: 'bad-token' }
         ],

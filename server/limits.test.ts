@@ -5,9 +5,9 @@ import { networksOf } from './network.ts';
 import { LIMITS } from './rules.ts';
 import { MemoryStore } from './store/memory.ts';
 import type { Counter } from './store/store.ts';
+import { HOUR_MS } from '../shared/time.ts';
 
 const key = Buffer.alloc(32, 7);
-const hour = 60 * 60 * 1000;
 /** 12:30 UTC: 1800 seconds to the next hour, 41400 to the next day. */
 const now = Date.UTC(2026, 11, 5, 12, 30);
 const home = networksOf('203.0.113.7');
@@ -37,12 +37,12 @@ describe('limitFish', () => {
         expect(refused?.status).toBe(429);
         expect(refused?.headers.get('Retry-After')).toBe('1800');
         expect(await refused?.json()).toEqual({ error: 'too-many' });
-        expect(await limitFish(store, key, home, now + hour)).toBeUndefined();
+        expect(await limitFish(store, key, home, now + HOUR_MS)).toBeUndefined();
     });
 
     it('takes 30 fish a day from one address, then says when the day ends', async () => {
         const store = new MemoryStore(() => now);
-        for (const at of [now - 3 * hour, now - 2 * hour, now - hour]) {
+        for (const at of [now - 3 * HOUR_MS, now - 2 * HOUR_MS, now - HOUR_MS]) {
             // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
             expect(await fishFrom(store, home, 10, at)).toEqual(taken(10));
         }
@@ -56,7 +56,7 @@ describe('limitFish', () => {
         expect(await fishFrom(store, home, 100)).toEqual([...taken(10), ...Array.from({ length: 90 }, () => 429)]);
         // The block's other addresses still have their own 10, and this address 20 more today
         expect(await fishFrom(store, networksOf('203.0.113.8'), 10)).toEqual(taken(10));
-        expect(await fishFrom(store, home, 10, now + hour)).toEqual(taken(10));
+        expect(await fishFrom(store, home, 10, now + HOUR_MS)).toEqual(taken(10));
     });
 
     it('takes 30 fish an hour from one block, whatever its addresses', async () => {
@@ -73,8 +73,9 @@ describe('limitFish', () => {
         const store = new MemoryStore(() => now);
         for (let at = 0; at < 100; at += 1) {
             const network = networksOf(`203.0.113.${at + 1}`);
+            const sent = now - 4 * HOUR_MS + Math.floor(at / 30) * HOUR_MS;
             // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
-            expect(await limitFish(store, key, network, now - 4 * hour + Math.floor(at / 30) * hour)).toBeUndefined();
+            expect(await limitFish(store, key, network, sent)).toBeUndefined();
         }
         const refused = await limitFish(store, key, networksOf('203.0.113.200'), now);
         expect(refused?.status).toBe(429);

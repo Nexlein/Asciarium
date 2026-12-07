@@ -3,6 +3,7 @@
 import type { Fish, FishParts } from './fish.ts';
 import { readFish } from './fish.ts';
 import type { NameError } from './name.ts';
+import { MINUTE_MS } from './time.ts';
 
 /** `GET /api/fish`: the latest fish, the highest number first. */
 export interface FishList {
@@ -68,7 +69,7 @@ export interface FormToken {
  * The server spends it before it counts the limits, so a create refused by a limit has spent it: the page fetches a
  * fresh token for each attempt, and sends it once it is old enough. */
 export const TOKEN_MIN_AGE_MS = 3000;
-export const TOKEN_MAX_AGE_MS = 30 * 60 * 1000;
+export const TOKEN_MAX_AGE_MS = 30 * MINUTE_MS;
 
 /** `GET /api/health`: 200 with "ok", or with "moderation" while a hidden fish or a report waits for the owner; 503
  * with "unavailable" when the store does not answer; 500 with "misconfigured" when a required setting is missing in

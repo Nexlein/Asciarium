@@ -4,6 +4,7 @@
 import type { Fish } from '../../shared/fish.ts';
 import { isFishId, readFish } from '../../shared/fish.ts';
 import { checkName } from '../../shared/name.ts';
+import { DAY_MS } from '../../shared/time.ts';
 import type { Backup, FishState } from './store.ts';
 import { idAndNumber } from './store.ts';
 
@@ -12,7 +13,7 @@ import { idAndNumber } from './store.ts';
 const MAX_COUNT = 1e12;
 
 /** The owner's clock may run behind the server's: a fish counts as made after the import only past a day. */
-const CLOCK_MARGIN_MS = 24 * 60 * 60 * 1000;
+const CLOCK_MARGIN_MS = DAY_MS;
 
 const isCount = (value: unknown): value is number =>
     Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) < MAX_COUNT;

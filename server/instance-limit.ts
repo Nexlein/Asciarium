@@ -7,8 +7,9 @@
 // limit.
 import { refuse } from './limits.ts';
 import type { Network } from './network.ts';
-import { DAY_S, hashNetwork, utcDay } from './network.ts';
+import { hashNetwork, utcDay } from './network.ts';
 import { INSTANCE_LIMITS } from './rules.ts';
+import { DAY_S } from '../shared/time.ts';
 
 /** What an instance counts by: INSTANCE_LIMITS, or smaller numbers in a test. */
 type Limits = Readonly<Record<keyof typeof INSTANCE_LIMITS, number>>;

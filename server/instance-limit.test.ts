@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { InstanceLimit } from './instance-limit.ts';
 import { networksOf } from './network.ts';
 import { INSTANCE_LIMITS } from './rules.ts';
+import { HOUR_S } from '../shared/time.ts';
 
 const key = Buffer.alloc(32, 3);
 const noon = Date.UTC(2026, 11, 5, 12, 30);
@@ -19,7 +20,7 @@ describe('InstanceLimit', () => {
         expect(send(limit, '203.0.113.7', INSTANCE_LIMITS.perAddressDay)).toBe(INSTANCE_LIMITS.perAddressDay);
         const refused = limit.admit(networksOf('203.0.113.7'), key, noon);
         expect(refused?.status).toBe(429);
-        expect(refused?.headers.get('Retry-After')).toBe(String(11.5 * 60 * 60));
+        expect(refused?.headers.get('Retry-After')).toBe(String(11.5 * HOUR_S));
         expect(send(limit, '203.0.113.8', 1)).toBe(1);
         expect(send(limit, '203.0.113.7', 1, Date.UTC(2026, 11, 6))).toBe(1);
     });

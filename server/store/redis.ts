@@ -10,7 +10,8 @@
 // import runs).
 import { createHash } from 'node:crypto';
 import type { Fish } from '../../shared/fish.ts';
-import { utcDay, windowEnd } from '../network.ts';
+import { windowEnd } from '../../shared/time.ts';
+import { utcDay } from '../network.ts';
 import type {
     Backup,
     Counter,

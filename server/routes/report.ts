@@ -1,10 +1,11 @@
 // POST /api/report: a visitor whose own fish swims reports another fish ([API](../../docs/api.md#reporting)). The same
 // first checks as making a fish, then the cookie; the store judges the report ([ADR 0004](../../docs/adr/0004-moderation.md)).
 import { isFishId } from '../../shared/fish.ts';
+import { DAY_MS } from '../../shared/time.ts';
 import { readCookie } from '../cookie.ts';
 import { fail, noContent, readWrite } from '../http.ts';
 import { limitReports } from '../limits.ts';
-import { clientNetworks, DAY_S, hashNetwork } from '../network.ts';
+import { clientNetworks, hashNetwork } from '../network.ts';
 import { REPORTER_MIN_AGE_MS, REPORTS } from '../rules.ts';
 import type { Settings } from '../settings.ts';
 
@@ -32,7 +33,7 @@ export async function report(request: Request, settings: Settings, now: number):
         target,
         reporter: mine.id,
         block: hashNetwork(ipKey, network.block, now),
-        blockYesterday: hashNetwork(ipKey, network.block, now - DAY_S * 1000),
+        blockYesterday: hashNetwork(ipKey, network.block, now - DAY_MS),
         now,
         ...REPORTS
     });

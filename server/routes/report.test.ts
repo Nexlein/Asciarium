@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Fish } from '../../shared/fish.ts';
+import { DAY_MS } from '../../shared/time.ts';
 import { hashNetwork, networksOf } from '../network.ts';
 import { REPORTER_MIN_AGE_MS, REPORTS } from '../rules.ts';
 import type { Settings } from '../settings.ts';
@@ -98,7 +99,7 @@ describe('POST /api/report', () => {
             target: target.id,
             reporter: reporter.id,
             block: hashNetwork(settings.ipKey, block, NOW),
-            blockYesterday: hashNetwork(settings.ipKey, block, NOW - 24 * 60 * 60 * 1000),
+            blockYesterday: hashNetwork(settings.ipKey, block, NOW - DAY_MS),
             ...REPORTS
         });
         expect(JSON.stringify(inputs)).not.toContain('203.0.113');
