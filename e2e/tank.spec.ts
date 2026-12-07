@@ -685,6 +685,12 @@ test.describe('the list of fish', () => {
         await expect(name).toHaveText('Nemo');
         await page.mouse.click(1, (page.viewportSize()?.height ?? 720) - 1);
         await expect(options.first()).not.toBeFocused();
+        // A card the mouse brought goes first, back to the fish chosen; the list on the next Escape
+        await options.nth(2).hover();
+        await expect(name).toHaveText('Bubbles');
+        await page.keyboard.press('Escape');
+        await expect(name).toHaveText('Nemo');
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
         await page.keyboard.press('Escape');
         await expect(button).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator('.card')).toBeHidden();

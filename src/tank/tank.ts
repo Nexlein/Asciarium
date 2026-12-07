@@ -256,10 +256,13 @@ export function startTank(): void {
     document.fonts.addEventListener('loadingdone', relayout);
 
     // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from
-    // the mouse until it leaves it. Back to the fish chosen while the list is open, which takes its own Escape first
+    // the mouse until it leaves it. With the list open: back to the fish chosen, the list kept open; the list's own rows
+    // and foot take their Escape first, and the list closes only on an Escape no card took (list.ts)
     let dismissed: Member | undefined;
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape' || event.defaultPrevented || !held || held === list.chosen()) return;
+        // Taken: the list, if open, stays open (list.ts)
+        event.preventDefault();
         dismissed = held;
         lookAt(undefined);
     });
