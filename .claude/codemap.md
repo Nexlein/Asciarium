@@ -216,7 +216,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
   - → tank/card, tank/screen, tank/sim
   - ← tank/tank
-- **list.ts** (307) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (308) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: listOrder, typedRow, ListParts, listParts, FishList, createList
   - → core/lang, tank/card, tank/cast, tank/data, tank/facts, tank/words
   - ← tank/tank

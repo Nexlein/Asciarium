@@ -671,6 +671,15 @@ test.describe('the list of fish', () => {
         await button.click();
         await expect(page.locator('.card')).toBeHidden();
         await expect(page.locator('.tank .fish-held')).toHaveCount(0);
+        // Escape closes it with the focus anywhere: here the water clicked, the focus left on the page
+        await button.click();
+        await expect(name).toHaveText('Nemo');
+        await page.mouse.click(1, (page.viewportSize()?.height ?? 720) - 1);
+        await expect(options.first()).not.toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.locator('.card')).toBeHidden();
+        await expect(page.locator('.tank .fish-held')).toHaveCount(0);
     });
 
     test('a finger opens it and chooses with a tap; in French, it reads French; its fish is held, no card on it', async ({

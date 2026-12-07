@@ -201,9 +201,10 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
     };
 
     button.addEventListener('click', () => (pane.hidden ? open() : close()));
-    // Escape closes it from its button too
-    button.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || pane.hidden) return;
+    // Escape closes it with the focus anywhere else too: on its button, on another control, or left on the page by a
+    // click in the water; the focus stays where it is. Inside it, the rows and the foot take their own Escape first
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || pane.hidden) return;
         event.preventDefault();
         close();
     });
