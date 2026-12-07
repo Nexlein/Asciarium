@@ -79,6 +79,11 @@ function split(text: string): { prose: string; fenced: string } {
     return { prose: prose.join('\n'), fenced: fenced.join('\n') };
 }
 
+/** A doc as it reads now: an ADR's errata quote earlier text, which may name files moved since (ADR 0016). */
+function current(text: string): string {
+    return text.split(/^## Errata\n/m)[0] ?? '';
+}
+
 /** GitHub's heading anchor: lower case, punctuation dropped, spaces to hyphens, -1, -2... for repeats. */
 function anchors(text: string): Set<string> {
     const seen = new Map<string, number>();
@@ -156,7 +161,7 @@ describe('docs', () => {
 
     it('names only repo paths that exist', () => {
         const missing = DOCS.flatMap((doc) =>
-            pathsIn(split(read(doc)).prose)
+            pathsIn(split(current(read(doc))).prose)
                 .filter((path) => !isTracked(path))
                 .map((path) => `${doc}: ${path}`)
         );
@@ -165,7 +170,7 @@ describe('docs', () => {
 
     it('names only file names that exist', () => {
         const missing = DOCS.flatMap((doc) =>
-            fileNamesIn(split(read(doc)).prose)
+            fileNamesIn(split(current(read(doc))).prose)
                 .filter((name) => !NAMES.has(name))
                 .map((name) => `${doc}: ${name}`)
         );

@@ -28,4 +28,5 @@ A tank of moving text is hard for screen readers, tiring for some visitors, and 
 ## Errata
 
 - 2026-12-06, Consequences, browser tests: "cover the pause, reduced motion, the list view and the page without JavaScript" → "cover the pause and the page without JavaScript; reduced motion and the list view get theirs with the tank (step 2, planned)"
-- 2026-12-06, Consequences, browser tests: "cover the pause and the page without JavaScript (`e2e/pages.spec.ts`); reduced motion and the list view get theirs with the tank (step 2, planned)" → "cover the pause and the page without JavaScript, reduced motion and the list view (`e2e/tank-still.spec.ts`, `e2e/tank-list.spec.ts`)"
+- 2026-12-06, Consequences, browser tests: "cover the pause and the page without JavaScript (`e2e/pages.spec.ts`); reduced motion and the list view get theirs with the tank (step 2, planned)" → "cover the pause and the page without JavaScript, reduced motion and the list view (`e2e/tank.spec.ts`)"
+- 2026-12-08, Consequences, browser tests: "reduced motion and the list view (`e2e/tank.spec.ts`)" → "reduced motion and the list view (`e2e/tank-still.spec.ts`, `e2e/tank-list.spec.ts`)"
