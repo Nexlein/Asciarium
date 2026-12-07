@@ -15,9 +15,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → server/router
 
 ## e2e
+- **answers.ts** (54) — The tank's API, answered in a browser test: made-up fish, and the two questions the page asks as it loads.
+  - exports: latest, named, Refusal, answer
+  - → shared/api, shared/fish, tests/fixtures
 - **fixtures.ts** (34) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
   - exports: test
-- tests: api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank.spec.ts
+- tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank.spec.ts
 
 ## scripts
 - **brand-images.ts** (81) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), and the ic...
@@ -139,10 +142,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **api.ts** (114) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
   - exports: FishList, readFishList, readMe, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, Health, ERRORS, ApiErrorCode, ApiError
   - → shared/fish, shared/name
-  - ← server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, tank/cast, tank/data, tank/school, tank/tank, tank/words
+  - ← e2e/answers, server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, tank/cast, tank/data, tank/school, tank/tank, tank/words
 - **fish.ts** (125) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, readFish, isFishId
-  - ← scripts/brand-images, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, tank/cast, tank/data, tank/render, tank/school, tests/fixtures
+  - ← e2e/answers, scripts/brand-images, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, tank/cast, tank/data, tank/render, tank/school, tests/fixtures
 - **name.ts** (67) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
   - exports: NAME_INPUT_MAX, NAME_MAX, NameError, nameLength, foldName, checkName
   - ← server/routes/fish, server/store/backup, server/words, shared/api
@@ -266,7 +269,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **fixtures.ts** (12) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
   - exports: NEMO
   - → shared/fish
-  - ← server/routes/fixtures, server/store/contract
+  - ← e2e/answers, server/routes/fixtures, server/store/contract
 - tests: api.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins
