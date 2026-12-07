@@ -19,6 +19,11 @@ describe('the dictionaries', () => {
         }
     });
 
+    it('French puts a no-break space before : ? ! and ;, English no space at all', () => {
+        for (const [key, text] of texts(DICTIONARIES.fr)) expect(String(text), key).not.toMatch(/(?<!\u00a0)[:?!;]/);
+        for (const [key, text] of texts(DICTIONARIES.en)) expect(String(text), key).not.toMatch(/\s[:?!;]/);
+    });
+
     // The browser tests read the link's name from here, so only this catches a switch named in the wrong language
     it('the language switch names the other language in that language', () => {
         expect(DICTIONARIES.en.controls.otherLanguage).toBe('Français');

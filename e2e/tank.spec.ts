@@ -301,7 +301,7 @@ test.describe('the fish', () => {
         await page.goto('/fr/');
         await expect(page.locator('.intro-count')).toHaveText('2 poissons');
         await expect(page.locator('.intro-described')).toHaveText(
-            "2 poissons nagent dans l'aquarium : Fish 1 et Fish 0."
+            "2 poissons nagent dans l'aquarium\u00a0: Fish 1 et Fish 0."
         );
     });
 

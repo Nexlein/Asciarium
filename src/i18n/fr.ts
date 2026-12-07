@@ -3,11 +3,12 @@
 // page.
 import type { Dictionary } from './en.ts';
 
+// French puts a space before ":", "?", "!" and ";": a no-break one (\u00a0), so the sign never starts a line
 export const fr: Dictionary = {
     page: {
         title: 'Asciarium · nexlein.dev',
         description:
-            'Un aquarium ASCII partagé : chaque visiteur y ajoute un poisson, et tout le monde les regarde nager.',
+            'Un aquarium ASCII partagé\u00a0: chaque visiteur y ajoute un poisson, et tout le monde les regarde nager.',
         shareImageAlt:
             'Des poissons en ASCII de toutes les couleurs nagent dans un aquarium sombre, sous le mot asciarium.',
         intro: 'Un poisson par visiteur, et tous nagent ensemble.',
@@ -19,8 +20,8 @@ export const fr: Dictionary = {
     tank: {
         countOne: '1 poisson',
         countOther: '{count} poissons',
-        describedOne: "1 poisson nage dans l'aquarium : {names}.",
-        describedFew: "{count} poissons nagent dans l'aquarium : {names}.",
+        describedOne: "1 poisson nage dans l'aquarium\u00a0: {names}.",
+        describedFew: "{count} poissons nagent dans l'aquarium\u00a0: {names}.",
         describedMany: "{count} poissons nagent dans l'aquarium, dont {names}.",
         days: '{count} j',
         // "n°", not "#": screen readers read it "numéro", "#" "dièse"; a no-break space keeps it with its number
@@ -37,7 +38,6 @@ export const fr: Dictionary = {
         ownHidden: "Votre poisson est masqué le temps d'une vérification.",
         ownRemoved: 'Votre poisson a été retiré.',
         report: 'Signaler ce poisson',
-        // A space before "?" that never breaks the line there
         reportAsk: 'Signaler {name}\u00a0? Il sera vérifié.',
         reportYes: 'Signaler',
         reportNo: 'Annuler',
