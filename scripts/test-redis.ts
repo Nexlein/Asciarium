@@ -1,7 +1,7 @@
 // npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
-// Starts the containers, waits for SRH, runs the store tests, stops the containers. `npm run test:redis -- <script>`
-// runs that npm script in place of the store tests, with the same variables: CI runs `npm run test:redis -- check`, so
-// the store tests run once, inside the check.
+// Starts the containers, waits for SRH, runs the store tests, stops the containers, after a failed start too.
+// `npm run test:redis -- <script>` runs that npm script in place of the store tests, with the same variables: CI runs
+// `npm run test:redis -- check`, so the store tests run once, inside the check.
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
@@ -35,8 +35,8 @@ if (script?.startsWith('-')) throw new Error('npm run test:redis -- <script>: a 
 const command =
     script && npm ? [npm, 'run', script] : [resolve(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', 'server/store'];
 
-execFileSync('docker', [...COMPOSE, 'up', '--detach', '--wait'], { stdio: 'inherit' });
 try {
+    execFileSync('docker', [...COMPOSE, 'up', '--detach', '--wait'], { stdio: 'inherit' });
     await waitForSrh();
     execFileSync(process.execPath, command, {
         cwd: ROOT,
