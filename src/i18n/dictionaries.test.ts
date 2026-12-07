@@ -24,6 +24,11 @@ describe('the dictionaries', () => {
         for (const [key, text] of texts(DICTIONARIES.en)) expect(String(text), key).not.toMatch(/\s[:?!;]/);
     });
 
+    it('French holds a number to the word after it with a no-break space: "24\u00a0poissons", "3\u00a0j"', () => {
+        for (const [key, text] of texts(DICTIONARIES.fr))
+            expect(String(text), key).not.toMatch(/(\d|\{count\}) \p{L}/u);
+    });
+
     // The browser tests read the link's name from here, so only this catches a switch named in the wrong language
     it('the language switch names the other language in that language', () => {
         expect(DICTIONARIES.en.controls.otherLanguage).toBe('Français');
