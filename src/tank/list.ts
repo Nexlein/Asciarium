@@ -155,15 +155,19 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         report.hidden = on;
         measure();
     };
-    // The button reports the fish chosen: never the visitor's own, nor one already reported; a new choice drops the
-    // question, which named the fish chosen before
-    const follow = () => {
+    // The button reports the fish chosen: never the visitor's own, nor one already reported. Off, it keeps its place
+    // in the Tab order (aria-disabled) and asks nothing. A new choice drops the question, which named the fish chosen
+    // before
+    const toReport = () => {
         const member = shown[at]?.member;
-        report.disabled = !member || member.own || member.reported;
+        return member && !member.own && !member.reported ? member : undefined;
+    };
+    const follow = () => {
+        report.setAttribute('aria-disabled', String(!toReport()));
         asking(false);
     };
-    // The choice follows the focus, and the eye the choice
-    const choose = (index: number) => {
+    // The choice follows the focus, and the eye the choice. `focus` false: the choice moves, the focus stays put
+    const choose = (index: number, focus = true) => {
         const next = shown[index];
         if (!next) return;
         const last = shown[at];
@@ -174,7 +178,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         at = index;
         next.option.setAttribute('aria-selected', 'true');
         next.option.tabIndex = 0;
-        next.option.focus();
+        if (focus) next.option.focus();
         to.look(next.member);
         follow();
     };
@@ -211,8 +215,8 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
 
     button.addEventListener('click', () => (pane.hidden ? open() : close()));
     // Escape closes it with the focus anywhere else too: on its button, on another control, or left on the page by a
-    // click in the water; the focus stays where it is. Inside it, the rows and the foot take their own Escape first; on
-    // the window, so a card the mouse brought (tank.ts) is put away first, the list on the next Escape
+    // click in the water; the focus stays where it is. Inside it, the rows and the foot take their own Escape. A card
+    // the mouse brought takes it before all of them (tank.ts): the list closes on the next Escape
     window.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape' || event.defaultPrevented || pane.hidden) return;
         event.preventDefault();
@@ -224,7 +228,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
     });
     // A report: asked again, naming the fish, then sent. The line about the last report is cleared first
     report.addEventListener('click', () => {
-        const member = shown[at]?.member;
+        const member = toReport();
         if (!member) return;
         said.textContent = '';
         question.textContent = askText(member.fish.name, lang);
@@ -250,13 +254,15 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         }
         // Closed meanwhile: the rows are built again on opening
         if (pane.hidden) return;
-        // The rows again, with their states, and the visitor's own fish as it now stands; the choice stays
+        // The rows again, with their states, and the visitor's own fish as it now stands; the choice stays, and takes
+        // the focus only from the list: a visitor who went elsewhere meanwhile stays there
         const chosen = shown[at]?.member;
+        const inside = pane.contains(document.activeElement);
         build();
         measure();
         at = -1;
         const index = shown.findIndex((entry) => entry.member === chosen);
-        choose(Math.max(0, index));
+        choose(Math.max(0, index), inside);
         // Said once the focus has moved, which could cut it short; for "no-fish", the line under the count says why
         if (outcome === 'no-fish') return;
         said.textContent = reportText(outcome, member.fish.name, lang);
@@ -264,7 +270,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
     });
     // Escape drops the question, else closes the list
     foot.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape') return;
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
         event.preventDefault();
         if (ask.hidden) leave();
         else cancel();
@@ -285,6 +291,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
             return;
         }
         if (event.key === 'Escape') {
+            if (event.defaultPrevented) return;
             event.preventDefault();
             leave();
             return;

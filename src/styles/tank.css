@@ -614,20 +614,19 @@ html:not(.js) .intro-fish {
 }
 
 /* Off, or waiting for an answer (aria-disabled, so it keeps the focus) */
-.pill:disabled,
 .pill[aria-disabled='true'] {
     cursor: default;
     opacity: 0.5;
 }
 
-.pill:hover:not(:disabled, [aria-disabled='true']),
+.pill:hover:not([aria-disabled='true']),
 .intro-list[aria-expanded='true'] {
     border-color: color-mix(in oklab, var(--ink) 40%, var(--bg));
     color: var(--ink);
 }
 
 .pill-strong,
-.pill-strong:hover:not(:disabled, [aria-disabled='true']) {
+.pill-strong:hover:not([aria-disabled='true']) {
     border-color: var(--ink);
     background: var(--ink);
     color: var(--surface);
