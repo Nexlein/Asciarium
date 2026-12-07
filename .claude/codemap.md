@@ -6,7 +6,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## (root)
 - **404.html** (30) — The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html for every address that ma...
   - → styles/base.css, pages/not-found
-- **index.html** (399) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
+- **index.html** (400) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
   - → styles/base.css, styles/tank.css, pages/home
 
 ## api
@@ -15,11 +15,16 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → server/router
 
 ## e2e
+- **answers.ts** (54) — The tank's API, answered in a browser test: made-up fish, and the two questions the page asks as it loads.
+  - exports: latest, named, Refusal, answer
+  - → shared/api, shared/fish, tests/fixtures
 - **fixtures.ts** (34) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
   - exports: test
-- tests: api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank.spec.ts
+- tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank.spec.ts
 
 ## scripts
+- **brand-images.ts** (81) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), and the ic...
+  - → core/lang, shared/fish, tank/sim, ui/themes, vite-plugins/pages
 - **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
 - **moderate.ts** (238) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
@@ -137,10 +142,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **api.ts** (114) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
   - exports: FishList, readFishList, readMe, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, Health, ERRORS, ApiErrorCode, ApiError
   - → shared/fish, shared/name
-  - ← server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, tank/cast, tank/data, tank/school, tank/tank, tank/words
+  - ← e2e/answers, server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, tank/cast, tank/data, tank/school, tank/tank, tank/words
 - **fish.ts** (125) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, readFish, isFishId
-  - ← scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, tank/cast, tank/data, tank/render, tank/school, tests/fixtures
+  - ← e2e/answers, scripts/brand-images, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, tank/cast, tank/data, tank/render, tank/school, tests/fixtures
 - **name.ts** (67) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
   - exports: NAME_INPUT_MAX, NAME_MAX, NameError, nameLength, foldName, checkName
   - ← server/routes/fish, server/store/backup, server/words, shared/api
@@ -152,7 +157,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## src/core
 - **lang.ts** (14) — Languages and localized paths, as the portfolio has them: English at /, French at /fr/.
   - exports: Lang, LANGS, DEFAULT_LANG, localizedPath
-  - ← i18n/dictionaries, tank/card, tank/facts, tank/list, tank/tank, tank/words, vite-plugins/pages
+  - ← scripts/brand-images, i18n/dictionaries, tank/card, tank/facts, tank/list, tank/tank, tank/words, vite-plugins/pages
 - tests: lang.test.ts
 
 ## src/i18n
@@ -236,7 +241,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/decor, tank/light, tank/render, tank/tank
 - **sim.ts** (392) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
-  - ← tank/cast, tank/decor, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
+  - ← scripts/brand-images, tank/cast, tank/decor, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
 - **tank.ts** (334) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
   - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/light, core/lang, tank/list, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
@@ -257,24 +262,25 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/card, tank/decor, tank/pointer, tank/tank, ui/bar
 - **themes.ts** (19) — The themes the bar offers.
   - exports: THEMES, Theme, THEME_COLORS, THEME_EVENT, isTheme
-  - ← tank/tank, ui/bar, vite-plugins/head
+  - ← scripts/brand-images, tank/tank, ui/bar, vite-plugins/head
 - tests: bar.test.ts, motion.test.ts
 
 ## tests
 - **fixtures.ts** (12) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
   - exports: NEMO
   - → shared/fish
-  - ← server/routes/fixtures, server/store/contract
+  - ← e2e/answers, server/routes/fixtures, server/store/contract
 - tests: api.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins
 - **api.ts** (91) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
   - exports: vercelHeaders, apiMiddleware, localApi
   - → server/router, server/settings, server/store/memory
-- **head.ts** (99) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icon, the browser bar's colour per syst...
+- **head.ts** (101) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icons, the browser bar's colour per sys...
   - exports: HEAD_SCRIPT, sharedHead
   - → ui/themes
-- **pages.ts** (166) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
-  - exports: PageSpec, PAGES, outputFile, renderPage, homeSlash, pageForPath, sitePages
+- **pages.ts** (234) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
+  - exports: PageSpec, PAGES, outputFile, ogImage, OG_SIZE, sitemap, renderPage, homeSlash, pageForPath, sitePages
   - → core/lang, i18n/dictionaries, shared/site
+  - ← scripts/brand-images
 - tests: api.test.ts, head.test.ts, pages.test.ts

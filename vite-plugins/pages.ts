@@ -2,9 +2,10 @@
 // (docs/architecture.md). A template marks each text with `{{key}}`: a dotted key of the dictionaries (src/i18n/), or
 // a link this plugin works out for the page (`link.home`, `link.other`, `lang.other`, `link.portfolio`,
 // `link.legal`). Every value is escaped, and a key with no text fails the build. `<!-- bar -->` takes the bar every
-// page shares (src/ui/bar.html), `<!-- seo -->` the canonical and alternate links. The dev server renders the same
-// addresses on the fly; it and the preview move `/fr` to `/fr/`, as Vercel does. Relative imports only: this runs in
-// Node.
+// page shares (src/ui/bar.html), `<!-- seo -->` the canonical and alternate links and the share preview's tags (Open
+// Graph, X's card). The build also writes sitemap.xml (named in public/robots.txt) from the listed pages. The dev
+// server renders the same addresses on the fly; it and the preview move `/fr` to `/fr/`, as Vercel does. Relative
+// imports only: this runs in Node.
 import { readFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
@@ -40,15 +41,81 @@ export function outputFile(path: string): string {
     return (path.endsWith('/') ? `${path}index.html` : path).slice(1);
 }
 
-/** The canonical link of a listed page, and its alternates in every language; none for an unlisted one. */
-function seoLinks(page: PageSpec, lang: Lang): string[] {
+/** The share preview of a language, in public/ (drawn by scripts/brand-images.ts): og-image.png for the default
+ * language, og-image-<lang>.png for the others. */
+export const ogImage = (lang: Lang) => (lang === DEFAULT_LANG ? 'og-image.png' : `og-image-${lang}.png`);
+
+/** The share preview's size, in pixels: what LinkedIn, X and the others show whole. */
+export const OG_SIZE = { width: 1200, height: 630 } as const;
+
+/** Each language's Open Graph locale. */
+const OG_LOCALE: Record<Lang, string> = { en: 'en_US', fr: 'fr_FR' };
+
+/** A page's full address in a language. */
+const pageUrl = (page: PageSpec, lang: Lang) => `${SITE}${localizedPath(page.path, lang)}`;
+
+/** What a page's share preview says: its template's title and description, marks still in (filled with the rest). */
+function shareWords(html: string, template: string): { title: string; description: string } {
+    const title = /<title>([^<]*)<\/title>/.exec(html)?.[1];
+    const description = /<meta name="description" content="([^"]*)" \/>/.exec(html)?.[1];
+    if (title === undefined || description === undefined) throw new Error(`${template}: no <title> or description`);
+    return { title, description };
+}
+
+/** A page's alternates: one per language, plus x-default; the same in its links and in the sitemap. */
+const alternates = (page: PageSpec) => [
+    ...LANGS.map((to) => ({ hreflang: to, href: pageUrl(page, to) })),
+    { hreflang: 'x-default', href: pageUrl(page, DEFAULT_LANG) }
+];
+
+/** A listed page's canonical link, its alternates, and its share preview's tags; none for an unlisted one. */
+function seoTags(page: PageSpec, lang: Lang, html: string): string[] {
     if (page.unlisted) return [];
-    const href = (to: Lang) => `${SITE}${localizedPath(page.path, to)}`;
+    const { title, description } = shareWords(html, page.template);
+    const openGraph = {
+        type: 'website',
+        url: pageUrl(page, lang),
+        title,
+        description,
+        image: `${SITE}/${ogImage(lang)}`,
+        'image:width': String(OG_SIZE.width),
+        'image:height': String(OG_SIZE.height),
+        locale: OG_LOCALE[lang]
+    };
     return [
-        `<link rel="canonical" href="${href(lang)}" />`,
-        ...LANGS.map((to) => `<link rel="alternate" hreflang="${to}" href="${href(to)}" />`),
-        `<link rel="alternate" hreflang="x-default" href="${href(DEFAULT_LANG)}" />`
+        `<link rel="canonical" href="${pageUrl(page, lang)}" />`,
+        ...alternates(page).map(
+            ({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${href}" />`
+        ),
+        ...Object.entries(openGraph).map(([name, content]) => `<meta property="og:${name}" content="${content}" />`),
+        ...LANGS.filter((to) => to !== lang).map(
+            (to) => `<meta property="og:locale:alternate" content="${OG_LOCALE[to]}" />`
+        ),
+        '<meta name="twitter:card" content="summary_large_image" />'
     ];
+}
+
+/** The sitemap: every listed page in every language, each with the same alternates as its own links. */
+export function sitemap(): string {
+    const urls = PAGES.filter((page) => !page.unlisted).flatMap((page) =>
+        LANGS.map((lang) =>
+            [
+                '  <url>',
+                `    <loc>${pageUrl(page, lang)}</loc>`,
+                ...alternates(page).map(
+                    ({ hreflang, href }) => `    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`
+                ),
+                '  </url>'
+            ].join('\n')
+        )
+    );
+    return [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+        ...urls,
+        '</urlset>',
+        ''
+    ].join('\n');
 }
 
 const BAR_FILE = resolve(import.meta.dirname, '../src/ui/bar.html');
@@ -78,7 +145,7 @@ export function renderPage(html: string, page: PageSpec, lang: Lang): string {
         'link.legal': `${PORTFOLIO}${localizedPath('/legal.html', lang)}#asciarium`
     };
     if (!/<html lang="[a-z]+"/.test(html)) throw new Error(`${page.template}: no <html lang>`);
-    const marked = fill(fill(html, 'bar', barLines(), page.template), 'seo', seoLinks(page, lang), page.template);
+    const marked = fill(fill(html, 'bar', barLines(), page.template), 'seo', seoTags(page, lang, html), page.template);
     const rendered = marked
         .replace(/<html lang="[a-z]+"/, `<html lang="${lang}"`)
         .replace(/\{\{([\w.]+)\}\}/g, (_mark, key: string) => {
@@ -134,6 +201,7 @@ export function sitePages(): Plugin {
                     else this.emitFile({ type: 'asset', fileName, source: rendered });
                 }
             }
+            this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() });
         },
         configureServer(server) {
             // Vite reloads a page when its own HTML file changes, not when the bar it takes in does
