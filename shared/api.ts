@@ -1,6 +1,6 @@
 // The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with
 // its HTTP status. docs/api.md draws the same contract; the guards themselves are docs/adr/0007-no-captcha.md.
-import type { Fish, FishParts } from './fish.ts';
+import type { Fish } from './fish.ts';
 import { readFish } from './fish.ts';
 import { fieldsOf } from './json.ts';
 import type { NameError } from './name.ts';
@@ -24,16 +24,6 @@ export function readMe(value: unknown): Me | undefined {
     if (fields?.status !== 'swimming' && fields?.status !== 'hidden') return undefined;
     const fish = readFish(fields.fish);
     return fish && { status: fields.status, fish };
-}
-
-/** `POST /api/fish`: the body. */
-export interface NewFish extends FishParts {
-    /** Checked by `checkName` (shared/name.ts), then by the server's reserved names and word list. */
-    name: string;
-    /** From `GET /api/form-token`, fetched when the form opens. */
-    token: string;
-    /** The honeypot: hidden from people, so it stays empty. */
-    website: string;
 }
 
 /** `POST /api/fish`, 201: the new fish. The answer also sets the "my fish" cookie. */
@@ -102,7 +92,7 @@ export const ERRORS = {
     unavailable: 503
 } as const;
 
-export type ApiErrorCode = keyof typeof ERRORS;
+type ApiErrorCode = keyof typeof ERRORS;
 
 /** An error answer. Only "bad-name" and "has-fish" carry more than the code. */
 export type ApiError =

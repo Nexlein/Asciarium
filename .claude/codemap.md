@@ -148,8 +148,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/words
 
 ## shared
-- **api.ts** (111) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
-  - exports: FishList, readFishList, readMe, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, Health, ERRORS, ApiErrorCode, ApiError
+- **api.ts** (101) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+  - exports: FishList, readFishList, readMe, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, Health, ERRORS, ApiError
   - → shared/fish, shared/json, shared/name, shared/time
   - ← e2e/answers, server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, tank/cast, tank/data, tank/school, tank/tank, tank/words
 - **fish.ts** (124) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
