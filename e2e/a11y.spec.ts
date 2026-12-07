@@ -1,7 +1,7 @@
 // What axe-core finds against WCAG 2.2 AA on each home and each 404, in each theme, on a computer and a phone: as it
 // loads, then on the home with the list of fish open on a fish and its card, and asked to report it. axe is put in the
 // page, so the CSP is set aside here (smoke.spec.ts checks it); motion is reduced, so it reads each piece where it
-// rests, not halfway in. Keyboard and screen reader flows: tank.spec.ts.
+// rests, not halfway in. Keyboard and screen reader flows: tank-*.spec.ts.
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
 import { en } from '../src/i18n/en.ts';

@@ -13,7 +13,7 @@ import { facts, piece } from './facts.ts';
 import { askText, reportText, spokenText } from './words.ts';
 
 /** Letters typed less than this apart, in milliseconds, make one search. */
-const TYPED_WAIT = 700;
+export const TYPED_WAIT = 700;
 /** How far above the tank's floor the pane stops, in pixels. */
 const ROOM_GAP = 12;
 

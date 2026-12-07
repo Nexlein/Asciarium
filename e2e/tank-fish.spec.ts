@@ -1,0 +1,171 @@
+// The fish in the tank (src/tank/), as the production build serves it: the fish from the API swim, the visitor's with
+// its name, the tank says how many and who, and says so when it is empty or the list cannot be had. The API is answered
+// in each test (answers.ts): the preview's store is shared by every test. Every test fails on a console error or a CSP
+// violation (fixtures.ts).
+import type { Page } from '@playwright/test';
+import type { ApiError, FishList, Me } from '../shared/api.ts';
+import { NAME_MAX } from '../shared/name.ts';
+import { en } from '../src/i18n/en.ts';
+import { fr } from '../src/i18n/fr.ts';
+import { CAST_SIZE } from '../src/tank/school.ts';
+import { PHONE } from '../src/tank/screen.ts';
+import { answer, latest } from './answers.ts';
+import { expect, test } from './fixtures.ts';
+import { transform } from './tank.ts';
+
+/** How many fish a screen of this width shows. */
+async function castSize(page: Page) {
+    const phone = await page.evaluate((query) => matchMedia(query).matches, PHONE);
+    return CAST_SIZE[phone ? 'phone' : 'wide'];
+}
+
+test.describe('the fish', () => {
+    test("swim from the API's list, the visitor's with its name, and the tank says how many and who", async ({
+        page
+    }) => {
+        const fish = latest(30);
+        await answer(page, { fish }, fish[20]);
+        await page.goto('/');
+        const size = await castSize(page);
+        await expect(page.locator('.tank .fish')).toHaveCount(size);
+        await expect(page.locator('.fish-own')).toHaveText('Fish 9');
+        await expect(page.locator('.intro-count')).toHaveText(`${size} fish`);
+        await expect(page.locator('.intro-described')).toHaveText(
+            new RegExp(`^${size} fish swim in the tank, among them Fish 9, Fish 29 and Fish \\d+\\.$`)
+        );
+    });
+
+    test("the visitor's longest name stays in the tank on a narrow phone, moved along by a side", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        const fish = latest(5);
+        await answer(page, { fish }, { ...fish[2]!, name: 'W'.repeat(NAME_MAX) });
+        await page.goto('/');
+        await expect(page.locator('.fish-own')).toHaveText('W'.repeat(NAME_MAX));
+        // Frame by frame until the fish has swum by a side, so the name had to move: never out of the tank
+        const seen = await page.evaluate(async () => {
+            const tank = document.querySelector('.tank')!.getBoundingClientRect();
+            const name = document.querySelector<HTMLElement>('.fish-own')!;
+            const end = performance.now() + 15_000;
+            let out = 0;
+            let moved = false;
+            while (performance.now() < end && !moved) {
+                await new Promise(requestAnimationFrame);
+                const box = name.getBoundingClientRect();
+                out = Math.max(out, tank.left - box.left, box.right - tank.right);
+                moved = !['', '0px'].includes(name.style.getPropertyValue('--name-shift'));
+            }
+            return { out, moved };
+        });
+        expect(seen.moved).toBe(true);
+        expect(seen.out).toBeLessThanOrEqual(0);
+    });
+
+    test('in French, the words are French', async ({ page }) => {
+        await answer(page, { fish: latest(2) });
+        await page.goto('/fr/');
+        await expect(page.locator('.intro-count')).toHaveText('2 poissons');
+        await expect(page.locator('.intro-described')).toHaveText(
+            "2 poissons nagent dans l'aquarium\u00a0: Fish 1 et Fish 0."
+        );
+    });
+
+    test('move while the tank runs, and stand still under the pause', async ({ page }) => {
+        await answer(page, { fish: latest(5) });
+        await page.goto('/');
+        const first = page.locator('.tank .fish').first();
+        const before = await transform(first);
+        await expect.poll(() => transform(first)).not.toBe(before);
+        await page.getByRole('button', { name: en.controls.pause }).click();
+        await page.waitForTimeout(200);
+        const held = await transform(first);
+        await page.waitForTimeout(500);
+        expect(await transform(first)).toBe(held);
+    });
+
+    test('swim in the window when the styles come after the script, as WebKit may have them', async ({ page }) => {
+        // Unstyled, the tank is pages tall: laid out then, it would keep the fish far below the window
+        await page.route('**/assets/*.css', async (route) => {
+            await new Promise((done) => setTimeout(done, 600));
+            await route.continue();
+        });
+        await answer(page, { fish: latest(5) });
+        await page.goto('/');
+        await expect(page.locator('.tank .fish')).toHaveCount(5);
+        const height = page.viewportSize()?.height ?? 0;
+        const tops = await page
+            .locator('.tank .fish')
+            .evaluateAll((fish) => fish.map((one) => one.getBoundingClientRect().top));
+        expect(tops.filter((top) => top < 0 || top > height)).toEqual([]);
+    });
+
+    test('an empty tank says so', async ({ page }) => {
+        await answer(page, { fish: [] });
+        await page.goto('/');
+        await expect(page.locator('.intro-count')).toHaveText(en.tank.empty);
+        await expect(page.locator('.intro-described')).toHaveText(en.tank.empty);
+        await expect(page.locator('.tank .fish')).toHaveCount(0);
+        await expect(page.locator('.intro-list')).toBeHidden();
+    });
+
+    test.describe('when the list cannot be had', () => {
+        // The browser logs the failed request itself
+        test.use({ allowedErrors: [/503/] });
+
+        test('the tank says so, in each language', async ({ page }) => {
+            await answer(page, { status: 503 });
+            await page.goto('/');
+            await expect(page.locator('.intro-count')).toHaveText(en.tank.error);
+            // A status line: screen readers hear it
+            await expect(page.locator('.intro-count')).toHaveRole('status');
+            await page.goto('/fr/');
+            await expect(page.locator('.intro-count')).toHaveText(fr.tank.error);
+            await expect(page.locator('.tank .fish')).toHaveCount(0);
+            await expect(page.locator('.intro-list')).toBeHidden();
+        });
+
+        test('the tank asks again a little later, and when the network comes back', async ({ page }) => {
+            await page.clock.install();
+            let asked = 0;
+            let up = false;
+            await page.route('**/api/fish', (route) => {
+                asked += 1;
+                return up
+                    ? route.fulfill({ json: { fish: latest(3) } })
+                    : route.fulfill({ status: 503, json: { error: 'unavailable' } });
+            });
+            await page.route('**/api/me', (route) => route.fulfill({ json: { status: 'none' } }));
+            await page.goto('/');
+            await expect(page.locator('.intro-count')).toHaveText(en.tank.error);
+            expect(asked).toBe(1);
+            await page.clock.runFor(10_000);
+            await expect.poll(() => asked).toBe(2);
+            await expect(page.locator('.intro-count')).toHaveText(en.tank.error);
+            up = true;
+            await page.evaluate(() => window.dispatchEvent(new Event('online')));
+            await expect(page.locator('.tank .fish')).toHaveCount(3);
+            await expect(page.locator('.intro-count')).toHaveText('3 fish');
+        });
+
+        test('the network back while the list is asked: asked again at once if that request fails', async ({
+            page
+        }) => {
+            // Asked again at once: the next try is 10 s away, longer than this test waits
+            let asked = 0;
+            let fail: (() => void) | undefined;
+            const late = new Promise<void>((done) => (fail = done));
+            await page.route('**/api/fish', async (route) => {
+                asked += 1;
+                if (asked > 1) return route.fulfill({ json: { fish: latest(3) } satisfies FishList });
+                await late;
+                return route.fulfill({ status: 503, json: { error: 'unavailable' } satisfies ApiError });
+            });
+            await page.route('**/api/me', (route) => route.fulfill({ json: { status: 'none' } satisfies Me }));
+            await page.goto('/');
+            await expect.poll(() => asked).toBe(1);
+            await page.evaluate(() => window.dispatchEvent(new Event('online')));
+            fail?.();
+            await expect(page.locator('.tank .fish')).toHaveCount(3);
+            expect(asked).toBe(2);
+        });
+    });
+});
