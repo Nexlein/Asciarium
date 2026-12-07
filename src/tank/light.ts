@@ -2,6 +2,7 @@
 // the pointer passed, drawn as characters on a canvas about 15 times a second. A canvas, because a <pre> of 8,500
 // characters cost a text layout per redraw. Decor only: aria-hidden, and blank under the words.
 import type { Box } from './card.ts';
+import { SURFACE } from './decor.ts';
 import { screen } from './screen.ts';
 import { RIPPLE_LIFE } from './sim.ts';
 import type { World } from './sim.ts';
@@ -20,8 +21,11 @@ const DIMMEST = 0.25;
 const RING_SPEED = 22;
 /** A cell's height, in CSS pixels; its width is the font's. */
 const CELL_HEIGHT = 18;
-/** The glyphs' font: the page loads it before the light measures a cell (src/tank/tank.ts). */
-export const FONT = '400 14px "IBM Plex Mono"';
+/** The first row under the surface: the rows above it stay dark. */
+const FIRST_ROW = Math.ceil(SURFACE / CELL_HEIGHT);
+/** The glyphs' font, the page's monospace with its fallbacks (--font-mono in src/styles/tokens.css): the page loads it
+ * before the light measures a cell (src/tank/tank.ts). */
+export const FONT = '400 14px "IBM Plex Mono", ui-monospace, monospace';
 
 /**
  * How lit one cell is, 0 to about 1: `column` and `row` count cells, `ratio` is a cell's height over its width, `rows`
@@ -117,8 +121,7 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
             }));
             ctx.clearRect(0, 0, width, height);
             ctx.fillStyle = colour;
-            // The first two rows are the surface's
-            for (let row = 2; row < rows; row++) {
+            for (let row = FIRST_ROW; row < rows; row++) {
                 const under = row >= blank.top && row <= blank.bottom;
                 for (let column = 0; column < columns; column++) {
                     if (under && column >= blank.left && column <= blank.right) continue;

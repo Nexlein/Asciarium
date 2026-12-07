@@ -6,6 +6,9 @@ import { motionPaused, prefersReducedMotion } from '../ui/motion.ts';
 import { screen } from './screen.ts';
 import { between } from './sim.ts';
 
+/** The surface's height, in pixels from the tank's top (.tank-surface in src/styles/tank.css): bubbles pop under it,
+ * and the light keeps off it. */
+export const SURFACE = 26;
 /** Snow specks on a wide screen and on a phone; a third of them in front, big and out of focus. */
 const SNOW = { wide: 26, phone: 12 } as const;
 

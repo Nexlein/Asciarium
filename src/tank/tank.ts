@@ -9,7 +9,8 @@ import { createCard, withName } from './card.ts';
 import type { Box, NameBox } from './card.ts';
 import type { Member } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
-import { startDecor } from './decor.ts';
+import { SURFACE, startDecor } from './decor.ts';
+import { keepLoading } from './keep-loading.ts';
 import { FONT, createLight } from './light.ts';
 import type { Lang } from '../core/lang.ts';
 import { createList, listParts } from './list.ts';
@@ -25,9 +26,6 @@ import { countText, describedText, loadErrorText, ownText } from './words.ts';
 
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
-/** When the list of fish cannot be had: how many times it is asked again, and how long after, in milliseconds. */
-const RETRIES = 2;
-const RETRY_WAIT = 10_000;
 
 /** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
  * short tank (a phone on its side) keeps them in less room, so they still have some to swim in. */
@@ -37,7 +35,7 @@ function bounds(width: number, height: number): Tank {
         right: width - 16,
         top: Math.min(130, height * 0.25),
         bottom: height - Math.min(190, height * 0.3),
-        surface: 30
+        surface: SURFACE
     };
 }
 
@@ -311,40 +309,17 @@ export function startTank(): void {
             wake();
         });
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
-    // is said, then asked again a little later, a few times, and whenever the network comes back
-    let loading = false;
-    let tries = 0;
-    let retry = 0;
-    // The network came back while the list was asked: asked again once that request ends, if it failed
-    let backOnline = false;
-    const join = () => {
-        if (school || loading) return;
-        loading = true;
-        clearTimeout(retry);
-        void Promise.all([loadFish(), ready])
-            .then(([{ pool, me }]) => {
-                school = startSchool(world, drawer, pool, me, CAST_SIZE[screen()]);
-                showOwn(me.status);
-                sayCast(school);
-                school.draw();
-                // Reporting takes a fish of one's own that swims
-                if (school.cast.length) list.enable(me.status === 'swimming');
-            })
-            .catch(() => {
-                say(loadErrorText(lang));
-                tries += 1;
-                if (tries <= RETRIES) retry = window.setTimeout(join, RETRY_WAIT);
-            })
-            .finally(() => {
-                loading = false;
-                if (!backOnline) return;
-                backOnline = false;
-                join();
-            });
-    };
-    join();
-    window.addEventListener('online', () => {
-        if (loading) backOnline = true;
-        else join();
-    });
+    // is said, and asked again (keep-loading.ts)
+    keepLoading(
+        () => Promise.all([loadFish(), ready]),
+        ([{ pool, me }]) => {
+            school = startSchool(world, drawer, pool, me, CAST_SIZE[screen()]);
+            showOwn(me.status);
+            sayCast(school);
+            school.draw();
+            // Reporting takes a fish of one's own that swims
+            if (school.cast.length) list.enable(me.status === 'swimming');
+        },
+        () => say(loadErrorText(lang))
+    );
 }

@@ -3,6 +3,8 @@
 // pause stops every frame, and the words keep under the bar. Every test fails on a console error or a CSP violation
 // (fixtures.ts).
 import { en } from '../src/i18n/en.ts';
+import { SURFACE } from '../src/tank/decor.ts';
+import { FONT } from '../src/tank/light.ts';
 import { DRIFT, PARALLAX } from '../src/tank/parallax.ts';
 import { NAME, OVERHANG } from '../src/tank/render.ts';
 import { PHONE } from '../src/tank/screen.ts';
@@ -68,7 +70,7 @@ test('the planes drift against a mouse, the near ones most', async ({ page, isMo
     await expect.poll(moved, { timeout: 10_000 }).toEqual(settled);
 });
 
-test('the styles hold what the code draws with: the planes and their overhang, a phone, the name under your fish', async ({
+test("the styles hold what the code draws with: the planes and their overhang, a phone, the name under your fish, the surface, the light's font", async ({
     page
 }) => {
     const fish = latest(3);
@@ -81,6 +83,8 @@ test('the styles hold what the code draws with: the planes and their overhang, a
             const planes = [...document.querySelectorAll('.plane')];
             const name = document.querySelector('.fish-own');
             const font = name ? getComputedStyle(name) : undefined;
+            const surface = document.querySelector('.tank-surface');
+            const mono = getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
             return {
                 phone: matchMedia(phone).matches,
                 planes: planes.map((plane) => [...plane.classList].find((part) => part !== 'plane')),
@@ -88,7 +92,9 @@ test('the styles hold what the code draws with: the planes and their overhang, a
                     const { top, right, bottom, left } = getComputedStyle(plane);
                     return [top, right, bottom, left];
                 }),
-                name: [font?.fontFamily.replaceAll(/["']/g, ''), font?.fontWeight, font?.fontSize, font?.letterSpacing]
+                name: [font?.fontFamily.replaceAll(/["']/g, ''), font?.fontWeight, font?.fontSize, font?.letterSpacing],
+                surface: surface && getComputedStyle(surface).height,
+                mono: mono.replaceAll(/["']/g, '').trim()
             };
         }, PHONE);
     const planes = Object.keys(DRIFT);
@@ -96,7 +102,9 @@ test('the styles hold what the code draws with: the planes and their overhang, a
         phone: false,
         planes,
         insets: planes.map(() => Array(4).fill(`-${OVERHANG}px`)),
-        name: nameFont(NAME.size.wide)
+        name: nameFont(NAME.size.wide),
+        surface: `${SURFACE}px`,
+        mono: FONT.replace(/^\S+ \S+ /, '').replaceAll('"', '')
     });
     // One pixel narrower: a phone for the code and for the styles alike
     await page.setViewportSize({ width: 640, height: 800 });
