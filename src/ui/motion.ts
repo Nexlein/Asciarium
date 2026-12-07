@@ -1,5 +1,6 @@
 // Whether anything may move by itself: the visitor's pause (remembered, marked on <html> as html.still) and their
 // reduced-motion setting. The portfolio's own (src/ui/motion.ts there).
+import { withStorage } from './storage.ts';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
 
@@ -29,12 +30,11 @@ export function motionPaused(): boolean {
 /** Pause every animation on the site (`true`) or set them going again, remembered for the next pages and visits. */
 export function pauseMotion(paused: boolean): void {
     document.documentElement.classList.toggle('still', paused);
-    try {
-        if (paused) localStorage.setItem(PAUSE_KEY, '1');
-        else localStorage.removeItem(PAUSE_KEY);
-    } catch {
-        // Storage blocked: the pause holds on this page, it just isn't remembered
-    }
+    // Storage blocked: the pause holds on this page, it just isn't remembered
+    withStorage((storage) => {
+        if (paused) storage.setItem(PAUSE_KEY, '1');
+        else storage.removeItem(PAUSE_KEY);
+    });
     window.dispatchEvent(new Event(PAUSE_EVENT));
 }
 
@@ -43,11 +43,7 @@ export function pauseMotion(paused: boolean): void {
  * Undefined when storage is blocked: nothing is known, and this page's own pause stands.
  */
 export function storedPause(): boolean | undefined {
-    try {
-        return !!localStorage.getItem(PAUSE_KEY);
-    } catch {
-        return undefined;
-    }
+    return withStorage((storage) => !!storage.getItem(PAUSE_KEY));
 }
 
 /**

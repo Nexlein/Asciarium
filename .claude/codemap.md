@@ -268,13 +268,17 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: card.test.ts, cast.test.ts, data.test.ts, keep-loading.test.ts, light.test.ts, list.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, words.test.ts
 
 ## src/ui
-- **bar.ts** (95) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...
+- **bar.ts** (79) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...
   - exports: initBar
-  - → ui/motion, ui/themes
+  - → ui/motion, ui/storage, ui/themes
   - ← pages/home, pages/not-found
-- **motion.ts** (65) — Whether anything may move by itself: the visitor's pause (remembered, marked on <html> as html.still) and their reduced-motion setting.
+- **motion.ts** (61) — Whether anything may move by itself: the visitor's pause (remembered, marked on <html> as html.still) and their reduced-motion setting.
   - exports: prefersReducedMotion, motionPaused, pauseMotion, storedPause, holdStill, onStillChange
+  - → ui/storage
   - ← tank/card, tank/decor, tank/pointer, tank/tank, ui/bar
+- **storage.ts** (13) — The visitor's storage, which every page of the site shares and a browser may refuse (a setting, a private window): the page's scripts rea...
+  - exports: withStorage
+  - ← ui/bar, ui/motion
 - **themes.ts** (19) — The themes the bar offers.
   - exports: THEMES, Theme, THEME_COLORS, THEME_EVENT, isTheme
   - ← e2e/picture, scripts/brand-images, tank/tank, ui/bar, vite-plugins/head

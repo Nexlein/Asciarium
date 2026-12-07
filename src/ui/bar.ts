@@ -2,6 +2,7 @@
 // link, the theme buttons (one per theme, src/ui/themes.ts) and the pause are real HTML before any script runs. This
 // adds what they do, as the portfolio's nav does (src/components/Nav/Nav.ts there).
 import { motionPaused, pauseMotion, storedPause } from './motion.ts';
+import { withStorage } from './storage.ts';
 import type { Theme } from './themes.ts';
 import { isTheme, THEME_COLORS, THEME_EVENT } from './themes.ts';
 
@@ -10,23 +11,6 @@ const THEME_KEY = 'theme';
 /** Where a language picked by hand is kept; it turns the head script's first-visit redirect off. */
 const LANG_KEY = 'lang';
 const LIGHT = '(prefers-color-scheme: light)';
-
-/** Remembers a choice; with storage blocked it holds on this page only. */
-function store(key: string, value: string): void {
-    try {
-        localStorage.setItem(key, value);
-    } catch {
-        // Blocked: nothing to remember it in
-    }
-}
-
-function stored(key: string): string | null {
-    try {
-        return localStorage.getItem(key);
-    } catch {
-        return null;
-    }
-}
 
 /** Colours the browser bar for a theme, in every theme-color meta. */
 function paintBar(theme: Theme): void {
@@ -41,7 +25,7 @@ export function initBar(): void {
 
     const langLink = bar.querySelector<HTMLAnchorElement>('.bar-lang');
     langLink?.addEventListener('click', () => {
-        store(LANG_KEY, langLink.hreflang);
+        withStorage((storage) => storage.setItem(LANG_KEY, langLink.hreflang));
     });
 
     const themes = [...bar.querySelectorAll<HTMLButtonElement>('[data-theme-id]')];
@@ -53,14 +37,14 @@ export function initBar(): void {
         window.dispatchEvent(new Event(THEME_EVENT));
     };
     // Until the visitor picks a theme, the page follows the system's light or dark setting, also when it changes
-    const initial = stored(THEME_KEY);
+    const initial = withStorage((storage) => storage.getItem(THEME_KEY));
     let chosen = isTheme(initial);
     for (const button of themes) {
         button.addEventListener('click', () => {
             const theme = button.dataset.themeId;
             if (!isTheme(theme)) return;
             chosen = true;
-            store(THEME_KEY, theme);
+            withStorage((storage) => storage.setItem(THEME_KEY, theme));
             applyTheme(theme);
         });
     }
@@ -87,7 +71,7 @@ export function initBar(): void {
         if (!event.persisted) return;
         const paused = storedPause();
         if (paused !== undefined && paused !== motionPaused()) setPause(paused);
-        const theme = stored(THEME_KEY);
+        const theme = withStorage((storage) => storage.getItem(THEME_KEY));
         if (!isTheme(theme)) return;
         chosen = true;
         if (theme !== root.dataset.theme) applyTheme(theme);
