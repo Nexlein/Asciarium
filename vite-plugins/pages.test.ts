@@ -63,17 +63,20 @@ describe('the templates', () => {
         expect(langLink(renderPage(template(home), home, 'fr'))).toContain('href="/" hreflang="en"');
     });
 
-    it('the home: the footer links to the portfolio and to the legal notice in each language', () => {
-        const hrefs = {
-            en: ['https://nexlein.dev/', 'https://nexlein.dev/legal.html#asciarium'],
-            fr: ['https://nexlein.dev/fr/', 'https://nexlein.dev/fr/legal.html#asciarium']
-        };
-        for (const lang of LANGS) {
-            const html = renderPage(template(home), home, lang);
-            expect(html).toContain(`<a href="${hrefs[lang][0]}">${DICTIONARIES[lang].page.footer}</a>`);
-            expect(html).toContain(`<a href="${hrefs[lang][1]}">${DICTIONARIES[lang].page.legal}</a>`);
+    it.each([home, notFound])(
+        '$template: the footer links to the portfolio and to the legal notice in each language',
+        (page) => {
+            const hrefs = {
+                en: ['https://nexlein.dev/', 'https://nexlein.dev/legal.html#asciarium'],
+                fr: ['https://nexlein.dev/fr/', 'https://nexlein.dev/fr/legal.html#asciarium']
+            };
+            for (const lang of LANGS) {
+                const html = renderPage(template(page), page, lang);
+                expect(html).toContain(`<a href="${hrefs[lang][0]}">${DICTIONARIES[lang].page.footer}</a>`);
+                expect(html).toContain(`<a href="${hrefs[lang][1]}">${DICTIONARIES[lang].page.legal}</a>`);
+            }
         }
-    });
+    );
 
     it('the home: a canonical link to itself, and an alternate in each language plus x-default', () => {
         expect(links(renderPage(template(home), home, 'en'))).toEqual([
