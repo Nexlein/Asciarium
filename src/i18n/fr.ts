@@ -1,5 +1,5 @@
 // The page's words in French: the same keys as src/i18n/en.ts. Texts signed off by the owner on 2026-12-05 (the tank's
-// on 2026-12-06), to revisit once he sees the page.
+// on 2026-12-06, the share picture's description on 2026-12-07), to revisit once he sees the page.
 import type { Dictionary } from './en.ts';
 
 export const fr: Dictionary = {
@@ -7,6 +7,8 @@ export const fr: Dictionary = {
         title: 'Asciarium · nexlein.dev',
         description:
             'Un aquarium ASCII partagé : chaque visiteur y ajoute un poisson, et tout le monde les regarde nager.',
+        shareImageAlt:
+            'Des poissons en ASCII de toutes les couleurs nagent dans un aquarium sombre, sous le mot asciarium.',
         intro: 'Un poisson par visiteur, et tous nagent ensemble.',
         noScript: 'Les poissons ont besoin de JavaScript pour nager.',
         skip: "Aller à l'aquarium",

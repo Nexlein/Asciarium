@@ -165,10 +165,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DICTIONARIES, lookup
   - → core/lang, i18n/en, i18n/fr
   - ← tank/words, vite-plugins/pages
-- **en.ts** (62) — The page's words in English.
+- **en.ts** (64) — The page's words in English.
   - exports: en, Dictionary
   - ← i18n/dictionaries, i18n/fr
-- **fr.ts** (61) — The page's words in French: the same keys as src/i18n/en.ts.
+- **fr.ts** (63) — The page's words in French: the same keys as src/i18n/en.ts.
   - exports: fr
   - → i18n/en
   - ← i18n/dictionaries
@@ -279,7 +279,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **head.ts** (101) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icons, the browser bar's colour per sys...
   - exports: HEAD_SCRIPT, sharedHead
   - → ui/themes
-- **pages.ts** (234) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
+- **pages.ts** (239) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
   - exports: PageSpec, PAGES, outputFile, ogImage, OG_SIZE, sitemap, renderPage, homeSlash, pageForPath, sitePages
   - → core/lang, i18n/dictionaries, shared/site
   - ← scripts/brand-images
