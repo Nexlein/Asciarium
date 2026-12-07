@@ -1,6 +1,6 @@
 // The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores
 // take them as arguments, so the memory store and the Redis scripts can never disagree. The form token's window is in
-// shared/api.ts: the page waits for it too.
+// shared/api.ts, as part of the API's contract: a client waits for it.
 import { DAY_MS, DAY_S } from '../shared/time.ts';
 
 /** Largest request body, in bytes ([ADR 0007](../docs/adr/0007-no-captcha.md)). */

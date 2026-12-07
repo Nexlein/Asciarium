@@ -74,7 +74,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
   - → shared/time
   - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/store/contract
-- **serve.ts** (44) — Runs a route of `api/` with the settings of this function instance, after its own count of the client's network (instance-limit.ts), and ...
+- **serve.ts** (45) — Runs a route of the API (router.ts) with the settings of this function instance, after its own count of the client's network (instance-li...
   - exports: Route, Context, serve
   - → server/http, server/instance-limit, server/network, server/settings, server/store/store
   - ← server/router

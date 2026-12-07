@@ -1,5 +1,5 @@
-// A fish's name: the rules of docs/adr/0004-moderation.md that need no word list. The page runs them as the visitor
-// types, the server runs them again; the reserved names and the word list are the server's alone (server/).
+// A fish's name: the rules of docs/adr/0004-moderation.md that need no word list. The API runs them on a new fish,
+// then its reserved names and word list (server/words.ts); the backup import (server/store/backup.ts) runs them too.
 
 /** Longest raw input, in UTF-16 code units: refused before anything else runs on it. */
 export const NAME_INPUT_MAX = 64;
