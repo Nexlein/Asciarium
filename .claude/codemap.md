@@ -18,19 +18,25 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **answers.ts** (54) — The tank's API, answered in a browser test: made-up fish, and the two questions the page asks as it loads.
   - exports: latest, named, Refusal, answer
   - → shared/api, shared/fish, tests/fixtures
+  - ← e2e/picture, scripts/brand-images
 - **fixtures.ts** (34) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
   - exports: test
-- tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank.spec.ts
+- **picture.ts** (44) — The tank held still for a picture, the same on every run: fish of every kind, the theme set and the page's random fixed before any script...
+  - exports: varied, settle, untilDrawn
+  - → shared/fish, tank/sim, ui/themes, e2e/answers
+  - ← scripts/brand-images
+- tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank.spec.ts, visual.spec.ts
 
 ## scripts
-- **brand-images.ts** (81) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), and the ic...
-  - → core/lang, shared/fish, tank/sim, ui/themes, vite-plugins/pages
+- **brand-images.ts** (52) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), and the ic...
+  - → e2e/answers, e2e/picture, core/lang, ui/themes, vite-plugins/pages
 - **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
 - **moderate.ts** (238) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
   - exports: Io, moderate, writeWhole
   - → shared/fish, server/rules, server/store/backup, server/store/redis, server/store/store
 - **test-redis.ts** (48) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
+- **visual.ts** (53) — Visual tests (e2e/visual.spec.ts) in Playwright's Docker image, the one the browser test jobs run in: the same browser, fonts and system ...
 - tests: moderate.test.ts
 
 ## server
@@ -145,7 +151,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← e2e/answers, server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, tank/cast, tank/data, tank/school, tank/tank, tank/words
 - **fish.ts** (125) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, readFish, isFishId
-  - ← e2e/answers, scripts/brand-images, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, tank/cast, tank/data, tank/render, tank/school, tests/fixtures
+  - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, tank/cast, tank/data, tank/render, tank/school, tests/fixtures
 - **name.ts** (67) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
   - exports: NAME_INPUT_MAX, NAME_MAX, NameError, nameLength, foldName, checkName
   - ← server/routes/fish, server/store/backup, server/words, shared/api
@@ -241,7 +247,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/decor, tank/light, tank/render, tank/tank
 - **sim.ts** (392) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
-  - ← scripts/brand-images, tank/cast, tank/decor, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
+  - ← e2e/picture, tank/cast, tank/decor, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
 - **tank.ts** (337) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
   - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/light, core/lang, tank/list, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
@@ -262,7 +268,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/card, tank/decor, tank/pointer, tank/tank, ui/bar
 - **themes.ts** (19) — The themes the bar offers.
   - exports: THEMES, Theme, THEME_COLORS, THEME_EVENT, isTheme
-  - ← scripts/brand-images, tank/tank, ui/bar, vite-plugins/head
+  - ← e2e/picture, scripts/brand-images, tank/tank, ui/bar, vite-plugins/head
 - tests: bar.test.ts, motion.test.ts
 
 ## tests

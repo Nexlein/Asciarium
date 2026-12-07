@@ -13,6 +13,8 @@
         "check:fast": "npm run format:check && npm run lint && npm run lint:tooling && npm run knip && npm run typecheck && npm test",
         "test": "vitest run",
         "test:e2e": "vite build && playwright test",
+        "test:visual": "vite build && node scripts/visual.ts",
+        "test:visual:update": "vite build && node scripts/visual.ts --update-snapshots=changed",
         "test:redis": "node scripts/test-redis.ts",
         "codemap": "node scripts/codemap.ts",
         "moderate": "node scripts/moderate.ts",

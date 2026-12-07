@@ -21,7 +21,7 @@ flowchart LR
 | API      | one Vercel Function, `api/index.ts`, routes in `server/routes/` ([API](docs/api.md))                                                                  |
 | Store    | Upstash Redis, EU, in production; a memory store everywhere else                                                                                      |
 | Rules    | one fish per browser, numbered in order (#0 is the owner's); names filtered; reports and the owner's moderation; no CAPTCHA, analytics or third party |
-| Checks   | Git hooks, `npm run check`, browser tests (Chromium locally; Firefox and WebKit too in CI), Lighthouse, CodeQL                                        |
+| Checks   | Git hooks, `npm run check`, browser tests (Chromium locally; Firefox and WebKit too in CI), visual tests, Lighthouse, CodeQL                          |
 | Versions | Node and tools: [`mise.toml`](mise.toml). Packages: [`package.json`](package.json)                                                                    |
 
 ## Status
@@ -60,6 +60,7 @@ npm run dev      # http://localhost:5180
 | `npm run check:fast`   | the same without `npm audit`: what the pre-push hook runs                                                        |
 | `npm test`             | unit tests (Vitest)                                                                                              |
 | `npm run test:e2e`     | build, then browser tests (Playwright, Chromium locally)                                                         |
+| `npm run test:visual`  | build, then compare screenshots with the baselines, in Docker; `test:visual:update` rewrites those that differ   |
 | `npm run test:redis`   | the Redis store's tests in Docker (Redis, SRH); `-- check` wraps the whole check, as in CI                       |
 | `npm run typecheck`    | `tsc` on the browser code, then on the Node code                                                                 |
 | `npm run lint`         | Oxlint and Stylelint; `lint:fix` fixes what it can                                                               |

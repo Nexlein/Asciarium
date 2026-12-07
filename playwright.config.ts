@@ -3,14 +3,18 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4180; // vite.config.ts
 const WEBKIT_PORT = 4181; // same build and headers, minus COOP (see vite.config.ts)
 const CI = !!process.env.CI;
+// Set by scripts/visual.ts (npm run test:visual) in Playwright's Docker image: pixels differ between machines, so the
+// visual tests run there only, and alone
+const VISUAL = !!process.env.VISUAL_TESTS;
 
 /**
  * Browser tests against the production build (`dist/`), served by `vite preview`
  * with the same security headers as Vercel (see vite.config.ts).
- * Run locally with `npm run test:e2e` (builds first).
+ * Run locally with `npm run test:e2e` (builds first); the visual tests with `npm run test:visual`.
  */
 export default defineConfig({
     testDir: 'e2e',
+    testIgnore: 'visual.spec.ts',
     fullyParallel: true,
     forbidOnly: CI,
     retries: 0, // a test that needs a second try is a bug to fix, not noise to hide
@@ -57,5 +61,22 @@ export default defineConfig({
                   }
               ]
             : [])
-    ]
+    ],
+    // The visual tests: their project only, one browser at a time, and no server (the spec serves dist/ itself)
+    ...(VISUAL
+        ? {
+              testIgnore: [],
+              workers: 1,
+              webServer: [],
+              projects: [
+                  {
+                      name: 'visual',
+                      testMatch: 'visual.spec.ts',
+                      // e2e/visual.spec.ts-snapshots/<shot>.png: no platform suffix, the Docker image is the only one
+                      snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}{ext}',
+                      use: { ...devices['Desktop Chrome'] }
+                  }
+              ]
+          }
+        : {})
 });
