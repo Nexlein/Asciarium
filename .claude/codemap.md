@@ -183,7 +183,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← 404.html
 
 ## src/styles
-- **base.css** (222) — Page base: tokens, type, the bar at the top, and the 404's frame.
+- **base.css** (242) — Page base: tokens, type, the bar at the top, and the 404's frame.
   - → styles/tokens.css
   - ← 404.html, index.html
 - **tank.css** (884) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).

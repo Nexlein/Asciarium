@@ -1,5 +1,6 @@
 // The page shell in both languages, as the production build serves it: its words, links and fonts, the language switch
-// and the first-visit French redirect, the themes, the pause, and the line shown without JavaScript.
+// and the first-visit French redirect, the themes, the pause, the bar on a narrow phone, and the line shown without
+// JavaScript.
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { THEME_COLORS } from '../src/ui/themes.ts';
@@ -160,6 +161,24 @@ test('the pause says whether it is on, and holds across pages and visits', async
     await pauseFr.click();
     await expect(pauseFr).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('html')).not.toHaveClass(/\bstill\b/);
+});
+
+test('the bar keeps to one row down to 320 px wide, its controls as tall as a finger, in each language', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const { path } of PAGES) {
+        await page.goto(path);
+        await page.evaluate(() => document.fonts.ready);
+        const controls = await page.locator('.bar-controls > *').evaluateAll((elements) =>
+            elements.map((element) => {
+                const { top, height } = element.getBoundingClientRect();
+                return { top: Math.round(top), height: Math.round(height) };
+            })
+        );
+        const row = { top: controls[0]?.top, height: 44 };
+        expect(controls, path).toEqual([row, row, row]);
+    }
 });
 
 test.describe('without JavaScript', () => {

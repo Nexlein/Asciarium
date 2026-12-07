@@ -145,6 +145,26 @@ a {
     }
 }
 
+/* A phone (src/tank/screen.ts: PHONE): less room round each control, so the bar keeps to one row down to 320 px wide
+   (WCAG 1.4.10); each control stays as tall */
+@media (width <= 640px) {
+    .bar {
+        padding-inline: 12px;
+    }
+
+    .bar-controls {
+        column-gap: 0.375rem;
+    }
+
+    .bar-lang {
+        padding: 0;
+    }
+
+    .bar button {
+        padding: 0 0.5rem;
+    }
+}
+
 /* The theme buttons and the pause need JavaScript: without it, only the language link */
 html:not(.js) .bar-themes,
 html:not(.js) .bar-pause {
