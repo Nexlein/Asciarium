@@ -20,20 +20,21 @@ export const LIMITS = {
     /** An IPv4 /24, an IPv6 /48. */
     fishPerBlock: { hour: 30, day: 100 },
     /** A brake against scripts: its fish take at most about 285K of the free 500K commands a month; refused attempts
-     * and reads come on top, guarded by the firewall and the count per instance, not by this cap
-     * ([ADR 0015](../docs/adr/0015-one-fish-per-browser-limits-only-against-scripts.md)). */
+     * and reads come on top, guarded by the count per instance, not by this cap
+     * ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)). */
     tankPerDay: 500,
     /** An IPv4 address, an IPv6 /64. */
     reportsPerDay: 10
 } as const;
 
-/** Requests that one network sends to one function instance in a UTC hour, before any Redis call, and how many
- * networks an instance keeps count of in an hour ([ADR 0007](../docs/adr/0007-no-captcha.md)). A visit takes a handful. */
+/** Requests that one network sends to one function instance in a UTC day, before any Redis call, and how many
+ * networks an instance keeps count of in a day ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)). A visit
+ * takes a few. */
 export const INSTANCE_LIMITS = {
     /** An IPv4 address (a whole NAT: an office, a mobile carrier), an IPv6 /64. */
-    perAddressHour: 300,
+    perAddressDay: 300,
     /** An IPv4 /24, an IPv6 /48. */
-    perBlockHour: 1500,
+    perBlockDay: 1500,
     networksKept: 100_000
 } as const;
 

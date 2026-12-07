@@ -1,6 +1,6 @@
 # ADR 0015: One fish per browser; limits only against scripts
 
-- Status: Accepted
+- Status: Superseded by [ADR 0020](0020-command-budget-per-network.md), partly: what guards refused attempts and reads, and the order for a counter an instance holds full
 - Date: 2026-12-06
 - Links: [#17](https://github.com/Nexlein/Asciarium/pull/17)
 

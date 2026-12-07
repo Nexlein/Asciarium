@@ -4,7 +4,7 @@ import { isFishId } from '../../shared/fish.ts';
 import { readCookie } from '../cookie.ts';
 import { fail, noContent, readWrite } from '../http.ts';
 import { limitReports } from '../limits.ts';
-import { clientNetworks, hashNetwork } from '../network.ts';
+import { clientNetworks, DAY_S, hashNetwork } from '../network.ts';
 import { REPORTER_MIN_AGE_MS, REPORTS } from '../rules.ts';
 import type { Settings } from '../settings.ts';
 
@@ -32,7 +32,7 @@ export async function report(request: Request, settings: Settings, now: number):
         target,
         reporter: mine.id,
         block: hashNetwork(ipKey, network.block, now),
-        blockYesterday: hashNetwork(ipKey, network.block, now - REPORTS.windowMs),
+        blockYesterday: hashNetwork(ipKey, network.block, now - DAY_S * 1000),
         now,
         ...REPORTS
     });

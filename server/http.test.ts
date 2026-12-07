@@ -37,6 +37,17 @@ describe('refuseUncached', () => {
         expect(refuseUncached(new Request(url, { headers: { Authorization: '' } }))?.status).toBe(400);
         expect(refuseUncached(new Request(url, { headers: { cookie: 'a=b', pragma: 'no-cache' } }))).toBeUndefined();
     });
+
+    it.each(['*/*', 'application/json'])('lets Accept %s through, as with none', (accept) => {
+        expect(refuseUncached(new Request(url, { headers: { accept } }))).toBeUndefined();
+    });
+
+    it.each(['text/html,application/json;q=0.9,*/*;q=0.8', 'application/json, */*', 'x/1', ''])(
+        'refuses any other Accept, which the edge keeps apart: %j',
+        (accept) => {
+            expect(refuseUncached(new Request(url, { headers: { accept } }))?.status).toBe(400);
+        }
+    );
 });
 
 describe('checkOrigin', () => {

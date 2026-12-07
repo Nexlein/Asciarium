@@ -22,34 +22,34 @@ describe('serve', () => {
                 seen = now;
                 return json({ same: current === settings });
             },
-            () => ({ ok: true, settings })
+            { read: () => ({ ok: true, settings }) }
         );
         expect(await response.json()).toEqual({ same: true });
         expect(seen).toBeGreaterThanOrEqual(before);
         expect(seen).toBeLessThanOrEqual(Date.now());
     });
 
-    it("counts the client's network before the route, and answers 429 past its hour", async () => {
+    it("counts the client's network before the route, and answers 429 past its day", async () => {
         const { settings } = watched();
         const route = vi.fn(() => json({}));
         const limit = new InstanceLimit();
         const read = () => ({ ok: true, settings }) as const;
-        for (let sent = 0; sent < INSTANCE_LIMITS.perAddressHour; sent += 1) {
+        for (let sent = 0; sent < INSTANCE_LIMITS.perAddressDay; sent += 1) {
             // oxlint-disable-next-line no-await-in-loop -- the requests are counted in the order they come
-            await serve(request('/api/x'), route, read, limit);
+            await serve(request('/api/x'), route, { read, limit });
         }
-        const refused = await serve(request('/api/x'), route, read, limit);
+        const refused = await serve(request('/api/x'), route, { read, limit });
         expect(refused.status).toBe(429);
         expect(await refused.json()).toEqual({ error: 'too-many' });
-        expect(route).toHaveBeenCalledTimes(INSTANCE_LIMITS.perAddressHour);
+        expect(route).toHaveBeenCalledTimes(INSTANCE_LIMITS.perAddressDay);
     });
 
     it('answers 500 when production lacks a setting, and logs its name only', async () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const route = vi.fn(() => json({}));
-        const response = await serve(request('/api/x'), route, () =>
-            readSettings({ VERCEL_ENV: 'production', KV_REST_API_TOKEN: 'secret-token-value' })
-        );
+        const response = await serve(request('/api/x'), route, {
+            read: () => readSettings({ VERCEL_ENV: 'production', KV_REST_API_TOKEN: 'secret-token-value' })
+        });
         expect(response.status).toBe(500);
         expect(await response.json()).toEqual({ error: 'server-error' });
         expect(route).not.toHaveBeenCalled();
@@ -63,11 +63,9 @@ describe('serve', () => {
     ])('answers %s', async (_label, error, status, code) => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const { settings } = watched();
-        const response = await serve(
-            request('/api/x'),
-            () => Promise.reject(error),
-            () => ({ ok: true, settings })
-        );
+        const response = await serve(request('/api/x'), () => Promise.reject(error), {
+            read: () => ({ ok: true, settings })
+        });
         expect(response.status).toBe(status);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
         expect(await response.json()).toEqual({ error: code });

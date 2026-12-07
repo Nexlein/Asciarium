@@ -48,31 +48,31 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: issueToken, checkToken
   - → shared/api, server/sign
   - ← server/routes/fish, server/routes/fixtures, server/routes/form-token
-- **http.ts** (86) — The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md), [API](../docs/api.md)).
+- **http.ts** (94) — The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md), [API](../docs/api.md)).
   - exports: json, PRIVATE, noContent, fail, refuseUncached, checkOrigin, checkJsonType, readBody, parseObject, readWrite
   - → shared/api, server/rules
   - ← server/limits, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve
-- **instance-limit.ts** (45) — The first guard of every route but health, before any Redis call ([ADR 0007](../docs/adr/0007-no-captcha.md)): how many requests one netw...
+- **instance-limit.ts** (46) — The first guard of every route, before any Redis call ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)): how many requests one...
   - exports: InstanceLimit
   - → server/limits, server/network, server/rules
-  - ← server/serve
-- **limits.ts** (69) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
+  - ← server/router, server/serve, vite-plugins/api
+- **limits.ts** (66) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
   - exports: refuse, limitFish, limitReports
   - → shared/api, server/http, server/network, server/rules, server/store/store
   - ← server/instance-limit, server/routes/fish, server/routes/report
-- **network.ts** (86) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
-  - exports: Network, networksOf, clientNetworks, HOUR_S, utcDay, utcHour, hashNetwork
+- **network.ts** (94) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
+  - exports: Network, networksOf, clientNetworks, HOUR_S, DAY_S, windowEnd, utcDay, utcHour, hashNetwork
   - → server/sign
   - ← server/instance-limit, server/limits, server/routes/fish, server/routes/report, server/serve, server/store/memory, server/store/redis
-- **router.ts** (50) — Every route of the API, one table: `api/index.ts` answers all of them as one Vercel Function (vercel.json rewrites every address under /a...
+- **router.ts** (55) — Every route of the API, one table: `api/index.ts` answers all of them as one Vercel Function (vercel.json rewrites every address under /a...
   - exports: ROUTES, answer
-  - → server/http, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, server/settings
+  - → server/http, server/instance-limit, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, server/settings
   - ← api/index, vite-plugins/api
-- **rules.ts** (54) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+- **rules.ts** (55) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
   - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
   - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report
-- **serve.ts** (37) — Runs a route of `api/` with the settings of this function instance, after its own count of the client's network (instance-limit.ts), and ...
-  - exports: Route, serve
+- **serve.ts** (44) — Runs a route of `api/` with the settings of this function instance, after its own count of the client's network (instance-limit.ts), and ...
+  - exports: Route, Context, serve
   - → server/http, server/instance-limit, server/network, server/settings, server/store/store
   - ← server/router
 - **settings.ts** (100) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
@@ -101,7 +101,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → shared/api, server/form-token, server/http, server/settings
   - ← server/router
 - **health.ts** (24) — GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold and the store answers, and whether someth...
-  - exports: health
+  - exports: misconfigured, health
   - → shared/api, server/http, server/rules, server/settings
   - ← server/router
 - **me.ts** (14) — GET /api/me: the visitor's own fish, found by the cookie, whose signature is checked before any Redis call ([API](../../docs/api.md#comin...
@@ -122,15 +122,15 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **contract.ts** (456) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
   - exports: newFish, storeContract
   - → shared/fish, server/store/store, tests/fixtures
-- **memory.ts** (211) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
+- **memory.ts** (212) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
   - → shared/fish, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
-- **redis.ts** (427) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+- **redis.ts** (442) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: RedisStore
   - → shared/fish, server/network, server/store/store
   - ← scripts/moderate, server/settings
-- **store.ts** (144) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
+- **store.ts** (145) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
   - exports: FishState, Counter, ReportInput, ReportOutcome, Store, Waiting, OwnerOutcome, Backup, LoadOutcome, OwnerStore, idAndNumber, byNumber, cleanFish, LOADED_TTL_S, AUTO_HIDDEN_TTL_S, StoreUnavailable
   - → shared/fish
   - ← scripts/moderate, server/limits, server/routes/fixtures, server/serve, server/settings, server/store/backup, server/store/contract, server/store/memory, server/store/redis
@@ -279,9 +279,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: api.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins
-- **api.ts** (91) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
+- **api.ts** (96) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
   - exports: vercelHeaders, apiMiddleware, localApi
-  - → server/router, server/settings, server/store/memory
+  - → server/instance-limit, server/router, server/settings, server/store/memory
 - **head.ts** (101) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icons, the browser bar's colour per sys...
   - exports: HEAD_SCRIPT, sharedHead
   - → ui/themes

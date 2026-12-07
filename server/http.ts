@@ -24,11 +24,19 @@ export function fail(body: ApiError): Response {
     return json(body, ERRORS[body.error]);
 }
 
-/** Refuses what would get past the edge cache of the list and health: any query string, and an `Authorization`
- * header, with which Vercel's CDN never answers from its cache (https://vercel.com/docs/caching/cdn-cache). */
+/** The `Accept` values the list and health take: none, curl's and the page's. Vercel's CDN keeps an answer for each
+ * value it meets (https://vercel.com/docs/caching/cdn-cache), so any other would reach the store. */
+const ACCEPTS: ReadonlySet<string | null> = new Set([null, '*/*', 'application/json']);
+
+/** Refuses what would get past the edge cache of the list and health: any query string, an `Authorization` header,
+ * with which Vercel's CDN never answers from its cache (https://vercel.com/docs/caching/cdn-cache), and an `Accept` it
+ * would keep apart. */
 export function refuseUncached(request: Request): Response | undefined {
     // A lone `?` leaves `URL.search` empty, yet the edge would keep it apart
-    const uncached = request.url.includes('?') || request.headers.has('authorization');
+    const uncached =
+        request.url.includes('?') ||
+        request.headers.has('authorization') ||
+        !ACCEPTS.has(request.headers.get('accept'));
     return uncached ? fail({ error: 'bad-request' }) : undefined;
 }
 

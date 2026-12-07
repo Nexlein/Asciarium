@@ -11,19 +11,26 @@ import { StoreUnavailable } from './store/store.ts';
 /** A route: the request, the settings it runs with, and the moment it is judged at. */
 export type Route = (request: Request, current: Settings, now: number) => Response | Promise<Response>;
 
+/** Where a route runs, each with its default: this instance's settings and count, and the API's error for a setting
+ * missing. Health answers that in its own shape. */
+export interface Context {
+    read?: () => SettingsResult;
+    limit?: InstanceLimit;
+    misconfigured?: () => Response;
+}
+
 /** This function instance's count of requests per network. */
 const INSTANCE = new InstanceLimit();
 
 export async function serve(
     request: Request,
     route: Route,
-    read: () => SettingsResult = settings,
-    limit: InstanceLimit = INSTANCE
+    { read = settings, limit = INSTANCE, misconfigured = () => fail({ error: 'server-error' }) }: Context = {}
 ): Promise<Response> {
     const result = read();
     if (!result.ok) {
         logProblems(result.problems);
-        return fail({ error: 'server-error' });
+        return misconfigured();
     }
     const now = Date.now();
     const refused = limit.admit(clientNetworks(request), result.settings.ipKey, now);

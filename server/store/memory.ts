@@ -99,7 +99,8 @@ export class MemoryStore implements OwnerStore {
         return Promise.resolve('hidden');
     }
 
-    #countNow(counters: readonly Omit<Counter, 'max'>[]): number[] {
+    /** Adds one to each counter, kept `ttl` seconds from its first: the take's, or the day's automatic hides. */
+    #countNow(counters: readonly { key: string; ttl: number }[]): number[] {
         return counters.map(({ key, ttl }) => {
             const value = (this.#alive(key) ?? 0) + 1;
             this.#expiring.set(key, {

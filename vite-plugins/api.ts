@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite';
+import { InstanceLimit } from '../server/instance-limit.ts';
 import { answer } from '../server/router.ts';
 import type { SettingsResult } from '../server/settings.ts';
 import { testSettings } from '../server/settings.ts';
@@ -49,6 +50,10 @@ async function send(res: ServerResponse, response: Response): Promise<void> {
     res.end(Buffer.from(await response.arrayBuffer()));
 }
 
+/** A local run counts nothing per network: one developer reloads all day from one address, and the memory store spends
+ * no command ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)). */
+const UNCOUNTED = new InstanceLimit({ perAddressDay: Infinity, perBlockDay: Infinity, networksKept: 0 });
+
 /** Connect middleware: /api/* answered by the routes, anything else passed on. */
 export function apiMiddleware(settings: () => SettingsResult) {
     return (req: IncomingMessage & { originalUrl?: string }, res: ServerResponse, next: (error?: unknown) => void) => {
@@ -57,7 +62,7 @@ export function apiMiddleware(settings: () => SettingsResult) {
             next();
             return;
         }
-        answer(toRequest(req), settings)
+        answer(toRequest(req), settings, UNCOUNTED)
             .then((response) => send(res, response))
             .catch(next);
     };

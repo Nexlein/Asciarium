@@ -1,12 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readSettings } from '../settings.ts';
 import { newFish } from '../store/contract.ts';
 import { StoreUnavailable } from '../store/store.ts';
 import { NOW, request, watched, WatchedStore } from './fixtures.ts';
 import { health } from './health.ts';
 
-const check = (store = new WatchedStore(), path = '/api/health') =>
-    health(request(path), { ok: true, settings: watched(store).settings });
+const check = (store = new WatchedStore(), path = '/api/health') => health(request(path), watched(store).settings);
 
 describe('GET /api/health', () => {
     afterEach(() => {
@@ -44,17 +42,6 @@ describe('GET /api/health', () => {
         expect(response.status).toBe(503);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
         expect(await response.json()).toEqual({ status: 'unavailable' });
-    });
-
-    it('answers 500 misconfigured when production lacks a setting, and logs its name only', async () => {
-        const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        const result = readSettings({ VERCEL_ENV: 'production', ASCIARIUM_FORM_KEY: 'too-short-to-be-a-key' });
-        const response = await health(request('/api/health'), result);
-        expect(response.status).toBe(500);
-        expect(response.headers.get('Cache-Control')).toBe('no-store');
-        expect(await response.json()).toEqual({ status: 'misconfigured' });
-        expect(String(log.mock.calls[0]?.[0])).toContain('ASCIARIUM_FORM_KEY');
-        expect(String(log.mock.calls[0]?.[0])).not.toContain('too-short-to-be-a-key');
     });
 
     it('refuses a query string, which would get past the edge cache, without a store call', async () => {

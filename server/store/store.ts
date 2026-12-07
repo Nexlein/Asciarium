@@ -9,7 +9,8 @@ export type FishState =
 /** A fixed-window counter: its key names the window, so a new window starts from zero. */
 export interface Counter {
     key: string;
-    /** Seconds before the store may drop the counter: at least the window's length. */
+    /** The window's length in seconds; windows start at multiples of it (UTC hours and days). The store drops the
+     * counter at most this long after it starts. */
     ttl: number;
     /** How many the window takes. */
     max: number;

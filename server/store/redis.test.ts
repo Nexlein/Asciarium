@@ -1,7 +1,7 @@
 // The Redis store against a real Redis behind SRH, the open-source stand-in for Upstash's REST API (docs/checks.md):
 // CI always runs it; locally it runs when ASCIARIUM_TEST_REDIS_URL and ASCIARIUM_TEST_REDIS_TOKEN are set
 // (npm run test:redis sets them), and otherwise shows as skipped.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newFish, storeContract } from './contract.ts';
 import { RedisStore } from './redis.ts';
 import type { Backup, FishState } from './store.ts';
@@ -249,6 +249,37 @@ describe('redis: the REST calls', () => {
         expect(calls[0]?.url).toBe('https://example.upstash.io/pipeline');
         expect(new Headers(calls[0]?.init.headers).get('authorization')).toBe('Bearer secret');
         expect(JSON.parse(calls[0]?.init.body as string)).toEqual([['SCARD', 'moderation']]);
+    });
+
+    describe('a counter found full', () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('answers full again without a call until its window ends: a refused attempt counts nowhere', async () => {
+            vi.useFakeTimers({ now: Date.UTC(2026, 11, 7, 12, 30), toFake: ['Date'] });
+            calls.length = 0;
+            const store = new RedisStore('https://x.test', 't', answer(200, [{ result: 1 }]));
+            const hour = { key: 'limit:hour', ttl: 3600, max: 1 };
+            const day = { key: 'limit:day', ttl: 86_400, max: 1 };
+            expect(await store.take([hour, day])).toBe(1);
+            expect(await store.take([hour, day])).toBe(1);
+            expect(await store.take([day])).toBe(0);
+            expect(calls).toHaveLength(1);
+            // The next day: the store is asked again
+            vi.setSystemTime(Date.UTC(2026, 11, 8));
+            expect(await store.take([hour, day])).toBe(1);
+            expect(calls).toHaveLength(2);
+        });
+
+        it('is the only one kept: a take that passes asks the store each time', async () => {
+            calls.length = 0;
+            const store = new RedisStore('https://x.test', 't', answer(200, [{ result: -1 }]));
+            const counter = { key: 'limit:day', ttl: 86_400, max: 9 };
+            expect(await store.take([counter])).toBe(-1);
+            expect(await store.take([counter])).toBe(-1);
+            expect(calls).toHaveLength(2);
+        });
     });
 
     it.each([

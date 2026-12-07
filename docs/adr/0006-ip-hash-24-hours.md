@@ -1,6 +1,6 @@
 # ADR 0006: Visitors' IPs only as keyed hashes, 24 hours at most; no analytics
 
-- Status: Accepted
+- Status: Superseded by [ADR 0020](0020-command-budget-per-network.md), partly: how long an instance keeps its count
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 

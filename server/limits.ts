@@ -4,17 +4,14 @@
 import { ERRORS } from '../shared/api.ts';
 import { json } from './http.ts';
 import type { Network } from './network.ts';
-import { HOUR_S, hashNetwork, utcDay, utcHour } from './network.ts';
+import { DAY_S, HOUR_S, hashNetwork, utcDay, utcHour, windowEnd } from './network.ts';
 import { LIMITS } from './rules.ts';
 import type { Counter, Store } from './store/store.ts';
 
-const DAY_S = 24 * HOUR_S;
-
 /** 429, with the seconds left in the window that refused: a UTC hour or day. */
 export function refuse(error: 'too-many' | 'tank-full', now: number, windowS: number): Response {
-    const windowMs = windowS * 1000;
-    const end = (Math.floor(now / windowMs) + 1) * windowMs;
-    return json({ error }, ERRORS[error], { 'Retry-After': String(Math.ceil((end - now) / 1000)) });
+    const left = Math.ceil((windowEnd(now, windowS) - now) / 1000);
+    return json({ error }, ERRORS[error], { 'Retry-After': String(left) });
 }
 
 /** A counter, and what a full one answers. */
