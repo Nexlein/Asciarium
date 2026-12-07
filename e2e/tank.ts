@@ -1,0 +1,56 @@
+// What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and
+// a fish's transform, counting animation frames, and whether a card covers the words.
+import type { Locator, Page } from '@playwright/test';
+
+/** Where an element is drawn now: its transform. */
+export const transform = (locator: Locator) => locator.evaluate((element) => (element as HTMLElement).style.transform);
+
+/** Whether the card, while it shows, covers the words or the list of fish under them. */
+export const cardCoversList = (page: Page) =>
+    page.evaluate(() => {
+        const card = document.querySelector('.card');
+        if (!card?.checkVisibility({ visibilityProperty: true })) return false;
+        const { left, right, top, bottom } = card.getBoundingClientRect();
+        return [...document.querySelectorAll('.intro-fish, .fish-list, .intro-title, .intro-text')].some((part) => {
+            const box = part.getBoundingClientRect();
+            return box.width > 0 && left < box.right && box.left < right && top < box.bottom && box.top < bottom;
+        });
+    });
+
+/** The decor's Web Animations, by state. */
+export const animations = (page: Page) =>
+    page.evaluate(() => {
+        const all = document.getAnimations();
+        return {
+            all: all.length,
+            running: all.filter((animation) => animation.playState === 'running').length,
+            paused: all.filter((animation) => animation.playState === 'paused').length
+        };
+    });
+
+/** The light's canvas: how many pixels it lit, and the colour of the most opaque one. */
+export const light = (page: Page) =>
+    page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>('.tank-light')!;
+        const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+        let lit = 0;
+        let top = 3;
+        for (let i = 3; i < data.length; i += 4) {
+            const alpha = data[i] ?? 0;
+            if (alpha === 0) continue;
+            lit++;
+            if (alpha > (data[top] ?? 0)) top = i;
+        }
+        return { lit, colour: [...data.subarray(top - 3, top)] };
+    });
+
+/** Counts the animation frames the page asks for, from its first script on (the portfolio's pause test). */
+export async function countFrames(page: Page): Promise<() => Promise<number>> {
+    await page.addInitScript(() => {
+        const w = window as unknown as { frameCount: number };
+        w.frameCount = 0;
+        const raf = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (callback) => (w.frameCount++, raf(callback));
+    });
+    return () => page.evaluate(() => (window as unknown as { frameCount: number }).frameCount);
+}

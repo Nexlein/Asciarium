@@ -25,7 +25,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/sim, ui/themes, e2e/answers
   - ← scripts/brand-images
-- tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank.spec.ts, visual.spec.ts
+- **tank.ts** (56) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
+  - exports: transform, cardCoversList, animations, light, countFrames
+- tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-decor.spec.ts, tank-fish.spec.ts, tank-list.spec.ts, tank-report.spec.ts, tank-still.spec.ts, visual.spec.ts
 
 ## scripts
 - **brand-images.ts** (52) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), and the ic...
@@ -223,11 +225,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → tank/card, tank/screen, tank/sim
   - ← tank/tank
 - **list.ts** (325) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
-  - exports: listOrder, typedRow, ListParts, listParts, FishList, createList
+  - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, FishList, createList
   - → core/lang, tank/card, tank/cast, tank/data, tank/facts, tank/words
   - ← tank/tank
 - **parallax.ts** (57) — The planes' parallax (docs/design.md, "The tank's look"): each plane of the tank drifts against a mouse, the near ones most, easing towar...
-  - exports: DRIFT, Parallax, createParallax
+  - exports: DRIFT, PARALLAX, Parallax, createParallax
   - → tank/sim
   - ← tank/tank
 - **pointer.ts** (104) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...

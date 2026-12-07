@@ -1,5 +1,5 @@
 // The tank's API, answered in a browser test: made-up fish, and the two questions the page asks as it loads. The
-// preview's store is shared by every test, so the tests that draw fish answer for it (tank.spec.ts, a11y.spec.ts).
+// preview's store is shared by every test, so the tests that draw fish answer for it (tank-*.spec.ts, a11y.spec.ts).
 import type { Page } from '@playwright/test';
 import type { ApiError, FishList, Me } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';

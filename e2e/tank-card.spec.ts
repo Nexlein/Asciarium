@@ -1,0 +1,254 @@
+// A fish's card (src/tank/card.ts), as the production build serves it: a fish looked at stops and shows its card, for
+// a mouse, the keyboard and a finger. The API is answered in each test (answers.ts): the preview's store is shared by
+// every test. Every test fails on a console error or a CSP violation (fixtures.ts).
+import type { Locator, Page } from '@playwright/test';
+import { en } from '../src/i18n/en.ts';
+import { fr } from '../src/i18n/fr.ts';
+import { answer, latest } from './answers.ts';
+import { expect, test } from './fixtures.ts';
+import { cardCoversList, transform } from './tank.ts';
+
+/** The middle of a fish, once the pointer can reach it there: a fish swimming behind the words cannot be looked at. A
+ * slow fish on the far plane takes some seconds to swim out from behind them; a still one (reduced motion, the pause)
+ * may never: reach it through its row in the list. */
+async function reach(fish: Locator): Promise<{ x: number; y: number }> {
+    let point: { x: number; y: number } | undefined;
+    await expect
+        .poll(
+            async () => {
+                point = await fish.evaluate((element) => {
+                    const box = element.getBoundingClientRect();
+                    const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+                    return document.elementFromPoint(middle.x, middle.y)?.closest('.fish') === element
+                        ? middle
+                        : undefined;
+                });
+                return point !== undefined;
+            },
+            { timeout: 15_000 }
+        )
+        .toBe(true);
+    return point ?? { x: 0, y: 0 };
+}
+
+/** The middle of the water on the way from `from` to `to`: the stretch with neither a fish nor the card under it. */
+async function waterBetween(
+    page: Page,
+    from: { x: number; y: number },
+    to: { x: number; y: number }
+): Promise<{ x: number; y: number }> {
+    const point = await page.evaluate(
+        ([a, b]) => {
+            const water = Array.from({ length: 99 }, (_, i) => (i + 1) / 100).filter((at) => {
+                const under = document.elementFromPoint(a.x + (b.x - a.x) * at, a.y + (b.y - a.y) * at);
+                return !under?.closest('.fish, .card');
+            });
+            const first = water.at(0);
+            const last = water.at(-1);
+            if (first === undefined || last === undefined) return undefined;
+            const at = (first + last) / 2;
+            return { x: a.x + (b.x - a.x) * at, y: a.y + (b.y - a.y) * at };
+        },
+        [from, to] as const
+    );
+    if (!point) throw new Error('no water between the fish and its card');
+    return point;
+}
+
+test.describe("a fish's card", () => {
+    // The day the card counts to, in one time zone: its date and days in the tank are the visitor's own. Only Date is
+    // fixed: the frames go on
+    test.use({ timezoneId: 'Europe/Paris' });
+    test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-09T12:00:00+01:00')));
+
+    test('a mouse over a fish holds it and shows its card; off it, the fish swims on and the card goes', async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(isMobile, 'a mouse');
+        const only = latest(1);
+        await answer(page, { fish: only }, only[0]);
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        const card = page.locator('.card');
+        await expect(fish).toHaveCount(1);
+        const { x, y } = await reach(fish);
+        await page.mouse.move(x, y);
+        await expect(card).toBeVisible();
+        await expect(card).toHaveAttribute('aria-hidden', 'true');
+        await expect(card.locator('.card-name')).toHaveText('Fish 0');
+        await expect(card.locator('.card-number')).toHaveText('#0');
+        await expect(card.locator('.card-meta > span')).toHaveText(['2026-12-06', '3 d']);
+        await expect(card.locator('.mark')).toHaveText([en.tank.yours, en.tank.newest]);
+        // Clear of the words, the list closed
+        expect(await cardCoversList(page)).toBe(false);
+        await expect(fish).toHaveClass(/fish-held/);
+        const held = await transform(fish);
+        await page.waitForTimeout(500);
+        expect(await transform(fish)).toBe(held);
+        await page.mouse.move(x < 640 ? x + 400 : x - 400, y);
+        await expect(card).toBeHidden();
+        await expect(fish).not.toHaveClass(/fish-held/);
+        await expect.poll(() => transform(fish)).not.toBe(held);
+    });
+
+    test('the card waits for a mouse crossing to it and stays under it; Escape puts it away, the mouse left there', async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(isMobile, 'a mouse');
+        await answer(page, { fish: latest(1) });
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        const card = page.locator('.card');
+        await expect(fish).toHaveCount(1);
+        const { x, y } = await reach(fish);
+        await page.mouse.move(x, y);
+        await expect(card).toBeVisible();
+        // Across the water to the card, then resting on it (WCAG 1.4.13: hoverable). The page's clock stops first, so
+        // nothing drifts, and only the time run here counts, however slowly a busy machine moves the mouse
+        await page.clock.pauseAt(new Date('2026-12-09T12:00:01+01:00'));
+        const box = await card.boundingBox();
+        if (!box) throw new Error('no card');
+        const onCard = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        const water = await waterBetween(page, { x, y }, onCard);
+        await page.mouse.move(water.x, water.y);
+        await page.clock.runFor(200);
+        await page.mouse.move(onCard.x, onCard.y);
+        await page.clock.runFor(600);
+        await expect(card).toBeVisible();
+        await expect(fish).toHaveClass(/fish-held/);
+        await page.clock.resume();
+        // Dismissible: Escape, the mouse where it was
+        await page.keyboard.press('Escape');
+        await expect(card).toBeHidden();
+        await expect(fish).not.toHaveClass(/fish-held/);
+        await page.mouse.move(box.x + box.width / 2 + 2, box.y + box.height / 2);
+        await page.waitForTimeout(400);
+        await expect(card).toBeHidden();
+        // Once the mouse has left it, the fish shows its card again
+        const again = await reach(fish);
+        await page.mouse.move(again.x, again.y);
+        await expect(card).toBeVisible();
+    });
+
+    test('off its fish, the card goes a moment later however much the mouse moves on', async ({ page, isMobile }) => {
+        test.skip(isMobile, 'a mouse');
+        await answer(page, { fish: latest(1) });
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        const card = page.locator('.card');
+        await expect(fish).toHaveCount(1);
+        const { x, y } = await reach(fish);
+        await page.mouse.move(x, y);
+        await expect(card).toBeVisible();
+        // Back and forth over the words, a new part under the mouse every 0.1 s: the 0.3 s count from leaving the fish
+        const parts = [
+            await page.locator('.intro-title').boundingBox(),
+            await page.locator('.intro-text').boundingBox()
+        ];
+        const visible: boolean[] = [];
+        for (let i = 0; i < 10; i++) {
+            const part = parts[i % 2];
+            if (!part) throw new Error('no words');
+            await page.mouse.move(part.x + 8, part.y + part.height / 2);
+            await page.waitForTimeout(100);
+            visible.push(await card.isVisible());
+        }
+        expect(visible.slice(-4)).toEqual([false, false, false, false]);
+        await expect(fish).not.toHaveClass(/fish-held/);
+    });
+
+    test("only the newest and the visitor's own fish are marked; in French, the card is French", async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(isMobile, 'a mouse');
+        const two = latest(2);
+        await answer(page, { fish: two }, two[1]);
+        await page.goto('/fr/');
+        const card = page.locator('.card');
+        // Each fish through its row in the list, which a mouse always reaches: a fish may swim behind the words
+        await page.getByRole('button', { name: fr.tank.list }).click();
+        const marks: Record<string, string[]> = {};
+        for (const row of await page.getByRole('option').all()) {
+            await row.hover();
+            const name = (await row.locator('.fish-row-name').textContent()) ?? '';
+            await expect(card.locator('.card-name')).toHaveText(name);
+            await expect(card).toBeVisible();
+            await expect(card.locator('.card-number')).toHaveText(name.replace('Fish ', 'n°\u00a0'));
+            await expect(card.locator('.card-meta > span')).toHaveText(['2026-12-06', '3 j']);
+            marks[name] = await card.locator('.mark').allTextContents();
+        }
+        expect(marks).toEqual({ 'Fish 1': [fr.tank.newest], 'Fish 0': [fr.tank.yours] });
+    });
+
+    test('a finger holds a fish with a tap, and lets go with another, on it or on the water', async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(!isMobile, 'a touch screen');
+        await answer(page, { fish: latest(1) });
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        const card = page.locator('.card');
+        await expect(fish).toHaveCount(1);
+        const { x, y } = await reach(fish);
+        await page.touchscreen.tap(x, y);
+        await expect(card).toBeVisible();
+        await expect(card.locator('.mark')).toHaveText([en.tank.newest]);
+        const held = await reach(fish);
+        await page.touchscreen.tap(held.x, held.y);
+        await expect(card).toBeHidden();
+        // A fish is a thin line to a finger: a tap just under it takes it too
+        const below = await fish
+            .locator('span')
+            .first()
+            .evaluate((line) => line.getBoundingClientRect().bottom);
+        await page.touchscreen.tap(held.x, below + 16);
+        await expect(card).toBeVisible();
+        // A tap on the card keeps it: it takes its own presses
+        const pane = await card.boundingBox();
+        if (!pane) throw new Error('no card');
+        await page.touchscreen.tap(pane.x + pane.width / 2, pane.y + pane.height / 2);
+        await page.waitForTimeout(300);
+        await expect(card).toBeVisible();
+        await expect(fish).toHaveClass(/fish-held/);
+        // The water, well away from the fish: the other half of the tank
+        await page.touchscreen.tap(held.x, held.y < 450 ? held.y + 250 : held.y - 250);
+        await expect(card).toBeHidden();
+        await expect(fish).not.toHaveClass(/fish-held/);
+    });
+
+    test('a finger that swipes from a fish holds none: the page scrolls, or it lifts away', async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(!isMobile, 'a touch screen');
+        await answer(page, { fish: latest(1) });
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        await expect(fish).toHaveCount(1);
+        const at = await reach(fish);
+        // As a browser sends them: a swipe the page scrolls with ends in pointercancel; one it does not, in a lift far
+        // from where the finger went down
+        const swipe = async (end: 'pointercancel' | 'pointerup', moved: number) => {
+            await fish.evaluate(
+                (element, { x, y, last, by }) => {
+                    const send = (type: string, dx: number) =>
+                        element.dispatchEvent(
+                            new PointerEvent(type, { bubbles: true, pointerType: 'touch', clientX: x + dx, clientY: y })
+                        );
+                    send('pointerdown', 0);
+                    send(last, by);
+                },
+                { ...at, last: end, by: moved }
+            );
+            await page.waitForTimeout(300);
+            await expect(page.locator('.card'), end).toBeHidden();
+            await expect(fish, end).not.toHaveClass(/fish-held/);
+        };
+        await swipe('pointercancel', 0);
+        await swipe('pointerup', 120);
+    });
+});
