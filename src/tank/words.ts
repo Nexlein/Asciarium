@@ -3,6 +3,7 @@
 // (docs/adr/0010-accessibility-and-motion.md), a fish's date and marks on its card, a fish read aloud from the list, a
 // report asked for and what became of it, and where the visitor's own fish stands.
 import type { Me } from '../../shared/api.ts';
+import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import type { Member } from './cast.ts';
@@ -50,7 +51,7 @@ export function dateText(createdAt: string): string {
 /** How many days a fish has been in the tank, by the calendar so it agrees with its date. 0 on the day it was made,
  * and when the visitor's clock runs behind the server's. */
 function daysIn(createdAt: string, now: number): number {
-    return Math.max(0, Math.round((calendarDay(now) - calendarDay(Date.parse(createdAt))) / 86_400_000));
+    return Math.max(0, Math.round((calendarDay(now) - calendarDay(Date.parse(createdAt))) / DAY_MS));
 }
 
 /** A fish's days in the tank, short: "10 d", "10 j". */
