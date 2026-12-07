@@ -134,11 +134,10 @@ describe('a fish read aloud from the list', () => {
     const member = { fish, depth: 1 as const, own: true, newest: false, hidden: false, reported: false };
 
     it('gives its name, number, date in words, days in the tank and marks', () => {
-        expect(spokenText(member, day(6), 'en')).toBe(
-            'Nemo, number 12, 3 December 2026, 3 days in the tank, Your fish'
-        );
+        expect(spokenText(member, day(6), 'en')).toBe('Nemo, #12, 3 December 2026, 3 days in the tank, Your fish');
+        // "n°" kept with its number by a no-break space
         expect(spokenText(member, day(6), 'fr')).toBe(
-            "Nemo, numéro 12, 3 décembre 2026, 3 jours dans l'aquarium, Votre poisson"
+            "Nemo, n°\u00a012, 3 décembre 2026, 3 jours dans l'aquarium, Votre poisson"
         );
     });
 
@@ -157,7 +156,7 @@ describe('a fish read aloud from the list', () => {
 
     it('ends with its days when it has no mark, and gives both marks when it has both', () => {
         expect(spokenText({ ...member, own: false }, day(6), 'en')).toBe(
-            'Nemo, number 12, 3 December 2026, 3 days in the tank'
+            'Nemo, #12, 3 December 2026, 3 days in the tank'
         );
         expect(spokenText({ ...member, newest: true }, day(6), 'en')).toMatch(/, Your fish, Newest$/);
     });

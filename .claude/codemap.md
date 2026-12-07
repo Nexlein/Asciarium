@@ -165,10 +165,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DICTIONARIES, lookup
   - → core/lang, i18n/en, i18n/fr
   - ← tank/words, vite-plugins/pages
-- **en.ts** (62) — The page's words in English.
+- **en.ts** (65) — The page's words in English.
   - exports: en, Dictionary
   - ← i18n/dictionaries, i18n/fr
-- **fr.ts** (61) — The page's words in French: the same keys as src/i18n/en.ts.
+- **fr.ts** (65) — The page's words in French: the same keys as src/i18n/en.ts.
   - exports: fr
   - → i18n/en
   - ← i18n/dictionaries
@@ -183,12 +183,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← 404.html
 
 ## src/styles
-- **base.css** (222) — Page base: tokens, type, the bar at the top, and the 404's frame.
+- **base.css** (242) — Page base: tokens, type, the bar at the top, and the 404's frame.
   - → styles/tokens.css
   - ← 404.html, index.html
 - **tank.css** (884) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
-- **tokens.css** (123) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
+- **tokens.css** (116) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
 
 ## src/tank
@@ -208,15 +208,15 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Decor, startDecor
   - → ui/motion, tank/screen, tank/sim
   - ← tank/tank
-- **facts.ts** (44) — A fish's facts, as its card (card.ts) and its row in the list of fish (list.ts) show them: its line of characters, its name and number, t...
-  - exports: piece, Facts, facts
+- **facts.ts** (50) — A fish's facts, as its card (card.ts) and its row in the list of fish (list.ts) show them: its line of characters, its name and number, t...
+  - exports: piece, Form, Facts, facts
   - → core/lang, tank/cast, tank/render, tank/words
   - ← tank/card, tank/list
 - **light.ts** (135) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
   - → tank/card, tank/screen, tank/sim
   - ← tank/tank
-- **list.ts** (307) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (318) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: listOrder, typedRow, ListParts, listParts, FishList, createList
   - → core/lang, tank/card, tank/cast, tank/data, tank/facts, tank/words
   - ← tank/tank
@@ -242,12 +242,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **sim.ts** (392) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
   - ← scripts/brand-images, tank/cast, tank/decor, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
-- **tank.ts** (334) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+- **tank.ts** (337) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
   - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/light, core/lang, tank/list, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
   - ← pages/home
-- **words.ts** (128) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
-  - exports: countText, loadErrorText, describedText, dateText, daysText, marksText, statesText, askText, reportText, ownText, spokenText
+- **words.ts** (139) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
+  - exports: countText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, spokenText
   - → shared/api, core/lang, i18n/dictionaries, tank/cast, tank/data
   - ← tank/facts, tank/list, tank/tank
 - tests: card.test.ts, cast.test.ts, data.test.ts, light.test.ts, list.test.ts, render.test.ts, school.test.ts, sim.test.ts, words.test.ts
@@ -279,7 +279,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **head.ts** (101) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icons, the browser bar's colour per sys...
   - exports: HEAD_SCRIPT, sharedHead
   - → ui/themes
-- **pages.ts** (234) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
+- **pages.ts** (239) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
   - exports: PageSpec, PAGES, outputFile, ogImage, OG_SIZE, sitemap, renderPage, homeSlash, pageForPath, sitePages
   - → core/lang, i18n/dictionaries, shared/site
   - ← scripts/brand-images

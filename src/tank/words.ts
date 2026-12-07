@@ -58,6 +58,11 @@ export function daysText(createdAt: string, now: number, lang: Lang): string {
     return DICTIONARIES[lang].tank.days.replace('{count}', String(daysIn(createdAt, now)));
 }
 
+/** A fish's number, as its language writes it: "#12", "n° 12". */
+export function numberText(number: number, lang: Lang): string {
+    return DICTIONARIES[lang].tank.number.replace('{number}', String(number));
+}
+
 /** A fish's marks: "Your fish" for the visitor's own, "Newest" for the newest. */
 export function marksText({ own, newest }: Pick<Member, 'own' | 'newest'>, lang: Lang): string[] {
     const words = DICTIONARIES[lang].tank;
@@ -101,27 +106,33 @@ export function ownText(status: Me['status'], lang: Lang): string {
     return status === 'removed' ? words.ownRemoved : '';
 }
 
-/** A day in words, in the visitor's time zone as the digits shown: "3 December 2026", "3 décembre 2026"; French says
- * the first of the month "1er". */
-function spokenDate(createdAt: string, lang: Lang): string {
+/** The day a fish was made, in words, in the visitor's time zone as the digits: "3 December 2026", "3 décembre 2026";
+ * French says the first of the month "1er". */
+export function longDateText(createdAt: string, lang: Lang): string {
     const parts = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr', { dateStyle: 'long' }).formatToParts(
         Date.parse(createdAt)
     );
     return parts.map(({ type, value }) => (lang === 'fr' && type === 'day' && value === '1' ? '1er' : value)).join('');
 }
 
-/** A fish as the list reads it aloud: "Nemo, number 12, 3 December 2026, 3 days in the tank, Your fish", then its
- * states. "day" for one, and in French for none too. */
-export function spokenText(member: Member, now: number, lang: Lang): string {
+/** A fish's days in the tank, in words: "3 days in the tank", "3 jours dans l'aquarium"; "day" for one, and in French
+ * for none too. */
+export function longDaysText(createdAt: string, now: number, lang: Lang): string {
     const words = DICTIONARIES[lang].tank;
-    const { name, number, createdAt } = member.fish;
     const days = daysIn(createdAt, now);
-    const spokenDays = new Intl.PluralRules(lang).select(days) === 'one' ? words.spokenDaysOne : words.spokenDaysOther;
+    const template = new Intl.PluralRules(lang).select(days) === 'one' ? words.longDaysOne : words.longDaysOther;
+    return template.replace('{count}', String(days));
+}
+
+/** A fish's row in the list, read aloud as one line, in the words the row shows (label in name, WCAG 2.5.3): "Nemo,
+ * #12, 3 December 2026, 3 days in the tank, Your fish", then its states. */
+export function spokenText(member: Member, now: number, lang: Lang): string {
+    const { name, number, createdAt } = member.fish;
     return [
         name,
-        words.spokenNumber.replace('{number}', String(number)),
-        spokenDate(createdAt, lang),
-        spokenDays.replace('{count}', String(days)),
+        numberText(number, lang),
+        longDateText(createdAt, lang),
+        longDaysText(createdAt, now, lang),
         ...marksText(member, lang),
         ...statesText(member, lang)
     ].join(', ');

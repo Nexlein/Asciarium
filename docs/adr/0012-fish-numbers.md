@@ -1,6 +1,6 @@
 # ADR 0012: Each fish shows its number, in the order fish were made
 
-- Status: Accepted
+- Status: Superseded by [ADR 0019](0019-list-in-words.md), partly: the number's form in French
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 

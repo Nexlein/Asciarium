@@ -1,14 +1,13 @@
 /*
  * Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
  *
- * A theme is SIX colours plus a colour scheme and a depth, in one block keyed on [data-theme='<id>'], with the
- * lightness and chroma (--fish-l, --fish-c) that every fish hue takes. Everything else (surfaces, text tones,
- * lines, shadows, the water, a card's glass) is derived below, the same way for every theme.
+ * A theme is SIX colours plus a colour scheme, in one block keyed on [data-theme='<id>'], with the lightness and
+ * chroma (--fish-l, --fish-c) that every fish hue takes. Everything else (surfaces, text tones, lines, the water, a
+ * card's glass and its shadow) is derived below, the same way for every theme.
  *
  *   --bg       page background           --signal  the accent: activity, the one bright colour, used sparingly
  *   --surface  cards and panels          --cold    the quiet blue-grey of anything idle
  *   --ink      text                      --third   a third hue: success
- *   --depth    shadow strength (0 flat, 0.35 deep)
  */
 
 /* Each font file holds one subset of letters, and loads only when the page shows one of them (unicode-range): the
@@ -28,7 +27,6 @@
     --signal: #ff7a1a;
     --cold: #4c8dff;
     --third: #2dd4a0;
-    --depth: 0.35;
 
     /* Fish colours: any hue at this OKLCH lightness and chroma reads at AA on the page, a card and a raised card */
     --fish-l: 0.74;
@@ -45,7 +43,6 @@
     --signal: #4f46e5;
     --cold: #64748b;
     --third: #047857;
-    --depth: 0.06;
     --fish-l: 0.5;
     --fish-c: 0.085;
 
@@ -61,7 +58,6 @@
         --signal: #4f46e5;
         --cold: #64748b;
         --third: #047857;
-        --depth: 0.06;
         --fish-l: 0.5;
         --fish-c: 0.085;
 
@@ -76,8 +72,6 @@
     --muted: color-mix(in oklab, var(--ink) 66%, var(--bg));
     --line: color-mix(in oklab, var(--ink) 11%, var(--bg));
     --hair: color-mix(in oklab, var(--ink) 10%, transparent);
-    --shadow:
-        0 1px 0 rgb(255 255 255 / calc(var(--depth) * 12%)) inset, 0 10px 30px rgb(0 0 0 / calc(var(--depth) * 100%));
 
     /* The water (src/styles/tank.css): light-dark() takes the theme's colour scheme, so a dark theme gets deep water
        lit in --cold, a light one sky water with white rays */
@@ -111,9 +105,8 @@
     --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-    /* Motion: strong ease-out for UI, ease-in-out for things moving on screen */
+    /* Motion: a strong ease-out for the page's controls */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
     /* Layout */
     --gutter: 20px;

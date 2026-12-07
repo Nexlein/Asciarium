@@ -142,7 +142,7 @@ describe('themes', () => {
     const daylight = block("[data-theme='daylight']");
     const lightFallback = block(':root:not([data-theme])');
 
-    it('each sets the six colours, the depth, the colour scheme and the fish lightness and chroma', () => {
+    it('each sets the six colours, the colour scheme and the fish lightness and chroma', () => {
         const inputs = [
             '--bg',
             '--surface',
@@ -150,7 +150,6 @@ describe('themes', () => {
             '--signal',
             '--cold',
             '--third',
-            '--depth',
             'color-scheme',
             '--fish-l',
             '--fish-c'

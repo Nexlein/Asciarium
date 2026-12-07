@@ -1,9 +1,11 @@
 // The page's words in English. src/i18n/fr.ts has the same keys: its type, Dictionary, makes tsc check it. Texts signed
-// off by the owner on 2026-12-05 (the tank's on 2026-12-06), to revisit once he sees the page.
+// off by the owner on 2026-12-05 (the tank's on 2026-12-06, the share picture's description on 2026-12-07), to revisit
+// once he sees the page.
 export const en = {
     page: {
         title: 'Asciarium · nexlein.dev',
         description: 'A shared ASCII aquarium: every visitor adds one fish, and everyone watches them swim.',
+        shareImageAlt: 'ASCII fish of many colours swimming in a dark aquarium, under the word asciarium.',
         intro: 'One fish per visitor, all swimming together.',
         noScript: 'The fish need JavaScript to swim.',
         skip: 'Skip to the tank',
@@ -11,7 +13,8 @@ export const en = {
         legal: 'Legal notice and privacy'
     },
     /** The tank's words, filled in by src/tank/words.ts: {count} and {number} numbers, {name} a fish's name, {names} a
-     * list of names. The spoken ones are read aloud from the list of fish. */
+     * list of names. A fish's number as English writes it; the long days are a row of the list of fish, shown and read
+     * aloud. */
     tank: {
         countOne: '1 fish',
         countOther: '{count} fish',
@@ -19,9 +22,9 @@ export const en = {
         describedFew: '{count} fish swim in the tank: {names}.',
         describedMany: '{count} fish swim in the tank, among them {names}.',
         days: '{count} d',
-        spokenNumber: 'number {number}',
-        spokenDaysOne: '{count} day in the tank',
-        spokenDaysOther: '{count} days in the tank',
+        number: '#{number}',
+        longDaysOne: '{count} day in the tank',
+        longDaysOther: '{count} days in the tank',
         yours: 'Your fish',
         newest: 'Newest',
         hidden: 'Hidden',

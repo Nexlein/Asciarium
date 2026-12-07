@@ -2,8 +2,9 @@
 // would rather read than chase a fish. The button under the count opens it; the fish chosen there stops and shows its
 // card, as one looked at, and a mouse over a row looks at that row's fish. One Tab stop: the arrows, Home, End and a
 // name's first letters move the choice; Escape closes the list. Each row is read aloud as one line (words.ts:
-// spokenText), as docs/adr/0010-accessibility-and-motion.md asks. Its foot reports the fish chosen, once asked again,
-// while the visitor's own fish swims. Built with textContent.
+// spokenText), as docs/adr/0010-accessibility-and-motion.md asks, in the words it shows
+// (docs/adr/0019-list-in-words.md). Its foot reports the fish chosen, once asked again, while the visitor's own fish
+// swims. Built with textContent.
 import type { Lang } from '../core/lang.ts';
 import type { Box } from './card.ts';
 import type { Member } from './cast.ts';
@@ -15,6 +16,12 @@ import { askText, reportText, spokenText } from './words.ts';
 const TYPED_WAIT = 700;
 /** How far above the tank's floor the pane stops, in pixels. */
 const ROOM_GAP = 12;
+
+/** These pieces with a space between each, as markup written by hand has: never seen, since grid and flex items drop
+ * it, but the row's text keeps its words apart for whatever reads it whole, a copy or a label-in-name check. */
+function spaced(pieces: readonly HTMLElement[]): (HTMLElement | string)[] {
+    return pieces.flatMap((part, at) => (at === 0 ? [part] : [' ', part]));
+}
 
 /** The list's order: the visitor's fish first, then the newest first. */
 export function listOrder(cast: readonly Member[]): Member[] {
@@ -119,7 +126,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         };
     };
 
-    // A row: the fish, its name and number, its date, days, marks and states; read aloud as one line
+    // A row: the fish, its name and number, its date and days in words, its marks and states; read aloud as one line
     const row = (member: Member, now: number) => {
         const option = document.createElement('li');
         option.className = 'fish-row';
@@ -127,10 +134,12 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         option.setAttribute('aria-selected', 'false');
         option.setAttribute('aria-label', spokenText(member, now, lang));
         option.tabIndex = -1;
-        const { line, name, number, date, days, marks } = facts(member, now, lang, 'fish-row');
+        const { line, name, number, date, days, marks } = facts(member, now, lang, 'fish-row', 'long');
+        // The fish drawn in characters is a picture, not words: the row's text is the words it is read with
+        line.setAttribute('aria-hidden', 'true');
         const meta = piece('fish-row-meta');
-        meta.append(date, days, ...marks);
-        option.append(line, name, number, meta);
+        meta.append(...spaced([date, days, ...marks]));
+        option.append(...spaced([line, name, number, meta]));
         return option;
     };
     // Who swims now, their days counted to now
@@ -201,9 +210,11 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
     };
 
     button.addEventListener('click', () => (pane.hidden ? open() : close()));
-    // Escape closes it from its button too
-    button.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || pane.hidden) return;
+    // Escape closes it with the focus anywhere else too: on its button, on another control, or left on the page by a
+    // click in the water; the focus stays where it is. Inside it, the rows and the foot take their own Escape first; on
+    // the window, so a card the mouse brought (tank.ts) is put away first, the list on the next Escape
+    window.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || pane.hidden) return;
         event.preventDefault();
         close();
     });

@@ -87,7 +87,7 @@ describe('the templates', () => {
         );
     });
 
-    it("the home: a share preview in each language, with the page's title and description and its own picture", () => {
+    it("the home: a share preview in each language, with the page's title and description, its own picture and the picture's description", () => {
         expect(shareTags(renderPage(template(home), home, 'en'))).toEqual([
             '<meta property="og:type" content="website" />',
             '<meta property="og:url" content="https://asciarium.nexlein.dev/" />',
@@ -96,14 +96,18 @@ describe('the templates', () => {
             '<meta property="og:image" content="https://asciarium.nexlein.dev/og-image.png" />',
             '<meta property="og:image:width" content="1200" />',
             '<meta property="og:image:height" content="630" />',
+            `<meta property="og:image:alt" content="${DICTIONARIES.en.page.shareImageAlt}" />`,
             '<meta property="og:locale" content="en_US" />',
             '<meta property="og:locale:alternate" content="fr_FR" />',
-            '<meta name="twitter:card" content="summary_large_image" />'
+            '<meta name="twitter:card" content="summary_large_image" />',
+            `<meta name="twitter:image:alt" content="${DICTIONARIES.en.page.shareImageAlt}" />`
         ]);
         const fr = shareTags(renderPage(template(home), home, 'fr'));
         expect(fr).toContain('<meta property="og:url" content="https://asciarium.nexlein.dev/fr/" />');
         expect(fr).toContain(`<meta property="og:title" content="${DICTIONARIES.fr.page.title}" />`);
         expect(fr).toContain('<meta property="og:image" content="https://asciarium.nexlein.dev/og-image-fr.png" />');
+        expect(fr).toContain(`<meta property="og:image:alt" content="${DICTIONARIES.fr.page.shareImageAlt}" />`);
+        expect(fr).toContain(`<meta name="twitter:image:alt" content="${DICTIONARIES.fr.page.shareImageAlt}" />`);
         expect(fr).toContain('<meta property="og:locale" content="fr_FR" />');
         expect(fr).toContain('<meta property="og:locale:alternate" content="en_US" />');
     });

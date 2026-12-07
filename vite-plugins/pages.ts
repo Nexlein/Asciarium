@@ -48,6 +48,9 @@ export const ogImage = (lang: Lang) => (lang === DEFAULT_LANG ? 'og-image.png' :
 /** The share preview's size, in pixels: what LinkedIn, X and the others show whole. */
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
+/** What the share preview shows, for those who cannot see it: a mark, filled with the page's other words. */
+const SHARE_IMAGE_ALT = '{{page.shareImageAlt}}';
+
 /** Each language's Open Graph locale. */
 const OG_LOCALE: Record<Lang, string> = { en: 'en_US', fr: 'fr_FR' };
 
@@ -80,6 +83,7 @@ function seoTags(page: PageSpec, lang: Lang, html: string): string[] {
         image: `${SITE}/${ogImage(lang)}`,
         'image:width': String(OG_SIZE.width),
         'image:height': String(OG_SIZE.height),
+        'image:alt': SHARE_IMAGE_ALT,
         locale: OG_LOCALE[lang]
     };
     return [
@@ -91,7 +95,8 @@ function seoTags(page: PageSpec, lang: Lang, html: string): string[] {
         ...LANGS.filter((to) => to !== lang).map(
             (to) => `<meta property="og:locale:alternate" content="${OG_LOCALE[to]}" />`
         ),
-        '<meta name="twitter:card" content="summary_large_image" />'
+        '<meta name="twitter:card" content="summary_large_image" />',
+        `<meta name="twitter:image:alt" content="${SHARE_IMAGE_ALT}" />`
     ];
 }
 

@@ -135,7 +135,7 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
 
     return {
         show(member, now) {
-            const { line, name, number, date, days, marks } = facts(member, now, lang, 'card');
+            const { line, name, number, date, days, marks } = facts(member, now, lang, 'card', 'short');
             const specimen = piece('card-specimen');
             specimen.append(line);
             glowLike(specimen, member.fish);
