@@ -10,6 +10,7 @@
 // import runs).
 import { createHash } from 'node:crypto';
 import type { Fish } from '../../shared/fish.ts';
+import { fieldsOf, parseJson } from '../../shared/json.ts';
 import { windowEnd } from '../../shared/time.ts';
 import { utcDay } from '../network.ts';
 import type {
@@ -217,14 +218,9 @@ export class RedisStore implements OwnerStore {
         } catch (cause) {
             throw new StoreUnavailable('Upstash stopped answering', { cause });
         }
-        let body: unknown;
-        try {
-            body = JSON.parse(text);
-        } catch {
-            body = undefined;
-        }
+        const body = parseJson(text);
         if (!response.ok) {
-            const message = (body as { error?: unknown } | undefined)?.error;
+            const message = fieldsOf(body)?.error;
             const error = `Upstash answered ${response.status}${typeof message === 'string' ? `: ${message}` : ''}`;
             if (response.status >= 500 || response.status === 429 || isQuota(error)) throw new StoreUnavailable(error);
             throw new Error(error);

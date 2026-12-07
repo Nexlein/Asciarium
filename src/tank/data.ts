@@ -4,6 +4,7 @@
 import { readFishList, readMe } from '../../shared/api.ts';
 import type { Me, Report } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
+import { fieldsOf } from '../../shared/json.ts';
 
 /** How long the page waits for an answer from the API before it takes the request as failed, in milliseconds: a list
  * that never comes would leave the tank empty and silent. */
@@ -60,9 +61,7 @@ export async function sendReport(id: string): Promise<ReportOutcome> {
         if (response.status !== 403) return 'failed';
         // A 403 also answers a page from another origin: only "no-fish" says the visitor's fish swims no more
         const answer: unknown = await response.json();
-        return typeof answer === 'object' && answer !== null && 'error' in answer && answer.error === 'no-fish'
-            ? 'no-fish'
-            : 'failed';
+        return fieldsOf(answer)?.error === 'no-fish' ? 'no-fish' : 'failed';
     } catch {
         return 'failed';
     }

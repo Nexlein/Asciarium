@@ -2,17 +2,13 @@
 // its HTTP status. docs/api.md draws the same contract; the guards themselves are docs/adr/0007-no-captcha.md.
 import type { Fish, FishParts } from './fish.ts';
 import { readFish } from './fish.ts';
+import { fieldsOf } from './json.ts';
 import type { NameError } from './name.ts';
 import { MINUTE_MS } from './time.ts';
 
 /** `GET /api/fish`: the latest fish, the highest number first. */
 export interface FishList {
     fish: Fish[];
-}
-
-/** An answer's fields, or undefined when it is not an object. */
-function fieldsOf(value: unknown): Record<string, unknown> | undefined {
-    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
 }
 
 /** The fish of a `FishList` answer, each one whole (readFish), or undefined when the answer is not a list. */
