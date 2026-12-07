@@ -1,5 +1,6 @@
 // The page plugin: every template renders in every language with the shared bar and each key filled and escaped, the
-// canonical and alternate links on listed pages only, and a template that asks for a missing text fails the build.
+// canonical and alternate links and the share preview's tags on listed pages only, and a template that asks for a
+// missing text fails the build.
 import { readFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
@@ -9,7 +10,7 @@ import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 import type { PageSpec } from './pages.ts';
 import { SITE } from '../shared/site.ts';
-import { homeSlash, outputFile, pageForPath, PAGES, renderPage, sitemap } from './pages.ts';
+import { homeSlash, OG_SIZE, ogImage, outputFile, pageForPath, PAGES, renderPage, sitemap } from './pages.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const template = (page: PageSpec) => readFileSync(resolve(ROOT, page.template), 'utf8');
@@ -19,12 +20,25 @@ const notFound = PAGES.find((page) => page.template === '404.html')!;
 /** The canonical and alternate links in a page, in order. */
 const links = (html: string) => [...html.matchAll(/<link rel="(?:canonical|alternate)"[^>]*>/g)].map(([tag]) => tag);
 
+/** The share preview's tags in a page (Open Graph, X's card), in order. */
+const shareTags = (html: string) =>
+    [...html.matchAll(/<meta (?:property="og:|name="twitter:)[^>]*>/g)].map(([tag]) => tag);
+
 /** The language link's tag in a page. */
 const langLink = (html: string) => /<a class="bar-lang"[^>]*>/.exec(html)?.[0] ?? '';
 
-/** A small template, with what renderPage requires. */
+/** A small template, with what renderPage requires: a title and a description for a listed page's share preview. */
 const mini = (body: string) =>
-    `<html lang="en">\n    <head>\n        <!-- seo -->\n    </head>\n    <!-- bar -->\n${body}</html>`;
+    [
+        '<html lang="en">',
+        '    <head>',
+        '        <title>{{page.title}}</title>',
+        '        <meta name="description" content="{{page.description}}" />',
+        '        <!-- seo -->',
+        '    </head>',
+        '    <!-- bar -->',
+        `${body}</html>`
+    ].join('\n');
 
 describe('the templates', () => {
     it.each(PAGES.flatMap((page) => LANGS.map((lang) => [page.template, lang, page] as const)))(
@@ -73,12 +87,45 @@ describe('the templates', () => {
         );
     });
 
-    it('the 404: not indexed, no canonical, and its switch and home link lead to a page that exists', () => {
+    it("the home: a share preview in each language, with the page's title and description and its own picture", () => {
+        expect(shareTags(renderPage(template(home), home, 'en'))).toEqual([
+            '<meta property="og:type" content="website" />',
+            '<meta property="og:url" content="https://asciarium.nexlein.dev/" />',
+            `<meta property="og:title" content="${DICTIONARIES.en.page.title}" />`,
+            `<meta property="og:description" content="${DICTIONARIES.en.page.description}" />`,
+            '<meta property="og:image" content="https://asciarium.nexlein.dev/og-image.png" />',
+            '<meta property="og:image:width" content="1200" />',
+            '<meta property="og:image:height" content="630" />',
+            '<meta property="og:locale" content="en_US" />',
+            '<meta property="og:locale:alternate" content="fr_FR" />',
+            '<meta name="twitter:card" content="summary_large_image" />'
+        ]);
+        const fr = shareTags(renderPage(template(home), home, 'fr'));
+        expect(fr).toContain('<meta property="og:url" content="https://asciarium.nexlein.dev/fr/" />');
+        expect(fr).toContain(`<meta property="og:title" content="${DICTIONARIES.fr.page.title}" />`);
+        expect(fr).toContain('<meta property="og:image" content="https://asciarium.nexlein.dev/og-image-fr.png" />');
+        expect(fr).toContain('<meta property="og:locale" content="fr_FR" />');
+        expect(fr).toContain('<meta property="og:locale:alternate" content="en_US" />');
+    });
+
+    it('the share pictures are in public/, one per language, at the size the tags give', () => {
+        for (const lang of LANGS) {
+            const png = readFileSync(resolve(ROOT, 'public', ogImage(lang)));
+            // A PNG's width and height, in its IHDR chunk
+            expect([png.readUInt32BE(16), png.readUInt32BE(20)], ogImage(lang)).toEqual([
+                OG_SIZE.width,
+                OG_SIZE.height
+            ]);
+        }
+    });
+
+    it('the 404: not indexed, no canonical, no share preview, and its switch and home link lead to a page that exists', () => {
         for (const lang of LANGS) {
             const html = renderPage(template(notFound), notFound, lang);
             expect(html).toContain('<meta name="robots" content="noindex" />');
             expect(html).not.toContain('rel="canonical"');
             expect(html).not.toContain('rel="alternate"');
+            expect(shareTags(html)).toEqual([]);
             expect(html).toContain(`<title>${DICTIONARIES[lang].notFound.title}</title>`);
         }
         expect(langLink(renderPage(template(notFound), notFound, 'en'))).toContain('href="/fr/"');
@@ -106,9 +153,16 @@ describe('renderPage', () => {
 
     it('puts the seo links at the mark, with its indent', () => {
         expect(renderPage(mini(''), home, 'en')).toContain(
-            '<head>\n        <link rel="canonical" href="https://asciarium.nexlein.dev/" />\n        <link rel="alternate"'
+            ' />\n        <link rel="canonical" href="https://asciarium.nexlein.dev/" />\n        <link rel="alternate"'
         );
-        expect(renderPage(mini(''), notFound, 'en')).toContain('<head>\n    </head>');
+        expect(renderPage(mini(''), notFound, 'en')).toMatch(/ \/>\n    <\/head>/);
+    });
+
+    it("gives the share preview the template's own title, escaped as every text", () => {
+        const quoted = mini('').replace('{{page.title}}', '{{page.skip}}');
+        expect(shareTags(renderPage(quoted, home, 'fr'))).toContain(
+            '<meta property="og:title" content="Aller à l&#39;aquarium" />'
+        );
     });
 
     it.each([
@@ -123,7 +177,17 @@ describe('renderPage', () => {
     it('fails on a template with no <html lang>, no bar line or no seo line', () => {
         expect(() => renderPage('<html>\n<!-- bar -->\n<!-- seo -->\n</html>', home, 'en')).toThrow(/no <html lang>/);
         expect(() => renderPage('<html lang="en">\n<!-- seo -->\n</html>', home, 'en')).toThrow(/no <!-- bar --> line/);
-        expect(() => renderPage('<html lang="en">\n<!-- bar -->\n</html>', home, 'en')).toThrow(/no <!-- seo --> line/);
+        expect(() => renderPage(mini('').replace('<!-- seo -->', ''), home, 'en')).toThrow(/no <!-- seo --> line/);
+    });
+
+    it('fails on a listed page with no title or no description for its share preview', () => {
+        expect(() => renderPage(mini('').replace(/ *<title>.*\n/, ''), home, 'en')).toThrow(
+            /no <title> or description/
+        );
+        expect(() => renderPage(mini('').replace(/ *<meta name.*\n/, ''), home, 'en')).toThrow(
+            /no <title> or description/
+        );
+        expect(() => renderPage(mini('').replace(/ *<title>.*\n/, ''), notFound, 'en')).not.toThrow();
     });
 });
 

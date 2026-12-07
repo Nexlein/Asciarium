@@ -1,4 +1,4 @@
-// What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icon, the
+// What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icons, the
 // browser bar's colour per system theme, the one inline script, and the preloads of the fonts every page shows.
 import type { HtmlTagDescriptor, IndexHtmlTransformContext, Plugin } from 'vite';
 import { THEME_COLORS } from '../src/ui/themes.ts';
@@ -38,9 +38,11 @@ export const HEAD_SCRIPT = `(function () {
     location.replace('/fr' + location.pathname + location.search + location.hash);
 })();`;
 
-/** The tags at the end of the head, in order: the browser bar takes the colour of the system preference's theme. */
+/** The tags at the end of the head, in order: the icon, the one a phone keeps on its home screen (drawn by
+ * scripts/brand-images.ts), and the browser bar's colour for the system preference's theme. */
 const HEAD_TAGS: readonly HtmlTagDescriptor[] = [
     { tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }, injectTo: 'head' },
+    { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }, injectTo: 'head' },
     {
         tag: 'meta',
         attrs: { name: 'theme-color', content: THEME_COLORS.midnight, media: '(prefers-color-scheme: dark)' },

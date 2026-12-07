@@ -1,5 +1,6 @@
 // What the production headers promise, checked in a browser: Trusted Types turn a string written as HTML into an
-// error, and an unknown address answers 404; crawlers find the sitemap. The pages themselves: pages.spec.ts.
+// error, and an unknown address answers 404; crawlers find the sitemap, a shared link its picture, a phone its icon.
+// The pages themselves: pages.spec.ts.
 import { SITE } from '../shared/site.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -34,4 +35,30 @@ test('crawlers find the sitemap through robots.txt, and every home in it', async
     expect(sitemap.status()).toBe(200);
     const locs = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
     expect(locs).toEqual([`${SITE}/`, `${SITE}/fr/`]);
+});
+
+/** A PNG's width and height, from its IHDR chunk. */
+function pngSize(png: Uint8Array): number[] {
+    const view = new DataView(png.buffer, png.byteOffset);
+    return [view.getUint32(16), view.getUint32(20)];
+}
+
+test('a shared link shows the picture of its language, and a phone keeps the icon on its home screen', async ({
+    page,
+    request
+}) => {
+    for (const [path, picture] of [
+        ['/', `${SITE}/og-image.png`],
+        ['/fr/', `${SITE}/og-image-fr.png`]
+    ] as const) {
+        await page.goto(path);
+        await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', picture);
+        const served = await request.get(picture.replace(SITE, ''));
+        expect(served.headers()['content-type'], picture).toBe('image/png');
+        expect(pngSize(await served.body()), picture).toEqual([1200, 630]);
+    }
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png');
+    const served = await request.get('/apple-touch-icon.png');
+    expect(served.headers()['content-type']).toBe('image/png');
+    expect(pngSize(await served.body())).toEqual([180, 180]);
 });

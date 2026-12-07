@@ -16,6 +16,7 @@
         "test:redis": "node scripts/test-redis.ts",
         "codemap": "node scripts/codemap.ts",
         "moderate": "node scripts/moderate.ts",
+        "media:brand": "vite build && node scripts/brand-images.ts",
         "lint": "oxlint --deny-warnings && stylelint \"src/**/*.css\"",
         "lint:fix": "oxlint --fix && stylelint \"src/**/*.css\" --fix",
         "lint:tooling": "actionlint && zizmor --offline --quiet .github && shellcheck -x .husky/pre-commit .husky/pre-push .husky/commit-msg .husky/in-mise.sh .husky/no-secrets.sh",

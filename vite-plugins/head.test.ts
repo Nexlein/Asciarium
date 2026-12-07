@@ -106,9 +106,10 @@ describe('the shared head of every page', () => {
         expect(html.indexOf(CHARSET) + CHARSET.length).toBeLessThan(1024);
     });
 
-    it('ends the head with the icon and the browser bar colour of each system theme', () => {
+    it('ends the head with the icons and the browser bar colour of each system theme', () => {
         expect(transform('<meta charset="UTF-8" />\n').tags).toEqual([
             { tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }, injectTo: 'head' },
+            { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }, injectTo: 'head' },
             {
                 tag: 'meta',
                 attrs: { name: 'theme-color', content: THEME_COLORS.midnight, media: '(prefers-color-scheme: dark)' },
