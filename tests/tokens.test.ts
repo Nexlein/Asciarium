@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { THEMES } from '../src/ui/themes.ts';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
 const tankCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank.css'), 'utf8');
@@ -163,7 +164,11 @@ function evaluate(expression: string, tokens: Record<string, string>): Rgb {
 const derived = block('[data-theme] {');
 
 describe('themes', () => {
-    const midnight = block("[data-theme='midnight']");
+    // Every theme the bar offers, so a new one is checked as soon as it is declared
+    const all = THEMES.map((id): [string, Record<string, string>] => [
+        id.charAt(0).toUpperCase() + id.slice(1),
+        block(`[data-theme='${id}']`)
+    ]);
     const daylight = block("[data-theme='daylight']");
     const lightFallback = block(':root:not([data-theme])');
 
@@ -179,18 +184,14 @@ describe('themes', () => {
             '--fish-l',
             '--fish-c'
         ];
-        expect(Object.keys(midnight).toSorted()).toEqual(inputs.toSorted());
-        expect(Object.keys(daylight).toSorted()).toEqual(inputs.toSorted());
+        for (const [name, tokens] of all) expect(Object.keys(tokens).toSorted(), name).toEqual(inputs.toSorted());
     });
 
     it('give a light system preference without a chosen theme the Daylight values', () => {
         expect(lightFallback).toEqual(daylight);
     });
 
-    it.each([
-        ['Midnight', midnight],
-        ['Daylight', daylight]
-    ])(
+    it.each(all)(
         '%s: every hue, 0 to 359, stays in sRGB and reads at WCAG AA (4.5:1) on the page, a card and a raised card',
         (_, tokens) => {
             const lightness = Number(tokens['--fish-l']);
@@ -209,10 +210,7 @@ describe('themes', () => {
         }
     );
 
-    it.each([
-        ['Midnight', midnight],
-        ['Daylight', daylight]
-    ])(
+    it.each(all)(
         "%s: on a fish's card, glass over the water top to bottom, every hue, the text, muted and the marks read at AA",
         (_, tokens) => {
             // The glass is the surface, see-through: drawn over the water as the screen blends it
@@ -239,10 +237,7 @@ describe('themes', () => {
         }
     );
 
-    it.each([
-        ['Midnight', midnight],
-        ['Daylight', daylight]
-    ])(
+    it.each(all)(
         '%s: on the water at the top, under no ray, one, or two that cross, and the vignette, the bar reads at AA',
         (_, tokens) => {
             // A ray starts above the tank and fades as it goes down (src/styles/tank.css): at the top, where the bar
@@ -274,27 +269,24 @@ describe('themes', () => {
         }
     );
 
-    it.each([
-        ['Midnight', midnight],
-        ['Daylight', daylight]
-    ])('%s: "ink", the text colour, reads at WCAG AA on the page and on a card', (_, tokens) => {
+    it.each(all)('%s: "ink", the text colour, reads at WCAG AA on the page and on a card', (_, tokens) => {
         const ink = fromHex(tokens['--ink']);
         expect(contrast(ink, fromHex(tokens['--bg']))).toBeGreaterThanOrEqual(4.5);
         expect(contrast(ink, fromHex(tokens['--surface']))).toBeGreaterThanOrEqual(4.5);
     });
 
-    it.each([
-        ['Midnight', midnight],
-        ['Daylight', daylight]
-    ])('%s: on the row chosen in the list of fish, raised, the text, muted and the marks read at AA', (_, tokens) => {
-        const texts: [string, Rgb][] = [
-            ['ink', fromHex(tokens['--ink'])],
-            ['muted', evaluate(derived['--muted'] ?? '', tokens)],
-            ['signal, the marks', fromHex(tokens['--signal'])]
-        ];
-        const failing = texts
-            .filter(([, text]) => contrast(text, raised(tokens)) < 4.5)
-            .map(([name, text]) => `${name}: ${contrast(text, raised(tokens)).toFixed(2)}:1`);
-        expect(failing).toEqual([]);
-    });
+    it.each(all)(
+        '%s: on the row chosen in the list of fish, raised, the text, muted and the marks read at AA',
+        (_, tokens) => {
+            const texts: [string, Rgb][] = [
+                ['ink', fromHex(tokens['--ink'])],
+                ['muted', evaluate(derived['--muted'] ?? '', tokens)],
+                ['signal, the marks', fromHex(tokens['--signal'])]
+            ];
+            const failing = texts
+                .filter(([, text]) => contrast(text, raised(tokens)) < 4.5)
+                .map(([name, text]) => `${name}: ${contrast(text, raised(tokens)).toFixed(2)}:1`);
+            expect(failing).toEqual([]);
+        }
+    );
 });
