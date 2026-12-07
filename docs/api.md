@@ -35,10 +35,12 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 
 ## Making a fish
 
+No page makes a fish yet: the form comes with step 3 ([status](../README.md#status)). Today the routes run, and the browser tests call them as the form will (`e2e/api.spec.ts`).
+
 ```mermaid
 sequenceDiagram
     accTitle: Making a fish
-    accDescr: When the form opens, the page fetches a form token. On send, it posts the name, the parts, the token and the empty honeypot. The functions run every check that needs no Redis, read the fish a signed cookie names, then spend the token, count the limits and take a number in Redis, and answer 201 with the fish and the cookie.
+    accDescr: When the form opens (step 3), the page fetches a form token. On send, it posts the name, the parts, the token and the empty honeypot. The functions run every check that needs no Redis, read the fish a signed cookie names, then spend the token, count the limits and take a number in Redis, and answer 201 with the fish and the cookie.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
@@ -56,10 +58,10 @@ A refused fish uses no number ([ADR 0012](adr/0012-fish-numbers.md)). A browser 
 
 The token is spent before the limits count, on purpose: a replayed token never counts on a limit.
 
-| Refused by                                              | The token                                                                                                                          |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| a check without Redis, `has-fish`, `fish-removed`       | not spent                                                                                                                          |
-| a limit, after the token check: `too-many`, `tank-full` | spent: the page fetches a fresh token for each attempt, and sends it once it is old enough (`TOKEN_MIN_AGE_MS` in `shared/api.ts`) |
+| Refused by                                              | The token                                                                                                   |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| a check without Redis, `has-fish`, `fish-removed`       | not spent                                                                                                   |
+| a limit, after the token check: `too-many`, `tank-full` | spent: each attempt needs a fresh token, sent once it is old enough (`TOKEN_MIN_AGE_MS` in `shared/api.ts`) |
 
 Known edge: when Redis wrote the fish but its answer never came back (a timeout), the API answers 503 `unavailable` and sets no cookie. The fish swims with no maker; the visitor may make another with a fresh token. The owner deletes the first on request ([Operations](operations.md#incidents-and-keys)).
 
