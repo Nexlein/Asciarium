@@ -165,7 +165,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## src/core
 - **lang.ts** (14) — Languages and localized paths, as the portfolio has them: English at /, French at /fr/.
   - exports: Lang, LANGS, DEFAULT_LANG, localizedPath
-  - ← scripts/brand-images, i18n/dictionaries, tank/card, tank/facts, tank/list, tank/tank, tank/words, vite-plugins/pages
+  - ← scripts/brand-images, i18n/dictionaries, tank/card, tank/facts, tank/list, tank/report, tank/tank, tank/words, vite-plugins/pages
 - tests: lang.test.ts
 
 ## src/i18n
@@ -207,11 +207,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **cast.ts** (69) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Member, firstCast, nextSwap
   - → shared/api, shared/fish, tank/sim
-  - ← tank/card, tank/facts, tank/list, tank/pointer, tank/render, tank/school, tank/tank, tank/words
+  - ← tank/card, tank/facts, tank/list, tank/pointer, tank/render, tank/report, tank/school, tank/tank, tank/words
 - **data.ts** (69) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
   - exports: Catch, ReportOutcome, loadMe, loadFish, sendReport
   - → shared/api, shared/fish
-  - ← tank/list, tank/tank, tank/words
+  - ← tank/list, tank/report, tank/tank, tank/words
 - **decor.ts** (151) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
   - exports: Decor, startDecor
   - → ui/motion, tank/screen, tank/sim
@@ -227,9 +227,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
   - → tank/card, tank/screen, tank/sim
   - ← tank/tank
-- **list.ts** (325) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (260) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, FishList, createList
-  - → core/lang, tank/card, tank/cast, tank/data, tank/facts, tank/words
+  - → core/lang, tank/card, tank/cast, tank/data, tank/facts, tank/report, tank/words
   - ← tank/tank
 - **parallax.ts** (57) — The planes' parallax (docs/design.md, "The tank's look"): each plane of the tank drifts against a mouse, the near ones most, easing towar...
   - exports: DRIFT, PARALLAX, Parallax, createParallax
@@ -243,6 +243,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: OVERHANG, NAME, nameShift, bubbleDrawer, fishSize, paint, glowLike, ShownFish, fishDrawer
   - → shared/fish, tank/card, tank/cast, tank/school, tank/screen, tank/sim
   - ← tank/card, tank/facts, tank/tank
+- **report.ts** (135) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
+  - exports: ReportParts, reportParts, Reporting, createReporting
+  - → core/lang, tank/cast, tank/data, tank/words
+  - ← tank/list
 - **school.ts** (136) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, FADE, FishDrawer, School, startSchool
   - → shared/api, shared/fish, tank/cast, tank/sim
@@ -260,8 +264,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **words.ts** (139) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
   - exports: countText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, spokenText
   - → shared/api, core/lang, i18n/dictionaries, tank/cast, tank/data
-  - ← tank/facts, tank/list, tank/tank
-- tests: card.test.ts, cast.test.ts, data.test.ts, keep-loading.test.ts, light.test.ts, list.test.ts, render.test.ts, school.test.ts, sim.test.ts, words.test.ts
+  - ← tank/facts, tank/list, tank/report, tank/tank
+- tests: card.test.ts, cast.test.ts, data.test.ts, keep-loading.test.ts, light.test.ts, list.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, words.test.ts
 
 ## src/ui
 - **bar.ts** (95) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...

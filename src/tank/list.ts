@@ -3,14 +3,15 @@
 // card, as one looked at, and a mouse over a row looks at that row's fish. One Tab stop: the arrows, Home, End and a
 // name's first letters move the choice; Escape closes the list. Each row is read aloud as one line (words.ts:
 // spokenText), as docs/adr/0010-accessibility-and-motion.md asks, in the words it shows
-// (docs/adr/0019-list-in-words.md). Its foot reports the fish chosen, once asked again, while the visitor's own fish
-// swims. Built with textContent.
+// (docs/adr/0019-list-in-words.md). Its foot reports the fish chosen (report.ts). Built with textContent.
 import type { Lang } from '../core/lang.ts';
 import type { Box } from './card.ts';
 import type { Member } from './cast.ts';
 import type { ReportOutcome } from './data.ts';
 import { facts, piece } from './facts.ts';
-import { askText, reportText, spokenText } from './words.ts';
+import { createReporting, reportParts } from './report.ts';
+import type { ReportParts } from './report.ts';
+import { spokenText } from './words.ts';
 
 /** Letters typed less than this apart, in milliseconds, make one search. */
 export const TYPED_WAIT = 700;
@@ -39,19 +40,13 @@ export function typedRow(names: readonly string[], from: number, typed: string, 
     return -1;
 }
 
-/** The list's parts in the page (index.html): the button, the pane, the list of rows in it, and its foot: the button
- * that reports, the question asked then with its two answers, and the line that says what became of the report. */
+/** The list's parts in the page (index.html): the button, the pane, the list of rows in it, and its foot, which
+ * reports. */
 export interface ListParts {
     button: HTMLButtonElement;
     pane: HTMLElement;
     rows: HTMLElement;
-    foot: HTMLElement;
-    report: HTMLButtonElement;
-    ask: HTMLElement;
-    question: HTMLElement;
-    yes: HTMLButtonElement;
-    no: HTMLButtonElement;
-    said: HTMLElement;
+    foot: ReportParts;
 }
 
 /** The list's parts under the words, or undefined when one is missing. */
@@ -60,14 +55,9 @@ export function listParts(words: HTMLElement): ListParts | undefined {
     const pane = words.querySelector<HTMLElement>('.fish-list');
     const rows = pane?.querySelector<HTMLElement>('.fish-list-rows');
     const foot = pane?.querySelector<HTMLElement>('.fish-list-foot');
-    const report = foot?.querySelector<HTMLButtonElement>('.report');
-    const ask = foot?.querySelector<HTMLElement>('.report-ask');
-    const question = ask?.querySelector<HTMLElement>('.report-question');
-    const yes = ask?.querySelector<HTMLButtonElement>('.report-yes');
-    const no = ask?.querySelector<HTMLButtonElement>('.report-no');
-    const said = foot?.querySelector<HTMLElement>('.report-said');
-    if (!button || !pane || !rows || !foot || !report || !ask || !question || !yes || !no || !said) return undefined;
-    return { button, pane, rows, foot, report, ask, question, yes, no, said };
+    const footParts = foot && reportParts(foot);
+    if (!button || !pane || !rows || !footParts) return undefined;
+    return { button, pane, rows, foot: footParts };
 }
 
 /** What the list asks of the page. */
@@ -97,15 +87,12 @@ export interface FishList {
 }
 
 export function createList(parts: ListParts, lang: Lang, to: ListHandlers): FishList {
-    const { button, pane, rows, foot, report, ask, question, yes, no, said } = parts;
+    const { button, pane, rows } = parts;
     let shown: { option: HTMLElement; member: Member }[] = [];
     // The chosen row, and the letters typed lately
     let at = -1;
     let typed = { letters: '', when: -Infinity };
     let area: Box | undefined;
-    // Reports: whether the visitor may make them, and one on its way
-    let canReport = false;
-    let sending = false;
 
     // The pane hangs under the words (.intro), which sit in the tank: offsets from each. The tank hides what overflows
     // it, so the pane keeps within the room left there (--room in tank.css): its rows give way, its foot stays whole
@@ -148,24 +135,6 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         shown = listOrder(to.cast()).map((member) => ({ option: row(member, now), member }));
         rows.replaceChildren(...shown.map(({ option }) => option));
     };
-    // The foot: the button, or the question in its place. A change of the pane's height: measured again
-    const asking = (on: boolean) => {
-        if (ask.hidden === !on) return;
-        ask.hidden = !on;
-        report.hidden = on;
-        measure();
-    };
-    // The button reports the fish chosen: never the visitor's own, nor one already reported. Off, it keeps its place
-    // in the Tab order (aria-disabled) and asks nothing. A new choice drops the question, which named the fish chosen
-    // before
-    const toReport = () => {
-        const member = shown[at]?.member;
-        return member && !member.own && !member.reported ? member : undefined;
-    };
-    const follow = () => {
-        report.setAttribute('aria-disabled', String(!toReport()));
-        asking(false);
-    };
     // The choice follows the focus, and the eye the choice. `focus` false: the choice moves, the focus stays put
     const choose = (index: number, focus = true) => {
         const next = shown[index];
@@ -180,14 +149,13 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         next.option.tabIndex = 0;
         if (focus) next.option.focus();
         to.look(next.member);
-        follow();
+        reporting.follow();
     };
     // Built afresh on each opening
     const open = () => {
         build();
         pane.hidden = false;
-        foot.hidden = !canReport;
-        said.textContent = '';
+        reporting.open();
         button.setAttribute('aria-expanded', 'true');
         measure();
         at = -1;
@@ -202,16 +170,32 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         rows.replaceChildren();
         to.look(undefined);
     };
-    // Back from the question to the button that asked it
-    const cancel = () => {
-        asking(false);
-        report.focus();
-    };
     // Closed from inside: the focus goes back to the button that opened it
     const leave = () => {
         close();
         button.focus();
     };
+    // A report came back: the rows again, with their states, and the visitor's own fish as it now stands; the choice
+    // stays, and takes the focus only from the list: a visitor who went elsewhere meanwhile stays there. Closed
+    // meanwhile: the rows are built again on opening
+    const refresh = () => {
+        if (pane.hidden) return false;
+        const chosen = shown[at]?.member;
+        const inside = pane.contains(document.activeElement);
+        build();
+        measure();
+        at = -1;
+        const index = shown.findIndex((entry) => entry.member === chosen);
+        choose(Math.max(0, index), inside);
+        return true;
+    };
+    const reporting = createReporting(parts.foot, lang, {
+        chosen: () => shown[at]?.member,
+        send: (member) => to.report(member),
+        measure,
+        refresh,
+        leave
+    });
 
     button.addEventListener('click', () => (pane.hidden ? open() : close()));
     // Escape closes it with the focus anywhere else too: on its button, on another control, or left on the page by a
@@ -225,55 +209,6 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
     rows.addEventListener('click', (event) => {
         const index = shown.findIndex(({ option }) => option.contains(event.target as Node));
         if (index >= 0) choose(index);
-    });
-    // A report: asked again, naming the fish, then sent. The line about the last report is cleared first
-    report.addEventListener('click', () => {
-        const member = toReport();
-        if (!member) return;
-        said.textContent = '';
-        question.textContent = askText(member.fish.name, lang);
-        asking(true);
-        yes.focus();
-    });
-    no.addEventListener('click', cancel);
-    yes.addEventListener('click', async () => {
-        const member = shown[at]?.member;
-        if (!member || sending) return;
-        // One at a time: the answer waits, said so, until this one is done
-        sending = true;
-        yes.setAttribute('aria-disabled', 'true');
-        said.textContent = '';
-        const outcome = await to.report(member).finally(() => {
-            sending = false;
-            yes.removeAttribute('aria-disabled');
-        });
-        // The visitor's own fish swims no more: they report no more, and the page says why (tank.ts)
-        if (outcome === 'no-fish') {
-            canReport = false;
-            foot.hidden = true;
-        }
-        // Closed meanwhile: the rows are built again on opening
-        if (pane.hidden) return;
-        // The rows again, with their states, and the visitor's own fish as it now stands; the choice stays, and takes
-        // the focus only from the list: a visitor who went elsewhere meanwhile stays there
-        const chosen = shown[at]?.member;
-        const inside = pane.contains(document.activeElement);
-        build();
-        measure();
-        at = -1;
-        const index = shown.findIndex((entry) => entry.member === chosen);
-        choose(Math.max(0, index), inside);
-        // Said once the focus has moved, which could cut it short; for "no-fish", the line under the count says why
-        if (outcome === 'no-fish') return;
-        said.textContent = reportText(outcome, member.fish.name, lang);
-        measure();
-    });
-    // Escape drops the question, else closes the list
-    foot.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.defaultPrevented) return;
-        event.preventDefault();
-        if (ask.hidden) leave();
-        else cancel();
     });
     rows.addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -319,7 +254,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         measure,
         enable(reports) {
             button.hidden = false;
-            canReport = reports;
+            reporting.enable(reports);
         }
     };
 }
