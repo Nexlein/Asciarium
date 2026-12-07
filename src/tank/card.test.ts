@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cardSpot, withName } from './card.ts';
 
 describe("the card's place", () => {
-    const tank = { width: 1440, height: 900 };
+    const tank = { width: 1440, height: 900, top: 68 };
     const card = { width: 252, height: 190 };
     const fish = { left: 400, top: 400, width: 100, height: 18 };
 
@@ -14,19 +14,20 @@ describe("the card's place", () => {
         expect(cardSpot({ ...fish, left: 1150 }, card, tank)).toEqual({ x: 876, y: 314 });
     });
 
-    it('stays inside the tank, under the bar and above the floor of the window', () => {
-        expect(cardSpot({ ...fish, top: 100 }, card, tank)?.y).toBe(70);
+    it('stays inside the tank, under the bar, as tall as it is, and above the floor of the window', () => {
+        expect(cardSpot({ ...fish, top: 100 }, card, tank)?.y).toBe(68);
+        expect(cardSpot({ ...fish, top: 100 }, card, { ...tank, top: 136 })?.y).toBe(136);
         expect(cardSpot({ ...fish, top: 880 }, card, tank)?.y).toBe(900 - 190 - 16);
     });
 
     it('goes under its fish when neither side has room, as on a phone, centred on it and inside the tank', () => {
-        const phone = { width: 412, height: 800 };
+        const phone = { width: 412, height: 800, top: 68 };
         expect(cardSpot({ left: 160, top: 300, width: 90, height: 14 }, card, phone)).toEqual({ x: 79, y: 336 });
         expect(cardSpot({ left: 250, top: 300, width: 100, height: 14 }, card, phone)?.x).toBe(412 - 252 - 12);
     });
 
     it('goes over its fish when there is no room under it either', () => {
-        const phone = { width: 412, height: 800 };
+        const phone = { width: 412, height: 800, top: 68 };
         expect(cardSpot({ left: 160, top: 600, width: 90, height: 14 }, card, phone)?.y).toBe(600 - 190 - 22);
     });
 
@@ -44,7 +45,7 @@ describe("the card's place", () => {
         });
 
         it('stays away when every place would cover the list, as on a phone', () => {
-            const phone = { width: 412, height: 915 };
+            const phone = { width: 412, height: 915, top: 68 };
             const pane = { left: 22, top: 240, width: 368, height: 415 };
             expect(cardSpot({ left: 160, top: 690, width: 90, height: 14 }, card, phone, pane)).toBeUndefined();
             expect(cardSpot({ left: 160, top: 150, width: 90, height: 14 }, card, phone, pane)).toBeUndefined();

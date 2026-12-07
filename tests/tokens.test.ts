@@ -1,11 +1,12 @@
 // The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, also
-// on a fish's card of glass over the water and on the row chosen in the list of fish, and the no-JavaScript fallback
-// for a light system preference repeats Daylight's values exactly.
+// on a fish's card of glass over the water and on the row chosen in the list of fish, the bar reads on the water and
+// its rays, and the no-JavaScript fallback for a light system preference repeats Daylight's values exactly.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
+const tankCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank.css'), 'utf8');
 
 /** The custom properties and colour scheme declared in the first block that follows `selector`. */
 function block(selector: string): Record<string, string> {
@@ -112,6 +113,33 @@ function args(expression: string): string[] {
     return parts.map((part) => part.trim());
 }
 
+/** The side of `light-dark(…)` the theme's colour scheme takes; any other value as it is. */
+function forScheme(expression: string, tokens: Record<string, string>): string {
+    const value = expression.trim();
+    if (!value.startsWith('light-dark(')) return value;
+    const [light = '', dark = ''] = args(value);
+    return tokens['color-scheme'] === 'light' ? light : dark;
+}
+
+/** A see-through colour (`rgb(r g b / a%)`, or a colour mixed with `transparent`) as linear sRGB and its alpha. */
+function seeThrough(expression: string, tokens: Record<string, string>): [Rgb, number] {
+    const rgb = /^rgb\((\d+) (\d+) (\d+) \/ (\d+)%\)$/.exec(expression);
+    if (rgb) {
+        const [, r = 0, g = 0, b = 0, alpha = 0] = rgb.map(Number);
+        return [decode([r / 255, g / 255, b / 255]), alpha / 100];
+    }
+    const [, colour = '', clear = ''] = args(expression);
+    expect(clear, expression).toBe('transparent');
+    return [evaluate(colour.replace(/\s+\d+%$/, ''), tokens), Number(/(\d+)%$/.exec(colour)?.[1]) / 100];
+}
+
+/** A colour of this alpha over another, both linear sRGB, blended as the screen shows them. */
+function over(colour: Rgb, alpha: number, behind: Rgb): Rgb {
+    const top = encode(colour);
+    const under = encode(behind);
+    return decode(top.map((channel, at) => alpha * channel + (1 - alpha) * (under[at] ?? 0)) as Rgb);
+}
+
 /** A colour the derived block writes (`#hex`, `var(--x)`, `color-mix(in oklab, …)`, `light-dark(…)`) as linear sRGB. */
 function evaluate(expression: string, tokens: Record<string, string>): Rgb {
     const value = expression.trim();
@@ -122,10 +150,7 @@ function evaluate(expression: string, tokens: Record<string, string>): Rgb {
         expect(named, name).toBeDefined();
         return evaluate(named ?? '', tokens);
     }
-    if (value.startsWith('light-dark(')) {
-        const [light = '', dark = ''] = args(value);
-        return evaluate(tokens['color-scheme'] === 'light' ? light : dark, tokens);
-    }
+    if (value.startsWith('light-dark(')) return evaluate(forScheme(value, tokens), tokens);
     expect(value, 'a colour the test can read').toMatch(/^color-mix\(in oklab,/);
     const [, first = '', second = ''] = args(value);
     const share = Number(/(\d+)%$/.exec(first)?.[1]) / 100;
@@ -194,13 +219,10 @@ describe('themes', () => {
             const glass = /--glass: color-mix\(in oklab, var\(--surface\) (\d+)%, transparent\);/.exec(css);
             expect(glass, '--glass').not.toBeNull();
             const opacity = Number(glass?.[1]) / 100;
-            const surface = encode(fromHex(tokens['--surface']));
-            const unders = ['var(--water-top)', 'var(--bg)', 'var(--water-deep)'].map((water) => {
-                const behind = encode(evaluate(water, tokens));
-                return decode(
-                    surface.map((channel, at) => opacity * channel + (1 - opacity) * (behind[at] ?? 0)) as Rgb
-                );
-            });
+            const surface = fromHex(tokens['--surface']);
+            const unders = ['var(--water-top)', 'var(--bg)', 'var(--water-deep)'].map((water) =>
+                over(surface, opacity, evaluate(water, tokens))
+            );
             const texts: [string, Rgb][] = [
                 ['ink', fromHex(tokens['--ink'])],
                 ['muted', evaluate(derived['--muted'] ?? '', tokens)],
@@ -208,6 +230,41 @@ describe('themes', () => {
             ];
             for (let hue = 0; hue < 360; hue += 1)
                 texts.push([`hue ${hue}`, fromOklch(Number(tokens['--fish-l']), Number(tokens['--fish-c']), hue)]);
+            const failing = texts.flatMap(([name, text]) =>
+                unders
+                    .filter((under) => contrast(text, under) < 4.5)
+                    .map((under) => `${name}: ${contrast(text, under).toFixed(2)}:1`)
+            );
+            expect(failing).toEqual([]);
+        }
+    );
+
+    it.each([
+        ['Midnight', midnight],
+        ['Daylight', daylight]
+    ])(
+        '%s: on the water at the top, under no ray, one, or two that cross, and the vignette, the bar reads at AA',
+        (_, tokens) => {
+            // A ray starts above the tank and fades as it goes down (src/styles/tank.css): at the top, where the bar
+            // floats, it has faded some already
+            const geometry =
+                /\.ray \{[^}]*top: -(\d+)%;[^}]*height: (\d+)%;[^}]*var\(--ray\), transparent (\d+)%\)/.exec(tankCss);
+            expect(geometry, '.ray').not.toBeNull();
+            const [, above = 0, height = 0, fadesBy = 0] = (geometry ?? []).map(Number);
+            const [ray, full] = seeThrough(forScheme(derived['--ray'] ?? '', tokens), tokens);
+            const alpha = full * (1 - above / height / (fadesBy / 100));
+            const water = evaluate('var(--water-top)', tokens);
+            const oneRay = over(ray, alpha, water);
+            // The vignette darkens the corners, where the bar's controls sit: counted at its darkest
+            const [shade, depth] = seeThrough(forScheme(derived['--vignette'] ?? '', tokens), tokens);
+            const unders = [water, oneRay, over(ray, alpha, oneRay)].flatMap((under) => [
+                under,
+                over(shade, depth, under)
+            ]);
+            const texts: [string, Rgb][] = [
+                ['on-water, its text', evaluate(derived['--on-water'] ?? '', tokens)],
+                ['ink, a control the mouse is over', fromHex(tokens['--ink'])]
+            ];
             const failing = texts.flatMap(([name, text]) =>
                 unders
                     .filter((under) => contrast(text, under) < 4.5)

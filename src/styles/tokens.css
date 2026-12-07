@@ -73,6 +73,10 @@
     --line: color-mix(in oklab, var(--ink) 11%, var(--bg));
     --hair: color-mix(in oklab, var(--ink) 10%, transparent);
 
+    /* The bar's text on the water (src/styles/tank.css), where the rays cross: a step nearer the ink than --muted, so
+       it reads at AA (tests/tokens.test.ts) */
+    --on-water: color-mix(in oklab, var(--ink) 80%, var(--bg));
+
     /* The water (src/styles/tank.css): light-dark() takes the theme's colour scheme, so a dark theme gets deep water
        lit in --cold, a light one sky water with white rays */
     --water-top: light-dark(

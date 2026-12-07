@@ -61,6 +61,7 @@ export function startTank(): void {
     const count = words?.querySelector<HTMLElement>('.intro-count');
     const described = words?.querySelector<HTMLElement>('.intro-described');
     const ownLine = words?.querySelector<HTMLElement>('.intro-own');
+    const bar = document.querySelector<HTMLElement>('.bar');
     const parts = words && listParts(words);
     if (!tank || !canvas || !far || !mid || !near || !words || !count || !described || !ownLine || !parts) return;
     const parallax = createParallax(tank);
@@ -69,8 +70,8 @@ export function startTank(): void {
     const world = createWorld(seed(), bounds(tank.clientWidth, tank.clientHeight));
     const drawBubbles = bubbleDrawer(near);
     const drawer = fishDrawer([far, mid, near]);
-    // The tank's size, as last laid out
-    const size = { width: tank.clientWidth, height: tank.clientHeight };
+    // The tank's size, and where the water shows under the bar, as last laid out
+    const size = { width: tank.clientWidth, height: tank.clientHeight, top: 0 };
     // The fish, once the list is in, and the one the visitor looks at
     let school: School | undefined;
     let held: Member | undefined;
@@ -79,9 +80,13 @@ export function startTank(): void {
     const lang = pageLang();
     const card = createCard(tank, lang);
     // Where the visitor's own fish stands, under the count: only when reports hide it or it was removed. The line
-    // stays in the page, empty, so screen readers hear it when it speaks
+    // stays in the page, empty, so screen readers hear it when it speaks. The words grow with it: laid out again, so
+    // the card and the light keep clear of them
     const showOwn = (status: Me['status']) => {
-        ownLine.textContent = ownText(status, lang);
+        const text = ownText(status, lang);
+        if (ownLine.textContent === text) return;
+        ownLine.textContent = text;
+        layout();
     };
     // The count is a status line: written only when it changes, so a swap that keeps the number says nothing
     const say = (text: string, description = text) => {
@@ -170,6 +175,9 @@ export function startTank(): void {
         const height = tank.clientHeight;
         size.width = width;
         size.height = height;
+        // The bar floats on the water, taller with larger text or on two rows: the words and the card keep under it
+        size.top = bar?.offsetHeight ?? 0;
+        tank.style.setProperty('--bar-height', `${size.top}px`);
         // A phone's fish are smaller: each takes its width again before the world fits them in
         school?.refit();
         resize(world, bounds(width, height));
