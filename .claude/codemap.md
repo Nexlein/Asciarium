@@ -216,7 +216,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
   - → tank/card, tank/screen, tank/sim
   - ← tank/tank
-- **list.ts** (316) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (318) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: listOrder, typedRow, ListParts, listParts, FishList, createList
   - → core/lang, tank/card, tank/cast, tank/data, tank/facts, tank/words
   - ← tank/tank
@@ -242,7 +242,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **sim.ts** (392) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
   - ← scripts/brand-images, tank/cast, tank/decor, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
-- **tank.ts** (334) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+- **tank.ts** (337) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
   - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/light, core/lang, tank/list, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
   - ← pages/home
