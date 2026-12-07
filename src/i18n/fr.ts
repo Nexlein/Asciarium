@@ -1,5 +1,6 @@
 // The page's words in French: the same keys as src/i18n/en.ts. Texts signed off by the owner on 2026-12-05 (the tank's
-// on 2026-12-06, the share picture's description on 2026-12-07), to revisit once he sees the page.
+// on 2026-12-06, the share picture's description and the number "n° 12" on 2026-12-07), to revisit once he sees the
+// page.
 import type { Dictionary } from './en.ts';
 
 export const fr: Dictionary = {

@@ -168,7 +168,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **en.ts** (65) — The page's words in English.
   - exports: en, Dictionary
   - ← i18n/dictionaries, i18n/fr
-- **fr.ts** (64) — The page's words in French: the same keys as src/i18n/en.ts.
+- **fr.ts** (65) — The page's words in French: the same keys as src/i18n/en.ts.
   - exports: fr
   - → i18n/en
   - ← i18n/dictionaries
