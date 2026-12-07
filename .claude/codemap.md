@@ -165,10 +165,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DICTIONARIES, lookup
   - → core/lang, i18n/en, i18n/fr
   - ← tank/words, vite-plugins/pages
-- **en.ts** (64) — The page's words in English.
+- **en.ts** (65) — The page's words in English.
   - exports: en, Dictionary
   - ← i18n/dictionaries, i18n/fr
-- **fr.ts** (63) — The page's words in French: the same keys as src/i18n/en.ts.
+- **fr.ts** (64) — The page's words in French: the same keys as src/i18n/en.ts.
   - exports: fr
   - → i18n/en
   - ← i18n/dictionaries
@@ -208,15 +208,15 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Decor, startDecor
   - → ui/motion, tank/screen, tank/sim
   - ← tank/tank
-- **facts.ts** (44) — A fish's facts, as its card (card.ts) and its row in the list of fish (list.ts) show them: its line of characters, its name and number, t...
-  - exports: piece, Facts, facts
+- **facts.ts** (50) — A fish's facts, as its card (card.ts) and its row in the list of fish (list.ts) show them: its line of characters, its name and number, t...
+  - exports: piece, Form, Facts, facts
   - → core/lang, tank/cast, tank/render, tank/words
   - ← tank/card, tank/list
 - **light.ts** (135) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
   - → tank/card, tank/screen, tank/sim
   - ← tank/tank
-- **list.ts** (308) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (316) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: listOrder, typedRow, ListParts, listParts, FishList, createList
   - → core/lang, tank/card, tank/cast, tank/data, tank/facts, tank/words
   - ← tank/tank
@@ -246,8 +246,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: startTank
   - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/light, core/lang, tank/list, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
   - ← pages/home
-- **words.ts** (128) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
-  - exports: countText, loadErrorText, describedText, dateText, daysText, marksText, statesText, askText, reportText, ownText, spokenText
+- **words.ts** (139) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
+  - exports: countText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, spokenText
   - → shared/api, core/lang, i18n/dictionaries, tank/cast, tank/data
   - ← tank/facts, tank/list, tank/tank
 - tests: card.test.ts, cast.test.ts, data.test.ts, light.test.ts, list.test.ts, render.test.ts, school.test.ts, sim.test.ts, words.test.ts

@@ -527,6 +527,7 @@ test.describe("a fish's card", () => {
             const name = (await row.locator('.fish-row-name').textContent()) ?? '';
             await expect(card.locator('.card-name')).toHaveText(name);
             await expect(card).toBeVisible();
+            await expect(card.locator('.card-number')).toHaveText(name.replace('Fish ', 'n°\u00a0'));
             await expect(card.locator('.card-meta > span')).toHaveText(['2026-12-06', '3 j']);
             marks[name] = await card.locator('.mark').allTextContents();
         }
@@ -592,13 +593,21 @@ test.describe('the list of fish', () => {
         const options = page.getByRole('listbox', { name: en.tank.list }).getByRole('option');
         // The visitor's fish first, then the newest first
         const spoken = [
-            'Bubbles, number 1, 6 December 2026, 3 days in the tank, Your fish',
-            'Nemo, number 3, 6 December 2026, 3 days in the tank, Newest',
-            'Ada, number 2, 6 December 2026, 3 days in the tank',
-            'Dory, number 0, 6 December 2026, 3 days in the tank'
+            'Bubbles, #1, 6 December 2026, 3 days in the tank, Your fish',
+            'Nemo, #3, 6 December 2026, 3 days in the tank, Newest',
+            'Ada, #2, 6 December 2026, 3 days in the tank',
+            'Dory, #0, 6 December 2026, 3 days in the tank'
         ];
         await expect(options).toHaveCount(4);
         for (const [at, name] of spoken.entries()) await expect(options.nth(at)).toHaveAccessibleName(name);
+        // Each row shows the words it is read with
+        await expect(options.nth(0).locator('.fish-row-name, .fish-row-number, .fish-row-meta > span')).toHaveText([
+            'Bubbles',
+            '#1',
+            '6 December 2026',
+            '3 days in the tank',
+            'Your fish'
+        ]);
         const card = page.locator('.card');
         const chosen = async (at: number, name: string) => {
             await expect(options.nth(at)).toBeFocused();
@@ -694,8 +703,15 @@ test.describe('the list of fish', () => {
         await button.tap();
         const options = page.getByRole('listbox', { name: fr.tank.list }).getByRole('option');
         await expect(options.nth(0)).toHaveAccessibleName(
-            "Bubbles, numéro 1, 6 décembre 2026, 3 jours dans l'aquarium, Votre poisson"
+            "Bubbles, n°\u00a01, 6 décembre 2026, 3 jours dans l'aquarium, Votre poisson"
         );
+        await expect(options.nth(0).locator('.fish-row-name, .fish-row-number, .fish-row-meta > span')).toHaveText([
+            'Bubbles',
+            'n°\u00a01',
+            '6 décembre 2026',
+            "3 jours dans l'aquarium",
+            'Votre poisson'
+        ]);
         await options.nth(1).tap();
         await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
         await expect(page.locator('.tank .fish-held')).toHaveCount(1);
@@ -741,7 +757,7 @@ test.describe('reporting a fish', () => {
         expect(ids).toEqual([fish[0]?.id]);
         await expect(options.nth(1)).toBeFocused();
         await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
-        await expect(options.nth(1)).toHaveAccessibleName(/^Nemo, number 3, .*, Newest, Reported$/);
+        await expect(options.nth(1)).toHaveAccessibleName(/^Nemo, #3, .*, Newest, Reported$/);
         await expect(options.nth(1).locator('.mark-quiet')).toHaveText(en.tank.reported);
         await expect(page.locator('.card .mark-quiet')).toHaveText(en.tank.reported);
         await expect(report).toBeDisabled();

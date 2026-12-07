@@ -11,27 +11,17 @@ import { expect, test } from './fixtures.ts';
 /** axe's tags for the WCAG 2.2 AA success criteria: those of 2.0, 2.1 and 2.2, levels A and AA. */
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-/** Left out, a known gap: label in name (WCAG 2.5.3, level A). A row of the list of fish is named in words (spokenText
- * in src/tank/words.ts), "Bubbles, number 1, 6 December 2026, 3 days in the tank", where the eye reads "Bubbles #1
- * 2026-12-06 3 d". The name starts with the fish's own, the words a voice user says to pick it; meeting the rule
- * means showing those words, or naming the row by what it shows. */
-const LEFT_OUT = { 'label-content-name-mismatch': { enabled: false } };
-
 /** Each WCAG 2.2 AA rule the page breaks as it is now, with the elements that break it. */
 function violations(page: Page) {
-    return page.evaluate(
-        async ({ tags, rules }) => {
-            const found = await (window as unknown as { axe: typeof axe }).axe.run(document, {
-                runOnly: { type: 'tag', values: tags },
-                rules
-            });
-            return found.violations.map(({ id, nodes }) => ({
-                id,
-                nodes: nodes.map(({ target }) => target.join(' '))
-            }));
-        },
-        { tags: WCAG_22_AA, rules: LEFT_OUT }
-    );
+    return page.evaluate(async (tags) => {
+        const found = await (window as unknown as { axe: typeof axe }).axe.run(document, {
+            runOnly: { type: 'tag', values: tags }
+        });
+        return found.violations.map(({ id, nodes }) => ({
+            id,
+            nodes: nodes.map(({ target }) => target.join(' '))
+        }));
+    }, WCAG_22_AA);
 }
 
 test.use({ bypassCSP: true, reducedMotion: 'reduce' });
@@ -44,7 +34,7 @@ for (const { path, words } of [
         ['dark', 'midnight'],
         ['light', 'daylight']
     ] as const) {
-        test(`${path} in ${theme}: nothing against WCAG 2.2 AA but label in name, as it loads and with the list open`, async ({
+        test(`${path} in ${theme}: nothing against WCAG 2.2 AA, as it loads and with the list open`, async ({
             page
         }) => {
             const fish = named();

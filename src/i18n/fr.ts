@@ -22,9 +22,10 @@ export const fr: Dictionary = {
         describedFew: "{count} poissons nagent dans l'aquarium : {names}.",
         describedMany: "{count} poissons nagent dans l'aquarium, dont {names}.",
         days: '{count} j',
-        spokenNumber: 'numéro {number}',
-        spokenDaysOne: "{count} jour dans l'aquarium",
-        spokenDaysOther: "{count} jours dans l'aquarium",
+        // "n°", not "#": screen readers read it "numéro", "#" "dièse"; a no-break space keeps it with its number
+        number: 'n°\u00a0{number}',
+        longDaysOne: "{count} jour dans l'aquarium",
+        longDaysOther: "{count} jours dans l'aquarium",
         yours: 'Votre poisson',
         newest: 'Dernier arrivé',
         hidden: 'Masqué',
