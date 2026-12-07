@@ -1,6 +1,7 @@
 // The browser tests run in Playwright's image (.github/workflows/ci.yml), which carries the browsers of one Playwright
-// version: Playwright finds none under another. Renovate moves the image and @playwright/test in one PR
-// (renovate.json); this fails a PR, or a hand edit, that moves only one of them.
+// version: Playwright finds none under another. The visual tests take the same image from there (scripts/visual.ts).
+// Renovate moves the image and @playwright/test in one PR (renovate.json); this fails a PR, or a hand edit, that moves
+// only one of them.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';

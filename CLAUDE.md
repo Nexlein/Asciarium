@@ -23,7 +23,7 @@ Community ASCII aquarium for https://asciarium.nexlein.dev (production still ser
 
 ## Done means
 
-`npm run check` passes; `npm run test:e2e` for UI changes; the page checked in the browser for visual changes.
+`npm run check` passes; `npm run test:e2e` for UI changes; the page checked in the browser for visual changes, and `npm run test:visual` (Docker): after an intended change, `test:visual:update`, the new shots looked at and committed.
 
 ## Git flow
 

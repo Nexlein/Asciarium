@@ -1,0 +1,119 @@
+// Visual tests: a full-page screenshot of each page and of the list at work, per theme, wide and on a phone, compared
+// with the baselines in visual.spec.ts-snapshots/. Pixels differ between machines, so they run only in Playwright's
+// Docker image, through npm run test:visual (scripts/visual.ts); npm run test:e2e leaves them out. The tank is held
+// still (picture.ts) and the clock fixed, so nothing moves or ages between runs. The portfolio's own (e2e/visual.spec.ts
+// there).
+import type { Page, Route } from '@playwright/test';
+import type { Lang } from '../src/core/lang.ts';
+import { localizedPath } from '../src/core/lang.ts';
+import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
+import { CAST_SIZE } from '../src/tank/school.ts';
+import { THEMES } from '../src/ui/themes.ts';
+import { answer } from './answers.ts';
+import { expect, test } from './fixtures.ts';
+import { settle, untilDrawn, varied } from './picture.ts';
+
+/** Every request to this origin is answered from dist/ (serve, below) or as the API would: no server and no network
+ * in the container. localhost keeps the page a secure context, as on the real site. */
+const ORIGIN = 'http://localhost';
+
+/** The day of every shot: the list and the card count each fish's days from it. */
+const TODAY = new Date('2026-12-07T12:00:00Z');
+
+const FISH = varied(24);
+
+const VIEWPORTS = {
+    wide: { viewport: { width: 1280, height: 800 } },
+    phone: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }
+} as const;
+
+/** Answers like vite preview, without vercel.json's headers: a folder serves its index.html, a missing file the 404
+ * page. Playwright reads the file, from the repository's root, before it answers: a missing one leaves the request
+ * unanswered, for the 404. */
+async function serve(route: Route): Promise<void> {
+    const { pathname } = new URL(route.request().url());
+    const file = `dist${decodeURIComponent(pathname)}${pathname.endsWith('/') ? 'index.html' : ''}`;
+    await route.fulfill({ path: file }).catch((error: unknown) => {
+        if (!/ENOENT|EISDIR/.test(String(error))) throw error;
+        return route.fulfill({ status: 404, path: 'dist/404.html' });
+    });
+}
+
+/** The list open, the second fish chosen, and the question asked to report it: the visitor's own fish comes first,
+ * and is not one to report. The chosen fish's card shows where the list leaves it room: not on a phone. */
+async function askReport(page: Page, lang: Lang): Promise<void> {
+    const words = DICTIONARIES[lang].tank;
+    await page.getByRole('button', { name: words.list }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await page.getByRole('button', { name: words.report }).click();
+    await expect(page.locator('.report-ask')).toBeVisible();
+}
+
+/** What each shot shows, past the tank drawn: the home as a first visit finds it, or the list at work for a visitor
+ * whose fish swims. French for these two only: the other pages share their layout with English. */
+const SCENES = [
+    { name: 'home', langs: ['en', 'fr'], own: undefined, act: undefined },
+    { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport }
+] as const;
+
+const SHOT = {
+    fullPage: true,
+    animations: 'disabled',
+    caret: 'hide',
+    scale: 'css',
+    // Shots come out byte for byte the same run after run. The margin is for another CPU's anti-aliasing: a few
+    // pixels, a shade apart. A changed word or a moved block is hundreds
+    threshold: 0.1,
+    maxDiffPixels: 50
+} as const;
+
+test.use({ baseURL: ORIGIN, reducedMotion: 'reduce', locale: 'en-US' });
+
+test.beforeEach(async ({ page }) => {
+    await page.route(`${ORIGIN}/**`, serve);
+    await page.clock.setFixedTime(TODAY);
+});
+
+for (const size of ['wide', 'phone'] as const) {
+    test.describe(size, () => {
+        test.use(VIEWPORTS[size]);
+
+        for (const theme of THEMES)
+            for (const { name, langs, own, act } of SCENES)
+                for (const lang of langs)
+                    test(`${name} ${lang} ${theme}`, async ({ page }) => {
+                        await page.addInitScript(settle, theme);
+                        await answer(page, { fish: FISH }, own);
+                        await page.goto(localizedPath('/', lang));
+                        await untilDrawn(page, CAST_SIZE[size]);
+                        await act?.(page, lang);
+                        await expect(page).toHaveScreenshot(`${name}-${lang}-${theme}-${size}.png`, SHOT);
+                    });
+
+        test.describe('an unknown address', () => {
+            // The browser's own note that the address answered 404, as in not-found.spec.ts
+            test.use({ allowedErrors: [/status of 404/] });
+
+            for (const theme of THEMES)
+                test(`404 en ${theme}`, async ({ page }) => {
+                    await page.addInitScript(settle, theme);
+                    await page.goto('/no-such-page');
+                    await expect(page).toHaveScreenshot(`404-en-${theme}-${size}.png`, SHOT);
+                });
+        });
+
+        // No script: no stored theme either, so the system's setting picks it (tokens.css), and the tank shows its
+        // decor alone
+        test.describe('without JavaScript', () => {
+            test.use({ javaScriptEnabled: false });
+
+            for (const colorScheme of ['dark', 'light'] as const)
+                test(`home en ${colorScheme}`, async ({ page }) => {
+                    await page.emulateMedia({ colorScheme });
+                    await page.goto('/');
+                    await expect(page).toHaveScreenshot(`no-js-en-${colorScheme}-${size}.png`, SHOT);
+                });
+        });
+    });
+}

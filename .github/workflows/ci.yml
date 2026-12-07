@@ -146,3 +146,31 @@ jobs:
               run: test "$RESULT" = success
               env:
                   RESULT: ${{ needs.e2e.result }}
+
+    # Screenshots of each page and of the list at work against e2e/visual.spec.ts-snapshots/, in Playwright's image
+    # (scripts/visual.ts runs it in Docker, with no network). Not a required check on main (docs/checks.md)
+    visual:
+        name: Visual
+        runs-on: ubuntu-latest
+        # Under a minute once the image is pulled (2.6 GB): the margin is for a slow pull, as in the browser tests
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: ./.github/actions/setup
+
+            # The same command as locally: build, then compare
+            - name: Compare screenshots
+              run: npm run test:visual
+
+            # Per failed shot: expected, actual and diff images, also side by side in the HTML report
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: failure()
+              with:
+                  name: visual-diff
+                  path: |
+                      test-results
+                      playwright-report
+                  retention-days: 7
