@@ -140,8 +140,7 @@ describe('POST /api/report', () => {
         expect(await unknown.json()).toEqual({ error: 'no-fish' });
 
         const hidden = await store.inner.create(newFish('Hidden'));
-        const hide = { reporter: 'r', block: 'b', blockYesterday: 'y', now: NOW, windowMs: 1, toHide: 1 };
-        await store.inner.report({ target: hidden.id, autoHidePerDay: 5, ...hide });
+        await store.inner.hide(hidden.id);
         expect((await send(settings, target.id, hidden)).status).toBe(403);
 
         const removed = watched(new RemovedStore());

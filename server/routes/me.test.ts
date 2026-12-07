@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { setCookie } from '../cookie.ts';
-import { cookieFor, NOW, RemovedStore, request, watched } from './fixtures.ts';
+import { cookieFor, RemovedStore, request, watched } from './fixtures.ts';
 import { me } from './me.ts';
 import { newFish } from '../../tests/fixtures.ts';
 
@@ -36,8 +36,7 @@ describe('GET /api/me', () => {
     it('shows a hidden fish to its maker', async () => {
         const { settings, store } = watched();
         const fish = await store.inner.create(newFish());
-        const hide = { reporter: 'r', block: 'b', blockYesterday: 'y', now: NOW, windowMs: 1, toHide: 1 };
-        await store.inner.report({ target: fish.id, autoHidePerDay: 5, ...hide });
+        await store.inner.hide(fish.id);
         const response = await me(request('/api/me', { changes: { cookie: cookieFor(fish.id, settings) } }), settings);
         expect(await response.json()).toEqual({ status: 'hidden', fish });
     });
