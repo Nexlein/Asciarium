@@ -30,12 +30,13 @@ import { countText, describedText, loadErrorText, madeText, ownText } from './wo
 const LIGHT_EVERY = 1000 / 15;
 
 /** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
- * short tank (a phone on its side) keeps them in less room, so they still have some to swim in. */
+ * short tank (a phone on its side) keeps them in less room, so they still have some to swim in; a bar that larger
+ * text makes taller, or puts on two rows, pushes them down. */
 function bounds(width: number, height: number, bar?: Tank['bar']): Tank {
     return {
         left: 16,
         right: width - 16,
-        top: Math.min(130, height * 0.25),
+        top: Math.max(Math.min(130, height * 0.25), bar?.bottom ?? 0),
         bottom: height - Math.min(190, height * 0.3),
         surface: SURFACE,
         bar
