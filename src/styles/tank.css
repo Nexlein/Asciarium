@@ -396,15 +396,16 @@
 }
 
 /* Forced colours paint every character in the text's colour: what is not a fish takes the grey of quiet text, so the
-   fish stand out from the floor and what drifts */
+   fish stand out from the floor and what drifts. The fish's rule outranks the far plane's haze, which Firefox drops,
+   leaving its fish the grey they inherit */
 @media (forced-colors: active) {
     .plane *,
     .tank-surface {
         color: GrayText;
     }
 
-    .fish-part,
-    .fish-own {
+    .plane .fish-part,
+    .plane .fish-own {
         color: CanvasText;
     }
 }
