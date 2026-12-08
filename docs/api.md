@@ -124,7 +124,7 @@ sequenceDiagram
 - No honeypot and no form token: a report carries only an id; a swimming fish of its own, a day old, and the limit per address guard it instead.
 - Every report that passes step 8 counts on the address's limit, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.
 - How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
-- The page reports from the list of fish (`sendReport` in `src/tank/data.ts`, [The list](design.md#the-list)): 204 is taken, 429 too many, 404 gone, 403 `no-fish` makes it ask `/api/me` again; any other answer, or none within 10 s, could not be sent. Its two questions as it opens wait 10 s too (`API_WAIT`): a list that does not come is said, then asked again.
+- The page reports from the list of fish (`sendReport` in `src/tank/data.ts`, [The list](design.md#the-list)): 204 is taken, 429 too many, 404 gone, 403 `no-fish` makes it ask `/api/me` again; any other answer, or none within `API_WAIT`, could not be sent. Its two questions as it opens wait as long: a list that does not come is said, then asked again.
 
 ## Health
 
