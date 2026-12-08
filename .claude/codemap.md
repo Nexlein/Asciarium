@@ -266,7 +266,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ReportParts, reportParts, Reporting, createReporting
   - → core/lang, tank/cast, tank/data, tank/words
   - ← tank/list
-- **school.ts** (162) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
+- **school.ts** (168) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, FADE, FishDrawer, School, startSchool
   - → shared/api, shared/fish, tank/cast, tank/sim
   - ← tank/render, tank/tank

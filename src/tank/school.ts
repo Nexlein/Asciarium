@@ -92,6 +92,12 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
     // Out of the cast, the world and the page at once, not faded out: no frame runs while the tank is held still
     const leave = (id: string) => {
         keepOut(id);
+        // Swapped out, it swims on while it fades, out of the cast already: it goes at once all the same
+        if (fades.get(id)?.leaving) {
+            fades.delete(id);
+            drop(id);
+            return false;
+        }
         const index = cast.findIndex((member) => member.fish.id === id);
         if (index < 0) return false;
         cast.splice(index, 1);

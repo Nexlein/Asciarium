@@ -198,6 +198,21 @@ describe("the visitor's fish, made during the visit", () => {
         expect(built.has(found.id)).toBe(true);
     });
 
+    it("swims once, as theirs, when a swap took it out as anyone's and it still fades out", () => {
+        const world = createWorld(1, TANK);
+        const { drawer, built } = fakeDrawer();
+        const school = startSchool(world, drawer, pool.slice(0, 26), NONE, 24);
+        const before = new Set(school.cast.map((member) => member.fish.id));
+        while (!school.frame(true)) advance(world, 1 / 60);
+        const swapped = [...before].find((id) => !school.cast.some((member) => member.fish.id === id))!;
+        run(world, school, FADE / 2);
+        school.arrive({ status: 'swimming', fish: pool.find(({ id }) => id === swapped)! });
+        expect(world.fish.filter((swimmer) => swimmer.id === swapped)).toHaveLength(1);
+        run(world, school, FADE);
+        expect(world.fish.filter((swimmer) => swimmer.id === swapped)).toHaveLength(1);
+        expect(built.has(swapped)).toBe(true);
+    });
+
     it('never swaps back in the fish it pushed out while that one still fades out', () => {
         // Four fish, all swimming: once it comes in, the fish fading out is the only one a swap could bring. Arriving
         // every half fade, one arrival falls within a fade of the next swap, whenever that comes.
