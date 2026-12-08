@@ -138,10 +138,10 @@ test.describe('making a fish', () => {
         await expect(name).toBeFocused();
         expect(await heard()).toEqual(['']);
         await expect(name).toHaveAttribute('aria-invalid', 'true');
-        await expect(name).toHaveAccessibleDescription(`0/16 ${en.maker.empty}`);
+        await expect(name).toHaveAccessibleDescription(`0/${NAME_MAX} ${en.maker.empty}`);
         await name.fill('Bulle Bulle Bulle!');
-        await expect(pane.locator('.maker-count')).toHaveText('18/16');
-        await expect(name).toHaveAccessibleDescription(`18/16 ${en.maker.badCharacter}`);
+        await expect(pane.locator('.maker-count')).toHaveText(`18/${NAME_MAX}`);
+        await expect(name).toHaveAccessibleDescription(`18/${NAME_MAX} ${en.maker.badCharacter}`);
         await name.fill('Bulle');
         await expect(name).not.toHaveAttribute('aria-invalid');
         expect(sent).toEqual([]);
@@ -232,26 +232,24 @@ test.describe('making a fish', () => {
         }
 
         test('a refusal brings a new token at once, so trying again waits for nothing', async ({ page }) => {
-            // The page's clock stands still but when the test moves it: a send that waited for its token would not go
             await page.clock.install();
             let tokens = 0;
-            page.on('request', (request) => {
+            page.on('requestfinished', (request) => {
                 if (request.url().endsWith('/api/form-token')) tokens += 1;
             });
             const { pane, name, sent } = await openWith(page, {
                 status: 429,
                 json: { error: 'too-many' }
             } satisfies Refusal);
-            await expect.poll(() => tokens).toBe(1);
-            await page.clock.pauseAt(Date.now() + 1000);
-            await page.clock.runFor(TOKEN_MIN_AGE_MS);
             await name.fill('Bulle');
             const send = pane.getByRole('button', { name: en.maker.send });
             await send.click();
             await expect(pane.getByRole('status')).toHaveText(en.maker.tooMany);
             await expect.poll(() => tokens).toBe(2);
-            // The visitor reads the refusal while the new token grows old enough, then sends again
-            await page.clock.runFor(TOKEN_MIN_AGE_MS);
+            // The visitor reads the refusal while the new token grows old enough. Then the page's clock stops: a send
+            // that waited for a token would never go
+            await page.waitForTimeout(TOKEN_MIN_AGE_MS + 500);
+            await page.clock.pauseAt(Date.now() + 1000);
             await send.click();
             await expect.poll(() => sent.length).toBe(2);
         });

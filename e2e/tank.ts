@@ -1,8 +1,8 @@
 // What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and
 // a fish's transform, where a pointer reaches a fish, counting animation frames, whether a card covers the words, text
-// spaced out, an Escape that ends a composition, and opening the maker. Each of those tests answers the API itself where it draws fish
-// (answers.ts), as the preview's store is shared by every test, and fails on a console error or a CSP violation
-// (fixtures.ts).
+// spaced out, an Escape that ends a composition, and opening the maker. Each of those tests answers the API itself
+// where it draws fish (answers.ts), as the preview's store is shared by every test, and fails on a console error or a
+// CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';

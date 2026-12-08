@@ -44,6 +44,7 @@ describe('form token', () => {
         ['not a string', () => 42],
         ['nothing', () => undefined]
     ])('refuses %s', (_label, make) => {
-        expect(checkToken(make(), key, issuedAt + TOKEN_MIN_AGE_MS)).toBeUndefined();
+        // Inside the window, for a time changed by a millisecond too: only the signature can refuse it
+        expect(checkToken(make(), key, issuedAt + TOKEN_MIN_AGE_MS + 1000)).toBeUndefined();
     });
 });

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiError, Created } from '../../shared/api.ts';
 import { MAKE_STORE_CALLS, TOKEN_MAX_AGE_MS, TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
+import { HUE_MAX } from '../../shared/fish.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
 import { LIST_SIZE } from '../rules.ts';
@@ -143,7 +144,7 @@ describe('POST /api/fish', () => {
         ['an unknown part', (s) => ({ body: newFishBody(s, { tail: '<>' }) }), 400, { error: 'bad-request' }],
         [
             'a colour out of range',
-            (s) => ({ body: newFishBody(s, { colours: { tail: 360, body: 0, eye: 'ink' } }) }),
+            (s) => ({ body: newFishBody(s, { colours: { tail: HUE_MAX + 1, body: 0, eye: 'ink' } }) }),
             400,
             { error: 'bad-request' }
         ]

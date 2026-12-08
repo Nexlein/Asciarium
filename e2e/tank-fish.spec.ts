@@ -132,7 +132,7 @@ test.describe('the fish', () => {
                     ? route.fulfill({ json: { fish: latest(3) } })
                     : route.fulfill({ status: 503, json: { error: 'unavailable' } });
             });
-            await page.route('**/api/me', (route) => route.fulfill({ json: { status: 'none' } }));
+            await page.route('**/api/me', (route) => route.fulfill({ json: { status: 'none' } satisfies Me }));
             await page.goto('/');
             await expect(page.locator('.intro-count')).toHaveText(en.tank.error);
             expect(asked).toBe(1);
