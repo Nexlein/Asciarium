@@ -46,9 +46,9 @@ function textWidth(font: string, text: string): number | undefined {
     return measuring.measureText(text).width;
 }
 
-/** How wide a character of the mono font is, per pixel of font size: measured once, so a fish's width needs no layout
- * read, and follows the fallback font if IBM Plex Mono failed to load. */
-let advance: number | undefined;
+/** How wide a character of the mono font is, per pixel of font size: measured on a canvas, so a fish's width needs no
+ * layout read. Measured at each fit, so it follows IBM Plex Mono come in after the first, or the fallback font if it
+ * failed to load. */
 function measureAdvance(): number {
     return (textWidth(MEASURED_FONT, 'x'.repeat(10)) ?? 600) / 1000;
 }
@@ -166,9 +166,8 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         const { member, element, name } = drawn;
         const size = fishSize(member.depth);
         element.style.fontSize = `${size}px`;
-        advance ??= measureAdvance();
         drawn.widths = {
-            line: Array.from(drawFish(member.fish)).length * size * advance,
+            line: Array.from(drawFish(member.fish)).length * size * measureAdvance(),
             name: name ? nameWidth(member.fish.name) : 0
         };
         return drawn.widths.line;
