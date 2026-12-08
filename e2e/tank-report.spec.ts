@@ -4,9 +4,10 @@ import type { Page } from '@playwright/test';
 import type { ApiError, FishList, Me, Report } from '../shared/api.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
+import { latest } from '../tests/fixtures.ts';
 import type { Refusal } from './answers.ts';
-import { answer, latest, named } from './answers.ts';
-import { expect, test } from './fixtures.ts';
+import { answer, meOf, named } from './answers.ts';
+import { expect, statusOf, test } from './fixtures.ts';
 
 /** Takes every report (204), or refuses it so, and keeps the ids reported. */
 async function answerReports(page: Page, refusal?: Refusal): Promise<string[]> {
@@ -21,8 +22,7 @@ async function answerReports(page: Page, refusal?: Refusal): Promise<string[]> {
 /** The visitor's fish, Bubbles, as /api/me answers: no answer (503), none or removed, or swimming or hidden. */
 function ownAnswer(status: Me['status'] | 'unknown'): Refusal | { json: Me } {
     if (status === 'unknown') return { status: 503, json: { error: 'unavailable' } satisfies ApiError };
-    const me: Me = status === 'removed' || status === 'none' ? { status } : { status, fish: named()[2]! };
-    return { json: me };
+    return { json: meOf(status, named()[2]!) };
 }
 
 /** The visitor's fish stands as `first` (it swims), then as `later` once asked again. */
@@ -160,7 +160,7 @@ test.describe('reporting a fish', () => {
 
     test.describe('when the report is not taken', () => {
         // The browser logs each refused request itself
-        test.use({ allowedErrors: [/429|404|500/] });
+        test.use({ allowedErrors: [statusOf(429, 404, 500)] });
 
         test('the list says why, in French, and the fish may be reported again', async ({ page }) => {
             const fish = named();
@@ -208,7 +208,7 @@ test.describe('reporting a fish', () => {
 
     test.describe("when the visitor's fish cannot be known as the page loads", () => {
         // The browser logs the failed request itself
-        test.use({ allowedErrors: [/503/] });
+        test.use({ allowedErrors: [statusOf(503)] });
 
         for (const later of ['swimming', 'none'] as const)
             test(`the page offers no report and no new fish, asks again, and follows the answer: ${later}`, async ({
@@ -265,7 +265,7 @@ test.describe('reporting a fish', () => {
     });
 
     test.describe("when the visitor's fish is hidden or removed during the visit", () => {
-        test.use({ allowedErrors: [/403|503/] });
+        test.use({ allowedErrors: [statusOf(403, 503)] });
         const noFish = { status: 403, json: { error: 'no-fish' } } satisfies Refusal;
 
         test('a report says where it stands, marks it hidden, and the list reports no more', async ({ page }) => {

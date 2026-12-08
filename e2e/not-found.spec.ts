@@ -3,11 +3,11 @@
 // such an address with status 404.
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, statusOf, test } from './fixtures.ts';
 
 test.describe('an unknown address', () => {
     // The browser's own note that the address answered 404 is the only error allowed
-    test.use({ allowedErrors: [/status of 404/] });
+    test.use({ allowedErrors: [statusOf(404)] });
 
     test.beforeEach(async ({ page }) => {
         await page.route(/\/(fr\/)?definitely-missing$/, async (route) => {

@@ -14,7 +14,10 @@ type BodyPart = (typeof BODIES)[number];
 type EyePart = (typeof EYES)[number];
 type FishSize = (typeof SIZES)[number];
 
-/** A part's colour: a hue in whole degrees, 0 to 359, or "ink", the theme's text colour. The theme sets the
+/** The highest hue a part takes, in whole degrees: the next, 360, is 0 again. */
+export const HUE_MAX = 359;
+
+/** A part's colour: a hue in whole degrees, 0 to `HUE_MAX`, or "ink", the theme's text colour. The theme sets the
  * lightness and the chroma, so every hue reads in both themes (src/styles/tokens.css). */
 type PartColour = number | 'ink';
 
@@ -84,7 +87,7 @@ export function drawFish(parts: FishParts, facing: 'right' | 'left' = 'right'): 
 }
 
 function isPartColour(value: unknown): value is PartColour {
-    return value === 'ink' || (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 359);
+    return value === 'ink' || (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= HUE_MAX);
 }
 
 /** The parts of an untrusted value, or undefined when one is missing, not in its list, or not a colour. */

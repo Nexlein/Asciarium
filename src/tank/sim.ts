@@ -145,6 +145,18 @@ export function between(random: () => number, low: number, high: number): number
     return low + random() * (high - low);
 }
 
+/** A whole number from 0 to `max`, drawn with `random`: an index, or a hue. */
+export function drawUpTo(random: () => number, max: number): number {
+    return Math.floor(random() * (max + 1));
+}
+
+/** One entry of a list, drawn with `random` (below 1, as `Math.random`): none from an empty one. */
+export function drawOne<T>(random: () => number, list: readonly [T, ...T[]]): T;
+export function drawOne<T>(random: () => number, list: readonly T[]): T | undefined;
+export function drawOne<T>(random: () => number, list: readonly T[]): T | undefined {
+    return list[drawUpTo(random, list.length - 1)];
+}
+
 function clamp(value: number, low: number, high: number): number {
     return Math.min(Math.max(value, low), high);
 }
@@ -378,7 +390,7 @@ function step(world: World): void {
         vent.next -= STEP;
         if (vent.next > 0) continue;
         vent.next = vent.every * (0.5 + world.random());
-        const burst = 1 + Math.floor(world.random() * 3);
+        const burst = 1 + drawUpTo(world.random, 2);
         for (let k = 0; k < burst; k++) blow(world, vent.x + world.random() * 6, vent.y - k * 14, false);
     }
     world.bubbles = world.bubbles.filter((bubble) => moveBubble(world, bubble));

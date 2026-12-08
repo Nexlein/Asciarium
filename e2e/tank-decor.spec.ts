@@ -7,7 +7,8 @@ import { FONT } from '../src/tank/light.ts';
 import { DRIFT, PARALLAX } from '../src/tank/parallax.ts';
 import { NAME, OVERHANG } from '../src/tank/render.ts';
 import { PHONE } from '../src/tank/screen.ts';
-import { answer, latest } from './answers.ts';
+import { latest } from '../tests/fixtures.ts';
+import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { TEXT_SPACING, addRules, animations, countFrames, light } from './tank.ts';
 
@@ -111,9 +112,11 @@ test("the styles hold what the code draws with: the planes and their overhang, a
 });
 
 test('the pause holds every frame and the decor where they are, and lets them go again', async ({ page }) => {
+    // A few frames show the tank runs: WebKit headless on Linux, beside other tests, draws as few as 3 a second
+    const RUNNING = 3;
     const frames = await countFrames(page);
     await page.goto('/');
-    await expect.poll(frames).toBeGreaterThan(10);
+    await expect.poll(frames).toBeGreaterThan(RUNNING);
     const pause = page.getByRole('button', { name: en.controls.pause });
 
     await pause.click();
@@ -126,7 +129,7 @@ test('the pause holds every frame and the decor where they are, and lets them go
     expect(await frames()).toBe(held);
 
     await pause.click();
-    await expect.poll(frames).toBeGreaterThan(held + 10);
+    await expect.poll(frames).toBeGreaterThan(held + RUNNING);
     expect((await animations(page)).paused).toBe(0);
 });
 

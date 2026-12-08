@@ -14,6 +14,9 @@ import { NEMO } from '../../tests/fixtures.ts';
 /** 12:30 UTC: 1800 seconds to the next hour, 41400 to the next day. */
 export const NOW = Date.UTC(2026, 11, 5, 12, 30);
 
+/** When the tests' form tokens were issued: 10 seconds before `NOW`, old enough to send and still fresh. */
+export const ISSUED = NOW - 10_000;
+
 /** A memory store that records the name of each call, how long it keeps each nonce, and when it was asked to forget
  * (serve.ts asks it for every request, before the route). */
 export class WatchedStore implements Store {
@@ -133,5 +136,5 @@ export function request(
 
 /** The body of a new fish, with a token issued 10 seconds ago. */
 export function newFishBody(settings: Settings, more: Record<string, unknown> = {}): Record<string, unknown> {
-    return { name: 'Nemo', ...NEMO, token: issueToken(settings.formKey, NOW - 10_000), website: '', ...more };
+    return { name: 'Nemo', ...NEMO, token: issueToken(settings.formKey, ISSUED), website: '', ...more };
 }

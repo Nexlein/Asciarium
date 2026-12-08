@@ -6,9 +6,6 @@ import type { ApiError, Created, FishList, FormToken, Me } from '../shared/api.t
 import type { Fish } from '../shared/fish.ts';
 import { latest } from '../tests/fixtures.ts';
 
-/** `count` fish as the API lists them, the highest number first: fish n is named "Fish n" (tests/fixtures.ts). */
-export { latest };
-
 /** Four fish, the highest number first: Nemo #3, Ada #2, Bubbles #1, Dory #0. */
 export const named = (): Fish[] =>
     latest(4).map((fish, at) => Object.assign(fish, { name: ['Nemo', 'Ada', 'Bubbles', 'Dory'][at] ?? '' }));
@@ -17,6 +14,12 @@ export const named = (): Fish[] =>
 export interface Refusal {
     status: number;
     json: ApiError;
+}
+
+/** The visitor's fish as `/api/me` answers when it stands so: `own` while it swims or hides, nothing but its status
+ * otherwise. */
+export function meOf(status: Me['status'], own: Fish): Me {
+    return status === 'none' || status === 'removed' ? { status } : { status, fish: own };
 }
 
 /** Answers the tank's two questions: the list, and the visitor's own fish, swimming unless `status` says otherwise.
@@ -35,11 +38,9 @@ export async function answer(
     );
     await page.route('**/api/me', (route) =>
         route.fulfill({
-            json: (status === 'removed'
-                ? { status }
-                : own
-                  ? { status: status ?? 'swimming', fish: own }
-                  : { status: 'none' }) satisfies Me
+            json: own
+                ? meOf(status ?? 'swimming', own)
+                : ({ status: status === 'removed' ? status : 'none' } satisfies Me)
         })
     );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEMO } from '../../tests/fixtures.ts';
+import { NEMO, member } from '../../tests/fixtures.ts';
 import {
     askText,
     countText,
@@ -139,39 +139,39 @@ describe('a fish read aloud from the list', () => {
         name: 'Nemo',
         createdAt: new Date(2026, 11, 3, 23, 30).toISOString()
     };
-    const member = { fish, depth: 1 as const, own: true, newest: false, hidden: false, reported: false };
+    const mine = member(fish, { own: true });
 
     it('gives its name, number, date in words, days in the tank and marks', () => {
-        expect(spokenText(member, day(6), 'en')).toBe('Nemo, #12, 3 December 2026, 3 days in the tank, Your fish');
+        expect(spokenText(mine, day(6), 'en')).toBe('Nemo, #12, 3 December 2026, 3 days in the tank, Your fish');
         // "n°" kept with its number by a no-break space
-        expect(spokenText(member, day(6), 'fr')).toBe(
+        expect(spokenText(mine, day(6), 'fr')).toBe(
             "Nemo, n°\u00a012, 3 décembre 2026, 3\u00a0jours dans l'aquarium, Votre poisson"
         );
     });
 
     it('says "day" for one, and in French for none too', () => {
-        expect(spokenText(member, day(4), 'en')).toContain(', 1 day in the tank,');
-        expect(spokenText(member, day(3), 'en')).toContain(', 0 days in the tank,');
-        expect(spokenText(member, day(4), 'fr')).toContain(", 1\u00a0jour dans l'aquarium,");
-        expect(spokenText(member, day(3), 'fr')).toContain(", 0\u00a0jour dans l'aquarium,");
+        expect(spokenText(mine, day(4), 'en')).toContain(', 1 day in the tank,');
+        expect(spokenText(mine, day(3), 'en')).toContain(', 0 days in the tank,');
+        expect(spokenText(mine, day(4), 'fr')).toContain(", 1\u00a0jour dans l'aquarium,");
+        expect(spokenText(mine, day(3), 'fr')).toContain(", 0\u00a0jour dans l'aquarium,");
     });
 
     it('says the first of the month as French says it: "1er"', () => {
-        const first = { ...member, fish: { ...fish, createdAt: new Date(2026, 11, 1, 9, 0).toISOString() } };
+        const first = { ...mine, fish: { ...fish, createdAt: new Date(2026, 11, 1, 9, 0).toISOString() } };
         expect(spokenText(first, day(6), 'fr')).toContain(', 1er décembre 2026,');
         expect(spokenText(first, day(6), 'en')).toContain(', 1 December 2026,');
     });
 
     it('ends with its days when it has no mark, and gives both marks when it has both', () => {
-        expect(spokenText({ ...member, own: false }, day(6), 'en')).toBe(
+        expect(spokenText({ ...mine, own: false }, day(6), 'en')).toBe(
             'Nemo, #12, 3 December 2026, 3 days in the tank'
         );
-        expect(spokenText({ ...member, newest: true }, day(6), 'en')).toMatch(/, Your fish, Newest$/);
+        expect(spokenText({ ...mine, newest: true }, day(6), 'en')).toMatch(/, Your fish, Newest$/);
     });
 
     it('ends with its states: hidden, then reported', () => {
-        expect(spokenText({ ...member, hidden: true }, day(6), 'en')).toMatch(/, Your fish, Hidden$/);
-        expect(spokenText({ ...member, own: false, reported: true }, day(6), 'fr')).toMatch(
+        expect(spokenText({ ...mine, hidden: true }, day(6), 'en')).toMatch(/, Your fish, Hidden$/);
+        expect(spokenText({ ...mine, own: false, reported: true }, day(6), 'fr')).toMatch(
             /, 3\u00a0jours dans l'aquarium, Signalé$/
         );
     });
