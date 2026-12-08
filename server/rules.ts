@@ -55,7 +55,8 @@ export const REPORTS = {
  * ([ADR 0004](../docs/adr/0004-moderation.md)). */
 export const REPORTER_MIN_AGE_MS = DAY_MS;
 
-/** What the edge keeps: the list 15 seconds, then up to 45 more while it fetches the next; the health 5 minutes
- * ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */
-export const LIST_CACHE = 's-maxage=15, stale-while-revalidate=45';
+/** What the edge keeps: the list 15 seconds, then up to 45 more while it fetches the next, and a day while the store
+ * fails ([ADR 0024](../docs/adr/0024-keep-the-list-when-the-store-fails.md)); the health 5 minutes, never past a failure,
+ * so the uptime check sees one ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */
+export const LIST_CACHE = 's-maxage=15, stale-while-revalidate=45, stale-if-error=86400';
 export const HEALTH_CACHE = 's-maxage=300';
