@@ -3,6 +3,7 @@
 // characters cost a text layout per redraw. Decor only: aria-hidden, and blank under the words.
 import type { Box } from './card.ts';
 import { SURFACE } from './decor.ts';
+import { MONO } from './render.ts';
 import { screen } from './screen.ts';
 import { RIPPLE_LIFE } from './sim.ts';
 import type { World } from './sim.ts';
@@ -23,9 +24,9 @@ const RING_SPEED = 22;
 const CELL_HEIGHT = 18;
 /** The first row under the surface: the rows above it stay dark. */
 const FIRST_ROW = Math.ceil(SURFACE / CELL_HEIGHT);
-/** The glyphs' font, the page's monospace with its fallbacks (--font-mono in src/styles/tokens.css): the page loads it
- * before the light measures a cell (src/tank/tank.ts). */
-export const FONT = '400 14px "IBM Plex Mono", ui-monospace, monospace';
+/** The glyphs' font, the page's monospace with its fallbacks (MONO): the page loads it before the light measures a cell
+ * (src/tank/tank.ts). */
+export const FONT = `400 14px ${MONO}`;
 
 /**
  * How lit one cell is, 0 to about 1: `column` and `row` count cells, `ratio` is a cell's height over its width, `rows`

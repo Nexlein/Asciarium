@@ -167,6 +167,7 @@ export function startTank(): void {
         drawer.resize(width);
         school?.draw();
         shownPane()?.measure();
+        card.measure();
         placeCard();
         decor.resize(width, height);
     };
@@ -321,8 +322,8 @@ export function startTank(): void {
         light?.draw(world);
     });
     // Resizing the canvas clears it: once the tank stops changing, not on every event. The tank changes with the
-    // window, and with the words it grows to hold (larger text, wider spacing); a font come in changes the words and
-    // the name under the visitor's fish (render.ts measures it): laid out again too
+    // window, and with the words it grows to hold (larger text, wider spacing); a font come in changes the words, the
+    // name under the visitor's fish (render.ts measures it) and the card: laid out again too
     let resizing = 0;
     const relayout = () => {
         clearTimeout(resizing);

@@ -1,13 +1,14 @@
 // A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the
 // fish drawn big, its name and number, the day it was made and its days in the tank, and the marks of the visitor's
 // own fish and the newest. Built with textContent and placed by its transform: the only layout it reads is its own
-// size, when it shows and when a font comes in. Hidden from screen readers: the list of fish (list.ts) gives them the
-// same words (docs/adr/0010-accessibility-and-motion.md).
+// size, when it shows and when the tank is laid out again (a font come in). Hidden from screen readers: the list of
+// fish (list.ts) gives them the same words (docs/adr/0010-accessibility-and-motion.md).
 import type { Lang } from '../core/lang.ts';
 import { prefersReducedMotion } from '../ui/motion.ts';
 import type { Member } from './cast.ts';
 import { facts, piece } from './facts.ts';
 import { glowLike } from './render.ts';
+import { clamp } from './sim.ts';
 
 /** In pixels: how far the card keeps from its fish (GAP) and from the tank's sides (SIDE); it stays below the bar
  * (`Water`) and above the bottom of the window (BOTTOM). */
@@ -59,8 +60,8 @@ export function withName(fish: Box, name: NameBox | undefined): Box {
  * (it swims behind them); none when there is no room there either (a phone). */
 export function cardSpot(fish: Box, card: Size, tank: Water, clear?: Box): { x: number; y: number } | undefined {
     const inside = (x: number, y: number) => ({
-        x: Math.round(Math.max(SIDE, Math.min(tank.width - card.width - SIDE, x))),
-        y: Math.round(Math.max(tank.top, Math.min(tank.height - card.height - BOTTOM, y)))
+        x: Math.round(clamp(x, SIDE, tank.width - card.width - SIDE)),
+        y: Math.round(clamp(y, tank.top, tank.height - card.height - BOTTOM))
     });
     const level = fish.top + (fish.height - card.height) / 2;
     const right = fish.left + fish.width + GAP;
@@ -88,6 +89,9 @@ export interface Card {
     /** Shows this fish's card, its days counted up to `now`. */
     show(member: Member, now: number): void;
     hide(): void;
+    /** Measures its size again while it shows: the name's font may come in after it, and its size changes with it.
+     * When the tank is laid out, before it is placed again. */
+    measure(): void;
     /** Puts the card beside its fish, clear of the words and the list of fish while it is open (`clear`): whenever
      * the fish or the planes move. Out of sight while no place is clear. */
     place(fish: Box, tank: Water, clear?: Box): void;
@@ -99,7 +103,7 @@ export interface Card {
 
 /** How far a mouse this far from the card's middle turns it: -1 to 1. */
 function turn(away: number): number {
-    return Math.max(-1, Math.min(1, away / TILT_REACH));
+    return clamp(away / TILT_REACH, -1, 1);
 }
 
 export function createCard(tank: HTMLElement, lang: Lang): Card {
@@ -114,13 +118,12 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
     let size: Size = { width: 0, height: 0 };
     let spot = { x: 0, y: 0 };
     let moved = '';
-    // Where it was last put, to put it again once its size changes
-    let beside: { fish: Box; water: Water; clear: Box | undefined } | undefined;
     const measure = () => {
         size = { width: card.offsetWidth, height: card.offsetHeight };
     };
+    // Reading a size makes the browser apply the styles so far: the card counts as hidden once, between two fish
+    const flushStyles = () => card.offsetWidth;
     const place = (fish: Box, water: Water, clear?: Box) => {
-        beside = { fish, water, clear };
         const found = cardSpot(fish, size, water, clear);
         // Hidden by its visibility, not `hidden`: it would come in again each time it shows
         card.classList.toggle('card-away', !found);
@@ -131,12 +134,6 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
         card.style.transform = transform;
         moved = transform;
     };
-    // The name's font may come in after the card shows: its size changes with it
-    document.fonts.addEventListener('loadingdone', () => {
-        if (card.hidden) return;
-        measure();
-        if (beside) place(beside.fish, beside.water, beside.clear);
-    });
 
     return {
         show(member, now) {
@@ -155,14 +152,16 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             // Shown from hidden, so it comes in again from one fish to the next (@starting-style in tank.css)
             if (!card.hidden) {
                 card.hidden = true;
-                measure();
+                flushStyles();
             }
             card.hidden = false;
             measure();
         },
         hide() {
             card.hidden = true;
-            beside = undefined;
+        },
+        measure() {
+            if (!card.hidden) measure();
         },
         place,
         tilt(x, y) {
