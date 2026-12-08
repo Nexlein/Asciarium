@@ -92,7 +92,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     accTitle: Reporting a fish
-    accDescr: A visitor with a fish of their own reports another fish by its id. Before any Redis call, the functions check the body's size, the Origin, the content type, a JSON object, the id and the cookie's signature; a report carries no honeypot and no form token. A report of one's own fish gets 204 and counts nothing, whatever that fish's state. In Redis, the reporter's fish must swim, and one less than a day old gets 204 and counts nothing. The address's reports of the day are counted, then the store judges the report. Enough reports from enough networks hide the fish until the owner looks. An id that names no swimming fish gets 404.
+    accDescr: A visitor with a fish of their own reports another fish by its id. Before any Redis call, the functions check the body's size, the Origin, the content type, a JSON object, the id and the cookie's signature; a report carries no honeypot and no form token. A report of one's own fish gets 204 and counts nothing, whatever that fish's state. In Redis, the reporter's fish must swim, and one less than a day old gets 204 and counts nothing. The reports of the day from the address and from its block are counted, then the store judges the report. Enough reports from enough networks hide the fish until the owner looks. An id that names no swimming fish gets 404.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
@@ -100,7 +100,7 @@ sequenceDiagram
     Note over api: size, Origin, type, JSON object, id, cookie signature:<br/>no honeypot, no form token
     Note over api: your own fish, whatever its state: 204, nothing counted
     api->>redis: your fish: it swims, and is a day old
-    api->>redis: the address's reports of the day, then the fish, one report per visitor and fish
+    api->>redis: the reports of the day from the address and its block, then the fish, one report per visitor and fish
     Note over redis: enough reports from enough networks: hidden
     alt no fish swims with that id
         api-->>page: 404
@@ -118,12 +118,12 @@ sequenceDiagram
 | 5    | the reported fish is the reporter's own                                                        | 204, nothing counted, no Redis call, whatever that fish's state |
 | 6    | Redis: the reporter's fish swims                                                               | 403 `no-fish`                                                   |
 | 7    | it is a day old, or older; an age that cannot be read is not                                   | 204, nothing counted                                            |
-| 8    | the address's reports of the day                                                               | 429 `too-many`                                                  |
+| 8    | the reports of the day from the address and from its block                                     | 429 `too-many`                                                  |
 | 9    | the store: the fish swims, and this visitor has not reported it yet                            | 404 `not-found`; 204 when already reported                      |
 
-- No honeypot and no form token: a report carries only an id; a swimming fish of its own, a day old, and the limit per address guard it instead.
-- Every report that passes step 8 counts on the address's limit, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.
-- How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
+- No honeypot and no form token: a report carries only an id; a swimming fish of its own, a day old, and the limits per address and per block guard it instead.
+- Every report that passes step 8 counts on the address's and the block's limits, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.
+- How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md), [ADR 0007](adr/0007-no-captcha.md) and [ADR 0021](adr/0021-reports-per-block.md).
 - The page reports from the list of fish (`sendReport` in `src/tank/data.ts`, [The list](design.md#the-list)): 204 is taken, 429 too many, 404 gone, 403 `no-fish` makes it ask `/api/me` again; any other answer, or none within `API_WAIT`, could not be sent. Its two questions as it opens wait as long: a list that does not come is said, then asked again.
 
 ## Health

@@ -28,6 +28,8 @@ async function fishFrom(
 }
 
 const taken = (count: number) => Array.from({ length: count }, () => undefined);
+/** The nth IPv6 /64 of one /48: a block whose addresses each stay far under their own limit. */
+const inBlock = (n: number) => networksOf(`2001:db8:aa:${n.toString(16)}::1`);
 
 describe('limitFish', () => {
     it('takes 10 fish an hour from one address, then says when the hour ends', async () => {
@@ -145,7 +147,7 @@ describe('limitFish', () => {
         }
         await limitFish(new Spy(() => now), key, networksOf('2001:db8:aa:bb::1'), now);
         await limitReports(new Spy(() => now), key, home, now);
-        expect(keys).toHaveLength(6);
+        expect(keys).toHaveLength(7);
         expect(keys.join(' ')).not.toMatch(/203\.0\.113|2001:db8/);
     });
 });
@@ -160,5 +162,17 @@ describe('limitReports', () => {
         const refused = await limitReports(store, key, home, now);
         expect(refused?.status).toBe(429);
         expect(refused?.headers.get('Retry-After')).toBe('41400');
+    });
+    it('takes 30 reports a day from one block, whatever addresses in it they come from', async () => {
+        const store = new MemoryStore(() => now);
+        for (let sent = 0; sent < 30; sent += 1) {
+            // oxlint-disable-next-line no-await-in-loop -- the limit counts in the order requests come
+            expect(await limitReports(store, key, inBlock(sent), now)).toBeUndefined();
+        }
+        const refused = await limitReports(store, key, inBlock(30), now);
+        expect(refused?.status).toBe(429);
+        expect(refused?.headers.get('Retry-After')).toBe('41400');
+        // Another block is not held back
+        expect(await limitReports(store, key, networksOf('2001:db8:ab::1'), now)).toBeUndefined();
     });
 });

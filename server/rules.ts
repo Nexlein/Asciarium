@@ -24,8 +24,11 @@ export const LIMITS = {
      * and reads come on top, guarded by the count per instance, not by this cap
      * ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)). */
     tankPerDay: 500,
-    /** An IPv4 address, an IPv6 /64. */
-    reportsPerDay: 10
+    /** Reports a UTC day from an IPv4 address, an IPv6 /64. */
+    reportsPerAddress: 10,
+    /** Reports a UTC day from an IPv4 /24, an IPv6 /48: one block cannot pass its 1500 requests a day as reports, each
+     * a few commands ([ADR 0021](../docs/adr/0021-reports-per-block.md)). */
+    reportsPerBlock: 30
 } as const;
 
 /** Requests that one network sends to one function instance in a UTC day, before any Redis call, and how many
