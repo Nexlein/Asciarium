@@ -55,6 +55,10 @@ export interface Store {
     report(input: ReportInput): Promise<ReportOutcome>;
     /** True while a hidden or reported fish waits for the owner. Also proves the store answers. */
     needsOwner(): Promise<boolean>;
+    /** Drops what this instance keeps beside the store once its window ends: each request asks it first, so a network
+     * hash kept in memory goes at the first request past its window
+     * ([ADR 0006](../../docs/adr/0006-ip-hash-24-hours.md)). */
+    forget(now: number): void;
 }
 
 /** A fish that waits for the owner, and how many blocks reported it within the window. */
