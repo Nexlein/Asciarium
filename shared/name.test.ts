@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAME_INPUT_MAX, NAME_MAX, checkName, foldName, nameLength } from './name.ts';
+import { NAME_INPUT_MAX, NAME_MAX, checkName, foldName, nameLength, normalName } from './name.ts';
 
 // Invisible and look-alike characters by code point, so the test reads the same in any editor
 const cp = (...points: number[]) => String.fromCodePoint(...points);
@@ -163,5 +163,15 @@ describe('nameLength', () => {
         expect(nameLength('é')).toBe(1);
         expect(nameLength('🐟')).toBe(1);
         expect(nameLength('Nemo')).toBe(4);
+    });
+});
+
+describe('normalName', () => {
+    it('is the name checkName reads, accepted or not, so a counter on the page counts what the server will', () => {
+        expect(normalName(`  ${cp(0xff22)}ulle   d${cp(0x2019)}or `)).toBe("Bulle d'or");
+        expect(normalName(cp(0xfb01).repeat(9))).toBe('fi'.repeat(9));
+        expect(nameLength(normalName(cp(0xfb01).repeat(9)))).toBe(18);
+        // What the check refuses stays, for it to refuse
+        expect(normalName('a\tb')).toBe('a\tb');
     });
 });

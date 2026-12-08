@@ -153,6 +153,52 @@ describe("the visitor's own fish, asked again during the visit", () => {
     });
 });
 
+describe("the visitor's fish, made during the visit", () => {
+    it('fades in first, marked as the newest, and the newest before it is marked no more', () => {
+        const world = createWorld(1, TANK);
+        const { drawer, built, opacity } = fakeDrawer();
+        const school = startSchool(world, drawer, latest(10), NONE, 24);
+        const made = numbered(10);
+        school.arrive({ status: 'swimming', fish: made });
+        expect(school.cast[0]).toMatchObject({ fish: made, own: true, newest: true, depth: 1 });
+        expect(school.cast.filter((member) => member.newest)).toHaveLength(1);
+        expect(world.fish.filter((swimmer) => swimmer.marked).map((swimmer) => swimmer.id)).toEqual([made.id]);
+        expect(built.has(made.id)).toBe(true);
+        school.draw();
+        expect(opacity.get(made.id)).toBe(0);
+        run(world, school, FADE + 0.1);
+        expect(opacity.get(made.id)).toBe(1);
+    });
+
+    it('takes a fish out of a full cast as it fades in; held still, both fades end at once', () => {
+        const world = createWorld(1, TANK);
+        const { drawer, built, opacity } = fakeDrawer();
+        const school = startSchool(world, drawer, pool, NONE, 24);
+        school.arrive({ status: 'swimming', fish: numbered(60) });
+        expect(school.cast).toHaveLength(24);
+        expect(world.fish).toHaveLength(25);
+        school.settle();
+        expect(world.fish).toHaveLength(24);
+        expect(built.size).toBe(24);
+        expect([...opacity.values()].every((seen) => seen === 1)).toBe(true);
+    });
+
+    it("swims once, as theirs, when it swam already as anyone's: made in another tab, found by the cookie", () => {
+        const world = createWorld(1, TANK);
+        const { drawer, built } = fakeDrawer();
+        const school = startSchool(world, drawer, latest(10), NONE, 24);
+        const found = numbered(4);
+        school.arrive({ status: 'swimming', fish: found });
+        expect(school.cast.filter((member) => member.fish.id === found.id)).toEqual([
+            expect.objectContaining({ own: true, newest: false, depth: 1 })
+        ]);
+        expect(school.cast[0]?.fish).toEqual(found);
+        expect(school.cast).toHaveLength(10);
+        expect(world.fish.filter((swimmer) => swimmer.id === found.id)).toHaveLength(1);
+        expect(built.has(found.id)).toBe(true);
+    });
+});
+
 /** A school of 24 out of 26 fish: a swap brings in one of the two or three not swimming, so any fish soon comes
  * back. */
 function crowded() {

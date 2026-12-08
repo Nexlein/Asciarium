@@ -6,7 +6,9 @@ export const NAME_INPUT_MAX = 64;
 /** Longest name, in code points, after normalisation (the shortest is one). */
 export const NAME_MAX = 16;
 
-export type NameError = 'empty' | 'too-long' | 'bad-character' | 'no-letter';
+/** Why the rules refuse a name: the API answers with it, and the page says it in words. */
+export const NAME_ERRORS = ['empty', 'too-long', 'bad-character', 'no-letter'] as const;
+export type NameError = (typeof NAME_ERRORS)[number];
 type NameResult = { ok: true; name: string } | { ok: false; error: NameError };
 
 // Read as "'": ´ (German and Spanish keyboards) before NFKC, which would split it into a space and an accent;
@@ -48,17 +50,24 @@ function isAllowed(char: string): boolean {
     return ASCII_ALLOWED.test(char) || (LETTER.test(char) && /^[a-z]+$/.test(foldName(char)));
 }
 
-/** Normalises a raw name and checks it, in the order of ADR 0004. Only spaces are collapsed and trimmed: a tab, a
- * line break or an invisible character is refused, never dropped. */
-export function checkName(raw: string): NameResult {
-    if (raw.length > NAME_INPUT_MAX) return { ok: false, error: 'too-long' };
-    const name = raw
+/** A raw name as `checkName` reads it, before any check: apostrophes and hyphens made plain, NFKC, spaces collapsed and
+ * trimmed. Only spaces: a tab, a line break or an invisible character stays, for the check to refuse. The page counts
+ * the characters of this, so its count is the server's. */
+export function normalName(raw: string): string {
+    return raw
         .replace(APOSTROPHES_BEFORE, "'")
         .normalize('NFKC')
         .replace(APOSTROPHES_AFTER, "'")
         .replace(HYPHENS, '-')
         .replace(/ {2,}/g, ' ')
         .replace(/^ | $/g, '');
+}
+
+/** Normalises a raw name (`normalName`) and checks it, in the order of ADR 0004: a tab, a line break or an invisible
+ * character is refused, never dropped. */
+export function checkName(raw: string): NameResult {
+    if (raw.length > NAME_INPUT_MAX) return { ok: false, error: 'too-long' };
+    const name = normalName(raw);
     if (name === '') return { ok: false, error: 'empty' };
     if (!Array.from(name).every(isAllowed)) return { ok: false, error: 'bad-character' };
     if (nameLength(name) > NAME_MAX) return { ok: false, error: 'too-long' };

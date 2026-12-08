@@ -3,7 +3,7 @@
 // the page's layout is read only on a visitor's action (nameBox, nearest). A fish's line and glow are written here for
 // its card and its row in the list too (paint, glowLike).
 import { drawFish, fishSegments } from '../../shared/fish.ts';
-import type { Fish } from '../../shared/fish.ts';
+import type { FishParts } from '../../shared/fish.ts';
 import type { NameBox } from './card.ts';
 import type { Member } from './cast.ts';
 import type { FishDrawer } from './school.ts';
@@ -105,8 +105,9 @@ export function fishSize(depth: Depth): number {
     return FISH_SIZE[screen()][depth];
 }
 
-/** Writes the fish's line facing its way: one span per run of one colour, its hue through a custom property. */
-export function paint(line: HTMLElement, fish: Fish, facing: 'right' | 'left'): void {
+/** Writes the fish's line facing its way: one span per run of one colour, its hue through a custom property. Its parts
+ * are enough: a fish being made has no number yet. */
+export function paint(line: HTMLElement, fish: FishParts, facing: 'right' | 'left'): void {
     line.replaceChildren(
         ...fishSegments(fish, facing).map(({ text, colour }) => {
             const part = document.createElement('span');
@@ -119,7 +120,7 @@ export function paint(line: HTMLElement, fish: Fish, facing: 'right' | 'left'): 
 }
 
 /** Gives an element its fish's body colour to glow in: its hue as --hue, or .glow-ink for the text colour. */
-export function glowLike(element: HTMLElement, fish: Fish): void {
+export function glowLike(element: HTMLElement, fish: FishParts): void {
     const { body } = fish.colours;
     element.classList.toggle('glow-ink', body === 'ink');
     if (body !== 'ink') element.style.setProperty('--hue', String(body));
