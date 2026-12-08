@@ -325,6 +325,18 @@ export function startTank(): void {
     };
     new ResizeObserver(relayout).observe(tank);
     document.fonts.addEventListener('loadingdone', relayout);
+    // The window moved to a screen of another pixel ratio, maybe at the same size: the light's canvas takes that
+    // screen's pixels (light.ts). The query names the ratio of its time, so a new one waits for the next change
+    const followRatio = (): void =>
+        window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener(
+            'change',
+            () => {
+                relayout();
+                followRatio();
+            },
+            { once: true }
+        );
+    followRatio();
 
     // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from
     // the mouse until it leaves it. With the list open: back to the fish chosen, the list kept open. Taken on the way
