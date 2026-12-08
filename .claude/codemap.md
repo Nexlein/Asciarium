@@ -254,7 +254,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DRIFT, PARALLAX, Parallax, createParallax
   - → tank/sim
   - ← tank/tank
-- **pointer.ts** (121) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
+- **pointer.ts** (125) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/cast, tank/sim
   - ← tank/tank
@@ -284,7 +284,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: countText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, spokenText, hueText, drawnText, nameCountText, nameErrorText, makeFailedText, madeText
   - → shared/api, shared/fish, shared/name, shared/time, core/lang, i18n/dictionaries, tank/cast, tank/data
   - ← tank/facts, tank/list, tank/maker, tank/report, tank/tank
-- tests: card.test.ts, cast.test.ts, data.test.ts, keep-loading.test.ts, light.test.ts, list.test.ts, maker.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, words.test.ts
+- tests: card.test.ts, cast.test.ts, data.test.ts, keep-loading.test.ts, light.test.ts, list.test.ts, maker.test.ts, pointer.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, words.test.ts
 
 ## src/ui
 - **bar.ts** (81) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...
