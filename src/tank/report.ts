@@ -45,19 +45,18 @@ interface ReportHandlers {
 }
 
 export interface Reporting {
-    /** The list opens: the foot shows while the visitor may report, without the line about the last report. */
+    /** The list opens: the foot without the line about the last report. */
     open(): void;
     /** A new choice: Report says whether it reports that fish, and the question, which named the fish chosen
      * before, goes. */
     follow(): void;
-    /** Whether the visitor may report: the fish are in, and their own swims. */
+    /** Whether the visitor may report: the fish are in, and their own swims. The foot shows or goes at once. */
     enable(reports: boolean): void;
 }
 
 export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandlers): Reporting {
     const { foot, report, ask, question, yes, no, said } = parts;
-    // Whether the visitor may report, and one on its way
-    let canReport = false;
+    // A report on its way
     let sending = false;
 
     // The foot: the button, or the question in its place. A change of the pane's height: measured again
@@ -101,10 +100,7 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
             yes.removeAttribute('aria-disabled');
         });
         // The visitor's own fish swims no more: they report no more, and the page says why (tank.ts)
-        if (outcome === 'no-fish') {
-            canReport = false;
-            foot.hidden = true;
-        }
+        if (outcome === 'no-fish') foot.hidden = true;
         if (!to.refresh()) return;
         // Said once the focus has moved, which could cut it short; for "no-fish", the line under the count says why
         if (outcome === 'no-fish') return;
@@ -121,7 +117,6 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
 
     return {
         open() {
-            foot.hidden = !canReport;
             said.textContent = '';
         },
         follow() {
@@ -129,7 +124,7 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
             asking(false);
         },
         enable(reports) {
-            canReport = reports;
+            foot.hidden = !reports;
         }
     };
 }

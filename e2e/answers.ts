@@ -44,10 +44,13 @@ export async function answer(
     );
 }
 
+/** An answer to a new fish, held back until `after` settles: the fish is on its way meanwhile. */
+type Making = (Created | Refusal) & { after?: Promise<void> };
+
 /** Answers a new fish, `POST /api/fish`, with these answers in turn, the last one again, and a new form token each
  * time one is asked ("token-1", "token-2"). A list asked meanwhile is `answer`'s: register this after it. The bodies
- * sent, in order. */
-export async function answerMaking(page: Page, ...made: (Created | Refusal)[]): Promise<unknown[]> {
+ * sent, in order: one is there as soon as its fish goes. */
+export async function answerMaking(page: Page, ...made: Making[]): Promise<unknown[]> {
     const sent: unknown[] = [];
     let tokens = 0;
     await page.route('**/api/form-token', (route) =>
@@ -58,7 +61,9 @@ export async function answerMaking(page: Page, ...made: (Created | Refusal)[]): 
         sent.push(route.request().postDataJSON());
         const next = made[Math.min(sent.length, made.length) - 1];
         if (!next) return route.abort();
-        return route.fulfill('status' in next ? next : { status: 201, json: next });
+        const { after, ...reply } = next;
+        await after;
+        return route.fulfill('status' in reply ? reply : { status: 201, json: reply });
     });
     return sent;
 }

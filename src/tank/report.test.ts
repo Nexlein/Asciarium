@@ -132,6 +132,14 @@ describe('reporting a fish', () => {
         expect(foot.foot.hidden).toBe(true);
     });
 
+    it('shows at once once the visitor may report, the list open already: their fish came meanwhile', () => {
+        const foot = start(nemo());
+        foot.reporting.enable(false);
+        expect(foot.foot.hidden).toBe(true);
+        foot.reporting.enable(true);
+        expect(foot.foot.hidden).toBe(false);
+    });
+
     it('says nothing when the list closed while the report was out', async () => {
         const foot = start(nemo(), 'reported', false);
         click(foot.report);

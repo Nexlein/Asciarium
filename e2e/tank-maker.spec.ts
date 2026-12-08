@@ -144,6 +144,7 @@ test.describe('making a fish', () => {
             await expect(name).toHaveAttribute('aria-invalid', 'true');
             await expect(name).toBeFocused();
             await expect(name).toHaveAccessibleDescription(`5/16 ${en.maker.refused}`);
+            await expect(pane.locator('.maker-error')).toHaveAttribute('aria-live', 'polite');
             await expect(pane).toBeVisible();
         });
 
@@ -178,20 +179,32 @@ test.describe('making a fish', () => {
             await expect.poll(() => tokens).toBe(2);
         });
 
-        test('closed while the fish goes, the pane opens again to say what stopped it', async ({ page, isMobile }) => {
+        test('closed while the fish goes, what stopped it is said under the count, and in the pane once open', async ({
+            page,
+            isMobile
+        }) => {
             test.skip(isMobile, 'a keyboard');
-            const { pane, name, button } = await openMaker(page, {
+            const held = Promise.withResolvers<void>();
+            const { pane, name, button, sent } = await openMaker(page, {
                 status: 429,
-                json: { error: 'tank-full' }
-            } satisfies Refusal);
+                json: { error: 'tank-full' },
+                after: held.promise
+            });
             await name.fill('Bulle');
             await name.press('Enter');
+            await expect.poll(() => sent.length).toBe(1);
             await page.keyboard.press('Escape');
             await expect(pane).toBeHidden();
             await expect(button).toBeFocused();
+            held.resolve();
+            const own = page.locator('.intro-own');
+            await expect(own).toHaveText(en.maker.tankFull);
+            await expect(pane).toBeHidden();
+            await expect(button).toBeFocused();
+            await page.keyboard.press('Enter');
+            await expect(name).toBeFocused();
+            await expect(own).toBeEmpty();
             await expect(pane.getByRole('status')).toHaveText(en.maker.tankFull);
-            await expect(pane).toBeVisible();
-            await expect(button).toHaveAttribute('aria-expanded', 'true');
         });
     });
 
@@ -272,15 +285,43 @@ test.describe('making a fish', () => {
 
     test('made while the visitor went elsewhere: the focus stays where they put it', async ({ page, isMobile }) => {
         test.skip(isMobile, 'a keyboard');
-        const { pane, name } = await openMaker(page, { fish: BULLE });
+        const held = Promise.withResolvers<void>();
+        const { pane, name, sent } = await openMaker(page, { fish: BULLE, after: held.promise });
         await name.fill('Bulle');
         await name.press('Enter');
+        await expect.poll(() => sent.length).toBe(1);
         await page.keyboard.press('Escape');
         const other = page.getByRole('link', { name: en.controls.otherLanguage });
         await other.focus();
+        held.resolve();
         await expect(page.locator('.intro-own')).toHaveText('Your fish Bulle swims in the tank.');
         await expect(pane).toBeHidden();
         await expect(other).toBeFocused();
+    });
+
+    test('the list open when the new fish comes takes it at once: first, the only newest, and reporting; the choice keeps the focus', async ({
+        page
+    }) => {
+        const held = Promise.withResolvers<void>();
+        const { pane, name, sent } = await openMaker(page, { fish: BULLE, after: held.promise });
+        await name.fill('Bulle');
+        await pane.getByRole('button', { name: en.maker.send }).click();
+        await expect.poll(() => sent.length).toBe(1);
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await expect(pane).toBeHidden();
+        const rows = page.getByRole('option');
+        await expect(rows).toHaveCount(4);
+        await expect(page.getByRole('button', { name: en.tank.report })).toBeHidden();
+        // The newest till now, chosen on opening: it stays chosen, newest no more
+        const chosen = (await rows.first().getAttribute('aria-label'))?.replace(/, Newest$/, '');
+        held.resolve();
+        await expect(rows).toHaveCount(5);
+        await expect(rows.first()).toHaveAccessibleName(/^Bulle, #4, .*, Your fish, Newest$/);
+        await expect(page.getByRole('option', { name: /Newest$/ })).toHaveCount(1);
+        await expect(rows.nth(1)).toHaveAccessibleName(chosen ?? '');
+        await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
+        await expect(rows.nth(1)).toBeFocused();
+        await expect(page.getByRole('button', { name: en.tank.report })).toBeVisible();
     });
 
     test.describe('held still', () => {
