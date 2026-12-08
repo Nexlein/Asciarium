@@ -214,13 +214,14 @@ export function startTank(): void {
 
     // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop
     const layout = () => {
+        // The bar floats on the water, taller with larger text or on two rows: the words and the card keep under it,
+        // and the tank, which grows with the words, is measured after them
+        size.top = bar?.offsetHeight ?? 0;
+        tank.style.setProperty('--bar-height', `${size.top}px`);
         const width = tank.clientWidth;
         const height = tank.clientHeight;
         size.width = width;
         size.height = height;
-        // The bar floats on the water, taller with larger text or on two rows: the words and the card keep under it
-        size.top = bar?.offsetHeight ?? 0;
-        tank.style.setProperty('--bar-height', `${size.top}px`);
         // A phone's fish are smaller: each takes its width again before the world fits them in
         school?.refit();
         resize(world, bounds(width, height));
@@ -297,14 +298,15 @@ export function startTank(): void {
         light?.recolour();
         light?.draw(world);
     });
-    // Resizing the canvas clears it: once the window stops moving, not on every event. A font come in changes the words
-    // and the name under the visitor's fish (render.ts measures it): laid out again too
+    // Resizing the canvas clears it: once the tank stops changing, not on every event. The tank changes with the
+    // window, and with the words it grows to hold (larger text, wider spacing); a font come in changes the words and
+    // the name under the visitor's fish (render.ts measures it): laid out again too
     let resizing = 0;
     const relayout = () => {
         clearTimeout(resizing);
         resizing = window.setTimeout(layout, 120);
     };
-    window.addEventListener('resize', relayout);
+    new ResizeObserver(relayout).observe(tank);
     document.fonts.addEventListener('loadingdone', relayout);
 
     // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from

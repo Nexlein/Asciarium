@@ -9,7 +9,7 @@ import { NAME, OVERHANG } from '../src/tank/render.ts';
 import { PHONE } from '../src/tank/screen.ts';
 import { answer, latest } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { animations, countFrames, light } from './tank.ts';
+import { TEXT_SPACING, addRules, animations, countFrames, light } from './tank.ts';
 
 /** The name under the visitor's fish at this size, as render.ts measures it: family (its quotes left out), weight, size
  * and letter spacing, as the page computes them. */
@@ -144,4 +144,28 @@ test('the words keep under the bar, however tall larger text makes it', async ({
             return (title?.y ?? 0) - ((under?.y ?? 0) + (under?.height ?? Infinity));
         })
         .toBeGreaterThanOrEqual(0);
+});
+
+test('the tank grows with its words, and lays itself out again: text spaced out once the page is in', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    // The tank's height, and the light's canvas, laid out to it: one pixel per CSS pixel on a phone (light.ts)
+    const heights = () =>
+        page.evaluate(() => ({
+            tank: document.querySelector('.tank')?.clientHeight ?? 0,
+            light: document.querySelector<HTMLCanvasElement>('.tank-light')?.height ?? 0
+        }));
+    // Laid out to the tank, once the fonts are in
+    const laidOut = async (taller = 0) => {
+        const now = await heights();
+        return now.light === now.tank && now.tank > taller;
+    };
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(laidOut).toBe(true);
+    const before = await heights();
+    // Spaced out: the words grow, the tank with them, and the light is laid out to it again
+    await page.evaluate(addRules, TEXT_SPACING);
+    await expect.poll(() => laidOut(before.tank)).toBe(true);
 });

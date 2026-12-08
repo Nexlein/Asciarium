@@ -18,12 +18,11 @@
     z-index: 1;
 }
 
-/* As tall as the window, but tall enough for the panes under the words, the maker's least (.fish-maker) under the
-   words and their buttons on two rows (e2e/tank-maker.spec.ts): a phone on its side scrolls to the floor */
+/* As tall as the window, and taller when the words and the room they keep for a pane under them need it (.intro): a
+   phone on its side, larger text or wider spacing scrolls to the floor (e2e/tank-maker.spec.ts) */
 .tank {
     position: relative;
-    height: 100svh;
-    min-height: 600px;
+    min-height: 100svh;
     overflow: hidden;
     isolation: isolate;
     background: linear-gradient(to bottom, var(--water-top), var(--bg) 55%, var(--water-deep));
@@ -570,16 +569,20 @@
 
 /* The words, on a pool of calm water (::before) that hides the fish passing behind them; the pool lets the pointer
    through, so a fish at its edge can still be looked at. Under the bar, as tall as src/tank/tank.ts measures it;
-   without JavaScript, the bar's one row (its padding and a control, base.css) */
+   without JavaScript, the bar's one row (its padding and a control, base.css). In the tank's flow, they keep room
+   under them for a pane at its least, the maker's, and the gap it leaves above the floor (ROOM_GAP in
+   src/tank/pane.ts): the tank grows to hold them */
 .intro {
     --intro-left: clamp(22px, 6vw, 88px);
     --under-bar: var(--bar-height, calc(1.5rem + var(--target)));
+    --pane-top: 10px;
+    --maker-least: 18rem;
 
-    position: absolute;
-    left: var(--intro-left);
-    top: calc(var(--under-bar) + 24px);
+    position: relative;
     z-index: 1;
+    width: fit-content;
     max-width: 32ch;
+    margin: calc(var(--under-bar) + 24px) 0 calc(var(--pane-top) + var(--maker-least) + 12px) var(--intro-left);
 }
 
 .intro::before {
@@ -695,7 +698,7 @@ html:not(.js) .intro-fish {
 .fish-maker {
     display: flex;
     position: absolute;
-    top: calc(100% + 10px);
+    top: calc(100% + var(--pane-top));
     left: 0;
     flex-direction: column;
     width: min(23rem, calc(100vw - 2 * var(--intro-left)));
@@ -843,7 +846,7 @@ html:not(.js) .intro-fish {
 /* The maker: the fish as it is made, at the top, and the button that sends it, at the foot, stay in sight; the name
    and the parts scroll between them */
 .fish-maker {
-    max-height: max(18rem, var(--room, 100svh));
+    max-height: max(var(--maker-least), var(--room, 100svh));
 }
 
 .maker-top {
@@ -1204,6 +1207,6 @@ html:not(.js) .intro-fish {
     }
 
     .intro {
-        top: calc(var(--under-bar) + 16px);
+        margin-top: calc(var(--under-bar) + 16px);
     }
 }

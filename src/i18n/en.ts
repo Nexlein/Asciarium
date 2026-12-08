@@ -69,6 +69,7 @@ export const en = {
         badCharacter: "Letters, digits, spaces, ' _ and - only.",
         noLetter: 'The name needs a letter.',
         refused: 'Choose another name.',
+        notAdded: 'Your fish was not added. Choose another name.',
         tooMany: 'Too many new fish from your network. Try again later.',
         tankFull: 'The tank takes no more new fish today. Come back tomorrow.',
         failed: 'The fish could not be added. Try again.',
