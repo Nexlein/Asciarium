@@ -15,9 +15,9 @@ const RING_WAIT = 250;
 /** How far from a fish's characters a finger or a pen still takes it, in pixels: a fish is a thin line to a finger. */
 const FINGER_REACH = 24;
 /** How far a finger or a pen may move between going down and lifting, in pixels, and still tap: past it, it swiped. */
-const TAP_SLOP = 16;
+export const TAP_SLOP = 16;
 /** How long a mouse that left a fish has to reach its card, or another fish, before the fish swims on: milliseconds. */
-const LEAVE_WAIT = 300;
+export const LEAVE_WAIT = 300;
 /** The page's controls in the tank, the list of fish and a fish's card among them: they take their own presses. */
 const CONTROLS = 'a, button, .fish-list, .card';
 

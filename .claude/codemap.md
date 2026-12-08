@@ -244,7 +244,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → tank/sim
   - ← tank/tank
 - **pointer.ts** (105) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
-  - exports: PointerHandlers, followPointer
+  - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/cast, tank/sim
   - ← tank/tank
 - **render.ts** (280) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...

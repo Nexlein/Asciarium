@@ -4,6 +4,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
+import { LEAVE_WAIT, TAP_SLOP } from '../src/tank/pointer.ts';
 import { answer, latest } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { cardCoversList, transform } from './tank.ts';
@@ -113,9 +114,9 @@ test.describe("a fish's card", () => {
         const onCard = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
         const water = await waterBetween(page, { x, y }, onCard);
         await page.mouse.move(water.x, water.y);
-        await page.clock.runFor(200);
+        await page.clock.runFor(LEAVE_WAIT - 100);
         await page.mouse.move(onCard.x, onCard.y);
-        await page.clock.runFor(600);
+        await page.clock.runFor(LEAVE_WAIT * 2);
         await expect(card).toBeVisible();
         await expect(fish).toHaveClass(/fish-held/);
         await page.clock.resume();
@@ -142,7 +143,8 @@ test.describe("a fish's card", () => {
         const { x, y } = await reach(fish);
         await page.mouse.move(x, y);
         await expect(card).toBeVisible();
-        // Back and forth over the words, a new part under the mouse every 0.1 s: the 0.3 s count from leaving the fish
+        // Back and forth over the words, a new part under the mouse every third of LEAVE_WAIT, which counts from leaving
+        // the fish
         const parts = [
             await page.locator('.intro-title').boundingBox(),
             await page.locator('.intro-text').boundingBox()
@@ -152,7 +154,7 @@ test.describe("a fish's card", () => {
             const part = parts[i % 2];
             if (!part) throw new Error('no words');
             await page.mouse.move(part.x + 8, part.y + part.height / 2);
-            await page.waitForTimeout(100);
+            await page.waitForTimeout(LEAVE_WAIT / 3);
             visible.push(await card.isVisible());
         }
         expect(visible.slice(-4)).toEqual([false, false, false, false]);
@@ -220,7 +222,7 @@ test.describe("a fish's card", () => {
         await expect(fish).not.toHaveClass(/fish-held/);
     });
 
-    test('a finger that swipes from a fish holds none: the page scrolls, or it lifts away', async ({
+    test('a finger that swipes from a fish holds none: the page scrolls, or it lifts away; a tap that shakes holds it', async ({
         page,
         isMobile
     }) => {
@@ -230,25 +232,39 @@ test.describe("a fish's card", () => {
         const fish = page.locator('.tank .fish');
         await expect(fish).toHaveCount(1);
         const at = await reach(fish);
-        // As a browser sends them: a swipe the page scrolls with ends in pointercancel; one it does not, in a lift far
-        // from where the finger went down
-        const swipe = async (end: 'pointercancel' | 'pointerup', moved: number) => {
-            await fish.evaluate(
+        // As a browser sends them, one finger: a swipe the page scrolls with ends in pointercancel; one it does not, in
+        // a lift past TAP_SLOP from where the finger went down
+        const press = (end: 'pointercancel' | 'pointerup', moved: number) =>
+            fish.evaluate(
                 (element, { x, y, last, by }) => {
                     const send = (type: string, dx: number) =>
                         element.dispatchEvent(
-                            new PointerEvent(type, { bubbles: true, pointerType: 'touch', clientX: x + dx, clientY: y })
+                            new PointerEvent(type, {
+                                bubbles: true,
+                                isPrimary: true,
+                                pointerId: 1,
+                                pointerType: 'touch',
+                                clientX: x + dx,
+                                clientY: y
+                            })
                         );
                     send('pointerdown', 0);
                     send(last, by);
                 },
                 { ...at, last: end, by: moved }
             );
+        for (const [end, moved] of [
+            ['pointercancel', 0],
+            ['pointerup', TAP_SLOP + 1]
+        ] as const) {
+            await press(end, moved);
             await page.waitForTimeout(300);
             await expect(page.locator('.card'), end).toBeHidden();
             await expect(fish, end).not.toHaveClass(/fish-held/);
-        };
-        await swipe('pointercancel', 0);
-        await swipe('pointerup', 120);
+        }
+        // The same finger lifting within TAP_SLOP taps: the events above were read, and refused
+        await press('pointerup', TAP_SLOP);
+        await expect(page.locator('.card')).toBeVisible();
+        await expect(fish).toHaveClass(/fish-held/);
     });
 });
