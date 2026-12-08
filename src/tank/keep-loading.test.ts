@@ -1,4 +1,4 @@
-// The list of fish asked until it comes (src/tank/keep-loading.ts), on made-up timers and a made-up network: each
+// What the tank needs asked until it comes (src/tank/keep-loading.ts), on made-up timers and a made-up network: each
 // request waits until the test answers it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keepLoading } from './keep-loading.ts';
@@ -22,13 +22,13 @@ afterEach(() => {
 const online = () => network.dispatchEvent(new Event('online'));
 
 /** Starts asking: the requests made so far, each answered or failed by hand, and what was said. */
-function start() {
+function start(failedOnce?: boolean) {
     const requests: { answer: (fish: string) => void; fail: () => void }[] = [];
     const said: string[] = [];
     keepLoading(
         () => new Promise<string>((answer, fail) => requests.push({ answer, fail: () => fail(new Error('503')) })),
         (fish) => said.push(fish),
-        () => said.push('failed')
+        { failed: () => said.push('failed'), failedOnce }
     );
     return { requests, said };
 }
@@ -93,6 +93,34 @@ describe('the list asked until it comes', () => {
     it('asks no more when the network came back during a request that brought the answer', async () => {
         const { requests, said } = start();
         online();
+        requests[0]?.answer('fish');
+        await vi.runAllTimersAsync();
+        expect(said).toEqual(['fish']);
+        expect(requests).toHaveLength(1);
+    });
+});
+
+describe('an answer that failed once already, elsewhere', () => {
+    it('is asked again 10 s later, not at once, and that try counts: one more after it', async () => {
+        const { requests, said } = start(true);
+        expect(requests).toHaveLength(0);
+        await vi.advanceTimersByTimeAsync(9_999);
+        expect(requests).toHaveLength(0);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(requests).toHaveLength(1);
+        requests[0]?.fail();
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(requests).toHaveLength(2);
+        requests[1]?.fail();
+        await vi.runAllTimersAsync();
+        expect(requests).toHaveLength(2);
+        expect(said).toEqual(['failed', 'failed']);
+    });
+
+    it('is asked at once when the network comes back', async () => {
+        const { requests, said } = start(true);
+        online();
+        expect(requests).toHaveLength(1);
         requests[0]?.answer('fish');
         await vi.runAllTimersAsync();
         expect(said).toEqual(['fish']);

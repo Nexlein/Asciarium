@@ -59,6 +59,7 @@ export const fr: Dictionary = {
         hue: '{colour}, {hue}',
         ink: 'Sans couleur',
         random: 'Au hasard',
+        drawn: '{part}\u00a0: {value}.',
         send: "Ajouter à l'aquarium",
         cancel: 'Annuler',
         made: "Votre poisson {name} nage dans l'aquarium.",

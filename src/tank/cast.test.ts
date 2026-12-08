@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Me } from '../../shared/api.ts';
+import type { Me, OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { arrival, firstCast, nextSwap } from './cast.ts';
-import type { OwnFish } from './cast.ts';
 import { seeded } from './sim.ts';
 import { latest, numbered } from '../../tests/fixtures.ts';
 

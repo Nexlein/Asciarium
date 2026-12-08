@@ -2,12 +2,12 @@
 // draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at, and the
 // list of fish. The loop runs only while the tank is on screen, the page visible, and nothing holds it still (the
 // pause, reduced motion); otherwise everything stays where it is.
-import type { Me } from '../../shared/api.ts';
+import type { Me, OwnFish } from '../../shared/api.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createCard, withName } from './card.ts';
 import type { Box, NameBox } from './card.ts';
-import type { Member, OwnFish } from './cast.ts';
+import type { Member } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
 import { SURFACE, startDecor } from './decor.ts';
 import { keepLoading } from './keep-loading.ts';
@@ -15,6 +15,7 @@ import { FONT, createLight } from './light.ts';
 import type { Lang } from '../core/lang.ts';
 import { createList, listParts } from './list.ts';
 import { createMaker, makerParts } from './maker.ts';
+import { composing, focusFree } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
 import { OVERHANG, bubbleDrawer, fishDrawer, fishSize } from './render.ts';
@@ -176,11 +177,11 @@ export function startTank(): void {
                 return outcome;
             } else if (outcome === 'no-fish') {
                 // The visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say where
-                // it stands. Neither: nothing sure to say, so the report failed
-                const { status } = await loadMe();
-                if (status !== 'hidden' && status !== 'removed') return 'failed';
-                if (school?.ownStands(status)) sayCast(school);
-                showOwn(status);
+                // it stands. Neither, or no answer: nothing sure to say, so the report failed
+                const me = await loadMe();
+                if (me?.status !== 'hidden' && me?.status !== 'removed') return 'failed';
+                if (school?.ownStands(me.status)) sayCast(school);
+                showOwn(me.status);
             } else return outcome;
             // The card shown takes the change
             if (held) {
@@ -207,8 +208,7 @@ export function startTank(): void {
     // the count says where the fish stands, and the words are measured again. The focus goes to the list's button, or
     // to that line when the list is not there, unless the visitor put it elsewhere while the fish went
     const ownFound = (me: Exclude<Me, { status: 'none' }>) => {
-        const focus = document.activeElement;
-        const ours = !focus || focus === document.body || focus === making.button || making.pane.contains(focus);
+        const ours = focusFree(making.pane, making.button);
         maker.end();
         if (me.status !== 'removed') adopt(me);
         ownLine.textContent = me.status === 'swimming' ? madeText(me.fish.name, lang) : ownText(me.status, lang);
@@ -221,12 +221,7 @@ export function startTank(): void {
             sayOwn('');
         },
         made: (fish) => ownFound({ status: 'swimming', fish }),
-        async found() {
-            const me = await loadMe();
-            if (me.status === 'none') return false;
-            ownFound(me);
-            return true;
-        },
+        found: ownFound,
         removed: () => ownFound({ status: 'removed' }),
         stopped: sayOwn
     });
@@ -332,12 +327,13 @@ export function startTank(): void {
     // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from
     // the mouse until it leaves it. With the list open: back to the fish chosen, the list kept open. Taken on the way
     // down, before the list's rows and foot, wherever the focus is: the list closes only on an Escape no card took
-    // (list.ts)
+    // (list.ts). A key that ends a composition in the maker's name is the field's
     let dismissed: Member | undefined;
     window.addEventListener(
         'keydown',
         (event) => {
-            if (event.key !== 'Escape' || event.defaultPrevented || !held || held === list.chosen()) return;
+            if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return;
+            if (!held || held === list.chosen()) return;
             // Taken: the list, if open, stays open (list.ts)
             event.preventDefault();
             dismissed = held;
@@ -376,19 +372,35 @@ export function startTank(): void {
             layout();
             wake();
         });
+    // Where the visitor's own fish stands, as the API says: under the count, and what the page offers for it. Reporting
+    // takes a fish of one's own that swims; making one, a browser without one, in an empty tank too. Not known yet:
+    // neither, and nothing said
+    const settleOwn = (me: Me | undefined) => {
+        if (me) showOwn(me.status);
+        if (school?.cast.length) list.enable(me?.status === 'swimming');
+        if (me?.status === 'none') maker.enable();
+    };
+    // The visitor's own fish, not known as the tank loads: asked again quietly, it joins as theirs once known
+    const askOwn = () =>
+        keepLoading(
+            () => loadMe().then((me) => me ?? Promise.reject(new Error('/api/me: no answer'))),
+            (me) => {
+                if (me.status === 'swimming' || me.status === 'hidden') adopt(me);
+                settleOwn(me);
+            },
+            { failedOnce: true }
+        );
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
-    // is said, and asked again (keep-loading.ts)
+    // is said, and asked again (keep-loading.ts). The visitor's own fish not known yet swims as anyone's
     keepLoading(
         () => Promise.all([loadFish(), ready]),
         ([{ pool, me }]) => {
-            school = startSchool(world, drawer, pool, me, CAST_SIZE[screen()]);
-            showOwn(me.status);
+            school = startSchool(world, drawer, pool, me ?? { status: 'none' }, CAST_SIZE[screen()]);
             sayCast(school);
             school.draw();
-            // Reporting takes a fish of one's own that swims; making one, a browser without one, in an empty tank too
-            if (school.cast.length) list.enable(me.status === 'swimming');
-            if (me.status === 'none') maker.enable();
+            settleOwn(me);
+            if (!me) askOwn();
         },
-        () => say(loadErrorText(lang))
+        { failed: () => say(loadErrorText(lang)) }
     );
 }
