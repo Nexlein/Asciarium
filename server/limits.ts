@@ -1,9 +1,8 @@
 // The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC
 // hours and days, counted in the store under keyed hashes of the network only, never the IP
 // ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)).
-import { ERRORS } from '../shared/api.ts';
 import { DAY_S, HOUR_S, windowEnd } from '../shared/time.ts';
-import { json } from './http.ts';
+import { fail } from './http.ts';
 import type { Network } from './network.ts';
 import { hashNetwork, utcDay, utcHour } from './network.ts';
 import { LIMITS } from './rules.ts';
@@ -12,7 +11,7 @@ import type { Counter, Store } from './store/store.ts';
 /** 429, with the seconds left in the window that refused: a UTC hour or day. */
 export function refuse(error: 'too-many' | 'tank-full', now: number, windowS: number): Response {
     const left = Math.ceil((windowEnd(now, windowS) - now) / 1000);
-    return json({ error }, ERRORS[error], { 'Retry-After': String(left) });
+    return fail({ error }, { 'Retry-After': String(left) });
 }
 
 /** A counter, and what a full one answers. */

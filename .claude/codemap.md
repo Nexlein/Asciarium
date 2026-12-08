@@ -36,8 +36,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → e2e/answers, e2e/picture, core/lang, ui/themes, vite-plugins/pages
 - **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
-- **moderate.ts** (247) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
-  - exports: Io, moderate, writeWhole, readEnv
+- **moderate.ts** (262) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
+  - exports: Io, moderate, errorText, writeWhole, readEnv
   - → shared/fish, server/rules, server/store/backup, server/store/redis, server/store/store
 - **test-redis.ts** (48) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
 - **visual.ts** (53) — Visual tests (e2e/visual.spec.ts) in Playwright's Docker image, the one the browser test jobs run in: the same browser, fonts and system ...
@@ -60,9 +60,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: InstanceLimit
   - → server/limits, server/network, server/rules, shared/time
   - ← server/router, server/serve, vite-plugins/api
-- **limits.ts** (77) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
+- **limits.ts** (76) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
   - exports: refuse, limitFish, limitReports
-  - → shared/api, shared/time, server/http, server/network, server/rules, server/store/store
+  - → shared/time, server/http, server/network, server/rules, server/store/store
   - ← server/instance-limit, server/routes/fish, server/routes/report
 - **network.ts** (83) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
   - exports: Network, networksOf, clientNetworks, utcDay, utcHour, hashNetwork
@@ -72,7 +72,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ROUTES, answer
   - → server/http, server/instance-limit, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, server/settings
   - ← api/index, vite-plugins/api
-- **rules.ts** (61) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+- **rules.ts** (62) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
   - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
   - → shared/time
   - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/store/contract
@@ -153,7 +153,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **api.ts** (128) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
   - exports: FishList, readFishList, readMe, NewFish, Created, Me, OwnFish, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, REPORT_STORE_CALLS, Health, ERRORS, NameRefusal, ApiError
   - → shared/fish, shared/json, shared/name, shared/time
-  - ← e2e/answers, server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/store/redis, tank/cast, tank/data, tank/maker, tank/school, tank/tank, tank/words
+  - ← e2e/answers, server/form-token, server/http, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/store/redis, tank/cast, tank/data, tank/maker, tank/school, tank/tank, tank/words
 - **fish.ts** (125) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, HUE_MAX, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, readFish, isFishId
   - → shared/json

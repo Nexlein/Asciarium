@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { drawFish } from '../shared/fish.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import type { Io } from './moderate.ts';
-import { moderate, readEnv, writeWhole } from './moderate.ts';
+import { errorText, moderate, readEnv, writeWhole } from './moderate.ts';
 import { newFish } from '../tests/fixtures.ts';
 
 const USAGE =
@@ -296,5 +296,17 @@ describe('the .env.local file', () => {
         ['UTF-16, as PowerShell 5.1 writes it with >', Buffer.from(`\uFEFF${env}`, 'utf16le')]
     ])('reads in %s', (_label, bytes) => {
         expect(readEnv(bytes)).toEqual({ KV_REST_API_URL: 'http://localhost:8079', KV_REST_API_TOKEN: 'test-token' });
+    });
+});
+
+describe('what stopped the script', () => {
+    it('says the error, then each reason under it', () => {
+        const dns = new Error('getaddrinfo ENOTFOUND example.upstash.io');
+        const fetchFailed = new TypeError('fetch failed', { cause: dns });
+        expect(errorText(new Error('Upstash did not answer', { cause: fetchFailed }))).toBe(
+            'Upstash did not answer: fetch failed: getaddrinfo ENOTFOUND example.upstash.io'
+        );
+        expect(errorText(new Error('Nothing under it'))).toBe('Nothing under it');
+        expect(errorText(42)).toBe('42');
     });
 });

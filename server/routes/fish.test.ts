@@ -22,7 +22,9 @@ describe('GET /api/fish', () => {
         const second = await store.inner.create(newFish('Dory'));
         const response = await listFish(request('/api/fish'), settings);
         expect(response.status).toBe(200);
-        expect(response.headers.get('Cache-Control')).toBe('s-maxage=15, stale-while-revalidate=45');
+        expect(response.headers.get('Cache-Control')).toBe(
+            's-maxage=15, stale-while-revalidate=45, stale-if-error=86400'
+        );
         expect(response.headers.get('Set-Cookie')).toBeNull();
         expect(await response.json()).toEqual({ fish: [second, first] });
     });
