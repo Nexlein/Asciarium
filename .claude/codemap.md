@@ -150,8 +150,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/words
 
 ## shared
-- **api.ts** (124) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
-  - exports: FishList, readFishList, readMe, NewFish, Created, Me, OwnFish, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, Health, ERRORS, NameRefusal, ApiError
+- **api.ts** (128) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+  - exports: FishList, readFishList, readMe, NewFish, Created, Me, OwnFish, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, REPORT_STORE_CALLS, Health, ERRORS, NameRefusal, ApiError
   - → shared/fish, shared/json, shared/name, shared/time
   - ← e2e/answers, server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/store/redis, tank/cast, tank/data, tank/maker, tank/school, tank/tank, tank/words
 - **fish.ts** (125) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
@@ -219,7 +219,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Member, firstCast, arrival, nextSwap
   - → shared/api, shared/fish, tank/sim
   - ← tank/card, tank/facts, tank/list, tank/pointer, tank/render, tank/report, tank/school, tank/tank, tank/words, tests/fixtures
-- **data.ts** (195) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
+- **data.ts** (200) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
   - exports: Catch, ReportOutcome, loadMe, loadFish, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender
   - → shared/api, shared/fish, shared/json, shared/name, shared/time
   - ← tank/list, tank/maker, tank/report, tank/tank, tank/words

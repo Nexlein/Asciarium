@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAKE_STORE_CALLS, STORE_WAIT_MS, TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
+import { MAKE_STORE_CALLS, REPORT_STORE_CALLS, STORE_WAIT_MS, TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
 import type { NewFish } from '../../shared/api.ts';
 import { TOKEN_KEEP_MS, createFishSender, loadFish, loadMe, sendReport } from './data.ts';
 import type { Draft, FishSender } from './data.ts';
@@ -159,6 +159,14 @@ describe('reporting a fish', () => {
         const reporting = sendReport(numbered(2).id);
         late();
         expect(await reporting).toBe('failed');
+    });
+
+    it("waits out the server's slowest report, longer than the other questions", async () => {
+        const timeout = vi.spyOn(AbortSignal, 'timeout');
+        serve({ '/api/report': [204, undefined] });
+        await sendReport(numbered(2).id);
+        // Each store call the server makes in a row may take its whole wait, on top of the other questions' 10 seconds
+        expect(timeout).toHaveBeenCalledWith(10_000 + REPORT_STORE_CALLS * STORE_WAIT_MS);
     });
 });
 
