@@ -152,7 +152,7 @@ Each shot is taken wide and on a phone, with touch (`VIEWPORTS` in `e2e/visual.s
 | the fish's ages       | the clock set to one day (`e2e/visual.spec.ts`)                                               |
 | the network           | none in the container: a page that reaches out fails                                          |
 
-- Needs Docker; the first run downloads the image (about 2.6 GB). Only Playwright's own JavaScript comes from `node_modules`, so a Windows checkout should work too (not tried yet). On Windows, Docker Desktop runs on WSL 2 ([install](https://docs.docker.com/desktop/setup/install/windows-install/)): without it, run the visual and Redis tests on Linux, or leave them to CI.
+- Needs Docker; the first run downloads the image (about 2.6 GB). Only Playwright's own JavaScript comes from `node_modules`, so a Windows checkout should work too (not tried yet). On Windows, Docker Desktop needs WSL 2, or Hyper-V on the Pro, Enterprise and Education editions ([install](https://docs.docker.com/desktop/setup/install/windows-install/)). On a machine with neither, run the visual and Redis tests on Linux, or leave them to CI.
 - The README and [Design](design.md) show some of the shots: they change with the baselines, and the docs test fails on a link to a renamed one.
 - Arguments go to Playwright: `npm run test:visual -- --grep list`. The visual project exists only when `scripts/visual.ts` sets `VISUAL_TESTS` (`playwright.config.ts`): `npm run test:e2e` and the browser test jobs leave it out.
 - `visual-diff`, uploaded by the `Visual` job when it fails: per failed shot, the expected, actual and diff images (`test-results/`), and the HTML report (`npx playwright show-report playwright-report`).
