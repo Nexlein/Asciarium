@@ -145,6 +145,18 @@ export function between(random: () => number, low: number, high: number): number
     return low + random() * (high - low);
 }
 
+/** A whole number from 0 to `max`, drawn with `random`: an index, or a hue. */
+export function drawUpTo(random: () => number, max: number): number {
+    return Math.floor(random() * (max + 1));
+}
+
+/** One entry of a list, drawn with `random`: none from an empty one. */
+export function drawOne<T>(random: () => number, list: readonly [T, ...T[]]): T;
+export function drawOne<T>(random: () => number, list: readonly T[]): T | undefined;
+export function drawOne<T>(random: () => number, list: readonly T[]): T | undefined {
+    return list[drawUpTo(random, list.length - 1)];
+}
+
 function clamp(value: number, low: number, high: number): number {
     return Math.min(Math.max(value, low), high);
 }

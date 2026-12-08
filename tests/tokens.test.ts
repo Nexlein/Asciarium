@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { HUE_MAX } from '../shared/fish.ts';
 import { THEMES } from '../src/ui/themes.ts';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
@@ -192,13 +193,13 @@ describe('themes', () => {
     });
 
     it.each(all)(
-        '%s: every hue, 0 to 359, stays in sRGB and reads at WCAG AA (4.5:1) on the page, a card and a raised card',
+        '%s: every hue up to HUE_MAX stays in sRGB and reads at WCAG AA (4.5:1) on the page, a card and a raised card',
         (_, tokens) => {
             const lightness = Number(tokens['--fish-l']);
             const chroma = Number(tokens['--fish-c']);
             const unders = [fromHex(tokens['--bg']), fromHex(tokens['--surface']), raised(tokens)];
             const failing: string[] = [];
-            for (let hue = 0; hue < 360; hue += 1) {
+            for (let hue = 0; hue <= HUE_MAX; hue += 1) {
                 const colour = fromOklch(lightness, chroma, hue);
                 if (colour.some((channel) => channel < -1e-4 || channel > 1 + 1e-4))
                     failing.push(`${hue}: out of sRGB`);
@@ -226,7 +227,7 @@ describe('themes', () => {
                 ['muted', evaluate(derived['--muted'] ?? '', tokens)],
                 ['signal, the marks', fromHex(tokens['--signal'])]
             ];
-            for (let hue = 0; hue < 360; hue += 1)
+            for (let hue = 0; hue <= HUE_MAX; hue += 1)
                 texts.push([`hue ${hue}`, fromOklch(Number(tokens['--fish-l']), Number(tokens['--fish-c']), hue)]);
             const failing = texts.flatMap(([name, text]) =>
                 unders

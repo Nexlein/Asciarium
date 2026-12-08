@@ -114,8 +114,11 @@ export const ERRORS = {
 
 type ApiErrorCode = keyof typeof ERRORS;
 
+/** Why the server refuses a name: one of the page's own checks, or "refused", a word it keeps to itself. */
+export type NameRefusal = NameError | 'refused';
+
 /** An error answer. Only "bad-name" and "has-fish" carry more than the code: "has-fish", the fish as `Me` has it. */
 export type ApiError =
     | { error: Exclude<ApiErrorCode, 'bad-name' | 'has-fish'> }
-    | { error: 'bad-name'; reason: NameError | 'refused' }
+    | { error: 'bad-name'; reason: NameRefusal }
     | ({ error: 'has-fish' } & OwnFish);
