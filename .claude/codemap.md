@@ -15,18 +15,20 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → server/router
 
 ## e2e
-- **answers.ts** (69) — The tank's API, answered in a browser test: made-up fish, the two questions the page asks as it loads, and a new fish with its form token.
-  - exports: named, Refusal, answer, answerMaking
+- **answers.ts** (70) — The tank's API, answered in a browser test: made-up fish, the two questions the page asks as it loads, and a new fish with its form token.
+  - exports: named, Refusal, meOf, answer, answerMaking
   - → shared/api, shared/fish, tests/fixtures
   - ← scripts/brand-images
-- **fixtures.ts** (34) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
-  - exports: test
+- **fixtures.ts** (38) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
+  - exports: statusOf, test
+  - ← e2e/tank
 - **picture.ts** (43) — The tank held still for a picture, the same on every run: fish of every kind, the theme set and the page's random fixed before any script...
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/sim, ui/themes, tests/fixtures
   - ← scripts/brand-images
-- **tank.ts** (89) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
-  - exports: reachedMiddle, transform, cardCoversList, animations, light, countFrames, TEXT_SPACING, addRules, composedEscape
+- **tank.ts** (102) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
+  - exports: reachedMiddle, transform, cardCoversList, animations, light, countFrames, TEXT_SPACING, addRules, composedEscape, openMaker
+  - → i18n/en, e2e/fixtures
 - tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-decor.spec.ts, tank-fish.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-report.spec.ts, tank-still.spec.ts, visual.spec.ts
 
 ## scripts
@@ -96,8 +98,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: listFish, createFish
   - → shared/api, shared/fish, shared/name, server/cookie, server/form-token, server/http, server/limits, server/network, server/rules, server/settings, server/store/store, server/words
   - ← server/router
-- **fixtures.ts** (137) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
-  - exports: NOW, WatchedStore, RemovedStore, FailedCreateStore, watched, cookieFor, request, newFishBody
+- **fixtures.ts** (140) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
+  - exports: NOW, ISSUED, WatchedStore, RemovedStore, FailedCreateStore, watched, cookieFor, request, newFishBody
   - → server/cookie, server/form-token, server/settings, server/store/memory, server/store/store, shared/fish, shared/site, tests/fixtures
 - **form-token.ts** (9) — GET /api/form-token: a token for the form, fetched when it opens; no Redis ([ADR 0007](../../docs/adr/0007-no-captcha.md)).
   - exports: formToken
@@ -184,7 +186,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **en.ts** (133) — The page's words in English.
   - exports: en, Dictionary
   - → shared/fish
-  - ← i18n/dictionaries, i18n/fr
+  - ← e2e/tank, i18n/dictionaries, i18n/fr
 - **fr.ts** (106) — The page's words in French: the same keys as src/i18n/en.ts.
   - exports: fr
   - → i18n/en
@@ -216,7 +218,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **cast.ts** (91) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Member, firstCast, arrival, nextSwap
   - → shared/api, shared/fish, tank/sim
-  - ← tank/card, tank/facts, tank/list, tank/pointer, tank/render, tank/report, tank/school, tank/tank, tank/words
+  - ← tank/card, tank/facts, tank/list, tank/pointer, tank/render, tank/report, tank/school, tank/tank, tank/words, tests/fixtures
 - **data.ts** (195) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
   - exports: Catch, ReportOutcome, loadMe, loadFish, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender
   - → shared/api, shared/fish, shared/json, shared/name, shared/time
@@ -302,9 +304,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: bar.test.ts, motion.test.ts
 
 ## tests
-- **fixtures.ts** (33) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
-  - exports: NEMO, newFish, numbered, latest
-  - → shared/fish
+- **fixtures.ts** (40) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
+  - exports: NEMO, newFish, numbered, latest, member
+  - → shared/fish, tank/cast
   - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract
 - tests: api.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
 

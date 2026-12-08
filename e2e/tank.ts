@@ -1,9 +1,12 @@
 // What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and
 // a fish's transform, where a pointer reaches a fish, counting animation frames, whether a card covers the words, text
-// spaced out, and an Escape that ends a composition. Each of those tests answers the API itself where it draws fish
+// spaced out, an Escape that ends a composition, and opening the maker. Each of those tests answers the API itself where it draws fish
 // (answers.ts), as the preview's store is shared by every test, and fails on a console error or a CSP violation
 // (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
+import type { Dictionary } from '../src/i18n/en.ts';
+import { en } from '../src/i18n/en.ts';
+import { expect } from './fixtures.ts';
 
 /** The middle of a fish when a pointer reaches it there, with neither the words nor another fish over it; undefined
  * otherwise. For a fish's `evaluate`. */
@@ -87,3 +90,13 @@ export const composedEscape = (page: Page) =>
                 new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init })
             );
     });
+
+/** Opens the maker with its button, in these words: the button, the pane and the name's field. */
+export async function openMaker(page: Page, words: Dictionary = en) {
+    const button = page.getByRole('button', { name: words.maker.make });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const pane = page.getByRole('form', { name: words.maker.title });
+    await expect(pane).toBeVisible();
+    return { button, pane, name: pane.getByRole('textbox', { name: words.maker.name }) };
+}

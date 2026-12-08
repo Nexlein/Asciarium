@@ -1,7 +1,8 @@
 // The tank held still, as the production build serves it: reduced motion stops every frame and every animation, from
 // the start or turned on mid-visit, and without JavaScript the decor still shows.
 import { en } from '../src/i18n/en.ts';
-import { answer, latest } from './answers.ts';
+import { latest } from '../tests/fixtures.ts';
+import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { animations, countFrames, light } from './tank.ts';
 

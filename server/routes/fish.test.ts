@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiError, Created } from '../../shared/api.ts';
-import { MAKE_STORE_CALLS, TOKEN_MAX_AGE_MS } from '../../shared/api.ts';
-import { MINUTE_MS } from '../../shared/time.ts';
+import { MAKE_STORE_CALLS, TOKEN_MAX_AGE_MS, TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
 import { LIST_SIZE } from '../rules.ts';
 import { StoreUnavailable } from '../store/store.ts';
 import { createFish, listFish } from './fish.ts';
-import { cookieFor, FailedCreateStore, newFishBody, NOW, RemovedStore, request, watched } from './fixtures.ts';
+import { cookieFor, FailedCreateStore, ISSUED, newFishBody, NOW, RemovedStore, request, watched } from './fixtures.ts';
 import { NEMO, newFish } from '../../tests/fixtures.ts';
 
 const make = (settings: Settings, more: Parameters<typeof request>[1] = {}) =>
@@ -100,19 +99,19 @@ describe('POST /api/fish', () => {
         ['no token', (s) => ({ body: newFishBody(s, { token: undefined }) }), 403, { error: 'bad-token' }],
         [
             'a token too fresh',
-            (s) => ({ body: newFishBody(s, { token: issueToken(s.formKey, NOW - 2999) }) }),
+            (s) => ({ body: newFishBody(s, { token: issueToken(s.formKey, NOW - TOKEN_MIN_AGE_MS + 1) }) }),
             403,
             { error: 'bad-token' }
         ],
         [
             'a token too old',
-            (s) => ({ body: newFishBody(s, { token: issueToken(s.formKey, NOW - 30 * MINUTE_MS - 1) }) }),
+            (s) => ({ body: newFishBody(s, { token: issueToken(s.formKey, NOW - TOKEN_MAX_AGE_MS - 1) }) }),
             403,
             { error: 'bad-token' }
         ],
         [
             'a token of another key',
-            (s) => ({ body: newFishBody(s, { token: issueToken(Buffer.alloc(32, 1), NOW - 10_000) }) }),
+            (s) => ({ body: newFishBody(s, { token: issueToken(Buffer.alloc(32, 1), ISSUED) }) }),
             403,
             { error: 'bad-token' }
         ],

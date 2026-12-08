@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAKE_STORE_CALLS, STORE_WAIT_MS, TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
 import type { NewFish } from '../../shared/api.ts';
-import { createFishSender, loadFish, loadMe, sendReport } from './data.ts';
+import { TOKEN_KEEP_MS, createFishSender, loadFish, loadMe, sendReport } from './data.ts';
 import type { Draft, FishSender } from './data.ts';
 import { NEMO, numbered } from '../../tests/fixtures.ts';
 
@@ -164,7 +164,6 @@ describe('reporting a fish', () => {
 
 describe('making a fish', () => {
     const draft: Draft = { ...NEMO, name: 'Bulle', website: '' };
-    const MINUTE = 60_000;
 
     beforeEach(() => {
         vi.useFakeTimers();
@@ -196,7 +195,7 @@ describe('making a fish', () => {
         expect(init?.signal).toBeInstanceOf(AbortSignal);
     });
 
-    it('asks one token for the pane and the send together, sends at once with one old enough, and asks again past 25 minutes', async () => {
+    it('asks one token for the pane and the send together, sends at once with one old enough, keeps it TOKEN_KEEP_MS, then asks again', async () => {
         const asked = api([400, { error: 'bad-name', reason: 'refused' }]);
         const sender = createFishSender();
         sender.prepare();
@@ -204,12 +203,15 @@ describe('making a fish', () => {
         await vi.advanceTimersByTimeAsync(10_000);
         await sender.send(draft);
         expect(asked.map(({ path }) => path)).toEqual(['/api/form-token', '/api/fish']);
-        await vi.advanceTimersByTimeAsync(25 * MINUTE);
+        // The token came at 0: kept until TOKEN_KEEP_MS, asked again 1 ms past it
+        await vi.advanceTimersByTimeAsync(TOKEN_KEEP_MS - 10_000);
+        await sender.send(draft);
+        await vi.advanceTimersByTimeAsync(1);
         sender.prepare();
         const late = sender.send(draft);
         await vi.advanceTimersByTimeAsync(TOKEN_MIN_AGE_MS);
         await late;
-        expect(tokensSent(asked)).toEqual(['token-1', 'token-2']);
+        expect(tokensSent(asked)).toEqual(['token-1', 'token-1', 'token-2']);
     });
 
     it('keeps the token after a refused name, which the server checks before it spends one; a new one after any other answer', async () => {

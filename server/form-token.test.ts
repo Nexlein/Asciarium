@@ -44,6 +44,6 @@ describe('form token', () => {
         ['not a string', () => 42],
         ['nothing', () => undefined]
     ])('refuses %s', (_label, make) => {
-        expect(checkToken(make(), key, issuedAt + 10_000)).toBeUndefined();
+        expect(checkToken(make(), key, issuedAt + TOKEN_MIN_AGE_MS)).toBeUndefined();
     });
 });

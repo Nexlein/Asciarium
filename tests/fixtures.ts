@@ -1,6 +1,7 @@
 // What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so
 // the tests cannot drift apart.
 import type { Fish, FishParts } from '../shared/fish.ts';
+import type { Member } from '../src/tank/cast.ts';
 
 /** The fish the tests make when its parts are not what they test: name it Nemo. */
 export const NEMO: FishParts = {
@@ -30,4 +31,10 @@ export function numbered(n: number): Fish {
 /** What `GET /api/fish` sends: the latest `count` fish, the highest number first, up to `top`. */
 export function latest(count: number, top = count - 1): Fish[] {
     return Array.from({ length: count }, (_, i) => numbered(top - i));
+}
+
+/** A member of the tank's cast: this fish on the middle plane, nobody's own, not the newest, neither hidden nor
+ * reported, unless `changes` say so. */
+export function member(fish: Fish, changes: Partial<Omit<Member, 'fish'>> = {}): Member {
+    return { fish, depth: 1, own: false, newest: false, hidden: false, reported: false, ...changes };
 }

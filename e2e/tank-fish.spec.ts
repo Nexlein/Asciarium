@@ -7,8 +7,9 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { CAST_SIZE } from '../src/tank/school.ts';
 import { PHONE } from '../src/tank/screen.ts';
-import { answer, latest } from './answers.ts';
-import { expect, test } from './fixtures.ts';
+import { latest } from '../tests/fixtures.ts';
+import { answer } from './answers.ts';
+import { expect, statusOf, test } from './fixtures.ts';
 import { transform } from './tank.ts';
 
 /** How many fish a screen of this width shows. */
@@ -107,7 +108,7 @@ test.describe('the fish', () => {
 
     test.describe('when the list cannot be had', () => {
         // The browser logs the failed request itself
-        test.use({ allowedErrors: [/503/] });
+        test.use({ allowedErrors: [statusOf(503)] });
 
         test('the tank says so, in each language', async ({ page }) => {
             await answer(page, { status: 503 });

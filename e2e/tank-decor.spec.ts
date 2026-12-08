@@ -7,7 +7,8 @@ import { FONT } from '../src/tank/light.ts';
 import { DRIFT, PARALLAX } from '../src/tank/parallax.ts';
 import { NAME, OVERHANG } from '../src/tank/render.ts';
 import { PHONE } from '../src/tank/screen.ts';
-import { answer, latest } from './answers.ts';
+import { latest } from '../tests/fixtures.ts';
+import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { TEXT_SPACING, addRules, animations, countFrames, light } from './tank.ts';
 

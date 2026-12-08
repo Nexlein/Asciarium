@@ -4,7 +4,8 @@ import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { LEAVE_WAIT, TAP_SLOP } from '../src/tank/pointer.ts';
-import { answer, latest } from './answers.ts';
+import { latest } from '../tests/fixtures.ts';
+import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { cardCoversList, composedEscape, reachedMiddle, transform } from './tank.ts';
 
