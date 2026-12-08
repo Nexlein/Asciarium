@@ -230,10 +230,9 @@ test.describe("a fish's card", () => {
         await page.goto('/');
         const fish = page.locator('.tank .fish');
         await expect(fish).toHaveCount(1);
-        const at = await reach(fish);
         // As a browser sends them, one finger: a swipe the page scrolls with ends in pointercancel; one it does not, in
-        // a lift past TAP_SLOP from where the finger went down
-        const press = (end: 'pointercancel' | 'pointerup', moved: number) =>
+        // a lift past TAP_SLOP from where the finger went down. Each press starts where the fish is then: it swims on
+        const press = async (end: 'pointercancel' | 'pointerup', moved: number) =>
             fish.evaluate(
                 (element, { x, y, last, by }) => {
                     const send = (type: string, dx: number) =>
@@ -250,7 +249,7 @@ test.describe("a fish's card", () => {
                     send('pointerdown', 0);
                     send(last, by);
                 },
-                { ...at, last: end, by: moved }
+                { ...(await reach(fish)), last: end, by: moved }
             );
         for (const [end, moved] of [
             ['pointercancel', 0],
