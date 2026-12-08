@@ -3,7 +3,7 @@
 import type { Fish } from '../../shared/fish.ts';
 import { DAY_S } from '../../shared/time.ts';
 
-/** A fish as the store knows it. A removed fish keeps only its number: the owner deleted the rest. */
+/** A fish as the store knows it. A removed fish keeps only its id and number: the owner deleted the rest. */
 export type FishState =
     { status: 'swimming' | 'hidden'; fish: Fish } | { status: 'removed'; id: string; number: number };
 
