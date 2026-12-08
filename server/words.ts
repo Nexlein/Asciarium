@@ -6,12 +6,19 @@
 // and a letter may repeat (fuuuck).
 // - Listed words of 5 letters or more, and reserved names, are refused anywhere, across words too (b-a-s-t-a-r-d).
 // - The strongest short words are refused inside any word (Fishfuck), not across two (Fish It swims).
-// - Every short word, and the reserved words, are refused as whole words, alone or spelled over several words in a row
-//   (Ass, A S S, BigAss, Fuc K; not Assia or Classic). Digits may stand around them (Ass2), not alone (Fish 455).
+// - Every short word, the reserved words and the owner's whole words are refused as whole words, alone or spelled over
+//   several words in a row (Ass, A S S, BigAss, Fuc K, Dumbass; not Assia, Classic or Big Asset). Digits may stand around them (Ass2), not alone (Fish 455).
 // An allowed word excuses only a match that lies wholly inside it, within one word of the name: Twinkle and Therapist
 // swim; Twinklefuck, Shitanche and The Rapist do not. An allowed entry of several words matches them whole, in a row.
 import { foldName } from '../shared/name.ts';
-import { ALLOWED, ANYWHERE_EVEN_SHORT, OWNER_WORDS, RESERVED_ANYWHERE, RESERVED_WORDS } from './words/extra.ts';
+import {
+    ALLOWED,
+    ANYWHERE_EVEN_SHORT,
+    OWNER_WORDS,
+    RESERVED_ANYWHERE,
+    RESERVED_WORDS,
+    WHOLE_WORDS
+} from './words/extra.ts';
 import { ENGLISH, FRENCH } from './words/ldnoobw.ts';
 
 /** A word of this many letters or fewer is matched as a whole word only, unless it is in `ANYWHERE_EVEN_SHORT`. */
@@ -66,7 +73,11 @@ function finder(word: string): RegExp {
 const listed = unique([...ENGLISH, ...FRENCH, ...OWNER_WORDS].map(letters));
 const strong = unique(ANYWHERE_EVEN_SHORT.map(letters));
 const long = unique([...listed.filter((word) => word.length > SHORT), ...RESERVED_ANYWHERE.map(letters)]);
-const whole = unique([...listed.filter((word) => word.length <= SHORT), ...strong, ...RESERVED_WORDS.map(letters)]);
+const whole = unique([
+    ...listed.filter((word) => word.length <= SHORT),
+    ...strong,
+    ...[...RESERVED_WORDS, ...WHOLE_WORDS].map(letters)
+]);
 
 // One regex per kind tells fast whether anything matches; the finders, one per word, say where
 const ANY_LONG = new RegExp(long.map(pattern).join('|'));

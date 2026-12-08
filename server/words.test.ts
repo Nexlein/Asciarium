@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { checkName, foldName } from '../shared/name.ts';
 import { isRefusedName } from './words.ts';
-import { ALLOWED, ANYWHERE_EVEN_SHORT, OWNER_WORDS, RESERVED_ANYWHERE, RESERVED_WORDS } from './words/extra.ts';
+import {
+    ALLOWED,
+    ANYWHERE_EVEN_SHORT,
+    OWNER_WORDS,
+    RESERVED_ANYWHERE,
+    RESERVED_WORDS,
+    WHOLE_WORDS
+} from './words/extra.ts';
 import { ENGLISH, FRENCH } from './words/ldnoobw.ts';
 
 /** A name as the API checks it: `checkName` first, then the words. */
@@ -31,6 +38,7 @@ describe('isRefusedName', () => {
         ['a phrase of the list, run together', 'Filsdepute'],
         ['a reserved name', 'Nexlein'],
         ['a reserved name, dressed up', 'N3xle1n_fan'],
+        ['a reserved name with a capital I for the l, alike in the sans-serif', 'NexIein'],
         ['the site', 'Asciarium2'],
         ['the old name', 'aquarium'],
         ['a reserved word', 'Admin'],
@@ -53,7 +61,14 @@ describe('isRefusedName', () => {
         ['an l for an i', 'nlgger'],
         ['a v for a u', 'fvck'],
         ['a v for a u, again', 'cvnt'],
-        ["one of the owner's words", 'Hitler4ever']
+        ["one of the owner's words", 'Hitler4ever'],
+        ['a spelling the lists miss', 'Phuk'],
+        ['a spelling the lists miss, short', 'Big Fuq'],
+        ['a short word run into another, which the owner listed', 'Dumbass'],
+        ['the same, spelled over words', 'd-u-m-b-a-s-s'],
+        ['a strong word that an allowed one holds, without it', 'Twatch'],
+        ['a hate phrase over two words', 'Sieg Heil'],
+        ['a French insult, accents or not', 'Bâtard']
     ])('refuses %s: %s', (_label, name) => {
         expect(refused(name)).toBe(true);
     });
@@ -105,7 +120,32 @@ describe('isRefusedName', () => {
         ['Pussycat'],
         ['Chatterbox'],
         ['Moby Dick'],
-        ['MobyDick']
+        ['MobyDick'],
+        // Common words that hold a listed one
+        ['Saltwater Fish'],
+        ['Smartwatch'],
+        ['Nightwatch'],
+        ['Connect'],
+        ['Connexion'],
+        ['Amusement'],
+        ['Aboutissement'],
+        ['Électrique'],
+        ['Symétrique'],
+        ['Specialist'],
+        ['Spécialiste'],
+        ['Socialism'],
+        ['Chatter'],
+        ['Bitterling'],
+        ['Bitten'],
+        ['Chiller'],
+        ['Tilt'],
+        ['Trapping'],
+        ['Hell Fish'],
+        ['Folie'],
+        // Innocent words whose letters hold one the owner listed only as a whole word
+        ['Big Asset'],
+        ['Fat Assassin'],
+        ['Smart Assistant']
     ])('lets %s swim', (name) => {
         expect(refused(name)).toBe(false);
     });
@@ -117,7 +157,8 @@ describe('isRefusedName', () => {
             ...OWNER_WORDS,
             ...ANYWHERE_EVEN_SHORT,
             ...RESERVED_ANYWHERE,
-            ...RESERVED_WORDS
+            ...RESERVED_WORDS,
+            ...WHOLE_WORDS
         ];
         const passing = words.filter((word) => {
             const result = checkName(word);
@@ -131,7 +172,14 @@ describe('isRefusedName', () => {
     });
 
     it('keeps the lists clean: lower case, no duplicates', () => {
-        for (const list of [ANYWHERE_EVEN_SHORT, RESERVED_ANYWHERE, RESERVED_WORDS, OWNER_WORDS, ALLOWED]) {
+        for (const list of [
+            ANYWHERE_EVEN_SHORT,
+            RESERVED_ANYWHERE,
+            RESERVED_WORDS,
+            OWNER_WORDS,
+            WHOLE_WORDS,
+            ALLOWED
+        ]) {
             expect(list.every((word) => word === word.toLowerCase())).toBe(true);
             expect(new Set(list).size).toBe(list.length);
         }
@@ -142,6 +190,11 @@ describe('isRefusedName', () => {
         expect(refused('Yamashita')).toBe(true);
         // In lower case, nothing says where one word ends and the next begins
         expect(refused('mydick')).toBe(false);
+        // A strong word cut where a capital or a sign starts a new word, after a glued prefix: as Fish It must swim
+        expect(refused('BigfuCk')).toBe(false);
+        expect(refused('Bigfu-ck')).toBe(false);
+        // A long word read across two innocent ones
+        expect(refused('You Pinch')).toBe(true);
     });
 
     it('checks the hardest names of the longest length fast', () => {
