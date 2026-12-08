@@ -33,11 +33,13 @@ const LIGHT_EVERY = 1000 / 15;
  * short tank (a phone on its side) keeps them in less room, so they still have some to swim in; a bar that larger
  * text makes taller, or puts on two rows, pushes them down. */
 function bounds(width: number, height: number, bar?: Tank['bar']): Tank {
+    const bottom = height - Math.min(190, height * 0.3);
     return {
         left: 16,
         right: width - 16,
-        top: Math.max(Math.min(130, height * 0.25), bar?.bottom ?? 0),
-        bottom: height - Math.min(190, height * 0.3),
+        // Never below the floor's line: a short tank under a tall bar leaves the fish one lane
+        top: Math.min(Math.max(Math.min(130, height * 0.25), bar?.bottom ?? 0), bottom),
+        bottom,
         surface: SURFACE,
         bar
     };
