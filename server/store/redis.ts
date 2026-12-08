@@ -263,18 +263,18 @@ export class RedisStore implements OwnerStore {
     async take(counters: readonly Counter[]): Promise<number> {
         if (counters.length === 0) return -1;
         const now = Date.now();
+        // Each key holds a network hash: it goes at the first take past its window, whatever that take counts
+        // ([ADR 0006](../../docs/adr/0006-ip-hash-24-hours.md))
+        for (const [key, ends] of this.#full) if (ends <= now) this.#full.delete(key);
         // A counter before it may have filled since, in another instance: the answer then names a window that ends
         // sooner, and a script that comes back meets the other. A person never fills these
-        const held = counters.findIndex(({ key }) => (this.#full.get(key) ?? 0) > now);
+        const held = counters.findIndex(({ key }) => this.#full.has(key));
         if (held >= 0) return held;
         const keys = counters.map(({ key }) => key);
         const args = [...counters.map(({ max }) => max), ...counters.map(({ ttl }) => ttl)];
         const full = Number(await this.#one(evalCommand(TAKE, keys, args)));
         const counter = counters[full];
-        if (counter) {
-            for (const [key, ends] of this.#full) if (ends <= now) this.#full.delete(key);
-            this.#full.set(counter.key, windowEnd(now, counter.ttl));
-        }
+        if (counter) this.#full.set(counter.key, windowEnd(now, counter.ttl));
         return full;
     }
 

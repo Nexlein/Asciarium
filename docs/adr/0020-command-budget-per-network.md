@@ -29,12 +29,12 @@ Past the limits on fish and reports, a request costs one command, two at most. I
 
 ## Consequences
 
-- ADR 0002 is superseded in part (health's guards), ADR 0006 too (an instance keeps network hashes for the current UTC day, never longer), and ADR 0007 (its rows "Per instance" and "Query string").
+- ADR 0002 is superseded in part (health's guards), ADR 0006 too (an instance keeps network hashes for the current UTC day: its first request of the next day clears them, and an instance that gets none keeps them until it stops, which Vercel does not time: it pauses an instance between requests, [pricing](https://vercel.com/docs/functions/usage-and-pricing)), and ADR 0007 (its rows "Per instance" and "Query string").
 - ADR 0015's order holds for each store call. A counter an instance holds full answers for itself: if one before it, the tank's, filled meanwhile in another instance, the answer names the shorter window, and a script that comes back meets the other. A person never fills those counters.
 - Each instance counts on its own, from zero when it starts: a floor, not an exact limit, as before.
 - Past `networksKept` networks in a day, an instance counts only those it has seen: a new network goes uncounted until the day ends, where it was the hour before. Filling it takes some 50K networks (an address and its block each).
 - A local run (`npm run dev`, `npm run preview`) counts nothing: one developer reloads all day from one address, and its memory store spends no command.
-- Network hashes also stay in an instance's memory where the Redis store holds a counter full: the counter's key, until its window ends, a UTC day at most ([ADR 0006](0006-ip-hash-24-hours.md)).
+- Network hashes also stay in an instance's memory where the Redis store holds a counter full: the counter's key, until the instance's first count of fish or reports past its window, which ends within a UTC day; an instance that counts none keeps it until it stops ([ADR 0006](0006-ip-hash-24-hours.md)).
 - `Accept-Encoding` stays open: refusing a browser's own value would refuse people. A request that gets past the cache with it is counted like any other.
 - A browser that opens `/api/fish` or `/api/health` as a page sends its own `Accept`: it gets 400 only when the edge holds no answer. A preview, on 2026-12-08, answered every `Accept` from the same kept answer, unlike Vercel's page; the guard stays for the day the edge does as its page says.
 - Revisit when the count refuses people (a NAT with many visits a day), or past the free tier.
@@ -43,3 +43,5 @@ Past the limits on fish and reports, a request costs one command, two at most. I
 
 - 2026-12-08, Context, the edge's cache: "Vercel keys the cache on `Accept`" → "Vercel's page keys the cache on `Accept`": a preview answered every `Accept` from the same kept answer (`x-vercel-cache: HIT`, the same `age`)
 - 2026-12-08, Consequences, a browser that opens the list or the health as a page: "gets 400" → "gets 400 only when the edge holds no answer"
+- 2026-12-08, Consequences, ADR 0006's part: "for the current UTC day, never longer" → "for the current UTC day: its first request of the next day clears them, and an instance that gets none keeps them until it stops", which Vercel does not time
+- 2026-12-08, Consequences, a counter the Redis store holds full: "until its window ends, a UTC day at most" → "until the instance's first count of fish or reports past its window": the store dropped an ended window only when another counter filled, now at each count
