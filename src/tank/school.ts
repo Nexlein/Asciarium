@@ -113,7 +113,9 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
             if (!swapping) swapAt = Math.max(swapAt, world.t + SWAP_WAIT.min);
             else if (world.t >= swapAt) {
                 swapAt = world.t + between(world.random, SWAP_WAIT.min, SWAP_WAIT.max);
-                const swap = nextSwap(cast, pool, world.held, world.random);
+                // A fish fading out swims still: a swap may bring it back once it is gone, not before
+                const waiting = pool.filter(({ id }) => !fades.get(id)?.leaving);
+                const swap = nextSwap(cast, waiting, world.held, world.random);
                 if (swap) {
                     cast[cast.indexOf(swap.leaving)] = swap.coming;
                     fadeOut(swap.leaving);

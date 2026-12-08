@@ -231,7 +231,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: piece, Form, Facts, facts
   - → core/lang, tank/cast, tank/render, tank/words
   - ← tank/card, tank/list
-- **keep-loading.ts** (58) — What the tank needs (tank.ts: the list of fish before they join, the visitor's own fish when its answer did not come), asked until it com...
+- **keep-loading.ts** (61) — What the tank needs (tank.ts: the list of fish before they join, the visitor's own fish when its answer did not come), asked until it com...
   - exports: keepLoading
   - ← tank/tank
 - **light.ts** (138) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
@@ -266,7 +266,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ReportParts, reportParts, Reporting, createReporting
   - → core/lang, tank/cast, tank/data, tank/words
   - ← tank/list
-- **school.ts** (160) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
+- **school.ts** (162) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, FADE, FishDrawer, School, startSchool
   - → shared/api, shared/fish, tank/cast, tank/sim
   - ← tank/render, tank/tank
