@@ -1,6 +1,6 @@
 # ADR 0007: No CAPTCHA: request checks, a signed form token, limits per network
 
-- Status: Superseded by [ADR 0015](0015-one-fish-per-browser-limits-only-against-scripts.md), partly: the tank's cap and the order of the counters; by [ADR 0020](0020-command-budget-per-network.md), partly: the count per instance and the edge cache's guard
+- Status: Superseded by [ADR 0015](0015-one-fish-per-browser-limits-only-against-scripts.md), partly: the tank's cap and the order of the counters; by [ADR 0020](0020-command-budget-per-network.md), partly: the count per instance and the edge cache's guard; by [ADR 0021](0021-reports-per-block.md), partly: reports per block too
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 

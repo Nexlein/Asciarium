@@ -1,7 +1,5 @@
 // The fish in the tank (src/tank/), as the production build serves it: the fish from the API swim, the visitor's with
-// its name, the tank says how many and who, and says so when it is empty or the list cannot be had. The API is answered
-// in each test (answers.ts): the preview's store is shared by every test. Every test fails on a console error or a CSP
-// violation (fixtures.ts).
+// its name, the tank says how many and who, and says so when it is empty or the list cannot be had.
 import type { Page } from '@playwright/test';
 import type { ApiError, FishList, Me } from '../shared/api.ts';
 import { NAME_MAX } from '../shared/name.ts';

@@ -25,7 +25,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/sim, ui/themes, e2e/answers
   - ← scripts/brand-images
-- **tank.ts** (56) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
+- **tank.ts** (58) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
   - exports: transform, cardCoversList, animations, light, countFrames
 - tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-decor.spec.ts, tank-fish.spec.ts, tank-list.spec.ts, tank-report.spec.ts, tank-still.spec.ts, visual.spec.ts
 
@@ -58,7 +58,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: InstanceLimit
   - → server/limits, server/network, server/rules, shared/time
   - ← server/router, server/serve, vite-plugins/api
-- **limits.ts** (67) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
+- **limits.ts** (77) — The limits per network and for the whole tank ([ADR 0007](../docs/adr/0007-no-captcha.md)): fixed windows on UTC hours and days, counted ...
   - exports: refuse, limitFish, limitReports
   - → shared/api, shared/time, server/http, server/network, server/rules, server/store/store
   - ← server/instance-limit, server/routes/fish, server/routes/report
@@ -70,7 +70,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ROUTES, answer
   - → server/http, server/instance-limit, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, server/settings
   - ← api/index, vite-plugins/api
-- **rules.ts** (56) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+- **rules.ts** (59) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
   - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
   - → shared/time
   - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/store/contract
@@ -235,7 +235,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
   - → tank/card, tank/decor, tank/screen, tank/sim
   - ← tank/tank
-- **list.ts** (260) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (267) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, FishList, createList
   - → core/lang, tank/card, tank/cast, tank/data, tank/facts, tank/report, tank/words
   - ← tank/tank
@@ -244,7 +244,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → tank/sim
   - ← tank/tank
 - **pointer.ts** (105) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
-  - exports: PointerHandlers, followPointer
+  - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/cast, tank/sim
   - ← tank/tank
 - **render.ts** (280) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
@@ -276,7 +276,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: card.test.ts, cast.test.ts, data.test.ts, keep-loading.test.ts, light.test.ts, list.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, words.test.ts
 
 ## src/ui
-- **bar.ts** (79) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...
+- **bar.ts** (81) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...
   - exports: initBar
   - → ui/motion, ui/storage, ui/themes
   - ← pages/home, pages/not-found

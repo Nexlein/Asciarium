@@ -1,5 +1,7 @@
 // What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and
-// a fish's transform, counting animation frames, and whether a card covers the words.
+// a fish's transform, counting animation frames, and whether a card covers the words. Each of those tests answers the
+// API itself where it draws fish (answers.ts), as the preview's store is shared by every test, and fails on a console
+// error or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 
 /** Where an element is drawn now: its transform. */
@@ -44,7 +46,7 @@ export const light = (page: Page) =>
         return { lit, colour: [...data.subarray(top - 3, top)] };
     });
 
-/** Counts the animation frames the page asks for, from its first script on (the portfolio's pause test). */
+/** Counts the animation frames the page asks for, from its first script on. */
 export async function countFrames(page: Page): Promise<() => Promise<number>> {
     await page.addInitScript(() => {
         const w = window as unknown as { frameCount: number };

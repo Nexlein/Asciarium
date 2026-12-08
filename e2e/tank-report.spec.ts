@@ -1,7 +1,5 @@
 // Reporting a fish, and the page saying where the visitor's own fish stands, as the production build serves it: the
-// question in the list's foot, the report taken or refused, the visitor's fish hidden or removed. The API is answered
-// in each test (answers.ts): the preview's store is shared by every test. Every test fails on a console error or a CSP
-// violation (fixtures.ts).
+// question in the list's foot, the report taken or refused, the visitor's fish hidden or removed.
 import type { Page } from '@playwright/test';
 import type { FishList, Me, Report } from '../shared/api.ts';
 import { en } from '../src/i18n/en.ts';
@@ -60,6 +58,51 @@ test.describe('reporting a fish', () => {
         await expect(page.getByRole('status').filter({ hasText: 'Nemo is reported. Thank you.' })).toBeVisible();
         await expect(button).toBeFocused();
     });
+
+    for (const safari of [true, false]) {
+        test(
+            safari
+                ? 'an answer after clicks that focus no button (Safari, Firefox on a Mac) gives the focus back to the list'
+                : 'an answer that comes once the focus fell to the page leaves it there',
+            async ({ page }) => {
+                const fish = named();
+                await answer(page, { fish }, fish[2]);
+                const { promise: answered, resolve: answerNow } = Promise.withResolvers<void>();
+                await page.route('**/api/report', async (route) => {
+                    await answered;
+                    await route.fulfill({ status: 204 });
+                });
+                await page.goto('/');
+                if (safari) {
+                    // A button a click presses takes no focus, and the focus it had falls to the page
+                    await page.evaluate(() =>
+                        document.addEventListener(
+                            'mousedown',
+                            (event) => {
+                                if (!(event.target instanceof Element) || !event.target.closest('button')) return;
+                                event.preventDefault();
+                                (document.activeElement as HTMLElement | null)?.blur();
+                            },
+                            true
+                        )
+                    );
+                }
+                await page.getByRole('button', { name: en.tank.list }).click();
+                const options = page.getByRole('option');
+                await options.nth(1).click();
+                await page.getByRole('button', { name: en.tank.report }).click();
+                await page.getByRole('button', { name: en.tank.reportYes, exact: true }).click();
+                // Otherwise, a click on the page meanwhile, on nothing that takes the focus
+                if (!safari) await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+                answerNow();
+                await expect(
+                    page.getByRole('status').filter({ hasText: 'Nemo is reported. Thank you.' })
+                ).toBeVisible();
+                if (safari) await expect(options.nth(1)).toBeFocused();
+                else expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+            }
+        );
+    }
 
     test("the keyboard reports the fish chosen, once asked again; never the visitor's own; Escape drops the question", async ({
         page,

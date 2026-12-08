@@ -54,14 +54,24 @@ export function limitFish(
     );
 }
 
-/** Counts a report against its address's limit: the 429 to answer, or undefined when it may be taken. */
+/** Counts a report against its address's limit and its block's, both or neither: the 429 to answer, or undefined when
+ * it may be taken. */
 export function limitReports(
     store: Store,
     ipKey: Uint8Array,
     network: Network,
     now: number
 ): Promise<Response | undefined> {
+    const day = utcDay(now);
     const address = hashNetwork(ipKey, network.address, now);
-    const key = `limit:report:${utcDay(now)}:${address}`;
-    return take(store, [{ key, ttl: DAY_S, max: LIMITS.reportsPerDay, error: 'too-many' }], now);
+    const block = hashNetwork(ipKey, network.block, now);
+    const { reportsPerAddress, reportsPerBlock } = LIMITS;
+    return take(
+        store,
+        [
+            { key: `limit:report:${day}:${address}`, ttl: DAY_S, max: reportsPerAddress, error: 'too-many' },
+            { key: `limit:report:block:${day}:${block}`, ttl: DAY_S, max: reportsPerBlock, error: 'too-many' }
+        ],
+        now
+    );
 }
