@@ -31,7 +31,7 @@ describe('a backup file', () => {
         expect(readBackup(only(backup.fish[0]), NOW)).toEqual({ ...backup, fish: [backup.fish[0]], waiting: [] });
     });
 
-    it('reads an export of version 1, frozen as it was written: a backup outlives the code that made it', () => {
+    it('reads a backup of version 1, frozen: a backup outlives the code that made it', () => {
         // Never edit backup-v1.json. A fish that gains a field reads it with a default; any other change bumps the
         // version and maps this one (ADR 0017)
         const v1 = readFileSync(new URL('backup-v1.json', import.meta.url), 'utf8');
