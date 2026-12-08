@@ -180,7 +180,7 @@ A button under the count, "List of fish" ("Liste des poissons"), opens the list 
 
 ## Making a fish
 
-A button beside the count, "Make your fish" ("Créer mon poisson"), opens the maker while this browser has no fish (`src/tank/maker.ts`, [ADR 0022](adr/0022-make-a-fish-in-the-page.md)): a pane of the list's glass, in the list's place, so the tank stays in sight.
+A button beside the count, "Make your fish" ("Créer mon poisson"), opens the maker while this browser has no fish (`src/tank/maker.ts`, its form `src/tank/maker-fields.ts`, [ADR 0022](adr/0022-make-a-fish-in-the-page.md)): a pane of the list's glass, in the list's place, so the tank stays in sight.
 
 ![The maker open in Midnight: the fish >=###*> with its name Bulle on top, beside Surprise me; the name field with 5/16; the tail's six shapes, the fourth chosen, and its colour slider on cyan with No colour; the body's shapes under them, the rest a scroll away; Add to the tank and Cancel at the foot](../e2e/visual.spec.ts-snapshots/maker-en-midnight-wide.png)
 
