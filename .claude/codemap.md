@@ -54,7 +54,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: json, PRIVATE, noContent, fail, refuseUncached, checkOrigin, checkJsonType, readBody, readWrite
   - → shared/api, shared/json, server/rules
   - ← server/limits, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve
-- **instance-limit.ts** (47) — The first guard of every route, before any Redis call ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)): how many requests one...
+- **instance-limit.ts** (51) — The first guard of every route, before any Redis call ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)): how many requests one...
   - exports: InstanceLimit
   - → server/limits, server/network, server/rules, shared/time
   - ← server/router, server/serve, vite-plugins/api
@@ -70,7 +70,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ROUTES, answer
   - → server/http, server/instance-limit, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, server/settings
   - ← api/index, vite-plugins/api
-- **rules.ts** (59) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+- **rules.ts** (61) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
   - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
   - → shared/time
   - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/store/contract

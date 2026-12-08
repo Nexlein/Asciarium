@@ -39,6 +39,8 @@ export const INSTANCE_LIMITS = {
     perAddressDay: 300,
     /** An IPv4 /24, an IPv6 /48. */
     perBlockDay: 1500,
+    /** Keys (an address or a block each) kept in a day; past them, the networks not seen yet share one `perBlockDay`
+     * ([ADR 0023](../docs/adr/0023-unseen-networks-share-a-count.md)). */
     networksKept: 100_000
 } as const;
 

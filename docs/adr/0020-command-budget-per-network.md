@@ -1,6 +1,6 @@
 # ADR 0020: A day's count per network in each instance, against the command budget
 
-- Status: Accepted
+- Status: Superseded by [ADR 0023](0023-unseen-networks-share-a-count.md), partly: the new networks past `networksKept`
 - Date: 2026-12-07
 - Links: [#40](https://github.com/Nexlein/Asciarium/pull/40)
 

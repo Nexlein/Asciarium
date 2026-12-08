@@ -40,17 +40,17 @@ describe('InstanceLimit', () => {
         expect(send(limit, '2001:db8:ab::1', 1)).toBe(1);
     });
 
-    it('past the networks it keeps in a day, counts only those it has seen: a known block still holds', () => {
+    it('past the networks it keeps in a day, counts the new ones together, as one block: filling it frees no network', () => {
         const limit = new InstanceLimit({ perAddressDay: 3, perBlockDay: 5, networksKept: 4 });
         // Two addresses in two /24s: four networks, all it keeps
         expect(send(limit, '10.0.0.1', 1) + send(limit, '10.0.1.1', 1)).toBe(2);
-        // A network it has not seen is not counted: the memory stays small
-        expect(send(limit, '192.0.2.1', 4)).toBe(4);
-        // A known address still counts: it had 1 of its 3
+        // A known address still counts on its own: it had 1 of its 3
         expect(send(limit, '10.0.1.1', 3)).toBe(2);
-        // A new address in a known block counts on the block, 1 of 5 so far: rotating addresses does not get past it
-        expect(send(limit, '10.0.0.2', 5)).toBe(4);
-        // The next day starts from nothing, and counts every network again
+        // A new address in a known block counts on the block, and on the count the new networks share: 2 of 5
+        expect(send(limit, '10.0.0.2', 2)).toBe(2);
+        // The new networks share the rest: a request whose address and block are both new counts there once
+        expect(send(limit, '192.0.2.1', 2) + send(limit, '198.51.100.1', 5)).toBe(3);
+        // The next day starts from nothing, and keeps every network again
         expect(send(limit, '192.0.2.1', 4, Date.UTC(2026, 11, 6))).toBe(3);
     });
 
