@@ -29,6 +29,17 @@ function water(): HTMLElement {
 const pressed = (button: number) =>
     Object.assign(new Event('pointerdown'), { pointerType: 'mouse', button, clientX: 400, clientY: 300 });
 
+/** A pen's event in the middle of the water, with this button: 0 its tip, 2 its barrel button. */
+const pen = (type: string, button: number) =>
+    Object.assign(new Event(type), {
+        pointerType: 'pen',
+        pointerId: 1,
+        isPrimary: true,
+        button,
+        clientX: 400,
+        clientY: 300
+    });
+
 describe('a mouse pressed on the water', () => {
     it('leaves a ring with its main button only: the others open a menu, scroll or go back', () => {
         const world = createWorld(1, { left: 16, right: 800, top: 130, bottom: 500, surface: 30 });
@@ -37,6 +48,20 @@ describe('a mouse pressed on the water', () => {
         for (const button of [1, 2, 3, 4]) tank.dispatchEvent(pressed(button));
         expect(world.ripples).toHaveLength(0);
         tank.dispatchEvent(pressed(0));
+        expect(world.ripples).toEqual([expect.objectContaining({ x: 400, y: 300 })]);
+    });
+});
+
+describe('a pen on the water', () => {
+    it('taps with its tip only: its barrel button opens a menu', () => {
+        const world = createWorld(1, { left: 16, right: 800, top: 130, bottom: 500, surface: 30 });
+        const tank = water();
+        followPointer(tank, world, NO_FISH);
+        tank.dispatchEvent(pen('pointerdown', 2));
+        tank.dispatchEvent(pen('pointerup', 2));
+        expect(world.ripples).toHaveLength(0);
+        tank.dispatchEvent(pen('pointerdown', 0));
+        tank.dispatchEvent(pen('pointerup', 0));
         expect(world.ripples).toEqual([expect.objectContaining({ x: 400, y: 300 })]);
     });
 });
