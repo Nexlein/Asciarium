@@ -646,8 +646,8 @@ html:not(.js) .intro-fish {
         background-color 0.2s;
 }
 
-/* A button: a pill, as in the bar but with a firmer edge to stand out (the list's button, the report's); the strong
-   one in the text colour, for the answer that acts */
+/* A button: a pill, as in the bar but with a firmer edge to stand out (the list's, the report's, the maker's); the
+   strong one in the text colour, for the answer that acts */
 .pill {
     gap: 10px;
     padding: 0 16px;

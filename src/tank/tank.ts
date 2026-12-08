@@ -1,7 +1,7 @@
 // The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and
-// draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at, and the
-// list of fish. The loop runs only while the tank is on screen, the page visible, and nothing holds it still (the
-// pause, reduced motion); otherwise everything stays where it is.
+// draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at, the list
+// of fish and the maker. The loop runs only while the tank is on screen, the page visible, and nothing holds it still
+// (the pause, reduced motion); otherwise everything stays where it is.
 import type { Me, OwnFish } from '../../shared/api.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
