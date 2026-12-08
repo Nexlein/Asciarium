@@ -34,17 +34,17 @@ export const fr: Dictionary = {
         reported: 'Signalé',
         list: 'Liste des poissons',
         empty: "Aucun poisson pour l'instant.",
-        error: "Les poissons n'ont pas pu être chargés. Réessayez plus tard.",
+        error: 'Impossible de charger les poissons. Réessayez plus tard.',
         ownHidden: "Votre poisson est masqué le temps d'une vérification.",
         ownRemoved: 'Votre poisson a été retiré.',
         report: 'Signaler ce poisson',
-        reportAsk: 'Signaler {name}\u00a0? Il sera vérifié.',
+        reportAsk: 'Signaler {name}\u00a0? Ce poisson sera vérifié.',
         reportYes: 'Signaler',
         reportNo: 'Annuler',
-        reportDone: '{name} est signalé. Merci.',
+        reportDone: 'Merci, le poisson {name} a bien été signalé.',
         reportTooMany: "Trop de signalements depuis votre réseau aujourd'hui. Réessayez demain.",
         reportGone: "Ce poisson a déjà quitté l'aquarium.",
-        reportFailed: "Le signalement n'a pas pu être envoyé. Réessayez plus tard."
+        reportFailed: "Impossible d'envoyer le signalement. Réessayez plus tard."
     },
     controls: {
         label: 'Affichage',

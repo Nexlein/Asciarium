@@ -29,7 +29,7 @@ test.describe('the fish', () => {
         await expect(page.locator('.fish-own')).toHaveText('Fish 9');
         await expect(page.locator('.intro-count')).toHaveText(`${size} fish`);
         await expect(page.locator('.intro-described')).toHaveText(
-            new RegExp(`^${size} fish swim in the tank, among them Fish 9, Fish 29 and Fish \\d+\\.$`)
+            new RegExp(`^${size} fish swim in the tank, including Fish 9, Fish 29 and Fish \\d+\\.$`)
         );
     });
 
