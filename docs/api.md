@@ -146,6 +146,38 @@ sequenceDiagram
 
 The edge keeps an `ok` or `moderation` answer for a few minutes (`HEALTH_CACHE` in `server/rules.ts`, [ADR 0002](adr/0002-upstash-redis-over-rest.md)): a fish hidden just now shows as `moderation` only once that copy expires, and the next uptime run after that mails the owner. After the owner's changes, `moderation` lingers the same way.
 
+## What a request costs
+
+Upstash bills a script as one command plus one for each command it runs, and each command of a pipeline on its own ([Upstash](https://upstash.com/docs/redis/overall/billing)); the Free plan allows 500K a month ([ADR 0002](adr/0002-upstash-redis-over-rest.md)). The scripts are in `server/store/redis.ts`.
+
+| Request                                              | Answer                                                                                                                            | Commands                       |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Any route                                            | refused by the count per instance, or by a check before the store: the request's shape, a forged or expired token, a refused name | 0                              |
+| The list, `GET /api/fish`; health, `GET /api/health` | each time the edge does not answer it                                                                                             | 1                              |
+| Your fish, `GET /api/me`                             | without a signed cookie / with one                                                                                                | 0 / 1                          |
+| A form token, `GET /api/form-token`                  |                                                                                                                                   | 0                              |
+| A new fish, `POST /api/fish`                         | `has-fish`, `fish-removed`                                                                                                        | 1                              |
+| A new fish, `POST /api/fish`                         | a token already spent                                                                                                             | 1                              |
+| A new fish, `POST /api/fish`                         | refused by a limit the instance holds full / the first time                                                                       | 1 / 3                          |
+| A new fish, `POST /api/fish`                         | made                                                                                                                              | 13 to 18                       |
+| A report, `POST /api/report`                         | without a fish's cookie, on the reporter's own fish, a bad id                                                                     | 0                              |
+| A report, `POST /api/report`                         | the reporter's fish not swimming, or under a day old                                                                              | 1                              |
+| A report, `POST /api/report`                         | refused by a limit the instance holds full / the first time                                                                       | 1 / 3                          |
+| A report, `POST /api/report`                         | past the limits: the fish gone / reported already by this visitor                                                                 | 7 to 9 / 9 to 11               |
+| A report, `POST /api/report`                         | counted / enough blocks but the day's hiding spent, so it waits for the owner / hidden                                            | 13 to 18 / 15 to 21 / 18 to 24 |
+
+A cookie whose fish the store no longer holds adds one command to a new fish. Requests already on their way when a counter fills each pay the first time's cost.
+
+The worst cases, at today's values in `server/rules.ts`:
+
+| Who                                   | Commands a day | How                                                                                                                                                      |
+| ------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| one address, in one function instance | about 1,330    | `LIMITS.fishPerAddress.day` fish at 19, `LIMITS.reportsPerAddress` reports at 24, the rest of `INSTANCE_LIMITS.perAddressDay` at 2; 760 without the fish |
+| one block, in one function instance   | about 5,360    | the same with `fishPerBlock.day`, `reportsPerBlock` and `perBlockDay`; 3,460 without the fish                                                            |
+| the tank at its cap                   | 9,500          | `LIMITS.tankPerDay` fish at 19                                                                                                                           |
+| the Free plan                         | about 16,700   | 500K a month over 30 days                                                                                                                                |
+| everything but new fish               | about 7,200    | what the cap leaves: some 3,600 visits with a fish (the list and `/api/me`), twice that without; the edge answers most lists (`LIST_CACHE`)              |
+
 ## Errors
 
 Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one of the page's own checks (`empty`, `too-long`, `bad-character`, `no-letter`, from `shared/name.ts`) or `refused` (a reserved name or the word list: the server does not say which). `has-fish` adds `fish` and `status`, `swimming` or `hidden`, as in `Me`.
