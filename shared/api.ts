@@ -39,7 +39,8 @@ export interface Created {
     fish: Fish;
 }
 
-/** `GET /api/me`: the visitor's own fish, found by the cookie. */
+/** `GET /api/me`: the visitor's own fish, found by the cookie. A 409 `has-fish` carries a swimming or hidden one the
+ * same way. */
 export type Me =
     /** No cookie, one this server did not sign, or one whose fish the store no longer holds. */
     | { status: 'none' }
@@ -94,7 +95,7 @@ export const ERRORS = {
     /** Reporting takes a fish of your own that swims: not a hidden or a removed one. */
     'no-fish': 403,
     'not-found': 404,
-    /** This browser already made a fish: `fish` is that one. */
+    /** This browser already made a fish: `fish` is that one, and `status` says whether it swims or is hidden. */
     'has-fish': 409,
     /** This browser's fish was removed by the owner: no new fish. */
     'fish-removed': 409,
@@ -110,8 +111,8 @@ export const ERRORS = {
 
 type ApiErrorCode = keyof typeof ERRORS;
 
-/** An error answer. Only "bad-name" and "has-fish" carry more than the code. */
+/** An error answer. Only "bad-name" and "has-fish" carry more than the code: "has-fish", the fish as `Me` has it. */
 export type ApiError =
     | { error: Exclude<ApiErrorCode, 'bad-name' | 'has-fish'> }
     | { error: 'bad-name'; reason: NameError | 'refused' }
-    | { error: 'has-fish'; fish: Fish };
+    | ({ error: 'has-fish' } & Extract<Me, { fish: Fish }>);

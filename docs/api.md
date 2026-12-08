@@ -32,7 +32,7 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 | `Report`    | `shared/api.ts`  | `id`                                                                                                                                                     |
 | `FormToken` | `shared/api.ts`  | `token`                                                                                                                                                  |
 | `Health`    | `shared/api.ts`  | `status`                                                                                                                                                 |
-| `ApiError`  | `shared/api.ts`  | `error`, and `reason` or `fish` for two codes ([Errors](#errors))                                                                                        |
+| `ApiError`  | `shared/api.ts`  | `error`, and `reason` for `bad-name`, `fish` and `status` for `has-fish` ([Errors](#errors))                                                             |
 
 ## Making a fish
 
@@ -59,7 +59,7 @@ sequenceDiagram
     end
 ```
 
-A refused fish uses no number ([ADR 0012](adr/0012-fish-numbers.md)). A browser that already made one gets 409 `has-fish` with that fish ([ADR 0003](adr/0003-one-fish-per-browser-signed-cookie.md)).
+A refused fish uses no number ([ADR 0012](adr/0012-fish-numbers.md)). A browser that already made one gets 409 `has-fish` with that fish and its `status`, `swimming` or `hidden`, as `/api/me` would give them ([ADR 0003](adr/0003-one-fish-per-browser-signed-cookie.md)).
 
 The token is spent before the limits count, on purpose: a replayed token never counts on a limit.
 
@@ -148,7 +148,7 @@ The edge keeps an `ok` or `moderation` answer for a few minutes (`HEALTH_CACHE` 
 
 ## Errors
 
-Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one of the page's own checks (`empty`, `too-long`, `bad-character`, `no-letter`, from `shared/name.ts`) or `refused` (a reserved name or the word list: the server does not say which). `has-fish` adds `fish`.
+Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one of the page's own checks (`empty`, `too-long`, `bad-character`, `no-letter`, from `shared/name.ts`) or `refused` (a reserved name or the word list: the server does not say which). `has-fish` adds `fish` and `status`, `swimming` or `hidden`, as in `Me`.
 
 | Code           | Status | When                                                                                                                                                    |
 | -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -158,7 +158,7 @@ Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one 
 | `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                                                   |
 | `no-fish`      | 403    | reporting without a fish of your own that swims (a hidden or removed fish cannot report)                                                                |
 | `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed; or no route has that address under `/api`                                                       |
-| `has-fish`     | 409    | this browser already made a fish                                                                                                                        |
+| `has-fish`     | 409    | this browser already made a fish, which swims or is hidden                                                                                              |
 | `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                                                               |
 | `too-many`     | 429    | too many fish, reports or requests from this network; `Retry-After` says when to try again                                                              |
 | `tank-full`    | 429    | the tank took all its new fish of the day; `Retry-After` says when                                                                                      |

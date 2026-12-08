@@ -40,7 +40,7 @@ export async function createFish(request: Request, settings: Settings, now: numb
     const mine = readCookie(request.headers.get('cookie'), settings.cookie);
     const state = mine ? await store.find(mine.id) : undefined;
     if (state?.status === 'removed') return fail({ error: 'fish-removed' });
-    if (state) return fail({ error: 'has-fish', fish: state.fish });
+    if (state) return fail({ error: 'has-fish', fish: state.fish, status: state.status });
     // The token before the limits: a replayed one never counts on a limit, and one refused by a limit is spent
     if (!(await store.spendNonce(nonce, TOKEN_MAX_AGE_MS / 1000))) return fail({ error: 'bad-token' });
     const limited = await limitFish(store, settings.ipKey, clientNetworks(request), now);

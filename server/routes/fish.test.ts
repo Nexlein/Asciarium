@@ -192,23 +192,23 @@ describe('POST /api/fish', () => {
         expect(store.calls).toEqual([]);
     });
 
-    it('gives a browser that has a fish that fish, and spends no number', async () => {
+    it('gives a browser that has a fish that fish, swimming, and spends no number', async () => {
         const { settings, store } = watched();
         const mine = await store.inner.create(newFish('Nemo'));
         const response = await make(settings, { changes: { cookie: cookieFor(mine.id, settings) } });
         expect(response.status).toBe(409);
-        expect(await response.json()).toEqual({ error: 'has-fish', fish: mine });
+        expect(await response.json()).toEqual({ error: 'has-fish', fish: mine, status: 'swimming' });
         expect(store.calls).toEqual(['find']);
         expect((await store.inner.create(newFish('Dory'))).number).toBe(1);
     });
 
-    it('gives a browser whose fish is hidden that fish too', async () => {
+    it('gives a browser whose fish is hidden that fish too, and says it is hidden', async () => {
         const { settings, store } = watched();
         const mine = await store.inner.create(newFish('Nemo'));
         await store.inner.hide(mine.id);
         const response = await make(settings, { changes: { cookie: cookieFor(mine.id, settings) } });
         expect(response.status).toBe(409);
-        expect(await response.json()).toEqual({ error: 'has-fish', fish: mine });
+        expect(await response.json()).toEqual({ error: 'has-fish', fish: mine, status: 'hidden' });
         expect(store.calls).toEqual(['find']);
     });
 
@@ -256,7 +256,7 @@ describe('POST /api/fish', () => {
             expect(cookieOf(lost)).toBe(cookieFor(fish?.id ?? '', settings));
             const again = await make(settings, { changes: { cookie: cookieOf(lost) } });
             expect(again.status).toBe(409);
-            expect(await again.json()).toEqual({ error: 'has-fish', fish });
+            expect(await again.json()).toEqual({ error: 'has-fish', fish, status: 'swimming' });
             expect(await store.inner.list(LIST_SIZE)).toEqual([fish]);
         });
 
