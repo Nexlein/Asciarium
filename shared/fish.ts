@@ -1,7 +1,7 @@
 // A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours
 // (docs/adr/0014-a-free-hue-per-part.md), its public shape and its drawing. A part is its own id, so a list may gain an
 // entry but never lose or change one: a stored fish would break.
-import { fieldsOf } from './json.ts';
+import { fieldsOf, isOneOf } from './json.ts';
 
 export const TAILS = ['><', '}<', ']<', '>=', '>-', '>>'] as const;
 export const BODIES = ['(', '{', '[', '#', '=', '~'] as const;
@@ -81,10 +81,6 @@ export function drawFish(parts: FishParts, facing: 'right' | 'left' = 'right'): 
     return fishSegments(parts, facing)
         .map((segment) => segment.text)
         .join('');
-}
-
-function isOneOf<T>(list: readonly T[], value: unknown): value is T {
-    return (list as readonly unknown[]).includes(value);
 }
 
 function isPartColour(value: unknown): value is PartColour {

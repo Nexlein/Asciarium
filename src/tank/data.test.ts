@@ -1,14 +1,20 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadFish, loadMe, sendReport } from './data.ts';
-import { numbered } from '../../tests/fixtures.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
+import type { NewFish } from '../../shared/api.ts';
+import { createFishSender, loadFish, loadMe, sendReport } from './data.ts';
+import type { Draft, FishSender } from './data.ts';
+import { NEMO, numbered } from '../../tests/fixtures.ts';
 
-/** A server that answers each path with this status and body (none: no body); a body of `Error` makes the request
- * fail. The requests it took, with their options. */
-function serve(answers: Record<string, [number, unknown]>): { path: string; init?: RequestInit }[] {
+type Answer = [number, unknown];
+
+/** A server that answers each path with this status and body (none: no body), or with what the function gives at each
+ * request; a body of `Error` makes the request fail. The requests it took, with their options. */
+function serve(answers: Record<string, Answer | (() => Answer)>): { path: string; init?: RequestInit }[] {
     const asked: { path: string; init?: RequestInit }[] = [];
     vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
         asked.push({ path, init });
-        const [status, body] = answers[path] ?? [404, { error: 'not-found' }];
+        const answer = answers[path];
+        const [status, body] = (typeof answer === 'function' ? answer() : answer) ?? [404, { error: 'not-found' }];
         if (body instanceof Error) throw body;
         return new Response(body === undefined ? null : JSON.stringify(body), { status });
     });
@@ -26,6 +32,23 @@ function hang(): { late: () => void } {
     );
     return { late: () => limit.abort(new DOMException('The operation timed out.', 'TimeoutError')) };
 }
+
+/** The API: a new form token at each ask, numbered from 1, and these answers to the new fish in turn, the last one
+ * again. The requests it took. */
+function api(...made: Answer[]) {
+    let tokens = 0;
+    let posts = 0;
+    return serve({
+        '/api/form-token': () => [200, { token: `token-${++tokens}` }],
+        '/api/fish': () => made[Math.min(posts++, made.length - 1)] ?? [500, { error: 'server-error' }]
+    });
+}
+
+/** What a request sent as JSON. */
+const sent = (init?: RequestInit): unknown => (typeof init?.body === 'string' ? JSON.parse(init.body) : undefined);
+/** The tokens the new fish went with, in order. */
+const tokensSent = (asked: { path: string; init?: RequestInit }[]) =>
+    asked.filter(({ path }) => path === '/api/fish').map(({ init }) => (sent(init) as NewFish).token);
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -134,5 +157,114 @@ describe('reporting a fish', () => {
         const reporting = sendReport(numbered(2).id);
         late();
         expect(await reporting).toBe('failed');
+    });
+});
+
+describe('making a fish', () => {
+    const draft: Draft = { ...NEMO, name: 'Bulle', website: '' };
+    const MINUTE = 60_000;
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    /** Sends the fish, and lets the token's 3 seconds run. */
+    const sendSoon = async (sender: FishSender) => {
+        const making = sender.send(draft);
+        await vi.advanceTimersByTimeAsync(TOKEN_MIN_AGE_MS);
+        return making;
+    };
+
+    it('sends the fish as JSON with a token, not before the token is 3 seconds old, and gives the fish made', async () => {
+        const asked = api([201, { fish: numbered(7) }]);
+        const sender = createFishSender();
+        sender.prepare();
+        const making = sender.send(draft);
+        await vi.advanceTimersByTimeAsync(TOKEN_MIN_AGE_MS - 1);
+        expect(asked.map(({ path }) => path)).toEqual(['/api/form-token']);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(await making).toEqual({ outcome: 'made', fish: numbered(7) });
+        const { init } = asked[1] ?? {};
+        expect(init?.method).toBe('POST');
+        expect(new Headers(init?.headers).get('content-type')).toBe('application/json');
+        expect(sent(init)).toEqual({ ...draft, token: 'token-1' });
+        expect(init?.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it('asks one token for the pane and the send together, sends at once with one old enough, and asks again past 25 minutes', async () => {
+        const asked = api([400, { error: 'bad-name', reason: 'refused' }]);
+        const sender = createFishSender();
+        sender.prepare();
+        sender.prepare();
+        await vi.advanceTimersByTimeAsync(10_000);
+        await sender.send(draft);
+        expect(asked.map(({ path }) => path)).toEqual(['/api/form-token', '/api/fish']);
+        await vi.advanceTimersByTimeAsync(25 * MINUTE);
+        sender.prepare();
+        const late = sender.send(draft);
+        await vi.advanceTimersByTimeAsync(TOKEN_MIN_AGE_MS);
+        await late;
+        expect(tokensSent(asked)).toEqual(['token-1', 'token-2']);
+    });
+
+    it('keeps the token after a refused name, which the server checks before it spends one; a new one after any other answer', async () => {
+        const asked = api(
+            [400, { error: 'bad-name', reason: 'no-letter' }],
+            [429, { error: 'too-many' }],
+            [201, { fish: numbered(7) }]
+        );
+        const sender = createFishSender();
+        await sendSoon(sender);
+        await sendSoon(sender);
+        await sendSoon(sender);
+        expect(tokensSent(asked)).toEqual(['token-1', 'token-1', 'token-2']);
+    });
+
+    it('sends once more with a new token, unseen, when the token is refused; refused again, it failed', async () => {
+        const asked = api([403, { error: 'bad-token' }], [201, { fish: numbered(7) }]);
+        const sender = createFishSender();
+        const making = sender.send(draft);
+        await vi.advanceTimersByTimeAsync(2 * TOKEN_MIN_AGE_MS);
+        expect(await making).toEqual({ outcome: 'made', fish: numbered(7) });
+        expect(tokensSent(asked)).toEqual(['token-1', 'token-2']);
+
+        const refused = api([403, { error: 'bad-token' }]);
+        const again = createFishSender().send(draft);
+        await vi.advanceTimersByTimeAsync(2 * TOKEN_MIN_AGE_MS);
+        expect(await again).toEqual({ outcome: 'failed' });
+        expect(tokensSent(refused)).toHaveLength(2);
+    });
+
+    it.each<[number, unknown, unknown]>([
+        [400, { error: 'bad-name', reason: 'no-letter' }, { outcome: 'bad-name', reason: 'no-letter' }],
+        [400, { error: 'bad-name', reason: 'refused' }, { outcome: 'bad-name', reason: 'refused' }],
+        [400, { error: 'bad-name', reason: 'unheard-of' }, { outcome: 'bad-name', reason: 'refused' }],
+        [409, { error: 'has-fish', fish: numbered(3) }, { outcome: 'has-fish' }],
+        [409, { error: 'fish-removed' }, { outcome: 'fish-removed' }],
+        [429, { error: 'too-many' }, { outcome: 'too-many' }],
+        [429, { error: 'tank-full' }, { outcome: 'tank-full' }],
+        [201, { fish: { ...numbered(7), tail: '<script>' } }, { outcome: 'failed' }],
+        [400, { error: 'bad-request' }, { outcome: 'failed' }],
+        [403, { error: 'bad-origin' }, { outcome: 'failed' }],
+        [409, { error: 'too-many' }, { outcome: 'failed' }],
+        [500, { error: 'server-error' }, { outcome: 'failed' }],
+        [503, { error: 'unavailable' }, { outcome: 'failed' }],
+        [200, {}, { outcome: 'failed' }],
+        [429, new Error('offline'), { outcome: 'failed' }]
+    ])('answered %i %o, says %o', async (status, body, outcome) => {
+        api([status, body]);
+        expect(await sendSoon(createFishSender())).toEqual(outcome);
+    });
+
+    it('failed when no token can be had, and asks again at the next send', async () => {
+        const asked = serve({ '/api/form-token': [503, { error: 'unavailable' }] });
+        const sender = createFishSender();
+        sender.prepare();
+        expect(await sender.send(draft)).toEqual({ outcome: 'failed' });
+        await sender.send(draft);
+        expect(asked.map(({ path }) => path)).toEqual(['/api/form-token', '/api/form-token']);
     });
 });

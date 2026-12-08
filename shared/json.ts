@@ -16,3 +16,8 @@ export function fieldsOf(value: unknown): Record<string, unknown> | undefined {
         ? (value as Record<string, unknown>)
         : undefined;
 }
+
+/** Whether a value is one of a list's: a part, an error code. */
+export function isOneOf<T>(list: readonly T[], value: unknown): value is T {
+    return (list as readonly unknown[]).includes(value);
+}

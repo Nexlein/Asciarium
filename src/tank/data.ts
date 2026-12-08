@@ -1,10 +1,14 @@
 // The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from
-// `GET /api/me`, asked together, and a fish reported with `POST /api/report`. The answers are read as untrusted: a fish
-// whose shape is off is left out, never drawn.
-import { readFishList, readMe } from '../../shared/api.ts';
-import type { Me, Report } from '../../shared/api.ts';
+// `GET /api/me`, asked together, a fish reported with `POST /api/report`, and a new fish sent with `POST /api/fish`
+// and its form token. The answers are read as untrusted: a fish whose shape is off is left out, never drawn.
+import { ERRORS, TOKEN_MIN_AGE_MS, readFishList, readMe } from '../../shared/api.ts';
+import type { Me, NewFish, Report } from '../../shared/api.ts';
+import { readFish } from '../../shared/fish.ts';
 import type { Fish } from '../../shared/fish.ts';
-import { fieldsOf } from '../../shared/json.ts';
+import { fieldsOf, isOneOf } from '../../shared/json.ts';
+import { NAME_ERRORS } from '../../shared/name.ts';
+import type { NameError } from '../../shared/name.ts';
+import { MINUTE_MS } from '../../shared/time.ts';
 
 /** How long the page waits for an answer from the API before it takes the request as failed, in milliseconds: a list
  * that never comes would leave the tank empty and silent. */
@@ -65,4 +69,107 @@ export async function sendReport(id: string): Promise<ReportOutcome> {
     } catch {
         return 'failed';
     }
+}
+
+/** A new fish as the maker gives it: its parts, its name as typed, and the honeypot's value. The token is the
+ * sender's. */
+export type Draft = Omit<NewFish, 'token'>;
+
+// The refusals the visitor is told of as they are, and every error the page acts on: any other answer is "failed"
+const TOLD = ['has-fish', 'fish-removed', 'too-many', 'tank-full'] as const;
+const HEARD = ['bad-name', 'bad-token', ...TOLD] as const;
+
+/** What became of a new fish: made, as the API keeps it; its name refused, and why ("refused": a word the server
+ * keeps to itself); this browser has a fish already, or had one the owner removed; too many new fish from this
+ * network, or the tank full for the day; or no answer to read. */
+type MakeOutcome =
+    | { outcome: 'made'; fish: Fish }
+    | { outcome: 'bad-name'; reason: NameError | 'refused' }
+    | { outcome: (typeof TOLD)[number] | 'failed' };
+
+const FAILED: MakeOutcome = { outcome: 'failed' };
+
+/** Sends a new fish once, with this token. "bad-token" when the server refused the token: spent, too fresh, too
+ * old. */
+async function postFish(fish: NewFish): Promise<MakeOutcome | 'bad-token'> {
+    try {
+        const response = await fetch('/api/fish', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify(fish),
+            signal: AbortSignal.timeout(API_WAIT)
+        });
+        const answer = fieldsOf(await response.json());
+        if (response.status === 201) {
+            const made = readFish(answer?.fish);
+            return made ? { outcome: 'made', fish: made } : FAILED;
+        }
+        // An error counts only with its own status: a proxy or a page from another origin answers too
+        const error = answer?.error;
+        if (!isOneOf(HEARD, error) || ERRORS[error] !== response.status) return FAILED;
+        if (error === 'bad-token') return error;
+        if (error !== 'bad-name') return { outcome: error };
+        const reason = answer?.reason;
+        return { outcome: 'bad-name', reason: isOneOf(NAME_ERRORS, reason) ? reason : 'refused' };
+    } catch {
+        return FAILED;
+    }
+}
+
+/** How long the page sends with a form token after it came: 5 minutes under the server's 30, which count from before
+ * the trip. A computer asleep may stop the page's clock: the server then refuses the token, and the page asks again. */
+const TOKEN_KEEP_MS = 25 * MINUTE_MS;
+
+export interface FishSender {
+    /** Asks for a form token ahead, as the maker opens: its 3 seconds run while the visitor chooses. Nothing when one
+     * fresh enough is kept, or on its way. */
+    prepare(): void;
+    /** Sends the new fish, once its token is old enough: the visitor never sees the wait. A refused token is the
+     * page's business: a new one is asked, and the fish sent once more. Never rejects. */
+    send(draft: Draft): Promise<MakeOutcome>;
+}
+
+/** The maker's link to the API: one form token at a time, timed on the page's clock from when it came, never read. */
+export function createFishSender(): FishSender {
+    let kept: { token: string; came: number } | undefined;
+    let asking: Promise<typeof kept> | undefined;
+    const fresh = () => (kept && performance.now() - kept.came <= TOKEN_KEEP_MS ? kept : undefined);
+    const ask = () =>
+        (asking ??= getJson('/api/form-token')
+            .then((answer) => {
+                const token = fieldsOf(answer)?.token;
+                return typeof token === 'string' ? { token, came: performance.now() } : undefined;
+            })
+            .catch(() => undefined)
+            .then((token) => {
+                asking = undefined;
+                kept = token;
+                return token;
+            }));
+    // A token old enough to send, or undefined when none can be had
+    const take = async () => {
+        const token = fresh() ?? (await ask());
+        if (!token) return undefined;
+        const wait = token.came + TOKEN_MIN_AGE_MS - performance.now();
+        if (wait > 0) await new Promise((done) => setTimeout(done, wait));
+        return token.token;
+    };
+    // The server spends a token on every answer but a refused name, which it checks first (server/routes/fish.ts)
+    const sendOnce = async (draft: Draft) => {
+        const token = await take();
+        if (token === undefined) return FAILED;
+        const answer = await postFish({ ...draft, token });
+        if (answer === 'bad-token' || answer.outcome !== 'bad-name') kept = undefined;
+        return answer;
+    };
+    return {
+        prepare() {
+            if (!fresh()) void ask();
+        },
+        async send(draft) {
+            const answer = await sendOnce(draft);
+            const again = answer === 'bad-token' ? await sendOnce(draft) : answer;
+            return again === 'bad-token' ? FAILED : again;
+        }
+    };
 }

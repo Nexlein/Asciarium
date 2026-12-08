@@ -28,6 +28,7 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 | `Created`   | `shared/api.ts`  | `fish`                                                                                                                                                   |
 | `FishList`  | `shared/api.ts`  | `fish`: a list                                                                                                                                           |
 | `Me`        | `shared/api.ts`  | `status`, and `fish` when the status is `swimming` or `hidden`                                                                                           |
+| `NewFish`   | `shared/api.ts`  | the parts, `name`, `token`, `website`                                                                                                                    |
 | `Report`    | `shared/api.ts`  | `id`                                                                                                                                                     |
 | `FormToken` | `shared/api.ts`  | `token`                                                                                                                                                  |
 | `Health`    | `shared/api.ts`  | `status`                                                                                                                                                 |
