@@ -115,6 +115,18 @@ test.describe('the list of fish', () => {
         await button.click();
         await expect(page.locator('.card')).toBeHidden();
         await expect(page.locator('.tank .fish-held')).toHaveCount(0);
+    });
+
+    test('Escape puts away a card the mouse brought first, then the list, the focus on the page or in it', async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(isMobile, 'a mouse');
+        await answer(page, { fish: named() });
+        await page.goto('/');
+        const button = page.getByRole('button', { name: en.tank.list });
+        const options = page.getByRole('option');
+        const name = page.locator('.card .card-name');
         // Escape closes it with the focus anywhere: here the water clicked, the focus left on the page
         await button.click();
         await expect(name).toHaveText('Nemo');
