@@ -93,6 +93,7 @@ describe('the templates', () => {
     it("the home: a share preview in each language, with the page's title and description, its own picture and the picture's description", () => {
         expect(shareTags(renderPage(template(home), home, 'en'))).toEqual([
             '<meta property="og:type" content="website" />',
+            '<meta property="og:site_name" content="Asciarium" />',
             '<meta property="og:url" content="https://asciarium.nexlein.dev/" />',
             `<meta property="og:title" content="${DICTIONARIES.en.page.title}" />`,
             `<meta property="og:description" content="${DICTIONARIES.en.page.description}" />`,
@@ -263,8 +264,10 @@ describe('the sitemap', () => {
         ]);
     });
 
-    it('is named in robots.txt, at the site address', () => {
-        expect(readFileSync(resolve(ROOT, 'public/robots.txt'), 'utf8')).toContain(`Sitemap: ${SITE}/sitemap.xml`);
+    it('is named in robots.txt, at the site address, which keeps crawlers off the API', () => {
+        const robots = readFileSync(resolve(ROOT, 'public/robots.txt'), 'utf8');
+        expect(robots).toContain(`Sitemap: ${SITE}/sitemap.xml`);
+        expect(robots).toMatch(/^Disallow: \/api\/$/m);
     });
 });
 

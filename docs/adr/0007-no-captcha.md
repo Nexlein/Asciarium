@@ -48,3 +48,4 @@ At the edge: one Vercel firewall rate-limit rule on `/api/` per IP, set by the o
 
 - 2026-12-06, Then Redis, Reports: "10 per network per day" → "10 per address (IPv4 address, IPv6 /64) per day"
 - 2026-12-06, Then Redis, Whole tank: "300 new fish per day" → "500 new fish per day" (changed by [ADR 0015](0015-one-fish-per-browser-limits-only-against-scripts.md); the table still shows the original number)
+- 2026-12-08, Errata, the 2026-12-06 line on Whole tank: listed as an erratum → not one: 500, the cap the code uses (`LIMITS.tankPerDay` in `server/rules.ts`), is a decision of [ADR 0015](0015-one-fish-per-browser-limits-only-against-scripts.md), so the table keeps the 300 decided here ([ADR 0016](0016-errata-in-accepted-adrs.md): a changed decision is not an erratum)

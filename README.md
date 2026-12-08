@@ -35,7 +35,7 @@ The one place that says where the work stands.
 | 0    | Tooling, CI, docs, placeholder page                                        | done, in production |
 | 1a   | Shared contract: fish parts, colours, types, API shapes                    | done, on `dev`      |
 | 1b   | API: fish, moderation, limits, cookie, local API                           | done, on `dev`      |
-| 2    | The tank, the 404 page, docs screenshots, visual tests                     | in progress         |
+| 2    | The tank, the 404 page, docs screenshots, visual tests                     | done, on `dev`      |
 | 3    | Making a fish                                                              | later               |
 | 4    | Audit, a pass on real phones, a screen reader and Windows, then production | later               |
 | 5    | Link from the portfolio                                                    | later               |

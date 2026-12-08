@@ -35,10 +35,12 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 
 ## Making a fish
 
+No page makes a fish yet: the form comes with step 3 ([status](../README.md#status)). Today the routes run, and the browser tests call them as the form will (`e2e/api.spec.ts`).
+
 ```mermaid
 sequenceDiagram
     accTitle: Making a fish
-    accDescr: When the form opens, the page fetches a form token. On send, it posts the name, the parts, the token and the empty honeypot. The functions run every check that needs no Redis, read the fish a signed cookie names, then spend the token, count the limits and take a number in Redis, and answer 201 with the fish and the cookie.
+    accDescr: When the form opens (step 3), the page fetches a form token. On send, it posts the name, the parts, the token and the empty honeypot. The functions run every check that needs no Redis, read the fish a signed cookie names, then spend the token, count the limits and take a number in Redis, and answer 201 with the fish and the cookie.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
@@ -56,10 +58,10 @@ A refused fish uses no number ([ADR 0012](adr/0012-fish-numbers.md)). A browser 
 
 The token is spent before the limits count, on purpose: a replayed token never counts on a limit.
 
-| Refused by                                              | The token                                                                                                                          |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| a check without Redis, `has-fish`, `fish-removed`       | not spent                                                                                                                          |
-| a limit, after the token check: `too-many`, `tank-full` | spent: the page fetches a fresh token for each attempt, and sends it once it is old enough (`TOKEN_MIN_AGE_MS` in `shared/api.ts`) |
+| Refused by                                              | The token                                                                                                   |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| a check without Redis, `has-fish`, `fish-removed`       | not spent                                                                                                   |
+| a limit, after the token check: `too-many`, `tank-full` | spent: each attempt needs a fresh token, sent once it is old enough (`TOKEN_MIN_AGE_MS` in `shared/api.ts`) |
 
 Known edge: when Redis wrote the fish but its answer never came back (a timeout), the API answers 503 `unavailable` and sets no cookie. The fish swims with no maker; the visitor may make another with a fresh token. The owner deletes the first on request ([Operations](operations.md#incidents-and-keys)).
 
@@ -122,7 +124,7 @@ sequenceDiagram
 - No honeypot and no form token: a report carries only an id; a swimming fish of its own, a day old, and the limit per address guard it instead.
 - Every report that passes step 8 counts on the address's limit, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.
 - How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md) and [ADR 0007](adr/0007-no-captcha.md).
-- The page reports from the list of fish (`sendReport` in `src/tank/data.ts`, [The list](design.md#the-list)): 204 is taken, 429 too many, 404 gone, 403 `no-fish` makes it ask `/api/me` again; any other answer, or none within 10 s, could not be sent. Its two questions as it opens wait 10 s too (`API_WAIT`): a list that does not come is said, then asked again.
+- The page reports from the list of fish (`sendReport` in `src/tank/data.ts`, [The list](design.md#the-list)): 204 is taken, 429 too many, 404 gone, 403 `no-fish` makes it ask `/api/me` again; any other answer, or none within `API_WAIT`, could not be sent. Its two questions as it opens wait as long: a list that does not come is said, then asked again.
 
 ## Health
 

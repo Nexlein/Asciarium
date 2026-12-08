@@ -17,8 +17,8 @@ describe('the count', () => {
     it('says how many fish swim, in each language', () => {
         expect(countText(24, 'en')).toBe('24 fish');
         expect(countText(1, 'en')).toBe('1 fish');
-        expect(countText(24, 'fr')).toBe('24 poissons');
-        expect(countText(1, 'fr')).toBe('1 poisson');
+        expect(countText(24, 'fr')).toBe('24\u00a0poissons');
+        expect(countText(1, 'fr')).toBe('1\u00a0poisson');
     });
 
     it('says the tank is empty when no fish swims', () => {
@@ -33,13 +33,15 @@ describe('the described image', () => {
     it('names one fish, or every fish up to three', () => {
         expect(describedText(['Nemo'], 'en')).toBe('1 fish swims in the tank: Nemo.');
         expect(describedText(names.slice(0, 3), 'en')).toBe('3 fish swim in the tank: Nemo, Ada and Bubbles.');
-        expect(describedText(names.slice(0, 2), 'fr')).toBe("2 poissons nagent dans l'aquarium\u00a0: Nemo et Ada.");
-        expect(describedText(['Bulle'], 'fr')).toBe("1 poisson nage dans l'aquarium\u00a0: Bulle.");
+        expect(describedText(names.slice(0, 2), 'fr')).toBe(
+            "2\u00a0poissons nagent dans l'aquarium\u00a0: Nemo et Ada."
+        );
+        expect(describedText(['Bulle'], 'fr')).toBe("1\u00a0poisson nage dans l'aquarium\u00a0: Bulle.");
     });
 
     it('names the first three among more', () => {
         expect(describedText(names, 'en')).toBe('5 fish swim in the tank, among them Nemo, Ada and Bubbles.');
-        expect(describedText(names, 'fr')).toBe("5 poissons nagent dans l'aquarium, dont Nemo, Ada et Bubbles.");
+        expect(describedText(names, 'fr')).toBe("5\u00a0poissons nagent dans l'aquarium, dont Nemo, Ada et Bubbles.");
     });
 
     it('says the tank is empty when no fish swims', () => {
@@ -59,7 +61,7 @@ describe("a fish's date", () => {
     it('counts the days in the tank by the calendar: the date shown and the count agree', () => {
         expect(daysText(made, new Date(2026, 11, 3, 23, 50).getTime(), 'en')).toBe('0 d');
         expect(daysText(made, new Date(2026, 11, 4, 0, 10).getTime(), 'en')).toBe('1 d');
-        expect(daysText(made, new Date(2026, 11, 13, 12, 0).getTime(), 'fr')).toBe('10 j');
+        expect(daysText(made, new Date(2026, 11, 13, 12, 0).getTime(), 'fr')).toBe('10\u00a0j');
     });
 
     it("never counts below 0 when the visitor's clock runs behind", () => {
@@ -137,15 +139,15 @@ describe('a fish read aloud from the list', () => {
         expect(spokenText(member, day(6), 'en')).toBe('Nemo, #12, 3 December 2026, 3 days in the tank, Your fish');
         // "n°" kept with its number by a no-break space
         expect(spokenText(member, day(6), 'fr')).toBe(
-            "Nemo, n°\u00a012, 3 décembre 2026, 3 jours dans l'aquarium, Votre poisson"
+            "Nemo, n°\u00a012, 3 décembre 2026, 3\u00a0jours dans l'aquarium, Votre poisson"
         );
     });
 
     it('says "day" for one, and in French for none too', () => {
         expect(spokenText(member, day(4), 'en')).toContain(', 1 day in the tank,');
         expect(spokenText(member, day(3), 'en')).toContain(', 0 days in the tank,');
-        expect(spokenText(member, day(4), 'fr')).toContain(", 1 jour dans l'aquarium,");
-        expect(spokenText(member, day(3), 'fr')).toContain(", 0 jour dans l'aquarium,");
+        expect(spokenText(member, day(4), 'fr')).toContain(", 1\u00a0jour dans l'aquarium,");
+        expect(spokenText(member, day(3), 'fr')).toContain(", 0\u00a0jour dans l'aquarium,");
     });
 
     it('says the first of the month as French says it: "1er"', () => {
@@ -164,7 +166,7 @@ describe('a fish read aloud from the list', () => {
     it('ends with its states: hidden, then reported', () => {
         expect(spokenText({ ...member, hidden: true }, day(6), 'en')).toMatch(/, Your fish, Hidden$/);
         expect(spokenText({ ...member, own: false, reported: true }, day(6), 'fr')).toMatch(
-            /, 3 jours dans l'aquarium, Signalé$/
+            /, 3\u00a0jours dans l'aquarium, Signalé$/
         );
     });
 });
