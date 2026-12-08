@@ -395,6 +395,20 @@
     text-shadow: 0 0 5px color-mix(in oklab, var(--ink) 45%, transparent);
 }
 
+/* Forced colours paint every character in the text's colour: what is not a fish takes the grey of quiet text, so the
+   fish stand out from the floor and what drifts */
+@media (forced-colors: active) {
+    .plane *,
+    .tank-surface {
+        color: GrayText;
+    }
+
+    .fish-part,
+    .fish-own {
+        color: CanvasText;
+    }
+}
+
 /* Frosted glass, for a fish's card and the list of fish: the surface seen through, its edge lit from above */
 .glass {
     position: relative;
@@ -405,6 +419,13 @@
         inset 0 1px 0 color-mix(in oklab, var(--glass-edge) 60%, transparent);
     font-variant-numeric: tabular-nums;
     backdrop-filter: blur(18px) saturate(160%);
+
+    /* Forced colours drop the shadow and the lit edge, and keep the glass see-through: a border and the window's
+       colour instead, so the pane has an edge and no fish shows through its words (WCAG 1.4.11) */
+    @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+        background: Canvas;
+    }
 }
 
 .glass::before {

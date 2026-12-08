@@ -1,7 +1,8 @@
 // What axe-core finds against WCAG 2.2 AA on each home and each 404, in each theme, on a computer and a phone: as it
 // loads, then on the home with the list of fish open on a fish and its card, and asked to report it. axe is put in the
 // page, so the CSP is set aside here (smoke.spec.ts checks it); motion is reduced, so it reads each piece where it
-// rests, not halfway in. Keyboard and screen reader flows: tank-*.spec.ts.
+// rests, not halfway in. Then what forced colours keep of the glass and the fish. Keyboard and screen reader flows:
+// tank-*.spec.ts.
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
 import { en } from '../src/i18n/en.ts';
@@ -64,6 +65,30 @@ for (const { path, words } of [
         });
     }
 }
+
+// Forced colours (a contrast theme on Windows) drop shadows and gradients, and keep a colour's see-through: the glass
+// keeps an edge and hides the water behind its words, and the fish stay apart from the floor
+test('in forced colours, the list of fish has an edge and the fish stand out from the floor', async ({ page }) => {
+    const fish = named();
+    await answer(page, { fish }, fish[2]);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/');
+    await expect(page.locator('.tank .fish')).toHaveCount(fish.length);
+    await page.getByRole('button', { name: en.tank.list }).click();
+    await expect(page.getByRole('listbox', { name: en.tank.list })).toBeVisible();
+    const look = await page.evaluate(() => {
+        const pane = getComputedStyle(document.querySelector('.fish-list') as Element);
+        return {
+            edge: pane.borderTopStyle,
+            glass: pane.backgroundColor,
+            fish: getComputedStyle(document.querySelector('.fish-part') as Element).color,
+            floor: getComputedStyle(document.querySelector('.dunes') as Element).color
+        };
+    });
+    expect(look.edge).toBe('solid');
+    expect(look.glass).toMatch(/^rgb\(/);
+    expect(look.fish).not.toBe(look.floor);
+});
 
 for (const path of ['/404.html', '/fr/404.html']) {
     for (const [colorScheme, theme] of THEMES) {
