@@ -54,6 +54,7 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     });
     // A mouse acts as it goes down; a finger or a pen once it lifts where it went down, so a swipe takes nothing: one
     // the page scrolls with ends in pointercancel, with no lift. Only the first finger down: two make a gesture
+    let tookFish = false;
     const act = (event: PointerEvent) => {
         const target = event.target as Element;
         if (target.closest(CONTROLS)) return;
@@ -64,16 +65,30 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
             : target.closest('.intro')
               ? undefined
               : to.nearest(event.clientX, event.clientY, FINGER_REACH);
-        if (!mouse) to.press(member);
+        if (!mouse) {
+            to.press(member);
+            tookFish = member !== undefined;
+        }
         if (member || holdStill()) return;
         const { x, y } = local(event);
         tap(world, x, y);
     };
     let down: { id: number; x: number; y: number } | undefined;
     tank.addEventListener('pointerdown', (event) => {
-        if (event.pointerType === 'mouse') act(event);
-        else down = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined;
+        if (event.pointerType === 'mouse') return act(event);
+        down = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined;
+        tookFish = false;
     });
+    // A tap that took a fish ends there. The browser's click after it may land on a button near the finger, which a
+    // touch screen moves it onto (WebKit, by the words' list button): it would open the list, and put the card away
+    tank.addEventListener(
+        'touchend',
+        (event) => {
+            if (tookFish) event.preventDefault();
+            tookFish = false;
+        },
+        { passive: false }
+    );
     tank.addEventListener('pointerup', (event) => {
         if (event.pointerType === 'mouse' || event.pointerId !== down?.id) return;
         const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
