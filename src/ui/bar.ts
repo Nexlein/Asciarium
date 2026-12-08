@@ -12,6 +12,9 @@ const THEME_KEY = 'theme';
 const LANG_KEY = 'lang';
 const LIGHT = '(prefers-color-scheme: light)';
 
+/** The theme picked by hand on any page, when there is one and the storage can be read. */
+const storedTheme = () => withStorage((storage) => storage.getItem(THEME_KEY));
+
 /** Colours the browser bar for a theme, in every theme-color meta. */
 function paintBar(theme: Theme): void {
     for (const meta of document.querySelectorAll('meta[name="theme-color"]'))
@@ -37,8 +40,7 @@ export function initBar(): void {
         window.dispatchEvent(new Event(THEME_EVENT));
     };
     // Until the visitor picks a theme, the page follows the system's light or dark setting, also when it changes
-    const initial = withStorage((storage) => storage.getItem(THEME_KEY));
-    let chosen = isTheme(initial);
+    let chosen = isTheme(storedTheme());
     for (const button of themes) {
         button.addEventListener('click', () => {
             const theme = button.dataset.themeId;
@@ -71,7 +73,7 @@ export function initBar(): void {
         if (!event.persisted) return;
         const paused = storedPause();
         if (paused !== undefined && paused !== motionPaused()) setPause(paused);
-        const theme = withStorage((storage) => storage.getItem(THEME_KEY));
+        const theme = storedTheme();
         if (!isTheme(theme)) return;
         chosen = true;
         if (theme !== root.dataset.theme) applyTheme(theme);
