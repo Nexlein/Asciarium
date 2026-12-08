@@ -253,7 +253,8 @@ export function startTank(): void {
     const ownFound = (me: Exclude<Me, { status: 'none' }>) => {
         const ours = focusFree(making.pane, making.button);
         maker.end();
-        setOwn(me, { joins: true, line: me.status === 'swimming' ? madeText(me.fish.name, lang) : undefined });
+        // A fish made or found swimming says so; any other status, where it stands (setOwn's default)
+        setOwn(me, { joins: true, ...(me.status === 'swimming' && { line: madeText(me.fish.name, lang) }) });
         if (ours) (parts.button.hidden ? ownLine : parts.button).focus();
     };
     const maker = createMaker(making, lang, {

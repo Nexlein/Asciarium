@@ -1,7 +1,7 @@
 // A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts) and the
 // maker (maker.ts), one open at a time. The tank hides what overflows it, so a pane keeps within the room left there
 // (--room, less --room-gap, in src/styles/tank.css). Also, for the maker and the tank (tank.ts): whether a late answer
-// may move the focus, and a key that belongs to a composition in the maker's name.
+// may move the focus; and, for any pane's Escape and the tank's, a key that belongs to a composition.
 import type { Box } from './card.ts';
 
 /** Fits an open pane in the room under the words, down to the tank's floor, and gives the box of the words, with
