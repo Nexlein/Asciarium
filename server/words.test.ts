@@ -168,6 +168,11 @@ describe('isRefusedName', () => {
         expect(refused('Yamashita')).toBe(true);
         // In lower case, nothing says where one word ends and the next begins
         expect(refused('mydick')).toBe(false);
+        // A strong word cut where a capital or a sign starts a new word, after a glued prefix: as Fish It must swim
+        expect(refused('BigfuCk')).toBe(false);
+        expect(refused('Bigfu-ck')).toBe(false);
+        // A long word read across two innocent ones
+        expect(refused('Smart Assistant')).toBe(true);
     });
 
     it('checks the hardest names of the longest length fast', () => {
