@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiError, Created } from '../../shared/api.ts';
-import { MAKE_STORE_CALLS } from '../../shared/api.ts';
+import { MAKE_STORE_CALLS, TOKEN_MAX_AGE_MS } from '../../shared/api.ts';
 import { MINUTE_MS } from '../../shared/time.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
@@ -281,10 +281,11 @@ describe('POST /api/fish', () => {
         });
     });
 
-    it('takes a form token once, and counts nothing for a replayed one', async () => {
+    it('takes a form token once, its nonce kept as long as a token is valid, and counts nothing for a replayed one', async () => {
         const { settings, store } = watched();
         const body = newFishBody(settings);
         expect((await make(settings, { body })).status).toBe(201);
+        expect(store.nonceTtls).toEqual([TOKEN_MAX_AGE_MS / 1000]);
         store.calls.splice(0);
         const again = await make(settings, { body });
         expect(again.status).toBe(403);

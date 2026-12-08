@@ -14,9 +14,11 @@ import { NEMO } from '../../tests/fixtures.ts';
 /** 12:30 UTC: 1800 seconds to the next hour, 41400 to the next day. */
 export const NOW = Date.UTC(2026, 11, 5, 12, 30);
 
-/** A memory store that records the name of each call. */
+/** A memory store that records the name of each call, and how long it keeps each nonce. */
 export class WatchedStore implements Store {
     readonly calls: string[] = [];
+    /** The seconds each spent nonce is kept, in order. */
+    readonly nonceTtls: number[] = [];
     readonly inner = new MemoryStore(() => NOW);
 
     list(count: number): Promise<Fish[]> {
@@ -36,6 +38,7 @@ export class WatchedStore implements Store {
 
     spendNonce(nonce: string, ttl: number): Promise<boolean> {
         this.calls.push('spendNonce');
+        this.nonceTtls.push(ttl);
         return this.inner.spendNonce(nonce, ttl);
     }
 
