@@ -21,8 +21,9 @@ const MAKE_WAIT = API_WAIT + MAKE_STORE_CALLS * STORE_WAIT_MS;
 export interface Catch {
     /** The latest fish, the highest number first. */
     pool: Fish[];
-    /** The visitor's own fish as the API sees it: none, swimming, hidden by reports, or removed. */
-    me: Me;
+    /** The visitor's own fish as the API sees it: none, swimming, hidden by reports, or removed; undefined when its
+     * answer cannot be had. */
+    me: Me | undefined;
 }
 
 /** What became of a report: taken; too many from this network today; the fish swims no more; the visitor's own fish
@@ -38,10 +39,10 @@ async function getJson(path: string): Promise<unknown> {
     return response.json();
 }
 
-/** The visitor's own fish, as the API sees it now. None when the answer cannot be had: the tank swims all the same. */
-export async function loadMe(): Promise<Me> {
-    const me = await getJson('/api/me').catch(() => undefined);
-    return readMe(me) ?? { status: 'none' };
+/** The visitor's own fish, as the API sees it now; undefined when the answer cannot be had, never "none": a browser
+ * with a fish would be offered another. */
+export async function loadMe(): Promise<Me | undefined> {
+    return readMe(await getJson('/api/me').catch(() => undefined));
 }
 
 /** The fish to show. Rejects when the list cannot be had; without "my fish", the tank swims all the same. */

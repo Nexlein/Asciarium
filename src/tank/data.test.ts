@@ -79,13 +79,13 @@ describe('loading the fish', () => {
         }
     );
 
-    it("swims without the visitor's fish when /api/me fails, as if there were none", async () => {
+    it("swims when /api/me fails, the visitor's fish unknown: never taken for none", async () => {
         serve({ '/api/fish': [200, { fish: [numbered(2)] }], '/api/me': [503, { error: 'unavailable' }] });
-        expect(await loadFish()).toEqual({ pool: [numbered(2)], me: { status: 'none' } });
+        expect(await loadFish()).toEqual({ pool: [numbered(2)], me: undefined });
         serve({ '/api/fish': [200, { fish: [numbered(2)] }], '/api/me': [200, new Error('offline')] });
-        expect((await loadFish()).me).toEqual({ status: 'none' });
+        expect((await loadFish()).me).toBeUndefined();
         serve({ '/api/fish': [200, { fish: [numbered(2)] }], '/api/me': [200, { status: 'swimming' }] });
-        expect((await loadFish()).me).toEqual({ status: 'none' });
+        expect((await loadFish()).me).toBeUndefined();
     });
 
     it('leaves out a fish whose shape is off', async () => {
@@ -113,11 +113,11 @@ describe('loading the fish', () => {
 });
 
 describe("the visitor's own fish, asked again", () => {
-    it('is where it stands now, or none when the answer cannot be had', async () => {
+    it('is where it stands now, or unknown when the answer cannot be had', async () => {
         serve({ '/api/me': [200, { status: 'hidden', fish: numbered(1) }] });
         expect(await loadMe()).toEqual({ status: 'hidden', fish: numbered(1) });
         serve({ '/api/me': [503, { error: 'unavailable' }] });
-        expect(await loadMe()).toEqual({ status: 'none' });
+        expect(await loadMe()).toBeUndefined();
     });
 });
 
