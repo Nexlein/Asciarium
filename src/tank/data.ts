@@ -156,7 +156,8 @@ export function createFishSender(): FishSender {
         if (wait > 0) await new Promise((done) => setTimeout(done, wait));
         return token.value;
     };
-    // The server spends a token on every answer but a refused name, which it checks first (server/routes/fish.ts)
+    // The server checks the name before it spends the token (server/routes/fish.ts): a refused name keeps it for the
+    // next try. Any other answer drops it: spent, or not worth keeping (the form refused, or a fish there already)
     const sendOnce = async (draft: Draft) => {
         const token = await take();
         if (token === undefined) return FAILED;
