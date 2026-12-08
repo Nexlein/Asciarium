@@ -1,9 +1,10 @@
 // Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of
 // glass under the words, in the list's place (pane.ts), opened by the button beside the count while this browser has
-// no fish. It starts from a fish drawn at random. The name is checked with the server's rules (shared/name.ts) once
-// the field is left or the fish sent; the parts are native radio groups, a shape read by its name in words; a hue per
-// part is a slider read as a colour's name, or the theme's ink. The fish goes with a form token the page times
-// (data.ts), and joins the tank (tank.ts). Built with textContent, styled through the CSSOM.
+// no fish. Its fields (makerFields) start from a fish drawn at random. The name is checked with the server's rules
+// (shared/name.ts) once the field is left or the fish sent; the parts are native radio groups, a shape read by its name
+// in words; a hue per part is a slider read as a colour's name, or the theme's ink. The pane (createMaker) sends the
+// fish with a form token the page times (data.ts), and the tank takes it (tank.ts). Built with textContent, styled
+// through the CSSOM.
 import { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
 import type { Fish, FishParts } from '../../shared/fish.ts';
 import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../shared/name.ts';
@@ -16,13 +17,20 @@ import { fitPane } from './pane.ts';
 import { paint } from './render.ts';
 import { hueText, makeFailedText, nameCountText, nameErrorText } from './words.ts';
 
+/** The parts that take a colour, in the order the pane shows them. */
+const COLOURED = ['tail', 'body', 'eye'] as const;
+type Coloured = (typeof COLOURED)[number];
+
+/** A fish's parts with a hue for each part that takes a colour: never the theme's ink. */
+type DrawnParts = Omit<FishParts, 'colours'> & { colours: Record<Coloured, number> };
+
 /** One entry of a list, drawn at random. */
 function drawOne<T>(list: readonly [T, ...T[]], random: () => number): T {
     return list[Math.floor(random() * list.length)] ?? list[0];
 }
 
-/** A fish to start from: every shape and hue drawn at random, no part in the theme's ink. */
-export function randomParts(random: () => number): FishParts {
+/** A fish to start from: every shape and hue drawn at random. */
+export function randomParts(random: () => number): DrawnParts {
     const hue = () => Math.floor(random() * 360);
     return {
         tail: drawOne(TAILS, random),
@@ -32,10 +40,6 @@ export function randomParts(random: () => number): FishParts {
         colours: { tail: hue(), body: hue(), eye: hue() }
     };
 }
-
-/** The parts that take a colour, in the order the pane shows them. */
-const COLOURED = ['tail', 'body', 'eye'] as const;
-type Coloured = (typeof COLOURED)[number];
 
 /** The maker's parts in the page (index.html): the button beside the count, and in the pane the preview, the button
  * that draws again, the fields built here, the honeypot, the line that says what stopped a fish, and its two
@@ -72,7 +76,8 @@ export function makerParts(words: HTMLElement): MakerParts | undefined {
 
 /** What the maker asks of the page. */
 interface MakerHandlers {
-    /** The maker opens: any other pane under the words closes (pane.ts). */
+    /** The maker opens: any other pane under the words closes (pane.ts), and what stopped a fish sent is no more said
+     * under the count. */
     opens(): void;
     /** The new fish swims: the tank takes it, ends the maker, says so, and takes the focus. */
     made(fish: Fish): void;
@@ -81,6 +86,8 @@ interface MakerHandlers {
     found(): Promise<boolean>;
     /** This browser's fish was removed by the owner: no new one; the tank ends the maker and says so. */
     removed(): void;
+    /** A fish sent was refused once the pane was closed: the tank says why under the count, where it shows. */
+    stopped(why: string): void;
 }
 
 export interface FishMaker {
@@ -108,10 +115,11 @@ function fieldset(legend: string, ...children: HTMLElement[]): HTMLFieldSetEleme
 }
 
 /** A row of radios, each a native input kept for the keyboard and screen readers, and its face beside it: a shape's
- * characters, read by its name in words instead; a size's word, read as it shows. */
-function choices(
+ * characters, read by its name in words instead; a size's word, read as it shows. `pick` takes the value chosen. */
+function choices<T extends string | number>(
     group: string,
-    options: readonly { value: string; face: string; spoken?: string }[]
+    options: readonly { value: T; face: string; spoken?: string }[],
+    pick: (value: T) => void
 ): { row: HTMLElement; inputs: HTMLInputElement[] } {
     const row = document.createElement('div');
     row.className = 'maker-choices';
@@ -121,8 +129,9 @@ function choices(
         const input = document.createElement('input');
         input.type = 'radio';
         input.name = group;
-        input.value = value;
+        input.value = String(value);
         input.className = 'visually-hidden';
+        input.addEventListener('change', () => pick(value));
         const shown = document.createElement('span');
         shown.className = spoken === undefined ? 'maker-face' : 'maker-face maker-glyph';
         shown.textContent = face;
@@ -140,40 +149,45 @@ function choices(
     return { row, inputs };
 }
 
-export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): FishMaker {
-    const { button, pane, preview, previewName, surprise, fields, trap, said, send, cancel } = parts;
+/** The pane's fields and the fish they make. */
+interface MakerFields {
+    /** The fish as chosen, and the name as typed: the server reads it again. */
+    chosen(): FishParts & { name: string };
+    /** The name the server will keep, or undefined, said under the field, when the rules refuse it. */
+    check(): string | undefined;
+    /** The server refused the name: why, said under the field. */
+    refuse(why: string): void;
+    /** Another fish drawn at random, its name kept. */
+    surprise(): void;
+    /** The focus in the name. */
+    focus(): void;
+}
+
+/** Builds the fields into the pane (name, a group per part, the size) and keeps the preview to what they choose. */
+function makerFields(parts: MakerParts, lang: Lang): MakerFields {
+    const { preview, previewName, fields } = parts;
     const words = DICTIONARIES[lang].maker;
-    const sender = createFishSender();
     // The fish as chosen: its shapes, each part's hue, and the parts in the theme's ink instead
-    let shapes = randomParts(Math.random);
-    const hues: Record<Coloured, number> = { tail: 0, body: 0, eye: 0 };
+    let drawn = randomParts(Math.random);
     const inks: Record<Coloured, boolean> = { tail: false, body: false, eye: false };
-    const takeHues = (drawn: FishParts) => {
-        for (const part of COLOURED) {
-            const colour = drawn.colours[part];
-            hues[part] = colour === 'ink' ? 0 : colour;
-            inks[part] = false;
-        }
-    };
-    takeHues(shapes);
-    const colourOf = (part: Coloured) => (inks[part] ? 'ink' : hues[part]);
+    const colourOf = (part: Coloured) => (inks[part] ? 'ink' : drawn.colours[part]);
     const current = (): FishParts => ({
-        ...shapes,
+        ...drawn,
         colours: { tail: colourOf('tail'), body: colourOf('body'), eye: colourOf('eye') }
     });
 
     // The name: its count, and its error, shown once the field is left with words in it or the fish sent, then
-    // following the typing
+    // following the typing. The error is a polite live region, written only when it changes: Enter in the field
+    // leaves the focus there, so its description is not read again
     const nameField = document.createElement('input');
     const count = document.createElement('span');
     const error = document.createElement('p');
     let checking = false;
     const showError = (message: string) => {
-        error.textContent = message;
+        if (error.textContent !== message) error.textContent = message;
         if (message) nameField.setAttribute('aria-invalid', 'true');
         else nameField.removeAttribute('aria-invalid');
     };
-    // The name the server will keep, or undefined, said, when the rules refuse it
     const check = () => {
         checking = true;
         const result = checkName(nameField.value);
@@ -193,14 +207,14 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     const sliders: { part: Coloured; range: HTMLInputElement; ink: HTMLInputElement }[] = [];
     const draw = () => paint(preview, current(), 'right');
     const showHue = (part: Coloured, range: HTMLInputElement) => {
-        range.setAttribute('aria-valuetext', hueText(hues[part], lang));
-        range.style.setProperty('--hue', String(hues[part]));
+        range.setAttribute('aria-valuetext', hueText(drawn.colours[part], lang));
+        range.style.setProperty('--hue', String(drawn.colours[part]));
     };
     const sync = () => {
         for (const { part, inputs } of radios)
-            for (const input of inputs) input.checked = input.value === String(shapes[part]);
+            for (const input of inputs) input.checked = input.value === String(drawn[part]);
         for (const { part, range, ink } of sliders) {
-            range.value = String(hues[part]);
+            range.value = String(drawn.colours[part]);
             range.disabled = inks[part];
             ink.checked = inks[part];
             showHue(part, range);
@@ -218,16 +232,13 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     ) => {
         const { row, inputs } = choices(
             `maker-${part}`,
-            list.map((shape) => ({ value: shape, face: shape, spoken: names[shape] }))
+            list.map((shape) => ({ value: shape, face: shape, spoken: names[shape] })),
+            (shape) => {
+                choose(shape);
+                draw();
+            }
         );
         radios.push({ part, inputs });
-        inputs.forEach((input, at) =>
-            input.addEventListener('change', () => {
-                const shape = list[at];
-                if (shape !== undefined) choose(shape);
-                draw();
-            })
-        );
         const colour = document.createElement('div');
         colour.className = 'maker-colour';
         const label = document.createElement('label');
@@ -248,7 +259,7 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
         colour.append(label, range, inkLabel);
         sliders.push({ part, range, ink });
         range.addEventListener('input', () => {
-            hues[part] = Number(range.value);
+            drawn = { ...drawn, colours: { ...drawn.colours, [part]: Number(range.value) } };
             showHue(part, range);
             draw();
         });
@@ -260,54 +271,72 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
         return fieldset(legend, row, colour);
     };
 
-    const build = () => {
-        const nameRow = document.createElement('div');
-        nameRow.className = 'maker-name-row';
-        const nameLabel = document.createElement('label');
-        nameField.type = 'text';
-        nameField.id = 'maker-name';
-        nameField.name = 'fish-name';
-        nameField.className = 'maker-name-field';
-        nameField.maxLength = NAME_INPUT_MAX;
-        nameField.autocomplete = 'off';
-        nameField.spellcheck = false;
-        nameField.setAttribute('aria-describedby', 'maker-count maker-error');
-        nameLabel.htmlFor = nameField.id;
-        nameLabel.textContent = words.name;
-        count.id = 'maker-count';
-        count.className = 'maker-count';
-        error.id = 'maker-error';
-        error.className = 'maker-error';
-        nameRow.append(nameLabel, count, nameField, error);
-        const sizes = choices(
-            'maker-size',
-            SIZES.map((size) => ({ value: String(size), face: words.sizes[size] }))
-        );
-        radios.push({ part: 'size', inputs: sizes.inputs });
-        sizes.inputs.forEach((input, at) =>
-            input.addEventListener('change', () => {
-                const size = SIZES[at];
-                if (size !== undefined) shapes = { ...shapes, size };
-                draw();
-            })
-        );
-        fields.replaceChildren(
-            nameRow,
-            partGroup('tail', words.tail, TAILS, words.tails, (tail) => (shapes = { ...shapes, tail })),
-            partGroup('body', words.body, BODIES, words.bodies, (body) => (shapes = { ...shapes, body })),
-            partGroup('eye', words.eye, EYES, words.eyes, (eye) => (shapes = { ...shapes, eye })),
-            fieldset(words.size, sizes.row)
-        );
-        nameField.addEventListener('input', () => {
-            showName();
-            if (checking) check();
-        });
-        nameField.addEventListener('blur', () => {
-            if (nameField.value.trim()) check();
-        });
+    const nameRow = document.createElement('div');
+    nameRow.className = 'maker-name-row';
+    const nameLabel = document.createElement('label');
+    nameField.type = 'text';
+    nameField.id = 'maker-name';
+    nameField.name = 'fish-name';
+    nameField.className = 'maker-name-field';
+    nameField.maxLength = NAME_INPUT_MAX;
+    nameField.autocomplete = 'off';
+    nameField.spellcheck = false;
+    nameField.setAttribute('aria-describedby', 'maker-count maker-error');
+    nameLabel.htmlFor = nameField.id;
+    nameLabel.textContent = words.name;
+    count.id = 'maker-count';
+    count.className = 'maker-count';
+    error.id = 'maker-error';
+    error.className = 'maker-error';
+    error.setAttribute('aria-live', 'polite');
+    nameRow.append(nameLabel, count, nameField, error);
+    const sizes = choices(
+        'maker-size',
+        SIZES.map((size) => ({ value: size, face: words.sizes[size] })),
+        (size) => {
+            drawn = { ...drawn, size };
+            draw();
+        }
+    );
+    radios.push({ part: 'size', inputs: sizes.inputs });
+    fields.replaceChildren(
+        nameRow,
+        partGroup('tail', words.tail, TAILS, words.tails, (tail) => (drawn = { ...drawn, tail })),
+        partGroup('body', words.body, BODIES, words.bodies, (body) => (drawn = { ...drawn, body })),
+        partGroup('eye', words.eye, EYES, words.eyes, (eye) => (drawn = { ...drawn, eye })),
+        fieldset(words.size, sizes.row)
+    );
+    nameField.addEventListener('input', () => {
         showName();
-        sync();
+        if (checking) check();
+    });
+    nameField.addEventListener('blur', () => {
+        if (nameField.value.trim()) check();
+    });
+    showName();
+    sync();
+
+    return {
+        chosen: () => ({ ...current(), name: nameField.value }),
+        check,
+        refuse(why) {
+            checking = true;
+            showError(why);
+        },
+        surprise() {
+            drawn = randomParts(Math.random);
+            for (const part of COLOURED) inks[part] = false;
+            sync();
+        },
+        focus: () => nameField.focus()
     };
+}
+
+export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): FishMaker {
+    const { button, pane, surprise, trap, said, send, cancel } = parts;
+    const sender = createFishSender();
+    // Built at the first opening
+    let fields: MakerFields | undefined;
 
     let area: Box | undefined;
     const measure = () => {
@@ -315,12 +344,12 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     };
     const open = () => {
         to.opens();
-        if (!fields.firstChild) build();
+        fields ??= makerFields(parts, lang);
         pane.hidden = false;
         button.setAttribute('aria-expanded', 'true');
         sender.prepare();
         measure();
-        nameField.focus();
+        fields.focus();
     };
     const close = () => {
         pane.hidden = true;
@@ -332,40 +361,42 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
         close();
         button.focus();
     };
-    // What became of the fish sent: the tank takes it and ends the maker, or the maker says what stopped it, open
-    // again if it was closed while the fish went. A refusal other than the name's spent the token: a new one comes
-    // ahead, so the next try waits for nothing
-    const afterSend = async (made: MakeOutcome) => {
+    // What became of the fish sent: the tank takes it and ends the maker, or the maker says what stopped it: under the
+    // name or in its foot, and under the count too when the pane was closed while the fish went. A refusal other than
+    // the name's spent the token: a new one comes ahead, so the next try waits for nothing
+    const afterSend = async (made: MakeOutcome, from: MakerFields) => {
         if (made.outcome === 'made') to.made(made.fish);
         else if (made.outcome === 'fish-removed') to.removed();
         else if (made.outcome !== 'has-fish' || !(await to.found())) {
-            if (pane.hidden) open();
+            let why: string;
             if (made.outcome === 'bad-name') {
-                checking = true;
-                showError(nameErrorText(made.reason, lang));
-                nameField.focus();
+                why = nameErrorText(made.reason, lang);
+                from.refuse(why);
+                if (!pane.hidden) from.focus();
             } else {
-                said.textContent = makeFailedText(made.outcome === 'has-fish' ? 'failed' : made.outcome, lang);
+                why = makeFailedText(made.outcome === 'has-fish' ? 'failed' : made.outcome, lang);
+                said.textContent = why;
                 sender.prepare();
             }
+            if (pane.hidden) to.stopped(why);
         }
     };
     // One at a time: the button keeps the focus while the fish goes (aria-disabled), and a second press does nothing
     let sending = false;
     pane.addEventListener('submit', (event) => {
         event.preventDefault();
-        if (sending) return;
-        const name = check();
-        if (name === undefined) {
-            nameField.focus();
+        if (sending || !fields) return;
+        const from = fields;
+        if (from.check() === undefined) {
+            from.focus();
             return;
         }
         sending = true;
         send.setAttribute('aria-disabled', 'true');
         said.textContent = '';
         void sender
-            .send({ ...current(), name: nameField.value, website: trap.value })
-            .then(afterSend)
+            .send({ ...from.chosen(), website: trap.value })
+            .then((made) => afterSend(made, from))
             .finally(() => {
                 sending = false;
                 send.removeAttribute('aria-disabled');
@@ -373,15 +404,13 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     });
     button.addEventListener('click', () => (pane.hidden ? open() : close()));
     cancel.addEventListener('click', leave);
-    surprise.addEventListener('click', () => {
-        shapes = randomParts(Math.random);
-        takeHues(shapes);
-        sync();
-    });
+    surprise.addEventListener('click', () => fields?.surprise());
     // Escape closes it, wherever the focus is; from inside, the focus goes back to its button. A card the mouse
-    // brought takes it first (tank.ts), and a key that ends a composition (an accent, a kana) is the field's
+    // brought takes it first (tank.ts), and a key that ends a composition (an accent, a kana) is the field's: Safari
+    // ends the composition before the key comes, which it then marks 229
     window.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || pane.hidden) return;
+        if (event.key !== 'Escape' || event.defaultPrevented || pane.hidden) return;
+        if (event.isComposing || event.keyCode === 229) return;
         event.preventDefault();
         if (pane.contains(document.activeElement)) leave();
         else close();

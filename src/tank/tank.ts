@@ -80,15 +80,16 @@ export function startTank(): void {
     let heldName: NameBox | undefined;
     const lang = pageLang();
     const card = createCard(tank, lang);
-    // Where the visitor's own fish stands, under the count: only when reports hide it or it was removed. The line
-    // stays in the page, empty, so screen readers hear it when it speaks. The words grow with it: laid out again, so
-    // the card and the light keep clear of them
-    const showOwn = (status: Me['status']) => {
-        const text = ownText(status, lang);
+    // Where the visitor's own fish stands, under the count: only when reports hide it or it was removed; or what
+    // stopped the fish sent once the maker was closed, until it opens again. The line stays in the page, empty, so
+    // screen readers hear it when it speaks. The words grow with it: laid out again, so the card and the light keep
+    // clear of them
+    const sayOwn = (text: string) => {
         if (ownLine.textContent === text) return;
         ownLine.textContent = text;
         layout();
     };
+    const showOwn = (status: Me['status']) => sayOwn(ownText(status, lang));
     // The count is a status line: written only when it changes, so a swap that keeps the number says nothing
     const say = (text: string, description = text) => {
         if (count.textContent !== text) count.textContent = text;
@@ -172,8 +173,8 @@ export function startTank(): void {
     });
 
     // The visitor's own fish joins the tank during the visit: made here, or found once another tab made it. Its card
-    // goes, if it was held as anyone's; held still, no frame would fade it in, so it shows at once. The list follows,
-    // and reports while it swims
+    // goes, if it was held as anyone's; held still, no frame would fade it in, so it shows at once. The list follows:
+    // its rows, if open, and its reports while the fish swims
     const adopt = (mine: OwnFish) => {
         if (!school) return;
         if (held?.fish.id === mine.fish.id) pick(undefined);
@@ -181,6 +182,7 @@ export function startTank(): void {
         if (holdStill()) school.settle();
         sayCast(school);
         list.enable(mine.status === 'swimming');
+        list.refresh();
     };
     // This browser has a fish now, made here or in another tab, or removed: the maker goes for good, the line under
     // the count says where the fish stands, and the words are measured again. The focus goes to the list's button, or
@@ -195,7 +197,10 @@ export function startTank(): void {
         if (ours) (parts.button.hidden ? ownLine : parts.button).focus();
     };
     const maker = createMaker(making, lang, {
-        opens: () => list.close(),
+        opens() {
+            list.close();
+            sayOwn('');
+        },
         made: (fish) => ownFound({ status: 'swimming', fish }),
         async found() {
             const me = await loadMe();
@@ -203,7 +208,8 @@ export function startTank(): void {
             ownFound(me);
             return true;
         },
-        removed: () => ownFound({ status: 'removed' })
+        removed: () => ownFound({ status: 'removed' }),
+        stopped: sayOwn
     });
 
     // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop

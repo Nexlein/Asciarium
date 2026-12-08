@@ -87,6 +87,8 @@ export interface FishList {
     enable(reports: boolean): void;
     /** Closes the list, the focus left where it is: another pane opens. */
     close(): void;
+    /** The fish swimming changed while it is open: the rows again, the choice and the focus kept. */
+    refresh(): void;
 }
 
 export function createList(parts: ListParts, lang: Lang, to: ListHandlers): FishList {
@@ -255,6 +257,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         },
         close() {
             if (!pane.hidden) close();
-        }
+        },
+        refresh
     };
 }
