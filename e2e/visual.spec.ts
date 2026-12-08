@@ -11,8 +11,9 @@ import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { CAST_SIZE } from '../src/tank/school.ts';
 import { THEMES } from '../src/ui/themes.ts';
 import { answer, answerMaking } from './answers.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, statusOf, test } from './fixtures.ts';
 import { settle, untilDrawn, varied } from './picture.ts';
+import { openMaker } from './tank.ts';
 
 /** Every request to this origin is answered from dist/ (serve, below) or as the API would: no server and no network
  * in the container. localhost keeps the page a secure context, as on the real site. */
@@ -53,10 +54,8 @@ async function askReport(page: Page, lang: Lang): Promise<void> {
 
 /** The maker open, from the fish its fixed random draws (picture.ts), named: the field keeps the focus. */
 async function nameFish(page: Page, lang: Lang): Promise<void> {
-    const words = DICTIONARIES[lang].maker;
     await answerMaking(page);
-    await page.getByRole('button', { name: words.make }).click();
-    await page.getByRole('textbox', { name: words.name }).fill('Bulle');
+    await (await openMaker(page, DICTIONARIES[lang])).name.fill('Bulle');
 }
 
 /** What each shot shows, past the tank drawn: the home as a first visit finds it, the list at work for a visitor
@@ -104,7 +103,7 @@ for (const size of ['wide', 'phone'] as const) {
 
         test.describe('an unknown address', () => {
             // The browser's own note that the address answered 404, as in not-found.spec.ts
-            test.use({ allowedErrors: [/status of 404/] });
+            test.use({ allowedErrors: [statusOf(404)] });
 
             for (const theme of THEMES)
                 test(`404 en ${theme}`, async ({ page }) => {

@@ -4,6 +4,8 @@ import {
     addFish,
     advance,
     createWorld,
+    drawOne,
+    drawUpTo,
     hold,
     release,
     removeFish,
@@ -56,6 +58,12 @@ describe('the random', () => {
     it('is seeded: one seed gives one path, another seed another', () => {
         expect(pathOf(3, 6, 30)).toEqual(pathOf(3, 6, 30));
         expect(pathOf(4, 6, 30)).not.toEqual(pathOf(3, 6, 30));
+    });
+
+    it('draws a whole number from 0 to the highest, and one of a list: none from an empty one', () => {
+        expect([0, 0.5, 0.999_999].map((roll) => drawUpTo(() => roll, 359))).toEqual([0, 180, 359]);
+        expect([0, 0.999_999].map((roll) => drawOne(() => roll, ['a', 'b', 'c']))).toEqual(['a', 'c']);
+        expect(drawOne(() => 0.5, [])).toBeUndefined();
     });
 });
 

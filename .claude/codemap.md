@@ -15,18 +15,20 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → server/router
 
 ## e2e
-- **answers.ts** (69) — The tank's API, answered in a browser test: made-up fish, the two questions the page asks as it loads, and a new fish with its form token.
-  - exports: named, Refusal, answer, answerMaking
+- **answers.ts** (70) — The tank's API, answered in a browser test: made-up fish, the two questions the page asks as it loads, and a new fish with its form token.
+  - exports: named, Refusal, meOf, answer, answerMaking
   - → shared/api, shared/fish, tests/fixtures
-  - ← e2e/picture, scripts/brand-images
-- **fixtures.ts** (34) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
-  - exports: test
-- **picture.ts** (44) — The tank held still for a picture, the same on every run: fish of every kind, the theme set and the page's random fixed before any script...
-  - exports: varied, settle, untilDrawn
-  - → shared/fish, tank/sim, ui/themes, e2e/answers
   - ← scripts/brand-images
-- **tank.ts** (89) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
-  - exports: reachedMiddle, transform, cardCoversList, animations, light, countFrames, TEXT_SPACING, addRules, composedEscape
+- **fixtures.ts** (38) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
+  - exports: statusOf, test
+  - ← e2e/tank
+- **picture.ts** (43) — The tank held still for a picture, the same on every run: fish of every kind, the theme set and the page's random fixed before any script...
+  - exports: varied, settle, untilDrawn
+  - → shared/fish, tank/sim, ui/themes, tests/fixtures
+  - ← scripts/brand-images
+- **tank.ts** (102) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
+  - exports: reachedMiddle, transform, cardCoversList, animations, light, countFrames, TEXT_SPACING, addRules, composedEscape, openMaker
+  - → i18n/en, e2e/fixtures
 - tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-decor.spec.ts, tank-fish.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-report.spec.ts, tank-still.spec.ts, visual.spec.ts
 
 ## scripts
@@ -96,8 +98,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: listFish, createFish
   - → shared/api, shared/fish, shared/name, server/cookie, server/form-token, server/http, server/limits, server/network, server/rules, server/settings, server/store/store, server/words
   - ← server/router
-- **fixtures.ts** (137) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
-  - exports: NOW, WatchedStore, RemovedStore, FailedCreateStore, watched, cookieFor, request, newFishBody
+- **fixtures.ts** (140) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
+  - exports: NOW, ISSUED, WatchedStore, RemovedStore, FailedCreateStore, watched, cookieFor, request, newFishBody
   - → server/cookie, server/form-token, server/settings, server/store/memory, server/store/store, shared/fish, shared/site, tests/fixtures
 - **form-token.ts** (9) — GET /api/form-token: a token for the form, fetched when it opens; no Redis ([ADR 0007](../../docs/adr/0007-no-captcha.md)).
   - exports: formToken
@@ -148,12 +150,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/words
 
 ## shared
-- **api.ts** (121) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
-  - exports: FishList, readFishList, readMe, NewFish, Created, Me, OwnFish, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, Health, ERRORS, ApiError
+- **api.ts** (124) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+  - exports: FishList, readFishList, readMe, NewFish, Created, Me, OwnFish, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, Health, ERRORS, NameRefusal, ApiError
   - → shared/fish, shared/json, shared/name, shared/time
   - ← e2e/answers, server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/store/redis, tank/cast, tank/data, tank/maker, tank/school, tank/tank, tank/words
-- **fish.ts** (120) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
-  - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, readFish, isFishId
+- **fish.ts** (123) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
+  - exports: TAILS, BODIES, EYES, SIZES, HUE_MAX, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, readFish, isFishId
   - → shared/json
   - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, i18n/en, tank/cast, tank/data, tank/maker, tank/render, tank/school, tank/words, tests/fixtures
 - **json.ts** (23) — JSON from outside the code (a request body, an API answer, a backup file, Upstash's answer), read as untrusted: nothing here throws, and ...
@@ -184,7 +186,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **en.ts** (133) — The page's words in English.
   - exports: en, Dictionary
   - → shared/fish
-  - ← i18n/dictionaries, i18n/fr
+  - ← e2e/tank, i18n/dictionaries, i18n/fr
 - **fr.ts** (106) — The page's words in French: the same keys as src/i18n/en.ts.
   - exports: fr
   - → i18n/en
@@ -213,12 +215,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Water, Box, NameBox, withName, cardSpot, Card, createCard
   - → core/lang, ui/motion, tank/cast, tank/facts, tank/render
   - ← tank/light, tank/list, tank/maker, tank/pane, tank/render, tank/tank
-- **cast.ts** (90) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
+- **cast.ts** (91) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Member, firstCast, arrival, nextSwap
   - → shared/api, shared/fish, tank/sim
-  - ← tank/card, tank/facts, tank/list, tank/pointer, tank/render, tank/report, tank/school, tank/tank, tank/words
-- **data.ts** (188) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
-  - exports: Catch, ReportOutcome, loadMe, loadFish, sendReport, Draft, MakeOutcome, FishSender, createFishSender
+  - ← tank/card, tank/facts, tank/list, tank/pointer, tank/render, tank/report, tank/school, tank/tank, tank/words, tests/fixtures
+- **data.ts** (195) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
+  - exports: Catch, ReportOutcome, loadMe, loadFish, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender
   - → shared/api, shared/fish, shared/json, shared/name, shared/time
   - ← tank/list, tank/maker, tank/report, tank/tank, tank/words
 - **decor.ts** (154) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
@@ -240,9 +242,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, FishList, createList
   - → core/lang, tank/card, tank/cast, tank/data, tank/facts, tank/pane, tank/report, tank/words
   - ← tank/tank
-- **maker.ts** (455) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
+- **maker.ts** (466) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
   - exports: randomParts, MakerParts, makerParts, FishMaker, createMaker
-  - → shared/api, shared/fish, shared/name, core/lang, i18n/dictionaries, tank/card, tank/data, tank/pane, tank/render, tank/words
+  - → shared/api, shared/fish, shared/name, core/lang, i18n/dictionaries, tank/card, tank/data, tank/pane, tank/render, tank/sim, tank/words
   - ← tank/tank
 - **pane.ts** (32) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts) and the maker (maker.ts), one open...
   - exports: fitPane, focusFree, composing
@@ -271,14 +273,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
   - exports: PHONE, Screen, screen
   - ← tank/decor, tank/light, tank/render, tank/tank
-- **sim.ts** (400) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
-  - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
-  - ← e2e/picture, tank/cast, tank/decor, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
+- **sim.ts** (412) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
+  - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, drawUpTo, drawOne, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
+  - ← e2e/picture, tank/cast, tank/decor, tank/light, tank/maker, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
 - **tank.ts** (406) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
   - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/keep-loading, tank/light, core/lang, tank/list, tank/maker, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
   - ← pages/home
-- **words.ts** (218) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
+- **words.ts** (217) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
   - exports: countText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, spokenText, hueText, drawnText, nameCountText, nameErrorText, makeFailedText, madeText
   - → shared/api, shared/fish, shared/name, shared/time, core/lang, i18n/dictionaries, tank/cast, tank/data
   - ← tank/facts, tank/list, tank/maker, tank/report, tank/tank
@@ -302,10 +304,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: bar.test.ts, motion.test.ts
 
 ## tests
-- **fixtures.ts** (33) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
-  - exports: NEMO, newFish, numbered, latest
-  - → shared/fish
-  - ← e2e/answers, server/routes/fixtures, server/store/contract
+- **fixtures.ts** (40) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
+  - exports: NEMO, newFish, numbered, latest, member
+  - → shared/fish, tank/cast
+  - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract
 - tests: api.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins

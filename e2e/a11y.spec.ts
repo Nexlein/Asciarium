@@ -10,7 +10,7 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { answer, answerMaking, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { reachedMiddle } from './tank.ts';
+import { openMaker, reachedMiddle } from './tank.ts';
 
 /** axe's tags for the WCAG 2.2 AA success criteria: those of 2.0, 2.1 and 2.2, levels A and AA. */
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -92,13 +92,11 @@ for (const { path, words } of [
             await page.emulateMedia({ colorScheme });
             await page.goto(path);
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-            await page.getByRole('button', { name: words.maker.make }).click();
-            const pane = page.getByRole('form', { name: words.maker.title });
-            await expect(pane).toBeVisible();
+            const { pane, name } = await openMaker(page, words);
             await page.evaluate(axe.source);
             expect(await violations(page)).toEqual([]);
             await pane.getByRole('button', { name: words.maker.send }).click();
-            await expect(pane.getByRole('textbox', { name: words.maker.name })).toHaveAttribute('aria-invalid', 'true');
+            await expect(name).toHaveAttribute('aria-invalid', 'true');
             expect(await violations(page)).toEqual([]);
         });
     }
@@ -133,8 +131,7 @@ test('on a phone, every word in the tank is 14 px at least: with the list open, 
     await answer(page, { fish });
     await answerMaking(page);
     await page.goto('/');
-    await page.getByRole('button', { name: en.maker.make }).click();
-    await page.getByRole('textbox', { name: en.maker.name }).fill('Bulle');
+    await (await openMaker(page)).name.fill('Bulle');
     await expect(page.locator('.maker-name')).toHaveText('Bulle');
     expect(await smallWords(page)).toEqual([]);
 });
@@ -169,8 +166,7 @@ test("in forced colours, the maker has an edge and its sliders are the system's 
     await answerMaking(page);
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/');
-    await page.getByRole('button', { name: en.maker.make }).click();
-    await expect(page.getByRole('form', { name: en.maker.title })).toBeVisible();
+    await openMaker(page);
     const look = await page.evaluate(() => ({
         edge: getComputedStyle(document.querySelector('.fish-maker') as Element).borderTopStyle,
         sliders: [...document.querySelectorAll('.maker-hue')].map((slider) => getComputedStyle(slider).appearance)

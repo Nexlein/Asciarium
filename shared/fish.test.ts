@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODIES, EYES, SIZES, TAILS, drawFish, fishSegments, isFishId, readFish, readParts } from './fish.ts';
+import { BODIES, EYES, HUE_MAX, SIZES, TAILS, drawFish, fishSegments, isFishId, readFish, readParts } from './fish.ts';
 import type { FishParts } from './fish.ts';
 import { NEMO } from '../tests/fixtures.ts';
 
@@ -77,8 +77,8 @@ describe('readParts', () => {
         expect(readParts({ ...NEMO, name: 'Nemo', number: 0, colours: { ...NEMO.colours, mouth: 90 } })).toEqual(NEMO);
     });
 
-    it('takes every hue from 0 to 359, and the text colour', () => {
-        for (const colour of [0, 359, 'ink'] as const) {
+    it('takes every hue from 0 to HUE_MAX, and the text colour', () => {
+        for (const colour of [0, HUE_MAX, 'ink'] as const) {
             expect(readParts({ ...NEMO, colours: { tail: colour, body: colour, eye: colour } })).toBeDefined();
         }
     });
@@ -92,7 +92,7 @@ describe('readParts', () => {
         ['no colours', { ...NEMO, colours: undefined }],
         ['colours as a list', { ...NEMO, colours: [30, 200, 'ink'] }],
         ['a missing colour', { ...NEMO, colours: { tail: 30, body: 200 } }],
-        ['a hue of 360', { ...NEMO, colours: { ...NEMO.colours, eye: 360 } }],
+        ['a hue past HUE_MAX', { ...NEMO, colours: { ...NEMO.colours, eye: HUE_MAX + 1 } }],
         ['a negative hue', { ...NEMO, colours: { ...NEMO.colours, eye: -1 } }],
         ['a hue with decimals', { ...NEMO, colours: { ...NEMO.colours, eye: 12.5 } }],
         ['a hue as text', { ...NEMO, colours: { ...NEMO.colours, eye: '120' } }],

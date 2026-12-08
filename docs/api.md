@@ -21,18 +21,18 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 
 ## Shapes
 
-| Type        | File             | Fields                                                                                                                                                   |
-| ----------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FishParts` | `shared/fish.ts` | `tail`, `body`, `eye`, `size`: ids from the lists of the [Design](design.md) page; `colours`: `tail`, `body`, `eye`, each a hue from 0 to 359 or `"ink"` |
-| `Fish`      | `shared/fish.ts` | the parts, `id` (a UUID), `number`, `name`, `createdAt` (ISO 8601, UTC)                                                                                  |
-| `Created`   | `shared/api.ts`  | `fish`                                                                                                                                                   |
-| `FishList`  | `shared/api.ts`  | `fish`: a list                                                                                                                                           |
-| `Me`        | `shared/api.ts`  | `status`, and `fish` when the status is `swimming` or `hidden`                                                                                           |
-| `NewFish`   | `shared/api.ts`  | the parts, `name`, `token`, `website`                                                                                                                    |
-| `Report`    | `shared/api.ts`  | `id`                                                                                                                                                     |
-| `FormToken` | `shared/api.ts`  | `token`                                                                                                                                                  |
-| `Health`    | `shared/api.ts`  | `status`                                                                                                                                                 |
-| `ApiError`  | `shared/api.ts`  | `error`, and `reason` for `bad-name`, `fish` and `status` for `has-fish` ([Errors](#errors))                                                             |
+| Type        | File             | Fields                                                                                                                                                         |
+| ----------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FishParts` | `shared/fish.ts` | `tail`, `body`, `eye`, `size`: ids from the lists of the [Design](design.md) page; `colours`: `tail`, `body`, `eye`, each a hue from 0 to `HUE_MAX` or `"ink"` |
+| `Fish`      | `shared/fish.ts` | the parts, `id` (a UUID), `number`, `name`, `createdAt` (ISO 8601, UTC)                                                                                        |
+| `Created`   | `shared/api.ts`  | `fish`                                                                                                                                                         |
+| `FishList`  | `shared/api.ts`  | `fish`: a list                                                                                                                                                 |
+| `Me`        | `shared/api.ts`  | `status`, and `fish` when the status is `swimming` or `hidden`                                                                                                 |
+| `NewFish`   | `shared/api.ts`  | the parts, `name`, `token`, `website`                                                                                                                          |
+| `Report`    | `shared/api.ts`  | `id`                                                                                                                                                           |
+| `FormToken` | `shared/api.ts`  | `token`                                                                                                                                                        |
+| `Health`    | `shared/api.ts`  | `status`                                                                                                                                                       |
+| `ApiError`  | `shared/api.ts`  | `error`, and `reason` for `bad-name`, `fish` and `status` for `has-fish` ([Errors](#errors))                                                                   |
 
 ## Making a fish
 

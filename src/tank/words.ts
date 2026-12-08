@@ -2,10 +2,9 @@
 // fish swim, the sentence a screen reader reads for the whole tank, one described image
 // (docs/adr/0010-accessibility-and-motion.md), a fish's date and marks on its card, a fish read aloud from the list, a
 // report asked for and what became of it, where the visitor's own fish stands, and the words of making one.
-import type { Me } from '../../shared/api.ts';
+import type { Me, NameRefusal } from '../../shared/api.ts';
 import type { FishParts } from '../../shared/fish.ts';
 import { NAME_MAX } from '../../shared/name.ts';
-import type { NameError } from '../../shared/name.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
@@ -190,7 +189,7 @@ export function nameCountText(count: number, lang: Lang): string {
 }
 
 /** Why a name is refused: by the rules the page checks as it is typed, or by the server's word list ("refused"). */
-export function nameErrorText(reason: NameError | 'refused', lang: Lang): string {
+export function nameErrorText(reason: NameRefusal, lang: Lang): string {
     const words = DICTIONARIES[lang].maker;
     const said = {
         empty: words.empty,

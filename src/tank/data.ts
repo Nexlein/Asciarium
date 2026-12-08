@@ -1,13 +1,20 @@
 // The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from
 // `GET /api/me`, asked together, a fish reported with `POST /api/report`, and a new fish sent with `POST /api/fish`
 // and its form token. The answers are read as untrusted: a fish whose shape is off is left out, never drawn.
-import { ERRORS, MAKE_STORE_CALLS, STORE_WAIT_MS, TOKEN_MIN_AGE_MS, readFishList, readMe } from '../../shared/api.ts';
-import type { Me, NewFish, OwnFish, Report } from '../../shared/api.ts';
+import {
+    ERRORS,
+    MAKE_STORE_CALLS,
+    STORE_WAIT_MS,
+    TOKEN_MAX_AGE_MS,
+    TOKEN_MIN_AGE_MS,
+    readFishList,
+    readMe
+} from '../../shared/api.ts';
+import type { Me, NameRefusal, NewFish, OwnFish, Report } from '../../shared/api.ts';
 import { readFish } from '../../shared/fish.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { fieldsOf, isOneOf } from '../../shared/json.ts';
 import { NAME_ERRORS } from '../../shared/name.ts';
-import type { NameError } from '../../shared/name.ts';
 import { MINUTE_MS } from '../../shared/time.ts';
 
 /** How long the page waits for an answer from the API before it takes the request as failed, in milliseconds: a list
@@ -39,6 +46,16 @@ async function getJson(path: string): Promise<unknown> {
     return response.json();
 }
 
+/** Sends this body as JSON, and gives up after `wait` milliseconds. */
+function postJson(path: string, body: unknown, wait = API_WAIT): Promise<Response> {
+    return fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(wait)
+    });
+}
+
 /** The visitor's own fish, as the API sees it now; undefined when the answer cannot be had, never "none": a browser
  * with a fish would be offered another. */
 export async function loadMe(): Promise<Me | undefined> {
@@ -56,14 +73,8 @@ export async function loadFish(): Promise<Catch> {
 /** Reports this fish, as a visitor whose own fish swims. Never rejects: a request that fails, or takes too long, is
  * "failed". */
 export async function sendReport(id: string): Promise<ReportOutcome> {
-    const body: Report = { id };
     try {
-        const response = await fetch('/api/report', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', accept: 'application/json' },
-            body: JSON.stringify(body),
-            signal: AbortSignal.timeout(API_WAIT)
-        });
+        const response = await postJson('/api/report', { id } satisfies Report);
         if (response.status === 204) return 'reported';
         if (response.status === 429) return 'too-many';
         if (response.status === 404) return 'gone';
@@ -89,7 +100,7 @@ const HANDLED_ERRORS = ['bad-name', 'bad-token', 'has-fish', ...TOLD_REFUSALS] a
  * new fish from this network, or the tank full for the day; or no answer to read. */
 export type MakeOutcome =
     | { outcome: 'made'; fish: Fish }
-    | { outcome: 'bad-name'; reason: NameError | 'refused' }
+    | { outcome: 'bad-name'; reason: NameRefusal }
     | { outcome: 'has-fish'; mine: OwnFish }
     | { outcome: (typeof TOLD_REFUSALS)[number] | 'failed' };
 
@@ -99,12 +110,7 @@ const FAILED = { outcome: 'failed' } as const satisfies MakeOutcome;
  * old. */
 async function postFish(fish: NewFish): Promise<MakeOutcome | 'bad-token'> {
     try {
-        const response = await fetch('/api/fish', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', accept: 'application/json' },
-            body: JSON.stringify(fish),
-            signal: AbortSignal.timeout(MAKE_WAIT)
-        });
+        const response = await postJson('/api/fish', fish, MAKE_WAIT);
         const answer = fieldsOf(await response.json());
         if (response.status === 201) {
             const made = readFish(answer?.fish);
@@ -126,9 +132,10 @@ async function postFish(fish: NewFish): Promise<MakeOutcome | 'bad-token'> {
     }
 }
 
-/** How long the page sends with a form token after it came: 5 minutes under the server's 30, which count from before
- * the trip. A computer asleep may stop the page's clock: the server then refuses the token, and the page asks again. */
-const TOKEN_KEEP_MS = 25 * MINUTE_MS;
+/** How long the page sends with a form token after it came: 5 minutes under the server's `TOKEN_MAX_AGE_MS`, which
+ * counts from before the trip. A computer asleep may stop the page's clock: the server then refuses the token, and the
+ * page asks again. */
+export const TOKEN_KEEP_MS = TOKEN_MAX_AGE_MS - 5 * MINUTE_MS;
 
 /** What the maker sends with: a form token asked ahead, and the fish sent once it may be. */
 export interface FishSender {

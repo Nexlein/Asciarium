@@ -6,7 +6,7 @@
 // fish with a form token the page times (data.ts), and the tank takes it (tank.ts). Built with textContent, styled
 // through the CSSOM.
 import type { OwnFish } from '../../shared/api.ts';
-import { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
+import { BODIES, EYES, HUE_MAX, SIZES, TAILS } from '../../shared/fish.ts';
 import type { Fish, FishParts } from '../../shared/fish.ts';
 import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../shared/name.ts';
 import type { Lang } from '../core/lang.ts';
@@ -16,6 +16,7 @@ import { createFishSender } from './data.ts';
 import type { MakeOutcome } from './data.ts';
 import { composing, fitPane, focusFree } from './pane.ts';
 import { paint } from './render.ts';
+import { drawOne, drawUpTo } from './sim.ts';
 import { drawnText, hueText, makeFailedText, nameCountText, nameErrorText } from './words.ts';
 
 /** The parts that take a colour, in the order the pane shows them. */
@@ -25,19 +26,14 @@ type Coloured = (typeof COLOURED)[number];
 /** A fish's parts with a hue for each part that takes a colour: never the theme's ink. */
 type DrawnParts = Omit<FishParts, 'colours'> & { colours: Record<Coloured, number> };
 
-/** One entry of a list, drawn at random. */
-function drawOne<T>(list: readonly [T, ...T[]], random: () => number): T {
-    return list[Math.floor(random() * list.length)] ?? list[0];
-}
-
 /** A fish to start from: every shape and hue drawn at random. */
 export function randomParts(random: () => number): DrawnParts {
-    const hue = () => Math.floor(random() * 360);
+    const hue = () => drawUpTo(random, HUE_MAX);
     return {
-        tail: drawOne(TAILS, random),
-        body: drawOne(BODIES, random),
-        eye: drawOne(EYES, random),
-        size: drawOne(SIZES, random),
+        tail: drawOne(random, TAILS),
+        body: drawOne(random, BODIES),
+        eye: drawOne(random, EYES),
+        size: drawOne(random, SIZES),
         colours: { tail: hue(), body: hue(), eye: hue() }
     };
 }
@@ -164,6 +160,81 @@ function choices<T extends string | number>(
     return { row, inputs };
 }
 
+/** The name's row in the pane: the field, its count and its error, and the pane's checks of the name. */
+type NameField = Pick<MakerFields, 'check' | 'refuse'> & { row: HTMLElement; input: HTMLInputElement };
+
+/** The name, shown in the preview as the server will keep it, and counted. Its error shows once the field is left with
+ * words in it or the fish sent, then follows the typing. The error is a polite live region, written only when it
+ * changes: Enter in the field leaves the focus there, so its description is not read again. */
+function nameField(previewName: HTMLElement, lang: Lang): NameField {
+    const words = DICTIONARIES[lang].maker;
+    const input = document.createElement('input');
+    const count = document.createElement('span');
+    const error = document.createElement('p');
+    let checking = false;
+    const showError = (message: string) => {
+        if (error.textContent !== message) error.textContent = message;
+        if (message) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+    };
+    const check = () => {
+        checking = true;
+        const result = checkName(input.value);
+        showError(result.ok ? '' : nameErrorText(result.error, lang));
+        return result.ok ? result.name : undefined;
+    };
+    const showName = () => {
+        const name = normalName(input.value);
+        const length = nameLength(name);
+        count.textContent = nameCountText(length, lang);
+        count.classList.toggle('maker-count-over', length > NAME_MAX);
+        previewName.textContent = name;
+    };
+
+    const row = document.createElement('div');
+    row.className = 'maker-name-row';
+    const label = document.createElement('label');
+    input.type = 'text';
+    input.id = 'maker-name';
+    input.name = 'fish-name';
+    input.className = 'maker-name-field';
+    input.maxLength = NAME_INPUT_MAX;
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('aria-describedby', 'maker-count maker-error');
+    label.htmlFor = input.id;
+    label.textContent = words.name;
+    count.id = 'maker-count';
+    count.className = 'maker-count';
+    error.id = 'maker-error';
+    error.className = 'maker-error';
+    error.setAttribute('aria-live', 'polite');
+    row.append(label, count, input, error);
+    input.addEventListener('input', () => {
+        showName();
+        if (checking) check();
+    });
+    input.addEventListener('blur', () => {
+        if (input.value.trim()) check();
+    });
+    showName();
+
+    // A screen reader hears an error once: written after the field takes the focus, it comes from the live region
+    // only, not again in the field's description
+    return {
+        row,
+        input,
+        check: () => {
+            if (!checkName(input.value).ok) input.focus();
+            return check();
+        },
+        refuse: (why) => {
+            checking = true;
+            showError(why);
+        }
+    };
+}
+
 /** The pane's fields and the fish they make. */
 interface MakerFields {
     /** The fish as chosen, and the name as typed: the server reads it again. */
@@ -191,32 +262,6 @@ function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         ...drawn,
         colours: { tail: colourOf('tail'), body: colourOf('body'), eye: colourOf('eye') }
     });
-
-    // The name: its count, and its error, shown once the field is left with words in it or the fish sent, then
-    // following the typing. The error is a polite live region, written only when it changes: Enter in the field
-    // leaves the focus there, so its description is not read again
-    const nameField = document.createElement('input');
-    const count = document.createElement('span');
-    const error = document.createElement('p');
-    let checking = false;
-    const showError = (message: string) => {
-        if (error.textContent !== message) error.textContent = message;
-        if (message) nameField.setAttribute('aria-invalid', 'true');
-        else nameField.removeAttribute('aria-invalid');
-    };
-    const check = () => {
-        checking = true;
-        const result = checkName(nameField.value);
-        showError(result.ok ? '' : nameErrorText(result.error, lang));
-        return result.ok ? result.name : undefined;
-    };
-    const showName = () => {
-        const name = normalName(nameField.value);
-        const length = nameLength(name);
-        count.textContent = nameCountText(length, lang);
-        count.classList.toggle('maker-count-over', length > NAME_MAX);
-        previewName.textContent = name;
-    };
 
     // Each control, to set it to the fish chosen
     const radios: { part: 'tail' | 'body' | 'eye' | 'size'; inputs: HTMLInputElement[] }[] = [];
@@ -263,7 +308,7 @@ function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         range.id = `maker-${part}-hue`;
         range.className = 'maker-hue';
         range.min = '0';
-        range.max = '359';
+        range.max = `${HUE_MAX}`;
         range.step = '1';
         label.htmlFor = range.id;
         label.textContent = words.colour;
@@ -287,25 +332,7 @@ function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         return fieldset(legend, row, colour);
     };
 
-    const nameRow = document.createElement('div');
-    nameRow.className = 'maker-name-row';
-    const nameLabel = document.createElement('label');
-    nameField.type = 'text';
-    nameField.id = 'maker-name';
-    nameField.name = 'fish-name';
-    nameField.className = 'maker-name-field';
-    nameField.maxLength = NAME_INPUT_MAX;
-    nameField.autocomplete = 'off';
-    nameField.spellcheck = false;
-    nameField.setAttribute('aria-describedby', 'maker-count maker-error');
-    nameLabel.htmlFor = nameField.id;
-    nameLabel.textContent = words.name;
-    count.id = 'maker-count';
-    count.className = 'maker-count';
-    error.id = 'maker-error';
-    error.className = 'maker-error';
-    error.setAttribute('aria-live', 'polite');
-    nameRow.append(nameLabel, count, nameField, error);
+    const name = nameField(previewName, lang);
     const sizes = choices(
         'maker-size',
         SIZES.map((size) => ({ value: size, face: words.sizes[size] })),
@@ -316,46 +343,30 @@ function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     );
     radios.push({ part: 'size', inputs: sizes.inputs });
     fields.replaceChildren(
-        nameRow,
+        name.row,
         partGroup('tail', words.tail, TAILS, words.tails, (tail) => (drawn = { ...drawn, tail })),
         partGroup('body', words.body, BODIES, words.bodies, (body) => (drawn = { ...drawn, body })),
         partGroup('eye', words.eye, EYES, words.eyes, (eye) => (drawn = { ...drawn, eye })),
         fieldset(words.size, sizes.row)
     );
-    nameField.addEventListener('input', () => {
-        showName();
-        if (checking) check();
-    });
-    nameField.addEventListener('blur', () => {
-        if (nameField.value.trim()) check();
-    });
     // Enter sends only from the name: on a shape, a hue or a box, the browser would send the fish half chosen
     fields.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target !== nameField)
+        if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target !== name.input)
             event.preventDefault();
     });
-    showName();
     sync();
 
-    // A screen reader hears an error once: written after the field takes the focus, it comes from the live region
-    // only, not again in the field's description
     return {
-        chosen: () => ({ ...current(), name: nameField.value }),
-        check() {
-            if (!checkName(nameField.value).ok) nameField.focus();
-            return check();
-        },
-        refuse(why) {
-            checking = true;
-            showError(why);
-        },
+        chosen: () => ({ ...current(), name: name.input.value }),
+        check: () => name.check(),
+        refuse: (why) => name.refuse(why),
         surprise() {
             drawn = randomParts(Math.random);
             for (const part of COLOURED) inks[part] = false;
             sync();
             parts.surpriseSaid.textContent = drawnText(current(), lang);
         },
-        focus: () => nameField.focus()
+        focus: () => name.input.focus()
     };
 }
 
@@ -391,8 +402,8 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     // What became of the fish sent: the tank takes it, or the one another tab made, and ends the maker; or the maker
     // says what stopped it: under the name or in its foot, and under the count too when the pane was closed while the
     // fish went; there, a name's refusal says which fish it is about. A name refused takes the focus to the field,
-    // unless the visitor put it elsewhere meanwhile. A refusal other than the name's spent the token: a new one comes
-    // ahead, so the next try waits for nothing
+    // unless the visitor put it elsewhere meanwhile. Any other refusal dropped the token, spent or not worth keeping
+    // (data.ts): a new one comes ahead, so the next try waits for nothing
     const afterSend = (made: MakeOutcome, from: MakerFields) => {
         if (made.outcome === 'made') to.made(made.fish);
         else if (made.outcome === 'has-fish') to.found(made.mine);

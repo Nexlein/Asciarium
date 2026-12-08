@@ -7,6 +7,10 @@ import { test as base, expect } from '@playwright/test';
 const abortedByNavigation = (text: string) =>
     text.includes('downloadable font: download failed') && text.includes('status=2152398850');
 
+/** The console error of a request answered with one of these statuses, as the engines word it ("the server responded
+ * with a status of 404"): for `allowedErrors`, where a bare number would also match one in an address. */
+export const statusOf = (...codes: number[]): RegExp => new RegExp(`status of (${codes.join('|')})\\b`);
+
 export const test = base.extend<{ allowedErrors: RegExp[]; consoleErrors: string[] }>({
     allowedErrors: [[], { option: true }],
     consoleErrors: [

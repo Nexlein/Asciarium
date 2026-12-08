@@ -1,13 +1,16 @@
 // Making a fish (src/tank/maker.ts), as the production build serves it: by keyboard and by mouse, the name checked
 // before it goes, each refusal said, the new fish in the tank and the list at once, one pane under the words at a time.
 import type { Page } from '@playwright/test';
+import { TOKEN_MIN_AGE_MS } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
+import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
+import { latest } from '../tests/fixtures.ts';
 import type { Refusal } from './answers.ts';
-import { answer, answerMaking, latest, named } from './answers.ts';
-import { expect, test } from './fixtures.ts';
-import { TEXT_SPACING, addRules, composedEscape } from './tank.ts';
+import { answer, answerMaking, named } from './answers.ts';
+import { expect, statusOf, test } from './fixtures.ts';
+import { TEXT_SPACING, addRules, composedEscape, openMaker } from './tank.ts';
 
 /** The fish the API makes in these tests: number 4, after named()'s four. */
 const BULLE: Fish = {
@@ -39,16 +42,12 @@ async function errorAtFocus(page: Page): Promise<() => Promise<string[]>> {
     return () => page.evaluate(() => (window as unknown as { errorAtFocus: string[] }).errorAtFocus);
 }
 
-/** Opens the maker with its button, the tank's fish and no fish of the visitor's. */
-async function openMaker(page: Page, ...made: Parameters<typeof answerMaking>[1][]) {
+/** Opens the maker on the tank's fish, for a visitor with no fish, the API answering the fish sent with `made`. */
+async function openWith(page: Page, ...made: Parameters<typeof answerMaking>[1][]) {
     await answer(page, { fish: named() });
     const sent = await answerMaking(page, ...made);
     await page.goto('/');
-    const button = page.getByRole('button', { name: en.maker.make });
-    await button.click();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    const pane = page.getByRole('form', { name: en.maker.title });
-    return { button, pane, name: pane.getByRole('textbox', { name: en.maker.name }), sent };
+    return { ...(await openMaker(page)), sent };
 }
 
 test.describe('making a fish', () => {
@@ -68,7 +67,7 @@ test.describe('making a fish', () => {
         const name = pane.getByRole('textbox', { name: en.maker.name });
         await expect(name).toBeFocused();
         await page.keyboard.type('Bulle');
-        await expect(pane.locator('.maker-count')).toHaveText('5/16');
+        await expect(pane.locator('.maker-count')).toHaveText(`5/${NAME_MAX}`);
         await expect(pane.locator('.maker-name')).toHaveText('Bulle');
         // The tail: its shapes by their names, the arrows move the choice
         const tail = pane.getByRole('group', { name: en.maker.tail });
@@ -116,7 +115,7 @@ test.describe('making a fish', () => {
     test('a mouse picks the shapes and draws another fish; the name is checked before anything goes', async ({
         page
     }) => {
-        const { pane, name, sent } = await openMaker(page, { fish: BULLE });
+        const { pane, name, sent } = await openWith(page, { fish: BULLE });
         const preview = pane.locator('.maker-fish');
         const before = await preview.innerHTML();
         await pane.getByRole('button', { name: en.maker.random }).click();
@@ -139,10 +138,10 @@ test.describe('making a fish', () => {
         await expect(name).toBeFocused();
         expect(await heard()).toEqual(['']);
         await expect(name).toHaveAttribute('aria-invalid', 'true');
-        await expect(name).toHaveAccessibleDescription(`0/16 ${en.maker.empty}`);
+        await expect(name).toHaveAccessibleDescription(`0/${NAME_MAX} ${en.maker.empty}`);
         await name.fill('Bulle Bulle Bulle!');
-        await expect(pane.locator('.maker-count')).toHaveText('18/16');
-        await expect(name).toHaveAccessibleDescription(`18/16 ${en.maker.badCharacter}`);
+        await expect(pane.locator('.maker-count')).toHaveText(`18/${NAME_MAX}`);
+        await expect(name).toHaveAccessibleDescription(`18/${NAME_MAX} ${en.maker.badCharacter}`);
         await name.fill('Bulle');
         await expect(name).not.toHaveAttribute('aria-invalid');
         expect(sent).toEqual([]);
@@ -157,7 +156,7 @@ test.describe('making a fish', () => {
         isMobile
     }) => {
         test.skip(isMobile, 'a keyboard');
-        const { pane, name } = await openMaker(page, { fish: BULLE });
+        const { pane, name } = await openWith(page, { fish: BULLE });
         const tail = pane.getByRole('group', { name: en.maker.tail });
         const size = pane.getByRole('group', { name: en.maker.size });
         // With no name, a send would say so and take the focus to the name: each control keeps it instead
@@ -177,10 +176,10 @@ test.describe('making a fish', () => {
     });
 
     test.describe('refused', () => {
-        test.use({ allowedErrors: [/400|429|500/] });
+        test.use({ allowedErrors: [statusOf(400, 429, 500)] });
 
         test('a name the server refuses is said under the field, which takes the focus', async ({ page }) => {
-            const { pane, name } = await openMaker(page, {
+            const { pane, name } = await openWith(page, {
                 status: 400,
                 json: { error: 'bad-name', reason: 'refused' }
             } satisfies Refusal);
@@ -190,7 +189,7 @@ test.describe('making a fish', () => {
             await expect(name).toHaveAttribute('aria-invalid', 'true');
             await expect(name).toBeFocused();
             expect(await heard()).toEqual(['']);
-            await expect(name).toHaveAccessibleDescription(`5/16 ${en.maker.refused}`);
+            await expect(name).toHaveAccessibleDescription(`5/${NAME_MAX} ${en.maker.refused}`);
             await expect(pane.locator('.maker-error')).toHaveAttribute('aria-live', 'polite');
             await expect(pane).toBeVisible();
         });
@@ -201,7 +200,7 @@ test.describe('making a fish', () => {
         }) => {
             test.skip(isMobile, 'a keyboard');
             const held = Promise.withResolvers<void>();
-            const { pane, name, sent } = await openMaker(page, {
+            const { pane, name, sent } = await openWith(page, {
                 status: 400,
                 json: { error: 'bad-name', reason: 'refused' },
                 after: held.promise
@@ -212,7 +211,7 @@ test.describe('making a fish', () => {
             const other = page.getByRole('link', { name: en.controls.otherLanguage });
             await other.focus();
             held.resolve();
-            await expect(name).toHaveAccessibleDescription(`5/16 ${en.maker.refused}`);
+            await expect(name).toHaveAccessibleDescription(`5/${NAME_MAX} ${en.maker.refused}`);
             await expect(pane).toBeVisible();
             await expect(other).toBeFocused();
         });
@@ -223,7 +222,7 @@ test.describe('making a fish', () => {
             [{ status: 500, json: { error: 'server-error' } }, en.maker.failed]
         ] satisfies [Refusal, string][]) {
             test(`${refusal.json.error} is said in the pane, which stays open`, async ({ page }) => {
-                const { pane, name, button } = await openMaker(page, refusal);
+                const { pane, name, button } = await openWith(page, refusal);
                 await name.fill('Bulle');
                 await pane.getByRole('button', { name: en.maker.send }).click();
                 await expect(pane.getByRole('status')).toHaveText(said);
@@ -233,19 +232,26 @@ test.describe('making a fish', () => {
         }
 
         test('a refusal brings a new token at once, so trying again waits for nothing', async ({ page }) => {
+            await page.clock.install();
             let tokens = 0;
-            page.on('request', (request) => {
+            page.on('requestfinished', (request) => {
                 if (request.url().endsWith('/api/form-token')) tokens += 1;
             });
-            const { pane, name } = await openMaker(page, {
+            const { pane, name, sent } = await openWith(page, {
                 status: 429,
                 json: { error: 'too-many' }
             } satisfies Refusal);
-            await expect.poll(() => tokens).toBe(1);
             await name.fill('Bulle');
-            await pane.getByRole('button', { name: en.maker.send }).click();
+            const send = pane.getByRole('button', { name: en.maker.send });
+            await send.click();
             await expect(pane.getByRole('status')).toHaveText(en.maker.tooMany);
             await expect.poll(() => tokens).toBe(2);
+            // The visitor reads the refusal while the new token grows old enough. Then the page's clock stops: a send
+            // that waited for a token would never go
+            await page.waitForTimeout(TOKEN_MIN_AGE_MS + 500);
+            await page.clock.pauseAt(Date.now() + 1000);
+            await send.click();
+            await expect.poll(() => sent.length).toBe(2);
         });
 
         test('closed while the fish goes, what stopped it is said under the count, and in the pane once open', async ({
@@ -254,7 +260,7 @@ test.describe('making a fish', () => {
         }) => {
             test.skip(isMobile, 'a keyboard');
             const held = Promise.withResolvers<void>();
-            const { pane, name, button, sent } = await openMaker(page, {
+            const { pane, name, button, sent } = await openWith(page, {
                 status: 429,
                 json: { error: 'tank-full' },
                 after: held.promise
@@ -281,7 +287,7 @@ test.describe('making a fish', () => {
         }) => {
             test.skip(isMobile, 'a keyboard');
             const held = Promise.withResolvers<void>();
-            const { pane, name, button, sent } = await openMaker(page, {
+            const { pane, name, button, sent } = await openWith(page, {
                 status: 400,
                 json: { error: 'bad-name', reason: 'refused' },
                 after: held.promise
@@ -296,13 +302,13 @@ test.describe('making a fish', () => {
             await page.keyboard.press('Enter');
             await expect(name).toBeFocused();
             await expect(page.locator('.intro-own')).toBeEmpty();
-            await expect(name).toHaveAccessibleDescription(`5/16 ${en.maker.refused}`);
+            await expect(name).toHaveAccessibleDescription(`5/${NAME_MAX} ${en.maker.refused}`);
             await expect(pane).toBeVisible();
         });
     });
 
     test.describe('this browser had a fish already', () => {
-        test.use({ allowedErrors: [/409/] });
+        test.use({ allowedErrors: [statusOf(409)] });
 
         // /api/me still says none: the fish can only come from the 409
         for (const [status, said] of [
@@ -312,7 +318,7 @@ test.describe('making a fish', () => {
             test(`made in another tab, ${status}: the fish the answer names joins as the visitor's`, async ({
                 page
             }) => {
-                const { pane, name, button } = await openMaker(page, {
+                const { pane, name, button } = await openWith(page, {
                     status: 409,
                     json: { error: 'has-fish', fish: BULLE, status }
                 } satisfies Refusal);
@@ -328,7 +334,7 @@ test.describe('making a fish', () => {
         }
 
         test('removed by the owner: no new fish, and the page says why', async ({ page }) => {
-            const { pane, name, button } = await openMaker(page, {
+            const { pane, name, button } = await openWith(page, {
                 status: 409,
                 json: { error: 'fish-removed' }
             } satisfies Refusal);
@@ -345,7 +351,7 @@ test.describe('making a fish', () => {
         isMobile
     }) => {
         test.skip(isMobile, 'a keyboard');
-        const { button, pane, name } = await openMaker(page);
+        const { button, pane, name } = await openWith(page);
         await name.fill('Bulle');
         // A key that ends a composition in the name is the field's
         await composedEscape(page);
@@ -377,7 +383,7 @@ test.describe('making a fish', () => {
         }) => {
             await page.setViewportSize({ width, height });
             if (spaced) await page.addInitScript(addRules, TEXT_SPACING);
-            await openMaker(page);
+            await openWith(page);
             // How far the element's bottom passes the tank's, both read at once: the page may scroll to the focus
             const past = (selector: string) =>
                 page.evaluate((within) => {
@@ -392,7 +398,7 @@ test.describe('making a fish', () => {
     test('made while the visitor went elsewhere: the focus stays where they put it', async ({ page, isMobile }) => {
         test.skip(isMobile, 'a keyboard');
         const held = Promise.withResolvers<void>();
-        const { pane, name, sent } = await openMaker(page, { fish: BULLE, after: held.promise });
+        const { pane, name, sent } = await openWith(page, { fish: BULLE, after: held.promise });
         await name.fill('Bulle');
         await name.press('Enter');
         await expect.poll(() => sent.length).toBe(1);
@@ -409,7 +415,7 @@ test.describe('making a fish', () => {
         page
     }) => {
         const held = Promise.withResolvers<void>();
-        const { pane, name, sent } = await openMaker(page, { fish: BULLE, after: held.promise });
+        const { pane, name, sent } = await openWith(page, { fish: BULLE, after: held.promise });
         await name.fill('Bulle');
         await pane.getByRole('button', { name: en.maker.send }).click();
         await expect.poll(() => sent.length).toBe(1);
@@ -434,7 +440,7 @@ test.describe('making a fish', () => {
         test.use({ reducedMotion: 'reduce' });
 
         test('under reduced motion, the new fish shows at once, whole', async ({ page }) => {
-            const { pane, name } = await openMaker(page, { fish: BULLE });
+            const { pane, name } = await openWith(page, { fish: BULLE });
             await name.fill('Bulle');
             await pane.getByRole('button', { name: en.maker.send }).click();
             const mine = page.locator('.fish', { has: page.locator('.fish-own') });
@@ -444,7 +450,7 @@ test.describe('making a fish', () => {
     });
 
     test('paused, the new fish shows at once, whole', async ({ page }) => {
-        const { pane, name } = await openMaker(page, { fish: BULLE });
+        const { pane, name } = await openWith(page, { fish: BULLE });
         await page.getByRole('button', { name: en.controls.pause }).click();
         await name.fill('Bulle');
         await pane.getByRole('button', { name: en.maker.send }).click();
@@ -458,8 +464,7 @@ test.describe('making a fish', () => {
         await answer(page, { fish: named() });
         await answerMaking(page, { fish: BULLE });
         await page.goto('/fr/');
-        await page.getByRole('button', { name: fr.maker.make }).click();
-        const pane = page.getByRole('form', { name: fr.maker.title });
+        const { pane } = await openMaker(page, fr);
         const tail = pane.getByRole('group', { name: fr.maker.tail });
         await expect(tail.getByRole('radio', { name: 'Fourchue' })).toBeChecked();
         await expect(tail.getByRole('slider', { name: fr.maker.colour })).toHaveAttribute('aria-valuetext', 'rose, 0');

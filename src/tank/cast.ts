@@ -2,6 +2,7 @@
 // latest fish the API sends (LIST_SIZE, server/rules.ts), and now and then one swapped for another. Plain data, no DOM.
 import type { Me, OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
+import { drawOne, drawUpTo } from './sim.ts';
 import type { Depth } from './sim.ts';
 
 export interface Member {
@@ -44,7 +45,7 @@ export function firstCast(pool: readonly Fish[], me: Me, size: number, random: (
     // The rest drawn one by one, each taken out of `rest`, until the cast is full or nobody is left
     const rest = pool.filter((fish) => fish.id !== mine?.id && fish.id !== newest?.id);
     while (cast.length < size) {
-        const [fish] = rest.splice(Math.floor(random() * rest.length), 1);
+        const [fish] = rest.splice(drawUpTo(random, rest.length - 1), 1);
         if (!fish) break;
         cast.push(drawn(fish, drawDepth(random)));
     }
@@ -69,7 +70,7 @@ export function arrival(
     const former = newest ? before : undefined;
     if (cast.length < size) return { coming, leaving: undefined, former };
     const free = cast.filter((member) => !member.own && (newest || !member.newest) && member.fish.id !== held);
-    return { coming, leaving: free[Math.floor(random() * free.length)], former };
+    return { coming, leaving: drawOne(random, free), former };
 }
 
 /** One fish out, one in: a member other than the own fish, the newest and the held one (its card is open) leaves, and
@@ -83,8 +84,8 @@ export function nextSwap(
     const swimming = new Set(cast.map((member) => member.fish.id));
     const waiting = pool.filter((fish) => !swimming.has(fish.id));
     const free = cast.filter((member) => !member.own && !member.newest && member.fish.id !== held);
-    const leaving = free[Math.floor(random() * free.length)];
-    const fish = waiting[Math.floor(random() * waiting.length)];
+    const leaving = drawOne(random, free);
+    const fish = drawOne(random, waiting);
     if (!leaving || !fish) return undefined;
     return { leaving, coming: drawn(fish, leaving.depth) };
 }

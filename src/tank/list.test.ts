@@ -1,26 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { numbered } from '../../tests/fixtures.ts';
-import type { Member } from './cast.ts';
+import { member, numbered } from '../../tests/fixtures.ts';
 import { listOrder, typedRow } from './list.ts';
-
-/** A cast member: fish number `number`, named "Fish n". */
-const member = (number: number, own = false): Member => ({
-    fish: numbered(number),
-    depth: 1,
-    own,
-    newest: false,
-    hidden: false,
-    reported: false
-});
 
 describe("the list's order", () => {
     it("puts the visitor's fish first, then the newest first", () => {
-        const cast = [member(3), member(40), member(7, true), member(12)];
+        const cast = [
+            member(numbered(3)),
+            member(numbered(40)),
+            member(numbered(7), { own: true }),
+            member(numbered(12))
+        ];
         expect(listOrder(cast).map(({ fish }) => fish.number)).toEqual([7, 40, 12, 3]);
     });
 
     it('leaves the cast as it was', () => {
-        const cast = [member(3), member(40)];
+        const cast = [member(numbered(3)), member(numbered(40))];
         listOrder(cast);
         expect(cast.map(({ fish }) => fish.number)).toEqual([3, 40]);
     });

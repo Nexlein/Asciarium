@@ -1,8 +1,8 @@
 // Reporting a fish from the list's foot (src/tank/report.ts), on a made-up foot: Report asks again, then sends the fish
 // chosen, one report at a time, and a line says what became of it; the foot goes once the visitor's own fish swims no
-// more. The browser tests (e2e/tank.spec.ts) run it in the page, with the keyboard.
+// more. The browser tests (e2e/tank-report.spec.ts) run it in the page, with the keyboard.
 import { describe, expect, it } from 'vitest';
-import { NEMO } from '../../tests/fixtures.ts';
+import { member, numbered } from '../../tests/fixtures.ts';
 import type { Member } from './cast.ts';
 import type { ReportOutcome } from './data.ts';
 import { createReporting } from './report.ts';
@@ -33,20 +33,7 @@ class Part extends EventTarget {
 }
 
 /** Nemo, the visitor's own fish or another's, reported already or not. */
-const nemo = (own = false, reported = false): Member => ({
-    fish: {
-        ...NEMO,
-        id: '00000000-0000-4000-8000-000000000001',
-        number: 1,
-        name: 'Nemo',
-        createdAt: '2026-12-06T09:30:00.000Z'
-    },
-    depth: 1,
-    own,
-    newest: false,
-    hidden: false,
-    reported
-});
+const nemo = (own = false, reported = false) => member({ ...numbered(1), name: 'Nemo' }, { own, reported });
 
 /** The list open on `chosen`, or closed by the time a report comes back, each report answered `outcome`: the foot,
  * and what the list was asked. */
@@ -64,8 +51,8 @@ function start(chosen: Member, outcome: ReportOutcome = 'reported', open = true)
     const asked = { sent: [] as Member[], left: 0 };
     const reporting = createReporting(parts as unknown as ReportParts, 'en', {
         chosen: () => chosen,
-        send: async (member) => {
-            asked.sent.push(member);
+        send: async (reported) => {
+            asked.sent.push(reported);
             return outcome;
         },
         measure: () => undefined,
@@ -103,8 +90,8 @@ describe('reporting a fish', () => {
     it.each([
         ["the visitor's own fish", nemo(true)],
         ['a fish reported already', nemo(false, true)]
-    ])('asks nothing for %s: Report stays, off', (_, member) => {
-        const foot = start(member);
+    ])('asks nothing for %s: Report stays, off', (_, fish) => {
+        const foot = start(fish);
         expect(foot.report.attributes.get('aria-disabled')).toBe('true');
         click(foot.report);
         expect([foot.ask.hidden, foot.report.hidden]).toEqual([true, false]);

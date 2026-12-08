@@ -4,23 +4,22 @@
 // by itself.
 import type { Page } from '@playwright/test';
 import type { Fish } from '../shared/fish.ts';
-import { BODIES, EYES, SIZES, TAILS } from '../shared/fish.ts';
-import { seeded } from '../src/tank/sim.ts';
+import { BODIES, EYES, HUE_MAX, SIZES, TAILS } from '../shared/fish.ts';
+import { drawOne, drawUpTo, seeded } from '../src/tank/sim.ts';
 import type { Theme } from '../src/ui/themes.ts';
-import { latest } from './answers.ts';
+import { latest } from '../tests/fixtures.ts';
 
 /** `count` fish as latest() lists them, each of random parts and colours, now and then the text's own (ink): the same
  * fish on every call, so a picture changes only when the page does. */
 export function varied(count: number): Fish[] {
     const random = seeded(2026);
-    const pick = <T>(list: readonly [T, ...T[]]): T => list[Math.floor(random() * list.length)] ?? list[0];
-    const colour = () => (random() < 0.15 ? 'ink' : Math.floor(random() * 360));
+    const colour = () => (random() < 0.15 ? 'ink' : drawUpTo(random, HUE_MAX));
     return latest(count).map((fish) =>
         Object.assign(fish, {
-            tail: pick(TAILS),
-            body: pick(BODIES),
-            eye: pick(EYES),
-            size: pick(SIZES),
+            tail: drawOne(random, TAILS),
+            body: drawOne(random, BODIES),
+            eye: drawOne(random, EYES),
+            size: drawOne(random, SIZES),
             colours: { tail: colour(), body: colour(), eye: colour() }
         })
     );
