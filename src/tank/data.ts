@@ -76,8 +76,8 @@ export async function sendReport(id: string): Promise<ReportOutcome> {
 export type Draft = Omit<NewFish, 'token'>;
 
 // The refusals the visitor is told of as they are, and every error the page acts on: any other answer is "failed"
-const TOLD = ['has-fish', 'fish-removed', 'too-many', 'tank-full'] as const;
-const HEARD = ['bad-name', 'bad-token', ...TOLD] as const;
+const TOLD_REFUSALS = ['has-fish', 'fish-removed', 'too-many', 'tank-full'] as const;
+const HANDLED_ERRORS = ['bad-name', 'bad-token', ...TOLD_REFUSALS] as const;
 
 /** What became of a new fish: made, as the API keeps it; its name refused, and why ("refused": a word the server
  * keeps to itself); this browser has a fish already, or had one the owner removed; too many new fish from this
@@ -85,9 +85,9 @@ const HEARD = ['bad-name', 'bad-token', ...TOLD] as const;
 type MakeOutcome =
     | { outcome: 'made'; fish: Fish }
     | { outcome: 'bad-name'; reason: NameError | 'refused' }
-    | { outcome: (typeof TOLD)[number] | 'failed' };
+    | { outcome: (typeof TOLD_REFUSALS)[number] | 'failed' };
 
-const FAILED: MakeOutcome = { outcome: 'failed' };
+const FAILED = { outcome: 'failed' } as const satisfies MakeOutcome;
 
 /** Sends a new fish once, with this token. "bad-token" when the server refused the token: spent, too fresh, too
  * old. */
@@ -106,7 +106,7 @@ async function postFish(fish: NewFish): Promise<MakeOutcome | 'bad-token'> {
         }
         // An error counts only with its own status: a proxy or a page from another origin answers too
         const error = answer?.error;
-        if (!isOneOf(HEARD, error) || ERRORS[error] !== response.status) return FAILED;
+        if (!isOneOf(HANDLED_ERRORS, error) || ERRORS[error] !== response.status) return FAILED;
         if (error === 'bad-token') return error;
         if (error !== 'bad-name') return { outcome: error };
         const reason = answer?.reason;
@@ -120,6 +120,7 @@ async function postFish(fish: NewFish): Promise<MakeOutcome | 'bad-token'> {
  * the trip. A computer asleep may stop the page's clock: the server then refuses the token, and the page asks again. */
 const TOKEN_KEEP_MS = 25 * MINUTE_MS;
 
+/** What the maker sends with: a form token asked ahead, and the fish sent once it may be. */
 export interface FishSender {
     /** Asks for a form token ahead, as the maker opens: its 3 seconds run while the visitor chooses. Nothing when one
      * fresh enough is kept, or on its way. */
@@ -131,14 +132,15 @@ export interface FishSender {
 
 /** The maker's link to the API: one form token at a time, timed on the page's clock from when it came, never read. */
 export function createFishSender(): FishSender {
-    let kept: { token: string; came: number } | undefined;
+    // The token kept, and when it came, on the page's clock
+    let kept: { value: string; came: number } | undefined;
     let asking: Promise<typeof kept> | undefined;
     const fresh = () => (kept && performance.now() - kept.came <= TOKEN_KEEP_MS ? kept : undefined);
     const ask = () =>
         (asking ??= getJson('/api/form-token')
             .then((answer) => {
-                const token = fieldsOf(answer)?.token;
-                return typeof token === 'string' ? { token, came: performance.now() } : undefined;
+                const value = fieldsOf(answer)?.token;
+                return typeof value === 'string' ? { value, came: performance.now() } : undefined;
             })
             .catch(() => undefined)
             .then((token) => {
@@ -152,7 +154,7 @@ export function createFishSender(): FishSender {
         if (!token) return undefined;
         const wait = token.came + TOKEN_MIN_AGE_MS - performance.now();
         if (wait > 0) await new Promise((done) => setTimeout(done, wait));
-        return token.token;
+        return token.value;
     };
     // The server spends a token on every answer but a refused name, which it checks first (server/routes/fish.ts)
     const sendOnce = async (draft: Draft) => {
