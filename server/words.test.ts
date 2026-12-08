@@ -31,6 +31,7 @@ describe('isRefusedName', () => {
         ['a phrase of the list, run together', 'Filsdepute'],
         ['a reserved name', 'Nexlein'],
         ['a reserved name, dressed up', 'N3xle1n_fan'],
+        ['a reserved name with a capital I for the l, alike in the sans-serif', 'NexIein'],
         ['the site', 'Asciarium2'],
         ['the old name', 'aquarium'],
         ['a reserved word', 'Admin'],
@@ -53,7 +54,12 @@ describe('isRefusedName', () => {
         ['an l for an i', 'nlgger'],
         ['a v for a u', 'fvck'],
         ['a v for a u, again', 'cvnt'],
-        ["one of the owner's words", 'Hitler4ever']
+        ["one of the owner's words", 'Hitler4ever'],
+        ['a spelling the lists miss', 'Phuk'],
+        ['a spelling the lists miss, short', 'Big Fuq'],
+        ['a short word run into another, which the owner listed', 'Dumbass'],
+        ['a hate phrase over two words', 'Sieg Heil'],
+        ['a French insult, accents or not', 'Bâtard']
     ])('refuses %s: %s', (_label, name) => {
         expect(refused(name)).toBe(true);
     });

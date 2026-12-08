@@ -2,8 +2,9 @@
 // (ldnoobw.ts). Edit these lists freely: each entry is matched after lower case, accents and leetspeak are folded
 // (server/words.ts), and server/words.test.ts checks them all.
 
-/** Names nobody may take, nor dress up (N3xle1n, the-admin): the site's and its owner's. */
-export const RESERVED_ANYWHERE: readonly string[] = ['nexlein', 'asciarium', 'aquarium'];
+/** Names nobody may take, nor dress up (N3xle1n, the-admin): the site's and its owner's. "nexiein" is NexIein, which
+ * the site's sans-serif draws as Nexlein: a capital I and a small l are near the same stroke. */
+export const RESERVED_ANYWHERE: readonly string[] = ['nexlein', 'nexiein', 'asciarium', 'aquarium'];
 /** Reserved as a word only: "Badminton" and "Downer" stay free. */
 export const RESERVED_WORDS: readonly string[] = ['admin', 'owner'];
 
@@ -24,7 +25,39 @@ export const OWNER_WORDS: readonly string[] = [
     'kys',
     'fdp',
     'ntm',
-    'pd'
+    'pd',
+    // Spellings the lists miss
+    'phuk',
+    'fuq',
+    'fck',
+    'fcuk',
+    'kunt',
+    'kock',
+    'shyt',
+    'bytch',
+    'konnard',
+    'enkule',
+    // Run together, as a whole name reads in lower case ("mydick" is the known limit)
+    'dumbass',
+    'jackass',
+    'fatass',
+    'smartass',
+    'bigass',
+    // Hate
+    'chink',
+    'gook',
+    'kkk',
+    'siegheil',
+    'bougnoule',
+    'bicot',
+    'youpin',
+    'bamboula',
+    'tarlouze',
+    // French insults and slang
+    'batard',
+    'zob',
+    'teub',
+    'niktamer'
 ];
 
 /** Innocent words that hold a listed one. A match is excused only when it lies wholly inside one of them, within one
