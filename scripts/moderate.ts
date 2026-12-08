@@ -15,7 +15,7 @@
 // latest only: `find` reaches the older ones by number), and your own fish's in `/api/me`.
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
-import { parseEnv } from 'node:util';
+import { inspect, parseEnv } from 'node:util';
 import { drawFish, isFishId } from '../shared/fish.ts';
 import { REPORTS } from '../server/rules.ts';
 import { readBackup, summary } from '../server/store/backup.ts';
@@ -156,6 +156,11 @@ export async function moderate(args: readonly string[], store: OwnerStore, io: I
         }
         return fileCommand(store, file, io);
     }
+    return changeFish(command, ids, store, io);
+}
+
+/** Hides, shows, removes or swaps the fish named, after showing them and asking. */
+async function changeFish(command: string, ids: readonly string[], store: OwnerStore, io: Io): Promise<number> {
     const change = CHANGES.get(command);
     const distinct = new Set(ids).size === ids.length;
     const valid = command === 'swap' ? ids.length === 2 : change !== undefined && ids.length > 0;
@@ -184,6 +189,16 @@ export async function moderate(args: readonly string[], store: OwnerStore, io: I
         io.print(outcomes.length === 1 ? OUTCOMES[outcome] : `${ids[at]}: ${OUTCOMES[outcome]}`);
     }
     return outcomes.every((outcome) => outcome === 'done') ? 0 : 1;
+}
+
+/** What stopped the script, and why: the store's error carries the network's reason (a name not found, a timeout) as
+ * its cause, and fetch's own error carries the system's. */
+export function errorText(error: unknown): string {
+    const reasons: string[] = [];
+    for (let at: unknown = error; at !== undefined; at = at instanceof Error ? at.cause : undefined) {
+        reasons.push(at instanceof Error ? at.message : inspect(at));
+    }
+    return reasons.join(': ');
 }
 
 /** Writes the file beside it, then moves it over it: a cut write leaves the last backup whole. A full disk, or a file
@@ -241,7 +256,7 @@ if (import.meta.main) {
             write: writeWhole
         });
     } catch (error) {
-        console.error(error instanceof Error ? error.message : error);
+        console.error(errorText(error));
         process.exitCode = 1;
     }
 }
