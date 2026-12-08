@@ -81,13 +81,13 @@ test('in forced colours, the list of fish has an edge and the fish stand out fro
         return {
             edge: pane.borderTopStyle,
             glass: pane.backgroundColor,
-            fish: getComputedStyle(document.querySelector('.fish-part') as Element).color,
+            fish: [...document.querySelectorAll('.fish-part')].map((part) => getComputedStyle(part).color),
             floor: getComputedStyle(document.querySelector('.dunes') as Element).color
         };
     });
     expect(look.edge).toBe('solid');
     expect(look.glass).toMatch(/^rgb\(/);
-    expect(look.fish).not.toBe(look.floor);
+    expect(look.fish).not.toContain(look.floor);
 });
 
 for (const path of ['/404.html', '/fr/404.html']) {
