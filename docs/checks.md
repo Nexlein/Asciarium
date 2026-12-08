@@ -39,18 +39,18 @@ The Redis store's tests need a real Redis behind SRH, the open-source stand-in f
 
 ## CI
 
-| Workflow              | Job                            | Does                                                                                                                                    | Required on `main` |
-| --------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `ci.yml`              | Format, typecheck, test, build | tool versions, gitleaks over the history, `npm run check` with Redis and SRH via Compose, the code map up to date, zizmor online, build | yes                |
-| `ci.yml`              | Lighthouse                     | its own build with production headers, against the scores of `config/lighthouserc.json`                                                 | yes                |
-| `ci.yml`              | Browser tests (engine)         | Playwright in its image (browsers included), on its own build: Chromium (desktop, Pixel), Firefox, WebKit (desktop, iPhone)             | via the next one   |
-| `ci.yml`              | Browser tests                  | green only when every engine passed                                                                                                     | yes                |
-| `ci.yml`              | Visual                         | screenshots of each page and of the list at work, in Playwright's image, on its own build ([Visual tests](#visual-tests))               | no                 |
-| `codeql.yml`          | Analyze (language)             | extended security queries on TypeScript and workflows; also weekly                                                                      | no                 |
-| `renovate-config.yml` | Renovate config                | validates `renovate.json` when a PR changes it                                                                                          | yes                |
-| Vercel                | Vercel                         | preview deployment of the PR, behind Vercel Authentication                                                                              | yes                |
-| `uptime.yml`          | Production answers             | every 6 hours from `main`: the page answers and names Asciarium, `/api/health` up (`ok` or `moderation`), a 404                         | scheduled          |
-| `uptime.yml`          | Nothing waits for moderation   | the same schedule: fails while `/api/health` says `moderation`, so an outage never hides behind it                                      | scheduled          |
+| Workflow              | Job                            | Does                                                                                                                                        | Required on `main` |
+| --------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `ci.yml`              | Format, typecheck, test, build | tool versions, gitleaks over the history, `npm run check` with Redis and SRH via Compose, the code map up to date, zizmor online, build     | yes                |
+| `ci.yml`              | Lighthouse                     | its own build with production headers, against the scores of `config/lighthouserc.json`                                                     | yes                |
+| `ci.yml`              | Browser tests (engine)         | Playwright in its image (browsers included), on its own build: Chromium (desktop, Pixel), Firefox, WebKit (desktop, iPhone)                 | via the next one   |
+| `ci.yml`              | Browser tests                  | green only when every engine passed                                                                                                         | yes                |
+| `ci.yml`              | Visual                         | screenshots of each page and of the list at work, in Playwright's image, on its own build ([Visual tests](#visual-tests))                   | no                 |
+| `codeql.yml`          | Analyze (language)             | extended security queries on TypeScript and workflows; also weekly                                                                          | no                 |
+| `renovate-config.yml` | Renovate config                | validates `renovate.json` when a PR changes it                                                                                              | yes                |
+| Vercel                | Vercel                         | preview deployment of the PR, behind Vercel Authentication                                                                                  | yes                |
+| `uptime.yml`          | Production answers             | every 6 hours from `main`: the page answers and names Asciarium, `/api/health` up (`ok` or `moderation`), `/api/fish` lists the fish, a 404 | scheduled          |
+| `uptime.yml`          | Nothing waits for moderation   | the same schedule: fails while `/api/health` says `moderation`, so an outage never hides behind it                                          | scheduled          |
 
 ## Tests
 

@@ -1,7 +1,8 @@
 name: Uptime check
 
 # Fails (GitHub then emails you about the failed scheduled run, naming the job) when production is down or broken: the
-# page does not answer, the functions or the store stop, or an unknown address is no longer a 404. A fish that waits for
+# page does not answer, the functions or the store stop, the tank's list cannot be had (an empty tank while the health
+# says ok), or an unknown address is no longer a 404. A fish that waits for
 # moderation fails the second job only, so an outage never hides behind a moderation alert. Scheduled workflows run
 # from the default branch. Run it by hand from the Actions tab to test it.
 #
@@ -24,7 +25,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 5
         steps:
-            - name: Page, functions and 404
+            - name: Page, functions, the list and 404
               run: |
                   fail=0
                   status() { curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 "$@"; }
@@ -35,6 +36,8 @@ jobs:
                   expect "unknown address is a 404" 404 "$(status "$SITE/no-such-page")"
                   health=$(curl --silent --max-time 20 "$SITE/api/health")
                   case "$health" in '{"status":"ok"}'|'{"status":"moderation"}') echo "ok    /api/health ($health)" ;; *) echo "::error::/api/health: $health"; fail=1 ;; esac
+                  list=$(curl --silent --max-time 20 "$SITE/api/fish")
+                  case "$list" in '{"fish":['*) echo "ok    /api/fish lists the fish" ;; *) echo "::error::/api/fish: ${list:0:200}"; fail=1 ;; esac
                   body=$(curl --silent --max-time 20 "$SITE/")
                   case "$body" in *'asciarium'*) echo "ok    the page names Asciarium" ;; *) echo "::error::the page does not name Asciarium"; fail=1 ;; esac
                   exit $fail
