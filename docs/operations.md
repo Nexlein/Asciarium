@@ -40,6 +40,7 @@ Release:
 4. On a preview of `dev` (signed in to Vercel: previews are protected), `/api/` answers carry no `access-control-allow-origin`: Vercel adds one to static files ([ADR 0007](adr/0007-no-captcha.md)).
 5. Step 4 of the [status](../README.md#status) is done: the audit, and a pass on real phones, a screen reader and Windows.
 6. `.env.local` is on your machine (step 9): the first export needs it (step 12), and so does `npm run moderate` if a visitor makes #0 first (step 10).
+7. The database got a request in the last 30 days: until production reads it, nothing does, and Upstash deletes a free database idle that long ([FAQ](https://upstash.com/docs/redis/help/faq), [ADR 0002](adr/0002-upstash-redis-over-rest.md)). Upstash console → the database → CLI: `DBSIZE` is one.
 
 Once it is in production:
 
