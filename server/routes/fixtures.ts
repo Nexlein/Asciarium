@@ -14,9 +14,12 @@ import { NEMO } from '../../tests/fixtures.ts';
 /** 12:30 UTC: 1800 seconds to the next hour, 41400 to the next day. */
 export const NOW = Date.UTC(2026, 11, 5, 12, 30);
 
-/** A memory store that records the name of each call, and how long it keeps each nonce. */
+/** A memory store that records the name of each call, how long it keeps each nonce, and when it was asked to forget
+ * (serve.ts asks it for every request, before the route). */
 export class WatchedStore implements Store {
     readonly calls: string[] = [];
+    /** The time of each request that asked the store to forget, in order. */
+    readonly forgotten: number[] = [];
     /** The seconds each spent nonce is kept, in order. */
     readonly nonceTtls: number[] = [];
     readonly inner = new MemoryStore(() => NOW);
@@ -55,6 +58,11 @@ export class WatchedStore implements Store {
     needsOwner(): Promise<boolean> {
         this.calls.push('needsOwner');
         return this.inner.needsOwner();
+    }
+
+    forget(now: number): void {
+        this.forgotten.push(now);
+        this.inner.forget();
     }
 }
 

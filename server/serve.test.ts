@@ -44,6 +44,18 @@ describe('serve', () => {
         expect(route).toHaveBeenCalledTimes(INSTANCE_LIMITS.perAddressDay);
     });
 
+    it('first has the store forget what it kept past its window, for a request it then refuses too', async () => {
+        const { settings, store } = watched();
+        const read = () => ({ ok: true, settings }) as const;
+        const before = Date.now();
+        await serve(request('/api/x'), () => json({}), { read, limit: new InstanceLimit() });
+        const none = new InstanceLimit({ ...INSTANCE_LIMITS, perAddressDay: 0 });
+        expect((await serve(request('/api/x'), () => json({}), { read, limit: none })).status).toBe(429);
+        expect(store.forgotten).toHaveLength(2);
+        expect(store.forgotten[0]).toBeGreaterThanOrEqual(before);
+        expect(store.calls).toEqual([]);
+    });
+
     it('answers 500 when production lacks a setting, and logs its name only', async () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const route = vi.fn(() => json({}));

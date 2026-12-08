@@ -288,6 +288,17 @@ describe('redis: the REST calls', () => {
             expect(dropped).toHaveBeenCalledWith('limit:hour');
         });
 
+        it('is dropped at the first request past its window, whatever it asks: kept until then', async () => {
+            vi.useFakeTimers({ now: Date.UTC(2026, 11, 7, 12, 30), toFake: ['Date'] });
+            const store = new RedisStore('https://x.test', 't', answer(200, [{ result: 0 }]));
+            expect(await store.take([{ key: 'limit:hour', ttl: 3600, max: 1 }])).toBe(0);
+            const dropped = vi.spyOn(Map.prototype, 'delete');
+            store.forget(Date.UTC(2026, 11, 7, 12, 59));
+            expect(dropped).not.toHaveBeenCalled();
+            store.forget(Date.UTC(2026, 11, 7, 13));
+            expect(dropped).toHaveBeenCalledWith('limit:hour');
+        });
+
         it('is the only one kept: a take that passes asks the store each time', async () => {
             calls.length = 0;
             const store = new RedisStore('https://x.test', 't', answer(200, [{ result: -1 }]));
