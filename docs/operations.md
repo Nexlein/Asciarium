@@ -37,13 +37,14 @@ Release:
 1. The firewall rule is on ([step 7](#owner-setup)).
 2. The Portfolio's legal page, with its Asciarium section, is live in production: the footer links to it (step 11).
 3. The Upstash variables are of type Secret (step 13, [variables](#environment-variables)).
-4. On a preview of `dev`, logged in, `/api/` answers carry no `access-control-allow-origin`: Vercel adds one to static files ([ADR 0007](adr/0007-no-captcha.md)).
+4. On a preview of `dev` (signed in to Vercel: previews are protected), `/api/` answers carry no `access-control-allow-origin`: Vercel adds one to static files ([ADR 0007](adr/0007-no-captcha.md)).
 
 Once it is in production:
 
 1. Make fish #0 (step 10).
 2. The first export (step 12).
-3. The sitemap in Search Console (step 14), then the Portfolio's link (step 15).
+3. The same `access-control-allow-origin` check on production ([ADR 0007](adr/0007-no-captcha.md)).
+4. The sitemap in Search Console (step 14), then the Portfolio's link (step 15).
 
 ## Incidents and keys
 
@@ -61,8 +62,8 @@ Once it is in production:
 
 ### Rotate the Upstash token
 
-1. Vercel → Storage → the database → Settings → Rotate Secrets: the integration writes the new values into the project's variables ([Vercel](https://vercel.com/docs/environment-variables/rotating-secrets#rotating-credentials-for-integrations)).
-2. Redeploy: a deployment keeps the values it was built with.
+1. Vercel → Integrations → Upstash → Installed Products → the database → Settings → Secure This Resource → Rotate Secrets: the integration writes the new values into the project's variables ([Vercel](https://vercel.com/docs/environment-variables/rotating-secrets#rotating-credentials-for-integrations)). No Rotate Secrets there: Log into provider, reset the token in the Upstash console; the new values reach Vercel the same way.
+2. Redeploy at once: the old token may stop working right away, and a deployment keeps the values it was built with.
 3. Copy the new token from the Upstash console into `.env.local`.
 
 ### Restore the fish
@@ -73,7 +74,7 @@ Load the last export ([ADR 0017](adr/0017-backup-the-fish-only.md)) into an empt
     - a new one, made as in steps 5 and 13 of the [owner setup](#owner-setup) and connected to the project in place of the old one; redeploy, so production reads its variables; its REST URL and token into `.env.local` (step 9);
     - this one, emptied with [`FLUSHDB`](https://upstash.com/docs/redis/commands/server/flushdb) (Upstash console → the database → CLI tab): it deletes everything for good.
 2. Run `npm run moderate -- import <file>`.
-3. Cut? Run it again with the same file before `LOADED_TTL_S` (`server/store/store.ts`) has passed since the first run: the fish already loaded stay as they are, the others follow, and a run whose answer was lost says done.
+3. If it stops partway, run it again with the same file before `LOADED_TTL_S` (`server/store/store.ts`) has passed since the first run: the fish already loaded stay as they are, the others follow, and a run whose answer was lost says done.
 4. Past that, it says the database holds fish: `FLUSHDB`, then import again. Fish made since are lost.
 
 ## Owner setup
@@ -119,7 +120,7 @@ Generate each key with `openssl rand -base64 32`. Previews, local runs and tests
 The variables list cannot make the integration's variables Secret ([Vercel](https://vercel.com/docs/environment-variables/sensitive-environment-variables#sensitive-environment-variables-for-integrations)). Step 13 of the [owner setup](#owner-setup):
 
 1. Vercel → Storage → the database: disconnect it from the project.
-2. Its Settings → Rotate Secrets, so the values that could be read stop working.
+2. Rotate its secrets ([step 1 of the rotation](#rotate-the-upstash-token)), so the values that could be read stop working.
 3. Connect it to the project again: Production only, then Sensitive in the advanced options (a connection that includes Development cannot have it).
 4. Redeploy, and copy the new token from the Upstash console into `.env.local`.
 
