@@ -59,6 +59,31 @@ test.describe('the fish', () => {
         expect(seen.out).toBeLessThanOrEqual(0);
     });
 
+    test('keep clear of the bar, however tall larger text makes it', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await answer(page, { fish: latest(CAST_SIZE.phone) });
+        await page.goto('/');
+        await expect(page.locator('.tank .fish')).toHaveCount(CAST_SIZE.phone);
+        // A visitor's larger text: twice the root size, the bar on two rows, then a resize, which lays the tank out
+        // again
+        await page.evaluate(() => document.documentElement.style.setProperty('font-size', '200%'));
+        await page.setViewportSize({ width: 376, height: 812 });
+        // How far the highest fish is under the bar's lowest control
+        const clear = () =>
+            page.evaluate(() => {
+                const controls = [...document.querySelectorAll('.bar-controls > *')];
+                const fish = [...document.querySelectorAll('.tank .fish')];
+                return (
+                    Math.min(...fish.map((one) => one.getBoundingClientRect().top)) -
+                    Math.max(...controls.map((control) => control.getBoundingClientRect().bottom))
+                );
+            });
+        await expect.poll(clear).toBeGreaterThanOrEqual(0);
+        // Not for one frame only: the bobbing fish stay under it
+        await page.waitForTimeout(1000);
+        expect(await clear()).toBeGreaterThanOrEqual(0);
+    });
+
     test('in French, the words are French', async ({ page }) => {
         await answer(page, { fish: latest(2) });
         await page.goto('/fr/');

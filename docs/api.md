@@ -131,7 +131,7 @@ sequenceDiagram
 - No honeypot and no form token: a report carries only an id; a swimming fish of its own, a day old, and the limits per address and per block guard it instead.
 - Every report that passes step 8 counts on the address's and the block's limits, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.
 - How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md), [ADR 0007](adr/0007-no-captcha.md) and [ADR 0021](adr/0021-reports-per-block.md).
-- The page reports from the list of fish (`sendReport` in `src/tank/data.ts`, [The list](design.md#the-list)): 204 is taken, 429 too many, 404 gone, 403 `no-fish` makes it ask `/api/me` again; any other answer, or none within `API_WAIT`, could not be sent. Its two questions as it opens wait as long: a list that does not come is said, then asked again; a `/api/me` that does not come is asked again quietly, the visitor's fish unknown meanwhile, never none.
+- The page reports from the list of fish (`sendReport` in `src/tank/data.ts`, [The list](design.md#the-list)): 204 is taken, 429 too many, 404 gone, 403 `no-fish` makes it ask `/api/me` again; any other answer, or none within `REPORT_WAIT`, could not be sent. `REPORT_WAIT` outlasts the server's slowest report, `REPORT_STORE_CALLS` store calls in a row of up to `STORE_WAIT_MS` each (`shared/api.ts`). Its two questions as it opens wait `API_WAIT`: a list that does not come is said, then asked again; a `/api/me` that does not come is asked again quietly, the visitor's fish unknown meanwhile, never none.
 
 ## Health
 

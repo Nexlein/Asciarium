@@ -4,6 +4,7 @@
 import {
     ERRORS,
     MAKE_STORE_CALLS,
+    REPORT_STORE_CALLS,
     STORE_WAIT_MS,
     TOKEN_MAX_AGE_MS,
     TOKEN_MIN_AGE_MS,
@@ -24,6 +25,10 @@ const API_WAIT = 10_000;
 /** How long the page waits for a new fish: the server may wait `STORE_WAIT_MS` on each of its `MAKE_STORE_CALLS` store
  * calls, and make the fish in the last. An answer given up on sooner could lose a made fish's cookie. */
 const MAKE_WAIT = API_WAIT + MAKE_STORE_CALLS * STORE_WAIT_MS;
+
+/** How long the page waits for a report: the server may wait `STORE_WAIT_MS` on each of its `REPORT_STORE_CALLS`
+ * store calls, and take the report in the last. */
+const REPORT_WAIT = API_WAIT + REPORT_STORE_CALLS * STORE_WAIT_MS;
 
 export interface Catch {
     /** The latest fish, the highest number first. */
@@ -74,7 +79,7 @@ export async function loadFish(): Promise<Catch> {
  * "failed". */
 export async function sendReport(id: string): Promise<ReportOutcome> {
     try {
-        const response = await postJson('/api/report', { id } satisfies Report);
+        const response = await postJson('/api/report', { id } satisfies Report, REPORT_WAIT);
         if (response.status === 204) return 'reported';
         if (response.status === 429) return 'too-many';
         if (response.status === 404) return 'gone';

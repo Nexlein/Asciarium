@@ -77,6 +77,10 @@ export const STORE_WAIT_MS = 5000;
  * have made the fish, and its answer carries the cookie. */
 export const MAKE_STORE_CALLS = 4;
 
+/** The most store calls a report takes one after another (`report` in server/routes/report.ts): the reporter's fish,
+ * the limits, then the report itself. The page waits for them all, as for a new fish. */
+export const REPORT_STORE_CALLS = 3;
+
 /** `GET /api/health`: 200 with "ok", or with "moderation" while a hidden fish or a report waits for the owner; 503
  * with "unavailable" when the store does not answer; 500 with "misconfigured" when a required setting is missing in
  * production. Never the error shape. Anything but "ok" fails the uptime check. */

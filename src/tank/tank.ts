@@ -30,13 +30,16 @@ import { countText, describedText, loadErrorText, madeText, ownText } from './wo
 const LIGHT_EVERY = 1000 / 15;
 
 /** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
- * short tank (a phone on its side) keeps them in less room, so they still have some to swim in. */
+ * short tank (a phone on its side) keeps them in less room, so they still have some to swim in; a bar that larger
+ * text makes taller, or puts on two rows, pushes them down. */
 function bounds(width: number, height: number, bar?: Tank['bar']): Tank {
+    const bottom = height - Math.min(190, height * 0.3);
     return {
         left: 16,
         right: width - 16,
-        top: Math.min(130, height * 0.25),
-        bottom: height - Math.min(190, height * 0.3),
+        // Never below the floor's line: a short tank under a tall bar leaves the fish one lane
+        top: Math.min(Math.max(Math.min(130, height * 0.25), bar?.bottom ?? 0), bottom),
+        bottom,
         surface: SURFACE,
         bar
     };
@@ -294,8 +297,9 @@ export function startTank(): void {
         requestAnimationFrame(tick);
     };
 
-    new IntersectionObserver(([entry]) => {
-        seen = entry?.isIntersecting ?? seen;
+    // One call may bring several changes, the oldest first: the last one says where the tank is now
+    new IntersectionObserver((entries) => {
+        seen = entries.at(-1)?.isIntersecting ?? seen;
         wake();
     }).observe(tank);
     document.addEventListener('visibilitychange', wake);
@@ -323,6 +327,18 @@ export function startTank(): void {
     };
     new ResizeObserver(relayout).observe(tank);
     document.fonts.addEventListener('loadingdone', relayout);
+    // The window moved to a screen of another pixel ratio, maybe at the same size: the light's canvas takes that
+    // screen's pixels (light.ts). The query names the ratio of its time, so a new one waits for the next change
+    const followRatio = (): void =>
+        window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener(
+            'change',
+            () => {
+                relayout();
+                followRatio();
+            },
+            { once: true }
+        );
+    followRatio();
 
     // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from
     // the mouse until it leaves it. With the list open: back to the fish chosen, the list kept open. Taken on the way

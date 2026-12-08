@@ -75,6 +75,11 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     };
     let down: { id: number; x: number; y: number } | undefined;
     tank.addEventListener('pointerdown', (event) => {
+        // The main button only: the others open a menu, scroll or go back, a pen's barrel button too
+        if (event.button !== 0) {
+            down = undefined;
+            return;
+        }
         if (event.pointerType === 'mouse') return act(event);
         down = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined;
         tookFish = false;

@@ -21,6 +21,14 @@ afterEach(() => {
 
 const online = () => network.dispatchEvent(new Event('online'));
 
+/** Node's process, which the page's types do not know: its listeners for an uncaught rejection. */
+interface Uncaught {
+    listeners(event: 'unhandledRejection'): ((reason: unknown) => void)[];
+    removeAllListeners(event: 'unhandledRejection'): void;
+    on(event: 'unhandledRejection', listener: (reason: unknown) => void): void;
+}
+const { process } = globalThis as unknown as { process: Uncaught };
+
 /** Starts asking: the requests made so far, each answered or failed by hand, and what was said. */
 function start(failedOnce?: boolean) {
     const requests: { answer: (fish: string) => void; fail: () => void }[] = [];
@@ -88,6 +96,33 @@ describe('the list asked until it comes', () => {
         await vi.runAllTimersAsync();
         expect(said).toEqual(['failed', 'fish']);
         expect(requests).toHaveLength(2);
+    });
+
+    it('lets an error in what takes the answer through, uncaught: no failure said, not asked again', async () => {
+        // Node's listeners for an uncaught rejection, Vitest's among them, set aside while this one is caught here
+        const theirs = process.listeners('unhandledRejection');
+        const uncaught: unknown[] = [];
+        process.removeAllListeners('unhandledRejection');
+        process.on('unhandledRejection', (reason) => uncaught.push(reason));
+        try {
+            const requests: (() => void)[] = [];
+            const said: string[] = [];
+            keepLoading(
+                () => new Promise<void>((answer) => requests.push(answer)),
+                () => {
+                    throw new Error('startSchool broke');
+                },
+                { failed: () => said.push('failed') }
+            );
+            requests[0]?.();
+            await vi.waitFor(() => expect(uncaught).toEqual([new Error('startSchool broke')]));
+            await vi.runAllTimersAsync();
+            expect(said).toEqual([]);
+            expect(requests).toHaveLength(1);
+        } finally {
+            process.removeAllListeners('unhandledRejection');
+            for (const listener of theirs) process.on('unhandledRejection', listener);
+        }
     });
 
     it('asks no more when the network came back during a request that brought the answer', async () => {

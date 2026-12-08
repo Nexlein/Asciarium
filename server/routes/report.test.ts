@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { REPORT_STORE_CALLS } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import { hashNetwork, networksOf } from '../network.ts';
@@ -74,12 +75,14 @@ describe('POST /api/report', () => {
         expect(store.calls).toEqual(['find']);
     });
 
-    it('counts a report from a fish exactly a day old', async () => {
+    it('counts a report from a fish exactly a day old, the most store calls in a row', async () => {
         const { settings, store } = watched();
         const target = await store.inner.create(newFish('Target'));
         const reporter = await store.inner.create(aged('A'));
         expect((await send(settings, target.id, reporter)).status).toBe(204);
-        expect(store.calls).toContain('report');
+        // The page waits for this many (src/tank/data.ts): one more, and it could give up on a report taken
+        expect(store.calls).toEqual(['find', 'take', 'report']);
+        expect(store.calls).toHaveLength(REPORT_STORE_CALLS);
     });
 
     it('keeps the network as hashes of the block, today and yesterday', async () => {
