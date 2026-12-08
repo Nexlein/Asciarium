@@ -47,7 +47,8 @@ export const en = {
     },
     /** Making the visitor's fish, filled in by src/tank/words.ts: {count} and {max} numbers, {name} the fish's name,
      * {colour} a colour's name and {hue} its number. The parts' names are read aloud in place of their characters; the
-     * colours' names, with the number, are the slider's value as read. */
+     * colours' names, with the number, are the slider's value as read. `drawn` says each part of a fish drawn at random
+     * to screen readers, {part} a part's name and {value} its shape, colour or size. */
     maker: {
         make: 'Make your fish',
         title: 'Your fish',
@@ -61,6 +62,7 @@ export const en = {
         hue: '{colour}, {hue}',
         ink: 'No colour',
         random: 'Surprise me',
+        drawn: '{part}: {value}.',
         send: 'Add to the tank',
         cancel: 'Cancel',
         made: 'Your fish {name} swims in the tank.',

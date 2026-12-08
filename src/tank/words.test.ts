@@ -6,6 +6,7 @@ import {
     dateText,
     daysText,
     describedText,
+    drawnText,
     hueText,
     madeText,
     makeFailedText,
@@ -204,6 +205,20 @@ describe('a hue, as the slider reads it', () => {
 });
 
 describe('making a fish, in words', () => {
+    it('says a fish drawn at random part by part, each with its colour, and its size', () => {
+        const drawn = {
+            tail: '}<',
+            body: '#',
+            eye: 'O',
+            size: 4,
+            colours: { tail: 220, body: 'ink', eye: 25 }
+        } as const;
+        expect(drawnText(drawn, 'en')).toBe('Tail: curly, blue. Body: scaly, no colour. Eye: big, red. Size: long.');
+        expect(drawnText(drawn, 'fr')).toBe(
+            'Queue\u00a0: bouclée, bleu. Corps\u00a0: écailleux, sans couleur. Œil\u00a0: grand, rouge. Taille\u00a0: long.'
+        );
+    });
+
     it('counts the name against its longest', () => {
         expect(nameCountText(5, 'en')).toBe('5/16');
         expect(nameCountText(18, 'fr')).toBe('18/16');

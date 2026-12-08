@@ -122,6 +122,12 @@ test.describe('making a fish', () => {
         const before = await preview.innerHTML();
         await pane.getByRole('button', { name: en.maker.random }).click();
         await expect.poll(() => preview.innerHTML()).not.toBe(before);
+        // The preview is a picture: the fish drawn is said, part by part
+        const drawn = pane.locator('.maker-surprise-said');
+        await expect(drawn).toHaveAttribute('aria-live', 'polite');
+        await expect(drawn).toHaveText(
+            /^Tail: [a-z]+, [a-z ]+\. Body: [a-z]+, [a-z ]+\. Eye: [a-z]+, [a-z ]+\. Size: [a-z]+\.$/
+        );
         await pane.locator('.maker-choice', { hasText: '>>' }).click();
         await expect(pane.getByRole('radio', { name: 'Double' })).toBeChecked();
         await expect(preview).toHaveText(/^>>/);

@@ -3,6 +3,7 @@
 // (docs/adr/0010-accessibility-and-motion.md), a fish's date and marks on its card, a fish read aloud from the list, a
 // report asked for and what became of it, where the visitor's own fish stands, and the words of making one.
 import type { Me } from '../../shared/api.ts';
+import type { FishParts } from '../../shared/fish.ts';
 import { NAME_MAX } from '../../shared/name.ts';
 import type { NameError } from '../../shared/name.ts';
 import { DAY_MS } from '../../shared/time.ts';
@@ -154,11 +155,33 @@ const HUE_NAMES = [
     [335, 'pink']
 ] as const;
 
+/** A hue's colour name: "red". */
+function colourText(hue: number, lang: Lang): string {
+    const colour = HUE_NAMES.findLast(([start]) => hue >= start)?.[1] ?? 'pink';
+    return DICTIONARIES[lang].maker.colours[colour];
+}
+
 /** A hue as the slider reads it aloud: its colour's name, then its number, "red, 25". */
 export function hueText(hue: number, lang: Lang): string {
+    return DICTIONARIES[lang].maker.hue.replace('{colour}', colourText(hue, lang)).replace('{hue}', String(hue));
+}
+
+/** A fish drawn at random, part by part, as the maker says it to screen readers: "Tail: curly, blue. Body: scaly, no
+ * colour. Eye: big, red. Size: long." The names are the fields' own, in lower case. */
+export function drawnText(fish: FishParts, lang: Lang): string {
     const words = DICTIONARIES[lang].maker;
-    const colour = HUE_NAMES.findLast(([start]) => hue >= start)?.[1] ?? 'pink';
-    return words.hue.replace('{colour}', words.colours[colour]).replace('{hue}', String(hue));
+    const lower = (text: string) => text.toLocaleLowerCase(lang);
+    const colour = (part: keyof FishParts['colours']) => {
+        const hue = fish.colours[part];
+        return hue === 'ink' ? lower(words.ink) : colourText(hue, lang);
+    };
+    const parts: [part: string, value: string][] = [
+        [words.tail, `${lower(words.tails[fish.tail])}, ${colour('tail')}`],
+        [words.body, `${lower(words.bodies[fish.body])}, ${colour('body')}`],
+        [words.eye, `${lower(words.eyes[fish.eye])}, ${colour('eye')}`],
+        [words.size, lower(words.sizes[fish.size])]
+    ];
+    return parts.map(([part, value]) => words.drawn.replace('{part}', part).replace('{value}', value)).join(' ');
 }
 
 /** The name's length against its longest: "5/16". */

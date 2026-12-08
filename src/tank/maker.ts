@@ -15,7 +15,7 @@ import { createFishSender } from './data.ts';
 import type { MakeOutcome } from './data.ts';
 import { composing, fitPane, focusFree } from './pane.ts';
 import { paint } from './render.ts';
-import { hueText, makeFailedText, nameCountText, nameErrorText } from './words.ts';
+import { drawnText, hueText, makeFailedText, nameCountText, nameErrorText } from './words.ts';
 
 /** The parts that take a colour, in the order the pane shows them. */
 const COLOURED = ['tail', 'body', 'eye'] as const;
@@ -42,14 +42,15 @@ export function randomParts(random: () => number): DrawnParts {
 }
 
 /** The maker's parts in the page (index.html): the button beside the count, and in the pane the preview, the button
- * that draws again, the fields built here, the honeypot, the line that says what stopped a fish, and its two
- * buttons. */
+ * that draws again and the line, heard only, that says the fish it drew, the fields built here, the honeypot, the line
+ * that says what stopped a fish, and its two buttons. */
 export interface MakerParts {
     button: HTMLButtonElement;
     pane: HTMLFormElement;
     preview: HTMLElement;
     previewName: HTMLElement;
     surprise: HTMLButtonElement;
+    surpriseSaid: HTMLElement;
     fields: HTMLElement;
     trap: HTMLInputElement;
     said: HTMLElement;
@@ -64,14 +65,27 @@ export function makerParts(words: HTMLElement): MakerParts | undefined {
     const preview = pane?.querySelector<HTMLElement>('.maker-fish');
     const previewName = pane?.querySelector<HTMLElement>('.maker-name');
     const surprise = pane?.querySelector<HTMLButtonElement>('.maker-surprise');
+    const surpriseSaid = pane?.querySelector<HTMLElement>('.maker-surprise-said');
     const fields = pane?.querySelector<HTMLElement>('.maker-fields');
     const trap = pane?.querySelector<HTMLInputElement>('.maker-trap input');
     const said = pane?.querySelector<HTMLElement>('.maker-said');
     const send = pane?.querySelector<HTMLButtonElement>('.maker-send');
     const cancel = pane?.querySelector<HTMLButtonElement>('.maker-cancel');
-    if (!button || !pane || !preview || !previewName || !surprise || !fields || !trap || !said || !send || !cancel)
+    if (
+        !button ||
+        !pane ||
+        !preview ||
+        !previewName ||
+        !surprise ||
+        !surpriseSaid ||
+        !fields ||
+        !trap ||
+        !said ||
+        !send ||
+        !cancel
+    )
         return undefined;
-    return { button, pane, preview, previewName, surprise, fields, trap, said, send, cancel };
+    return { button, pane, preview, previewName, surprise, surpriseSaid, fields, trap, said, send, cancel };
 }
 
 /** What the maker asks of the page. */
@@ -158,7 +172,7 @@ interface MakerFields {
     check(): string | undefined;
     /** The server refused the name: why, said under the field. */
     refuse(why: string): void;
-    /** Another fish drawn at random, its name kept. */
+    /** Another fish drawn at random, its name kept, and said to screen readers. */
     surprise(): void;
     /** The focus in the name. */
     focus(): void;
@@ -338,6 +352,7 @@ function makerFields(parts: MakerParts, lang: Lang): MakerFields {
             drawn = randomParts(Math.random);
             for (const part of COLOURED) inks[part] = false;
             sync();
+            parts.surpriseSaid.textContent = drawnText(current(), lang);
         },
         focus: () => nameField.focus()
     };
