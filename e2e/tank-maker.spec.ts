@@ -8,6 +8,7 @@ import { fr } from '../src/i18n/fr.ts';
 import type { Refusal } from './answers.ts';
 import { answer, answerMaking, latest, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
+import { TEXT_SPACING, addRules } from './tank.ts';
 
 /** The fish the API makes in these tests: number 4, after named()'s four. */
 const BULLE: Fish = {
@@ -285,16 +286,20 @@ test.describe('making a fish', () => {
         await expect(button).toBeFocused();
     });
 
-    for (const [width, height] of [
-        [320, 568],
-        [844, 390],
-        [568, 320],
-        [640, 360]
+    // Text spaced out (WCAG 1.4.12): the words grow, and the tank with them
+    for (const [width, height, spaced] of [
+        [320, 568, false],
+        [844, 390, false],
+        [568, 320, false],
+        [640, 360, false],
+        [320, 568, true],
+        [844, 390, true]
     ] as const)
-        test(`on a short screen, ${width}×${height}, the maker's buttons and the list's last row stay in the tank`, async ({
+        test(`on a short screen, ${width}×${height}${spaced ? ', text spaced out' : ''}, the maker's buttons and the list's last row stay in the tank`, async ({
             page
         }) => {
             await page.setViewportSize({ width, height });
+            if (spaced) await page.addInitScript(addRules, TEXT_SPACING);
             await openMaker(page);
             // How far the element's bottom passes the tank's, both read at once: the page may scroll to the focus
             const past = (selector: string) =>

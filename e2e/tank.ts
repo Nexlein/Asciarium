@@ -1,7 +1,7 @@
 // What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and
-// a fish's transform, counting animation frames, and whether a card covers the words. Each of those tests answers the
-// API itself where it draws fish (answers.ts), as the preview's store is shared by every test, and fails on a console
-// error or a CSP violation (fixtures.ts).
+// a fish's transform, counting animation frames, whether a card covers the words, and text spaced out. Each of those
+// tests answers the API itself where it draws fish (answers.ts), as the preview's store is shared by every test, and
+// fails on a console error or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 
 /** Where an element is drawn now: its transform. */
@@ -55,4 +55,17 @@ export async function countFrames(page: Page): Promise<() => Promise<number>> {
         window.requestAnimationFrame = (callback) => (w.frameCount++, raf(callback));
     });
     return () => page.evaluate(() => (window as unknown as { frameCount: number }).frameCount);
+}
+
+/** WCAG 1.4.12's text spacing, as a visitor's own style sheet sets it. */
+export const TEXT_SPACING =
+    '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } ' +
+    'p { margin-bottom: 2em !important }';
+
+/** Adds these rules to the page, through the CSSOM: the CSP refuses a style element. For page.evaluate or
+ * page.addInitScript. */
+export function addRules(rules: string): void {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(rules);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 }

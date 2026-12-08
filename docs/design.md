@@ -118,7 +118,7 @@ The planes drift against the mouse, each by its share (`DRIFT` in `src/tank/para
 | A phone                        | `PHONE` in `screen.ts`: two rays, one rock, two anemones, three kelp stalks on the floor and none far, less snow (`SNOW` in `decor.ts`); the light field's canvas at fewer pixels (`light.ts`)                                                                                       |
 | A theme picked                 | the light field takes the new colour at once                                                                                                                                                                                                                                         |
 | A short window                 | the tank keeps a `min-height` (`.tank` in `src/styles/tank.css`), room for the list of fish or the maker under the words: on a phone on its side, or the smallest upright, the floor is a short scroll away. The fish swim in less room, clear of the bar and the floor all the same |
-| Larger text                    | the bar grows, on two rows if it must: the words and the card keep under it, as tall as `src/tank/tank.ts` measures it                                                                                                                                                               |
+| Larger text                    | the bar grows, on two rows if it must: the words and the card keep under it, as tall as `src/tank/tank.ts` measures it. Larger text or wider spacing (WCAG 1.4.12) makes the tank taller: it keeps room under the words for a pane, and scrolls to the floor                         |
 
 ## Fish on the page
 
