@@ -9,7 +9,7 @@ import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import type { Member } from './cast.ts';
 import type { ReportOutcome } from './data.ts';
 
-/** How many names the described image gives: past this, "among them" the first ones. */
+/** How many names the described image gives: past this, "including" the first ones. */
 const NAMED = 3;
 
 /** "24 fish", "1 fish", or the empty tank's line. */
@@ -24,7 +24,7 @@ export function loadErrorText(lang: Lang): string {
     return DICTIONARIES[lang].tank.error;
 }
 
-/** The described image: every name up to three, else "among them" the first three. `names` in the cast's order: the
+/** The described image: every name up to three, else "including" the first three. `names` in the cast's order: the
  * visitor's fish, the newest, then the others. */
 export function describedText(names: readonly string[], lang: Lang): string {
     const words = DICTIONARIES[lang].tank;
@@ -82,7 +82,7 @@ function named(template: string, name: string): string {
     return template.replace('{name}', () => name);
 }
 
-/** The question before a report: "Report Nemo? It will be checked." */
+/** The question before a report: "Report Nemo? This fish will be checked." */
 export function askText(name: string, lang: Lang): string {
     return named(DICTIONARIES[lang].tank.reportAsk, name);
 }

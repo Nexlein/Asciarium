@@ -55,7 +55,7 @@ test.describe('reporting a fish', () => {
         await page.getByRole('button', { name: en.tank.reportYes, exact: true }).click();
         await button.focus();
         answerNow();
-        await expect(page.getByRole('status').filter({ hasText: 'Nemo is reported. Thank you.' })).toBeVisible();
+        await expect(page.getByRole('status').filter({ hasText: 'Thank you, Nemo has been reported.' })).toBeVisible();
         await expect(button).toBeFocused();
     });
 
@@ -96,7 +96,7 @@ test.describe('reporting a fish', () => {
                 if (!safari) await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
                 answerNow();
                 await expect(
-                    page.getByRole('status').filter({ hasText: 'Nemo is reported. Thank you.' })
+                    page.getByRole('status').filter({ hasText: 'Thank you, Nemo has been reported.' })
                 ).toBeVisible();
                 if (safari) await expect(options.nth(1)).toBeFocused();
                 else expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
@@ -116,7 +116,7 @@ test.describe('reporting a fish', () => {
         await page.getByRole('button', { name: en.tank.list }).click();
         const options = page.getByRole('option');
         const report = page.getByRole('button', { name: en.tank.report });
-        const ask = page.getByRole('group', { name: 'Report Nemo? It will be checked.' });
+        const ask = page.getByRole('group', { name: 'Report Nemo? This fish will be checked.' });
         // Bubbles, the visitor's own, comes first: it cannot be reported
         await expect(options.nth(0)).toBeFocused();
         await expect(report).toBeDisabled();
@@ -141,7 +141,7 @@ test.describe('reporting a fish', () => {
         expect(ids).toEqual([]);
         await page.keyboard.press('Enter');
         await page.keyboard.press('Enter');
-        await expect(page.getByRole('status').filter({ hasText: 'Nemo is reported. Thank you.' })).toBeVisible();
+        await expect(page.getByRole('status').filter({ hasText: 'Thank you, Nemo has been reported.' })).toBeVisible();
         expect(ids).toEqual([fish[0]?.id]);
         await expect(options.nth(1)).toBeFocused();
         await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');

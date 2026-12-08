@@ -91,13 +91,13 @@ describe('reporting a fish', () => {
         const foot = start(nemo());
         expect(foot.report.attributes.get('aria-disabled')).toBe('false');
         click(foot.report);
-        expect(foot.question.textContent).toBe('Report Nemo? It will be checked.');
+        expect(foot.question.textContent).toBe('Report Nemo? This fish will be checked.');
         expect([foot.ask.hidden, foot.report.hidden]).toEqual([false, true]);
         expect(focused).toBe('yes');
         click(foot.yes);
         await answered();
         expect(foot.asked.sent).toEqual([nemo()]);
-        expect(foot.said.textContent).toBe('Nemo is reported. Thank you.');
+        expect(foot.said.textContent).toBe('Thank you, Nemo has been reported.');
     });
 
     it.each([

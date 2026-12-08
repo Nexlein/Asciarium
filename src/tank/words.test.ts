@@ -40,7 +40,7 @@ describe('the described image', () => {
     });
 
     it('names the first three among more', () => {
-        expect(describedText(names, 'en')).toBe('5 fish swim in the tank, among them Nemo, Ada and Bubbles.');
+        expect(describedText(names, 'en')).toBe('5 fish swim in the tank, including Nemo, Ada and Bubbles.');
         expect(describedText(names, 'fr')).toBe("5\u00a0poissons nagent dans l'aquarium, dont Nemo, Ada et Bubbles.");
     });
 
@@ -88,25 +88,25 @@ describe("a fish's states", () => {
 
 describe('a report', () => {
     it('is asked for with the name of the fish, in each language', () => {
-        expect(askText('Nemo', 'en')).toBe('Report Nemo? It will be checked.');
+        expect(askText('Nemo', 'en')).toBe('Report Nemo? This fish will be checked.');
         // French puts a space before "?", one that never breaks the line there
-        expect(askText('Nemo', 'fr')).toBe('Signaler Nemo\u00a0? Il sera vérifié.');
+        expect(askText('Nemo', 'fr')).toBe('Signaler Nemo\u00a0? Ce poisson sera vérifié.');
     });
 
     it('says what became of it', () => {
-        expect(reportText('reported', 'Nemo', 'en')).toBe('Nemo is reported. Thank you.');
-        expect(reportText('reported', 'Nemo', 'fr')).toBe('Nemo est signalé. Merci.');
+        expect(reportText('reported', 'Nemo', 'en')).toBe('Thank you, Nemo has been reported.');
+        expect(reportText('reported', 'Nemo', 'fr')).toBe('Merci, le poisson Nemo a bien été signalé.');
         expect(reportText('too-many', 'Nemo', 'en')).toBe(
             'Too many reports from your network today. Try again tomorrow.'
         );
         expect(reportText('gone', 'Nemo', 'fr')).toBe("Ce poisson a déjà quitté l'aquarium.");
         expect(reportText('failed', 'Nemo', 'en')).toBe('The report could not be sent. Try again later.');
-        expect(reportText('failed', 'Nemo', 'fr')).toBe("Le signalement n'a pas pu être envoyé. Réessayez plus tard.");
+        expect(reportText('failed', 'Nemo', 'fr')).toBe("Impossible d'envoyer le signalement. Réessayez plus tard.");
     });
 
     it('takes a name as it is, even one that looks like a replacement pattern', () => {
-        expect(askText("$& $' $1", 'en')).toBe("Report $& $' $1? It will be checked.");
-        expect(reportText('reported', '$&', 'en')).toBe('$& is reported. Thank you.');
+        expect(askText("$& $' $1", 'en')).toBe("Report $& $' $1? This fish will be checked.");
+        expect(reportText('reported', '$&', 'en')).toBe('Thank you, $& has been reported.');
     });
 });
 
