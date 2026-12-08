@@ -33,15 +33,18 @@ export function keepLoading<T>(
         if (done || loading) return;
         loading = true;
         clearTimeout(retry);
+        // Only the request can fail: an error in `loaded` stays uncaught, so the console shows it
         void load()
-            .then((answer) => {
-                done = true;
-                loaded(answer);
-            })
-            .catch(() => {
-                failed?.();
-                again();
-            })
+            .then(
+                (answer) => {
+                    done = true;
+                    loaded(answer);
+                },
+                () => {
+                    failed?.();
+                    again();
+                }
+            )
             .finally(() => {
                 loading = false;
                 if (!backOnline) return;
