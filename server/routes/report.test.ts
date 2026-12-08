@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Fish } from '../../shared/fish.ts';
+import { DAY_MS } from '../../shared/time.ts';
 import { hashNetwork, networksOf } from '../network.ts';
-import { REPORTER_MIN_AGE_MS } from '../rules.ts';
+import { REPORTER_MIN_AGE_MS, REPORTS } from '../rules.ts';
 import type { Settings } from '../settings.ts';
-import { newFish } from '../store/contract.ts';
 import type { ReportInput } from '../store/store.ts';
 import { cookieFor, NOW, RemovedStore, request, watched, WatchedStore } from './fixtures.ts';
 import { report } from './report.ts';
+import { newFish } from '../../tests/fixtures.ts';
 
 /** A report of `target` by the maker of `by`, from `ip`. */
 const send = (settings: Settings, target: string, by: Fish | string, ip = '203.0.113.7', more = {}) =>
@@ -98,10 +99,8 @@ describe('POST /api/report', () => {
             target: target.id,
             reporter: reporter.id,
             block: hashNetwork(settings.ipKey, block, NOW),
-            blockYesterday: hashNetwork(settings.ipKey, block, NOW - 24 * 60 * 60 * 1000),
-            windowMs: 24 * 60 * 60 * 1000,
-            toHide: 3,
-            autoHidePerDay: 5
+            blockYesterday: hashNetwork(settings.ipKey, block, NOW - DAY_MS),
+            ...REPORTS
         });
         expect(JSON.stringify(inputs)).not.toContain('203.0.113');
     });
@@ -141,8 +140,7 @@ describe('POST /api/report', () => {
         expect(await unknown.json()).toEqual({ error: 'no-fish' });
 
         const hidden = await store.inner.create(newFish('Hidden'));
-        const hide = { reporter: 'r', block: 'b', blockYesterday: 'y', now: NOW, windowMs: 1, toHide: 1 };
-        await store.inner.report({ target: hidden.id, autoHidePerDay: 5, ...hide });
+        await store.inner.hide(hidden.id);
         expect((await send(settings, target.id, hidden)).status).toBe(403);
 
         const removed = watched(new RemovedStore());

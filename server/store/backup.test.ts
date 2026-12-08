@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { NEMO } from '../../tests/fixtures.ts';
+import { newFish } from '../../tests/fixtures.ts';
 import { readBackup, summary } from './backup.ts';
 import type { Backup } from './store.ts';
 
-const fish = (id: string, number: number, name = 'Nemo') => ({
-    id,
-    number,
-    name,
-    ...NEMO,
-    createdAt: '2026-12-05T12:00:00.000Z'
-});
+const fish = (id: string, number: number, name = 'Nemo') => ({ ...newFish(name), id, number });
 /** The day of the export: no fish is made later. */
 const NOW = Date.UTC(2026, 11, 6);
 const A = '6f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b';

@@ -1,15 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadFish, loadMe, sendReport } from './data.ts';
-import { NEMO } from '../../tests/fixtures.ts';
-
-/** Fish number `n`, as the API sends it. */
-const fish = (n: number) => ({
-    ...NEMO,
-    id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
-    number: n,
-    name: `Fish ${n}`,
-    createdAt: '2026-12-06T09:30:00.000Z'
-});
+import { numbered } from '../../tests/fixtures.ts';
 
 /** A server that answers each path with this status and body (none: no body); a body of `Error` makes the request
  * fail. The requests it took, with their options. */
@@ -44,34 +35,39 @@ afterEach(() => {
 describe('loading the fish', () => {
     it("brings the latest fish and the visitor's own, each asked with a time limit", async () => {
         const asked = serve({
-            '/api/fish': [200, { fish: [fish(2), fish(1)] }],
-            '/api/me': [200, { status: 'swimming', fish: fish(1) }]
+            '/api/fish': [200, { fish: [numbered(2), numbered(1)] }],
+            '/api/me': [200, { status: 'swimming', fish: numbered(1) }]
         });
-        expect(await loadFish()).toEqual({ pool: [fish(2), fish(1)], me: { status: 'swimming', fish: fish(1) } });
+        expect(await loadFish()).toEqual({
+            pool: [numbered(2), numbered(1)],
+            me: { status: 'swimming', fish: numbered(1) }
+        });
         expect(asked.map(({ path }) => path).toSorted()).toEqual(['/api/fish', '/api/me']);
         expect(asked.every(({ init }) => init?.signal instanceof AbortSignal)).toBe(true);
     });
 
-    it.each([{ status: 'hidden', fish: fish(1) }, { status: 'none' }, { status: 'removed' }])(
+    it.each([{ status: 'hidden', fish: numbered(1) }, { status: 'none' }, { status: 'removed' }])(
         "brings the visitor's fish as the API sees it: $status",
         async (me) => {
-            serve({ '/api/fish': [200, { fish: [fish(2)] }], '/api/me': [200, me] });
-            expect(await loadFish()).toEqual({ pool: [fish(2)], me });
+            serve({ '/api/fish': [200, { fish: [numbered(2)] }], '/api/me': [200, me] });
+            expect(await loadFish()).toEqual({ pool: [numbered(2)], me });
         }
     );
 
     it("swims without the visitor's fish when /api/me fails, as if there were none", async () => {
-        serve({ '/api/fish': [200, { fish: [fish(2)] }], '/api/me': [503, { error: 'unavailable' }] });
-        expect(await loadFish()).toEqual({ pool: [fish(2)], me: { status: 'none' } });
-        serve({ '/api/fish': [200, { fish: [fish(2)] }], '/api/me': [200, new Error('offline')] });
+        serve({ '/api/fish': [200, { fish: [numbered(2)] }], '/api/me': [503, { error: 'unavailable' }] });
+        expect(await loadFish()).toEqual({ pool: [numbered(2)], me: { status: 'none' } });
+        serve({ '/api/fish': [200, { fish: [numbered(2)] }], '/api/me': [200, new Error('offline')] });
         expect((await loadFish()).me).toEqual({ status: 'none' });
-        serve({ '/api/fish': [200, { fish: [fish(2)] }], '/api/me': [200, { status: 'swimming' }] });
+        serve({ '/api/fish': [200, { fish: [numbered(2)] }], '/api/me': [200, { status: 'swimming' }] });
         expect((await loadFish()).me).toEqual({ status: 'none' });
     });
 
     it('leaves out a fish whose shape is off', async () => {
-        serve({ '/api/fish': [200, { fish: [fish(3), { ...fish(2), tail: '<script>' }, 'fish', fish(1)] }] });
-        expect((await loadFish()).pool).toEqual([fish(3), fish(1)]);
+        serve({
+            '/api/fish': [200, { fish: [numbered(3), { ...numbered(2), tail: '<script>' }, 'fish', numbered(1)] }]
+        });
+        expect((await loadFish()).pool).toEqual([numbered(3), numbered(1)]);
     });
 
     it('rejects when the list cannot be had', async () => {
@@ -93,8 +89,8 @@ describe('loading the fish', () => {
 
 describe("the visitor's own fish, asked again", () => {
     it('is where it stands now, or none when the answer cannot be had', async () => {
-        serve({ '/api/me': [200, { status: 'hidden', fish: fish(1) }] });
-        expect(await loadMe()).toEqual({ status: 'hidden', fish: fish(1) });
+        serve({ '/api/me': [200, { status: 'hidden', fish: numbered(1) }] });
+        expect(await loadMe()).toEqual({ status: 'hidden', fish: numbered(1) });
         serve({ '/api/me': [503, { error: 'unavailable' }] });
         expect(await loadMe()).toEqual({ status: 'none' });
     });
@@ -103,12 +99,12 @@ describe("the visitor's own fish, asked again", () => {
 describe('reporting a fish', () => {
     it("sends the fish's id as JSON, with a time limit, and says it is taken", async () => {
         const asked = serve({ '/api/report': [204, undefined] });
-        expect(await sendReport(fish(2).id)).toBe('reported');
+        expect(await sendReport(numbered(2).id)).toBe('reported');
         expect(asked).toHaveLength(1);
         const { init } = asked[0] ?? {};
         expect(init?.method).toBe('POST');
         expect(new Headers(init?.headers).get('content-type')).toBe('application/json');
-        expect(init?.body).toBe(JSON.stringify({ id: fish(2).id }));
+        expect(init?.body).toBe(JSON.stringify({ id: numbered(2).id }));
         expect(init?.signal).toBeInstanceOf(AbortSignal);
     });
 
@@ -123,19 +119,19 @@ describe('reporting a fish', () => {
         [200, {}, 'failed']
     ])('answered %i %o, says %s', async (status, body, outcome) => {
         serve({ '/api/report': [status, body] });
-        expect(await sendReport(fish(2).id)).toBe(outcome);
+        expect(await sendReport(numbered(2).id)).toBe(outcome);
     });
 
     it('says it failed when no answer comes, or one that is not JSON', async () => {
         serve({ '/api/report': [204, new Error('offline')] });
-        expect(await sendReport(fish(2).id)).toBe('failed');
+        expect(await sendReport(numbered(2).id)).toBe('failed');
         vi.stubGlobal('fetch', async () => new Response('<html>', { status: 403 }));
-        expect(await sendReport(fish(2).id)).toBe('failed');
+        expect(await sendReport(numbered(2).id)).toBe('failed');
     });
 
     it('says it failed when the answer does not come in time', async () => {
         const { late } = hang();
-        const reporting = sendReport(fish(2).id);
+        const reporting = sendReport(numbered(2).id);
         late();
         expect(await reporting).toBe('failed');
     });

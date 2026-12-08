@@ -1,12 +1,13 @@
 // The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores
 // take them as arguments, so the memory store and the Redis scripts can never disagree. The form token's window is in
-// shared/api.ts: the page waits for it too.
+// shared/api.ts, as part of the API's contract: a client waits for it.
+import { DAY_MS, DAY_S } from '../shared/time.ts';
 
 /** Largest request body, in bytes ([ADR 0007](../docs/adr/0007-no-captcha.md)). */
 export const BODY_MAX = 2048;
 
 /** The "my fish" cookie lives 400 days, renewed on each visit ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)). */
-export const COOKIE_MAX_AGE_S = 400 * 24 * 60 * 60;
+export const COOKIE_MAX_AGE_S = 400 * DAY_S;
 
 /** How many fish the list holds: the latest ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */
 export const LIST_SIZE = 60;
@@ -41,13 +42,13 @@ export const INSTANCE_LIMITS = {
 /** When reports hide a fish ([ADR 0004](../docs/adr/0004-moderation.md)). */
 export const REPORTS = {
     toHide: 3,
-    windowMs: 24 * 60 * 60 * 1000,
+    windowMs: DAY_MS,
     autoHidePerDay: 5
 } as const;
 
 /** A fish reports only once it is a day old: a younger fish's report is taken and not counted
  * ([ADR 0004](../docs/adr/0004-moderation.md)). */
-export const REPORTER_MIN_AGE_MS = 24 * 60 * 60 * 1000;
+export const REPORTER_MIN_AGE_MS = DAY_MS;
 
 /** What the edge keeps: the list 15 seconds, then up to 45 more while it fetches the next; the health 5 minutes
  * ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */

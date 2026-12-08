@@ -2,7 +2,10 @@
 // CI always runs it; locally it runs when ASCIARIUM_TEST_REDIS_URL and ASCIARIUM_TEST_REDIS_TOKEN are set
 // (npm run test:redis sets them), and otherwise shows as skipped.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { newFish, storeContract } from './contract.ts';
+import { storeContract } from './contract.ts';
+import { newFish } from '../../tests/fixtures.ts';
+import { DAY_S } from '../../shared/time.ts';
+import { REPORTS } from '../rules.ts';
 import { RedisStore } from './redis.ts';
 import type { Backup, FishState } from './store.ts';
 import { cleanFish, idAndNumber, StoreUnavailable } from './store.ts';
@@ -29,8 +32,6 @@ const fresh = async () => {
 describe.skipIf(!(url && token))('redis behind SRH', () => {
     storeContract('redis', fresh);
 
-    const REPORT_RULES = { windowMs: 86_400_000, toHide: 3, autoHidePerDay: 5 };
-
     describe('redis: what expires', () => {
         it('keeps a nonce and a counter no longer than asked', async () => {
             const store = await fresh();
@@ -50,7 +51,7 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
         it('keeps each report 24 hours from its own time: a later report never stretches an earlier one', async () => {
             const store = await fresh();
             const { id } = await store.create(newFish());
-            const base = { target: id, now: Date.now(), windowMs: 86_400_000, toHide: 3, autoHidePerDay: 5 };
+            const base = { target: id, now: Date.now(), ...REPORTS };
             const fieldTtls = async () =>
                 (await store.run([
                     ['HPTTL', `reports:${id}:by`, 'FIELDS', 2, 'r1', 'r2'],
@@ -74,11 +75,11 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
         it('keeps the day count of automatic hides at most two days', async () => {
             const store = await fresh();
             const { id } = await store.create(newFish());
-            const base = { target: id, now: Date.UTC(2026, 11, 5, 12), windowMs: 86_400_000, autoHidePerDay: 5 };
+            const base = { target: id, now: Date.UTC(2026, 11, 5, 12), ...REPORTS };
             await store.report({ ...base, reporter: 'r1', block: 'n1', blockYesterday: 'n0', toHide: 1 });
             const [ttl = 0] = (await store.run([['TTL', 'auto-hidden:2026-12-05']])) as number[];
             expect(ttl).toBeGreaterThan(0);
-            expect(ttl).toBeLessThanOrEqual(2 * 86_400);
+            expect(ttl).toBeLessThanOrEqual(2 * DAY_S);
         });
 
         it('gives a counter its lifetime when it starts, and keeps it as it grows', async () => {
@@ -105,7 +106,7 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             const store = await fresh();
             const { id } = await store.create(newFish());
             const now = Date.now();
-            await store.report({ target: id, reporter: 'r1', block: 'n1', blockYesterday: 'n0', now, ...REPORT_RULES });
+            await store.report({ target: id, reporter: 'r1', block: 'n1', blockYesterday: 'n0', now, ...REPORTS });
             await store.remove(id);
             const [fields, reports] = await store.run([
                 ['HGETALL', `fish:${id}`],

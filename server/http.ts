@@ -2,6 +2,7 @@
 // [API](../docs/api.md)). Each check answers undefined when the request passes, or the error response to send.
 import { ERRORS } from '../shared/api.ts';
 import type { ApiError } from '../shared/api.ts';
+import { fieldsOf, parseJson } from '../shared/json.ts';
 import { BODY_MAX } from './rules.ts';
 
 /** A JSON answer that no cache keeps, unless `headers` set another `Cache-Control` (in any case). */
@@ -68,18 +69,6 @@ export async function readBody(request: Request): Promise<string | undefined> {
     return new TextDecoder('utf-8', { fatal: false }).decode(Buffer.concat(chunks));
 }
 
-/** A JSON object from a body, or undefined: anything else (a list, a string, broken JSON) is refused. */
-export function parseObject(text: string): Record<string, unknown> | undefined {
-    try {
-        const value: unknown = JSON.parse(text);
-        return typeof value === 'object' && value !== null && !Array.isArray(value)
-            ? (value as Record<string, unknown>)
-            : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
 /** The checks every write starts with, in the order of ADR 0007: the body's size, the Origin, the content type, then a
  * JSON object. The object, or the error answer. */
 export async function readWrite(
@@ -90,5 +79,5 @@ export async function readWrite(
     if (text === undefined) return fail({ error: 'bad-request' });
     const refused = checkOrigin(request, origins) ?? checkJsonType(request);
     if (refused) return refused;
-    return parseObject(text) ?? fail({ error: 'bad-request' });
+    return fieldsOf(parseJson(text)) ?? fail({ error: 'bad-request' });
 }

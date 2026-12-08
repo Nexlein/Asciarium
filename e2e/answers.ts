@@ -3,20 +3,10 @@
 import type { Page } from '@playwright/test';
 import type { ApiError, FishList, Me } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
-import { NEMO } from '../tests/fixtures.ts';
+import { latest } from '../tests/fixtures.ts';
 
-/** `count` fish as the API lists them, the highest number first: fish n is named "Fish n". */
-export const latest = (count: number): Fish[] =>
-    Array.from({ length: count }, (_, i) => {
-        const n = count - 1 - i;
-        return {
-            ...NEMO,
-            id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
-            number: n,
-            name: `Fish ${n}`,
-            createdAt: '2026-12-06T09:30:00.000Z'
-        };
-    });
+/** `count` fish as the API lists them, the highest number first: fish n is named "Fish n" (tests/fixtures.ts). */
+export { latest };
 
 /** Four fish, the highest number first: Nemo #3, Ada #2, Bubbles #1, Dory #0. */
 export const named = (): Fish[] =>

@@ -3,22 +3,13 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { Fish } from '../../shared/fish.ts';
+import { DAY_MS, HOUR_MS } from '../../shared/time.ts';
+import { REPORTS } from '../rules.ts';
 import type { OwnerStore, ReportInput } from './store.ts';
 import { cleanFish } from './store.ts';
-import { NEMO } from '../../tests/fixtures.ts';
+import { newFish } from '../../tests/fixtures.ts';
 
 const noon = Date.UTC(2026, 11, 5, 12);
-const hour = 60 * 60 * 1000;
-const day = 24 * hour;
-
-export function newFish(name = 'Nemo'): Omit<Fish, 'number'> {
-    return {
-        id: randomUUID(),
-        name,
-        ...NEMO,
-        createdAt: new Date(noon).toISOString()
-    };
-}
 
 function report(target: string, block: string, more: Partial<ReportInput> = {}): ReportInput {
     return {
@@ -27,9 +18,7 @@ function report(target: string, block: string, more: Partial<ReportInput> = {}):
         block,
         blockYesterday: `${block}-yesterday`,
         now: noon,
-        windowMs: 24 * hour,
-        toHide: 3,
-        autoHidePerDay: 5,
+        ...REPORTS,
         ...more
     };
 }
@@ -190,8 +179,8 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
                 // oxlint-disable-next-line no-await-in-loop
                 await store.report(report(fish.id, 'n2'));
             }
-            expect(await store.report(report(kept.id, 'n3', { now: noon + 24 * hour - 1 }))).toBe('hidden');
-            expect(await store.report(report(dropped.id, 'n3', { now: noon + 24 * hour }))).toBe('counted');
+            expect(await store.report(report(kept.id, 'n3', { now: noon + DAY_MS - 1 }))).toBe('hidden');
+            expect(await store.report(report(dropped.id, 'n3', { now: noon + DAY_MS }))).toBe('counted');
             expect((await store.find(dropped.id))?.status).toBe('swimming');
         });
 
@@ -200,8 +189,8 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const { id } = await store.create(newFish());
             const first = report(id, 'n1');
             await store.report(first);
-            expect(await store.report({ ...first, now: noon + 24 * hour - 1 })).toBe('already');
-            expect(await store.report({ ...first, now: noon + 24 * hour })).toBe('counted');
+            expect(await store.report({ ...first, now: noon + DAY_MS - 1 })).toBe('already');
+            expect(await store.report({ ...first, now: noon + DAY_MS })).toBe('counted');
         });
 
         it('hides on its own only so many fish a day; the next ones swim on and wait for the owner', async () => {
@@ -254,11 +243,13 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
     describe(`${name}: the owner`, () => {
         it('lists what waits: hidden fish, with how many blocks reported them', async () => {
             const store = await fresh();
-            expect(await store.waiting(noon, day)).toEqual([]);
+            expect(await store.waiting(noon, DAY_MS)).toEqual([]);
             const fish = await hidden(store);
-            expect(await store.waiting(noon, day)).toEqual([{ state: { status: 'hidden', fish }, blocks: 3 }]);
+            expect(await store.waiting(noon, DAY_MS)).toEqual([{ state: { status: 'hidden', fish }, blocks: 3 }]);
             // A day later the reports are out of the window: the fish still waits, its blocks no longer count
-            expect(await store.waiting(noon + day, day)).toEqual([{ state: { status: 'hidden', fish }, blocks: 0 }]);
+            expect(await store.waiting(noon + DAY_MS, DAY_MS)).toEqual([
+                { state: { status: 'hidden', fish }, blocks: 0 }
+            ]);
         });
 
         it('finds a swimming fish by its number, and no hidden or deleted one', async () => {
@@ -281,7 +272,7 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.find(fish.id)).toEqual({ status: 'hidden', fish });
             expect(await store.list(60)).toEqual([]);
             expect(await store.needsOwner()).toBe(true);
-            expect(await store.waiting(noon, day)).toEqual([{ state: { status: 'hidden', fish }, blocks: 0 }]);
+            expect(await store.waiting(noon, DAY_MS)).toEqual([{ state: { status: 'hidden', fish }, blocks: 0 }]);
         });
 
         it('deletes a fish for good: a record keeps its number, nothing waits, its reports go', async () => {
@@ -290,7 +281,7 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.remove(fish.id)).toBe('done');
             expect(await store.find(fish.id)).toEqual({ status: 'removed', id: fish.id, number: 0 });
             expect(await store.needsOwner()).toBe(false);
-            expect(await store.waiting(noon, day)).toEqual([]);
+            expect(await store.waiting(noon, DAY_MS)).toEqual([]);
             expect(await store.remove(fish.id)).toBe('removed');
             expect(await store.restore(fish.id, noon)).toBe('removed');
             expect((await store.create(newFish())).number).toBe(1);
@@ -310,11 +301,11 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
                 // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
                 await store.report(report(fish.id, block, { reporter: `r-${block}` }));
             }
-            expect(await store.restore(fish.id, noon + hour)).toBe('done');
+            expect(await store.restore(fish.id, noon + HOUR_MS)).toBe('done');
             expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish });
             expect(await store.list(60)).toEqual([fish]);
             expect(await store.needsOwner()).toBe(false);
-            const later = { now: noon + 2 * hour };
+            const later = { now: noon + 2 * HOUR_MS };
             // The overruled reporters cannot report it again within the window
             expect(await store.report(report(fish.id, 'n1', { ...later, reporter: 'r-n1' }))).toBe('already');
             const outcomes = [];
@@ -333,7 +324,7 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
                 // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
                 await store.report(report(fish.id, block, { autoHidePerDay: 0 }));
             }
-            expect(await store.waiting(noon, day)).toEqual([{ state: { status: 'swimming', fish }, blocks: 3 }]);
+            expect(await store.waiting(noon, DAY_MS)).toEqual([{ state: { status: 'swimming', fish }, blocks: 3 }]);
             expect(await store.restore(fish.id, noon)).toBe('done');
             expect(await store.needsOwner()).toBe(false);
             expect(await store.list(60)).toEqual([fish]);
@@ -404,7 +395,7 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await copy.find(c)).toEqual(stateC);
             // The list puts the highest number first: D, swapped to #0, last
             expect(await copy.numbered(0)).toEqual(listed.at(-1));
-            expect(await copy.waiting(noon, day)).toEqual([{ state: stateB, blocks: 0 }]);
+            expect(await copy.waiting(noon, DAY_MS)).toEqual([{ state: stateB, blocks: 0 }]);
             expect((await copy.create(newFish('E'))).number).toBe(4);
         });
 

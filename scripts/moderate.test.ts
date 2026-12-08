@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { drawFish } from '../shared/fish.ts';
-import { newFish } from '../server/store/contract.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import type { Io } from './moderate.ts';
 import { moderate, writeWhole } from './moderate.ts';
+import { newFish } from '../tests/fixtures.ts';
 
 const USAGE =
     'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | ' +

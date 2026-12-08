@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkJsonType, checkOrigin, fail, json, parseObject, readBody, refuseUncached } from './http.ts';
+import { checkJsonType, checkOrigin, fail, json, readBody, refuseUncached } from './http.ts';
 import { BODY_MAX } from './rules.ts';
 
 const url = 'https://asciarium.nexlein.dev/api/fish';
@@ -119,15 +119,5 @@ describe('readBody', () => {
 
     it('counts bytes, not characters', async () => {
         expect(await readBody(post({ body: 'é'.repeat(BODY_MAX / 2 + 1) }))).toBeUndefined();
-    });
-});
-
-describe('parseObject', () => {
-    it('takes a JSON object', () => {
-        expect(parseObject('{"a":1}')).toEqual({ a: 1 });
-    });
-
-    it.each([['[]'], ['"fish"'], ['null'], ['1'], ['{'], ['']])('refuses %s', (text) => {
-        expect(parseObject(text)).toBeUndefined();
     });
 });

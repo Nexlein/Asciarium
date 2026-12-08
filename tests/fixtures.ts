@@ -1,6 +1,6 @@
 // What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so
 // the tests cannot drift apart.
-import type { FishParts } from '../shared/fish.ts';
+import type { Fish, FishParts } from '../shared/fish.ts';
 
 /** The fish the tests make when its parts are not what they test: name it Nemo. */
 export const NEMO: FishParts = {
@@ -10,3 +10,24 @@ export const NEMO: FishParts = {
     size: 3,
     colours: { tail: 30, body: 200, eye: 'ink' }
 };
+
+/** A fish for a store to number: a new id each time, made at noon UTC on 5 December 2026. */
+export function newFish(name = 'Nemo'): Omit<Fish, 'number'> {
+    return { id: crypto.randomUUID(), name, ...NEMO, createdAt: '2026-12-05T12:00:00.000Z' };
+}
+
+/** Fish number `n`, as the API sends it: named "Fish n", its id made from its number. */
+export function numbered(n: number): Fish {
+    return {
+        ...NEMO,
+        id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+        number: n,
+        name: `Fish ${n}`,
+        createdAt: '2026-12-06T09:30:00.000Z'
+    };
+}
+
+/** What `GET /api/fish` sends: the latest `count` fish, the highest number first, up to `top`. */
+export function latest(count: number, top = count - 1): Fish[] {
+    return Array.from({ length: count }, (_, i) => numbered(top - i));
+}

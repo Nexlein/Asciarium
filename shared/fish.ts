@@ -1,6 +1,7 @@
 // A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours
 // (docs/adr/0014-a-free-hue-per-part.md), its public shape and its drawing. A part is its own id, so a list may gain an
 // entry but never lose or change one: a stored fish would break.
+import { fieldsOf } from './json.ts';
 
 export const TAILS = ['><', '}<', ']<', '>=', '>-', '>>'] as const;
 export const BODIES = ['(', '{', '[', '#', '=', '~'] as const;
@@ -92,12 +93,10 @@ function isPartColour(value: unknown): value is PartColour {
 
 /** The parts of an untrusted value, or undefined when one is missing, not in its list, or not a colour. */
 export function readParts(value: unknown): FishParts | undefined {
-    if (typeof value !== 'object' || value === null) return undefined;
-    const { tail, body, eye, size, colours } = value as Record<string, unknown>;
+    const { tail, body, eye, size, colours } = fieldsOf(value) ?? {};
     if (!isOneOf(TAILS, tail) || !isOneOf(BODIES, body) || !isOneOf(EYES, eye) || !isOneOf(SIZES, size))
         return undefined;
-    if (typeof colours !== 'object' || colours === null) return undefined;
-    const { tail: tailColour, body: bodyColour, eye: eyeColour } = colours as Record<string, unknown>;
+    const { tail: tailColour, body: bodyColour, eye: eyeColour } = fieldsOf(colours) ?? {};
     if (!isPartColour(tailColour) || !isPartColour(bodyColour) || !isPartColour(eyeColour)) return undefined;
     return { tail, body, eye, size, colours: { tail: tailColour, body: bodyColour, eye: eyeColour } };
 }

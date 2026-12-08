@@ -3,7 +3,9 @@
 // applied again: a name it let through must still load once the list grows (ADR 0004).
 import type { Fish } from '../../shared/fish.ts';
 import { isFishId, readFish } from '../../shared/fish.ts';
+import { fieldsOf, parseJson } from '../../shared/json.ts';
 import { checkName } from '../../shared/name.ts';
+import { DAY_MS } from '../../shared/time.ts';
 import type { Backup, FishState } from './store.ts';
 import { idAndNumber } from './store.ts';
 
@@ -12,7 +14,7 @@ import { idAndNumber } from './store.ts';
 const MAX_COUNT = 1e12;
 
 /** The owner's clock may run behind the server's: a fish counts as made after the import only past a day. */
-const CLOCK_MARGIN_MS = 24 * 60 * 60 * 1000;
+const CLOCK_MARGIN_MS = DAY_MS;
 
 const isCount = (value: unknown): value is number =>
     Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) < MAX_COUNT;
@@ -28,8 +30,7 @@ function backedUpFish(value: unknown, now: number): Fish | undefined {
 }
 
 function readState(value: unknown, now: number): FishState | undefined {
-    if (typeof value !== 'object' || value === null) return undefined;
-    const { status, id, number, fish } = value as Record<string, unknown>;
+    const { status, id, number, fish } = fieldsOf(value) ?? {};
     if (status === 'removed') return isFishId(id) && isCount(number) ? { status, id, number } : undefined;
     if (status !== 'swimming' && status !== 'hidden') return undefined;
     const read = backedUpFish(fish, now);
@@ -39,14 +40,7 @@ function readState(value: unknown, now: number): FishState | undefined {
 /** A backup's content, or undefined when it is not one `export` wrote: every fish whole, each id and number once and
  * already taken, each hidden fish waiting, and each one that waits not deleted. */
 export function readBackup(text: string, now: number): Backup | undefined {
-    let value: unknown;
-    try {
-        value = JSON.parse(text);
-    } catch {
-        return undefined;
-    }
-    if (typeof value !== 'object' || value === null) return undefined;
-    const { version, made, fish, waiting } = value as Record<string, unknown>;
+    const { version, made, fish, waiting } = fieldsOf(parseJson(text)) ?? {};
     if (version !== 1 || !isCount(made) || !Array.isArray(fish) || !Array.isArray(waiting)) return undefined;
     const states = fish.map((state) => readState(state, now));
     if (!states.every((state) => state !== undefined)) return undefined;

@@ -2,9 +2,10 @@
 // hours and days, counted in the store under keyed hashes of the network only, never the IP
 // ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)).
 import { ERRORS } from '../shared/api.ts';
+import { DAY_S, HOUR_S, windowEnd } from '../shared/time.ts';
 import { json } from './http.ts';
 import type { Network } from './network.ts';
-import { DAY_S, HOUR_S, hashNetwork, utcDay, utcHour, windowEnd } from './network.ts';
+import { hashNetwork, utcDay, utcHour } from './network.ts';
 import { LIMITS } from './rules.ts';
 import type { Counter, Store } from './store/store.ts';
 

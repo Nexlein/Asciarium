@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiError, Created } from '../../shared/api.ts';
+import { MINUTE_MS } from '../../shared/time.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
-import { newFish } from '../store/contract.ts';
 import { createFish, listFish } from './fish.ts';
 import { cookieFor, newFishBody, NOW, RemovedStore, request, watched } from './fixtures.ts';
-import { NEMO } from '../../tests/fixtures.ts';
+import { NEMO, newFish } from '../../tests/fixtures.ts';
 
 const make = (settings: Settings, more: Parameters<typeof request>[1] = {}) =>
     createFish(request('/api/fish', { body: newFishBody(settings), ...more }), settings, NOW);
@@ -101,7 +101,7 @@ describe('POST /api/fish', () => {
         ],
         [
             'a token too old',
-            (s) => ({ body: newFishBody(s, { token: issueToken(s.formKey, NOW - 30 * 60 * 1000 - 1) }) }),
+            (s) => ({ body: newFishBody(s, { token: issueToken(s.formKey, NOW - 30 * MINUTE_MS - 1) }) }),
             403,
             { error: 'bad-token' }
         ],
@@ -197,11 +197,10 @@ describe('POST /api/fish', () => {
         expect((await store.inner.create(newFish('Dory'))).number).toBe(1);
     });
 
-    it('gives a browser whose fish reports hid that fish too', async () => {
+    it('gives a browser whose fish is hidden that fish too', async () => {
         const { settings, store } = watched();
         const mine = await store.inner.create(newFish('Nemo'));
-        const hide = { reporter: 'r', block: 'b', blockYesterday: 'y', now: NOW, windowMs: 1000, toHide: 1 };
-        expect(await store.inner.report({ ...hide, target: mine.id, autoHidePerDay: 5 })).toBe('hidden');
+        await store.inner.hide(mine.id);
         const response = await make(settings, { changes: { cookie: cookieFor(mine.id, settings) } });
         expect(response.status).toBe(409);
         expect(await response.json()).toEqual({ error: 'has-fish', fish: mine });

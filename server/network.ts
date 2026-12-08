@@ -67,17 +67,6 @@ export function clientNetworks(request: Request): Network {
     return networksOf(request.headers.get('x-vercel-forwarded-for')?.split(',')[0]);
 }
 
-/** An hour and a day, in seconds: the windows of the limits. */
-export const HOUR_S = 60 * 60;
-export const DAY_S = 24 * HOUR_S;
-
-/** When the window of `windowS` seconds that holds `now` ends, in milliseconds: UTC hours and days start at multiples
- * of their length. */
-export function windowEnd(now: number, windowS: number): number {
-    const windowMs = windowS * 1000;
-    return (Math.floor(now / windowMs) + 1) * windowMs;
-}
-
 /** The UTC day of a moment: `YYYY-MM-DD`. */
 export function utcDay(now: number): string {
     return new Date(now).toISOString().slice(0, 10);

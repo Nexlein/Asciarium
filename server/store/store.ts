@@ -1,6 +1,7 @@
 // What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else
 // ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)). Both pass the same contract tests (contract.ts).
 import type { Fish } from '../../shared/fish.ts';
+import { DAY_S } from '../../shared/time.ts';
 
 /** A fish as the store knows it. A removed fish keeps only its number: the owner deleted the rest. */
 export type FishState =
@@ -134,10 +135,10 @@ export function cleanFish(fish: Omit<Fish, 'number'>, number: number): Fish {
 
 /** How long a loaded backup is remembered: the same backup loaded again within it says done (a cut or unanswered
  * import, run again). */
-export const LOADED_TTL_S = 24 * 60 * 60;
+export const LOADED_TTL_S = DAY_S;
 
 /** The day counter of automatic hides outlives its day, so the count stays right until the day ends. */
-export const AUTO_HIDDEN_TTL_S = 2 * 24 * 60 * 60;
+export const AUTO_HIDDEN_TTL_S = 2 * DAY_S;
 
 /** The store did not answer (network, timeout, an outage): the API answers 503. */
 export class StoreUnavailable extends Error {

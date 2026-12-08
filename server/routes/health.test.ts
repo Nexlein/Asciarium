@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { newFish } from '../store/contract.ts';
 import { StoreUnavailable } from '../store/store.ts';
-import { NOW, request, watched, WatchedStore } from './fixtures.ts';
+import { request, watched, WatchedStore } from './fixtures.ts';
 import { health } from './health.ts';
+import { newFish } from '../../tests/fixtures.ts';
 
 const check = (store = new WatchedStore(), path = '/api/health') => health(request(path), watched(store).settings);
 
@@ -21,8 +21,7 @@ describe('GET /api/health', () => {
     it('says moderation while a fish waits for the owner, and nothing more', async () => {
         const store = new WatchedStore();
         const fish = await store.inner.create(newFish());
-        const hide = { reporter: 'r', block: 'b', blockYesterday: 'y', now: NOW, windowMs: 1, toHide: 1 };
-        await store.inner.report({ target: fish.id, autoHidePerDay: 5, ...hide });
+        await store.inner.hide(fish.id);
         const response = await check(store);
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ status: 'moderation' });

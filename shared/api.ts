@@ -1,17 +1,14 @@
 // The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with
 // its HTTP status. docs/api.md draws the same contract; the guards themselves are docs/adr/0007-no-captcha.md.
-import type { Fish, FishParts } from './fish.ts';
+import type { Fish } from './fish.ts';
 import { readFish } from './fish.ts';
+import { fieldsOf } from './json.ts';
 import type { NameError } from './name.ts';
+import { MINUTE_MS } from './time.ts';
 
 /** `GET /api/fish`: the latest fish, the highest number first. */
 export interface FishList {
     fish: Fish[];
-}
-
-/** An answer's fields, or undefined when it is not an object. */
-function fieldsOf(value: unknown): Record<string, unknown> | undefined {
-    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
 }
 
 /** The fish of a `FishList` answer, each one whole (readFish), or undefined when the answer is not a list. */
@@ -27,16 +24,6 @@ export function readMe(value: unknown): Me | undefined {
     if (fields?.status !== 'swimming' && fields?.status !== 'hidden') return undefined;
     const fish = readFish(fields.fish);
     return fish && { status: fields.status, fish };
-}
-
-/** `POST /api/fish`: the body. */
-export interface NewFish extends FishParts {
-    /** Checked by `checkName` (shared/name.ts), then by the server's reserved names and word list. */
-    name: string;
-    /** From `GET /api/form-token`, fetched when the form opens. */
-    token: string;
-    /** The honeypot: hidden from people, so it stays empty. */
-    website: string;
 }
 
 /** `POST /api/fish`, 201: the new fish. The answer also sets the "my fish" cookie. */
@@ -65,10 +52,10 @@ export interface FormToken {
 }
 
 /** A form token is valid from 3 seconds to 30 minutes after it was issued ([ADR 0007](../docs/adr/0007-no-captcha.md)).
- * The server spends it before it counts the limits, so a create refused by a limit has spent it: the page fetches a
- * fresh token for each attempt, and sends it once it is old enough. */
+ * The server spends it before it counts the limits, so a create refused by a limit has spent it: each attempt needs a
+ * fresh token, sent once it is old enough. */
 export const TOKEN_MIN_AGE_MS = 3000;
-export const TOKEN_MAX_AGE_MS = 30 * 60 * 1000;
+export const TOKEN_MAX_AGE_MS = 30 * MINUTE_MS;
 
 /** `GET /api/health`: 200 with "ok", or with "moderation" while a hidden fish or a report waits for the owner; 503
  * with "unavailable" when the store does not answer; 500 with "misconfigured" when a required setting is missing in
@@ -105,7 +92,7 @@ export const ERRORS = {
     unavailable: 503
 } as const;
 
-export type ApiErrorCode = keyof typeof ERRORS;
+type ApiErrorCode = keyof typeof ERRORS;
 
 /** An error answer. Only "bad-name" and "has-fish" carry more than the code. */
 export type ApiError =
