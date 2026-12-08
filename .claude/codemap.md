@@ -87,7 +87,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **sign.ts** (15) — Signatures for the cookie and the form token, and the network hash: HMAC-SHA256, one key per purpose ([ADR 0003](../docs/adr/0003-one-fis...
   - exports: sign, sameSignature
   - ← server/cookie, server/form-token, server/network
-- **words.ts** (144) — The word check of a name ([ADR 0004](../docs/adr/0004-moderation.md)), on the server only: it runs after `checkName` (shared/name.ts) has...
+- **words.ts** (155) — The word check of a name ([ADR 0004](../docs/adr/0004-moderation.md)), on the server only: it runs after `checkName` (shared/name.ts) has...
   - exports: isRefusedName
   - → shared/name, server/words/extra, server/words/ldnoobw
   - ← server/routes/fish
@@ -143,7 +143,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 
 ## server/words
 - **extra.ts** (101) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
-  - exports: RESERVED_ANYWHERE, RESERVED_WORDS, ANYWHERE_EVEN_SHORT, OWNER_WORDS, ALLOWED
+  - exports: RESERVED_ANYWHERE, RESERVED_WORDS, ANYWHERE_EVEN_SHORT, OWNER_WORDS, WHOLE_WORDS, ALLOWED
   - ← server/words
 - **ldnoobw.ts** (508) — Content warning: offensive words, kept here only so names can be checked against them.
   - exports: ENGLISH, FRENCH

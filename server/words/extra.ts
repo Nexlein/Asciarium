@@ -2,9 +2,10 @@
 // (ldnoobw.ts). Edit these lists freely: each entry is matched after lower case, accents and leetspeak are folded
 // (server/words.ts), and server/words.test.ts checks them all.
 
-/** Names nobody may take, nor dress up (N3xle1n, the-admin): the site's and its owner's. "nexiein" is NexIein, which
- * the site's sans-serif draws as Nexlein: a capital I and a small l are near the same stroke. */
-export const RESERVED_ANYWHERE: readonly string[] = ['nexlein', 'nexiein', 'asciarium', 'aquarium'];
+/** Names nobody may take, nor dress up (N3xle1n, the-admin): the site's and its owner's. Nexlein is written with an i
+ * for its l, as leetspeak reads an i as i, l or 1: NexIein, which the site's sans-serif draws as Nexlein, is refused
+ * with it. */
+export const RESERVED_ANYWHERE: readonly string[] = ['nexiein', 'asciarium', 'aquarium'];
 /** Reserved as a word only: "Badminton" and "Downer" stay free. */
 export const RESERVED_WORDS: readonly string[] = ['admin', 'owner'];
 
@@ -37,12 +38,6 @@ export const OWNER_WORDS: readonly string[] = [
     'bytch',
     'konnard',
     'enkule',
-    // Run together, as a whole name reads in lower case ("mydick" is the known limit)
-    'dumbass',
-    'jackass',
-    'fatass',
-    'smartass',
-    'bigass',
     // Hate
     'chink',
     'gook',
@@ -59,6 +54,10 @@ export const OWNER_WORDS: readonly string[] = [
     'teub',
     'niktamer'
 ];
+
+/** The owner's words refused only as a whole word, at any length: run together, as a name reads in lower case
+ * ("mydick" is the known limit), their letters could stand across two innocent words (Big Asset, Fat Assassin). */
+export const WHOLE_WORDS: readonly string[] = ['dumbass', 'jackass', 'fatass', 'smartass', 'bigass'];
 
 /** Innocent words that hold a listed one. A match is excused only when it lies wholly inside one of them, within one
  * word of the name ("Twinklefuck" and "The Rapist" are still refused); an entry of several words matches them whole,
@@ -80,10 +79,11 @@ export const ALLOWED: readonly string[] = [
     'salopette',
     'pussycat',
     'moby dick',
-    // Common words, each the stem of a family: Saltwater, Smartwatch, Connect, Connexion, Amusement, Aboutissement,
+    // Common words, or the stem of a family: Saltwater, Smartwatch, Nightwatch, Connect, Connexion, Amusement, Aboutissement,
     // Électrique, Symétrique, Specialist, Socialism, Chatterbox, Bitterling, Bitten, Chiller, Tilt, Trapping
     'saltwater',
-    'twatch',
+    'smartwatch',
+    'nightwatch',
     'connect',
     'connex',
     'sement',
