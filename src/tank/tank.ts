@@ -30,13 +30,32 @@ const LIGHT_EVERY = 1000 / 15;
 
 /** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
  * short tank (a phone on its side) keeps them in less room, so they still have some to swim in. */
-function bounds(width: number, height: number): Tank {
+function bounds(width: number, height: number, bar?: Tank['bar']): Tank {
     return {
         left: 16,
         right: width - 16,
         top: Math.min(130, height * 0.25),
         bottom: height - Math.min(190, height * 0.3),
-        surface: SURFACE
+        surface: SURFACE,
+        bar
+    };
+}
+
+/** How far round the bar's controls a bubble pops under them, in pixels: about a bubble's width. */
+const BAR_MARGIN = 8;
+
+/** The stretch of water the bar's controls float on, in the tank's pixels, a bubble's width round them; undefined
+ * without them. The bar and the tank both start at the page's top, so they scroll together. */
+function barOver(bar: HTMLElement | null, tank: HTMLElement): Tank['bar'] {
+    const boxes = [...(bar?.querySelector('.bar-controls')?.children ?? [])].map((control) =>
+        control.getBoundingClientRect()
+    );
+    if (boxes.length === 0) return undefined;
+    const origin = tank.getBoundingClientRect();
+    return {
+        left: Math.min(...boxes.map((box) => box.left)) - origin.left - BAR_MARGIN,
+        right: Math.max(...boxes.map((box) => box.right)) - origin.left + BAR_MARGIN,
+        bottom: Math.max(...boxes.map((box) => box.bottom)) - origin.top + BAR_MARGIN
     };
 }
 
@@ -224,7 +243,8 @@ export function startTank(): void {
         size.height = height;
         // A phone's fish are smaller: each takes its width again before the world fits them in
         school?.refit();
-        resize(world, bounds(width, height));
+        // Bubbles rising under the bar's controls pop at their foot, never behind their words (sim.ts)
+        resize(world, bounds(width, height, barOver(bar, tank)));
         // The anemones let bubbles out from just above their core (offsets in their plane, which overhangs the tank)
         setVents(
             world,

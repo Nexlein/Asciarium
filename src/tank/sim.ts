@@ -12,6 +12,9 @@ export interface Tank {
     top: number;
     bottom: number;
     surface: number;
+    /** The bar's controls, floating on the water: a bubble that rises beneath them pops at their foot, never behind
+     * their words. */
+    bar?: { left: number; right: number; bottom: number };
 }
 
 /** The plane a fish swims in: far (small, slow, hazed), middle, near (big, quick). */
@@ -254,6 +257,11 @@ function bubbleGlyph(risen: number): BubbleGlyph {
     return 'O';
 }
 
+/** Where a bubble at this x pops: at the surface, or at the foot of the bar's controls above it. */
+function surfaceAt({ surface, bar }: Tank, x: number): number {
+    return bar && x >= bar.left && x <= bar.right ? Math.max(surface, bar.bottom) : surface;
+}
+
 /** Moves a bubble up, swaying; false once it has popped and gone. */
 function moveBubble(world: World, bubble: Bubble): boolean {
     if (bubble.popping !== undefined) {
@@ -263,7 +271,7 @@ function moveBubble(world: World, bubble: Bubble): boolean {
     bubble.life += STEP;
     bubble.y -= bubble.rise * (1 + bubble.life * 0.08) * STEP;
     bubble.x += Math.sin(bubble.life * 3 + bubble.phase) * 24 * STEP;
-    const { surface } = world.tank;
+    const surface = surfaceAt(world.tank, bubble.x);
     if (bubble.y <= surface) {
         bubble.glyph = '*';
         bubble.popping = POP_TIME;

@@ -206,6 +206,28 @@ describe('bubbles', () => {
         expect(world.bubbles).not.toContain(first);
     });
 
+    it("pop at the foot of the bar's controls where they rise beneath them, at the surface elsewhere", () => {
+        const world = createWorld(1, { ...TANK, bar: { left: 200, right: 400, bottom: 70 } });
+        setVents(world, [
+            { x: 300, y: 650 },
+            { x: 800, y: 650 }
+        ]);
+        const popped = new Map<number, { x: number; y: number }>();
+        run(world, 30, () => {
+            for (const { id, x, y, popping } of world.bubbles)
+                if (popping !== undefined && !popped.has(id)) popped.set(id, { x, y });
+        });
+        const under = [...popped.values()].filter(({ x }) => x < 500);
+        const open = [...popped.values()].filter(({ x }) => x >= 500);
+        expect(under.length).toBeGreaterThan(0);
+        expect(open.length).toBeGreaterThan(0);
+        for (const { y } of under) {
+            expect(y).toBeGreaterThan(60);
+            expect(y).toBeLessThanOrEqual(70);
+        }
+        for (const { y } of open) expect(y).toBeLessThanOrEqual(30);
+    });
+
     it('come from middle and near fish, never from far ones', () => {
         const far = createWorld(1, TANK);
         for (let i = 0; i < 6; i++) addFish(far, { id: `f${i}`, width: 80, depth: 0 });

@@ -94,18 +94,18 @@ flowchart LR
     water["water, rays"] --> light["light field"] --> far["far plane"] --> mid["middle plane"] --> floor["floor"] --> near["near plane"] --> front["front plane"] --> glass["surface, vignette, words"]
 ```
 
-| Layer        | Shows                                                                                                  | Moves                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| Water        | a gradient: Midnight deep water lit in `--cold`, Daylight sky water (`--water-*` in `tokens.css`)      |                                                             |
-| Rays         | five soft beams from the surface                                                                       | sway and brighten, each at its own pace (`decor.ts`)        |
-| Light field  | `.` `·` `:` on a canvas, where three slow waves cancel out, and rings where the pointer passes or taps | redrawn several times a second (`LIGHT_EVERY` in `tank.ts`) |
-| Far plane    | two hazed kelp stalks                                                                                  | drifts least                                                |
-| Middle plane | marine snow                                                                                            | falls                                                       |
-| Floor        | dunes, two rocks, four anemones, nine kelp stalks                                                      | kelp leans, tentacles sway (`decor.ts`)                     |
-| Near plane   | bubbles from the anemones, one to three at a time                                                      | rise, grow, pop at the surface (`render.ts`)                |
-| Front plane  | two dark kelp stalks out of focus, big snow                                                            | drifts most                                                 |
-| Surface      | a line of waves                                                                                        | drifts by one wave, over and over (`decor.ts`)              |
-| Vignette     | the corners darker, the glass's edge                                                                   |                                                             |
+| Layer        | Shows                                                                                                  | Moves                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Water        | a gradient: Midnight deep water lit in `--cold`, Daylight sky water (`--water-*` in `tokens.css`)      |                                                                                                                          |
+| Rays         | five soft beams from the surface                                                                       | sway and brighten, each at its own pace (`decor.ts`)                                                                     |
+| Light field  | `.` `·` `:` on a canvas, where three slow waves cancel out, and rings where the pointer passes or taps | redrawn several times a second (`LIGHT_EVERY` in `tank.ts`)                                                              |
+| Far plane    | two hazed kelp stalks                                                                                  | drifts least                                                                                                             |
+| Middle plane | marine snow                                                                                            | falls                                                                                                                    |
+| Floor        | dunes, two rocks, four anemones, nine kelp stalks                                                      | kelp leans, tentacles sway (`decor.ts`)                                                                                  |
+| Near plane   | bubbles from the anemones, one to three at a time                                                      | rise, grow, pop at the surface, or at the foot of the bar's controls when they rise beneath them (`sim.ts`, `render.ts`) |
+| Front plane  | two dark kelp stalks out of focus, big snow                                                            | drifts most                                                                                                              |
+| Surface      | a line of waves                                                                                        | drifts by one wave, over and over (`decor.ts`)                                                                           |
+| Vignette     | the corners darker, the glass's edge                                                                   |                                                                                                                          |
 
 The planes drift against the mouse, each by its share (`DRIFT` in `src/tank/parallax.ts`).
 
