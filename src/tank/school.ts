@@ -2,8 +2,8 @@
 // swapped now and then, the leaving one fading out as the new one fades in. No DOM here: a FishDrawer draws.
 import type { Me } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
-import { firstCast, nextSwap } from './cast.ts';
-import type { Member } from './cast.ts';
+import { arrival, firstCast, nextSwap } from './cast.ts';
+import type { Member, OwnFish } from './cast.ts';
 import { addFish, between, removeFish } from './sim.ts';
 import type { Swimmer, World } from './sim.ts';
 
@@ -40,6 +40,10 @@ export interface School {
     ownStands(status: Me['status']): boolean;
     /** This fish leaves at once and never comes back on this visit: it swims no more. True when the cast changed. */
     leave(id: string): boolean;
+    /** The visitor's own fish arrives during the visit: made here, or found by the cookie once another tab made it. It
+     * fades in first, on the middle plane, as a full cast's fish fades out (`arrival`, cast.ts). Swimming already as
+     * anyone's, it leaves at once to come back as theirs: the own fish never swaps out, so leaving costs it nothing. */
+    arrive(mine: OwnFish): void;
     /** This fish swims on, but never comes back once a swap takes it out: the visitor reported it. */
     keepOut(id: string): void;
     /** Every fade done at once: the leaving fish gone, the coming ones whole. For a tank held still, whose frames
@@ -126,6 +130,23 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
             return status === 'removed' && leave(member.fish.id);
         },
         leave,
+        arrive(mine) {
+            leave(mine.fish.id);
+            const { coming, leaving } = arrival(cast, mine, size, world.held, world.random);
+            const before = coming.newest ? cast.find((member) => member.newest) : undefined;
+            if (before) {
+                before.newest = false;
+                const swimmer = world.fish.find(({ id }) => id === before.fish.id);
+                if (swimmer) swimmer.marked = false;
+            }
+            if (leaving) {
+                cast.splice(cast.indexOf(leaving), 1);
+                fades.set(leaving.fish.id, { since: world.t, leaving: true });
+            }
+            cast.unshift(coming);
+            join(coming);
+            fades.set(coming.fish.id, { since: world.t, leaving: false });
+        },
         keepOut,
         settle() {
             for (const [id, fade] of fades) if (fade.leaving) drop(id);

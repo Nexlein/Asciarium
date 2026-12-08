@@ -51,6 +51,29 @@ export function firstCast(pool: readonly Fish[], me: Me, size: number, random: (
     return cast;
 }
 
+/** The visitor's own fish as the API sends it: swimming, or hidden by reports. */
+export type OwnFish = Extract<Me, { fish: Fish }>;
+
+/** The visitor's own fish joins a cast it is not in: made on this visit, or found by the cookie once another tab made
+ * it. It swims first, on the middle plane, and is the newest when it is newer than the newest swimming and no report
+ * hides it: that one is then the newest no more. A full cast makes room: a member other than the newest and the held
+ * one leaves; when nobody may, the cast holds one more. */
+export function arrival(
+    cast: readonly Member[],
+    me: OwnFish,
+    size: number,
+    held: string | undefined,
+    random: () => number
+): { coming: Member; leaving: Member | undefined } {
+    const hidden = me.status === 'hidden';
+    const before = cast.find((member) => member.newest);
+    const newest = !hidden && me.fish.number > (before?.fish.number ?? -1);
+    const coming: Member = { fish: me.fish, depth: 1, own: true, newest, hidden, reported: false };
+    if (cast.length < size) return { coming, leaving: undefined };
+    const free = cast.filter((member) => !member.own && (newest || !member.newest) && member.fish.id !== held);
+    return { coming, leaving: free[Math.floor(random() * free.length)] };
+}
+
 /** One fish out, one in: a member other than the own fish, the newest and the held one (its card is open) leaves, and
  * a fish of the pool that does not swim yet takes its plane. Undefined when nobody waits, or nobody may leave. */
 export function nextSwap(

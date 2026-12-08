@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Me } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
-import { firstCast, nextSwap } from './cast.ts';
+import { arrival, firstCast, nextSwap } from './cast.ts';
+import type { OwnFish } from './cast.ts';
 import { seeded } from './sim.ts';
 import { latest, numbered } from '../../tests/fixtures.ts';
 
 const numbers = (cast: { fish: Fish }[]) => cast.map((member) => member.fish.number);
 
 /** Fish number `n` as the visitor's own, swimming; or hidden by reports. */
-const mine = (n: number): Me => ({ status: 'swimming', fish: numbered(n) });
-const hiddenMine = (n: number): Me => ({ status: 'hidden', fish: numbered(n) });
+const mine = (n: number): OwnFish => ({ status: 'swimming', fish: numbered(n) });
+const hiddenMine = (n: number): OwnFish => ({ status: 'hidden', fish: numbered(n) });
 /** A visitor without a fish. */
 const NONE: Me = { status: 'none' };
 
@@ -95,5 +96,60 @@ describe('a swap', () => {
     it('waits when every fish of the pool swims already', () => {
         const pool = latest(7);
         expect(nextSwap(firstCast(pool, NONE, 24, seeded(1)), pool, undefined, seeded(1))).toBeUndefined();
+    });
+});
+
+describe("the visitor's fish, made during the visit", () => {
+    it('swims first, on the middle plane, as theirs and the newest', () => {
+        const cast = firstCast(latest(10), NONE, 24, seeded(1));
+        const { coming, leaving } = arrival(cast, mine(10), 24, undefined, seeded(2));
+        expect(coming).toEqual({
+            fish: numbered(10),
+            depth: 1,
+            own: true,
+            newest: true,
+            hidden: false,
+            reported: false
+        });
+        expect(leaving).toBeUndefined();
+    });
+
+    it('takes a fish out of a full cast, never the held one; the newest before it may go, as the newest no more', () => {
+        const pool = latest(60);
+        const random = seeded(1);
+        const cast = firstCast(pool, NONE, 24, random);
+        const held = cast[5]?.fish.id;
+        const left = new Set<number>();
+        for (let i = 0; i < 300; i++) {
+            const { leaving } = arrival(cast, mine(60), 24, held, random);
+            if (!leaving) throw new Error('nobody left a full cast');
+            expect(leaving.fish.id).not.toBe(held);
+            left.add(leaving.fish.number);
+        }
+        expect(left).toContain(59);
+    });
+
+    it('is not the newest when it is older than the newest swimming, which stays: found by the cookie, made elsewhere', () => {
+        const cast = firstCast(latest(60, 159), NONE, 24, seeded(1));
+        for (let i = 0; i < 100; i++) {
+            const { coming, leaving } = arrival(cast, mine(5), 24, undefined, seeded(i));
+            expect(coming).toMatchObject({ own: true, newest: false, depth: 1 });
+            expect(leaving?.newest).toBe(false);
+        }
+    });
+
+    it('is hidden, and never the newest, while reports hide it', () => {
+        const cast = firstCast(latest(10), NONE, 24, seeded(1));
+        expect(arrival(cast, hiddenMine(10), 24, undefined, seeded(1)).coming).toMatchObject({
+            own: true,
+            newest: false,
+            hidden: true
+        });
+    });
+
+    it('waits for no room when nobody may leave', () => {
+        const cast = firstCast(latest(2), NONE, 2, seeded(1));
+        const held = cast.find((member) => !member.newest)?.fish.id;
+        expect(arrival(cast, hiddenMine(2), 2, held, seeded(1)).leaving).toBeUndefined();
     });
 });
