@@ -223,9 +223,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Catch, ReportOutcome, loadMe, loadFish, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender
   - → shared/api, shared/fish, shared/json, shared/name, shared/time
   - ← tank/list, tank/maker, tank/report, tank/tank, tank/words
-- **decor.ts** (154) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
+- **decor.ts** (156) — The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html, still without JavaScri...
   - exports: SURFACE, Decor, startDecor
-  - → ui/motion, tank/screen, tank/sim
+  - → ui/motion, tank/render, tank/screen, tank/sim
   - ← tank/light, tank/tank
 - **facts.ts** (50) — A fish's facts, as its card (card.ts) and its row in the list of fish (list.ts) show them: its line of characters, its name and number, t...
   - exports: piece, Form, Facts, facts
@@ -261,7 +261,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **render.ts** (281) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
   - exports: OVERHANG, NAME, nameShift, bubbleDrawer, fishSize, paint, glowLike, ShownFish, fishDrawer
   - → shared/fish, tank/card, tank/cast, tank/school, tank/screen, tank/sim
-  - ← tank/card, tank/facts, tank/maker, tank/tank
+  - ← tank/card, tank/decor, tank/facts, tank/maker, tank/tank
 - **report.ts** (130) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
   - exports: ReportParts, reportParts, Reporting, createReporting
   - → core/lang, tank/cast, tank/data, tank/words

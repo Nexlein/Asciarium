@@ -3,6 +3,7 @@
 // (CSS keyframes that read var() ran on the main thread). The marine snow is made here: it is motion only. Reduced
 // motion leaves the decor as the HTML draws it; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../ui/motion.ts';
+import { OVERHANG } from './render.ts';
 import { screen } from './screen.ts';
 import { between } from './sim.ts';
 
@@ -105,7 +106,8 @@ export function startDecor(tank: HTMLElement): Decor {
             element.className = 'snow';
             element.textContent = near ? '•' : '·';
             (near ? front : mid).append(element);
-            const x = between(Math.random, 0, width);
+            // Across the tank's width, in its plane, which overhangs the tank
+            const x = OVERHANG + between(Math.random, 0, width);
             // Pixels per second: the near specks fall faster
             const duration =
                 ((height + 60) / (near ? between(Math.random, 9, 14) : between(Math.random, 5, 10))) * 1000;
