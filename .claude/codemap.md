@@ -92,12 +92,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cookie.test.ts, form-token.test.ts, http.test.ts, instance-limit.test.ts, limits.test.ts, network.test.ts, router.test.ts, serve.test.ts, settings.test.ts, words.test.ts
 
 ## server/routes
-- **fish.ts** (54) — GET /api/fish, the latest fish, and POST /api/fish, a new one ([API](../../docs/api.md)).
+- **fish.ts** (60) — GET /api/fish, the latest fish, and POST /api/fish, a new one ([API](../../docs/api.md)).
   - exports: listFish, createFish
-  - → shared/api, shared/fish, shared/name, server/cookie, server/form-token, server/http, server/limits, server/network, server/rules, server/settings, server/words
+  - → shared/api, shared/fish, shared/name, server/cookie, server/form-token, server/http, server/limits, server/network, server/rules, server/settings, server/store/store, server/words
   - ← server/router
-- **fixtures.ts** (103) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
-  - exports: NOW, WatchedStore, RemovedStore, watched, cookieFor, request, newFishBody
+- **fixtures.ts** (126) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
+  - exports: NOW, WatchedStore, RemovedStore, FailedCreateStore, watched, cookieFor, request, newFishBody
   - → server/cookie, server/form-token, server/settings, server/store/memory, server/store/store, shared/fish, shared/site, tests/fixtures
 - **form-token.ts** (9) — GET /api/form-token: a token for the form, fetched when it opens; no Redis ([ADR 0007](../../docs/adr/0007-no-captcha.md)).
   - exports: formToken
@@ -136,7 +136,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **store.ts** (146) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
   - exports: FishState, Counter, ReportInput, ReportOutcome, Store, Waiting, OwnerOutcome, Backup, LoadOutcome, OwnerStore, idAndNumber, byNumber, cleanFish, LOADED_TTL_S, AUTO_HIDDEN_TTL_S, StoreUnavailable
   - → shared/fish, shared/time
-  - ← scripts/moderate, server/limits, server/routes/fixtures, server/serve, server/settings, server/store/backup, server/store/contract, server/store/memory, server/store/redis
+  - ← scripts/moderate, server/limits, server/routes/fish, server/routes/fixtures, server/serve, server/settings, server/store/backup, server/store/contract, server/store/memory, server/store/redis
 - tests: backup.test.ts, memory.test.ts, redis.test.ts
 
 ## server/words

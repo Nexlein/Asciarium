@@ -21,8 +21,8 @@ export function noContent(): Response {
 }
 
 /** The error answer for a code, with the status `ERRORS` gives it. */
-export function fail(body: ApiError): Response {
-    return json(body, ERRORS[body.error]);
+export function fail(body: ApiError, headers: Record<string, string> = {}): Response {
+    return json(body, ERRORS[body.error], headers);
 }
 
 /** The `Accept` values the list and health take: none, curl's and the page's. Vercel's page says its CDN keeps an

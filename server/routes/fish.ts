@@ -12,6 +12,7 @@ import { limitFish } from '../limits.ts';
 import { clientNetworks } from '../network.ts';
 import { LIST_CACHE, LIST_SIZE } from '../rules.ts';
 import type { Settings } from '../settings.ts';
+import { StoreUnavailable } from '../store/store.ts';
 import { isRefusedName } from '../words.ts';
 
 export async function listFish(request: Request, settings: Settings): Promise<Response> {
@@ -44,11 +45,16 @@ export async function createFish(request: Request, settings: Settings, now: numb
     if (!(await store.spendNonce(nonce, TOKEN_MAX_AGE_MS / 1000))) return fail({ error: 'bad-token' });
     const limited = await limitFish(store, settings.ipKey, clientNetworks(request), now);
     if (limited) return limited;
-    const fish = await store.create({
-        id: randomUUID(),
-        name: name.name,
-        ...parts,
-        createdAt: new Date(now).toISOString()
-    });
-    return json({ fish } satisfies Created, 201, { 'Set-Cookie': setCookie(fish.id, settings.cookie) });
+    // The id comes first: Redis may make the fish and its answer be lost on the way back, so the 503 gives the cookie
+    // too. The browser's next try then gets that fish (has-fish), or makes one when none was made
+    const id = randomUUID();
+    const cookie = { 'Set-Cookie': setCookie(id, settings.cookie) };
+    try {
+        const fish = await store.create({ id, name: name.name, ...parts, createdAt: new Date(now).toISOString() });
+        return json({ fish } satisfies Created, 201, cookie);
+    } catch (error) {
+        if (!(error instanceof StoreUnavailable)) throw error;
+        console.error(error);
+        return fail({ error: 'unavailable' }, cookie);
+    }
 }

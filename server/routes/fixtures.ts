@@ -6,6 +6,7 @@ import type { Settings } from '../settings.ts';
 import { testSettings } from '../settings.ts';
 import { MemoryStore } from '../store/memory.ts';
 import type { Counter, FishState, ReportInput, ReportOutcome, Store } from '../store/store.ts';
+import { StoreUnavailable } from '../store/store.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { SITE } from '../../shared/site.ts';
 import { NEMO } from '../../tests/fixtures.ts';
@@ -59,6 +60,28 @@ export class RemovedStore extends WatchedStore {
     override find(id: string): Promise<FishState | undefined> {
         this.calls.push('find');
         return Promise.resolve({ status: 'removed', id, number: 4 });
+    }
+}
+
+/** A store whose first `create` throws `error`, after it made the fish (`made`) or before: by default Upstash that ran
+ * the script, or not, and whose answer came too late. The next `create` answers. */
+export class FailedCreateStore extends WatchedStore {
+    readonly #made: boolean;
+    readonly #error: Error;
+    #failed = false;
+
+    constructor(made: boolean, error: Error = new StoreUnavailable('Upstash did not answer')) {
+        super();
+        this.#made = made;
+        this.#error = error;
+    }
+
+    override async create(fish: Omit<Fish, 'number'>): Promise<Fish> {
+        if (this.#failed) return super.create(fish);
+        this.#failed = true;
+        if (this.#made) await super.create(fish);
+        else this.calls.push('create');
+        throw this.#error;
     }
 }
 
