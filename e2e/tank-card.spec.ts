@@ -10,8 +10,7 @@ import { expect, test } from './fixtures.ts';
 import { cardCoversList, composedEscape, reachedMiddle, transform } from './tank.ts';
 
 /** The middle of a fish, once the pointer can reach it there: a fish swimming behind the words cannot be looked at. A
- * slow fish on the far plane takes some seconds to swim out from behind them; a still one (reduced motion, the pause)
- * may never: reach it through its row in the list. */
+ * still one (reduced motion, the pause) may never come out: reach it through its row in the list. */
 async function reach(fish: Locator): Promise<{ x: number; y: number }> {
     let point: { x: number; y: number } | undefined;
     await expect
@@ -54,7 +53,12 @@ test.describe("a fish's card", () => {
     // The day the card counts to, in one time zone: its date and days in the tank are the visitor's own. Only Date is
     // fixed: the frames go on
     test.use({ timezoneId: 'Europe/Paris' });
-    test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-09T12:00:00+01:00')));
+    test.beforeEach(async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-09T12:00:00+01:00'));
+        // One seed for the tank (src/tank/tank.ts): its one fish swims below the words on every screen these tests use.
+        // Drawn at random, a slow fish behind the words could stay out of reach longer than a test waits
+        await page.addInitScript(() => (Math.random = () => 0.5));
+    });
 
     test('a mouse over a fish holds it and shows its card; off it, the fish swims on and the card goes', async ({
         page,
