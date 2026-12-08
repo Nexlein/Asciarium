@@ -2,7 +2,8 @@
 // loads, then on the home with the list of fish open on a fish and its card, and asked to report it, then with the
 // maker open and a name it refuses. axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it);
 // motion is reduced, so it reads each piece where it rests, not halfway in. Then what forced colours keep of the glass,
-// the fish and the maker's sliders. Keyboard and screen reader flows: tank-*.spec.ts.
+// the fish and the maker's sliders, and on a phone, the size of every word in the tank. Keyboard and screen reader
+// flows: tank-*.spec.ts.
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
 import { en } from '../src/i18n/en.ts';
@@ -24,6 +25,24 @@ function violations(page: Page) {
             nodes: nodes.map(({ target }) => target.join(' '))
         }));
     }, WCAG_22_AA);
+}
+
+/** Every word or number drawn in the tank under 14 px, as "<text>: <size>". Two letters in a row make a word, so the
+ * glyphs of the decor and of the fish are left out, as are the words for screen readers only. */
+function smallWords(page: Page) {
+    return page.evaluate(() =>
+        [...document.querySelectorAll('.tank *')].flatMap((element) => {
+            const own = [...element.childNodes]
+                .filter((node) => node.nodeType === Node.TEXT_NODE)
+                .map((node) => node.textContent)
+                .join('')
+                .trim();
+            if (!/\p{L}{2}|\p{N}/u.test(own) || !element.checkVisibility() || element.closest('.visually-hidden'))
+                return [];
+            const size = Number.parseFloat(getComputedStyle(element).fontSize);
+            return size < 14 ? [`${own}: ${size}`] : [];
+        })
+    );
 }
 
 test.use({ bypassCSP: true, reducedMotion: 'reduce' });
@@ -83,6 +102,39 @@ for (const { path, words } of [
         });
     }
 }
+
+// ADR 0010: on a phone, text reads at 14 px at least
+test('on a phone, every word in the tank is 14 px at least: with the list open, a card, then the maker', async ({
+    page,
+    isMobile
+}) => {
+    test.skip(!isMobile, 'a phone');
+    const fish = named();
+    await answer(page, { fish }, fish[2]);
+    await page.goto('/');
+    await expect(page.locator('.tank .fish')).toHaveCount(fish.length);
+    const list = page.getByRole('button', { name: en.tank.list });
+    await list.click();
+    await page.getByRole('option').nth(1).click();
+    expect(await smallWords(page)).toEqual([]);
+    // No card beside the list on a phone: closed, a tap on a fish shows its card, held still (reduced motion)
+    await list.click();
+    const card = page.locator('.card');
+    for (const one of await page.locator('.tank .fish').all()) {
+        const box = await one.boundingBox();
+        if (box) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        if (await card.isVisible()) break;
+    }
+    await expect(card).toBeVisible();
+    expect(await smallWords(page)).toEqual([]);
+    await answer(page, { fish });
+    await answerMaking(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: en.maker.make }).click();
+    await page.getByRole('textbox', { name: en.maker.name }).fill('Bulle');
+    await expect(page.locator('.maker-name')).toHaveText('Bulle');
+    expect(await smallWords(page)).toEqual([]);
+});
 
 // Forced colours (a contrast theme on Windows) drop shadows and gradients, and keep a colour's see-through: the glass
 // keeps an edge and hides the water behind its words, and the fish stay apart from the floor

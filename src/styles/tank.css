@@ -731,10 +731,12 @@ html:not(.js) .intro-fish {
     scrollbar-width: thin;
 }
 
-/* A row: the fish, its name and number, then its date, days and marks; the fish of every row in one column */
+/* A row: the fish, its name and number, then its date, days and marks; the fish of every row in one column. Before
+   subgrid (Chrome 117), each row takes columns of its own: its parts still sit side by side */
 .fish-row {
     display: grid;
     grid-column: 1 / -1;
+    grid-template-columns: auto 1fr auto;
     grid-template-columns: subgrid;
     align-items: baseline;
     gap: 4px 14px;
@@ -915,11 +917,13 @@ html:not(.js) .intro-fish {
     font-weight: 600;
 }
 
+/* The name's field: its border is its only edge, in --muted, which reads past the 3:1 of WCAG 1.4.11 on the glass in
+   each theme (tests/tokens.test.ts) */
 .maker-name-field {
     grid-column: 1 / -1;
     min-height: var(--target);
     padding: 0 14px;
-    border: 1px solid color-mix(in oklab, var(--ink) 30%, transparent);
+    border: 1px solid var(--muted);
     border-radius: 12px;
     background: color-mix(in oklab, var(--surface) 60%, transparent);
     color: var(--ink);
@@ -1170,7 +1174,9 @@ html:not(.js) .intro-fish {
     .card-meta,
     .mark,
     .fish-row-number,
-    .fish-row-meta {
+    .fish-row-meta,
+    .maker-name,
+    .maker-count {
         font-size: 14px;
     }
 
