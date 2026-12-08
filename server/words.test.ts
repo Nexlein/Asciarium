@@ -105,7 +105,27 @@ describe('isRefusedName', () => {
         ['Pussycat'],
         ['Chatterbox'],
         ['Moby Dick'],
-        ['MobyDick']
+        ['MobyDick'],
+        // Common words that hold a listed one
+        ['Saltwater Fish'],
+        ['Smartwatch'],
+        ['Connect'],
+        ['Connexion'],
+        ['Amusement'],
+        ['Aboutissement'],
+        ['Électrique'],
+        ['Symétrique'],
+        ['Specialist'],
+        ['Spécialiste'],
+        ['Socialism'],
+        ['Chatter'],
+        ['Bitterling'],
+        ['Bitten'],
+        ['Chiller'],
+        ['Tilt'],
+        ['Trapping'],
+        ['Hell Fish'],
+        ['Folie']
     ])('lets %s swim', (name) => {
         expect(refused(name)).toBe(false);
     });

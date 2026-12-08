@@ -46,6 +46,23 @@ export const ALLOWED: readonly string[] = [
     'wankel',
     'salopette',
     'pussycat',
-    'chatterbox',
-    'moby dick'
+    'moby dick',
+    // Common words, each the stem of a family: Saltwater, Smartwatch, Connect, Connexion, Amusement, Aboutissement,
+    // Électrique, Symétrique, Specialist, Socialism, Chatterbox, Bitterling, Bitten, Chiller, Tilt, Trapping
+    'saltwater',
+    'twatch',
+    'connect',
+    'connex',
+    'sement',
+    'ssement',
+    'ctrique',
+    'etrique',
+    'specialis',
+    'socialis',
+    'chatter',
+    'bitter',
+    'bitten',
+    'chiller',
+    'tilt',
+    'rapping'
 ];
