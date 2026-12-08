@@ -242,7 +242,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, FishList, createList
   - → core/lang, tank/card, tank/cast, tank/data, tank/facts, tank/pane, tank/report, tank/words
   - ← tank/tank
-- **maker.ts** (474) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
+- **maker.ts** (466) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
   - exports: randomParts, MakerParts, makerParts, FishMaker, createMaker
   - → shared/api, shared/fish, shared/name, core/lang, i18n/dictionaries, tank/card, tank/data, tank/pane, tank/render, tank/sim, tank/words
   - ← tank/tank

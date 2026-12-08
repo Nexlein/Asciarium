@@ -160,16 +160,8 @@ function choices<T extends string | number>(
     return { row, inputs };
 }
 
-/** The name's row in the pane: the field, its count and its error. */
-interface NameField {
-    row: HTMLElement;
-    input: HTMLInputElement;
-    /** The name the server will keep, or undefined when the rules refuse it: the field takes the focus, then the error
-     * is said under it. */
-    check: () => string | undefined;
-    /** The server refused the name: why, said under the field. */
-    refuse: (why: string) => void;
-}
+/** The name's row in the pane: the field, its count and its error, and the pane's checks of the name. */
+type NameField = Pick<MakerFields, 'check' | 'refuse'> & { row: HTMLElement; input: HTMLInputElement };
 
 /** The name, shown in the preview as the server will keep it, and counted. Its error shows once the field is left with
  * words in it or the fish sent, then follows the typing. The error is a polite live region, written only when it
@@ -366,8 +358,8 @@ function makerFields(parts: MakerParts, lang: Lang): MakerFields {
 
     return {
         chosen: () => ({ ...current(), name: name.input.value }),
-        check: name.check,
-        refuse: name.refuse,
+        check: () => name.check(),
+        refuse: (why) => name.refuse(why),
         surprise() {
             drawn = randomParts(Math.random);
             for (const part of COLOURED) inks[part] = false;
