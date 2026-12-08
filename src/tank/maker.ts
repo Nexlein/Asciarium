@@ -362,22 +362,22 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
         button.focus();
     };
     // What became of the fish sent: the tank takes it and ends the maker, or the maker says what stopped it: under the
-    // name or in its foot, and under the count too when the pane was closed while the fish went. A refusal other than
-    // the name's spent the token: a new one comes ahead, so the next try waits for nothing
+    // name or in its foot, and under the count too when the pane was closed while the fish went; there, a name's
+    // refusal says which fish it is about. A refusal other than the name's spent the token: a new one comes ahead, so
+    // the next try waits for nothing
     const afterSend = async (made: MakeOutcome, from: MakerFields) => {
         if (made.outcome === 'made') to.made(made.fish);
         else if (made.outcome === 'fish-removed') to.removed();
         else if (made.outcome !== 'has-fish' || !(await to.found())) {
-            let why: string;
             if (made.outcome === 'bad-name') {
-                why = nameErrorText(made.reason, lang);
-                from.refuse(why);
-                if (!pane.hidden) from.focus();
-            } else {
-                why = makeFailedText(made.outcome === 'has-fish' ? 'failed' : made.outcome, lang);
-                said.textContent = why;
-                sender.prepare();
+                from.refuse(nameErrorText(made.reason, lang));
+                if (pane.hidden) to.stopped(DICTIONARIES[lang].maker.notAdded);
+                else from.focus();
+                return;
             }
+            const why = makeFailedText(made.outcome === 'has-fish' ? 'failed' : made.outcome, lang);
+            said.textContent = why;
+            sender.prepare();
             if (pane.hidden) to.stopped(why);
         }
     };

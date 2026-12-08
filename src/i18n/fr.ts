@@ -67,6 +67,7 @@ export const fr: Dictionary = {
         badCharacter: "Lettres, chiffres, espaces, ' _ et - seulement.",
         noLetter: 'Le nom doit contenir une lettre.',
         refused: 'Choisissez un autre nom.',
+        notAdded: "Votre poisson n'a pas été ajouté. Choisissez un autre nom.",
         tooMany: 'Trop de nouveaux poissons depuis votre réseau. Réessayez plus tard.',
         tankFull: "L'aquarium n'accepte plus de nouveaux poissons aujourd'hui. Revenez demain.",
         failed: "Impossible d'ajouter le poisson. Réessayez.",

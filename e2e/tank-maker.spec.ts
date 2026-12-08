@@ -206,6 +206,30 @@ test.describe('making a fish', () => {
             await expect(own).toBeEmpty();
             await expect(pane.getByRole('status')).toHaveText(en.maker.tankFull);
         });
+        test('a name refused once the pane is closed: the line under the count says the fish was not added', async ({
+            page,
+            isMobile
+        }) => {
+            test.skip(isMobile, 'a keyboard');
+            const held = Promise.withResolvers<void>();
+            const { pane, name, button, sent } = await openMaker(page, {
+                status: 400,
+                json: { error: 'bad-name', reason: 'refused' },
+                after: held.promise
+            });
+            await name.fill('Bulle');
+            await name.press('Enter');
+            await expect.poll(() => sent.length).toBe(1);
+            await page.keyboard.press('Escape');
+            held.resolve();
+            await expect(page.locator('.intro-own')).toHaveText(en.maker.notAdded);
+            await expect(button).toBeFocused();
+            await page.keyboard.press('Enter');
+            await expect(name).toBeFocused();
+            await expect(page.locator('.intro-own')).toBeEmpty();
+            await expect(name).toHaveAccessibleDescription(`5/16 ${en.maker.refused}`);
+            await expect(pane).toBeVisible();
+        });
     });
 
     test.describe('this browser had a fish already', () => {
