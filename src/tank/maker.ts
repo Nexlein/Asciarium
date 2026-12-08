@@ -13,7 +13,7 @@ import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import type { Box } from './card.ts';
 import { createFishSender } from './data.ts';
 import type { MakeOutcome } from './data.ts';
-import { fitPane } from './pane.ts';
+import { composing, fitPane, focusFree } from './pane.ts';
 import { paint } from './render.ts';
 import { hueText, makeFailedText, nameCountText, nameErrorText } from './words.ts';
 
@@ -153,7 +153,8 @@ function choices<T extends string | number>(
 interface MakerFields {
     /** The fish as chosen, and the name as typed: the server reads it again. */
     chosen(): FishParts & { name: string };
-    /** The name the server will keep, or undefined, said under the field, when the rules refuse it. */
+    /** The name the server will keep, or undefined when the rules refuse it: the field takes the focus, then the error
+     * is said under it. */
     check(): string | undefined;
     /** The server refused the name: why, said under the field. */
     refuse(why: string): void;
@@ -321,9 +322,14 @@ function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     showName();
     sync();
 
+    // A screen reader hears an error once: written after the field takes the focus, it comes from the live region
+    // only, not again in the field's description
     return {
         chosen: () => ({ ...current(), name: nameField.value }),
-        check,
+        check() {
+            if (!checkName(nameField.value).ok) nameField.focus();
+            return check();
+        },
         refuse(why) {
             checking = true;
             showError(why);
@@ -368,16 +374,17 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     };
     // What became of the fish sent: the tank takes it and ends the maker, or the maker says what stopped it: under the
     // name or in its foot, and under the count too when the pane was closed while the fish went; there, a name's
-    // refusal says which fish it is about. A refusal other than the name's spent the token: a new one comes ahead, so
-    // the next try waits for nothing
+    // refusal says which fish it is about. A name refused takes the focus to the field, unless the visitor put it
+    // elsewhere meanwhile. A refusal other than the name's spent the token: a new one comes ahead, so the next try
+    // waits for nothing
     const afterSend = async (made: MakeOutcome, from: MakerFields) => {
         if (made.outcome === 'made') to.made(made.fish);
         else if (made.outcome === 'fish-removed') to.removed();
         else if (made.outcome !== 'has-fish' || !(await to.found())) {
             if (made.outcome === 'bad-name') {
+                if (!pane.hidden && focusFree(pane, button)) from.focus();
                 from.refuse(nameErrorText(made.reason, lang));
                 if (pane.hidden) to.stopped(DICTIONARIES[lang].maker.notAdded);
-                else from.focus();
                 return;
             }
             const why = makeFailedText(made.outcome === 'has-fish' ? 'failed' : made.outcome, lang);
@@ -392,10 +399,7 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
         event.preventDefault();
         if (sending || !fields) return;
         const from = fields;
-        if (from.check() === undefined) {
-            from.focus();
-            return;
-        }
+        if (from.check() === undefined) return;
         sending = true;
         send.setAttribute('aria-disabled', 'true');
         said.textContent = '';
@@ -411,11 +415,9 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     cancel.addEventListener('click', leave);
     surprise.addEventListener('click', () => fields?.surprise());
     // Escape closes it, wherever the focus is; from inside, the focus goes back to its button. A card the mouse
-    // brought takes it first (tank.ts), and a key that ends a composition (an accent, a kana) is the field's: Safari
-    // ends the composition before the key comes, which it then marks 229
+    // brought takes it first (tank.ts), and a key that ends a composition is the field's
     window.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.defaultPrevented || pane.hidden) return;
-        if (event.isComposing || event.keyCode === 229) return;
+        if (event.key !== 'Escape' || event.defaultPrevented || pane.hidden || composing(event)) return;
         event.preventDefault();
         if (pane.contains(document.activeElement)) leave();
         else close();

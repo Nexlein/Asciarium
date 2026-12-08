@@ -8,7 +8,7 @@ import { fr } from '../src/i18n/fr.ts';
 import type { Refusal } from './answers.ts';
 import { answer, answerMaking, latest, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { TEXT_SPACING, addRules } from './tank.ts';
+import { TEXT_SPACING, addRules, composedEscape } from './tank.ts';
 
 /** The fish the API makes in these tests: number 4, after named()'s four. */
 const BULLE: Fish = {
@@ -26,6 +26,19 @@ const firstDraws = (page: Page) =>
     page.addInitScript(() => {
         Math.random = () => 0;
     });
+
+/** Keeps what the name's error said each time the field takes the focus, and gives it: empty when the error is
+ * written after, so a screen reader hears it once, from its live region, not again in the field's description. */
+async function errorAtFocus(page: Page): Promise<() => Promise<string[]>> {
+    await page.evaluate(() => {
+        const w = window as unknown as { errorAtFocus: string[] };
+        w.errorAtFocus = [];
+        document.querySelector('#maker-name')?.addEventListener('focus', () => {
+            w.errorAtFocus.push(document.querySelector('#maker-error')?.textContent ?? '');
+        });
+    });
+    return () => page.evaluate(() => (window as unknown as { errorAtFocus: string[] }).errorAtFocus);
+}
 
 /** Opens the maker with its button, the tank's fish and no fish of the visitor's. */
 async function openMaker(page: Page, ...made: Parameters<typeof answerMaking>[1][]) {
@@ -114,10 +127,12 @@ test.describe('making a fish', () => {
         await expect(preview).toHaveText(/^>>/);
         await pane.locator('.maker-choice', { hasText: en.maker.sizes[4] }).click();
         await expect(pane.getByRole('radio', { name: en.maker.sizes[4] })).toBeChecked();
-        // Nothing goes without a name the rules take: said under the field, which takes the focus
+        // Nothing goes without a name the rules take: said under the field, which takes the focus first
+        const heard = await errorAtFocus(page);
         const add = pane.getByRole('button', { name: en.maker.send });
         await add.click();
         await expect(name).toBeFocused();
+        expect(await heard()).toEqual(['']);
         await expect(name).toHaveAttribute('aria-invalid', 'true');
         await expect(name).toHaveAccessibleDescription(`0/16 ${en.maker.empty}`);
         await name.fill('Bulle Bulle Bulle!');
@@ -165,12 +180,36 @@ test.describe('making a fish', () => {
                 json: { error: 'bad-name', reason: 'refused' }
             } satisfies Refusal);
             await name.fill('Bulle');
+            const heard = await errorAtFocus(page);
             await pane.getByRole('button', { name: en.maker.send }).click();
             await expect(name).toHaveAttribute('aria-invalid', 'true');
             await expect(name).toBeFocused();
+            expect(await heard()).toEqual(['']);
             await expect(name).toHaveAccessibleDescription(`5/16 ${en.maker.refused}`);
             await expect(pane.locator('.maker-error')).toHaveAttribute('aria-live', 'polite');
             await expect(pane).toBeVisible();
+        });
+
+        test('a name refused once the visitor went elsewhere: said under the field, the focus left where they put it', async ({
+            page,
+            isMobile
+        }) => {
+            test.skip(isMobile, 'a keyboard');
+            const held = Promise.withResolvers<void>();
+            const { pane, name, sent } = await openMaker(page, {
+                status: 400,
+                json: { error: 'bad-name', reason: 'refused' },
+                after: held.promise
+            });
+            await name.fill('Bulle');
+            await name.press('Enter');
+            await expect.poll(() => sent.length).toBe(1);
+            const other = page.getByRole('link', { name: en.controls.otherLanguage });
+            await other.focus();
+            held.resolve();
+            await expect(name).toHaveAccessibleDescription(`5/16 ${en.maker.refused}`);
+            await expect(pane).toBeVisible();
+            await expect(other).toBeFocused();
         });
 
         for (const [refusal, said] of [
@@ -298,6 +337,10 @@ test.describe('making a fish', () => {
         test.skip(isMobile, 'a keyboard');
         const { button, pane, name } = await openMaker(page);
         await name.fill('Bulle');
+        // A key that ends a composition in the name is the field's
+        await composedEscape(page);
+        await expect(pane).toBeVisible();
+        await expect(name).toBeFocused();
         const list = page.getByRole('button', { name: en.tank.list });
         await list.click();
         await expect(pane).toBeHidden();

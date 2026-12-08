@@ -15,6 +15,7 @@ import { FONT, createLight } from './light.ts';
 import type { Lang } from '../core/lang.ts';
 import { createList, listParts } from './list.ts';
 import { createMaker, makerParts } from './maker.ts';
+import { composing, focusFree } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
 import { OVERHANG, bubbleDrawer, fishDrawer, fishSize } from './render.ts';
@@ -207,8 +208,7 @@ export function startTank(): void {
     // the count says where the fish stands, and the words are measured again. The focus goes to the list's button, or
     // to that line when the list is not there, unless the visitor put it elsewhere while the fish went
     const ownFound = (me: Exclude<Me, { status: 'none' }>) => {
-        const focus = document.activeElement;
-        const ours = !focus || focus === document.body || focus === making.button || making.pane.contains(focus);
+        const ours = focusFree(making.pane, making.button);
         maker.end();
         if (me.status !== 'removed') adopt(me);
         ownLine.textContent = me.status === 'swimming' ? madeText(me.fish.name, lang) : ownText(me.status, lang);
@@ -332,12 +332,13 @@ export function startTank(): void {
     // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from
     // the mouse until it leaves it. With the list open: back to the fish chosen, the list kept open. Taken on the way
     // down, before the list's rows and foot, wherever the focus is: the list closes only on an Escape no card took
-    // (list.ts)
+    // (list.ts). A key that ends a composition in the maker's name is the field's
     let dismissed: Member | undefined;
     window.addEventListener(
         'keydown',
         (event) => {
-            if (event.key !== 'Escape' || event.defaultPrevented || !held || held === list.chosen()) return;
+            if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return;
+            if (!held || held === list.chosen()) return;
             // Taken: the list, if open, stays open (list.ts)
             event.preventDefault();
             dismissed = held;

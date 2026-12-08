@@ -1,7 +1,8 @@
 // What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and
-// a fish's transform, where a pointer reaches a fish, counting animation frames, whether a card covers the words, and
-// text spaced out. Each of those tests answers the API itself where it draws fish (answers.ts), as the preview's store
-// is shared by every test, and fails on a console error or a CSP violation (fixtures.ts).
+// a fish's transform, where a pointer reaches a fish, counting animation frames, whether a card covers the words, text
+// spaced out, and an Escape that ends a composition. Each of those tests answers the API itself where it draws fish
+// (answers.ts), as the preview's store is shared by every test, and fails on a console error or a CSP violation
+// (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 
 /** The middle of a fish when a pointer reaches it there, with neither the words nor another fish over it; undefined
@@ -77,3 +78,12 @@ export function addRules(rules: string): void {
     sheet.replaceSync(rules);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 }
+
+/** Escape as a composition ends it (an accent, a kana): marked composing, or 229 as Safari marks it. */
+export const composedEscape = (page: Page) =>
+    page.evaluate(() => {
+        for (const init of [{ isComposing: true }, { keyCode: 229 }])
+            document.activeElement?.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init })
+            );
+    });
