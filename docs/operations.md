@@ -38,6 +38,8 @@ Release:
 2. The Portfolio's legal page, with its Asciarium section, is live in production: the footer links to it (step 11).
 3. The Upstash variables are of type Secret (step 13, [variables](#environment-variables)).
 4. On a preview of `dev` (signed in to Vercel: previews are protected), `/api/` answers carry no `access-control-allow-origin`: Vercel adds one to static files ([ADR 0007](adr/0007-no-captcha.md)).
+5. Step 4 of the [status](../README.md#status) is done: the audit, and a pass on real phones, a screen reader and Windows.
+6. `.env.local` is on your machine (step 9): the first export needs it (step 12), and so does `npm run moderate` if a visitor makes #0 first (step 10).
 
 Once it is in production:
 
@@ -171,4 +173,4 @@ GitHub stops scheduled workflows after 60 days without activity on a public repo
 | Playwright        | Renovate, one PR for `@playwright/test` (pinned exactly in `package.json`) and the browser tests' image (`ci.yml`), merged once the package is 3 days old: the image carries that version's browsers; a new digest of the same tag waits for a review |
 | Node              | `mise.toml` and `engines` take the major; a new major moves both and `@types/node`                                                                                                                                                                    |
 
-Renovate reads `renovate.json` from `main`: it starts after the first release.
+Renovate reads `renovate.json` from `main`, the default branch: a change to it acts once released ([Renovate](https://docs.renovatebot.com/configuration-options/#locations-for-configuration-filenames)).
