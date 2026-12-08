@@ -93,6 +93,8 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
     let at = -1;
     let typed = { letters: '', when: -Infinity };
     let area: Box | undefined;
+    /** Where the focus was when the last report was sent. */
+    let sentFrom: Element | null = null;
 
     // The pane hangs under the words (.intro), which sit in the tank: offsets from each. The tank hides what overflows
     // it, so the pane keeps within the room left there (--room in tank.css): its rows give way, its foot stays whole
@@ -176,14 +178,14 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         button.focus();
     };
     // A report came back: the rows again, with their states, and the visitor's own fish as it now stands; the choice
-    // stays, and takes the focus only from the list, or from nowhere (Safari, and Firefox on a Mac, focus no button a
-    // click presses): a visitor who went elsewhere meanwhile stays there. Closed meanwhile: the rows are built again
-    // on opening
+    // stays, and takes the focus from the list, or from where it was when the report was sent (Safari, and Firefox on a
+    // Mac, focus no button a click presses: it was on the page): a visitor who put it elsewhere meanwhile keeps it there.
+    // Closed meanwhile: the rows are built again on opening
     const refresh = () => {
         if (pane.hidden) return false;
         const chosen = shown[at]?.member;
         const focused = document.activeElement;
-        const inside = !focused || focused === document.body || pane.contains(focused);
+        const inside = pane.contains(focused) || focused === sentFrom;
         build();
         measure();
         at = -1;
@@ -193,7 +195,10 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
     };
     const reporting = createReporting(parts.foot, lang, {
         chosen: () => shown[at]?.member,
-        send: (member) => to.report(member),
+        send: (member) => {
+            sentFrom = document.activeElement;
+            return to.report(member);
+        },
         measure,
         refresh,
         leave
