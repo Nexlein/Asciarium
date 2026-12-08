@@ -295,8 +295,9 @@ export function startTank(): void {
         requestAnimationFrame(tick);
     };
 
-    new IntersectionObserver(([entry]) => {
-        seen = entry?.isIntersecting ?? seen;
+    // One call may bring several changes, the oldest first: the last one says where the tank is now
+    new IntersectionObserver((entries) => {
+        seen = entries.at(-1)?.isIntersecting ?? seen;
         wake();
     }).observe(tank);
     document.addEventListener('visibilitychange', wake);
