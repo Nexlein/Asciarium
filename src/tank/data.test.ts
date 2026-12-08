@@ -244,7 +244,13 @@ describe('making a fish', () => {
         [400, { error: 'bad-name', reason: 'no-letter' }, { outcome: 'bad-name', reason: 'no-letter' }],
         [400, { error: 'bad-name', reason: 'refused' }, { outcome: 'bad-name', reason: 'refused' }],
         [400, { error: 'bad-name', reason: 'unheard-of' }, { outcome: 'bad-name', reason: 'refused' }],
-        [409, { error: 'has-fish', fish: numbered(3) }, { outcome: 'has-fish' }],
+        [
+            409,
+            { error: 'has-fish', status: 'hidden', fish: numbered(3) },
+            { outcome: 'has-fish', mine: { status: 'hidden', fish: numbered(3) } }
+        ],
+        [409, { error: 'has-fish', fish: numbered(3) }, { outcome: 'failed' }],
+        [409, { error: 'has-fish', status: 'removed' }, { outcome: 'failed' }],
         [409, { error: 'fish-removed' }, { outcome: 'fish-removed' }],
         [429, { error: 'too-many' }, { outcome: 'too-many' }],
         [429, { error: 'tank-full' }, { outcome: 'tank-full' }],

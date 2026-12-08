@@ -2,12 +2,12 @@
 // draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at, and the
 // list of fish. The loop runs only while the tank is on screen, the page visible, and nothing holds it still (the
 // pause, reduced motion); otherwise everything stays where it is.
-import type { Me } from '../../shared/api.ts';
+import type { Me, OwnFish } from '../../shared/api.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createCard, withName } from './card.ts';
 import type { Box, NameBox } from './card.ts';
-import type { Member, OwnFish } from './cast.ts';
+import type { Member } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
 import { SURFACE, startDecor } from './decor.ts';
 import { keepLoading } from './keep-loading.ts';
@@ -221,12 +221,7 @@ export function startTank(): void {
             sayOwn('');
         },
         made: (fish) => ownFound({ status: 'swimming', fish }),
-        async found() {
-            const me = await loadMe();
-            if (me === undefined || me.status === 'none') return false;
-            ownFound(me);
-            return true;
-        },
+        found: ownFound,
         removed: () => ownFound({ status: 'removed' }),
         stopped: sayOwn
     });

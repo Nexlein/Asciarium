@@ -5,6 +5,7 @@
 // in words; a hue per part is a slider read as a colour's name, or the theme's ink. The pane (createMaker) sends the
 // fish with a form token the page times (data.ts), and the tank takes it (tank.ts). Built with textContent, styled
 // through the CSSOM.
+import type { OwnFish } from '../../shared/api.ts';
 import { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
 import type { Fish, FishParts } from '../../shared/fish.ts';
 import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../shared/name.ts';
@@ -95,9 +96,9 @@ interface MakerHandlers {
     opens(): void;
     /** The new fish swims: the tank takes it, ends the maker, says so, and takes the focus. */
     made(fish: Fish): void;
-    /** This browser has a fish already, made in another tab: the tank asks where it stands, takes it and ends the
-     * maker. False when it cannot tell. */
-    found(): Promise<boolean>;
+    /** This browser has a fish already, made in another tab, which the server's answer names: the tank takes it and
+     * ends the maker. */
+    found(mine: OwnFish): void;
     /** This browser's fish was removed by the owner: no new one; the tank ends the maker and says so. */
     removed(): void;
     /** A fish sent was refused once the pane was closed: the tank says why under the count, where it shows. */
@@ -387,22 +388,21 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
         close();
         button.focus();
     };
-    // What became of the fish sent: the tank takes it and ends the maker, or the maker says what stopped it: under the
-    // name or in its foot, and under the count too when the pane was closed while the fish went; there, a name's
-    // refusal says which fish it is about. A name refused takes the focus to the field, unless the visitor put it
-    // elsewhere meanwhile. A refusal other than the name's spent the token: a new one comes ahead, so the next try
-    // waits for nothing
-    const afterSend = async (made: MakeOutcome, from: MakerFields) => {
+    // What became of the fish sent: the tank takes it, or the one another tab made, and ends the maker; or the maker
+    // says what stopped it: under the name or in its foot, and under the count too when the pane was closed while the
+    // fish went; there, a name's refusal says which fish it is about. A name refused takes the focus to the field,
+    // unless the visitor put it elsewhere meanwhile. A refusal other than the name's spent the token: a new one comes
+    // ahead, so the next try waits for nothing
+    const afterSend = (made: MakeOutcome, from: MakerFields) => {
         if (made.outcome === 'made') to.made(made.fish);
+        else if (made.outcome === 'has-fish') to.found(made.mine);
         else if (made.outcome === 'fish-removed') to.removed();
-        else if (made.outcome !== 'has-fish' || !(await to.found())) {
-            if (made.outcome === 'bad-name') {
-                if (!pane.hidden && focusFree(pane, button)) from.focus();
-                from.refuse(nameErrorText(made.reason, lang));
-                if (pane.hidden) to.stopped(DICTIONARIES[lang].maker.notAdded);
-                return;
-            }
-            const why = makeFailedText(made.outcome === 'has-fish' ? 'failed' : made.outcome, lang);
+        else if (made.outcome === 'bad-name') {
+            if (!pane.hidden && focusFree(pane, button)) from.focus();
+            from.refuse(nameErrorText(made.reason, lang));
+            if (pane.hidden) to.stopped(DICTIONARIES[lang].maker.notAdded);
+        } else {
+            const why = makeFailedText(made.outcome, lang);
             said.textContent = why;
             sender.prepare();
             if (pane.hidden) to.stopped(why);

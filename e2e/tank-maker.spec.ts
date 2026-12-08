@@ -1,7 +1,6 @@
 // Making a fish (src/tank/maker.ts), as the production build serves it: by keyboard and by mouse, the name checked
 // before it goes, each refusal said, the new fish in the tank and the list at once, one pane under the words at a time.
 import type { Page } from '@playwright/test';
-import type { Me } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
@@ -305,23 +304,28 @@ test.describe('making a fish', () => {
     test.describe('this browser had a fish already', () => {
         test.use({ allowedErrors: [/409/] });
 
-        test("made in another tab: the page asks again, and the fish swims as the visitor's", async ({ page }) => {
-            const { pane, name, button } = await openMaker(page, {
-                status: 409,
-                json: { error: 'has-fish', fish: BULLE, status: 'swimming' }
-            } satisfies Refusal);
-            await page.route('**/api/me', (route) =>
-                route.fulfill({ json: { status: 'swimming', fish: BULLE } satisfies Me })
-            );
-            await name.fill('Other');
-            await pane.getByRole('button', { name: en.maker.send }).click();
-            await expect(pane).toBeHidden();
-            await expect(button).toBeHidden();
-            await expect(page.locator('.intro-count')).toHaveText('5 fish');
-            await expect(page.locator('.intro-own')).toHaveText('Your fish Bulle swims in the tank.');
-            await expect(page.getByRole('button', { name: en.tank.list })).toBeFocused();
-            await expect(page.locator('.fish-own')).toHaveText('Bulle');
-        });
+        // /api/me still says none: the fish can only come from the 409
+        for (const [status, said] of [
+            ['swimming', 'Your fish Bulle swims in the tank.'],
+            ['hidden', en.tank.ownHidden]
+        ] as const) {
+            test(`made in another tab, ${status}: the fish the answer names joins as the visitor's`, async ({
+                page
+            }) => {
+                const { pane, name, button } = await openMaker(page, {
+                    status: 409,
+                    json: { error: 'has-fish', fish: BULLE, status }
+                } satisfies Refusal);
+                await name.fill('Other');
+                await pane.getByRole('button', { name: en.maker.send }).click();
+                await expect(pane).toBeHidden();
+                await expect(button).toBeHidden();
+                await expect(page.locator('.intro-count')).toHaveText('5 fish');
+                await expect(page.locator('.intro-own')).toHaveText(said);
+                await expect(page.getByRole('button', { name: en.tank.list })).toBeFocused();
+                await expect(page.locator('.fish-own')).toHaveText('Bulle');
+            });
+        }
 
         test('removed by the owner: no new fish, and the page says why', async ({ page }) => {
             const { pane, name, button } = await openMaker(page, {

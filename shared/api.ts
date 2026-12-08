@@ -50,6 +50,9 @@ export type Me =
     /** Deleted by the owner, who leaves a removal record: the cookie stays, and no new fish can be made. */
     | { status: 'removed' };
 
+/** The visitor's own fish as the API sends it: swimming, or hidden by reports. */
+export type OwnFish = Extract<Me, { fish: Fish }>;
+
 /** `POST /api/report`: the body. 204 when taken, and again when this visitor had already reported that fish. */
 export interface Report {
     id: string;
@@ -115,4 +118,4 @@ type ApiErrorCode = keyof typeof ERRORS;
 export type ApiError =
     | { error: Exclude<ApiErrorCode, 'bad-name' | 'has-fish'> }
     | { error: 'bad-name'; reason: NameError | 'refused' }
-    | ({ error: 'has-fish' } & Extract<Me, { fish: Fish }>);
+    | ({ error: 'has-fish' } & OwnFish);

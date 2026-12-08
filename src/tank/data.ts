@@ -2,7 +2,7 @@
 // `GET /api/me`, asked together, a fish reported with `POST /api/report`, and a new fish sent with `POST /api/fish`
 // and its form token. The answers are read as untrusted: a fish whose shape is off is left out, never drawn.
 import { ERRORS, MAKE_STORE_CALLS, STORE_WAIT_MS, TOKEN_MIN_AGE_MS, readFishList, readMe } from '../../shared/api.ts';
-import type { Me, NewFish, Report } from '../../shared/api.ts';
+import type { Me, NewFish, OwnFish, Report } from '../../shared/api.ts';
 import { readFish } from '../../shared/fish.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { fieldsOf, isOneOf } from '../../shared/json.ts';
@@ -81,15 +81,16 @@ export async function sendReport(id: string): Promise<ReportOutcome> {
 export type Draft = Omit<NewFish, 'token'>;
 
 // The refusals the visitor is told of as they are, and every error the page acts on: any other answer is "failed"
-const TOLD_REFUSALS = ['has-fish', 'fish-removed', 'too-many', 'tank-full'] as const;
-const HANDLED_ERRORS = ['bad-name', 'bad-token', ...TOLD_REFUSALS] as const;
+const TOLD_REFUSALS = ['fish-removed', 'too-many', 'tank-full'] as const;
+const HANDLED_ERRORS = ['bad-name', 'bad-token', 'has-fish', ...TOLD_REFUSALS] as const;
 
 /** What became of a new fish: made, as the API keeps it; its name refused, and why ("refused": a word the server
- * keeps to itself); this browser has a fish already, or had one the owner removed; too many new fish from this
- * network, or the tank full for the day; or no answer to read. */
+ * keeps to itself); this browser has a fish already, which the answer names, or had one the owner removed; too many
+ * new fish from this network, or the tank full for the day; or no answer to read. */
 export type MakeOutcome =
     | { outcome: 'made'; fish: Fish }
     | { outcome: 'bad-name'; reason: NameError | 'refused' }
+    | { outcome: 'has-fish'; mine: OwnFish }
     | { outcome: (typeof TOLD_REFUSALS)[number] | 'failed' };
 
 const FAILED = { outcome: 'failed' } as const satisfies MakeOutcome;
@@ -113,6 +114,10 @@ async function postFish(fish: NewFish): Promise<MakeOutcome | 'bad-token'> {
         const error = answer?.error;
         if (!isOneOf(HANDLED_ERRORS, error) || ERRORS[error] !== response.status) return FAILED;
         if (error === 'bad-token') return error;
+        if (error === 'has-fish') {
+            const mine = readMe(answer);
+            return mine && 'fish' in mine ? { outcome: error, mine } : FAILED;
+        }
         if (error !== 'bad-name') return { outcome: error };
         const reason = answer?.reason;
         return { outcome: 'bad-name', reason: isOneOf(NAME_ERRORS, reason) ? reason : 'refused' };
