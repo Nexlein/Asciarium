@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-08
-- Links: [ADR 0020](0020-command-budget-per-network.md)
+- Links: [#47](https://github.com/Nexlein/Asciarium/pull/47), [ADR 0020](0020-command-budget-per-network.md)
 
 ## Context
 
@@ -21,3 +21,7 @@ A review of the third audit's fixes, on 2026-12-08, found a gap in [ADR 0020](00
 - ADR 0020's bound holds: past the limits, a report costs the reporter's `HMGET`, one command; the reports a block passes, 30 at most, take up to about 720 commands a day (each up to about 24 now that the counters' script counts two keys).
 - The price: a script on a shared block (a carrier's NAT, an office) can spend its 30 and leave the people there unable to report until the UTC day ends. Hiding a fish takes 3 reports from 3 blocks anyway ([ADR 0004](0004-moderation.md)), and the legal page's e-mail still reaches the owner.
 - Revisit if real reports from one block reach it.
+
+## Errata
+
+- 2026-12-08, Links: "[ADR 0020](0020-command-budget-per-network.md)" → "[#47](https://github.com/Nexlein/Asciarium/pull/47), [ADR 0020](0020-command-budget-per-network.md)": the pull request that made it

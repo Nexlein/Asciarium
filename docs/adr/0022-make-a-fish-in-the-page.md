@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-08
-- Links: [ADR 0003](0003-one-fish-per-browser-signed-cookie.md), [ADR 0007](0007-no-captcha.md), [ADR 0014](0014-a-free-hue-per-part.md), [ADR 0018](0018-tank-engine.md)
+- Links: [#52](https://github.com/Nexlein/Asciarium/pull/52) (the data), [#53](https://github.com/Nexlein/Asciarium/pull/53) (the pane), [ADR 0003](0003-one-fish-per-browser-signed-cookie.md), [ADR 0007](0007-no-captcha.md), [ADR 0014](0014-a-free-hue-per-part.md), [ADR 0018](0018-tank-engine.md)
 
 ## Context
 
@@ -39,3 +39,4 @@ Step 3 puts the making of a fish in the page. The API already takes one (`POST /
 
 - 2026-12-08, Decision, Name: "checked with the server's rules as typed" → "checked with the server's rules once the field is left or the fish sent, then as typed", as the step's plan decided it: a refusal said at each key is noise
 - 2026-12-08, Decision, `has-fish`: "`/api/me` is asked again, and the fish it names joins" → "the fish the 409 names, swimming or hidden, joins", as the API's answer now carries the fish's status: no request more, and no second answer that could say none
+- 2026-12-08, Links: "[ADR 0003](0003-one-fish-per-browser-signed-cookie.md), …" → "[#52](https://github.com/Nexlein/Asciarium/pull/52) (the data), [#53](https://github.com/Nexlein/Asciarium/pull/53) (the pane), [ADR 0003](0003-one-fish-per-browser-signed-cookie.md), …": the pull requests that made it

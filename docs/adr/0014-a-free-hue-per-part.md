@@ -30,4 +30,8 @@ The first draft gave each fish one of six named colours. The owner wanted more f
 - Any hue, not any colour: no black, white or pastel by choice. Daylight's chroma is lower than Midnight's: dark colours in sRGB hold less of it.
 - The API stores numbers, not CSS: a theme can change `L` and `C` later, and every fish follows.
 - A new theme must pass the same test over 360 hues before it ships.
-- The fish maker (step 3) needs a hue picker per part; colour alone never tells fish apart: name and number do ([ADR 0010](0010-accessibility-and-motion.md)).
+- The fish maker ([ADR 0022](0022-make-a-fish-in-the-page.md)) gives each part a hue slider, or no colour: the theme's ink; colour alone never tells fish apart: name and number do ([ADR 0010](0010-accessibility-and-motion.md)).
+
+## Errata
+
+- 2026-12-08, Consequences, the fish maker: "(step 3) needs a hue picker per part" → "([ADR 0022](0022-make-a-fish-in-the-page.md)) gives each part a hue slider, or no colour: the theme's ink": step 3 made it

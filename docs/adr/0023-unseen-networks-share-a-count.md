@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-08
-- Links: [ADR 0020](0020-command-budget-per-network.md)
+- Links: [#57](https://github.com/Nexlein/Asciarium/pull/57), [ADR 0020](0020-command-budget-per-network.md)
 
 ## Context
 
@@ -28,3 +28,7 @@ The fourth audit, on 2026-12-08, found a way past [ADR 0020](0020-command-budget
 - The price: once one script fills the map, people whose networks the instance has not seen share that one count until the UTC day ends, in that instance only; other instances, and the next day, count as before.
 - The memory stays bounded: one key more, at most.
 - Revisit if the map fills in real traffic (some 50K networks in a day in one instance), or past the free tier.
+
+## Errata
+
+- 2026-12-08, Links: "[ADR 0020](0020-command-budget-per-network.md)" → "[#57](https://github.com/Nexlein/Asciarium/pull/57), [ADR 0020](0020-command-budget-per-network.md)": the pull request that made it
