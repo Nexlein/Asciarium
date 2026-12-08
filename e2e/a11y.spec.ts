@@ -1,13 +1,13 @@
 // What axe-core finds against WCAG 2.2 AA on each home and each 404, in each theme, on a computer and a phone: as it
-// loads, then on the home with the list of fish open on a fish and its card, and asked to report it. axe is put in the
-// page, so the CSP is set aside here (smoke.spec.ts checks it); motion is reduced, so it reads each piece where it
-// rests, not halfway in. Then what forced colours keep of the glass and the fish. Keyboard and screen reader flows:
-// tank-*.spec.ts.
+// loads, then on the home with the list of fish open on a fish and its card, and asked to report it, then with the
+// maker open and a name it refuses. axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it);
+// motion is reduced, so it reads each piece where it rests, not halfway in. Then what forced colours keep of the glass,
+// the fish and the maker's sliders. Keyboard and screen reader flows: tank-*.spec.ts.
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { answer, named } from './answers.ts';
+import { answer, answerMaking, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 
 /** axe's tags for the WCAG 2.2 AA success criteria: those of 2.0, 2.1 and 2.2, levels A and AA. */
@@ -63,6 +63,24 @@ for (const { path, words } of [
             await expect(page.getByRole('button', { name: words.tank.reportYes, exact: true })).toBeVisible();
             expect(await violations(page)).toEqual([]);
         });
+
+        test(`${path} in ${theme}: nothing against WCAG 2.2 AA with the maker open, and a name it refuses`, async ({
+            page
+        }) => {
+            await answer(page, { fish: named() });
+            await answerMaking(page);
+            await page.emulateMedia({ colorScheme });
+            await page.goto(path);
+            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await page.getByRole('button', { name: words.maker.make }).click();
+            const pane = page.getByRole('form', { name: words.maker.title });
+            await expect(pane).toBeVisible();
+            await page.evaluate(axe.source);
+            expect(await violations(page)).toEqual([]);
+            await pane.getByRole('button', { name: words.maker.send }).click();
+            await expect(pane.getByRole('textbox', { name: words.maker.name })).toHaveAttribute('aria-invalid', 'true');
+            expect(await violations(page)).toEqual([]);
+        });
     }
 }
 
@@ -88,6 +106,22 @@ test('in forced colours, the list of fish has an edge and the fish stand out fro
     expect(look.edge).toBe('solid');
     expect(look.glass).toMatch(/^rgb\(/);
     expect(look.fish).not.toContain(look.floor);
+});
+
+// The hue's track is a gradient, which forced colours drop: the sliders go back to the system's own
+test("in forced colours, the maker has an edge and its sliders are the system's own", async ({ page }) => {
+    await answer(page, { fish: named() });
+    await answerMaking(page);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/');
+    await page.getByRole('button', { name: en.maker.make }).click();
+    await expect(page.getByRole('form', { name: en.maker.title })).toBeVisible();
+    const look = await page.evaluate(() => ({
+        edge: getComputedStyle(document.querySelector('.fish-maker') as Element).borderTopStyle,
+        sliders: [...document.querySelectorAll('.maker-hue')].map((slider) => getComputedStyle(slider).appearance)
+    }));
+    expect(look.edge).toBe('solid');
+    expect(look.sliders).toEqual(['auto', 'auto', 'auto']);
 });
 
 for (const path of ['/404.html', '/fr/404.html']) {

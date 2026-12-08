@@ -194,6 +194,7 @@ test.describe('without JavaScript', () => {
             await expect(page.getByRole('link', { name: words.controls.otherLanguage })).toBeVisible();
             await expect(page.getByRole('group', { name: words.controls.theme })).toBeHidden();
             await expect(page.getByRole('button', { name: words.controls.pause })).toBeHidden();
+            await expect(page.getByRole('button', { name: words.maker.make })).toBeHidden();
         }
     });
 });

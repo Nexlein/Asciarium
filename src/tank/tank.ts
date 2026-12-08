@@ -7,13 +7,14 @@ import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts'
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createCard, withName } from './card.ts';
 import type { Box, NameBox } from './card.ts';
-import type { Member } from './cast.ts';
+import type { Member, OwnFish } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
 import { SURFACE, startDecor } from './decor.ts';
 import { keepLoading } from './keep-loading.ts';
 import { FONT, createLight } from './light.ts';
 import type { Lang } from '../core/lang.ts';
 import { createList, listParts } from './list.ts';
+import { createMaker, makerParts } from './maker.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
 import { OVERHANG, bubbleDrawer, fishDrawer, fishSize } from './render.ts';
@@ -22,7 +23,7 @@ import type { School } from './school.ts';
 import { advance, createWorld, hold, release, resize, setVents } from './sim.ts';
 import type { Tank } from './sim.ts';
 import { screen } from './screen.ts';
-import { countText, describedText, loadErrorText, ownText } from './words.ts';
+import { countText, describedText, loadErrorText, madeText, ownText } from './words.ts';
 
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
@@ -61,7 +62,9 @@ export function startTank(): void {
     const ownLine = words?.querySelector<HTMLElement>('.intro-own');
     const bar = document.querySelector<HTMLElement>('.bar');
     const parts = words && listParts(words);
-    if (!tank || !canvas || !far || !mid || !near || !words || !count || !described || !ownLine || !parts) return;
+    const making = words && makerParts(words);
+    if (!tank || !canvas || !far || !mid || !near || !words || !count || !described || !ownLine || !parts || !making)
+        return;
     const parallax = createParallax(tank);
     const decor = startDecor(tank);
     const light = createLight(canvas);
@@ -117,7 +120,7 @@ export function startTank(): void {
             width: swimmer.width,
             height: fishSize(depth)
         };
-        card.place(withName(line, heldName), size, list.area() ?? wordsBox);
+        card.place(withName(line, heldName), size, list.area() ?? maker.area() ?? wordsBox);
     };
     // The visitor looks at a fish: it stops and shows its card. Undefined: back to the fish chosen in the list while it
     // is open; else the fish swims on, and the card goes
@@ -137,6 +140,7 @@ export function startTank(): void {
 
     // The list of fish: it looks at a fish and reports it through the helpers above
     const list = createList(parts, lang, {
+        opens: () => maker.close(),
         cast: () => school?.cast ?? [],
         look: lookAt,
         async report(member) {
@@ -165,6 +169,41 @@ export function startTank(): void {
             }
             return outcome;
         }
+    });
+
+    // The visitor's own fish joins the tank during the visit: made here, or found once another tab made it. Its card
+    // goes, if it was held as anyone's; held still, no frame would fade it in, so it shows at once. The list follows,
+    // and reports while it swims
+    const adopt = (mine: OwnFish) => {
+        if (!school) return;
+        if (held?.fish.id === mine.fish.id) pick(undefined);
+        school.arrive(mine);
+        if (holdStill()) school.settle();
+        sayCast(school);
+        list.enable(mine.status === 'swimming');
+    };
+    // This browser has a fish now, made here or in another tab, or removed: the maker goes for good, the line under
+    // the count says where the fish stands, and the words are measured again. The focus goes to the list's button, or
+    // to that line when the list is not there, unless the visitor put it elsewhere while the fish went
+    const ownFound = (me: Exclude<Me, { status: 'none' }>) => {
+        const focus = document.activeElement;
+        const ours = !focus || focus === document.body || focus === making.button || making.pane.contains(focus);
+        maker.end();
+        if (me.status !== 'removed') adopt(me);
+        ownLine.textContent = me.status === 'swimming' ? madeText(me.fish.name, lang) : ownText(me.status, lang);
+        layout();
+        if (ours) (parts.button.hidden ? ownLine : parts.button).focus();
+    };
+    const maker = createMaker(making, lang, {
+        opens: () => list.close(),
+        made: (fish) => ownFound({ status: 'swimming', fish }),
+        async found() {
+            const me = await loadMe();
+            if (me.status === 'none') return false;
+            ownFound(me);
+            return true;
+        },
+        removed: () => ownFound({ status: 'removed' })
     });
 
     // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop
@@ -197,6 +236,7 @@ export function startTank(): void {
         drawer.resize(width);
         school?.draw();
         list.measure();
+        maker.measure();
         placeCard();
         decor.resize(width, height);
     };
@@ -317,8 +357,9 @@ export function startTank(): void {
             showOwn(me.status);
             sayCast(school);
             school.draw();
-            // Reporting takes a fish of one's own that swims
+            // Reporting takes a fish of one's own that swims; making one, a browser without one, in an empty tank too
             if (school.cast.length) list.enable(me.status === 'swimming');
+            if (me.status === 'none') maker.enable();
         },
         () => say(loadErrorText(lang))
     );

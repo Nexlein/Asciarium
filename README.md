@@ -4,14 +4,14 @@
 
 A shared ASCII aquarium: every visitor adds one fish with a name, and everyone watches them swim. Part of [nexlein.dev](https://nexlein.dev).
 
-**asciarium.nexlein.dev**: a placeholder page in production (`main`); the tank, with the fish, yours and reports, runs on `dev` and goes live with the next release ([status](#status)).
+**asciarium.nexlein.dev**: a placeholder page in production (`main`); the tank, with the fish, making yours and reports, runs on `dev` and goes live with the next release ([status](#status)).
 
 ![The tank at night: ASCII fish of many colours swim over the sand and the kelp, under the word asciarium](e2e/visual.spec.ts-snapshots/home-en-midnight-wide.png)
 
 ```mermaid
 flowchart LR
     accTitle: Asciarium in one picture
-    accDescr: A visitor's browser loads the page from Vercel, then lists and adds fish through Vercel Functions, which keep them in Upstash Redis in the EU. On `dev`, the page loads the fish, the visitor's own and sends reports; production still serves the placeholder until the next release.
+    accDescr: A visitor's browser loads the page from Vercel, then lists and adds fish through Vercel Functions, which keep them in Upstash Redis in the EU. On `dev`, the page loads the fish, makes the visitor's own and sends reports; production still serves the placeholder until the next release.
     visitor["Visitor"] --> page["Page<br/>vanilla TypeScript, Vite"]
     page -- "/api/*" --> functions["Vercel Functions<br/>Frankfurt"]
     functions --> redis[("Upstash Redis, EU")]
@@ -36,7 +36,7 @@ The one place that says where the work stands.
 | 1a   | Shared contract: fish parts, colours, types, API shapes                    | done, on `dev`      |
 | 1b   | API: fish, moderation, limits, cookie, local API                           | done, on `dev`      |
 | 2    | The tank, the 404 page, docs screenshots, visual tests                     | done, on `dev`      |
-| 3    | Making a fish                                                              | later               |
+| 3    | Making a fish in the page                                                  | done, on `dev`      |
 | 4    | Audit, a pass on real phones, a screen reader and Windows, then production | later               |
 | 5    | Link from the portfolio                                                    | later               |
 

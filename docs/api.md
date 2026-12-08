@@ -36,12 +36,12 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 
 ## Making a fish
 
-No page makes a fish yet: the form comes with step 3 ([status](../README.md#status)). Today the routes run, and the browser tests call them as the form will (`e2e/api.spec.ts`).
+The page makes a fish from the maker under the words ([Making a fish](design.md#making-a-fish)); the browser tests also call the routes as it does (`e2e/api.spec.ts`).
 
 ```mermaid
 sequenceDiagram
     accTitle: Making a fish
-    accDescr: When the form opens (step 3), the page fetches a form token. On send, it posts the name, the parts, the token and the empty honeypot. The functions run every check that needs no Redis, read the fish a signed cookie names, then spend the token, count the limits and take a number in Redis, and answer 201 with the fish and the cookie.
+    accDescr: When the maker opens, the page fetches a form token. On send, it posts the name, the parts, the token and the empty honeypot. The functions run every check that needs no Redis, read the fish a signed cookie names, then spend the token, count the limits and take a number in Redis, and answer 201 with the fish and the cookie.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
@@ -63,6 +63,8 @@ The token is spent before the limits count, on purpose: a replayed token never c
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | a check without Redis, `has-fish`, `fish-removed`       | not spent                                                                                                   |
 | a limit, after the token check: `too-many`, `tank-full` | spent: each attempt needs a fresh token, sent once it is old enough (`TOKEN_MIN_AGE_MS` in `shared/api.ts`) |
+
+The page (`createFishSender` in `src/tank/data.ts`, [Making a fish](design.md#making-a-fish)) asks for the token as the maker opens and keeps it `TOKEN_KEEP_MS`, under the server's 30 minutes; it sends no sooner than `TOKEN_MIN_AGE_MS` after the token came, timed on its own clock, the token never read. After any answer but `bad-name` it asks for a fresh one; `bad-token` is tried once more, unseen. 201 swims at once, 409 `has-fish` makes it ask `/api/me` again, 409 `fish-removed` is said; any other answer, an error with another status, or none within `API_WAIT`, could not be added.
 
 Known edge: when Redis wrote the fish but its answer never came back (a timeout), the API answers 503 `unavailable` and sets no cookie. The fish swims with no maker; the visitor may make another with a fresh token. The owner deletes the first on request ([Operations](operations.md#incidents-and-keys)).
 

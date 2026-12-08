@@ -9,14 +9,13 @@ import type { Box } from './card.ts';
 import type { Member } from './cast.ts';
 import type { ReportOutcome } from './data.ts';
 import { facts, piece } from './facts.ts';
+import { fitPane } from './pane.ts';
 import { createReporting, reportParts } from './report.ts';
 import type { ReportParts } from './report.ts';
 import { spokenText } from './words.ts';
 
 /** Letters typed less than this apart, in milliseconds, make one search. */
 export const TYPED_WAIT = 700;
-/** How far above the tank's floor the pane stops, in pixels. */
-const ROOM_GAP = 12;
 
 /** These pieces with a space between each, as markup written by hand has: never seen, since grid and flex items drop
  * it, but the row's text keeps its words apart for whatever reads it whole, a copy or a label-in-name check. */
@@ -62,6 +61,8 @@ export function listParts(words: HTMLElement): ListParts | undefined {
 
 /** What the list asks of the page. */
 interface ListHandlers {
+    /** The list opens: any other pane under the words closes (pane.ts). */
+    opens(): void;
     /** The fish swimming now. */
     cast(): readonly Member[];
     /** Looks at this fish, or at none (undefined). */
@@ -84,6 +85,8 @@ export interface FishList {
     measure(): void;
     /** The fish are in: the button shows, and the foot that reports while the visitor's own fish swims. */
     enable(reports: boolean): void;
+    /** Closes the list, the focus left where it is: another pane opens. */
+    close(): void;
 }
 
 export function createList(parts: ListParts, lang: Lang, to: ListHandlers): FishList {
@@ -96,23 +99,9 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
     /** Where the focus was when the last report was sent. */
     let sentFrom: Element | null = null;
 
-    // The pane hangs under the words (.intro), which sit in the tank: offsets from each. The tank hides what overflows
-    // it, so the pane keeps within the room left there (--room in tank.css): its rows give way, its foot stays whole
+    // Within the room under the words (pane.ts): its rows give way, its foot stays whole
     const measure = () => {
-        const words = pane.offsetParent;
-        const tank = words instanceof HTMLElement ? words.offsetParent : null;
-        if (pane.hidden || !(words instanceof HTMLElement) || !(tank instanceof HTMLElement)) {
-            area = undefined;
-            return;
-        }
-        const room = tank.clientHeight - words.offsetTop - pane.offsetTop - ROOM_GAP;
-        pane.style.setProperty('--room', `${room}px`);
-        area = {
-            left: words.offsetLeft,
-            top: words.offsetTop,
-            width: Math.max(words.offsetWidth, pane.offsetLeft + pane.offsetWidth),
-            height: pane.offsetTop + pane.offsetHeight
-        };
+        area = fitPane(pane);
     };
 
     // A row: the fish, its name and number, its date and days in words, its marks and states; read aloud as one line
@@ -155,6 +144,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
     };
     // Built afresh on each opening
     const open = () => {
+        to.opens();
         build();
         pane.hidden = false;
         reporting.open();
@@ -262,6 +252,9 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         enable(reports) {
             button.hidden = false;
             reporting.enable(reports);
+        },
+        close() {
+            if (!pane.hidden) close();
         }
     };
 }

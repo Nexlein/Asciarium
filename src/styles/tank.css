@@ -18,12 +18,12 @@
     z-index: 1;
 }
 
-/* As tall as the window, but tall enough for the list of fish under the words, a few rows at least (.fish-list): a
-   phone on its side scrolls to the floor */
+/* As tall as the window, but tall enough for the panes under the words, the maker's least (.fish-maker) under the
+   words and their buttons on two rows (e2e/tank-maker.spec.ts): a phone on its side scrolls to the floor */
 .tank {
     position: relative;
     height: 100svh;
-    min-height: 460px;
+    min-height: 600px;
     overflow: hidden;
     isolation: isolate;
     background: linear-gradient(to bottom, var(--water-top), var(--bg) 55%, var(--water-deep));
@@ -604,8 +604,8 @@
     line-height: 1.45;
 }
 
-/* How many fish swim, and the button to their list: a row kept from the start, so the words and the light's blank
-   around them never move */
+/* How many fish swim, the button to make one and the one to their list: a row kept from the start, so the words and
+   the light's blank around them never move; it wraps under them when all three show */
 .intro-fish {
     display: flex;
     flex-wrap: wrap;
@@ -688,10 +688,11 @@ html:not(.js) .intro-fish {
     rotate: 225deg;
 }
 
-/* The list of fish (src/tank/list.ts): a pane of glass under the words, its rows scrolling inside, kept within the
-   room the tank leaves under them (--room, set by the list), though never shorter than a few rows. It slides in,
-   unless motion is reduced */
-.fish-list {
+/* The list of fish and the maker (src/tank/list.ts, src/tank/maker.ts): a pane of glass under the words, one at a
+   time, what it holds scrolling inside, kept within the room the tank leaves under them (--room, src/tank/pane.ts),
+   though never shorter than a few rows. It slides in, unless motion is reduced */
+.fish-list,
+.fish-maker {
     display: flex;
     position: absolute;
     top: calc(100% + 10px);
@@ -705,7 +706,8 @@ html:not(.js) .intro-fish {
 }
 
 @starting-style {
-    .fish-list {
+    .fish-list,
+    .fish-maker {
         opacity: 0;
         translate: 0 -8px;
     }
@@ -838,10 +840,301 @@ html:not(.js) .intro-fish {
     margin-top: 6px;
 }
 
+/* The maker: the fish as it is made, at the top, and the button that sends it, at the foot, stay in sight; the name
+   and the parts scroll between them */
+.fish-maker {
+    max-height: max(18rem, var(--room, 100svh));
+}
+
+.maker-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.maker-preview {
+    display: grid;
+    flex: 1;
+    justify-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.maker-fish {
+    font: 500 22px/1 var(--font-mono);
+    white-space: pre;
+}
+
+/* The name under the fish, as under the visitor's own in the water (.fish-own) */
+.maker-name {
+    min-height: 1.2em;
+    max-width: 100%;
+    color: var(--signal);
+    font: 600 13px/1.2 var(--font-sans);
+    overflow-wrap: anywhere;
+}
+
+.maker-fields {
+    display: grid;
+    gap: 18px;
+    min-height: 0;
+    padding: 14px 16px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: color-mix(in oklab, var(--ink) 25%, transparent) transparent;
+    scrollbar-width: thin;
+}
+
+.maker-name-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 8px 12px;
+}
+
+.maker-name-row label,
+.maker-part legend {
+    padding: 0;
+    color: var(--ink);
+    font: 600 14px/1.2 var(--font-sans);
+}
+
+.maker-count {
+    color: var(--muted);
+    font: 400 13px/1 var(--font-mono);
+}
+
+/* Past the longest: in the text colour, the words under the field say why */
+.maker-count-over {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.maker-name-field {
+    grid-column: 1 / -1;
+    min-height: var(--target);
+    padding: 0 14px;
+    border: 1px solid color-mix(in oklab, var(--ink) 30%, transparent);
+    border-radius: 12px;
+    background: color-mix(in oklab, var(--surface) 60%, transparent);
+    color: var(--ink);
+    font: 500 1rem/1 var(--font-sans);
+}
+
+.maker-name-field[aria-invalid='true'] {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.maker-error {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--ink);
+    font: 400 14px/1.4 var(--font-sans);
+}
+
+.maker-error:empty {
+    display: none;
+}
+
+.maker-part {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.maker-part legend {
+    margin-bottom: 10px;
+}
+
+.maker-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.maker-choice {
+    position: relative;
+}
+
+/* A choice's face: the native radio beside it is hidden, the face shows it chosen and focused */
+.maker-face {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--target);
+    min-height: var(--target);
+    padding: 0 12px;
+    border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent);
+    border-radius: 12px;
+    color: var(--muted);
+    font: 500 14px/1 var(--font-sans);
+    cursor: pointer;
+    transition:
+        color 0.2s,
+        border-color 0.2s,
+        background-color 0.2s;
+}
+
+.maker-glyph {
+    padding: 0 8px;
+    font: 500 16px/1 var(--font-mono);
+    white-space: pre;
+}
+
+.maker-choice:hover .maker-face {
+    border-color: color-mix(in oklab, var(--ink) 40%, var(--bg));
+    color: var(--ink);
+}
+
+/* Chosen: raised and ringed in --muted, as the fish chosen in the list */
+.maker-choice input:checked + .maker-face {
+    border-color: var(--muted);
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--muted);
+    color: var(--ink);
+
+    /* Forced colours drop backgrounds and shadows: the system's highlight round it instead */
+    @media (forced-colors: active) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}
+
+.maker-choice input:focus-visible + .maker-face {
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
+}
+
+.maker-colour {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    color: var(--muted);
+    font: 400 14px/1.2 var(--font-sans);
+}
+
+/* A part's hue: a track painted with every hue at the theme's lightness and chroma, in explicit stops (a gradient
+   interpolates hues in oklch only from Firefox 127), and a thumb in the hue chosen (--hue, set by the maker). Forced
+   colours give the native slider back */
+.maker-hue {
+    --track: linear-gradient(
+        to right,
+        oklch(var(--fish-l) var(--fish-c) 0deg),
+        oklch(var(--fish-l) var(--fish-c) 30deg),
+        oklch(var(--fish-l) var(--fish-c) 60deg),
+        oklch(var(--fish-l) var(--fish-c) 90deg),
+        oklch(var(--fish-l) var(--fish-c) 120deg),
+        oklch(var(--fish-l) var(--fish-c) 150deg),
+        oklch(var(--fish-l) var(--fish-c) 180deg),
+        oklch(var(--fish-l) var(--fish-c) 210deg),
+        oklch(var(--fish-l) var(--fish-c) 240deg),
+        oklch(var(--fish-l) var(--fish-c) 270deg),
+        oklch(var(--fish-l) var(--fish-c) 300deg),
+        oklch(var(--fish-l) var(--fish-c) 330deg),
+        oklch(var(--fish-l) var(--fish-c) 360deg)
+    );
+    --thumb: oklch(var(--fish-l) var(--fish-c) var(--hue, 0));
+
+    flex: 1 1 8rem;
+    min-width: 8rem;
+    height: var(--target);
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+
+    @media (forced-colors: active) {
+        appearance: auto;
+    }
+}
+
+.maker-hue::-webkit-slider-runnable-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--track);
+}
+
+.maker-hue::-moz-range-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--track);
+}
+
+.maker-hue::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+    margin-top: -6px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--thumb);
+    appearance: none;
+}
+
+.maker-hue::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--thumb);
+}
+
+.maker-hue:disabled {
+    cursor: default;
+    opacity: 0.4;
+}
+
+.maker-ink {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--target);
+    cursor: pointer;
+}
+
+.maker-ink input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--ink);
+}
+
+.maker-foot {
+    display: grid;
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--hair);
+}
+
+.maker-said {
+    margin: 0;
+    color: var(--ink);
+    font: 400 14px/1.4 var(--font-sans);
+}
+
+/* Always in the page, so screen readers hear it when it speaks, as .report-said */
+.maker-said:not(:empty) {
+    margin-bottom: 12px;
+}
+
+.maker-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .pill,
     .intro-list::after,
-    .fish-list {
+    .fish-list,
+    .fish-maker,
+    .maker-face {
         transition: none;
     }
 }
