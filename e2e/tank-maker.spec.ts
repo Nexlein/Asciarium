@@ -239,7 +239,7 @@ test.describe('making a fish', () => {
         test("made in another tab: the page asks again, and the fish swims as the visitor's", async ({ page }) => {
             const { pane, name, button } = await openMaker(page, {
                 status: 409,
-                json: { error: 'has-fish', fish: BULLE }
+                json: { error: 'has-fish', fish: BULLE, status: 'swimming' }
             } satisfies Refusal);
             await page.route('**/api/me', (route) =>
                 route.fulfill({ json: { status: 'swimming', fish: BULLE } satisfies Me })

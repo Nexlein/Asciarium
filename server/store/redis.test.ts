@@ -255,6 +255,7 @@ describe('redis: the REST calls', () => {
     describe('a counter found full', () => {
         afterEach(() => {
             vi.useRealTimers();
+            vi.restoreAllMocks();
         });
 
         it('answers full again without a call until its window ends: a refused attempt counts nowhere', async () => {
@@ -271,6 +272,20 @@ describe('redis: the REST calls', () => {
             vi.setSystemTime(Date.UTC(2026, 11, 8));
             expect(await store.take([hour, day])).toBe(1);
             expect(calls).toHaveLength(2);
+        });
+
+        it('is dropped, with the network hash in its key, at the first take past its window: one that passes too', async () => {
+            vi.useFakeTimers({ now: Date.UTC(2026, 11, 7, 12, 30), toFake: ['Date'] });
+            // The hour's counter is full, then the next take passes
+            const results = [0, -1];
+            const store = new RedisStore('https://x.test', 't', () =>
+                Promise.resolve(Response.json([{ result: results.shift() }]))
+            );
+            expect(await store.take([{ key: 'limit:hour', ttl: 3600, max: 1 }])).toBe(0);
+            const dropped = vi.spyOn(Map.prototype, 'delete');
+            vi.setSystemTime(Date.UTC(2026, 11, 7, 13));
+            expect(await store.take([{ key: 'limit:day', ttl: 86_400, max: 9 }])).toBe(-1);
+            expect(dropped).toHaveBeenCalledWith('limit:hour');
         });
 
         it('is the only one kept: a take that passes asks the store each time', async () => {

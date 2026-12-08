@@ -1,14 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiError, Created } from '../../shared/api.ts';
+import { MAKE_STORE_CALLS, TOKEN_MAX_AGE_MS } from '../../shared/api.ts';
 import { MINUTE_MS } from '../../shared/time.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
+import { LIST_SIZE } from '../rules.ts';
+import { StoreUnavailable } from '../store/store.ts';
 import { createFish, listFish } from './fish.ts';
-import { cookieFor, newFishBody, NOW, RemovedStore, request, watched } from './fixtures.ts';
+import { cookieFor, FailedCreateStore, newFishBody, NOW, RemovedStore, request, watched } from './fixtures.ts';
 import { NEMO, newFish } from '../../tests/fixtures.ts';
 
 const make = (settings: Settings, more: Parameters<typeof request>[1] = {}) =>
     createFish(request('/api/fish', { body: newFishBody(settings), ...more }), settings, NOW);
+/** The cookie an answer gave, as the browser sends it back. */
+const cookieOf = (response: Response) => response.headers.get('Set-Cookie')?.split(';')[0] ?? '';
 
 describe('GET /api/fish', () => {
     it('lists the latest fish first, and the edge keeps the list 15 seconds', async () => {
@@ -187,23 +192,23 @@ describe('POST /api/fish', () => {
         expect(store.calls).toEqual([]);
     });
 
-    it('gives a browser that has a fish that fish, and spends no number', async () => {
+    it('gives a browser that has a fish that fish, swimming, and spends no number', async () => {
         const { settings, store } = watched();
         const mine = await store.inner.create(newFish('Nemo'));
         const response = await make(settings, { changes: { cookie: cookieFor(mine.id, settings) } });
         expect(response.status).toBe(409);
-        expect(await response.json()).toEqual({ error: 'has-fish', fish: mine });
+        expect(await response.json()).toEqual({ error: 'has-fish', fish: mine, status: 'swimming' });
         expect(store.calls).toEqual(['find']);
         expect((await store.inner.create(newFish('Dory'))).number).toBe(1);
     });
 
-    it('gives a browser whose fish is hidden that fish too', async () => {
+    it('gives a browser whose fish is hidden that fish too, and says it is hidden', async () => {
         const { settings, store } = watched();
         const mine = await store.inner.create(newFish('Nemo'));
         await store.inner.hide(mine.id);
         const response = await make(settings, { changes: { cookie: cookieFor(mine.id, settings) } });
         expect(response.status).toBe(409);
-        expect(await response.json()).toEqual({ error: 'has-fish', fish: mine });
+        expect(await response.json()).toEqual({ error: 'has-fish', fish: mine, status: 'hidden' });
         expect(store.calls).toEqual(['find']);
     });
 
@@ -223,18 +228,64 @@ describe('POST /api/fish', () => {
         expect(store.calls).toEqual(['spendNonce', 'take', 'create']);
     });
 
-    it('makes a new fish for a cookie whose fish the store no longer holds', async () => {
-        const { settings } = watched();
+    it('makes a new fish for a cookie whose fish the store no longer holds, the most store calls in a row', async () => {
+        const { settings, store } = watched();
         const lost = crypto.randomUUID();
         const response = await make(settings, { changes: { cookie: cookieFor(lost, settings) } });
         expect(response.status).toBe(201);
         expect(response.headers.get('Set-Cookie')).not.toContain(lost);
+        // The page waits for this many (src/tank/data.ts): one more, and it could give up on a fish made
+        expect(store.calls).toEqual(['find', 'spendNonce', 'take', 'create']);
+        expect(store.calls).toHaveLength(MAKE_STORE_CALLS);
     });
 
-    it('takes a form token once, and counts nothing for a replayed one', async () => {
+    describe('when the store throws on the new fish', () => {
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it('answers 503 with the cookie of the fish it made: the same request again gets that fish', async () => {
+            const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            const { settings, store } = watched(new FailedCreateStore(true));
+            const lost = await make(settings);
+            expect(lost.status).toBe(503);
+            expect(await lost.json()).toEqual({ error: 'unavailable' });
+            expect(log).toHaveBeenCalledWith(expect.any(StoreUnavailable));
+            const [fish] = await store.inner.list(LIST_SIZE);
+            expect(fish).toBeDefined();
+            expect(cookieOf(lost)).toBe(cookieFor(fish?.id ?? '', settings));
+            const again = await make(settings, { changes: { cookie: cookieOf(lost) } });
+            expect(again.status).toBe(409);
+            expect(await again.json()).toEqual({ error: 'has-fish', fish, status: 'swimming' });
+            expect(await store.inner.list(LIST_SIZE)).toEqual([fish]);
+        });
+
+        it('answers 503 with a cookie that names no fish when it made none: the same request again makes one', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            const { settings, store } = watched(new FailedCreateStore(false));
+            const lost = await make(settings);
+            expect(lost.status).toBe(503);
+            expect(await lost.json()).toEqual({ error: 'unavailable' });
+            expect(cookieOf(lost)).toMatch(/^__Host-fish=v1\./);
+            expect(await store.inner.list(LIST_SIZE)).toEqual([]);
+            const again = await make(settings, { changes: { cookie: cookieOf(lost) } });
+            expect(again.status).toBe(201);
+            const { fish } = (await again.json()) as Created;
+            expect(await store.inner.list(LIST_SIZE)).toEqual([fish]);
+            expect(cookieOf(again)).toBe(cookieFor(fish.id, settings));
+        });
+
+        it('leaves any other error to the router, without a cookie', async () => {
+            const { settings } = watched(new FailedCreateStore(false, new Error('Redis: ERR')));
+            await expect(make(settings)).rejects.toThrow('Redis: ERR');
+        });
+    });
+
+    it('takes a form token once, its nonce kept as long as a token is valid, and counts nothing for a replayed one', async () => {
         const { settings, store } = watched();
         const body = newFishBody(settings);
         expect((await make(settings, { body })).status).toBe(201);
+        expect(store.nonceTtls).toEqual([TOKEN_MAX_AGE_MS / 1000]);
         store.calls.splice(0);
         const again = await make(settings, { body });
         expect(again.status).toBe(403);

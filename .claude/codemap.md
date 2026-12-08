@@ -54,7 +54,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: json, PRIVATE, noContent, fail, refuseUncached, checkOrigin, checkJsonType, readBody, readWrite
   - → shared/api, shared/json, server/rules
   - ← server/limits, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve
-- **instance-limit.ts** (47) — The first guard of every route, before any Redis call ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)): how many requests one...
+- **instance-limit.ts** (51) — The first guard of every route, before any Redis call ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)): how many requests one...
   - exports: InstanceLimit
   - → server/limits, server/network, server/rules, shared/time
   - ← server/router, server/serve, vite-plugins/api
@@ -70,7 +70,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ROUTES, answer
   - → server/http, server/instance-limit, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, server/settings
   - ← api/index, vite-plugins/api
-- **rules.ts** (59) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+- **rules.ts** (61) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
   - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, HEALTH_CACHE
   - → shared/time
   - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/store/contract
@@ -92,12 +92,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cookie.test.ts, form-token.test.ts, http.test.ts, instance-limit.test.ts, limits.test.ts, network.test.ts, router.test.ts, serve.test.ts, settings.test.ts, words.test.ts
 
 ## server/routes
-- **fish.ts** (54) — GET /api/fish, the latest fish, and POST /api/fish, a new one ([API](../../docs/api.md)).
+- **fish.ts** (60) — GET /api/fish, the latest fish, and POST /api/fish, a new one ([API](../../docs/api.md)).
   - exports: listFish, createFish
-  - → shared/api, shared/fish, shared/name, server/cookie, server/form-token, server/http, server/limits, server/network, server/rules, server/settings, server/words
+  - → shared/api, shared/fish, shared/name, server/cookie, server/form-token, server/http, server/limits, server/network, server/rules, server/settings, server/store/store, server/words
   - ← server/router
-- **fixtures.ts** (103) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
-  - exports: NOW, WatchedStore, RemovedStore, watched, cookieFor, request, newFishBody
+- **fixtures.ts** (129) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
+  - exports: NOW, WatchedStore, RemovedStore, FailedCreateStore, watched, cookieFor, request, newFishBody
   - → server/cookie, server/form-token, server/settings, server/store/memory, server/store/store, shared/fish, shared/site, tests/fixtures
 - **form-token.ts** (9) — GET /api/form-token: a token for the form, fetched when it opens; no Redis ([ADR 0007](../../docs/adr/0007-no-captcha.md)).
   - exports: formToken
@@ -129,18 +129,18 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: MemoryStore
   - → shared/fish, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
-- **redis.ts** (439) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+- **redis.ts** (437) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: RedisStore
-  - → shared/fish, shared/json, shared/time, server/network, server/store/store
+  - → shared/api, shared/fish, shared/json, shared/time, server/network, server/store/store
   - ← scripts/moderate, server/settings
 - **store.ts** (146) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
   - exports: FishState, Counter, ReportInput, ReportOutcome, Store, Waiting, OwnerOutcome, Backup, LoadOutcome, OwnerStore, idAndNumber, byNumber, cleanFish, LOADED_TTL_S, AUTO_HIDDEN_TTL_S, StoreUnavailable
   - → shared/fish, shared/time
-  - ← scripts/moderate, server/limits, server/routes/fixtures, server/serve, server/settings, server/store/backup, server/store/contract, server/store/memory, server/store/redis
+  - ← scripts/moderate, server/limits, server/routes/fish, server/routes/fixtures, server/serve, server/settings, server/store/backup, server/store/contract, server/store/memory, server/store/redis
 - tests: backup.test.ts, memory.test.ts, redis.test.ts
 
 ## server/words
-- **extra.ts** (50) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
+- **extra.ts** (51) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
   - exports: RESERVED_ANYWHERE, RESERVED_WORDS, ANYWHERE_EVEN_SHORT, OWNER_WORDS, ALLOWED
   - ← server/words
 - **ldnoobw.ts** (508) — Content warning: offensive words, kept here only so names can be checked against them.
@@ -148,10 +148,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/words
 
 ## shared
-- **api.ts** (109) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
-  - exports: FishList, readFishList, readMe, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, Health, ERRORS, ApiError
+- **api.ts** (118) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+  - exports: FishList, readFishList, readMe, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, Health, ERRORS, ApiError
   - → shared/fish, shared/json, shared/name, shared/time
-  - ← e2e/answers, server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, tank/cast, tank/data, tank/school, tank/tank, tank/words
+  - ← e2e/answers, server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/store/redis, tank/cast, tank/data, tank/school, tank/tank, tank/words
 - **fish.ts** (120) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, readFish, isFishId
   - → shared/json
@@ -217,7 +217,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Member, firstCast, OwnFish, arrival, nextSwap
   - → shared/api, shared/fish, tank/sim
   - ← tank/card, tank/facts, tank/list, tank/pointer, tank/render, tank/report, tank/school, tank/tank, tank/words
-- **data.ts** (178) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
+- **data.ts** (182) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
   - exports: Catch, ReportOutcome, loadMe, loadFish, sendReport, Draft, MakeOutcome, FishSender, createFishSender
   - → shared/api, shared/fish, shared/json, shared/name, shared/time
   - ← tank/list, tank/maker, tank/report, tank/tank, tank/words

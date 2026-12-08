@@ -6,6 +6,7 @@ import type { Settings } from '../settings.ts';
 import { testSettings } from '../settings.ts';
 import { MemoryStore } from '../store/memory.ts';
 import type { Counter, FishState, ReportInput, ReportOutcome, Store } from '../store/store.ts';
+import { StoreUnavailable } from '../store/store.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { SITE } from '../../shared/site.ts';
 import { NEMO } from '../../tests/fixtures.ts';
@@ -13,9 +14,11 @@ import { NEMO } from '../../tests/fixtures.ts';
 /** 12:30 UTC: 1800 seconds to the next hour, 41400 to the next day. */
 export const NOW = Date.UTC(2026, 11, 5, 12, 30);
 
-/** A memory store that records the name of each call. */
+/** A memory store that records the name of each call, and how long it keeps each nonce. */
 export class WatchedStore implements Store {
     readonly calls: string[] = [];
+    /** The seconds each spent nonce is kept, in order. */
+    readonly nonceTtls: number[] = [];
     readonly inner = new MemoryStore(() => NOW);
 
     list(count: number): Promise<Fish[]> {
@@ -35,6 +38,7 @@ export class WatchedStore implements Store {
 
     spendNonce(nonce: string, ttl: number): Promise<boolean> {
         this.calls.push('spendNonce');
+        this.nonceTtls.push(ttl);
         return this.inner.spendNonce(nonce, ttl);
     }
 
@@ -59,6 +63,28 @@ export class RemovedStore extends WatchedStore {
     override find(id: string): Promise<FishState | undefined> {
         this.calls.push('find');
         return Promise.resolve({ status: 'removed', id, number: 4 });
+    }
+}
+
+/** A store whose first `create` throws `error`, after it made the fish (`made`) or before: by default Upstash that ran
+ * the script, or not, and whose answer came too late. The next `create` answers. */
+export class FailedCreateStore extends WatchedStore {
+    readonly #made: boolean;
+    readonly #error: Error;
+    #failed = false;
+
+    constructor(made: boolean, error: Error = new StoreUnavailable('Upstash did not answer')) {
+        super();
+        this.#made = made;
+        this.#error = error;
+    }
+
+    override async create(fish: Omit<Fish, 'number'>): Promise<Fish> {
+        if (this.#failed) return super.create(fish);
+        this.#failed = true;
+        if (this.#made) await super.create(fish);
+        else this.calls.push('create');
+        throw this.#error;
     }
 }
 

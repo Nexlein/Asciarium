@@ -39,7 +39,8 @@ export interface Created {
     fish: Fish;
 }
 
-/** `GET /api/me`: the visitor's own fish, found by the cookie. */
+/** `GET /api/me`: the visitor's own fish, found by the cookie. A 409 `has-fish` carries a swimming or hidden one the
+ * same way. */
 export type Me =
     /** No cookie, one this server did not sign, or one whose fish the store no longer holds. */
     | { status: 'none' }
@@ -65,6 +66,14 @@ export interface FormToken {
 export const TOKEN_MIN_AGE_MS = 3000;
 export const TOKEN_MAX_AGE_MS = 30 * MINUTE_MS;
 
+/** The longest the server waits for each call to its store before it answers 503 `unavailable`. */
+export const STORE_WAIT_MS = 5000;
+
+/** The most store calls a new fish takes one after another (`createFish` in server/routes/fish.ts): the fish its
+ * cookie names, the token, the limits, then the fish itself. The page waits for them all: a make it gave up on could
+ * have made the fish, and its answer carries the cookie. */
+export const MAKE_STORE_CALLS = 4;
+
 /** `GET /api/health`: 200 with "ok", or with "moderation" while a hidden fish or a report waits for the owner; 503
  * with "unavailable" when the store does not answer; 500 with "misconfigured" when a required setting is missing in
  * production. Never the error shape. Anything but "ok" fails the uptime check. */
@@ -86,7 +95,7 @@ export const ERRORS = {
     /** Reporting takes a fish of your own that swims: not a hidden or a removed one. */
     'no-fish': 403,
     'not-found': 404,
-    /** This browser already made a fish: `fish` is that one. */
+    /** This browser already made a fish: `fish` is that one, and `status` says whether it swims or is hidden. */
     'has-fish': 409,
     /** This browser's fish was removed by the owner: no new fish. */
     'fish-removed': 409,
@@ -102,8 +111,8 @@ export const ERRORS = {
 
 type ApiErrorCode = keyof typeof ERRORS;
 
-/** An error answer. Only "bad-name" and "has-fish" carry more than the code. */
+/** An error answer. Only "bad-name" and "has-fish" carry more than the code: "has-fish", the fish as `Me` has it. */
 export type ApiError =
     | { error: Exclude<ApiErrorCode, 'bad-name' | 'has-fish'> }
     | { error: 'bad-name'; reason: NameError | 'refused' }
-    | { error: 'has-fish'; fish: Fish };
+    | ({ error: 'has-fish' } & Extract<Me, { fish: Fish }>);

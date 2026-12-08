@@ -9,6 +9,7 @@
 // longer, ADR 0006), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner), `restoring` (while an
 // import runs).
 import { createHash } from 'node:crypto';
+import { STORE_WAIT_MS } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { fieldsOf, parseJson } from '../../shared/json.ts';
 import { windowEnd } from '../../shared/time.ts';
@@ -27,9 +28,6 @@ import type {
 import { AUTO_HIDDEN_TTL_S, byNumber, cleanFish, idAndNumber, LOADED_TTL_S, StoreUnavailable } from './store.ts';
 
 type Command = (string | number)[];
-
-/** Longest wait for Upstash before the API answers 503. */
-const TIMEOUT_MS = 5000;
 
 const CREATE = `
 if redis.call('EXISTS', KEYS[2]) == 1 then return redis.error_reply('fish exists') end
@@ -207,7 +205,7 @@ export class RedisStore implements OwnerStore {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${this.#token}`, 'Content-Type': 'application/json' },
                 body: JSON.stringify(commands),
-                signal: AbortSignal.timeout(TIMEOUT_MS)
+                signal: AbortSignal.timeout(STORE_WAIT_MS)
             });
         } catch (cause) {
             throw new StoreUnavailable('Upstash did not answer', { cause });
@@ -265,18 +263,18 @@ export class RedisStore implements OwnerStore {
     async take(counters: readonly Counter[]): Promise<number> {
         if (counters.length === 0) return -1;
         const now = Date.now();
+        // Each key holds a network hash: it goes at the first take past its window, whatever that take counts
+        // ([ADR 0006](../../docs/adr/0006-ip-hash-24-hours.md))
+        for (const [key, ends] of this.#full) if (ends <= now) this.#full.delete(key);
         // A counter before it may have filled since, in another instance: the answer then names a window that ends
         // sooner, and a script that comes back meets the other. A person never fills these
-        const held = counters.findIndex(({ key }) => (this.#full.get(key) ?? 0) > now);
+        const held = counters.findIndex(({ key }) => this.#full.has(key));
         if (held >= 0) return held;
         const keys = counters.map(({ key }) => key);
         const args = [...counters.map(({ max }) => max), ...counters.map(({ ttl }) => ttl)];
         const full = Number(await this.#one(evalCommand(TAKE, keys, args)));
         const counter = counters[full];
-        if (counter) {
-            for (const [key, ends] of this.#full) if (ends <= now) this.#full.delete(key);
-            this.#full.set(counter.key, windowEnd(now, counter.ttl));
-        }
+        if (counter) this.#full.set(counter.key, windowEnd(now, counter.ttl));
         return full;
     }
 

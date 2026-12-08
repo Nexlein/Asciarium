@@ -14,6 +14,9 @@ import { DAY_S } from '../shared/time.ts';
 /** What an instance counts by: INSTANCE_LIMITS, or smaller numbers in a test. */
 type Limits = Readonly<Record<keyof typeof INSTANCE_LIMITS, number>>;
 
+/** The count the networks not seen yet share, once an instance keeps all the networks it may in a day. */
+const UNSEEN = 'unseen';
+
 export class InstanceLimit {
     #day = '';
     readonly #counts = new Map<string, number>();
@@ -30,18 +33,19 @@ export class InstanceLimit {
             this.#day = day;
             this.#counts.clear();
         }
-        const keys = [
+        const own = [
             { key: `block:${hashNetwork(ipKey, network.block, now)}`, max: this.#limits.perBlockDay },
             { key: `address:${hashNetwork(ipKey, network.address, now)}`, max: this.#limits.perAddressDay }
         ];
+        // Past this many networks in a day (addresses rotated inside a block), the networks not seen yet share one
+        // count, a block's: the memory stays small, and filling it frees no network. A known one keeps its own
+        const seen = own.filter(({ key }) => this.#counts.has(key));
+        const keys =
+            this.#counts.size + own.length - seen.length <= this.#limits.networksKept
+                ? own
+                : [...seen, { key: UNSEEN, max: this.#limits.perBlockDay }];
         if (keys.some(({ key, max }) => (this.#counts.get(key) ?? 0) >= max)) return refuse('too-many', now, DAY_S);
-        for (const { key } of keys) {
-            // Past this many networks in a day (addresses rotated inside a block), only networks already seen are
-            // counted: the memory stays small; a known block still holds, a new one waits for the next day
-            if (this.#counts.has(key) || this.#counts.size < this.#limits.networksKept) {
-                this.#counts.set(key, (this.#counts.get(key) ?? 0) + 1);
-            }
-        }
+        for (const { key } of keys) this.#counts.set(key, (this.#counts.get(key) ?? 0) + 1);
         return undefined;
     }
 }

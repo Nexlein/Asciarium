@@ -32,7 +32,7 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 | `Report`    | `shared/api.ts`  | `id`                                                                                                                                                     |
 | `FormToken` | `shared/api.ts`  | `token`                                                                                                                                                  |
 | `Health`    | `shared/api.ts`  | `status`                                                                                                                                                 |
-| `ApiError`  | `shared/api.ts`  | `error`, and `reason` or `fish` for two codes ([Errors](#errors))                                                                                        |
+| `ApiError`  | `shared/api.ts`  | `error`, and `reason` for `bad-name`, `fish` and `status` for `has-fish` ([Errors](#errors))                                                             |
 
 ## Making a fish
 
@@ -41,7 +41,7 @@ The page makes a fish from the maker under the words ([Making a fish](design.md#
 ```mermaid
 sequenceDiagram
     accTitle: Making a fish
-    accDescr: When the maker opens, the page fetches a form token. On send, it posts the name, the parts, the token and the empty honeypot. The functions run every check that needs no Redis, read the fish a signed cookie names, then spend the token, count the limits and take a number in Redis, and answer 201 with the fish and the cookie.
+    accDescr: When the maker opens, the page fetches a form token. On send, it posts the name, the parts, the token and the empty honeypot. The functions run every check that needs no Redis, read the fish a signed cookie names, then spend the token, count the limits and take a number in Redis, and answer 201 with the fish and the cookie. When Redis does not answer in time, they answer 503 with the cookie all the same.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
@@ -52,10 +52,14 @@ sequenceDiagram
     api->>redis: the cookie's fish, if it names one
     api->>redis: the token once, the limits per network, the tank of the day
     api->>redis: number, fish and list in one script
-    api-->>page: 201, the fish, and the cookie
+    alt Redis answers
+        api-->>page: 201, the fish, and the cookie
+    else no answer in time
+        api-->>page: 503, and the cookie all the same
+    end
 ```
 
-A refused fish uses no number ([ADR 0012](adr/0012-fish-numbers.md)). A browser that already made one gets 409 `has-fish` with that fish ([ADR 0003](adr/0003-one-fish-per-browser-signed-cookie.md)).
+A refused fish uses no number ([ADR 0012](adr/0012-fish-numbers.md)). A browser that already made one gets 409 `has-fish` with that fish and its `status`, `swimming` or `hidden`, as `/api/me` would give them ([ADR 0003](adr/0003-one-fish-per-browser-signed-cookie.md)).
 
 The token is spent before the limits count, on purpose: a replayed token never counts on a limit.
 
@@ -64,9 +68,9 @@ The token is spent before the limits count, on purpose: a replayed token never c
 | a check without Redis, `has-fish`, `fish-removed`       | not spent                                                                                                   |
 | a limit, after the token check: `too-many`, `tank-full` | spent: each attempt needs a fresh token, sent once it is old enough (`TOKEN_MIN_AGE_MS` in `shared/api.ts`) |
 
-The page (`createFishSender` in `src/tank/data.ts`, [Making a fish](design.md#making-a-fish)) asks for the token as the maker opens and keeps it `TOKEN_KEEP_MS`, under the server's 30 minutes; it sends no sooner than `TOKEN_MIN_AGE_MS` after the token came, timed on its own clock, the token never read. After any answer but `bad-name` it asks for a fresh one; `bad-token` is tried once more, unseen. 201 swims at once, 409 `has-fish` makes it ask `/api/me` again, 409 `fish-removed` is said; any other answer, an error with another status, or none within `API_WAIT`, could not be added.
+The page (`createFishSender` in `src/tank/data.ts`, [Making a fish](design.md#making-a-fish)) asks for the token as the maker opens and keeps it `TOKEN_KEEP_MS`, under the server's 30 minutes; it sends no sooner than `TOKEN_MIN_AGE_MS` after the token came, timed on its own clock, the token never read. After any answer but `bad-name` it asks for a fresh one; `bad-token` is tried once more, unseen. 201 swims at once, 409 `has-fish` makes it ask `/api/me` again, 409 `fish-removed` is said; any other answer, an error with another status, or none within `MAKE_WAIT`, could not be added. `MAKE_WAIT` outlasts the server's slowest make, `MAKE_STORE_CALLS` store calls in a row of up to `STORE_WAIT_MS` each (`shared/api.ts`): the page never gives up on a fish the server may still make.
 
-Known edge: when Redis wrote the fish but its answer never came back (a timeout), the API answers 503 `unavailable` and sets no cookie. The fish swims with no maker; the visitor may make another with a fresh token. The owner deletes the first on request ([Operations](operations.md#incidents-and-keys)).
+A lost answer: Redis may make the fish and its answer come back past `STORE_WAIT_MS`. The API picks the fish's id before it asks, so its 503 `unavailable` sets the cookie for that id all the same. The next try sends it back: 409 `has-fish` with that fish when Redis made it, a new fish when it did not: a retry never makes a second fish.
 
 ## Coming back
 
@@ -144,7 +148,7 @@ The edge keeps an `ok` or `moderation` answer for a few minutes (`HEALTH_CACHE` 
 
 ## Errors
 
-Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one of the page's own checks (`empty`, `too-long`, `bad-character`, `no-letter`, from `shared/name.ts`) or `refused` (a reserved name or the word list: the server does not say which). `has-fish` adds `fish`.
+Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one of the page's own checks (`empty`, `too-long`, `bad-character`, `no-letter`, from `shared/name.ts`) or `refused` (a reserved name or the word list: the server does not say which). `has-fish` adds `fish` and `status`, `swimming` or `hidden`, as in `Me`.
 
 | Code           | Status | When                                                                                                                                                    |
 | -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -154,7 +158,7 @@ Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one 
 | `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                                                   |
 | `no-fish`      | 403    | reporting without a fish of your own that swims (a hidden or removed fish cannot report)                                                                |
 | `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed; or no route has that address under `/api`                                                       |
-| `has-fish`     | 409    | this browser already made a fish                                                                                                                        |
+| `has-fish`     | 409    | this browser already made a fish, which swims or is hidden                                                                                              |
 | `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                                                               |
 | `too-many`     | 429    | too many fish, reports or requests from this network; `Retry-After` says when to try again                                                              |
 | `tank-full`    | 429    | the tank took all its new fish of the day; `Retry-After` says when                                                                                      |

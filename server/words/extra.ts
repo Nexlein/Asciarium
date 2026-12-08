@@ -12,7 +12,8 @@ export const RESERVED_WORDS: readonly string[] = ['admin', 'owner'];
 export const ANYWHERE_EVEN_SHORT: readonly string[] = ['fuck', 'shit', 'cunt', 'twat', 'wank', 'jizz', 'slut'];
 
 /** The owner's own words, added to the lists: spellings the lists miss, hate, and French and English abbreviations.
- * Those of 4 letters or fewer count as whole words only. */
+ * Those of 4 letters or fewer count as whole words only. The repo is public: no person's name here; hide a fish that
+ * names someone with the moderation script (`npm run moderate -- hide <id>`). */
 export const OWNER_WORDS: readonly string[] = [
     'fuk',
     'phuck',
