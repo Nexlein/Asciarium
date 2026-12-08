@@ -10,6 +10,7 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { answer, answerMaking, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
+import { reachedMiddle } from './tank.ts';
 
 /** axe's tags for the WCAG 2.2 AA success criteria: those of 2.0, 2.1 and 2.2, levels A and AA. */
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -117,15 +118,17 @@ test('on a phone, every word in the tank is 14 px at least: with the list open, 
     await list.click();
     await page.getByRole('option').nth(1).click();
     expect(await smallWords(page)).toEqual([]);
-    // No card beside the list on a phone: closed, a tap on a fish shows its card, held still (reduced motion)
+    // No card beside the list on a phone: closed, a tap on a fish a finger reaches shows its card, held still (reduced
+    // motion). A tap on the words or the water would put the card away
     await list.click();
-    const card = page.locator('.card');
+    let middle: { x: number; y: number } | undefined;
     for (const one of await page.locator('.tank .fish').all()) {
-        const box = await one.boundingBox();
-        if (box) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-        if (await card.isVisible()) break;
+        middle = await one.evaluate(reachedMiddle);
+        if (middle) break;
     }
-    await expect(card).toBeVisible();
+    if (!middle) throw new Error('no fish a finger reaches');
+    await page.touchscreen.tap(middle.x, middle.y);
+    await expect(page.locator('.card')).toBeVisible();
     expect(await smallWords(page)).toEqual([]);
     await answer(page, { fish });
     await answerMaking(page);

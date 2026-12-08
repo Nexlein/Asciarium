@@ -25,8 +25,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/sim, ui/themes, e2e/answers
   - ← scripts/brand-images
-- **tank.ts** (71) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
-  - exports: transform, cardCoversList, animations, light, countFrames, TEXT_SPACING, addRules
+- **tank.ts** (79) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
+  - exports: reachedMiddle, transform, cardCoversList, animations, light, countFrames, TEXT_SPACING, addRules
 - tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-decor.spec.ts, tank-fish.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-report.spec.ts, tank-still.spec.ts, visual.spec.ts
 
 ## scripts
