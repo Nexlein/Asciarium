@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { randomParts } from './maker.ts';
+
+/** A random source that gives these draws in turn. */
+const draws =
+    (...values: number[]) =>
+    () =>
+        values.shift() ?? 0;
+
+describe('the fish the maker starts from', () => {
+    it('takes the first shapes and hue 0 from the lowest draws', () => {
+        expect(randomParts(() => 0)).toEqual({
+            tail: '><',
+            body: '(',
+            eye: '°',
+            size: 2,
+            colours: { tail: 0, body: 0, eye: 0 }
+        });
+    });
+
+    it('reaches the last shapes and hue 359 from the highest draws', () => {
+        expect(randomParts(() => 0.9999)).toEqual({
+            tail: '>>',
+            body: '~',
+            eye: 'x',
+            size: 4,
+            colours: { tail: 359, body: 359, eye: 359 }
+        });
+    });
+
+    it('draws the shapes, then the size, then a hue for each coloured part, never the ink', () => {
+        expect(randomParts(draws(0.2, 0.5, 0.7, 0.4, 0.1, 0.5, 0.75))).toEqual({
+            tail: '}<',
+            body: '#',
+            eye: '@',
+            size: 3,
+            colours: { tail: 36, body: 180, eye: 270 }
+        });
+    });
+});

@@ -82,7 +82,7 @@ const HANDLED_ERRORS = ['bad-name', 'bad-token', ...TOLD_REFUSALS] as const;
 /** What became of a new fish: made, as the API keeps it; its name refused, and why ("refused": a word the server
  * keeps to itself); this browser has a fish already, or had one the owner removed; too many new fish from this
  * network, or the tank full for the day; or no answer to read. */
-type MakeOutcome =
+export type MakeOutcome =
     | { outcome: 'made'; fish: Fish }
     | { outcome: 'bad-name'; reason: NameError | 'refused' }
     | { outcome: (typeof TOLD_REFUSALS)[number] | 'failed' };

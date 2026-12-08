@@ -1,6 +1,8 @@
 // The page's words in English. src/i18n/fr.ts has the same keys: its type, Dictionary, makes tsc check it. Texts signed
 // off by the owner on 2026-12-05 (the tank's on 2026-12-06, the share picture's description on 2026-12-07), to revisit
 // once he sees the page.
+import type { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
+
 export const en = {
     page: {
         title: 'Asciarium · nexlein.dev',
@@ -42,6 +44,69 @@ export const en = {
         reportTooMany: 'Too many reports from your network today. Try again tomorrow.',
         reportGone: 'This fish has already left the tank.',
         reportFailed: 'The report could not be sent. Try again later.'
+    },
+    /** Making the visitor's fish, filled in by src/tank/words.ts: {count} and {max} numbers, {name} the fish's name,
+     * {colour} a colour's name and {hue} its number. The parts' names are read aloud in place of their characters; the
+     * colours' names, with the number, are the slider's value as read. */
+    maker: {
+        make: 'Make your fish',
+        title: 'Your fish',
+        name: 'Name',
+        count: '{count}/{max}',
+        tail: 'Tail',
+        body: 'Body',
+        eye: 'Eye',
+        size: 'Size',
+        colour: 'Colour',
+        hue: '{colour}, {hue}',
+        ink: 'No colour',
+        random: 'Surprise me',
+        send: 'Add to the tank',
+        cancel: 'Cancel',
+        made: 'Your fish {name} swims in the tank.',
+        empty: 'Give your fish a name.',
+        tooLong: '{max} characters at most.',
+        badCharacter: "Letters, digits, spaces, ' _ and - only.",
+        noLetter: 'The name needs a letter.',
+        refused: 'Choose another name.',
+        tooMany: 'Too many new fish from your network. Try again later.',
+        tankFull: 'The tank takes no more new fish today. Come back tomorrow.',
+        failed: 'The fish could not be added. Try again.',
+        tails: {
+            '><': 'Forked',
+            '}<': 'Curly',
+            ']<': 'Square',
+            '>=': 'Lined',
+            '>-': 'Thin',
+            '>>': 'Double'
+        } satisfies Record<(typeof TAILS)[number], string>,
+        bodies: {
+            '(': 'Round',
+            '{': 'Curly',
+            '[': 'Square',
+            '#': 'Scaly',
+            '=': 'Striped',
+            '~': 'Wavy'
+        } satisfies Record<(typeof BODIES)[number], string>,
+        eyes: {
+            '°': 'Small',
+            o: 'Round',
+            O: 'Big',
+            '*': 'Star',
+            '@': 'Spiral',
+            x: 'Cross'
+        } satisfies Record<(typeof EYES)[number], string>,
+        sizes: { 2: 'Short', 3: 'Medium', 4: 'Long' } satisfies Record<(typeof SIZES)[number], string>,
+        colours: {
+            red: 'red',
+            orange: 'orange',
+            yellow: 'yellow',
+            green: 'green',
+            cyan: 'cyan',
+            blue: 'blue',
+            purple: 'purple',
+            pink: 'pink'
+        }
     },
     controls: {
         label: 'Display',

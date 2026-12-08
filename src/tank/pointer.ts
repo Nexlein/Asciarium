@@ -18,8 +18,9 @@ const FINGER_REACH = 24;
 export const TAP_SLOP = 16;
 /** How long a mouse that left a fish has to reach its card, or another fish, before the fish swims on: milliseconds. */
 export const LEAVE_WAIT = 300;
-/** The page's controls in the tank, the list of fish and a fish's card among them: they take their own presses. */
-const CONTROLS = 'a, button, .fish-list, .card';
+/** The page's controls in the tank, the list of fish, the maker and a fish's card among them: they take their own
+ * presses. */
+const CONTROLS = 'a, button, .fish-list, .fish-maker, .card';
 
 /** What the page does with the pointer. A mouse's points are in the tank's pixels, from its top left corner; the
  * nearest fish is looked for from a point of the window. */

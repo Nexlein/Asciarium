@@ -1,7 +1,8 @@
-// The tank's API, answered in a browser test: made-up fish, and the two questions the page asks as it loads. The
-// preview's store is shared by every test, so the tests that draw fish answer for it (tank-*.spec.ts, a11y.spec.ts).
+// The tank's API, answered in a browser test: made-up fish, the two questions the page asks as it loads, and a new
+// fish with its form token. The preview's store is shared by every test, so the tests that draw fish answer for it
+// (tank-*.spec.ts, a11y.spec.ts).
 import type { Page } from '@playwright/test';
-import type { ApiError, FishList, Me } from '../shared/api.ts';
+import type { ApiError, Created, FishList, FormToken, Me } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
 import { latest } from '../tests/fixtures.ts';
 
@@ -41,4 +42,23 @@ export async function answer(
                   : { status: 'none' }) satisfies Me
         })
     );
+}
+
+/** Answers a new fish, `POST /api/fish`, with these answers in turn, the last one again, and a new form token each
+ * time one is asked ("token-1", "token-2"). A list asked meanwhile is `answer`'s: register this after it. The bodies
+ * sent, in order. */
+export async function answerMaking(page: Page, ...made: (Created | Refusal)[]): Promise<unknown[]> {
+    const sent: unknown[] = [];
+    let tokens = 0;
+    await page.route('**/api/form-token', (route) =>
+        route.fulfill({ json: { token: `token-${++tokens}` } satisfies FormToken })
+    );
+    await page.route('**/api/fish', async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        sent.push(route.request().postDataJSON());
+        const next = made[Math.min(sent.length, made.length) - 1];
+        if (!next) return route.abort();
+        return route.fulfill('status' in next ? next : { status: 201, json: next });
+    });
+    return sent;
 }

@@ -6,7 +6,12 @@ import {
     dateText,
     daysText,
     describedText,
+    hueText,
+    madeText,
+    makeFailedText,
     marksText,
+    nameCountText,
+    nameErrorText,
     ownText,
     reportText,
     spokenText,
@@ -168,5 +173,61 @@ describe('a fish read aloud from the list', () => {
         expect(spokenText({ ...member, own: false, reported: true }, day(6), 'fr')).toMatch(
             /, 3\u00a0jours dans l'aquarium, Signalé$/
         );
+    });
+});
+
+describe('a hue, as the slider reads it', () => {
+    it('names the colour on the oklch circle, and gives the number', () => {
+        expect(hueText(25, 'en')).toBe('red, 25');
+        expect(hueText(25, 'fr')).toBe('rouge, 25');
+    });
+
+    // The hues of the plain colours on the oklch circle, and the edges between names
+    it.each([
+        [0, 'pink'],
+        [9, 'pink'],
+        [10, 'red'],
+        [29, 'red'],
+        [45, 'orange'],
+        [70, 'orange'],
+        [110, 'yellow'],
+        [142, 'green'],
+        [195, 'cyan'],
+        [264, 'blue'],
+        [300, 'purple'],
+        [334, 'purple'],
+        [335, 'pink'],
+        [359, 'pink']
+    ])('%i is %s', (hue, colour) => {
+        expect(hueText(hue, 'en')).toBe(`${colour}, ${hue}`);
+    });
+});
+
+describe('making a fish, in words', () => {
+    it('counts the name against its longest', () => {
+        expect(nameCountText(5, 'en')).toBe('5/16');
+        expect(nameCountText(18, 'fr')).toBe('18/16');
+    });
+
+    it('says why a name is refused, by the rules or by the server', () => {
+        expect(nameErrorText('empty', 'en')).toBe('Give your fish a name.');
+        expect(nameErrorText('too-long', 'en')).toBe('16 characters at most.');
+        expect(nameErrorText('too-long', 'fr')).toBe('16\u00a0caractères au plus.');
+        expect(nameErrorText('bad-character', 'en')).toBe("Letters, digits, spaces, ' _ and - only.");
+        expect(nameErrorText('no-letter', 'fr')).toBe('Le nom doit contenir une lettre.');
+        expect(nameErrorText('refused', 'en')).toBe('Choose another name.');
+    });
+
+    it('says what stopped the fish, in the pane', () => {
+        expect(makeFailedText('too-many', 'en')).toBe('Too many new fish from your network. Try again later.');
+        expect(makeFailedText('tank-full', 'fr')).toBe(
+            "L'aquarium n'accepte plus de nouveaux poissons aujourd'hui. Revenez demain."
+        );
+        expect(makeFailedText('failed', 'en')).toBe('The fish could not be added. Try again.');
+    });
+
+    it('says the new fish swims, its name as it is', () => {
+        expect(madeText('Bulle', 'en')).toBe('Your fish Bulle swims in the tank.');
+        expect(madeText('$&', 'fr')).toBe("Votre poisson $& nage dans l'aquarium.");
     });
 });

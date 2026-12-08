@@ -1,4 +1,4 @@
-// Visual tests: a full-page screenshot of each page and of the list at work, per theme, wide and on a phone, compared
+// Visual tests: a full-page screenshot of each page, of the list at work and of the maker open, per theme, wide and on a phone, compared
 // with the baselines in visual.spec.ts-snapshots/. Pixels differ between machines, so they run only in Playwright's
 // Docker image, through npm run test:visual (scripts/visual.ts); npm run test:e2e leaves them out. The tank is held
 // still (picture.ts) and the clock fixed, so nothing moves or ages between runs. README.md and docs/design.md show some
@@ -10,7 +10,7 @@ import { localizedPath } from '../src/core/lang.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { CAST_SIZE } from '../src/tank/school.ts';
 import { THEMES } from '../src/ui/themes.ts';
-import { answer } from './answers.ts';
+import { answer, answerMaking } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { settle, untilDrawn, varied } from './picture.ts';
 
@@ -51,11 +51,21 @@ async function askReport(page: Page, lang: Lang): Promise<void> {
     await expect(page.locator('.report-ask')).toBeVisible();
 }
 
-/** What each shot shows, past the tank drawn: the home as a first visit finds it, or the list at work for a visitor
- * whose fish swims. French for these two only: the other pages share their layout with English. */
+/** The maker open, from the fish its fixed random draws (picture.ts), named: the field keeps the focus. */
+async function nameFish(page: Page, lang: Lang): Promise<void> {
+    const words = DICTIONARIES[lang].maker;
+    await answerMaking(page);
+    await page.getByRole('button', { name: words.make }).click();
+    await page.getByRole('textbox', { name: words.name }).fill('Bulle');
+}
+
+/** What each shot shows, past the tank drawn: the home as a first visit finds it, the list at work for a visitor
+ * whose fish swims, or a first visit making its fish. French for these only: the other pages share their layout with
+ * English. */
 const SCENES = [
     { name: 'home', langs: ['en', 'fr'], own: undefined, act: undefined },
-    { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport }
+    { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport },
+    { name: 'maker', langs: ['en', 'fr'], own: undefined, act: nameFish }
 ] as const;
 
 const SHOT = {

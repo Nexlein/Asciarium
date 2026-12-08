@@ -1,13 +1,15 @@
 // The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many
 // fish swim, the sentence a screen reader reads for the whole tank, one described image
 // (docs/adr/0010-accessibility-and-motion.md), a fish's date and marks on its card, a fish read aloud from the list, a
-// report asked for and what became of it, and where the visitor's own fish stands.
+// report asked for and what became of it, where the visitor's own fish stands, and the words of making one.
 import type { Me } from '../../shared/api.ts';
+import { NAME_MAX } from '../../shared/name.ts';
+import type { NameError } from '../../shared/name.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import type { Member } from './cast.ts';
-import type { ReportOutcome } from './data.ts';
+import type { MakeOutcome, ReportOutcome } from './data.ts';
 
 /** How many names the described image gives: past this, "including" the first ones. */
 const NAMED = 3;
@@ -137,4 +139,57 @@ export function spokenText(member: Member, now: number, lang: Lang): string {
         ...marksText(member, lang),
         ...statesText(member, lang)
     ].join(', ');
+}
+
+// Where each colour's name starts on the oklch hue circle, in degrees: the hues of plain red, orange, yellow, green,
+// cyan, blue and purple fall inside their own (tests). Pink runs over 0 up to red
+const HUE_NAMES = [
+    [10, 'red'],
+    [45, 'orange'],
+    [80, 'yellow'],
+    [120, 'green'],
+    [170, 'cyan'],
+    [220, 'blue'],
+    [285, 'purple'],
+    [335, 'pink']
+] as const;
+
+/** A hue as the slider reads it aloud: its colour's name, then its number, "red, 25". */
+export function hueText(hue: number, lang: Lang): string {
+    const words = DICTIONARIES[lang].maker;
+    const colour = HUE_NAMES.findLast(([start]) => hue >= start)?.[1] ?? 'pink';
+    return words.hue.replace('{colour}', words.colours[colour]).replace('{hue}', String(hue));
+}
+
+/** The name's length against its longest: "5/16". */
+export function nameCountText(count: number, lang: Lang): string {
+    return DICTIONARIES[lang].maker.count.replace('{count}', String(count)).replace('{max}', String(NAME_MAX));
+}
+
+/** Why a name is refused: by the rules the page checks as it is typed, or by the server's word list ("refused"). */
+export function nameErrorText(reason: NameError | 'refused', lang: Lang): string {
+    const words = DICTIONARIES[lang].maker;
+    const said = {
+        empty: words.empty,
+        'too-long': words.tooLong.replace('{max}', String(NAME_MAX)),
+        'bad-character': words.badCharacter,
+        'no-letter': words.noLetter,
+        refused: words.refused
+    };
+    return said[reason];
+}
+
+/** What stopped a new fish, said in the maker: too many from this network, the tank full for the day, or no answer. */
+export function makeFailedText(
+    outcome: Extract<MakeOutcome['outcome'], 'too-many' | 'tank-full' | 'failed'>,
+    lang: Lang
+): string {
+    const words = DICTIONARIES[lang].maker;
+    const said = { 'too-many': words.tooMany, 'tank-full': words.tankFull, failed: words.failed };
+    return said[outcome];
+}
+
+/** The line under the count once the visitor's new fish swims: "Your fish Bulle swims in the tank." */
+export function madeText(name: string, lang: Lang): string {
+    return named(DICTIONARIES[lang].maker.made, name);
 }

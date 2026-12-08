@@ -356,11 +356,20 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <h1 class="intro-title">asciarium</h1>
                 <p class="intro-text">{{page.intro}}</p>
                 <p class="no-js">{{page.noScript}}</p>
-                <!-- The count, and the button to the list of fish: shown once the fish are in (src/tank/list.ts). The
-                     count is a status line, so screen readers hear the fish come in, or the line that says they could
-                     not -->
+                <!-- The count, the button to make a fish and the one to the list of fish: shown once the fish are in,
+                     the first only while this browser has none (src/tank/maker.ts, src/tank/list.ts). The count is a
+                     status line, so screen readers hear the fish come in, or the line that says they could not -->
                 <div class="intro-fish">
                     <p class="intro-count" role="status"></p>
+                    <button
+                        type="button"
+                        class="pill pill-strong intro-make"
+                        aria-expanded="false"
+                        aria-controls="fish-maker"
+                        hidden
+                    >
+                        {{maker.make}}
+                    </button>
                     <button
                         type="button"
                         class="pill intro-list"
@@ -371,8 +380,9 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                         {{tank.list}}
                     </button>
                 </div>
-                <!-- Where the visitor's own fish stands, when reports hide it or it was removed -->
-                <p class="intro-own" role="status"></p>
+                <!-- Where the visitor's own fish stands: just made, hidden by reports, or removed. It takes the focus
+                     when the maker goes and the list's button is not there -->
+                <p class="intro-own" role="status" tabindex="-1"></p>
                 <div class="fish-list glass" hidden>
                     <ul class="fish-list-rows" id="fish-list" role="listbox" aria-label="{{tank.list}}"></ul>
                     <!-- Reporting the fish chosen, while the visitor's own fish swims: asked again first -->
@@ -388,6 +398,29 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                         <p class="report-said" role="status"></p>
                     </div>
                 </div>
+                <!-- Making the visitor's fish: the fields are built from the lists of parts (src/tank/maker.ts) -->
+                <form class="fish-maker glass" id="fish-maker" aria-label="{{maker.title}}" novalidate hidden>
+                    <div class="maker-top">
+                        <!-- The fish as it is made, its name under it: a picture, its words are the fields' -->
+                        <div class="maker-preview" aria-hidden="true">
+                            <span class="maker-fish"></span>
+                            <span class="maker-name"></span>
+                        </div>
+                        <button type="button" class="pill maker-surprise">{{maker.random}}</button>
+                    </div>
+                    <div class="maker-fields"></div>
+                    <!-- Filled only by scripts: no one sees it, and it takes no focus -->
+                    <div class="visually-hidden maker-trap" aria-hidden="true">
+                        <input type="text" name="reef" tabindex="-1" autocomplete="off" />
+                    </div>
+                    <div class="maker-foot">
+                        <p class="maker-said" role="status"></p>
+                        <div class="maker-actions">
+                            <button type="submit" class="pill pill-strong maker-send">{{maker.send}}</button>
+                            <button type="button" class="pill maker-cancel">{{maker.cancel}}</button>
+                        </div>
+                    </div>
+                </form>
                 <p class="visually-hidden intro-described"></p>
             </div>
         </main>
