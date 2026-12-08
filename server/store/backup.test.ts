@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { newFish } from '../../tests/fixtures.ts';
 import { readBackup, summary } from './backup.ts';
@@ -28,6 +29,20 @@ describe('a backup file', () => {
     it('reads back what export wrote', () => {
         expect(readBackup(text(backup), NOW)).toEqual(backup);
         expect(readBackup(only(backup.fish[0]), NOW)).toEqual({ ...backup, fish: [backup.fish[0]], waiting: [] });
+    });
+
+    it('reads a backup of version 1, frozen: a backup outlives the code that made it', () => {
+        // Never edit backup-v1.json. A fish that gains a field reads it with a default; any other change bumps the
+        // version and maps this one (ADR 0017)
+        const v1 = readFileSync(new URL('backup-v1.json', import.meta.url), 'utf8');
+        const read = readBackup(v1, NOW);
+        expect(read?.fish.map((state) => state.status)).toEqual(['swimming', 'hidden', 'removed']);
+        expect(read?.fish.map((state) => (state.status === 'removed' ? state.id : state.fish.name))).toEqual([
+            'Nemo',
+            'Dory',
+            C
+        ]);
+        expect(read?.waiting).toEqual([B]);
     });
 
     it("reads a fish made a little after the owner's clock, which may run behind", () => {

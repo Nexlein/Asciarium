@@ -1,0 +1,48 @@
+{
+    "version": 1,
+    "made": 4,
+    "fish": [
+        {
+            "status": "swimming",
+            "fish": {
+                "id": "6f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b",
+                "name": "Nemo",
+                "tail": "><",
+                "body": "(",
+                "eye": "°",
+                "size": 3,
+                "colours": {
+                    "tail": 30,
+                    "body": 200,
+                    "eye": "ink"
+                },
+                "createdAt": "2026-12-05T12:00:00.000Z",
+                "number": 0
+            }
+        },
+        {
+            "status": "hidden",
+            "fish": {
+                "id": "0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d",
+                "name": "Dory",
+                "tail": "><",
+                "body": "(",
+                "eye": "°",
+                "size": 3,
+                "colours": {
+                    "tail": 30,
+                    "body": 200,
+                    "eye": "ink"
+                },
+                "createdAt": "2026-12-05T12:00:00.000Z",
+                "number": 1
+            }
+        },
+        {
+            "status": "removed",
+            "id": "f0e1d2c3-b4a5-4968-b7a6-958473625140",
+            "number": 3
+        }
+    ],
+    "waiting": ["0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d"]
+}
