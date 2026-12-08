@@ -11,10 +11,9 @@ import type { Fish, FishParts } from '../../shared/fish.ts';
 import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../shared/name.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
-import type { Box } from './card.ts';
 import { createFishSender } from './data.ts';
 import type { MakeOutcome } from './data.ts';
-import { composing, fitPane, focusFree } from './pane.ts';
+import { createPane, focusFree } from './pane.ts';
 import { paint } from './render.ts';
 import { drawOne, drawUpTo } from './sim.ts';
 import { drawnText, hueText, makeFailedText, nameCountText, nameErrorText } from './words.ts';
@@ -87,8 +86,7 @@ export function makerParts(words: HTMLElement): MakerParts | undefined {
 
 /** What the maker asks of the page. */
 interface MakerHandlers {
-    /** The maker opens: any other pane under the words closes (pane.ts), and what stopped a fish sent is no more said
-     * under the count. */
+    /** The maker opens: what stopped a fish sent is no more said under the count. */
     opens(): void;
     /** The new fish swims: the tank takes it, ends the maker, says so, and takes the focus. */
     made(fish: Fish): void;
@@ -102,17 +100,10 @@ interface MakerHandlers {
 }
 
 export interface FishMaker {
-    /** While it is open, the box in the tank of the words and the pane under them, as last measured: a fish's card
-     * keeps clear of it. */
-    area(): Box | undefined;
-    /** Measures that box again: when the tank is laid out. */
-    measure(): void;
     /** The fish are in, and this browser has none: the button shows. */
     enable(): void;
     /** This browser has a fish now: the button goes for good, and the pane with it, the focus left to the tank. */
     end(): void;
-    /** Closes it, the focus left where it is: another pane opens. */
-    close(): void;
 }
 
 /** A fieldset with its legend. */
@@ -375,30 +366,16 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     const sender = createFishSender();
     // Built at the first opening
     let fields: MakerFields | undefined;
-
-    let area: Box | undefined;
-    const measure = () => {
-        area = fitPane(pane);
-    };
-    const open = () => {
-        to.opens();
-        fields ??= makerFields(parts, lang);
-        pane.hidden = false;
-        button.setAttribute('aria-expanded', 'true');
-        sender.prepare();
-        measure();
-        fields.focus();
-    };
-    const close = () => {
-        pane.hidden = true;
-        button.setAttribute('aria-expanded', 'false');
-        area = undefined;
-    };
-    // Closed from inside: the focus goes back to the button that opened it
-    const leave = () => {
-        close();
-        button.focus();
-    };
+    const glass = createPane(button, pane, {
+        opening() {
+            to.opens();
+            fields ??= makerFields(parts, lang);
+        },
+        opened() {
+            sender.prepare();
+            fields?.focus();
+        }
+    });
     // What became of the fish sent: the tank takes it, or the one another tab made, and ends the maker; or the maker
     // says what stopped it: under the name or in its foot, and under the count too when the pane was closed while the
     // fish went; there, a name's refusal says which fish it is about. A name refused takes the focus to the field,
@@ -437,30 +414,16 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
                 send.removeAttribute('aria-disabled');
             });
     });
-    button.addEventListener('click', () => (pane.hidden ? open() : close()));
-    cancel.addEventListener('click', leave);
+    cancel.addEventListener('click', () => glass.leave());
     surprise.addEventListener('click', () => fields?.surprise());
-    // Escape closes it, wherever the focus is; from inside, the focus goes back to its button. A card the mouse
-    // brought takes it first (tank.ts), and a key that ends a composition is the field's
-    window.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.defaultPrevented || pane.hidden || composing(event)) return;
-        event.preventDefault();
-        if (pane.contains(document.activeElement)) leave();
-        else close();
-    });
 
     return {
-        area: () => area,
-        measure,
         enable() {
             button.hidden = false;
         },
         end() {
-            close();
+            glass.close();
             button.hidden = true;
-        },
-        close() {
-            if (!pane.hidden) close();
         }
     };
 }

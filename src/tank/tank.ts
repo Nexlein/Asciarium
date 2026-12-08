@@ -15,7 +15,7 @@ import { FONT, createLight } from './light.ts';
 import type { Lang } from '../core/lang.ts';
 import { createList, listParts } from './list.ts';
 import { createMaker, makerParts } from './maker.ts';
-import { composing, focusFree } from './pane.ts';
+import { composing, focusFree, shownPane } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
 import { OVERHANG, bubbleDrawer, fishDrawer, fishSize } from './render.ts';
@@ -130,7 +130,7 @@ export function startTank(): void {
 
     // The words, as last laid out: the card keeps clear of them, so it never takes their buttons' presses
     let wordsBox: Box | undefined;
-    // The held fish's card follows it as its plane drifts, clear of the words, and of the list under them while it is
+    // The held fish's card follows it as its plane drifts, clear of the words, and of the pane under them while one is
     // open; gone with the fish, if it swam out of the cast
     const placeCard = () => {
         if (!held) return;
@@ -144,7 +144,7 @@ export function startTank(): void {
             width: swimmer.width,
             height: fishSize(depth)
         };
-        card.place(withName(line, heldName), size, list.area() ?? maker.area() ?? wordsBox);
+        card.place(withName(line, heldName), size, shownPane()?.area() ?? wordsBox);
     };
     // The visitor looks at a fish: it stops and shows its card. Undefined: back to the fish chosen in the list while it
     // is open; else the fish swims on, and the card goes
@@ -164,7 +164,6 @@ export function startTank(): void {
 
     // The list of fish: it looks at a fish and reports it through the helpers above
     const list = createList(parts, lang, {
-        opens: () => maker.close(),
         cast: () => school?.cast ?? [],
         look: lookAt,
         async report(member) {
@@ -219,10 +218,7 @@ export function startTank(): void {
         if (ours) (parts.button.hidden ? ownLine : parts.button).focus();
     };
     const maker = createMaker(making, lang, {
-        opens() {
-            list.close();
-            sayOwn('');
-        },
+        opens: () => sayOwn(''),
         made: (fish) => ownFound({ status: 'swimming', fish }),
         found: ownFound,
         removed: () => ownFound({ status: 'removed' }),
@@ -260,8 +256,7 @@ export function startTank(): void {
         light?.draw(world);
         drawer.resize(width);
         school?.draw();
-        list.measure();
-        maker.measure();
+        shownPane()?.measure();
         placeCard();
         decor.resize(width, height);
     };
@@ -343,14 +338,14 @@ export function startTank(): void {
     // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from
     // the mouse until it leaves it. With the list open: back to the fish chosen, the list kept open. Taken on the way
     // down, before the list's rows and foot, wherever the focus is: the list closes only on an Escape no card took
-    // (list.ts). A key that ends a composition in the maker's name is the field's
+    // (pane.ts). A key that ends a composition in the maker's name is the field's
     let dismissed: Member | undefined;
     window.addEventListener(
         'keydown',
         (event) => {
             if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return;
             if (!held || held === list.chosen()) return;
-            // Taken: the list, if open, stays open (list.ts)
+            // Taken: the list, if open, stays open (pane.ts)
             event.preventDefault();
             dismissed = held;
             lookAt(undefined);

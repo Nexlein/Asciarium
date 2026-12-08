@@ -48,7 +48,7 @@ function start(chosen: Member, outcome: ReportOutcome = 'reported', open = true)
         said: new Part('said')
     };
     parts.ask.hidden = true;
-    const asked = { sent: [] as Member[], left: 0 };
+    const asked = { sent: [] as Member[] };
     const reporting = createReporting(parts as unknown as ReportParts, 'en', {
         chosen: () => chosen,
         send: async (reported) => {
@@ -56,10 +56,7 @@ function start(chosen: Member, outcome: ReportOutcome = 'reported', open = true)
             return outcome;
         },
         measure: () => undefined,
-        refresh: () => open,
-        leave: () => {
-            asked.left += 1;
-        }
+        refresh: () => open
     });
     reporting.enable(true);
     reporting.open();
@@ -68,8 +65,9 @@ function start(chosen: Member, outcome: ReportOutcome = 'reported', open = true)
 }
 
 const click = (part: Part) => part.dispatchEvent(new Event('click'));
+/** Escape pressed in this part: whether it was taken there. */
 const escape = (part: Part) =>
-    part.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: 'Escape' }));
+    !part.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: 'Escape' }));
 /** Lets a report come back. */
 const answered = () => new Promise((done) => setTimeout(done));
 
@@ -135,14 +133,12 @@ describe('reporting a fish', () => {
         expect(foot.said.textContent).toBe('');
     });
 
-    it('drops the question on Escape, back on Report; with no question asked, Escape leaves the list', () => {
+    it('drops the question on Escape, back on Report; with no question asked, leaves Escape to the list', () => {
         const foot = start(nemo());
         click(foot.report);
-        escape(foot.foot);
+        expect(escape(foot.foot)).toBe(true);
         expect([foot.ask.hidden, foot.report.hidden]).toEqual([true, false]);
         expect(focused).toBe('report');
-        expect(foot.asked.left).toBe(0);
-        escape(foot.foot);
-        expect(foot.asked.left).toBe(1);
+        expect(escape(foot.foot)).toBe(false);
     });
 });
