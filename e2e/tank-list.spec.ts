@@ -1,6 +1,5 @@
 // The list of fish (src/tank/list.ts), as the production build serves it: it reads each fish aloud, looks at the one
-// chosen, for the keyboard, a mouse and a finger. The API is answered in each test (answers.ts): the preview's store
-// is shared by every test. Every test fails on a console error or a CSP violation (fixtures.ts).
+// chosen, for the keyboard, a mouse and a finger.
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { TYPED_WAIT } from '../src/tank/list.ts';

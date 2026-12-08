@@ -1,7 +1,5 @@
 // Reporting a fish, and the page saying where the visitor's own fish stands, as the production build serves it: the
-// question in the list's foot, the report taken or refused, the visitor's fish hidden or removed. The API is answered
-// in each test (answers.ts): the preview's store is shared by every test. Every test fails on a console error or a CSP
-// violation (fixtures.ts).
+// question in the list's foot, the report taken or refused, the visitor's fish hidden or removed.
 import type { Page } from '@playwright/test';
 import type { FishList, Me, Report } from '../shared/api.ts';
 import { en } from '../src/i18n/en.ts';
