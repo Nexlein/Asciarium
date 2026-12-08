@@ -79,13 +79,13 @@ describe('loading the fish', () => {
         }
     );
 
-    it("swims without the visitor's fish when /api/me fails, as if there were none", async () => {
+    it("swims when /api/me fails, the visitor's fish unknown: never taken for none", async () => {
         serve({ '/api/fish': [200, { fish: [numbered(2)] }], '/api/me': [503, { error: 'unavailable' }] });
-        expect(await loadFish()).toEqual({ pool: [numbered(2)], me: { status: 'none' } });
+        expect(await loadFish()).toEqual({ pool: [numbered(2)], me: undefined });
         serve({ '/api/fish': [200, { fish: [numbered(2)] }], '/api/me': [200, new Error('offline')] });
-        expect((await loadFish()).me).toEqual({ status: 'none' });
+        expect((await loadFish()).me).toBeUndefined();
         serve({ '/api/fish': [200, { fish: [numbered(2)] }], '/api/me': [200, { status: 'swimming' }] });
-        expect((await loadFish()).me).toEqual({ status: 'none' });
+        expect((await loadFish()).me).toBeUndefined();
     });
 
     it('leaves out a fish whose shape is off', async () => {
@@ -113,11 +113,11 @@ describe('loading the fish', () => {
 });
 
 describe("the visitor's own fish, asked again", () => {
-    it('is where it stands now, or none when the answer cannot be had', async () => {
+    it('is where it stands now, or unknown when the answer cannot be had', async () => {
         serve({ '/api/me': [200, { status: 'hidden', fish: numbered(1) }] });
         expect(await loadMe()).toEqual({ status: 'hidden', fish: numbered(1) });
         serve({ '/api/me': [503, { error: 'unavailable' }] });
-        expect(await loadMe()).toEqual({ status: 'none' });
+        expect(await loadMe()).toBeUndefined();
     });
 });
 
@@ -244,7 +244,13 @@ describe('making a fish', () => {
         [400, { error: 'bad-name', reason: 'no-letter' }, { outcome: 'bad-name', reason: 'no-letter' }],
         [400, { error: 'bad-name', reason: 'refused' }, { outcome: 'bad-name', reason: 'refused' }],
         [400, { error: 'bad-name', reason: 'unheard-of' }, { outcome: 'bad-name', reason: 'refused' }],
-        [409, { error: 'has-fish', fish: numbered(3) }, { outcome: 'has-fish' }],
+        [
+            409,
+            { error: 'has-fish', status: 'hidden', fish: numbered(3) },
+            { outcome: 'has-fish', mine: { status: 'hidden', fish: numbered(3) } }
+        ],
+        [409, { error: 'has-fish', fish: numbered(3) }, { outcome: 'failed' }],
+        [409, { error: 'has-fish', status: 'removed' }, { outcome: 'failed' }],
         [409, { error: 'fish-removed' }, { outcome: 'fish-removed' }],
         [429, { error: 'too-many' }, { outcome: 'too-many' }],
         [429, { error: 'tank-full' }, { outcome: 'tank-full' }],

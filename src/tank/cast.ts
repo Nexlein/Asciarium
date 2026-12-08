@@ -1,6 +1,6 @@
 // Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the
 // latest fish the API sends (LIST_SIZE, server/rules.ts), and now and then one swapped for another. Plain data, no DOM.
-import type { Me } from '../../shared/api.ts';
+import type { Me, OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import type { Depth } from './sim.ts';
 
@@ -50,9 +50,6 @@ export function firstCast(pool: readonly Fish[], me: Me, size: number, random: (
     }
     return cast;
 }
-
-/** The visitor's own fish as the API sends it: swimming, or hidden by reports. */
-export type OwnFish = Extract<Me, { fish: Fish }>;
 
 /** The visitor's own fish joins a cast it is not in: made on this visit, or found by the cookie once another tab made
  * it. It swims first, on the middle plane, and is the newest when it is newer than the newest swimming and no report

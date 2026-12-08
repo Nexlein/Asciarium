@@ -25,7 +25,7 @@ Step 3 puts the making of a fish in the page. The API already takes one (`POST /
 | Name            | checked with the server's rules (`checkName`) once the field is left or the fish sent, then as typed; counted after the same normalisation (`normalName`, `shared/name.ts`); the word list stays on the server                                                                                                                                                          |
 | Token           | asked when the pane opens; the fish is sent no sooner than 3 seconds after the token came, on the page's clock, the token never read; used up to 25 minutes; a new one after any answer but a refused name, which the server checks before it spends one. A refused token is asked again and the fish sent once more, unseen (`createFishSender` in `src/tank/data.ts`) |
 | After 201       | the fish joins the tank at once, first, as the visitor's and the newest (`arrival` in `src/tank/cast.ts`, `School.arrive`); no new `GET /api/fish`                                                                                                                                                                                                                      |
-| `has-fish`      | another tab made one: `/api/me` is asked again, and the fish it names joins as the visitor's                                                                                                                                                                                                                                                                            |
+| `has-fish`      | another tab made one: the fish the 409 names, swimming or hidden, joins as the visitor's                                                                                                                                                                                                                                                                                |
 
 ## Consequences
 
@@ -38,3 +38,4 @@ Step 3 puts the making of a fish in the page. The API already takes one (`POST /
 ## Errata
 
 - 2026-12-08, Decision, Name: "checked with the server's rules as typed" → "checked with the server's rules once the field is left or the fish sent, then as typed", as the step's plan decided it: a refusal said at each key is noise
+- 2026-12-08, Decision, `has-fish`: "`/api/me` is asked again, and the fish it names joins" → "the fish the 409 names, swimming or hidden, joins", as the API's answer now carries the fish's status: no request more, and no second answer that could say none
