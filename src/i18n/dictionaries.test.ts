@@ -10,6 +10,11 @@ function texts(node: object, prefix = ''): [string, unknown][] {
     );
 }
 
+/** A text's placeholders, "{count}", "{name}", in order of name. */
+function placeholders(text: unknown): string[] {
+    return (String(text).match(/\{\w+\}/g) ?? []).toSorted();
+}
+
 describe('the dictionaries', () => {
     // Same keys, strings only: `fr: Dictionary` (typeof en) makes tsc check that
     it.each(LANGS)('%s: every text has words, no stray space', (lang) => {
@@ -24,9 +29,15 @@ describe('the dictionaries', () => {
         for (const [key, text] of texts(DICTIONARIES.en)) expect(String(text), key).not.toMatch(/\s[:?!;]/);
     });
 
-    it('French holds a number to the word after it with a no-break space: "24\u00a0poissons", "3\u00a0j"', () => {
+    it('holds the same placeholders in both languages, as many times: "{count}", "{name}"', () => {
+        const french = new Map(texts(DICTIONARIES.fr));
+        for (const [key, text] of texts(DICTIONARIES.en))
+            expect(placeholders(french.get(key)), key).toEqual(placeholders(text));
+    });
+
+    it('French holds a number to the word after it with a no-break space: "24\u00a0poissons", "{max}\u00a0caractères"', () => {
         for (const [key, text] of texts(DICTIONARIES.fr))
-            expect(String(text), key).not.toMatch(/(\d|\{count\}) \p{L}/u);
+            expect(String(text), key).not.toMatch(/(\d|\{(count|max|number|hue)\}) \p{L}/u);
     });
 
     // The browser tests read the link's name from here, so only this catches a switch named in the wrong language

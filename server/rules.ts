@@ -27,7 +27,7 @@ export const LIMITS = {
     /** Reports a UTC day from an IPv4 address, an IPv6 /64. */
     reportsPerAddress: 10,
     /** Reports a UTC day from an IPv4 /24, an IPv6 /48: one block cannot pass its 1500 requests a day as reports, each
-     * a few commands ([ADR 0021](../docs/adr/0021-reports-per-block.md)). */
+     * up to 24 commands ([ADR 0021](../docs/adr/0021-reports-per-block.md)). */
     reportsPerBlock: 30
 } as const;
 

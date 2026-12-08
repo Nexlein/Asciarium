@@ -1,10 +1,9 @@
 // The first guard of every route, before any Redis call ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)):
 // how many requests one network sends to this function instance in a UTC day. It counts an IPv6 /64 and /48 as one,
-// which Vercel's firewall rule per IP cannot, and costs no command. Past the limits on fish and reports, a request costs
-// one command, two at most, so in one instance one network spends at most about twice this many commands a day. It
-// lives in this instance's memory, as keyed hashes of the networks, never an IP
-// ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): each instance counts on its own, so it is a floor, not an exact
-// limit.
+// which Vercel's firewall rule per IP cannot, and costs no command. What one network can then spend in a day, in one
+// instance: [What a request costs](../docs/api.md#what-a-request-costs). It lives in this instance's memory, as keyed
+// hashes of the networks, never an IP ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): each instance counts on its
+// own, so it is a floor, not an exact limit.
 import { refuse } from './limits.ts';
 import type { Network } from './network.ts';
 import { hashNetwork, utcDay } from './network.ts';
