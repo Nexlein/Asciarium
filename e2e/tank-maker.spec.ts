@@ -132,6 +132,30 @@ test.describe('making a fish', () => {
         await expect(page.locator('.intro-own')).toHaveText('Your fish Bulle swims in the tank.');
     });
 
+    test('Enter sends only from the name: on a shape, a colour or its box, the fish is not sent half chosen', async ({
+        page,
+        isMobile
+    }) => {
+        test.skip(isMobile, 'a keyboard');
+        const { pane, name } = await openMaker(page, { fish: BULLE });
+        const tail = pane.getByRole('group', { name: en.maker.tail });
+        const size = pane.getByRole('group', { name: en.maker.size });
+        // With no name, a send would say so and take the focus to the name: each control keeps it instead
+        for (const control of [
+            tail.getByRole('radio', { checked: true }),
+            tail.getByRole('slider', { name: en.maker.colour }),
+            tail.getByRole('checkbox', { name: en.maker.ink }),
+            size.getByRole('radio', { checked: true })
+        ]) {
+            await control.focus();
+            await page.keyboard.press('Enter');
+            await expect(control).toBeFocused();
+            await expect(name).not.toHaveAttribute('aria-invalid');
+        }
+        await name.press('Enter');
+        await expect(name).toHaveAttribute('aria-invalid', 'true');
+    });
+
     test.describe('refused', () => {
         test.use({ allowedErrors: [/400|429|500/] });
 

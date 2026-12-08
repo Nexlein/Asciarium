@@ -313,6 +313,11 @@ function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     nameField.addEventListener('blur', () => {
         if (nameField.value.trim()) check();
     });
+    // Enter sends only from the name: on a shape, a hue or a box, the browser would send the fish half chosen
+    fields.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target !== nameField)
+            event.preventDefault();
+    });
     showName();
     sync();
 
