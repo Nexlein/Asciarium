@@ -30,16 +30,28 @@ import { countText, describedText, loadErrorText, madeText, ownText } from './wo
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
 
+/** How far the fish keep from the tank's sides, in pixels. */
+const SIDE_MARGIN = 16;
+/** How far the fish keep above the tank's floor: 190 pixels, or a share of its height in a short tank. */
+const FLOOR_BAND = { most: 190, share: 0.3 } as const;
+/** How far the fish keep below the tank's top: 130 pixels, or a share of its height in a short tank; further down
+ * under a taller bar. */
+const SURFACE_BAND = { most: 130, share: 0.25 } as const;
+/** Where an anemone lets its bubbles out, from its box's top left corner, in pixels: just above its core. */
+const VENT = { x: 4, y: -20 } as const;
+/** How long the tank waits once it stops changing before it is laid out again, in milliseconds. */
+const RELAYOUT_WAIT = 120;
+
 /** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
  * short tank (a phone on its side) keeps them in less room, so they still have some to swim in; a bar that larger
  * text makes taller, or puts on two rows, pushes them down. */
 function bounds(width: number, height: number, bar?: Tank['bar']): Tank {
-    const bottom = height - Math.min(190, height * 0.3);
+    const bottom = height - Math.min(FLOOR_BAND.most, height * FLOOR_BAND.share);
     return {
-        left: 16,
-        right: width - 16,
+        left: SIDE_MARGIN,
+        right: width - SIDE_MARGIN,
         // Never below the floor's line: a short tank under a tall bar leaves the fish one lane
-        top: Math.min(Math.max(Math.min(130, height * 0.25), bar?.bottom ?? 0), bottom),
+        top: Math.min(Math.max(Math.min(SURFACE_BAND.most, height * SURFACE_BAND.share), bar?.bottom ?? 0), bottom),
         bottom,
         surface: SURFACE,
         bar
@@ -154,7 +166,10 @@ export function startTank(): void {
             world,
             [...tank.querySelectorAll<HTMLElement>('.anemone')]
                 .filter((anemone) => anemone.offsetParent)
-                .map((anemone) => ({ x: anemone.offsetLeft - OVERHANG + 4, y: anemone.offsetTop - OVERHANG - 20 }))
+                .map((anemone) => ({
+                    x: anemone.offsetLeft - OVERHANG + VENT.x,
+                    y: anemone.offsetTop - OVERHANG + VENT.y
+                }))
         );
         wordsBox = {
             left: words.offsetLeft,
@@ -327,7 +342,7 @@ export function startTank(): void {
     let resizing = 0;
     const relayout = () => {
         clearTimeout(resizing);
-        resizing = window.setTimeout(layout, 120);
+        resizing = window.setTimeout(layout, RELAYOUT_WAIT);
     };
     new ResizeObserver(relayout).observe(tank);
     document.fonts.addEventListener('loadingdone', relayout);
