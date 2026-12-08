@@ -50,7 +50,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: issueToken, checkToken
   - → shared/api, server/sign
   - ← server/routes/fish, server/routes/fixtures, server/routes/form-token
-- **http.ts** (83) — The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md), [API](../docs/api.md)).
+- **http.ts** (84) — The request checks that need no Redis, and the answers ([ADR 0007](../docs/adr/0007-no-captcha.md), [API](../docs/api.md)).
   - exports: json, PRIVATE, noContent, fail, refuseUncached, checkOrigin, checkJsonType, readBody, readWrite
   - → shared/api, shared/json, server/rules
   - ← server/limits, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve
