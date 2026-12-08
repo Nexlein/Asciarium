@@ -81,6 +81,8 @@ Load the last export ([ADR 0017](adr/0017-backup-the-fish-only.md)) into an empt
 3. If it stops partway, run it again with the same file before `LOADED_TTL_S` (`server/store/store.ts`) has passed since the first run: the fish already loaded stay as they are, the others follow, and a run whose answer was lost says done.
 4. Past that, it says the database holds fish: `FLUSHDB`, then import again. Fish made since are lost.
 
+To rehearse, load an export into the local stand-in the Redis tests use: `docker compose -f config/redis-test.yml up -d --wait`, a few seconds for SRH to start, then `KV_REST_API_URL=http://localhost:8079 KV_REST_API_TOKEN=test-token npm run moderate -- import <file>` and `list`: variables set in the shell win over `.env.local`, which must still exist. `docker compose -f config/redis-test.yml down` throws it away.
+
 ## Owner setup
 
 Done by the owner on each service; Claude prepares the repo side.
