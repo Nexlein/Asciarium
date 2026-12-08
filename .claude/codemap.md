@@ -129,9 +129,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: MemoryStore
   - → shared/fish, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
-- **redis.ts** (439) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+- **redis.ts** (437) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: RedisStore
-  - → shared/fish, shared/json, shared/time, server/network, server/store/store
+  - → shared/api, shared/fish, shared/json, shared/time, server/network, server/store/store
   - ← scripts/moderate, server/settings
 - **store.ts** (146) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
   - exports: FishState, Counter, ReportInput, ReportOutcome, Store, Waiting, OwnerOutcome, Backup, LoadOutcome, OwnerStore, idAndNumber, byNumber, cleanFish, LOADED_TTL_S, AUTO_HIDDEN_TTL_S, StoreUnavailable
@@ -148,10 +148,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/words
 
 ## shared
-- **api.ts** (109) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
-  - exports: FishList, readFishList, readMe, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, Health, ERRORS, ApiError
+- **api.ts** (117) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+  - exports: FishList, readFishList, readMe, NewFish, Created, Me, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, Health, ERRORS, ApiError
   - → shared/fish, shared/json, shared/name, shared/time
-  - ← e2e/answers, server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, tank/cast, tank/data, tank/school, tank/tank, tank/words
+  - ← e2e/answers, server/form-token, server/http, server/limits, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/store/redis, tank/cast, tank/data, tank/school, tank/tank, tank/words
 - **fish.ts** (120) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, readFish, isFishId
   - → shared/json
@@ -217,7 +217,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Member, firstCast, OwnFish, arrival, nextSwap
   - → shared/api, shared/fish, tank/sim
   - ← tank/card, tank/facts, tank/list, tank/pointer, tank/render, tank/report, tank/school, tank/tank, tank/words
-- **data.ts** (178) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
+- **data.ts** (182) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from `GET /api/me`, asked toget...
   - exports: Catch, ReportOutcome, loadMe, loadFish, sendReport, Draft, MakeOutcome, FishSender, createFishSender
   - → shared/api, shared/fish, shared/json, shared/name, shared/time
   - ← tank/list, tank/maker, tank/report, tank/tank, tank/words

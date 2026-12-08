@@ -65,6 +65,14 @@ export interface FormToken {
 export const TOKEN_MIN_AGE_MS = 3000;
 export const TOKEN_MAX_AGE_MS = 30 * MINUTE_MS;
 
+/** The longest the server waits for each call to its store before it answers 503 `unavailable`. */
+export const STORE_WAIT_MS = 5000;
+
+/** The most store calls a new fish takes one after another (`createFish` in server/routes/fish.ts): the fish its
+ * cookie names, the token, the limits, then the fish itself. The page waits for them all: a make it gave up on could
+ * have made the fish, and its answer carries the cookie. */
+export const MAKE_STORE_CALLS = 4;
+
 /** `GET /api/health`: 200 with "ok", or with "moderation" while a hidden fish or a report waits for the owner; 503
  * with "unavailable" when the store does not answer; 500 with "misconfigured" when a required setting is missing in
  * production. Never the error shape. Anything but "ok" fails the uptime check. */

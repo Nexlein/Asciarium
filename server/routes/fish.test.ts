@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiError, Created } from '../../shared/api.ts';
+import { MAKE_STORE_CALLS } from '../../shared/api.ts';
 import { MINUTE_MS } from '../../shared/time.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
@@ -227,12 +228,15 @@ describe('POST /api/fish', () => {
         expect(store.calls).toEqual(['spendNonce', 'take', 'create']);
     });
 
-    it('makes a new fish for a cookie whose fish the store no longer holds', async () => {
-        const { settings } = watched();
+    it('makes a new fish for a cookie whose fish the store no longer holds, the most store calls in a row', async () => {
+        const { settings, store } = watched();
         const lost = crypto.randomUUID();
         const response = await make(settings, { changes: { cookie: cookieFor(lost, settings) } });
         expect(response.status).toBe(201);
         expect(response.headers.get('Set-Cookie')).not.toContain(lost);
+        // The page waits for this many (src/tank/data.ts): one more, and it could give up on a fish made
+        expect(store.calls).toEqual(['find', 'spendNonce', 'take', 'create']);
+        expect(store.calls).toHaveLength(MAKE_STORE_CALLS);
     });
 
     describe('when the store throws on the new fish', () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
+import { MAKE_STORE_CALLS, STORE_WAIT_MS, TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
 import type { NewFish } from '../../shared/api.ts';
 import { createFishSender, loadFish, loadMe, sendReport } from './data.ts';
 import type { Draft, FishSender } from './data.ts';
@@ -21,16 +21,18 @@ function serve(answers: Record<string, Answer | (() => Answer)>): { path: string
     return asked;
 }
 
+/** A request the server never answers: it fails when its time limit runs out. */
+const unanswered = (init?: RequestInit) =>
+    new Promise<Response>((_done, fail) => init?.signal?.addEventListener('abort', () => fail(init.signal?.reason)));
+/** What a time limit that runs out aborts with. */
+const timedOut = () => new DOMException('The operation timed out.', 'TimeoutError');
+
 /** A server that never answers, and the page's time limit, run out at once by `late()`. */
 function hang(): { late: () => void } {
     const limit = new AbortController();
     vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
-    vi.stubGlobal(
-        'fetch',
-        (_path: string, init?: RequestInit) =>
-            new Promise((_done, fail) => init?.signal?.addEventListener('abort', () => fail(init.signal?.reason)))
-    );
-    return { late: () => limit.abort(new DOMException('The operation timed out.', 'TimeoutError')) };
+    vi.stubGlobal('fetch', (_path: string, init?: RequestInit) => unanswered(init));
+    return { late: () => limit.abort(timedOut()) };
 }
 
 /** The API: a new form token at each ask, numbered from 1, and these answers to the new fish in turn, the last one
@@ -257,6 +259,28 @@ describe('making a fish', () => {
     ])('answered %i %o, says %o', async (status, body, outcome) => {
         api([status, body]);
         expect(await sendSoon(createFishSender())).toEqual(outcome);
+    });
+
+    it("waits out the server's slowest make, longer than the other questions, before it says it failed", async () => {
+        // The time limits run on the test's clock, and the new fish gets no answer
+        vi.spyOn(AbortSignal, 'timeout').mockImplementation((wait) => {
+            const limit = new AbortController();
+            setTimeout(() => limit.abort(timedOut()), wait);
+            return limit.signal;
+        });
+        vi.stubGlobal('fetch', async (path: string, init?: RequestInit) =>
+            path === '/api/form-token' ? Response.json({ token: 'token-1' }) : unanswered(init)
+        );
+        let answer: unknown;
+        void createFishSender()
+            .send(draft)
+            .then((made) => (answer = made));
+        // Each store call the server makes in a row may take its whole wait, on top of the other questions' 10 seconds
+        const slowest = 10_000 + MAKE_STORE_CALLS * STORE_WAIT_MS;
+        await vi.advanceTimersByTimeAsync(TOKEN_MIN_AGE_MS + slowest - 1);
+        expect(answer).toBeUndefined();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(answer).toEqual({ outcome: 'failed' });
     });
 
     it('failed when no token can be had, and asks again at the next send', async () => {

@@ -9,6 +9,7 @@
 // longer, ADR 0006), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner), `restoring` (while an
 // import runs).
 import { createHash } from 'node:crypto';
+import { STORE_WAIT_MS } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { fieldsOf, parseJson } from '../../shared/json.ts';
 import { windowEnd } from '../../shared/time.ts';
@@ -27,9 +28,6 @@ import type {
 import { AUTO_HIDDEN_TTL_S, byNumber, cleanFish, idAndNumber, LOADED_TTL_S, StoreUnavailable } from './store.ts';
 
 type Command = (string | number)[];
-
-/** Longest wait for Upstash before the API answers 503. */
-const TIMEOUT_MS = 5000;
 
 const CREATE = `
 if redis.call('EXISTS', KEYS[2]) == 1 then return redis.error_reply('fish exists') end
@@ -207,7 +205,7 @@ export class RedisStore implements OwnerStore {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${this.#token}`, 'Content-Type': 'application/json' },
                 body: JSON.stringify(commands),
-                signal: AbortSignal.timeout(TIMEOUT_MS)
+                signal: AbortSignal.timeout(STORE_WAIT_MS)
             });
         } catch (cause) {
             throw new StoreUnavailable('Upstash did not answer', { cause });

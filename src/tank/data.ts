@@ -1,7 +1,7 @@
 // The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from
 // `GET /api/me`, asked together, a fish reported with `POST /api/report`, and a new fish sent with `POST /api/fish`
 // and its form token. The answers are read as untrusted: a fish whose shape is off is left out, never drawn.
-import { ERRORS, TOKEN_MIN_AGE_MS, readFishList, readMe } from '../../shared/api.ts';
+import { ERRORS, MAKE_STORE_CALLS, STORE_WAIT_MS, TOKEN_MIN_AGE_MS, readFishList, readMe } from '../../shared/api.ts';
 import type { Me, NewFish, Report } from '../../shared/api.ts';
 import { readFish } from '../../shared/fish.ts';
 import type { Fish } from '../../shared/fish.ts';
@@ -13,6 +13,10 @@ import { MINUTE_MS } from '../../shared/time.ts';
 /** How long the page waits for an answer from the API before it takes the request as failed, in milliseconds: a list
  * that never comes would leave the tank empty and silent. */
 const API_WAIT = 10_000;
+
+/** How long the page waits for a new fish: the server may wait `STORE_WAIT_MS` on each of its `MAKE_STORE_CALLS` store
+ * calls, and make the fish in the last. An answer given up on sooner could lose a made fish's cookie. */
+const MAKE_WAIT = API_WAIT + MAKE_STORE_CALLS * STORE_WAIT_MS;
 
 export interface Catch {
     /** The latest fish, the highest number first. */
@@ -97,7 +101,7 @@ async function postFish(fish: NewFish): Promise<MakeOutcome | 'bad-token'> {
             method: 'POST',
             headers: { 'content-type': 'application/json', accept: 'application/json' },
             body: JSON.stringify(fish),
-            signal: AbortSignal.timeout(API_WAIT)
+            signal: AbortSignal.timeout(MAKE_WAIT)
         });
         const answer = fieldsOf(await response.json());
         if (response.status === 201) {
