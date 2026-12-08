@@ -15,6 +15,7 @@
 // latest only: `find` reaches the older ones by number), and your own fish's in `/api/me`.
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
+import { parseEnv } from 'node:util';
 import { drawFish, isFishId } from '../shared/fish.ts';
 import { REPORTS } from '../server/rules.ts';
 import { readBackup, summary } from '../server/store/backup.ts';
@@ -212,14 +213,22 @@ async function ask(question: string): Promise<boolean> {
     return /^y(es)?$/i.test(answer.trim());
 }
 
+/** The variables of a `.env` file. A Windows editor may save it in UTF-16, or in UTF-8 with a byte order mark, which
+ * `process.loadEnvFile` keeps in the first name: the script would say that variable is missing. */
+export function readEnv(bytes: Uint8Array): Record<string, string | undefined> {
+    const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe;
+    // A decoder drops the byte order mark
+    return parseEnv(new TextDecoder(utf16 ? 'utf-16le' : 'utf-8').decode(bytes));
+}
+
 if (import.meta.main) {
-    try {
-        process.loadEnvFile('.env.local');
-    } catch {
+    const local = await readFile('.env.local').then(readEnv, () => undefined);
+    if (!local) {
         console.error('No .env.local: copy KV_REST_API_URL and KV_REST_API_TOKEN from the Upstash console into it.');
         process.exit(1);
     }
-    const { KV_REST_API_URL: url, KV_REST_API_TOKEN: token } = process.env;
+    // A variable set in the shell wins, as with process.loadEnvFile: a restore drill points the script elsewhere
+    const { KV_REST_API_URL: url, KV_REST_API_TOKEN: token } = { ...local, ...process.env };
     if (!url || !token) {
         console.error('.env.local needs KV_REST_API_URL and KV_REST_API_TOKEN (Upstash console).');
         process.exit(1);

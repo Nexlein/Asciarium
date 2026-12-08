@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { drawFish } from '../shared/fish.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import type { Io } from './moderate.ts';
-import { moderate, writeWhole } from './moderate.ts';
+import { moderate, readEnv, writeWhole } from './moderate.ts';
 import { newFish } from '../tests/fixtures.ts';
 
 const USAGE =
@@ -285,5 +285,16 @@ describe('the backup file on disk', () => {
         } finally {
             await rm(folder, { recursive: true, force: true });
         }
+    });
+});
+
+describe('the .env.local file', () => {
+    const env = 'KV_REST_API_URL=http://localhost:8079\r\nKV_REST_API_TOKEN=test-token\r\n';
+    it.each([
+        ['UTF-8', new TextEncoder().encode(env)],
+        ['UTF-8 with a byte order mark, as Notepad may save it', new TextEncoder().encode(`\uFEFF${env}`)],
+        ['UTF-16, as PowerShell 5.1 writes it with >', Buffer.from(`\uFEFF${env}`, 'utf16le')]
+    ])('reads in %s', (_label, bytes) => {
+        expect(readEnv(bytes)).toEqual({ KV_REST_API_URL: 'http://localhost:8079', KV_REST_API_TOKEN: 'test-token' });
     });
 });
