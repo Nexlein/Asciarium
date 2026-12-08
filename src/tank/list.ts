@@ -176,12 +176,14 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         button.focus();
     };
     // A report came back: the rows again, with their states, and the visitor's own fish as it now stands; the choice
-    // stays, and takes the focus only from the list: a visitor who went elsewhere meanwhile stays there. Closed
-    // meanwhile: the rows are built again on opening
+    // stays, and takes the focus only from the list, or from nowhere (Safari, and Firefox on a Mac, focus no button a
+    // click presses): a visitor who went elsewhere meanwhile stays there. Closed meanwhile: the rows are built again
+    // on opening
     const refresh = () => {
         if (pane.hidden) return false;
         const chosen = shown[at]?.member;
-        const inside = pane.contains(document.activeElement);
+        const focused = document.activeElement;
+        const inside = !focused || focused === document.body || pane.contains(focused);
         build();
         measure();
         at = -1;

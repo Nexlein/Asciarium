@@ -61,6 +61,27 @@ test.describe('reporting a fish', () => {
         await expect(button).toBeFocused();
     });
 
+    test('an answer after a click that left the focus nowhere gives it back to the list', async ({ page }) => {
+        const fish = named();
+        await answer(page, { fish }, fish[2]);
+        const { promise: answered, resolve: answerNow } = Promise.withResolvers<void>();
+        await page.route('**/api/report', async (route) => {
+            await answered;
+            await route.fulfill({ status: 204 });
+        });
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        const options = page.getByRole('option');
+        await options.nth(1).click();
+        await page.getByRole('button', { name: en.tank.report }).click();
+        await page.getByRole('button', { name: en.tank.reportYes, exact: true }).click();
+        // Safari, and Firefox on a Mac, focus no button a click presses: the focus falls back to the page
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        answerNow();
+        await expect(page.getByRole('status').filter({ hasText: 'Nemo is reported. Thank you.' })).toBeVisible();
+        await expect(options.nth(1)).toBeFocused();
+    });
+
     test("the keyboard reports the fish chosen, once asked again; never the visitor's own; Escape drops the question", async ({
         page,
         isMobile
