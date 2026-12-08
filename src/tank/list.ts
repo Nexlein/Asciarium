@@ -6,7 +6,7 @@
 // (docs/adr/0019-list-in-words.md). Its foot reports the fish chosen (report.ts). Built with textContent.
 import type { Lang } from '../core/lang.ts';
 import type { Member } from './cast.ts';
-import type { ReportOutcome } from './data.ts';
+import type { ReportResult } from './data.ts';
 import { facts, piece } from './facts.ts';
 import { createPane } from './pane.ts';
 import { createReporting, reportParts } from './report.ts';
@@ -65,7 +65,7 @@ interface ListHandlers {
     /** Looks at this fish, or at none (undefined). */
     look(member: Member | undefined): void;
     /** Reports this fish: what became of it. A fish reported is marked so (Member.reported). */
-    report(member: Member): Promise<ReportOutcome>;
+    report(member: Member): Promise<ReportResult>;
 }
 
 export interface ListPane {

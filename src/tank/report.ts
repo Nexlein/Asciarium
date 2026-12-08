@@ -3,7 +3,7 @@
 // what became of it. Built with textContent.
 import type { Lang } from '../core/lang.ts';
 import type { Member } from './cast.ts';
-import type { ReportOutcome } from './data.ts';
+import type { ReportResult } from './data.ts';
 import { askText, reportText } from './words.ts';
 
 /** The foot's parts in the page (index.html): the button that reports, the question asked then with its two answers,
@@ -35,7 +35,7 @@ interface ReportHandlers {
     /** The fish chosen in the list. */
     chosen(): Member | undefined;
     /** Reports this fish: what became of it. A fish reported is marked so (Member.reported). */
-    send(member: Member): Promise<ReportOutcome>;
+    send(member: Member): Promise<ReportResult>;
     /** The foot changed height: the list is measured again. */
     measure(): void;
     /** A report came back: the rows say what it changed, the choice kept. False when the list closed meanwhile. */

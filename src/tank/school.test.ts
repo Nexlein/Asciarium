@@ -19,7 +19,7 @@ function fakeDrawer() {
     const drawer: FishDrawer = {
         add: (member) => (built.add(member.fish.id), 100),
         remove: (id) => void built.delete(id),
-        width: () => 80,
+        refit: () => 80,
         draw: (swimmers, seen) => {
             opacity.clear();
             for (const swimmer of swimmers) opacity.set(swimmer.id, seen(swimmer.id));

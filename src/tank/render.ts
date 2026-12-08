@@ -203,7 +203,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
             shown.get(id)?.element.remove();
             shown.delete(id);
         },
-        width(id) {
+        refit(id) {
             const drawn = shown.get(id);
             return drawn ? fit(drawn) : 0;
         },

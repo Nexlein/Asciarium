@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { member, numbered } from '../../tests/fixtures.ts';
 import type { Member } from './cast.ts';
-import type { ReportOutcome } from './data.ts';
+import type { ReportResult } from './data.ts';
 import { createReporting } from './report.ts';
 import type { ReportParts } from './report.ts';
 
@@ -37,7 +37,7 @@ const nemo = (own = false, reported = false) => member({ ...numbered(1), name: '
 
 /** The list open on `chosen`, or closed by the time a report comes back, each report answered `outcome`: the foot,
  * and what the list was asked. */
-function start(chosen: Member, outcome: ReportOutcome = 'reported', open = true) {
+function start(chosen: Member, outcome: ReportResult = 'reported', open = true) {
     const parts = {
         foot: new Part('foot'),
         report: new Part('report'),

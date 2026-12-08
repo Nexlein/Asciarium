@@ -9,7 +9,7 @@ import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import type { Member } from './cast.ts';
-import type { MakeOutcome, ReportOutcome } from './data.ts';
+import type { MakeOutcome, ReportResult } from './data.ts';
 
 /** How many names the described image gives: past this, "including" the first ones. */
 const NAMED = 3;
@@ -90,7 +90,7 @@ export function askText(name: string, lang: Lang): string {
 }
 
 /** What became of a report, said once it is done. The visitor's own fish swimming no more is said by ownText. */
-export function reportText(outcome: Exclude<ReportOutcome, 'no-fish'>, name: string, lang: Lang): string {
+export function reportText(outcome: Exclude<ReportResult, 'no-fish'>, name: string, lang: Lang): string {
     const words = DICTIONARIES[lang].tank;
     const said = {
         reported: named(words.reportDone, name),
