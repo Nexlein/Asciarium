@@ -570,19 +570,21 @@
 /* The words, on a pool of calm water (::before) that hides the fish passing behind them; the pool lets the pointer
    through, so a fish at its edge can still be looked at. Under the bar, as tall as src/tank/tank.ts measures it;
    without JavaScript, the bar's one row (its padding and a control, base.css). In the tank's flow, they keep room
-   under them for a pane at its least, the maker's, and the gap it leaves above the floor (ROOM_GAP in
-   src/tank/pane.ts): the tank grows to hold them */
+   under them for a pane at its least, the maker's, and the gap a pane leaves above the floor (--room-gap): the tank
+   grows to hold them */
 .intro {
     --intro-left: clamp(22px, 6vw, 88px);
     --under-bar: var(--bar-height, calc(1.5rem + var(--target)));
     --pane-top: 10px;
     --maker-least: 18rem;
+    --room-gap: 12px;
 
     position: relative;
     z-index: 1;
     width: fit-content;
     max-width: 32ch;
-    margin: calc(var(--under-bar) + 24px) 0 calc(var(--pane-top) + var(--maker-least) + 12px) var(--intro-left);
+    margin: calc(var(--under-bar) + 24px) 0 calc(var(--pane-top) + var(--maker-least) + var(--room-gap))
+        var(--intro-left);
 }
 
 .intro::before {
@@ -628,25 +630,31 @@ html:not(.js) .intro-fish {
     font: 400 13px/1 var(--font-mono);
 }
 
-/* A button on the water or the glass: a pill, as in the bar but with a firmer edge to stand out (the list's button,
-   the report's); the strong one in the text colour, for the answer that acts */
-.pill {
+/* A control on the water or the glass, a button or a choice's face: a target's height, its words centred, muted
+   until hovered or chosen */
+.pill,
+.maker-face {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
     min-height: var(--target);
-    padding: 0 16px;
-    border: 1px solid color-mix(in oklab, var(--ink) 24%, transparent);
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--surface) 40%, transparent);
     color: var(--muted);
-    font: 500 0.875rem/1 var(--font-mono);
     cursor: pointer;
     transition:
         color 0.2s,
         border-color 0.2s,
         background-color 0.2s;
+}
+
+/* A button: a pill, as in the bar but with a firmer edge to stand out (the list's button, the report's); the strong
+   one in the text colour, for the answer that acts */
+.pill {
+    gap: 10px;
+    padding: 0 16px;
+    border: 1px solid color-mix(in oklab, var(--ink) 24%, transparent);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--surface) 40%, transparent);
+    font: 500 0.875rem/1 var(--font-mono);
 }
 
 /* Off, or waiting for an answer (aria-disabled, so it keeps the focus) */
@@ -692,8 +700,8 @@ html:not(.js) .intro-fish {
 }
 
 /* The list of fish and the maker (src/tank/list.ts, src/tank/maker.ts): a pane of glass under the words, one at a
-   time, what it holds scrolling inside, kept within the room the tank leaves under them (--room, src/tank/pane.ts),
-   though never shorter than a few rows. It slides in, unless motion is reduced */
+   time, what it holds scrolling inside, kept within the room the tank leaves under them (--room, src/tank/pane.ts)
+   less a gap above the floor, though never shorter than a few rows. It slides in, unless motion is reduced */
 .fish-list,
 .fish-maker {
     display: flex;
@@ -702,7 +710,7 @@ html:not(.js) .intro-fish {
     left: 0;
     flex-direction: column;
     width: min(23rem, calc(100vw - 2 * var(--intro-left)));
-    max-height: max(12rem, var(--room, 100svh));
+    max-height: max(12rem, calc(var(--room, 100svh) - var(--room-gap)));
     transition:
         opacity 0.25s var(--ease-out),
         translate 0.3s var(--ease-out);
@@ -716,25 +724,32 @@ html:not(.js) .intro-fish {
     }
 }
 
-.fish-list-rows {
+/* What a pane holds, between its top and its foot: it scrolls inside */
+.fish-list-rows,
+.maker-fields {
     display: grid;
-    grid-template-columns: auto 1fr auto;
     min-height: 0;
-    max-height: min(26rem, 52svh);
-    margin: 0;
-    padding: 8px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    border-radius: inherit;
-    list-style: none;
     scrollbar-color: color-mix(in oklab, var(--ink) 25%, transparent) transparent;
     scrollbar-width: thin;
 }
 
-/* A row: the fish, its name and number, then its date, days and marks; the fish of every row in one column */
+.fish-list-rows {
+    grid-template-columns: auto 1fr auto;
+    max-height: min(26rem, 52svh);
+    margin: 0;
+    padding: 8px;
+    border-radius: inherit;
+    list-style: none;
+}
+
+/* A row: the fish, its name and number, then its date, days and marks; the fish of every row in one column. Before
+   subgrid (Chrome 117), each row takes columns of its own: its parts still sit side by side */
 .fish-row {
     display: grid;
     grid-column: 1 / -1;
+    grid-template-columns: auto 1fr auto;
     grid-template-columns: subgrid;
     align-items: baseline;
     gap: 4px 14px;
@@ -793,12 +808,16 @@ html:not(.js) .intro-fish {
     font: 400 13px/1.3 var(--font-mono);
 }
 
-/* The list's foot: reporting the fish chosen, under a hairline */
-.fish-list-foot {
+/* A pane's foot, under a hairline: the list's reports the fish chosen, the maker's sends the fish */
+.fish-list-foot,
+.maker-foot {
     display: grid;
-    justify-items: start;
     padding: 12px 16px 16px;
     border-top: 1px solid var(--hair);
+}
+
+.fish-list-foot {
+    justify-items: start;
 }
 
 .report-ask {
@@ -806,8 +825,11 @@ html:not(.js) .intro-fish {
     gap: 10px;
 }
 
+/* A pane's lines of words: the report's question and outcome, the name's error, what stopped a fish */
 .report-question,
-.report-said {
+.report-said,
+.maker-error,
+.maker-said {
     margin: 0;
     font: 400 14px/1.4 var(--font-sans);
 }
@@ -816,7 +838,9 @@ html:not(.js) .intro-fish {
     color: var(--ink);
 }
 
-.report-answers {
+/* A pane's buttons, side by side as long as they fit */
+.report-answers,
+.maker-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -846,7 +870,7 @@ html:not(.js) .intro-fish {
 /* The maker: the fish as it is made, at the top, and the button that sends it, at the foot, stay in sight; the name
    and the parts scroll between them */
 .fish-maker {
-    max-height: max(var(--maker-least), var(--room, 100svh));
+    max-height: max(var(--maker-least), calc(var(--room, 100svh) - var(--room-gap)));
 }
 
 .maker-top {
@@ -880,14 +904,8 @@ html:not(.js) .intro-fish {
 }
 
 .maker-fields {
-    display: grid;
     gap: 18px;
-    min-height: 0;
     padding: 14px 16px 16px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-color: color-mix(in oklab, var(--ink) 25%, transparent) transparent;
-    scrollbar-width: thin;
 }
 
 .maker-name-row {
@@ -915,11 +933,13 @@ html:not(.js) .intro-fish {
     font-weight: 600;
 }
 
+/* The name's field: its border is its only edge, in --muted, which reads past the 3:1 of WCAG 1.4.11 on the glass in
+   each theme (tests/tokens.test.ts) */
 .maker-name-field {
     grid-column: 1 / -1;
     min-height: var(--target);
     padding: 0 14px;
-    border: 1px solid color-mix(in oklab, var(--ink) 30%, transparent);
+    border: 1px solid var(--muted);
     border-radius: 12px;
     background: color-mix(in oklab, var(--surface) 60%, transparent);
     color: var(--ink);
@@ -933,9 +953,7 @@ html:not(.js) .intro-fish {
 
 .maker-error {
     grid-column: 1 / -1;
-    margin: 0;
     color: var(--ink);
-    font: 400 14px/1.4 var(--font-sans);
 }
 
 .maker-error:empty {
@@ -967,21 +985,11 @@ html:not(.js) .intro-fish {
 
 /* A choice's face: the native radio beside it is hidden, the face shows it chosen and focused */
 .maker-face {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     min-width: var(--target);
-    min-height: var(--target);
     padding: 0 12px;
     border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent);
     border-radius: 12px;
-    color: var(--muted);
     font: 500 14px/1 var(--font-sans);
-    cursor: pointer;
-    transition:
-        color 0.2s,
-        border-color 0.2s,
-        background-color 0.2s;
 }
 
 .maker-glyph {
@@ -1109,27 +1117,13 @@ html:not(.js) .intro-fish {
     accent-color: var(--ink);
 }
 
-.maker-foot {
-    display: grid;
-    padding: 12px 16px 16px;
-    border-top: 1px solid var(--hair);
-}
-
 .maker-said {
-    margin: 0;
     color: var(--ink);
-    font: 400 14px/1.4 var(--font-sans);
 }
 
 /* Always in the page, so screen readers hear it when it speaks, as .report-said */
 .maker-said:not(:empty) {
     margin-bottom: 12px;
-}
-
-.maker-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1170,7 +1164,9 @@ html:not(.js) .intro-fish {
     .card-meta,
     .mark,
     .fish-row-number,
-    .fish-row-meta {
+    .fish-row-meta,
+    .maker-name,
+    .maker-count {
         font-size: 14px;
     }
 

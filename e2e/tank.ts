@@ -1,8 +1,16 @@
 // What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and
-// a fish's transform, counting animation frames, whether a card covers the words, and text spaced out. Each of those
-// tests answers the API itself where it draws fish (answers.ts), as the preview's store is shared by every test, and
-// fails on a console error or a CSP violation (fixtures.ts).
+// a fish's transform, where a pointer reaches a fish, counting animation frames, whether a card covers the words, and
+// text spaced out. Each of those tests answers the API itself where it draws fish (answers.ts), as the preview's store
+// is shared by every test, and fails on a console error or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
+
+/** The middle of a fish when a pointer reaches it there, with neither the words nor another fish over it; undefined
+ * otherwise. For a fish's `evaluate`. */
+export function reachedMiddle(fish: Element): { x: number; y: number } | undefined {
+    const box = fish.getBoundingClientRect();
+    const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    return document.elementFromPoint(middle.x, middle.y)?.closest('.fish') === fish ? middle : undefined;
+}
 
 /** Where an element is drawn now: its transform. */
 export const transform = (locator: Locator) => locator.evaluate((element) => (element as HTMLElement).style.transform);

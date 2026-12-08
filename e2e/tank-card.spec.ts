@@ -6,7 +6,7 @@ import { fr } from '../src/i18n/fr.ts';
 import { LEAVE_WAIT, TAP_SLOP } from '../src/tank/pointer.ts';
 import { answer, latest } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { cardCoversList, transform } from './tank.ts';
+import { cardCoversList, reachedMiddle, transform } from './tank.ts';
 
 /** The middle of a fish, once the pointer can reach it there: a fish swimming behind the words cannot be looked at. A
  * slow fish on the far plane takes some seconds to swim out from behind them; a still one (reduced motion, the pause)
@@ -16,13 +16,7 @@ async function reach(fish: Locator): Promise<{ x: number; y: number }> {
     await expect
         .poll(
             async () => {
-                point = await fish.evaluate((element) => {
-                    const box = element.getBoundingClientRect();
-                    const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-                    return document.elementFromPoint(middle.x, middle.y)?.closest('.fish') === element
-                        ? middle
-                        : undefined;
-                });
+                point = await fish.evaluate(reachedMiddle);
                 return point !== undefined;
             },
             { timeout: 15_000 }
