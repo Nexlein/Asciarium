@@ -65,6 +65,12 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
             marked: member.newest
         });
     for (const member of cast) join(member);
+    // A fish fading in joins the world at once; one fading out leaves it once faded (frame, settle)
+    const fadeIn = (member: Member) => {
+        join(member);
+        fades.set(member.fish.id, { since: world.t, leaving: false });
+    };
+    const fadeOut = (member: Member) => fades.set(member.fish.id, { since: world.t, leaving: true });
     // Out of the world and the page
     const drop = (id: string) => {
         removeFish(world, id);
@@ -110,9 +116,8 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
                 const swap = nextSwap(cast, pool, world.held, world.random);
                 if (swap) {
                     cast[cast.indexOf(swap.leaving)] = swap.coming;
-                    fades.set(swap.leaving.fish.id, { since: world.t, leaving: true });
-                    join(swap.coming);
-                    fades.set(swap.coming.fish.id, { since: world.t, leaving: false });
+                    fadeOut(swap.leaving);
+                    fadeIn(swap.coming);
                     changed = true;
                 }
             }
@@ -132,20 +137,18 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
         leave,
         arrive(mine) {
             leave(mine.fish.id);
-            const { coming, leaving } = arrival(cast, mine, size, world.held, world.random);
-            const before = coming.newest ? cast.find((member) => member.newest) : undefined;
-            if (before) {
-                before.newest = false;
-                const swimmer = world.fish.find(({ id }) => id === before.fish.id);
+            const { coming, leaving, former } = arrival(cast, mine, size, world.held, world.random);
+            if (former) {
+                former.newest = false;
+                const swimmer = world.fish.find(({ id }) => id === former.fish.id);
                 if (swimmer) swimmer.marked = false;
             }
             if (leaving) {
                 cast.splice(cast.indexOf(leaving), 1);
-                fades.set(leaving.fish.id, { since: world.t, leaving: true });
+                fadeOut(leaving);
             }
             cast.unshift(coming);
-            join(coming);
-            fades.set(coming.fish.id, { since: world.t, leaving: false });
+            fadeIn(coming);
         },
         keepOut,
         settle() {

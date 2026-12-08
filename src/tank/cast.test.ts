@@ -102,7 +102,7 @@ describe('a swap', () => {
 describe("the visitor's fish, made during the visit", () => {
     it('swims first, on the middle plane, as theirs and the newest', () => {
         const cast = firstCast(latest(10), NONE, 24, seeded(1));
-        const { coming, leaving } = arrival(cast, mine(10), 24, undefined, seeded(2));
+        const { coming, leaving, former } = arrival(cast, mine(10), 24, undefined, seeded(2));
         expect(coming).toEqual({
             fish: numbered(10),
             depth: 1,
@@ -112,6 +112,7 @@ describe("the visitor's fish, made during the visit", () => {
             reported: false
         });
         expect(leaving).toBeUndefined();
+        expect(former).toMatchObject({ fish: numbered(9), newest: true });
     });
 
     it('takes a fish out of a full cast, never the held one; the newest before it may go, as the newest no more', () => {
@@ -132,8 +133,9 @@ describe("the visitor's fish, made during the visit", () => {
     it('is not the newest when it is older than the newest swimming, which stays: found by the cookie, made elsewhere', () => {
         const cast = firstCast(latest(60, 159), NONE, 24, seeded(1));
         for (let i = 0; i < 100; i++) {
-            const { coming, leaving } = arrival(cast, mine(5), 24, undefined, seeded(i));
+            const { coming, leaving, former } = arrival(cast, mine(5), 24, undefined, seeded(i));
             expect(coming).toMatchObject({ own: true, newest: false, depth: 1 });
+            expect(former).toBeUndefined();
             expect(leaving?.newest).toBe(false);
         }
     });
