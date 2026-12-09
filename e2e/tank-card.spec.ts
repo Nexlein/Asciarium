@@ -194,7 +194,7 @@ test.describe("a fish's card", () => {
         // Back and forth over the words, a new part under the mouse every third of LEAVE_WAIT, which counts from leaving
         // the fish
         const parts = [
-            await page.locator('.intro-title').boundingBox(),
+            await page.locator('.intro-art, .intro-title').filter({ visible: true }).first().boundingBox(),
             await page.locator('.intro-text').boundingBox()
         ];
         const visible: boolean[] = [];
