@@ -2,20 +2,38 @@
 
 Small changes, step by step. Each recipe names the files to touch and the checks that fail until it is done.
 
-## Add a fish part
+## Add a shape to a part
 
-A part (a fin) or a shape in a part's list. A list only grows, at its end: a stored fish names its parts by value.
+A shape in a part's list (a tail, a body, an eye, a size). A list only grows, at its end: a stored fish names its parts by value.
 
-1. `shared/fish.ts`: the list, its type in `FishParts`, its entry in `SHAPES`; in `COLOURED` too if it takes a colour. A new part is read with a default in `readParts`, as `{ fin: DEFAULT, ...fields }` before its check over `SHAPED`: stored fish and backups (`server/store/backup-v1.json`) lack it.
+1. `shared/fish.ts`: the shape at the end of its list (`TAILS`, `BODIES`, `EYES`, `SIZES`).
+2. `src/i18n/en.ts` and `fr.ts`: its name. Run `npx prettier --write` on both: a long line wraps.
+3. `shared/fish.test.ts`: the number of shapes.
+4. `docs/design.md`: the two parts tables (shapes, then read as) and the count under them.
+
+Nothing else: the maker, `drawnText` and `tests/fixtures.ts` read the lists.
+
+| Fails until done                    | Why                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `npm run typecheck`                 | the dictionaries lack the name                                         |
+| `shared/fish.test.ts`               | the number of shapes                                                   |
+| `tests/docs.test.ts`                | the two parts tables and the count                                     |
+| `npm run test:visual` (maker shots) | the pane shows one more radio; the tank's fish stay (`e2e/picture.ts`) |
+
+## Add a new part
+
+A part (a fin) with its own list. A stored fish and the backups (`server/store/backup-v1.json`) lack it.
+
+1. `shared/fish.ts`: the list, its type in `FishParts`, its entry in `SHAPES`; in `COLOURED` too if it takes a colour. `readParts` reads it with a default, as `{ fin: DEFAULT, ...fields }` before its check over `SHAPED`.
 2. `src/i18n/en.ts` and `fr.ts`: the part's name and each shape's name.
 3. `src/tank/maker-fields.ts` (its group in the pane), `drawnText` in `src/tank/words.ts`, `fishSegments` in `shared/fish.ts` (where it is drawn).
-4. `tests/fixtures.ts`: the part on each fish; `docs/design.md`: the parts table and the count under it.
+4. `tests/fixtures.ts`: the part on each fish; `docs/design.md`: the parts tables and the count.
 
 | Fails until done                    | Why                                                                    |
 | ----------------------------------- | ---------------------------------------------------------------------- |
 | `npm run typecheck`                 | `SHAPES`, the words, the maker's groups, `drawnText`, the fixtures     |
 | `shared/fish.test.ts`               | the number of shapes; a character that does not turn round cleanly     |
-| `tests/docs.test.ts`                | the parts table and its count                                          |
+| `tests/docs.test.ts`                | the parts tables and their count                                       |
 | `server/store/backup.test.ts`       | the frozen backup lacks the part: read only with its default           |
 | `npm run test:visual` (maker shots) | the pane shows one more group; the tank's fish stay (`e2e/picture.ts`) |
 
