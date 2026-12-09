@@ -109,6 +109,26 @@ describe('vercel.json', () => {
         const assets = vercel.headers.find((rule) => rule.source === '/assets/(.*)');
         expect(assets?.headers).toContainEqual({ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' });
     });
+
+    it('caches the share previews for a day, as their names carry no hash', () => {
+        const pictures = vercel.headers.find((rule) => rule.source === '/og-image(.*)\\.png');
+        expect(pictures?.headers).toContainEqual({
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800'
+        });
+    });
+
+    it('serves security.txt as plain text', () => {
+        const rule = vercel.headers.find((r) => r.source === '/.well-known/security.txt');
+        expect(rule?.headers).toContainEqual({ key: 'Content-Type', value: 'text/plain; charset=utf-8' });
+    });
+
+    it('has a security.txt (RFC 9116) with a contact and an expiry still ahead', () => {
+        const text = readFileSync(resolve(ROOT, 'public/.well-known/security.txt'), 'utf8');
+        expect(text).toMatch(/^Contact: https:\/\/\S+$/m);
+        const expires = /^Expires: (\S+)$/m.exec(text)?.[1];
+        expect(Date.parse(expires ?? '')).toBeGreaterThan(Date.now());
+    });
 });
 
 describe('HTML pages', () => {
