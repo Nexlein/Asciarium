@@ -71,7 +71,7 @@ npm run dev      # http://localhost:5180
 | `npm run knip`         | dead code and unused dependencies                                                                                |
 | `npm run audit`        | fail on high or critical advisories                                                                              |
 | `npm run codemap`      | refresh `.claude/codemap.md` (the pre-commit hook does it)                                                       |
-| `npm run media:brand`  | build, then draw the share previews and the touch icon again (`scripts/brand-images.ts`); commit them            |
+| `npm run media:brand`  | build, then draw the share previews and the icons again (`scripts/brand-images.ts`); commit them                 |
 | `npm run moderate`     | the owner's moderation and the fish's backup, on production: [Operations](docs/operations.md#incidents-and-keys) |
 
 ## Docs

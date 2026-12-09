@@ -70,7 +70,7 @@ flowchart LR
 | Its hash    | the CSP allows it by its sha256 only: editing it means a new hash in `vercel.json` (`tests/headers.test.ts` prints it)                                                                                                                                                                                                                 |
 | 404         | Vercel answers every unknown address with `/404.html`; `data-static` keeps the head script from sending a French browser to `/fr/<unknown address>`                                                                                                                                                                                    |
 | `/fr`       | redirects to `/fr/` for good (`vercel.json`): one address                                                                                                                                                                                                                                                                              |
-| The bar     | one copy, `src/ui/bar.html`, at each template's `<!-- bar -->`; `src/ui/bar.ts` remembers the language, says each state with `aria-pressed`, and fires `themechange` and `motionpause` (`src/ui/motion.ts`) for the tank. One row down to 320 px (`base.css`)                                                                          |
+| The bar     | one copy, `src/ui/bar.html`, at each template's `<!-- bar -->`; `src/ui/bar.ts` remembers the language, says each state with `aria-pressed`, and fires `themechange` (`src/ui/themes.ts`) and `motionpause` (`src/ui/motion.ts`) for the tank. One row down to 320 px (`base.css`)                                                     |
 
 ## Security headers and CSP
 

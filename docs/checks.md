@@ -103,7 +103,7 @@ One row per test file, by area; the test names say the rest.
 | `src/ui/storage.test.ts`           | blocked storage never throws                                                                                                                      |
 | `tests/api.test.ts`                | one function, the rewrite, routes as in `docs/api.md`                                                                                             |
 | `tests/docs.test.ts`               | the docs match the repo: links, paths, scripts, tables                                                                                            |
-| `tests/headers.test.ts`            | CSP and the head script's hash, headers, redirects, cache                                                                                         |
+| `tests/headers.test.ts`            | CSP and the head script's hash, headers, redirects, cache, `security.txt`                                                                         |
 | `tests/imports.test.ts`            | relative imports name the `.ts` file                                                                                                              |
 | `tests/playwright-image.test.ts`   | CI's browser image matches `@playwright/test`                                                                                                     |
 | `tests/themes.test.ts`             | each theme's block, button and selector                                                                                                           |
@@ -111,7 +111,7 @@ One row per test file, by area; the test names say the rest.
 | `vite-plugins/api.test.ts`         | the local API, `vercel.json` headers                                                                                                              |
 | `vite-plugins/head.test.ts`        | icons, font preloads, the head script                                                                                                             |
 | `vite-plugins/pages.test.ts`       | pages per language, share tags, sitemap, robots                                                                                                   |
-| `e2e/smoke.spec.ts`                | production headers in a browser, 404, sitemap, images                                                                                             |
+| `e2e/smoke.spec.ts`                | Trusted Types under the production headers, 404, sitemap, share images, icons, `security.txt`                                                     |
 | `e2e/pages.spec.ts`                | each home: words, links, language, themes, pause, no JS                                                                                           |
 | `e2e/tank-decor.spec.ts`           | the decor moves; theme, pause (no jump after it), larger text, the tank laid out again as it grows                                                |
 | `e2e/tank-fish.spec.ts`            | fish swim and fit; empty and failed lists                                                                                                         |
