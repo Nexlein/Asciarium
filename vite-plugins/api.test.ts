@@ -89,7 +89,6 @@ describe('the local API', () => {
         const statuses: number[] = [];
         for (let made = 0; made < 11; made += 1) {
             const spoofed = { 'x-vercel-forwarded-for': `198.51.${made}.7`, 'x-forwarded-for': `192.0.2.${made}` };
-            // oxlint-disable-next-line no-await-in-loop -- the limit counts requests in the order they come
             statuses.push((await post('/api/fish', fishBody(), spoofed)).status);
         }
         expect(statuses.filter((status) => status === 201)).toHaveLength(10);

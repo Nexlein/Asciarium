@@ -10,7 +10,7 @@ import { latest } from '../tests/fixtures.ts';
 import type { Refusal } from './answers.ts';
 import { answer, answerMaking, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { TEXT_SPACING, addRules, composedEscape, openMaker } from './tank.ts';
+import { TEXT_SPACING, addRules, composedEscape, openMaker, seedRandom } from './tank.ts';
 
 /** The fish the API makes in these tests: number 4, after named()'s four. */
 const BULLE: Fish = {
@@ -22,12 +22,6 @@ const BULLE: Fish = {
     size: 2,
     colours: { tail: 'ink', body: 0, eye: 0 }
 };
-
-/** Every draw at random gives 0: the maker starts from the first shapes, at hue 0. */
-const firstDraws = (page: Page) =>
-    page.addInitScript(() => {
-        Math.random = () => 0;
-    });
 
 /** Keeps what the name's error said each time the field takes the focus, and gives it: empty when the error is
  * written after, so a screen reader hears it once, from its live region, not again in the field's description. */
@@ -53,10 +47,11 @@ async function openWith(page: Page, ...made: Parameters<typeof answerMaking>[1][
 test.describe('making a fish', () => {
     test('the keyboard names it, shapes it and sends it; it swims at once, in the list too, and the button goes', async ({
         page,
-        isMobile
+        desktopOnly
     }) => {
-        test.skip(isMobile, 'a keyboard');
-        await firstDraws(page);
+        desktopOnly('a keyboard');
+        // Every draw at random gives 0: the maker starts from the first shapes, at hue 0
+        await seedRandom(page, 0);
         await answer(page, { fish: named() });
         const sent = await answerMaking(page, { fish: BULLE });
         await page.goto('/');
@@ -153,9 +148,9 @@ test.describe('making a fish', () => {
 
     test('Enter sends only from the name: on a shape, a colour or its box, the fish is not sent half chosen', async ({
         page,
-        isMobile
+        desktopOnly
     }) => {
-        test.skip(isMobile, 'a keyboard');
+        desktopOnly('a keyboard');
         const { pane, name } = await openWith(page, { fish: BULLE });
         const tail = pane.getByRole('group', { name: en.maker.tail });
         const size = pane.getByRole('group', { name: en.maker.size });
@@ -196,9 +191,9 @@ test.describe('making a fish', () => {
 
         test('a name refused once the visitor went elsewhere: said under the field, the focus left where they put it', async ({
             page,
-            isMobile
+            desktopOnly
         }) => {
-            test.skip(isMobile, 'a keyboard');
+            desktopOnly('a keyboard');
             const held = Promise.withResolvers<void>();
             const { pane, name, sent } = await openWith(page, {
                 status: 400,
@@ -246,19 +241,19 @@ test.describe('making a fish', () => {
             await send.click();
             await expect(pane.getByRole('status')).toHaveText(en.maker.tooMany);
             await expect.poll(() => tokens).toBe(2);
-            // The visitor reads the refusal while the new token grows old enough. Then the page's clock stops: a send
-            // that waited for a token would never go
-            await page.waitForTimeout(TOKEN_MIN_AGE_MS + 500);
-            await page.clock.pauseAt(Date.now() + 1000);
+            // The visitor reads the refusal while the new token grows old enough, on the page's clock. Then that clock
+            // stops: a send that waited for a token would never go
+            await page.clock.runFor(TOKEN_MIN_AGE_MS + 500);
+            await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
             await send.click();
             await expect.poll(() => sent.length).toBe(2);
         });
 
         test('closed while the fish goes, what stopped it is said under the count, and in the pane once open', async ({
             page,
-            isMobile
+            desktopOnly
         }) => {
-            test.skip(isMobile, 'a keyboard');
+            desktopOnly('a keyboard');
             const held = Promise.withResolvers<void>();
             const { pane, name, button, sent } = await openWith(page, {
                 status: 429,
@@ -283,9 +278,9 @@ test.describe('making a fish', () => {
         });
         test('a name refused once the pane is closed: the line under the count says the fish was not added', async ({
             page,
-            isMobile
+            desktopOnly
         }) => {
-            test.skip(isMobile, 'a keyboard');
+            desktopOnly('a keyboard');
             const held = Promise.withResolvers<void>();
             const { pane, name, button, sent } = await openWith(page, {
                 status: 400,
@@ -348,9 +343,9 @@ test.describe('making a fish', () => {
 
     test('one pane under the words at a time; Escape closes the maker, which keeps what was chosen', async ({
         page,
-        isMobile
+        desktopOnly
     }) => {
-        test.skip(isMobile, 'a keyboard');
+        desktopOnly('a keyboard');
         const { button, pane, name } = await openWith(page);
         await name.fill('Bulle');
         // A key that ends a composition in the name is the field's
@@ -395,8 +390,8 @@ test.describe('making a fish', () => {
             await expect.poll(() => past('.fish-list')).toBeLessThanOrEqual(0);
         });
 
-    test('made while the visitor went elsewhere: the focus stays where they put it', async ({ page, isMobile }) => {
-        test.skip(isMobile, 'a keyboard');
+    test('made while the visitor went elsewhere: the focus stays where they put it', async ({ page, desktopOnly }) => {
+        desktopOnly('a keyboard');
         const held = Promise.withResolvers<void>();
         const { pane, name, sent } = await openWith(page, { fish: BULLE, after: held.promise });
         await name.fill('Bulle');
@@ -460,7 +455,8 @@ test.describe('making a fish', () => {
     });
 
     test('in French, the words and the slider read in French', async ({ page }) => {
-        await firstDraws(page);
+        // Every draw at random gives 0: the maker starts from the first shapes, at hue 0
+        await seedRandom(page, 0);
         await answer(page, { fish: named() });
         await answerMaking(page, { fish: BULLE });
         await page.goto('/fr/');

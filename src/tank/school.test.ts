@@ -183,6 +183,30 @@ describe("the visitor's fish, made during the visit", () => {
         expect([...opacity.values()].every((seen) => seen === 1)).toBe(true);
     });
 
+    it('never draws a fade past whole or past gone, whatever time passed since the last frame', () => {
+        const world = createWorld(1, TANK);
+        const { drawer, opacity } = fakeDrawer();
+        const school = startSchool(world, drawer, pool, NONE, 24);
+        const before = new Set(school.cast.map((member) => member.fish.id));
+        school.arrive({ status: 'swimming', fish: numbered(60) });
+        const leaving = [...before].find((id) => !school.cast.some((member) => member.fish.id === id))!;
+        world.t = FADE * 2;
+        school.draw();
+        expect(opacity.get(numbered(60).id)).toBe(1);
+        expect(opacity.get(leaving)).toBe(0);
+    });
+
+    it('takes the leaving fish away at the very moment its fade is whole, not a frame later', () => {
+        const world = createWorld(1, TANK);
+        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+        school.arrive({ status: 'swimming', fish: numbered(60) });
+        expect(world.fish).toHaveLength(25);
+        // The fade began at 0 s: 1.2 s on, it is whole
+        world.t = FADE;
+        school.frame(true);
+        expect(world.fish).toHaveLength(24);
+    });
+
     it("swims once, as theirs, when it swam already as anyone's: made in another tab, found by the cookie", () => {
         const world = createWorld(1, TANK);
         const { drawer, built } = fakeDrawer();

@@ -4,9 +4,9 @@ import { TOKEN_MIN_AGE_MS } from '../shared/api.ts';
 import { NEMO } from '../tests/fixtures.ts';
 import { expect, test } from './fixtures.ts';
 
-test('a visitor makes a fish and finds it again, with the cookie this engine keeps', async ({ page, isMobile }) => {
+test('a visitor makes a fish and finds it again, with the cookie this engine keeps', async ({ page, desktopOnly }) => {
     // A phone runs the same engine as a desktop project: one fish less against the limit of 10 an hour per address
-    test.skip(isMobile, 'same engine as a desktop project');
+    desktopOnly('same engine as a desktop project');
     await page.goto('/');
     const result = await page.evaluate(
         async ([parts, wait]) => {

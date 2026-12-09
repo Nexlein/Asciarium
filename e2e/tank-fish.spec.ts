@@ -10,7 +10,7 @@ import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { transform } from './tank.ts';
+import { countFrames, transform } from './tank.ts';
 
 /** How many fish a screen of this width shows. */
 async function castSize(page: Page) {
@@ -94,16 +94,18 @@ test.describe('the fish', () => {
     });
 
     test('move while the tank runs, and stand still under the pause', async ({ page }) => {
+        const frames = await countFrames(page);
         await answer(page, { fish: latest(5) });
         await page.goto('/');
         const first = page.locator('.tank .fish').first();
         const before = await transform(first);
         await expect.poll(() => transform(first)).not.toBe(before);
         await page.getByRole('button', { name: en.controls.pause }).click();
+        // The frame already asked for may still run, then no frame is drawn
         await page.waitForTimeout(200);
-        const held = await transform(first);
+        const held = await frames();
         await page.waitForTimeout(500);
-        expect(await transform(first)).toBe(held);
+        expect(await frames()).toBe(held);
     });
 
     test('swim in the window when the styles come after the script, as WebKit may have them', async ({ page }) => {

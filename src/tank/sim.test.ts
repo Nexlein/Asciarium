@@ -222,6 +222,28 @@ describe('bubbles', () => {
         expect(world.bubbles).not.toContain(first);
     });
 
+    it.each([
+        [0.115, '.'],
+        [0.125, '°']
+    ])('show a bubble risen %s of the way as %s: the dot ends a little past a tenth', (risen, glyph) => {
+        const world = createWorld(1, TANK);
+        // No rise of its own: it stays where it is, 450 px under the surface at the start, `risen` of the way up
+        world.bubbles.push({
+            id: 1,
+            x: 300,
+            y: 480 - risen * 450,
+            glyph: '.',
+            marked: false,
+            from: 480,
+            life: 0,
+            rise: 0,
+            phase: 0,
+            popping: undefined
+        });
+        run(world, STEP);
+        expect(world.bubbles[0]?.glyph).toBe(glyph);
+    });
+
     it("pop at the foot of the bar's controls where they rise beneath them, at the surface elsewhere", () => {
         const world = createWorld(1, { ...TANK, bar: { left: 200, right: 400, bottom: 70 } });
         setVents(world, [
@@ -314,5 +336,36 @@ describe('the water', () => {
         expect(away.x - awayX).toBeGreaterThan(away.speed * 1.5);
         expect(far.x - farX).toBeCloseTo(far.speed, 6);
         expect(world.ripples).toHaveLength(1);
+    });
+});
+
+/** A fish facing right in the open, tapped just behind it, that never turns of its own accord. */
+function startled() {
+    const world = createWorld(1, TANK);
+    world.random = () => 0.99;
+    const fish = addFish(world, { id: 'dasher', width: 80, depth: 1 });
+    fish.x = 300;
+    fish.facing = 'right';
+    fish.state = 'cruise';
+    tap(world, fish.x + 40 - 60, fish.y);
+    return { world, fish };
+}
+
+describe('a dash', () => {
+    it('starts at 3.5 times the fish speed: 1 + 2.5 at the first step', () => {
+        const { world, fish } = startled();
+        run(world, STEP);
+        expect(fish.x - 300).toBeCloseTo(fish.speed * STEP * 3.5, 9);
+    });
+
+    it('lasts 1.5 seconds, slowing steadily: 203.75 steps of cruise in all, then the fish cruises on', () => {
+        // Over 90 steps the pace falls from 3.5 to 1 + 2.5/90: 90 steps of cruise plus (2.5 / 1.5) * 68.25 more
+        const { world, fish } = startled();
+        for (let step = 0; step < 90; step++) advance(world, STEP);
+        expect(world.t).toBeCloseTo(1.5, 9);
+        expect(fish.x - 300).toBeCloseTo(fish.speed * STEP * 203.75, 6);
+        const after = fish.x;
+        run(world, STEP);
+        expect(fish.x - after).toBeCloseTo(fish.speed * STEP, 9);
     });
 });

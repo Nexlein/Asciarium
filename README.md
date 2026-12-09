@@ -42,7 +42,7 @@ The one place that says where the work stands.
 
 ## Quick start
 
-Needs Git and [mise](https://mise.jdx.dev).
+Needs Git and [mise](https://mise.jdx.dev); also Docker for the visual tests and the Redis tests (below). Without Docker, `npm run test:redis` cannot run: CI runs those tests on every pull request, and locally they show as skipped in `npm test`.
 
 ```bash
 mise run setup   # Node and the hook tools (mise.toml), npm packages and Git hooks, Playwright's Chromium

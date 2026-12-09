@@ -43,8 +43,8 @@ test('the light takes the colour of the theme picked', async ({ page }) => {
         .toBeGreaterThan(60);
 });
 
-test('the planes drift against a mouse, the near ones most', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'a mouse');
+test('the planes drift against a mouse, the near ones most', async ({ page, desktopOnly }) => {
+    desktopOnly('a mouse');
     await page.goto('/');
     const tank = await page.locator('.tank').boundingBox();
     if (!tank) throw new Error('no tank');

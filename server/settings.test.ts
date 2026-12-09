@@ -47,6 +47,22 @@ describe('readSettings, production', () => {
         if (value) expect(result.problems[0]).not.toContain(value);
     });
 
+    it.each([['ASCIARIUM_COOKIE_KEY'], ['ASCIARIUM_FORM_KEY'], ['ASCIARIUM_IP_KEY']])(
+        'refuses to run with %s as the only key set, naming the other two',
+        (only) => {
+            const keys = ['ASCIARIUM_COOKIE_KEY', 'ASCIARIUM_FORM_KEY', 'ASCIARIUM_IP_KEY'];
+            const env = {
+                ...production,
+                ...Object.fromEntries(keys.filter((name) => name !== only).map((name) => [name, undefined]))
+            };
+            const result = readSettings(env);
+            expect(result.ok).toBe(false);
+            expect(result.ok ? [] : result.problems.map((problem) => problem.split(':')[0])).toEqual(
+                keys.filter((name) => name !== only)
+            );
+        }
+    );
+
     it('lists every problem at once', () => {
         const result = readSettings({ VERCEL_ENV: 'production' });
         expect(result.ok ? [] : result.problems).toHaveLength(5);

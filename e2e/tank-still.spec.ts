@@ -24,8 +24,8 @@ test.describe('with reduced motion', () => {
         await expect(page.locator('.tank .bubble, .tank .snow')).toHaveCount(0);
     });
 
-    test('a fish still shows its card, at once and without turning', async ({ page, isMobile }) => {
-        test.skip(isMobile, 'a mouse');
+    test('a fish still shows its card, at once and without turning', async ({ page, desktopOnly }) => {
+        desktopOnly('a mouse');
         await answer(page, { fish: latest(2) });
         await page.goto('/');
         // Through its row in the list, which a mouse always reaches: drawn once where a random seed puts it, a still
@@ -62,8 +62,8 @@ test('reduced motion turned on mid-visit stops the decor and takes the bubbles a
     await expect(page.locator('.tank .bubble').first()).toBeAttached({ timeout: 10_000 });
 });
 
-test('a card the mouse turned stands straight once reduced motion comes on', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'a mouse');
+test('a card the mouse turned stands straight once reduced motion comes on', async ({ page, desktopOnly }) => {
+    desktopOnly('a mouse');
     await answer(page, { fish: latest(2) });
     await page.goto('/');
     // Through its row in the list, as in the test with reduced motion from the start; the mouse inside it turns the card

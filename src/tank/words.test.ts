@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NAME_MAX } from '../../shared/name.ts';
 import { NEMO, member } from '../../tests/fixtures.ts';
 import {
     askText,
@@ -220,14 +221,14 @@ describe('making a fish, in words', () => {
     });
 
     it('counts the name against its longest', () => {
-        expect(nameCountText(5, 'en')).toBe('5/16');
-        expect(nameCountText(18, 'fr')).toBe('18/16');
+        expect(nameCountText(5, 'en')).toBe(`5/${NAME_MAX}`);
+        expect(nameCountText(NAME_MAX + 2, 'fr')).toBe(`${NAME_MAX + 2}/${NAME_MAX}`);
     });
 
     it('says why a name is refused, by the rules or by the server', () => {
         expect(nameErrorText('empty', 'en')).toBe('Give your fish a name.');
-        expect(nameErrorText('too-long', 'en')).toBe('16 characters at most.');
-        expect(nameErrorText('too-long', 'fr')).toBe('16\u00a0caractères au plus.');
+        expect(nameErrorText('too-long', 'en')).toBe(`${NAME_MAX} characters at most.`);
+        expect(nameErrorText('too-long', 'fr')).toBe(`${NAME_MAX}\u00a0caractères au plus.`);
         expect(nameErrorText('bad-character', 'en')).toBe("Letters, digits, spaces, ' _ and - only.");
         expect(nameErrorText('no-letter', 'fr')).toBe('Le nom doit contenir une lettre.');
         expect(nameErrorText('refused', 'en')).toBe('Choose another name.');

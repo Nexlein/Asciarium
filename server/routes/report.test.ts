@@ -32,7 +32,6 @@ describe('POST /api/report', () => {
         const reporters = await Promise.all(['A', 'B', 'C'].map((name) => store.inner.create(aged(name))));
         const ips = ['203.0.113.7', '198.51.100.7', '192.0.2.7'];
         for (const [at, reporter] of reporters.entries()) {
-            // oxlint-disable-next-line no-await-in-loop -- reports are judged in the order they come
             const response = await send(settings, target.id, reporter, ips[at]);
             expect(response.status).toBe(204);
             expect(response.headers.get('Cache-Control')).toBe('no-store');
@@ -156,7 +155,6 @@ describe('POST /api/report', () => {
         const target = await store.inner.create(newFish('Target'));
         const reporter = await store.inner.create(aged('A'));
         for (let sent = 0; sent < 10; sent += 1) {
-            // oxlint-disable-next-line no-await-in-loop -- the limit counts requests in the order they come
             expect((await send(settings, target.id, reporter)).status).toBe(204);
         }
         const refused = await send(settings, target.id, reporter);

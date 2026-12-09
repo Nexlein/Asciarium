@@ -105,9 +105,9 @@ for (const { path, words } of [
 // ADR 0010: on a phone, text reads at 14 px at least
 test('on a phone, every word in the tank is 14 px at least: with the list open, a card, then the maker', async ({
     page,
-    isMobile
+    mobileOnly
 }) => {
-    test.skip(!isMobile, 'a phone');
+    mobileOnly('a phone');
     const fish = named();
     await answer(page, { fish }, fish[2]);
     await page.goto('/');

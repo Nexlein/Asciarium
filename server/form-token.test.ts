@@ -42,6 +42,7 @@ describe('form token', () => {
         ['a signed token of another shape', () => `v1.${issuedAt}.x.${sign(key, `v1.${issuedAt}.x`)}`],
         ['another version', () => issueToken(key, issuedAt).replace(/^v1/, 'v2')],
         ['not a string', () => 42],
+        ['a list holding a token: it would read as the token itself', () => [issueToken(key, issuedAt)]],
         ['nothing', () => undefined]
     ])('refuses %s', (_label, make) => {
         // Inside the window, for a time changed by a millisecond too: only the signature can refuse it

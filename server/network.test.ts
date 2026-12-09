@@ -16,6 +16,9 @@ describe('networksOf', () => {
         ['2001:0db8:00aa:00bb:0000:0000:0000:0001', '2001:db8:aa:bb::/64', '2001:db8:aa::/48'],
         ['2001:db8::1', '2001:db8:0:0::/64', '2001:db8:0::/48'],
         ['::1', '0:0:0:0::/64', '0:0:0::/48'],
+        // Only ::ffff:0:0/96 is IPv4: a one in the first or the fifth group keeps it an IPv6 address
+        ['1:0:0:0:0:ffff:cb00:7107', '1:0:0:0::/64', '1:0:0::/48'],
+        ['0:0:0:0:1:ffff:cb00:7107', '0:0:0:0::/64', '0:0:0::/48'],
         ['64:ff9b::203.0.113.7', '64:ff9b:0:0::/64', '64:ff9b:0::/48']
     ])('%s: address %s, block %s', (ip, address, block) => {
         expect(networksOf(ip)).toEqual({ address, block });
@@ -27,12 +30,18 @@ describe('networksOf', () => {
         expect(networksOf('2001:db8:aa:bb::1').address).not.toBe(networksOf('2001:db8:aa:cc::1').address);
     });
 
-    it.each([[undefined], [null], [''], ['not an ip'], ['203.0.113.300'], ['fe80::1%eth0'], ['1:2:3:4:5:6:7:8:9']])(
-        'puts an unreadable address (%s) in one shared network',
-        (ip) => {
-            expect(networksOf(ip)).toEqual({ address: 'unknown', block: 'unknown' });
-        }
-    );
+    it.each([
+        [undefined],
+        [null],
+        [''],
+        ['not an ip'],
+        ['203.0.113.300'],
+        ['fe80::1%eth0'],
+        ['1:2:3:4:5:6:7:8:9'],
+        ['1::2::3']
+    ])('puts an unreadable address (%s) in one shared network', (ip) => {
+        expect(networksOf(ip)).toEqual({ address: 'unknown', block: 'unknown' });
+    });
 });
 
 describe('clientNetworks', () => {

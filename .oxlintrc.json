@@ -27,7 +27,8 @@
     },
     "overrides": [
         {
-            "files": ["e2e/**", "scripts/**"],
+            // Steps that must run one after the other (a count, a limit, an order): tests, the store contract, scripts
+            "files": ["e2e/**", "scripts/**", "**/*.test.ts", "server/store/contract.ts"],
             "rules": {
                 "no-await-in-loop": "off"
             }

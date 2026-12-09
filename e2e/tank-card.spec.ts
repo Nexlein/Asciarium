@@ -7,7 +7,7 @@ import { LEAVE_WAIT, TAP_SLOP } from '../src/tank/pointer.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { cardCoversList, composedEscape, reachedMiddle, transform } from './tank.ts';
+import { cardCoversList, composedEscape, reachedMiddle, seedRandom, transform, useFixedDay } from './tank.ts';
 
 /** The middle of a fish, once the pointer can reach it there: a fish swimming behind the words cannot be looked at. A
  * still one (reduced motion, the pause) may never come out: reach it through its row in the list. */
@@ -54,17 +54,17 @@ test.describe("a fish's card", () => {
     // fixed: the frames go on
     test.use({ timezoneId: 'Europe/Paris' });
     test.beforeEach(async ({ page }) => {
-        await page.clock.setFixedTime(new Date('2026-12-09T12:00:00+01:00'));
+        await useFixedDay(page);
         // One seed for the tank (src/tank/tank.ts): its one fish swims below the words on every screen these tests use.
         // Drawn at random, a slow fish behind the words could stay out of reach longer than a test waits
-        await page.addInitScript(() => (Math.random = () => 0.5));
+        await seedRandom(page);
     });
 
     test('a mouse over a fish holds it and shows its card; off it, the fish swims on and the card goes', async ({
         page,
-        isMobile
+        desktopOnly
     }) => {
-        test.skip(isMobile, 'a mouse');
+        desktopOnly('a mouse');
         const only = latest(1);
         await answer(page, { fish: only }, only[0]);
         await page.goto('/');
@@ -93,9 +93,9 @@ test.describe("a fish's card", () => {
 
     test('the card waits for a mouse crossing to it and stays under it; Escape puts it away, the mouse left there', async ({
         page,
-        isMobile
+        desktopOnly
     }) => {
-        test.skip(isMobile, 'a mouse');
+        desktopOnly('a mouse');
         await answer(page, { fish: latest(1) });
         await page.goto('/');
         const fish = page.locator('.tank .fish');
@@ -134,8 +134,11 @@ test.describe("a fish's card", () => {
         await expect(card).toBeVisible();
     });
 
-    test('off its fish, the card goes a moment later however much the mouse moves on', async ({ page, isMobile }) => {
-        test.skip(isMobile, 'a mouse');
+    test('off its fish, the card goes a moment later however much the mouse moves on', async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a mouse');
         await answer(page, { fish: latest(1) });
         await page.goto('/');
         const fish = page.locator('.tank .fish');
@@ -164,9 +167,9 @@ test.describe("a fish's card", () => {
 
     test("only the newest and the visitor's own fish are marked; in French, the card is French", async ({
         page,
-        isMobile
+        desktopOnly
     }) => {
-        test.skip(isMobile, 'a mouse');
+        desktopOnly('a mouse');
         const two = latest(2);
         await answer(page, { fish: two }, two[1]);
         await page.goto('/fr/');
@@ -188,9 +191,9 @@ test.describe("a fish's card", () => {
 
     test('a finger holds a fish with a tap, and lets go with another, on it or on the water', async ({
         page,
-        isMobile
+        mobileOnly
     }) => {
-        test.skip(!isMobile, 'a touch screen');
+        mobileOnly('a touch screen');
         await answer(page, { fish: latest(1) });
         await page.goto('/');
         const fish = page.locator('.tank .fish');
@@ -234,9 +237,9 @@ test.describe("a fish's card", () => {
 
     test('a finger that swipes from a fish holds none: the page scrolls, or it lifts away; a tap that shakes holds it', async ({
         page,
-        isMobile
+        mobileOnly
     }) => {
-        test.skip(!isMobile, 'a touch screen');
+        mobileOnly('a touch screen');
         await answer(page, { fish: latest(1) });
         await page.goto('/');
         const fish = page.locator('.tank .fish');

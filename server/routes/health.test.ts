@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StoreUnavailable } from '../store/store.ts';
 import { request, watched, WatchedStore } from './fixtures.ts';
-import { health } from './health.ts';
+import { health, misconfigured } from './health.ts';
 import { newFish } from '../../tests/fixtures.ts';
 
 const check = (store = new WatchedStore(), path = '/api/health') => health(request(path), watched(store).settings);
@@ -41,6 +41,13 @@ describe('GET /api/health', () => {
         expect(response.status).toBe(503);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
         expect(await response.json()).toEqual({ status: 'unavailable' });
+    });
+
+    it('answers 500 misconfigured, kept by no cache, when a production setting is missing', async () => {
+        const response = misconfigured();
+        expect(response.status).toBe(500);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+        expect(await response.json()).toEqual({ status: 'misconfigured' });
     });
 
     it('refuses a query string, which would get past the edge cache, without a store call', async () => {

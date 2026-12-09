@@ -27,7 +27,6 @@ function report(target: string, block: string, more: Partial<ReportInput> = {}):
 async function hidden(store: OwnerStore, fishName = 'Hidden'): Promise<Fish> {
     const fish = await store.create(newFish(fishName));
     for (const block of ['n1', 'n2', 'n3']) {
-        // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
         await store.report(report(fish.id, block));
     }
     return fish;
@@ -55,7 +54,6 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const store = await fresh();
             const made: Fish[] = [];
             for (const letter of ['A', 'B', 'C', 'D']) {
-                // oxlint-disable-next-line no-await-in-loop -- the order of creation is what is tested
                 made.push(await store.create(newFish(letter)));
             }
             expect(await store.list(3)).toEqual(made.toReversed().slice(0, 3));
@@ -174,9 +172,7 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const kept = await store.create(newFish('A'));
             const dropped = await store.create(newFish('B'));
             for (const fish of [kept, dropped]) {
-                // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
                 await store.report(report(fish.id, 'n1'));
-                // oxlint-disable-next-line no-await-in-loop
                 await store.report(report(fish.id, 'n2'));
             }
             expect(await store.report(report(kept.id, 'n3', { now: noon + DAY_MS - 1 }))).toBe('hidden');
@@ -199,9 +195,7 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const second = await store.create(newFish('B'));
             const once = { autoHidePerDay: 1 };
             for (const block of ['n1', 'n2']) {
-                // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
                 await store.report(report(first.id, block, once));
-                // oxlint-disable-next-line no-await-in-loop
                 await store.report(report(second.id, block, once));
             }
             expect(await store.report(report(first.id, 'n3', once))).toBe('hidden');
@@ -216,11 +210,9 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const fish: Fish[] = [];
             const outcomes: string[] = [];
             for (const letter of ['A', 'B', 'C', 'D', 'E', 'F']) {
-                // oxlint-disable-next-line no-await-in-loop -- the order of the hides is what is tested
                 const made = await store.create(newFish(letter));
                 fish.push(made);
                 for (const block of ['n1', 'n2', 'n3']) {
-                    // oxlint-disable-next-line no-await-in-loop
                     outcomes.push(await store.report(report(made.id, block, { now: late })));
                 }
             }
@@ -298,7 +290,6 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const store = await fresh();
             const fish = await store.create(newFish());
             for (const block of ['n1', 'n2', 'n3']) {
-                // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
                 await store.report(report(fish.id, block, { reporter: `r-${block}` }));
             }
             expect(await store.restore(fish.id, noon + HOUR_MS)).toBe('done');
@@ -311,7 +302,6 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const outcomes = [];
             // New reporters from the blocks that reported it before count for nothing; three new blocks hide it
             for (const block of ['n1', 'n2', 'n3', 'n4', 'n5', 'n6']) {
-                // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
                 outcomes.push(await store.report(report(fish.id, block, later)));
             }
             expect(outcomes).toEqual(['counted', 'counted', 'counted', 'counted', 'counted', 'hidden']);
@@ -321,7 +311,6 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const store = await fresh();
             const fish = await store.create(newFish());
             for (const block of ['n1', 'n2', 'n3']) {
-                // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
                 await store.report(report(fish.id, block, { autoHidePerDay: 0 }));
             }
             expect(await store.waiting(noon, DAY_MS)).toEqual([{ state: { status: 'swimming', fish }, blocks: 3 }]);
@@ -376,7 +365,6 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const store = await fresh();
             const made: Fish[] = [];
             for (const fishName of ['A', 'B', 'C', 'D']) {
-                // oxlint-disable-next-line no-await-in-loop -- the numbers follow the order
                 made.push(await store.create(newFish(fishName)));
             }
             const [a, b, c, d] = made.map(({ id }) => id) as [string, string, string, string];
@@ -404,7 +392,6 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const fish = await store.create(newFish());
             const reports = ['net-a', 'net-b', 'net-c'].map((block) => report(fish.id, block));
             for (const input of reports) {
-                // oxlint-disable-next-line no-await-in-loop -- reports are counted in the order they come
                 await store.report(input);
             }
             await store.spendNonce('nonce-kept', 60);

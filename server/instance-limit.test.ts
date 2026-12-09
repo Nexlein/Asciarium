@@ -25,6 +25,13 @@ describe('InstanceLimit', () => {
         expect(send(limit, '203.0.113.7', 1, Date.UTC(2026, 11, 6))).toBe(1);
     });
 
+    it('refuses the request after the last one a day allows, at the smallest limit', () => {
+        const limit = new InstanceLimit({ perAddressDay: 1, perBlockDay: 1, networksKept: 10 });
+        expect(send(limit, '203.0.113.7', 2)).toBe(1);
+        expect(send(limit, '203.0.113.8', 1)).toBe(0);
+        expect(send(limit, '198.51.100.1', 1)).toBe(1);
+    });
+
     it('counts an IPv6 /64 as one address, and a /48 as one block', () => {
         const limit = new InstanceLimit();
         const perAddress = INSTANCE_LIMITS.perAddressDay;
