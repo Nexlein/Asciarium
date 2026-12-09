@@ -121,6 +121,10 @@ describe('readFish', () => {
         expect(readFish({ ...fish, owner: 'x', colours: { ...NEMO.colours, mouth: 90 } })).toEqual(fish);
     });
 
+    it('takes the number 0, the first fish', () => {
+        expect(readFish({ ...fish, number: 0 })).toEqual({ ...fish, number: 0 });
+    });
+
     it.each([
         ['bad parts', { ...fish, tail: '<>' }],
         ['no id', { ...fish, id: undefined }],

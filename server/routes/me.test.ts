@@ -27,6 +27,7 @@ describe('GET /api/me', () => {
         const { settings, store } = watched();
         const fish = await store.inner.create(newFish());
         const response = await me(request('/api/me', { changes: { cookie: cookieFor(fish.id, settings) } }), settings);
+        expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ status: 'swimming', fish });
         expect(response.headers.get('Set-Cookie')).toBe(setCookie(fish.id, settings.cookie));
         expect(response.headers.get('Cache-Control')).toBe('private, no-store');
@@ -45,6 +46,7 @@ describe('GET /api/me', () => {
         const { settings } = watched(new RemovedStore());
         const id = crypto.randomUUID();
         const response = await me(request('/api/me', { changes: { cookie: cookieFor(id, settings) } }), settings);
+        expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ status: 'removed' });
         expect(response.headers.get('Set-Cookie')).toBe(setCookie(id, settings.cookie));
     });

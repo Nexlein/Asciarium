@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkJsonType, checkOrigin, fail, json, readBody, refuseUncached } from './http.ts';
+import { checkJsonType, checkOrigin, fail, json, noContent, readBody, readWrite, refuseUncached } from './http.ts';
 import { BODY_MAX } from './rules.ts';
 
 const url = 'https://asciarium.nexlein.dev/api/fish';
@@ -14,6 +14,13 @@ describe('answers', () => {
         expect(await response.json()).toEqual({ a: 1 });
         expect(json({}, 200, { 'Cache-Control': 's-maxage=15' }).headers.get('Cache-Control')).toBe('s-maxage=15');
         expect(json({}, 200, { 'cache-control': 's-maxage=15' }).headers.get('Cache-Control')).toBe('s-maxage=15');
+    });
+
+    it('say 204 with nothing, and no cache keeps them', async () => {
+        const response = noContent();
+        expect(response.status).toBe(204);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+        expect(await response.text()).toBe('');
     });
 
     it('give each error code its status', async () => {
@@ -119,5 +126,21 @@ describe('readBody', () => {
 
     it('counts bytes, not characters', async () => {
         expect(await readBody(post({ body: 'é'.repeat(BODY_MAX / 2 + 1) }))).toBeUndefined();
+    });
+});
+
+describe('readWrite', () => {
+    const origin = 'https://asciarium.nexlein.dev';
+    const write = (body: Uint8Array) => post({ body, headers: { origin, 'content-type': 'application/json' } });
+
+    it('answers 400 for a body that is not UTF-8 and so not JSON, instead of throwing', async () => {
+        const answer = await readWrite(write(new Uint8Array([0xff, 0x7b, 0x7d])), [origin]);
+        expect(answer).toBeInstanceOf(Response);
+        expect((answer as Response).status).toBe(400);
+    });
+
+    it('reads a byte that is not UTF-8 inside a string as the replacement character', async () => {
+        const bytes = new Uint8Array([0x7b, 0x22, 0x61, 0x22, 0x3a, 0x22, 0xff, 0x22, 0x7d]);
+        expect(await readWrite(write(bytes), [origin])).toEqual({ a: '\uFFFD' });
     });
 });

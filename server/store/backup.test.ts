@@ -50,6 +50,15 @@ describe('a backup file', () => {
         expect(readBackup(only(later), NOW)?.fish).toEqual([later]);
     });
 
+    it('reads a fish made exactly a day after the import, and counts from 0 to a trillion less one', () => {
+        const edge = { status: 'swimming', fish: { ...fish(A, 0), createdAt: '2026-12-07T00:00:00.000Z' } };
+        expect(readBackup(only(edge), NOW)?.fish).toEqual([edge]);
+        expect(readBackup(text({ ...backup, fish: [], waiting: [], made: 0 }), NOW)?.made).toBe(0);
+        expect(readBackup(text({ ...backup, fish: [], waiting: [], made: 999_999_999_999 }), NOW)?.made).toBe(
+            999_999_999_999
+        );
+    });
+
     it('keeps only the fields a fish has', () => {
         const more = { status: 'swimming', extra: 1, fish: { ...fish(A, 0), admin: true } };
         expect(readBackup(only(more), NOW)).toEqual({ ...backup, fish: [backup.fish[0]], waiting: [] });
@@ -61,6 +70,8 @@ describe('a backup file', () => {
         ['another version', text({ ...backup, version: 2 })],
         ['a negative count', text({ ...backup, made: -1 })],
         ['a count past what the store writes exactly', text({ ...backup, made: 1e15 })],
+        ['a count of a trillion', text({ ...backup, fish: [], waiting: [], made: 1e12 })],
+        ['a waiting list that is not a list', text({ ...backup, waiting: 'xyz' })],
         ['a count as text', text({ ...backup, made: '4' })],
         ['a fish with a part out of its list', only({ status: 'swimming', fish: { ...fish(A, 0), eye: '!' } })],
         ['a fish with a name the site would change', only({ status: 'swimming', fish: fish(A, 0, ' Nemo') })],
