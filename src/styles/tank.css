@@ -366,6 +366,25 @@
     display: inline-block;
 }
 
+/* Depth, beyond the size and the haze: a near fish casts a soft shadow down onto the water, a middle one a nearer,
+   fainter one (--fish-shadow, in Daylight only); a far one is out of focus, but for the one held, which is read. The
+   shadow is drawn once with the line, and the blur on the fish's own layer: neither repaints as the fish moves */
+.plane-near .fish-line {
+    text-shadow: 0 0.3em 0.18em var(--fish-shadow);
+}
+
+.plane-mid .fish-line {
+    text-shadow: 0 0.22em 0.16em var(--fish-shadow);
+}
+
+.plane-far .fish-line {
+    filter: blur(0.9px);
+}
+
+.plane-far .fish-held .fish-line {
+    filter: none;
+}
+
 /* The visitor's own fish carries its name under it, moved along by a wall to stay in the tank (--name-shift, set by
    src/tank/render.ts, which measures the name in this font: NAME) */
 .fish-own {
@@ -420,6 +439,12 @@
     .plane .fish-part,
     .plane .fish-own {
         color: CanvasText;
+    }
+
+    /* Text as it is: no blur, no shadow (Chromium and Firefox drop the shadow themselves; WebKit keeps it) */
+    .plane .fish-line {
+        filter: none;
+        text-shadow: none;
     }
 }
 
