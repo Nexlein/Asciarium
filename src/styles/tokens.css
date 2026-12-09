@@ -3,7 +3,8 @@
  *
  * A theme is SIX colours plus a colour scheme, in one block keyed on [data-theme='<id>'], with the lightness and
  * chroma (--fish-l, --fish-c) that every fish hue takes. Everything else (surfaces, text tones, lines, the water, a
- * card's glass and its shadow) is derived below, the same way for every theme.
+ * card's glass and its shadow) is derived below, the same way for every theme; a light theme's water and floor take
+ * the tank's own colours (--sky-water, --sand, --rock), in light-dark().
  *
  *   --bg       page background           --signal  the accent: activity, the one bright colour, used sparingly
  *   --surface  cards and panels          --cold    the quiet blue-grey of anything idle
@@ -43,8 +44,8 @@
     --signal: #4f46e5;
     --cold: #64748b;
     --third: #047857;
-    --fish-l: 0.5;
-    --fish-c: 0.085;
+    --fish-l: 0.48;
+    --fish-c: 0.08;
 
     color-scheme: light;
 }
@@ -58,8 +59,8 @@
         --signal: #4f46e5;
         --cold: #64748b;
         --third: #047857;
-        --fish-l: 0.5;
-        --fish-c: 0.085;
+        --fish-l: 0.48;
+        --fish-c: 0.08;
 
         color-scheme: light;
     }
@@ -80,23 +81,27 @@
        it reads at AA (tests/tokens.test.ts) */
     --on-water: color-mix(in oklab, var(--ink) 80%, var(--bg));
 
-    /* The water (src/styles/tank.css): light-dark() takes the theme's colour scheme, so a dark theme gets deep water
-       lit in --cold, a light one sky water with white rays */
+    /* The water (src/styles/tank.css), top, middle and deep: light-dark() takes the theme's colour scheme, so a dark
+       theme gets deep water lit in --cold, through the page's colour; a light one clear blue water, --sky-water mixed
+       with white, the surface all light and bluer as it goes down, with white rays and white light on it. The six
+       colours stay the portfolio's: the water's blue is the tank's own */
+    --sky-water: #3f97d8;
     --water-top: light-dark(
-        color-mix(in oklab, var(--bg) 88%, #7dd3fc),
+        color-mix(in oklab, var(--sky-water) 5%, #fff),
         color-mix(in oklab, var(--bg) 80%, var(--cold))
     );
-    --water-deep: light-dark(color-mix(in oklab, var(--bg) 82%, var(--cold)), color-mix(in oklab, var(--bg) 70%, #000));
-    --water-light: light-dark(
-        color-mix(in oklab, var(--cold) 30%, var(--bg)),
-        color-mix(in oklab, var(--cold) 50%, var(--bg))
-    );
-    --ray: light-dark(rgb(255 255 255 / 70%), color-mix(in oklab, var(--cold) 22%, transparent));
-    --vignette: light-dark(rgb(30 41 59 / 12%), rgb(0 0 0 / 60%));
-    --kelp: color-mix(in oklab, var(--third) 70%, var(--bg));
-    --kelp-dark: color-mix(in oklab, var(--third) 38%, var(--bg));
-    --rock: color-mix(in oklab, var(--ink) 52%, var(--bg));
-    --rock-fill: color-mix(in oklab, var(--ink) 22%, var(--bg));
+    --water-mid: light-dark(color-mix(in oklab, var(--sky-water) 45%, #fff), var(--bg));
+    --water-deep: light-dark(color-mix(in oklab, var(--sky-water) 67%, #fff), color-mix(in oklab, var(--bg) 70%, #000));
+    --water-light: light-dark(#fff, color-mix(in oklab, var(--cold) 50%, var(--bg)));
+    --ray: light-dark(rgb(255 255 255 / 85%), color-mix(in oklab, var(--cold) 22%, transparent));
+    --vignette: light-dark(rgb(20 50 110 / 14%), rgb(0 0 0 / 60%));
+    --kelp: color-mix(in oklab, var(--third) 70%, var(--water-mid));
+    --kelp-dark: color-mix(in oklab, var(--third) 38%, var(--water-mid));
+
+    /* The floor: in a light theme, warm sand and brown rocks; in a dark one, shades of the ink */
+    --sand: light-dark(#b49a6c, color-mix(in oklab, var(--ink) 45%, var(--bg)));
+    --rock: light-dark(#7a6550, color-mix(in oklab, var(--ink) 52%, var(--bg)));
+    --rock-fill: light-dark(#dccbab, color-mix(in oklab, var(--ink) 22%, var(--bg)));
 
     /* Frosted glass, for a fish's card, the panes under the words and the name's field: the surface seen through, its
        edge catching the light */
