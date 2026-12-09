@@ -1,11 +1,12 @@
-// The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, also
-// on a fish's card of glass over the water and on the row chosen in the list of fish, the bar reads on the water and
-// its rays, and the no-JavaScript fallback for a light system preference repeats Daylight's values exactly. The
-// canvas draws in the page's monospace.
+// The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, as an
+// anemone takes it and as a fish does (src/tank/chroma.ts), also on a fish's card of glass over the water and on the
+// row chosen in the list of fish, the bar reads on the water and its rays, and the no-JavaScript fallback for a light
+// system preference repeats Daylight's values exactly. The canvas draws in the page's monospace.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HUE_MAX } from '../shared/fish.ts';
+import { vividChroma } from '../src/tank/chroma.ts';
 import { THEMES } from '../src/ui/themes.ts';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
@@ -162,6 +163,16 @@ function evaluate(expression: string, tokens: Record<string, string>): Rgb {
     return fromOklab(x.map((channel, at) => share * channel + (1 - share) * (y[at] ?? 0)) as Rgb);
 }
 
+/** A fish's every hue as vivid as sRGB holds it, at the theme's lightness, as `hue <h>`. */
+function vivid(tokens: Record<string, string>): [string, Rgb][] {
+    const lightness = Number(tokens['--fish-l']);
+    const most = Number(tokens['--fish-vivid']);
+    return Array.from({ length: HUE_MAX + 1 }, (_, hue): [string, Rgb] => [
+        `hue ${hue}`,
+        fromOklch(lightness, vividChroma(lightness, most, hue), hue)
+    ]);
+}
+
 /** The derived block: surfaces, text tones, the water, the glass. */
 const derived = block('[data-theme] {');
 
@@ -174,7 +185,7 @@ describe('themes', () => {
     const daylight = block("[data-theme='daylight']");
     const lightFallback = block(':root:not([data-theme])');
 
-    it('each sets the six colours, the colour scheme and the fish lightness and chroma', () => {
+    it('each sets the six colours, the colour scheme, and the fish lightness, chroma and most chroma', () => {
         const inputs = [
             '--bg',
             '--surface',
@@ -184,7 +195,8 @@ describe('themes', () => {
             '--third',
             'color-scheme',
             '--fish-l',
-            '--fish-c'
+            '--fish-c',
+            '--fish-vivid'
         ];
         for (const [name, tokens] of all) expect(Object.keys(tokens).toSorted(), name).toEqual(inputs.toSorted());
     });
@@ -213,6 +225,34 @@ describe('themes', () => {
     );
 
     it.each(all)(
+        "%s: a fish's every hue, as vivid as sRGB holds it, reads at AA on the page, a card and a raised card",
+        (_, tokens) => {
+            const unders = [fromHex(tokens['--bg']), fromHex(tokens['--surface']), raised(tokens)];
+            const failing = vivid(tokens).flatMap(([name, colour]) =>
+                unders
+                    .filter((under) => contrast(colour, under) < 4.5)
+                    .map((under) => `${name}: ${contrast(colour, under).toFixed(2)}:1`)
+            );
+            expect(failing).toEqual([]);
+        }
+    );
+
+    it.each(all)('%s: takes each hue further than the chroma any hue takes, never past its most', (_, tokens) => {
+        const lightness = Number(tokens['--fish-l']);
+        const most = Number(tokens['--fish-vivid']);
+        expect(most).toBeGreaterThan(Number(tokens['--fish-c']));
+        for (let hue = 0; hue <= HUE_MAX; hue += 1) {
+            expect(vividChroma(lightness, most, hue), `hue ${hue}`).toBeGreaterThanOrEqual(Number(tokens['--fish-c']));
+            // The screen shows it: inside sRGB as computed apart from src/tank/chroma.ts
+            const colour = fromOklch(lightness, vividChroma(lightness, most, hue), hue);
+            expect(
+                colour.every((channel) => channel >= -1e-4 && channel <= 1 + 1e-4),
+                `hue ${hue}`
+            ).toBe(true);
+        }
+    });
+
+    it.each(all)(
         "%s: on a fish's card, glass over the water top to bottom, every hue, the text, muted and the marks read at AA",
         (_, tokens) => {
             // The glass is the surface, see-through: drawn over the water as the screen blends it
@@ -228,8 +268,7 @@ describe('themes', () => {
                 ['muted', evaluate(derived['--muted'] ?? '', tokens)],
                 ['signal, the marks', fromHex(tokens['--signal'])]
             ];
-            for (let hue = 0; hue <= HUE_MAX; hue += 1)
-                texts.push([`hue ${hue}`, fromOklch(Number(tokens['--fish-l']), Number(tokens['--fish-c']), hue)]);
+            texts.push(...vivid(tokens));
             const failing = texts.flatMap(([name, text]) =>
                 unders
                     .filter((under) => contrast(text, under) < 4.5)

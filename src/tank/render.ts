@@ -5,6 +5,7 @@
 import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { FishParts } from '../../shared/fish.ts';
 import type { Member } from './cast.ts';
+import { tint } from './hues.ts';
 import type { FishDrawer } from './school.ts';
 import { screen } from './screen.ts';
 import type { Bubble, Depth, Swimmer } from './sim.ts';
@@ -111,25 +112,25 @@ export function fishSize(depth: Depth): number {
     return FISH_SIZE[screen()][depth];
 }
 
-/** Writes the fish's line facing its way: one span per run of one colour, its hue through a custom property. Its parts
+/** Writes the fish's line facing its way: one span per run of one colour, tinted with its hue (hues.ts). Its parts
  * are enough: a fish being made has no number yet. */
 export function paint(line: HTMLElement, fish: FishParts, facing: 'right' | 'left'): void {
     line.replaceChildren(
         ...fishSegments(fish, facing).map(({ text, colour }) => {
             const part = document.createElement('span');
             part.className = colour === 'ink' ? 'fish-part fish-ink' : 'fish-part';
-            if (colour !== 'ink') part.style.setProperty('--hue', String(colour));
+            if (colour !== 'ink') tint(part, colour);
             part.textContent = text;
             return part;
         })
     );
 }
 
-/** Gives an element its fish's body colour to glow in: its hue as --hue, or .glow-ink for the text colour. */
+/** Gives an element its fish's body colour to glow in: tinted with its hue (hues.ts), or .glow-ink for the text colour. */
 export function glowLike(element: HTMLElement, fish: FishParts): void {
     const { body } = fish.colours;
     element.classList.toggle('glow-ink', body === 'ink');
-    if (body !== 'ink') element.style.setProperty('--hue', String(body));
+    if (body !== 'ink') tint(element, body);
 }
 
 interface Drawn {

@@ -90,7 +90,8 @@ One row per test file, by area; the test names say the rest.
 | `src/tank/data.test.ts`            | the API client: fish, yours, reports, a new fish, its token kept or refused, timeouts                                                             |
 | `src/tank/keep-loading.test.ts`    | the list asked again until it comes                                                                                                               |
 | `src/tank/list.test.ts`            | the list's order, type-ahead                                                                                                                      |
-| `src/tank/maker-fields.test.ts`    | the maker's first fish, the hue track                                                                                                             |
+| `src/tank/chroma.test.ts`          | each hue's chroma, up to where sRGB stops; its style sheet and the maker's hue track                                                              |
+| `src/tank/maker-fields.test.ts`    | the maker's first fish                                                                                                                            |
 | `src/tank/report.test.ts`          | reporting from the list: ask, send, outcome                                                                                                       |
 | `src/tank/pane.test.ts`            | one pane open, focus, Escape (not a composition's), measured again as it grows                                                                    |
 | `src/tank/light.test.ts`           | the light field: lines, rings, glyphs, canvas size                                                                                                |
@@ -108,7 +109,7 @@ One row per test file, by area; the test names say the rest.
 | `tests/imports.test.ts`            | relative imports name the `.ts` file                                                                                                              |
 | `tests/playwright-image.test.ts`   | CI's browser image matches `@playwright/test`                                                                                                     |
 | `tests/themes.test.ts`             | each theme's block, button and selector                                                                                                           |
-| `tests/tokens.test.ts`             | every hue, ink and text at WCAG AA; the canvas's monospace is `--font-mono`                                                                       |
+| `tests/tokens.test.ts`             | every hue, as vivid as sRGB holds it, ink and text at WCAG AA; the canvas's monospace is `--font-mono`                                            |
 | `vite-plugins/api.test.ts`         | the local API, `vercel.json` headers                                                                                                              |
 | `vite-plugins/head.test.ts`        | icons, font preloads, the head script                                                                                                             |
 | `vite-plugins/pages.test.ts`       | pages per language, share tags, sitemap, robots                                                                                                   |

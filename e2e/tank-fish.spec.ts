@@ -5,6 +5,7 @@ import type { ApiError, FishList, Me } from '../shared/api.ts';
 import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
+import { vividChroma } from '../src/tank/chroma.ts';
 import { CAST_SIZE } from '../src/tank/school.ts';
 import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
@@ -108,7 +109,9 @@ test.describe('the fish', () => {
         expect(await frames()).toBe(held);
     });
 
-    test('swim in the window when the styles come after the script, as WebKit may have them', async ({ page }) => {
+    test('swim in the window, in their colours, when the styles come after the script, as WebKit may have them', async ({
+        page
+    }) => {
         // Unstyled, the tank is pages tall: laid out then, it would keep the fish far below the window
         await page.route('**/assets/*.css', async (route) => {
             await new Promise((done) => setTimeout(done, 600));
@@ -122,6 +125,50 @@ test.describe('the fish', () => {
             .locator('.tank .fish')
             .evaluateAll((fish) => fish.map((one) => one.getBoundingClientRect().top));
         expect(tops.filter((top) => top < 0 || top > height)).toEqual([]);
+        // The hues read the theme from the stylesheet: none is left grey
+        const greys = await page
+            .locator('.plane .fish-part[data-hue]')
+            .evaluateAll(
+                (parts) =>
+                    parts.filter((part) => !(Number(getComputedStyle(part).getPropertyValue('--chroma')) > 0)).length
+            );
+        expect(greys).toBe(0);
+    });
+
+    test('take each hue as vivid as sRGB holds it, in the theme shown, and again once it changes', async ({ page }) => {
+        const fish = latest(30);
+        await answer(page, { fish });
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await page.goto('/');
+        await expect(page.locator('.plane .fish-part[data-hue]').first()).toBeAttached();
+        // The chroma a part takes, and the one this code gives its hue at the theme's lightness and most: read in one
+        // go, as a fish that turns writes its parts again
+        const takes = () =>
+            page.evaluate(() => {
+                const part = document.querySelector('.plane .fish-part[data-hue]') as Element;
+                const tokens = getComputedStyle(document.documentElement);
+                return {
+                    chroma: Number(getComputedStyle(part).getPropertyValue('--chroma')),
+                    hue: Number(part.getAttribute('data-hue')),
+                    lightness: Number(tokens.getPropertyValue('--fish-l')),
+                    most: Number(tokens.getPropertyValue('--fish-vivid'))
+                };
+            });
+        // No theme chosen, the system's setting, as it changes; then each theme the bar offers. Each step waits for
+        // its theme's lightness (src/styles/tokens.css): a media change reaches the page a moment later
+        const changes: [string, number, () => Promise<unknown>][] = [
+            ['dark system', 0.74, async () => {}],
+            ['light system', 0.48, () => page.emulateMedia({ colorScheme: 'light' })],
+            ['midnight', 0.74, () => page.locator("[data-theme-id='midnight']").click()],
+            ['daylight', 0.48, () => page.locator("[data-theme-id='daylight']").click()]
+        ];
+        for (const [shown, lightness, change] of changes) {
+            await change();
+            await expect.poll(async () => (await takes()).lightness, shown).toBe(lightness);
+            const { chroma, hue, most } = await takes();
+            expect(chroma, shown).toBeGreaterThan(0);
+            expect(chroma, shown).toBe(vividChroma(lightness, most, hue));
+        }
     });
 
     test('an empty tank says so', async ({ page }) => {

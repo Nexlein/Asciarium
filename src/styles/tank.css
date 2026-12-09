@@ -222,7 +222,8 @@
     left: calc(100% - 78px);
 }
 
-/* An anemone: tentacles fanned out from its core, each a bead on a stem, in a hue of its own */
+/* An anemone: tentacles fanned out from its core, each a bead on a stem, in a hue of its own, at the chroma any hue
+   takes (--fish-c): quieter than the fish */
 .anemone {
     position: absolute;
     width: 9px;
@@ -311,7 +312,8 @@
 
 /* What moves through the water: made by src/tank/ */
 
-/* A fish: one line of characters, each part in its own hue at the theme's lightness and chroma (docs/design.md).
+/* A fish: one line of characters, each part in its own hue, at the theme's lightness and as much chroma as sRGB
+   holds it (--hue and --chroma, from a part's data-hue: src/tank/hues.ts; docs/design.md).
    src/tank/render.ts sets its font size per plane and screen; the far ones are hazed into the water. A mouse finds it
    through its planes, over a small margin (::before); a finger takes the fish nearest to it (src/tank/pointer.ts) */
 .fish {
@@ -338,7 +340,7 @@
 
 /* The fish the visitor looks at glows in its body's colour (src/tank/render.ts: glowLike) */
 .fish-held {
-    filter: drop-shadow(0 0 10px oklch(var(--fish-l) var(--fish-c) var(--hue) / 70%));
+    filter: drop-shadow(0 0 10px oklch(var(--fish-l) var(--chroma) var(--hue) / 70%));
 }
 
 .fish-held.glow-ink {
@@ -346,7 +348,7 @@
 }
 
 .fish-part {
-    --tone: oklch(var(--fish-l) var(--fish-c) var(--hue, 0));
+    --tone: oklch(var(--fish-l) var(--chroma) var(--hue, 0));
 
     color: var(--tone);
 }
@@ -518,7 +520,7 @@
 
 /* The fish itself, big, on a glow of its body's colour */
 .card-specimen {
-    --glow: oklch(var(--fish-l) var(--fish-c) var(--hue) / 28%);
+    --glow: oklch(var(--fish-l) var(--chroma) var(--hue) / 28%);
 
     display: flex;
     align-items: center;
@@ -1088,11 +1090,11 @@ html:not(.js) .intro-fish {
     font: 400 14px/1.2 var(--font-sans);
 }
 
-/* A part's hue: a track painted with every hue at the theme's lightness and chroma (--track, set by the maker:
-   HUE_TRACK in maker-fields.ts follows HUE_MAX), and a thumb in the hue chosen (--hue, set by the maker). Forced
-   colours give the native slider back */
+/* A part's hue: a track painted with every hue as a fish takes it (--track, from src/tank/chroma.ts, which follows
+   HUE_MAX), and a thumb in the hue chosen (--hue and --chroma, from the range's data-hue). Forced colours give the
+   native slider back */
 .maker-hue {
-    --thumb: oklch(var(--fish-l) var(--fish-c) var(--hue, 0));
+    --thumb: oklch(var(--fish-l) var(--chroma) var(--hue, 0));
 
     flex: 1 1 8rem;
     min-width: 8rem;
