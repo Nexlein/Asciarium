@@ -5,7 +5,7 @@ import type { Fish } from '../../shared/fish.ts';
 import { arrival, firstCast, nextSwap } from './cast.ts';
 import type { Member } from './cast.ts';
 import { addFish, between, removeFish } from './sim.ts';
-import type { Swimmer, World } from './sim.ts';
+import type { Launch, Swimmer, World } from './sim.ts';
 
 /** How many fish swim at once: on a wide screen, on a phone. */
 export const CAST_SIZE = { wide: 24, phone: 10 } as const;
@@ -45,8 +45,9 @@ export interface School {
     leave(id: string): boolean;
     /** The visitor's own fish arrives during the visit: made here, or found by the cookie once another tab made it. It
      * fades in first, on the middle plane, as a full cast's fish fades out (`arrival`, cast.ts). Swimming already as
-     * anyone's, it leaves at once to come back as theirs: the own fish never swaps out, so leaving costs it nothing. */
-    arrive(mine: OwnFish): void;
+     * anyone's, it leaves at once to come back as theirs: the own fish never swaps out, so leaving costs it nothing.
+     * Let go `from` the maker's preview, it swims from there, whole at once, from rest. */
+    arrive(mine: OwnFish, from?: Launch): void;
     /** This fish swims on, but never comes back once a swap takes it out: the visitor reported it. */
     keepOut(id: string): void;
     /** Every fade done at once: the leaving fish gone, the coming ones whole. For a tank held still, whose frames
@@ -60,13 +61,8 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
     const cast = firstCast(pool, me, size, world.random);
     // Fish fading, in or out, and since when (the world's time)
     const fades = new Map<string, { since: number; leaving: boolean }>();
-    const join = (member: Member) =>
-        addFish(world, {
-            id: member.fish.id,
-            ...drawer.add(member),
-            depth: member.depth,
-            marked: member.newest
-        });
+    const join = (member: Member, from?: Launch) =>
+        addFish(world, { id: member.fish.id, ...drawer.add(member), depth: member.depth, marked: member.newest }, from);
     for (const member of cast) join(member);
     // A fish fading in joins the world at once; one fading out leaves it once faded (frame, settle)
     const fadeIn = (member: Member) => {
@@ -141,7 +137,7 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
             return status === 'removed' && leave(member.fish.id);
         },
         leave,
-        arrive(mine) {
+        arrive(mine, from) {
             leave(mine.fish.id);
             const { coming, leaving, former } = arrival(cast, mine, size, world.held, world.random);
             if (former) {
@@ -154,7 +150,8 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
                 fadeOut(leaving);
             }
             cast.unshift(coming);
-            fadeIn(coming);
+            if (from) join(coming, from);
+            else fadeIn(coming);
         },
         keepOut,
         settle() {

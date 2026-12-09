@@ -7,7 +7,7 @@ import type { Fish } from '../../shared/fish.ts';
 import type { Lang } from '../core/lang.ts';
 import { createFishSender } from './data.ts';
 import type { MakeOutcome } from './data.ts';
-import { makerFields } from './maker-fields.ts';
+import { PREVIEW_FACING, makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
 import { createPane, focusFree } from './pane.ts';
 import { makeFailedText, nameErrorText, notAddedText } from './words.ts';
@@ -27,15 +27,25 @@ interface MakerHandlers {
     stopped(why: string): void;
 }
 
+/** Where the fish made was let go: its preview's box, in the pixels of the frame asked for, and the way it faced. */
+export interface LetGo {
+    box: DOMRect;
+    facing: typeof PREVIEW_FACING;
+}
+
 export interface FishMaker {
     /** The fish are in, and this browser has none: the button shows. */
     enable(): void;
+    /** The fish made swims off from the preview, if the pane is open: it dissolves round it, about to end, out of
+     * reach, the preview gone at once. Its box is in `frame`'s pixels, which do not move as the page scrolls when the
+     * pane closes. None from a pane the visitor closed while the fish went. Reads the page: once the fish is made. */
+    letGo(frame: HTMLElement): LetGo | undefined;
     /** This browser has a fish now: the button goes for good, and the pane with it, the focus left to the tank. */
     end(): void;
 }
 
 export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): FishMaker {
-    const { button, pane, surprise, trap, said, send, cancel } = parts;
+    const { button, pane, preview, surprise, trap, said, send, cancel } = parts;
     const sender = createFishSender();
     // Built at the first opening
     let fields: MakerFields | undefined;
@@ -93,6 +103,14 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     return {
         enable() {
             button.hidden = false;
+        },
+        letGo(frame) {
+            if (pane.hidden) return undefined;
+            pane.classList.add('maker-let-go');
+            pane.inert = true;
+            const { x, y, width, height } = preview.getBoundingClientRect();
+            const origin = frame.getBoundingClientRect();
+            return { box: new DOMRect(x - origin.x, y - origin.y, width, height), facing: PREVIEW_FACING };
         },
         end() {
             glass.close();

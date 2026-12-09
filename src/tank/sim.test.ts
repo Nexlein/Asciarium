@@ -159,6 +159,38 @@ describe('a fish', () => {
     });
 });
 
+/** A fish let into a world of its own at this point, facing right. */
+function letGo(at: { x: number; y: number }): ReturnType<typeof addFish> {
+    return addFish(createWorld(1, TANK), { id: 'a', width: 80, height: 18, depth: 1 }, { ...at, facing: 'right' });
+}
+
+describe('a fish let into the water', () => {
+    it('starts where it was let go, about that high, facing the way it was told', () => {
+        const fish = letGo({ x: 300, y: 400 });
+        expect(fish.x).toBe(300);
+        expect(Math.abs(fish.y - 400)).toBeLessThanOrEqual(fish.bob);
+        expect(fish.facing).toBe('right');
+    });
+
+    it('let go outside the water, starts at its nearest edge, whole', () => {
+        const fish = letGo({ x: 5000, y: 10 });
+        expect(fish.x).toBe(TANK.right - fish.width);
+        expect(fish.y).toBeGreaterThanOrEqual(TANK.top);
+        expect(fish.y).toBeLessThanOrEqual(TANK.top + 2 * fish.bob);
+    });
+
+    it('starts at rest and speeds up step by step to its cruise in under a second, with no jump', () => {
+        const world = createWorld(1, TANK);
+        const fish = addFish(world, { id: 'a', width: 80, height: 18, depth: 1 }, { x: 300, y: 400, facing: 'right' });
+        const starting = strokes(world, fish, 0.7);
+        expect(starting[0]?.across).toBeLessThan(fish.speed * STEP * 0.1);
+        for (let i = 1; i < starting.length; i++)
+            expect(starting[i]?.across).toBeGreaterThanOrEqual(starting[i - 1]?.across ?? 0);
+        expect(starting.at(-1)?.across).toBeCloseTo(fish.speed * STEP, 9);
+        for (const { down } of starting) expect(down).toBeLessThanOrEqual(1);
+    });
+});
+
 describe('a fish taken out', () => {
     it('leaves the world, and its hold with it', () => {
         const world = createWorld(1, TANK);

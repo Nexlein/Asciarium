@@ -49,7 +49,8 @@ export interface Swimmer {
     nextBubble: number;
     /** Seconds of a dash still to go, once a tap startled it. */
     dash: number;
-    /** How much of its speed it swims at: 1 free, easing down to 0 while it is held, and back up once let go. */
+    /** How much of its speed it swims at: 1 free, easing down to 0 while it is held, and back up once let go, or from 0
+     * once let into the water. */
     going: number;
     /** Where in its bob it was last free, from -1 (top) to 1 (bottom): held, it floats about there. */
     rest: number;
@@ -197,22 +198,29 @@ export function createWorld(seed: number, tank: Tank): World {
     };
 }
 
+/** Where a fish is let into the water, and the way it faces there. */
+export type Launch = Pick<Swimmer, 'x' | 'y' | 'facing'>;
+
+/** A fish joins the world, cruising in the emptiest stretch of water, clear of the others; or, `from` a point it was
+ * let go at (the maker's preview), there, at rest, the way it faced, on the lane nearest that height. */
 export function addFish(
     world: World,
-    fish: { id: string; width: number; height: number; depth: Depth; marked?: boolean }
+    fish: { id: string; width: number; height: number; depth: Depth; marked?: boolean },
+    from?: Launch
 ): Swimmer {
     const { tank, random } = world;
     const marked = fish.marked ?? false;
     const bob = between(random, 4, 14);
-    const lane = emptiestLane(world);
+    const lane = from ? laneAt(tank, from.y, bob) : emptiestLane(world);
     const line = lineOf(tank, lane, bob);
     const phase = between(random, 0, 2 * Math.PI);
-    const y = bobbed({ line, bob, phase, going: 1, rest: 0 }, world.t);
+    const going = from ? 0 : 1;
+    const y = bobbed({ line, bob, phase, going, rest: 0 }, world.t);
     const swimmer: Swimmer = {
         ...fish,
-        x: clearPlace(world, { ...fish, y }),
+        x: from ? clamp(from.x, tank.left, tank.left + room(tank, fish.width)) : clearPlace(world, { ...fish, y }),
         y,
-        facing: random() < 0.5 ? 'right' : 'left',
+        facing: from?.facing ?? (random() < 0.5 ? 'right' : 'left'),
         speed: between(random, 18, 38) * DEPTH_SPEED[fish.depth],
         state: 'cruise',
         turning: 0,
@@ -224,7 +232,7 @@ export function addFish(
         // Its first bubble comes sooner than the next ones
         nextBubble: bubbleWait(marked, random) / 2,
         dash: 0,
-        going: 1,
+        going,
         rest: 0
     };
     world.fish.push(swimmer);
@@ -264,6 +272,12 @@ function emptiestLane(world: World): number {
         previous = lane;
     }
     return start + gap * between(world.random, 0.4, 0.6);
+}
+
+/** The lane whose line is nearest `y`: the top or the bottom one, from beyond the water. */
+function laneAt(tank: Tank, y: number, bob: number): number {
+    const span = tank.bottom - tank.top - 2 * bob;
+    return span > 0 ? clamp((y - tank.top - bob) / span, 0, 1) : 0;
 }
 
 /** The line of a lane: its bob stays inside the tank, unless the tank is lower than the bob. */

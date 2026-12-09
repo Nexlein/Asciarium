@@ -11,6 +11,8 @@ import { paint } from './render.ts';
 import { drawOne, drawUpTo } from './sim.ts';
 import { drawnText, hueText, nameCountText, nameErrorText } from './words.ts';
 
+/** The way the preview's fish faces: the way it swims off once let go (maker.ts). */
+export const PREVIEW_FACING = 'right';
 /** How many runs the hue slider's track is painted in: a stop every 30 degrees today. */
 const TRACK_RUNS = 12;
 
@@ -229,7 +231,7 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     // Each control, to set it to the fish chosen
     const radios: { part: ShapedPart; inputs: HTMLInputElement[] }[] = [];
     const sliders: { part: ColouredPart; range: HTMLInputElement; ink: HTMLInputElement }[] = [];
-    const draw = () => paint(preview, current(), 'right');
+    const draw = () => paint(preview, current(), PREVIEW_FACING);
     const showHue = (part: ColouredPart, range: HTMLInputElement) => {
         range.setAttribute('aria-valuetext', hueText(drawn.colours[part], part, lang));
         range.style.setProperty('--hue', String(drawn.colours[part]));

@@ -179,6 +179,17 @@ describe("the visitor's fish, made during the visit", () => {
         expect(opacity.get(made.id)).toBe(1);
     });
 
+    it('let go from the maker, swims where it was let go, whole at once, from rest', () => {
+        const world = createWorld(1, TANK);
+        const { drawer, opacity } = fakeDrawer();
+        const school = startSchool(world, drawer, latest(10), NONE, 24);
+        const made = numbered(10);
+        school.arrive({ status: 'swimming', fish: made }, { x: 300, y: 400, facing: 'right' });
+        expect(world.fish.find(({ id }) => id === made.id)).toMatchObject({ x: 300, facing: 'right', going: 0 });
+        school.draw();
+        expect(opacity.get(made.id)).toBe(1);
+    });
+
     it('takes a fish out of a full cast as it fades in; held still, both fades end at once', () => {
         const world = createWorld(1, TANK);
         const { drawer, built, opacity } = fakeDrawer();
