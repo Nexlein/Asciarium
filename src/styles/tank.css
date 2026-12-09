@@ -22,11 +22,15 @@
 }
 
 /* As tall as the window, and taller when the words and the room they keep for a pane under them need it (.intro): a
-   phone on its side, larger text or wider spacing scrolls to the floor (e2e/tank-maker.spec.ts) */
+   phone on its side, larger text or wider spacing scrolls to the floor (e2e/tank-maker.spec.ts). Clipped, not hidden:
+   the planes overhang it, and a hidden overflow can still be scrolled, so a control brought into view (a focus, a
+   click) would slide the whole tank sideways. Its own formatting context, as hidden gave it: the words' margins stay
+   inside */
 .tank {
+    display: flow-root;
     position: relative;
     min-height: 100svh;
-    overflow: hidden;
+    overflow: clip;
     isolation: isolate;
     background: linear-gradient(to bottom, var(--water-top), var(--water-mid) 55%, var(--water-deep));
 }

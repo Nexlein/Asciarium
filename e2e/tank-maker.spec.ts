@@ -472,6 +472,17 @@ test.describe('making a fish', () => {
         expect((await line.boundingBox())!.y).toBeGreaterThan(words!.y + words!.height);
     });
 
+    test('the tank never slides sideways, whatever a control brought into view asks: the planes overhang it', async ({
+        page
+    }) => {
+        await openWith(page);
+        const tank = page.locator('.tank');
+        await tank.evaluate((element) => {
+            element.scrollLeft = 80;
+        });
+        expect(await tank.evaluate((element) => element.scrollLeft)).toBe(0);
+    });
+
     test('closed while the fish goes, the new fish is not let go from the pane: it fades in, as one found does', async ({
         page
     }) => {
