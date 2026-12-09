@@ -1,0 +1,61 @@
+# Recipes
+
+Small changes, step by step. Each recipe names the files to touch and the checks that fail until it is done.
+
+## Add a shape to a part
+
+A shape in a part's list (a tail, a body, an eye, a size). A list only grows, at its end: a stored fish names its parts by value.
+
+1. `shared/fish.ts`: the shape at the end of its list (`TAILS`, `BODIES`, `EYES`, `SIZES`).
+2. `src/i18n/en.ts` and `fr.ts`: its name. Run `npx prettier --write` on both: a long line wraps.
+3. `shared/fish.test.ts`: the number of shapes.
+4. `docs/design.md`: the two parts tables (shapes, then read as) and the count under them.
+
+Nothing else: the maker, `drawnText` and `tests/fixtures.ts` read the lists.
+
+| Fails until done                    | Why                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `npm run typecheck`                 | the dictionaries lack the name                                         |
+| `shared/fish.test.ts`               | the number of shapes                                                   |
+| `tests/docs.test.ts`                | the two parts tables and the count                                     |
+| `npm run test:visual` (maker shots) | the pane shows one more radio; the tank's fish stay (`e2e/picture.ts`) |
+
+## Add a new part
+
+A part (a fin) with its own list. A stored fish and the backups (`server/store/backup-v1.json`) lack it.
+
+1. `shared/fish.ts`: the list, its type in `FishParts`, its entry in `SHAPES`; in `COLOURED` too if it takes a colour. `readParts` reads it with a default, as `{ fin: DEFAULT, ...fields }` before its check over `SHAPED`.
+2. `src/i18n/en.ts` and `fr.ts`: the part's name and each shape's name.
+3. `src/tank/maker-fields.ts` (its group in the pane), `drawnText` in `src/tank/words.ts`, `fishSegments` in `shared/fish.ts` (where it is drawn).
+4. `tests/fixtures.ts`: the part on each fish; `docs/design.md`: the parts tables and the count.
+
+| Fails until done                    | Why                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `npm run typecheck`                 | `SHAPES`, the words, the maker's groups, `drawnText`, the fixtures     |
+| `shared/fish.test.ts`               | the number of shapes; a character that does not turn round cleanly     |
+| `tests/docs.test.ts`                | the parts tables and their count                                       |
+| `server/store/backup.test.ts`       | the frozen backup lacks the part: read only with its default           |
+| `npm run test:visual` (maker shots) | the pane shows one more group; the tank's fish stay (`e2e/picture.ts`) |
+
+## Retune a limit
+
+1. Change the constant: `server/rules.ts` (limits, reports, caches), `shared/api.ts` (waits the page and the server share), `src/tank/*.ts` (the page's own).
+2. Docs name the constant: search `docs/` for the old value, where a sentence keeps the number beside the name.
+3. An ADR that states the number: a changed decision gets a new ADR ([ADR 0000](adr/0000-record-decisions.md), [ADR 0016](adr/0016-errata-in-accepted-adrs.md)); the owner decides.
+
+Fails until done: a unit test that pins the number (`server/limits.test.ts` counts `LIMITS.tankPerDay` out); `npm run test:redis` when a window changes.
+
+## Add a page or a language string
+
+| Change | Files                                                                                                                                                                              | Fails until done                                                                                                                                                         |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| String | `src/i18n/en.ts` and `fr.ts` together; `{{key}}` in the template                                                                                                                   | `npm run typecheck` (French lacks the key); the build (a key with no text)                                                                                               |
+| Page   | a template at the root, its entry in `PAGES` (`vite-plugins/pages.ts`), the templates named in [Pages and languages](architecture.md#pages-and-languages); the build input follows | the build (a template without its marks, title or description); `vite-plugins/pages.test.ts` (the sitemap). `e2e/a11y.spec.ts` then checks it in each language and theme |
+
+## Add a theme
+
+1. `src/ui/themes.ts`: its id in `THEMES`, its `--bg` in `THEME_COLORS`.
+2. `src/styles/tokens.css`: its block; `src/ui/bar.html`: its button; `src/styles/base.css`: its selector.
+3. `src/i18n/en.ts` and `fr.ts`: its name under `themes`.
+
+Fails until done: `tests/themes.test.ts` (block, button, selector, `--bg`), `tests/tokens.test.ts` (its colours), the build (its name, `{{themes.<id>}}` in the bar). `e2e/a11y.spec.ts` and `e2e/visual.spec.ts` take it from `THEMES`: `npm run test:visual:update`, then look at the new shots.

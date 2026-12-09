@@ -39,8 +39,9 @@ export const HEAD_SCRIPT = `(function () {
 })();`;
 
 /** The tags at the end of the head, in order: the PNG icon, for Safari before 26 (no SVG icon there), listed before
- * the SVG so that browsers which take the last fitting icon keep the SVG; the icon, the one a phone keeps on its home screen (drawn by
- * scripts/brand-images.ts), and the browser bar's colour for the system preference's theme. */
+ * the SVG icon so that browsers which take the last fitting icon keep the SVG; the touch icon, the one a phone keeps
+ * on its home screen (drawn by scripts/brand-images.ts); and the browser bar's colour for the system preference's
+ * theme. */
 const HEAD_TAGS: readonly HtmlTagDescriptor[] = [
     { tag: 'link', attrs: { rel: 'icon', href: '/favicon.png', type: 'image/png', sizes: '48x48' }, injectTo: 'head' },
     { tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }, injectTo: 'head' },

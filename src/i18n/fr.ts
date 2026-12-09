@@ -1,6 +1,7 @@
 // The page's words in French: the same keys as src/i18n/en.ts. Texts signed off by the owner on 2026-12-05 (the tank's
 // on 2026-12-06, the share picture's description and the number "n° 12" on 2026-12-07), to revisit once he sees the
-// page.
+// page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the maker's buttons and the agreement
+// of its parts, the missing page): awaits the owner's sign-off.
 import type { Dictionary } from './en.ts';
 
 // French puts a space before ":", "?", "!" and ";": a no-break one (\u00a0), so the sign never starts a line
@@ -24,10 +25,12 @@ export const fr: Dictionary = {
         describedFew: "{count}\u00a0poissons nagent dans l'aquarium\u00a0: {names}.",
         describedMany: "{count}\u00a0poissons nagent dans l'aquarium, dont {names}.",
         days: '{count}\u00a0j',
+        daysToday: "aujourd'hui",
         // "n°", not "#": screen readers read it "numéro", "#" "dièse"; a no-break space keeps it with its number
         number: 'n°\u00a0{number}',
         longDaysOne: "{count}\u00a0jour dans l'aquarium",
         longDaysOther: "{count}\u00a0jours dans l'aquarium",
+        longDaysToday: "arrivé aujourd'hui",
         yours: 'Votre poisson',
         newest: 'Dernier arrivé',
         hidden: 'Masqué',
@@ -38,16 +41,17 @@ export const fr: Dictionary = {
         ownHidden: "Votre poisson est masqué le temps d'une vérification.",
         ownRemoved: 'Votre poisson a été retiré.',
         report: 'Signaler ce poisson',
-        reportAsk: 'Signaler {name}\u00a0? Ce poisson sera vérifié.',
+        reportAsk:
+            "Signaler {name}\u00a0? Après plusieurs signalements, un poisson est masqué jusqu'à sa vérification.",
         reportYes: 'Signaler',
         reportNo: 'Annuler',
-        reportDone: 'Merci, le poisson {name} a bien été signalé.',
+        reportDone: 'Merci. Le poisson {name} a bien été signalé.',
         reportTooMany: "Trop de signalements depuis votre réseau aujourd'hui. Réessayez demain.",
         reportGone: "Ce poisson a déjà quitté l'aquarium.",
         reportFailed: "Impossible d'envoyer le signalement. Réessayez plus tard."
     },
     maker: {
-        make: 'Créer mon poisson',
+        make: 'Créer votre poisson',
         title: 'Votre poisson',
         name: 'Nom',
         count: '{count}/{max}',
@@ -58,24 +62,26 @@ export const fr: Dictionary = {
         colour: 'Couleur',
         hue: '{colour}, {hue}',
         ink: 'Sans couleur',
-        random: 'Au hasard',
+        random: 'Surprenez-moi',
         drawn: '{part}\u00a0: {value}.',
         send: "Ajouter à l'aquarium",
         cancel: 'Annuler',
         made: "Votre poisson {name} nage dans l'aquarium.",
         empty: 'Donnez un nom à votre poisson.',
-        tooLong: '{max}\u00a0caractères au plus.',
-        badCharacter: "Lettres, chiffres, espaces, ' _ et - seulement.",
+        tooLong: '{max}\u00a0caractères maximum.',
+        badCharacter:
+            "Lettres latines (avec ou sans accent), chiffres, espaces, apostrophes ('), tirets bas (_) et traits d'union (-) uniquement.",
         noLetter: 'Le nom doit contenir une lettre.',
         refused: 'Choisissez un autre nom.',
         notAdded: "Votre poisson n'a pas été ajouté. Choisissez un autre nom.",
         tooMany: 'Trop de nouveaux poissons depuis votre réseau. Réessayez plus tard.',
         tankFull: "L'aquarium n'accepte plus de nouveaux poissons aujourd'hui. Revenez demain.",
         failed: "Impossible d'ajouter le poisson. Réessayez.",
-        tails: { '><': 'Fourchue', '}<': 'Bouclée', ']<': 'Carrée', '>=': 'Rayée', '>-': 'Fine', '>>': 'Double' },
+        tails: { '><': 'Fourchue', '}<': 'Bouclée', ']<': 'Carrée', '>=': 'Striée', '>-': 'Fine', '>>': 'Double' },
         bodies: { '(': 'Rond', '{': 'Bouclé', '[': 'Carré', '#': 'Écailleux', '=': 'Rayé', '~': 'Ondulé' },
         eyes: { '°': 'Petit', o: 'Rond', O: 'Grand', '*': 'Étoile', '@': 'Spirale', x: 'Croix' },
-        sizes: { 2: 'Court', 3: 'Moyen', 4: 'Long' },
+        // The size names the fish's length under "Taille": they agree with it
+        sizes: { 2: 'Petite', 3: 'Moyenne', 4: 'Grande' },
         colours: {
             red: 'rouge',
             orange: 'orange',
@@ -84,6 +90,16 @@ export const fr: Dictionary = {
             cyan: 'cyan',
             blue: 'bleu',
             purple: 'violet',
+            pink: 'rose'
+        },
+        tailColours: {
+            red: 'rouge',
+            orange: 'orange',
+            yellow: 'jaune',
+            green: 'verte',
+            cyan: 'cyan',
+            blue: 'bleue',
+            purple: 'violette',
             pink: 'rose'
         }
     },
@@ -100,7 +116,7 @@ export const fr: Dictionary = {
     notFound: {
         title: 'Page introuvable · Asciarium',
         heading: 'Pas de poisson ici.',
-        text: "Cette page n'existe pas, ou elle a filé.",
+        text: "Cette page n'existe pas, ou elle a pris le large.",
         home: "Retour à l'aquarium"
     }
 };

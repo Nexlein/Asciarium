@@ -4,7 +4,6 @@
 // its card and its row in the list too (paint, glowLike).
 import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { FishParts } from '../../shared/fish.ts';
-import type { NameBox } from './card.ts';
 import type { Member } from './cast.ts';
 import type { FishDrawer } from './school.ts';
 import { screen } from './screen.ts';
@@ -141,6 +140,13 @@ interface Drawn {
      * along to stay in the tank, in pixels. */
     widths: { line: number; name: number };
     shift: number;
+}
+
+/** Where the name under the visitor's own fish sits, in pixels from the fish's left and top. */
+export interface NameBox {
+    left: number;
+    width: number;
+    bottom: number;
 }
 
 /** The fish as the page shows them, for the pointer and the card. */

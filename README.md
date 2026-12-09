@@ -42,14 +42,14 @@ The one place that says where the work stands.
 
 ## Quick start
 
-Needs Git and [mise](https://mise.jdx.dev); also Docker for the visual tests and the Redis tests (below). Without Docker, `npm run test:redis` cannot run: CI runs those tests on every pull request, and locally they show as skipped in `npm test`.
+Needs Git and [mise](https://mise.jdx.dev); Docker too for the visual and Redis tests (without it, CI runs them).
 
 ```bash
 mise run setup   # Node and the hook tools (mise.toml), npm packages and Git hooks, Playwright's Chromium
 npm run dev      # http://localhost:5180
 ```
 
-`git config core.hooksPath` should print `.husky/_`: the hooks are on. They run inside mise, so any Git client finds their tools. A new Git worktree needs `mise run setup` there too, or at least `npm ci` (which runs `prepare`): `husky` makes `.husky/_` in each worktree, and without it the hooks silently do not run.
+`git config core.hooksPath` should print `.husky/_`: the hooks are on. A new Git worktree needs `mise run setup` there too, or the hooks silently do not run ([Problems](docs/checks.md#problems)).
 
 ## Commands
 
@@ -71,22 +71,23 @@ npm run dev      # http://localhost:5180
 | `npm run knip`         | dead code and unused dependencies                                                                                |
 | `npm run audit`        | fail on high or critical advisories                                                                              |
 | `npm run codemap`      | refresh `.claude/codemap.md` (the pre-commit hook does it)                                                       |
-| `npm run media:brand`  | build, then draw the share previews and the touch icon again (`scripts/brand-images.ts`); commit them            |
+| `npm run media:brand`  | build, then draw the share previews and the icons again (`scripts/brand-images.ts`); commit them                 |
 | `npm run moderate`     | the owner's moderation and the fish's backup, on production: [Operations](docs/operations.md#incidents-and-keys) |
 
 ## Docs
 
-| Page                                         | Read it to                                          |
-| -------------------------------------------- | --------------------------------------------------- |
-| [docs/api.md](docs/api.md)                   | see each API route, its answers and its errors      |
-| [docs/architecture.md](docs/architecture.md) | see the parts, the files and the security headers   |
-| [docs/design.md](docs/design.md)             | see a fish's parts, both ways, and its colours      |
-| [docs/checks.md](docs/checks.md)             | know what each hook, test and CI job checks         |
-| [docs/operations.md](docs/operations.md)     | release, GitHub and Vercel settings, scheduled jobs |
-| [docs/repo-map.md](docs/repo-map.md)         | find where something is configured                  |
-| [docs/adr/](docs/adr/README.md)              | learn why things are the way they are               |
-| [CLAUDE.md](CLAUDE.md)                       | rules for AI agents                                 |
-| [SECURITY.md](SECURITY.md)                   | report a vulnerability                              |
+| Page                                         | Read it to                                                   |
+| -------------------------------------------- | ------------------------------------------------------------ |
+| [docs/api.md](docs/api.md)                   | see each API route, its answers and its errors               |
+| [docs/architecture.md](docs/architecture.md) | see the parts, the files and the security headers            |
+| [docs/design.md](docs/design.md)             | see a fish's parts, both ways, and its colours               |
+| [docs/checks.md](docs/checks.md)             | know what each hook, test and CI job checks                  |
+| [docs/operations.md](docs/operations.md)     | release, GitHub and Vercel settings, scheduled jobs          |
+| [docs/repo-map.md](docs/repo-map.md)         | find where something is configured                           |
+| [docs/recipes.md](docs/recipes.md)           | add a fish part, a page, a string or a theme; retune a limit |
+| [docs/adr/](docs/adr/README.md)              | learn why things are the way they are                        |
+| [CLAUDE.md](CLAUDE.md)                       | rules for AI agents                                          |
+| [SECURITY.md](SECURITY.md)                   | report a vulnerability                                       |
 
 ## License
 

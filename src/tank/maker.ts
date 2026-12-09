@@ -5,13 +5,12 @@
 import type { OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import type { Lang } from '../core/lang.ts';
-import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import { createFishSender } from './data.ts';
 import type { MakeOutcome } from './data.ts';
 import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
 import { createPane, focusFree } from './pane.ts';
-import { makeFailedText, nameErrorText } from './words.ts';
+import { makeFailedText, nameErrorText, notAddedText } from './words.ts';
 
 /** What the maker asks of the page. */
 interface MakerHandlers {
@@ -62,7 +61,7 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
         else if (made.outcome === 'bad-name') {
             if (!pane.hidden && focusFree(pane, button)) from.focus();
             from.refuse(nameErrorText(made.reason, lang));
-            if (pane.hidden) to.stopped(DICTIONARIES[lang].maker.notAdded);
+            if (pane.hidden) to.stopped(notAddedText(lang));
         } else {
             const why = makeFailedText(made.outcome, lang);
             said.textContent = why;

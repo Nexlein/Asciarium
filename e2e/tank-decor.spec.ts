@@ -133,6 +133,61 @@ test('the pause holds every frame and the decor where they are, and lets them go
     expect((await animations(page)).paused).toBe(0);
 });
 
+test('the first frame after the pause moves nothing: the time it was held does not count', async ({ page }) => {
+    // Every frame's time is skewed by `skew`, as if the pause had lasted a minute; each frame writes down the fish
+    await page.addInitScript(() => {
+        const w = window as unknown as { skew: number; shots: { skewed: boolean; fish: string }[] };
+        w.skew = 0;
+        w.shots = [];
+        const raf = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (callback) =>
+            raf((now) => {
+                callback(now + w.skew);
+                const fish = [...document.querySelectorAll<HTMLElement>('.tank .fish')].map((f) => f.style.transform);
+                w.shots.push({ skewed: w.skew > 0, fish: fish.join() });
+            });
+    });
+    await answer(page, { fish: latest(5) });
+    await page.goto('/');
+    await expect(page.locator('.tank .fish')).toHaveCount(5);
+    const pause = page.getByRole('button', { name: en.controls.pause });
+    await pause.click();
+    await expect.poll(async () => (await animations(page)).running).toBe(0);
+    await page.waitForTimeout(200);
+    await page.evaluate(() => ((window as unknown as { skew: number }).skew = 60_000));
+    await pause.click();
+    const shots = () =>
+        page.evaluate(() => (window as unknown as { shots: { skewed: boolean; fish: string }[] }).shots);
+    await expect.poll(async () => (await shots()).filter(({ skewed }) => skewed).length).toBeGreaterThan(2);
+    const all = await shots();
+    const first = all.findIndex(({ skewed }) => skewed);
+    expect(all[first]?.fish).toBe(all[first - 1]?.fish);
+});
+
+test('the tank runs when one call of its observer brings an old entry and then the latest', async ({ page }) => {
+    // Every entry for the tank comes after a stale one that says it is out of sight: the last one tells
+    await page.addInitScript(() => {
+        const Real = window.IntersectionObserver;
+        window.IntersectionObserver = class extends Real {
+            constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+                let tank = false;
+                super((entries, observer) => {
+                    const stale = { isIntersecting: false } as IntersectionObserverEntry;
+                    callback(tank ? [stale, ...entries] : entries, observer);
+                }, options);
+                const observe = this.observe.bind(this);
+                this.observe = (target) => {
+                    tank ||= target.classList.contains('tank');
+                    observe(target);
+                };
+            }
+        };
+    });
+    const frames = await countFrames(page);
+    await page.goto('/');
+    await expect.poll(frames).toBeGreaterThan(3);
+});
+
 test('the words keep under the bar, however tall larger text makes it', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');
@@ -171,4 +226,24 @@ test('the tank grows with its words, and lays itself out again: text spaced out 
     // Spaced out: the words grow, the tank with them, and the light is laid out to it again
     await page.evaluate(addRules, TEXT_SPACING);
     await expect.poll(() => laidOut(before.tank)).toBe(true);
+});
+
+test('the tank lays itself out again when only its size changes: no window resize, no font', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    const heights = () =>
+        page.evaluate(() => ({
+            tank: document.querySelector('.tank')?.clientHeight ?? 0,
+            light: document.querySelector<HTMLCanvasElement>('.tank-light')?.height ?? 0
+        }));
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(async () => (await heights()).light).toBe((await heights()).tank);
+    // A font that comes in lays the tank out again too (after RELAYOUT_WAIT): let the last one come first
+    await page.waitForTimeout(500);
+    const before = await heights();
+    // A taller block of words, in the visitor's own style sheet
+    await page.evaluate(addRules, '.intro-text { margin-bottom: 200px !important }');
+    await expect.poll(async () => (await heights()).tank).toBeGreaterThan(before.tank);
+    const grown = (await heights()).tank;
+    await expect.poll(async () => (await heights()).light).toBe(grown);
 });

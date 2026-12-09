@@ -6,6 +6,7 @@ import { join, posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ERRORS } from '../shared/api.ts';
 import { BODIES, EYES, SIZES, TAILS, drawFish } from '../shared/fish.ts';
+import { en } from '../src/i18n/en.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
@@ -137,6 +138,16 @@ const localLinks = (prose: string): string[] =>
 function designRow(part: string): string[] {
     const cell = new RegExp(`^\\| ${part} +\\|([^|]+)\\|`, 'm').exec(read('docs/design.md'))?.[1] ?? '';
     return [...cell.matchAll(/`([^`]+)`/g)].map(([, value = '']) => value);
+}
+
+/** A row of the maker's table in docs/design.md, below "Read as": its shapes, then the names read for them. */
+function readAsRow(part: string): [string[], string[]] {
+    const table = read('docs/design.md').split('| Part | Shapes')[1] ?? '';
+    const [, shapes = '', names = ''] = new RegExp(`^\\| ${part} +\\|([^|]+)\\|([^|]+)\\|`, 'm').exec(table) ?? [];
+    return [
+        [...shapes.matchAll(/`([^`]+)`/g)].map(([, value = '']) => value),
+        names.split(',').map((name) => name.trim())
+    ];
 }
 
 describe('docs', () => {
@@ -276,6 +287,14 @@ describe('docs', () => {
         expect(designRow('Body')).toEqual([...BODIES]);
         expect(designRow('Eye')).toEqual([...EYES]);
         expect(designRow('Size')).toEqual(SIZES.map(String));
+    });
+
+    it('names in docs/design.md every shape of shared/fish.ts as the English words do, in order', () => {
+        const { tails, bodies, eyes, sizes } = en.maker;
+        expect(readAsRow('Tail')).toEqual([[...TAILS], TAILS.map((tail) => tails[tail])]);
+        expect(readAsRow('Body')).toEqual([[...BODIES], BODIES.map((body) => bodies[body])]);
+        expect(readAsRow('Eye')).toEqual([[...EYES], EYES.map((eye) => eyes[eye])]);
+        expect(readAsRow('Size')).toEqual([SIZES.map(String), SIZES.map((size) => sizes[size])]);
     });
 
     it('counts in docs/design.md the shapes and the widest fish of shared/fish.ts', () => {

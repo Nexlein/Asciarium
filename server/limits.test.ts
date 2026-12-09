@@ -59,12 +59,14 @@ describe('limitFish', () => {
         expect(await fishFrom(store, home, 10, now + HOUR_MS)).toEqual(taken(10));
     });
 
-    it('takes 30 fish an hour from one block, whatever its addresses', async () => {
+    it('takes 30 fish an hour from one block, whatever its addresses, then says when the hour ends', async () => {
         const store = new MemoryStore(() => now);
         for (let last = 1; last <= 30; last += 1) {
             expect(await limitFish(store, key, networksOf(`203.0.113.${last}`), now)).toBeUndefined();
         }
-        expect((await limitFish(store, key, networksOf('203.0.113.31'), now))?.status).toBe(429);
+        const refused = await limitFish(store, key, networksOf('203.0.113.31'), now);
+        expect(refused?.status).toBe(429);
+        expect(refused?.headers.get('Retry-After')).toBe('1800');
         expect(await limitFish(store, key, networksOf('198.51.100.1'), now)).toBeUndefined();
     });
 

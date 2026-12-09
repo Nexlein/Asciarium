@@ -136,6 +136,18 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             const keys = (await store.run([['KEYS', '*']]))[0] as string[];
             expect(keys.toSorted()).toEqual([`fish:${id}`, 'fish-made', 'tank'].toSorted());
         });
+
+        it("stores a new fish as cleanFish's JSON, byte for byte, in its record and the tank: swap compares them", async () => {
+            const store = await fresh();
+            const made = await store.create(newFish('Nemo "the" \\ fish'));
+            const json = JSON.stringify(cleanFish(made, made.number));
+            const [record, tank] = await store.run([
+                ['HGET', `fish:${made.id}`, 'json'],
+                ['ZRANGE', 'tank', 0, -1]
+            ]);
+            expect(record).toBe(json);
+            expect(tank).toEqual([json]);
+        });
     });
 
     describe('redis: backup', () => {

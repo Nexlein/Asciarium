@@ -8,6 +8,7 @@ import { prefersReducedMotion } from '../ui/motion.ts';
 import type { Member } from './cast.ts';
 import { facts, piece } from './facts.ts';
 import { glowLike } from './render.ts';
+import type { NameBox } from './render.ts';
 import { clamp } from './sim.ts';
 
 /** In pixels: how far the card keeps from its fish (GAP) and from the tank's sides (SIDE); it stays below the bar
@@ -39,13 +40,6 @@ export interface Box extends Size {
     top: number;
 }
 
-/** Where the name under the visitor's own fish sits, in pixels from the fish's left and top. */
-export interface NameBox {
-    left: number;
-    width: number;
-    bottom: number;
-}
-
 /** A fish's box with the name under it, if any: the name may stand out on either side, moved along by a wall. */
 export function withName(fish: Box, name: NameBox | undefined): Box {
     if (!name) return fish;
@@ -55,9 +49,9 @@ export function withName(fish: Box, name: NameBox | undefined): Box {
 }
 
 /** Where the card goes, in the tank: to the right of its fish when there is room, else to its left, level with it. When
- * neither side has room (a phone), under it, or over it, centred on it. With the list of fish open, `clear` is the
- * words and the list: the first of these places that leaves them uncovered, else beside them, level with the fish
- * (it swims behind them); none when there is no room there either (a phone). */
+ * neither side has room (a phone), under it, or over it, centred on it. `clear` is the words, with the pane open under
+ * them if any (the list of fish or the maker): the first of these places that leaves them uncovered, else beside them,
+ * level with the fish (it swims behind them); none when there is no room there either (a phone). */
 export function cardSpot(fish: Box, card: Size, tank: Water, clear?: Box): { x: number; y: number } | undefined {
     const inside = (x: number, y: number) => ({
         x: Math.round(clamp(x, SIDE, tank.width - card.width - SIDE)),
@@ -92,8 +86,8 @@ export interface Card {
     /** Measures its size again while it shows: the name's font may come in after it, and its size changes with it.
      * When the tank is laid out, before it is placed again. */
     measure(): void;
-    /** Puts the card beside its fish, clear of the words and the list of fish while it is open (`clear`): whenever
-     * the fish or the planes move. Out of sight while no place is clear. */
+    /** Puts the card beside its fish, clear of the words and the pane open under them, if any (`clear`): whenever the
+     * fish or the planes move. Out of sight while no place is clear. */
     place(fish: Box, tank: Water, clear?: Box): void;
     /** Turns the pane toward a mouse at this point of the tank. */
     tilt(x: number, y: number): void;

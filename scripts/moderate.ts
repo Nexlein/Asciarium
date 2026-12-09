@@ -36,15 +36,31 @@ const OUTCOMES: Readonly<Record<OwnerOutcome, string>> = {
 interface Change {
     /** The question, about `what`: "it", or "these 3 fish". */
     question: (what: string) => string;
-    run: (store: OwnerStore, id: string, now: number) => Promise<OwnerOutcome>;
+    /** How many ids it takes; any number from one when unset. */
+    ids?: number;
+    /** One outcome per fish, or one for them all. */
+    run: (store: OwnerStore, ids: readonly string[], now: number) => Promise<OwnerOutcome[]>;
+}
+
+/** A change made to each fish named, one by one. */
+function each(change: (store: OwnerStore, id: string, now: number) => Promise<OwnerOutcome>): Change['run'] {
+    return (store, ids, now) => Promise.all(ids.map((id) => change(store, id, now)));
 }
 
 const CHANGES = new Map<string, Change>([
-    ['hide', { question: (what) => `Hide ${what}?`, run: (store, id) => store.hide(id) }],
-    ['delete', { question: (what) => `Delete ${what} for good?`, run: (store, id) => store.remove(id) }],
+    ['hide', { question: (what) => `Hide ${what}?`, run: each((store, id) => store.hide(id)) }],
+    ['delete', { question: (what) => `Delete ${what} for good?`, run: each((store, id) => store.remove(id)) }],
     [
         'restore',
-        { question: (what) => `Put ${what} back in the tank?`, run: (store, id, now) => store.restore(id, now) }
+        { question: (what) => `Put ${what} back in the tank?`, run: each((store, id, now) => store.restore(id, now)) }
+    ],
+    [
+        'swap',
+        {
+            question: () => 'Swap their numbers?',
+            ids: 2,
+            run: async (store, [first = '', second = '']) => [await store.swap(first, second)]
+        }
     ]
 ]);
 
@@ -163,7 +179,7 @@ export async function moderate(args: readonly string[], store: OwnerStore, io: I
 async function changeFish(command: string, ids: readonly string[], store: OwnerStore, io: Io): Promise<number> {
     const change = CHANGES.get(command);
     const distinct = new Set(ids).size === ids.length;
-    const valid = command === 'swap' ? ids.length === 2 : change !== undefined && ids.length > 0;
+    const valid = change !== undefined && (change.ids === undefined ? ids.length > 0 : ids.length === change.ids);
     if (!valid || !distinct || !ids.every((id) => isFishId(id))) {
         io.print(USAGE);
         return 1;
@@ -176,15 +192,11 @@ async function changeFish(command: string, ids: readonly string[], store: OwnerS
         return 1;
     }
     const what = ids.length === 1 ? 'it' : `these ${ids.length} fish`;
-    if (!(await io.ask(change ? change.question(what) : 'Swap their numbers?'))) {
+    if (!(await io.ask(change.question(what)))) {
         io.print('Nothing done.');
         return 0;
     }
-    const [first = '', second = ''] = ids;
-    const now = Date.now();
-    const outcomes = change
-        ? await Promise.all(ids.map((id) => change.run(store, id, now)))
-        : [await store.swap(first, second)];
+    const outcomes = await change.run(store, ids, Date.now());
     for (const [at, outcome] of outcomes.entries()) {
         io.print(outcomes.length === 1 ? OUTCOMES[outcome] : `${ids[at]}: ${OUTCOMES[outcome]}`);
     }

@@ -20,10 +20,11 @@ import { OG_SIZE, ogImage } from '../vite-plugins/pages.ts';
 const PORT = 4190;
 const FISH = varied(24);
 
-// Node runs Vite's own script: no npx, no process group, so the same on Windows
+// Node runs Vite's own script: no npx, no process group, so the same on Windows. The browser starts first: a child
+// outlives its parent, so nothing may fail between the preview's start and the try that stops it
 const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin', 'vite.js');
-const preview = spawn(process.execPath, [vite, 'preview', '--port', String(PORT), '--strictPort']);
 const browser = await chromium.launch();
+const preview = spawn(process.execPath, [vite, 'preview', '--port', String(PORT), '--strictPort']);
 try {
     await new Promise((ready, fail) => {
         preview.stdout.on('data', (data) => String(data).includes(String(PORT)) && ready(0));
@@ -56,6 +57,6 @@ try {
         console.log(`media: ${path}`);
     }
 } finally {
-    await browser.close();
     preview.kill();
+    await browser.close();
 }

@@ -248,11 +248,13 @@ export class RedisStore implements OwnerStore {
     }
 
     async create(fish: Omit<Fish, 'number'>): Promise<Fish> {
-        const { id, name, tail, body, eye, size, colours, createdAt } = cleanFish(fish, 0);
-        // The number goes between the two halves of the JSON, in the script: the tank holds the very string it lists
-        const head = `${JSON.stringify({ id }).slice(0, -1)},"number":`;
-        const after = `,${JSON.stringify({ name, tail, body, eye, size, colours, createdAt }).slice(1)}`;
-        const number = await this.#one(evalCommand(CREATE, ['fish-made', `fish:${id}`, 'tank'], [head, after]));
+        // The number goes between the two halves of cleanFish's JSON, in the script: the tank holds the very string it
+        // lists, and swap compares it with cleanFish's byte for byte. No id or name holds `"number":0`: JSON escapes
+        // their quotes
+        const json = JSON.stringify(cleanFish(fish, 0));
+        const cut = json.indexOf('"number":0') + '"number":'.length;
+        const [head, after] = [json.slice(0, cut), json.slice(cut + 1)];
+        const number = await this.#one(evalCommand(CREATE, ['fish-made', `fish:${fish.id}`, 'tank'], [head, after]));
         return cleanFish(fish, Number(number));
     }
 
@@ -353,7 +355,7 @@ export class RedisStore implements OwnerStore {
         const [a, b] = await Promise.all([this.find(first), this.find(second)]);
         if (!a || !b) return 'unknown';
         if (a.status === 'removed' || b.status === 'removed') return 'removed';
-        // The JSON as `create` wrote it (cleanFish keeps the same order of fields), then as it becomes
+        // The JSON as `create` wrote it (cleanFish's, byte for byte), then as it becomes
         const before = [a.fish, b.fish].map((fish) => JSON.stringify(cleanFish(fish, fish.number)));
         const after = [cleanFish(a.fish, b.fish.number), cleanFish(b.fish, a.fish.number)].map((fish) =>
             JSON.stringify(fish)

@@ -218,9 +218,9 @@ export function addFish(
     return swimmer;
 }
 
-/** Where a new fish starts across: the first place drawn where its text keeps its own height (over a character and a half)
- * from every fish's text level with it, else the one farthest from them. Held still, fish stay where they start, and
- * nothing moves to tell the planes apart: on any plane, their texts must not mash together. */
+/** Where a new fish starts across: the first place drawn where its text keeps its own height (over a character and a
+ * half) from every fish's text level with it, else the one farthest from them. Held still, fish stay where they start,
+ * and nothing moves to tell the planes apart: on any plane, their texts must not mash together. */
 function clearPlace(world: World, fish: Pick<Swimmer, 'width' | 'height' | 'y'>): number {
     const { tank, random } = world;
     const level = world.fish.filter((other) => other.y < fish.y + fish.height && fish.y < other.y + other.height);

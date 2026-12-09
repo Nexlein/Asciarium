@@ -5,8 +5,8 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { LEAVE_WAIT, TAP_SLOP } from '../src/tank/pointer.ts';
 import { latest } from '../tests/fixtures.ts';
-import { answer } from './answers.ts';
-import { expect, test } from './fixtures.ts';
+import { answer, meOf } from './answers.ts';
+import { expect, statusOf, test } from './fixtures.ts';
 import { cardCoversList, composedEscape, reachedMiddle, seedRandom, transform, useFixedDay } from './tank.ts';
 
 /** The middle of a fish, once the pointer can reach it there: a fish swimming behind the words cannot be looked at. A
@@ -89,6 +89,39 @@ test.describe("a fish's card", () => {
         await expect(card).toBeHidden();
         await expect(fish).not.toHaveClass(/fish-held/);
         await expect.poll(() => transform(fish)).not.toBe(held);
+    });
+
+    test.describe('its own fish known late', () => {
+        test.use({ allowedErrors: [statusOf(503)] });
+
+        test("the card of a fish goes when that fish turns out to be the visitor's own", async ({
+            page,
+            desktopOnly
+        }) => {
+            desktopOnly('a mouse');
+            const only = latest(1);
+            let known = false;
+            await answer(page, { fish: only });
+            // /api/me does not answer as the tank loads, then names this fish: the tank asks again once the network is back
+            await page.route('**/api/me', (route) =>
+                route.fulfill(
+                    known ? { json: meOf('swimming', only[0]!) } : { status: 503, json: { error: 'unavailable' } }
+                )
+            );
+            await page.goto('/');
+            const fish = page.locator('.tank .fish');
+            const card = page.locator('.card');
+            await expect(fish).toHaveCount(1);
+            const { x, y } = await reach(fish);
+            await page.mouse.move(x, y);
+            await expect(card).toBeVisible();
+            // The page's clock stops: the card goes with the join, not later, as the mouse finds another fish under it
+            await page.clock.pauseAt(new Date('2026-12-09T12:00:01+01:00'));
+            known = true;
+            await page.evaluate(() => window.dispatchEvent(new Event('online')));
+            await expect(page.locator('.fish-own')).toHaveText('Fish 0');
+            await expect(card).toBeHidden();
+        });
     });
 
     test('the card waits for a mouse crossing to it and stays under it; Escape puts it away, the mouse left there', async ({

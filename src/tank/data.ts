@@ -42,12 +42,21 @@ export interface Catch {
  * swims no more, so they may not report; or no answer to read. */
 export type ReportResult = 'reported' | 'too-many' | 'gone' | 'no-fish' | 'failed';
 
+/** An answer that is not a success, with its status. */
+class Refused extends Error {
+    readonly status: number;
+    constructor(path: string, status: number) {
+        super(`${path}: ${status}`);
+        this.status = status;
+    }
+}
+
 async function getJson(path: string): Promise<unknown> {
     const response = await fetch(path, {
         headers: { accept: 'application/json' },
         signal: AbortSignal.timeout(API_WAIT)
     });
-    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    if (!response.ok) throw new Refused(path, response.status);
     return response.json();
 }
 
@@ -110,6 +119,7 @@ export type MakeOutcome =
     | { outcome: (typeof TOLD_REFUSALS)[number] | 'failed' };
 
 const FAILED = { outcome: 'failed' } as const satisfies MakeOutcome;
+const TOO_MANY = { outcome: 'too-many' } as const satisfies MakeOutcome;
 
 /** Sends a new fish once, with this token. "bad-token" when the server refused the token: spent, too fresh, too
  * old. */
@@ -156,24 +166,26 @@ export interface FishSender {
 export function createFishSender(): FishSender {
     // The token kept, and when it came, on the page's clock
     let kept: { value: string; came: number } | undefined;
-    let asking: Promise<typeof kept> | undefined;
+    // A token, or what stopped it: too many requests from this network (the API's first guard, as for a fish), or no
+    // answer to read
+    let asking: Promise<NonNullable<typeof kept> | MakeOutcome> | undefined;
     const fresh = () => (kept && performance.now() - kept.came <= TOKEN_KEEP_MS ? kept : undefined);
     const ask = () =>
         (asking ??= getJson('/api/form-token')
             .then((answer) => {
                 const value = fieldsOf(answer)?.token;
-                return typeof value === 'string' ? { value, came: performance.now() } : undefined;
+                return typeof value === 'string' ? { value, came: performance.now() } : FAILED;
             })
-            .catch(() => undefined)
+            .catch((error: unknown) => (error instanceof Refused && error.status === 429 ? TOO_MANY : FAILED))
             .then((token) => {
                 asking = undefined;
-                kept = token;
+                kept = 'outcome' in token ? undefined : token;
                 return token;
             }));
-    // A token old enough to send, or undefined when none can be had
+    // A token old enough to send, or what stopped it
     const take = async () => {
         const token = fresh() ?? (await ask());
-        if (!token) return undefined;
+        if ('outcome' in token) return token;
         const wait = token.came + TOKEN_MIN_AGE_MS - performance.now();
         if (wait > 0) await new Promise((done) => setTimeout(done, wait));
         return token.value;
@@ -182,7 +194,7 @@ export function createFishSender(): FishSender {
     // next try. Any other answer drops it: spent, or not worth keeping (the form refused, or a fish there already)
     const sendOnce = async (draft: Draft) => {
         const token = await take();
-        if (token === undefined) return FAILED;
+        if (typeof token !== 'string') return token;
         const answer = await postFish({ ...draft, token });
         if (answer === 'bad-token' || answer.outcome !== 'bad-name') kept = undefined;
         return answer;

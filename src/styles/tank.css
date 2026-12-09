@@ -409,7 +409,7 @@
     }
 }
 
-/* Frosted glass, for a fish's card and the list of fish: the surface seen through, its edge lit from above */
+/* Frosted glass, for a fish's card and the panes under the words: the surface seen through, its edge lit from above */
 .glass {
     border-radius: 18px;
     background: var(--glass);
@@ -1028,26 +1028,10 @@ html:not(.js) .intro-fish {
     font: 400 14px/1.2 var(--font-sans);
 }
 
-/* A part's hue: a track painted with every hue at the theme's lightness and chroma, in explicit stops (a gradient
-   interpolates hues in oklch only from Firefox 127), and a thumb in the hue chosen (--hue, set by the maker). Forced
+/* A part's hue: a track painted with every hue at the theme's lightness and chroma (--track, set by the maker:
+   HUE_TRACK in maker-fields.ts follows HUE_MAX), and a thumb in the hue chosen (--hue, set by the maker). Forced
    colours give the native slider back */
 .maker-hue {
-    --track: linear-gradient(
-        to right,
-        oklch(var(--fish-l) var(--fish-c) 0deg),
-        oklch(var(--fish-l) var(--fish-c) 30deg),
-        oklch(var(--fish-l) var(--fish-c) 60deg),
-        oklch(var(--fish-l) var(--fish-c) 90deg),
-        oklch(var(--fish-l) var(--fish-c) 120deg),
-        oklch(var(--fish-l) var(--fish-c) 150deg),
-        oklch(var(--fish-l) var(--fish-c) 180deg),
-        oklch(var(--fish-l) var(--fish-c) 210deg),
-        oklch(var(--fish-l) var(--fish-c) 240deg),
-        oklch(var(--fish-l) var(--fish-c) 270deg),
-        oklch(var(--fish-l) var(--fish-c) 300deg),
-        oklch(var(--fish-l) var(--fish-c) 330deg),
-        oklch(var(--fish-l) var(--fish-c) 360deg)
-    );
     --thumb: oklch(var(--fish-l) var(--fish-c) var(--hue, 0));
 
     flex: 1 1 8rem;

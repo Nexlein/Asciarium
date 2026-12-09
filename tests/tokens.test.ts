@@ -1,6 +1,7 @@
 // The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, also
 // on a fish's card of glass over the water and on the row chosen in the list of fish, the bar reads on the water and
-// its rays, and the no-JavaScript fallback for a light system preference repeats Daylight's values exactly.
+// its rays, and the no-JavaScript fallback for a light system preference repeats Daylight's values exactly. The
+// canvas draws in the page's monospace.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -290,4 +291,15 @@ describe('themes', () => {
             expect(failing).toEqual([]);
         }
     );
+});
+
+describe('fonts', () => {
+    it("give the fish's measure and the light the page's monospace: MONO is --font-mono, quotes aside", () => {
+        // Read as text: render.ts draws with the DOM, which this side's typecheck does not know
+        const render = readFileSync(resolve(import.meta.dirname, '../src/tank/render.ts'), 'utf8');
+        const [, mono = ''] = /export const MONO = '([^']+)';/.exec(render) ?? [];
+        const [, token = ''] = /--font-mono:\s*([^;]+);/.exec(css) ?? [];
+        expect(mono).toMatch(/monospace$/);
+        expect(token.replaceAll("'", '"')).toBe(mono);
+    });
 });

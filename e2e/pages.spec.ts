@@ -1,31 +1,31 @@
 // The page shell in both languages, as the production build serves it: its words, links and fonts, the language switch
 // and the first-visit French redirect, the themes, the pause, the bar on a narrow phone, and the line shown without
 // JavaScript.
+import { SITE } from '../shared/site.ts';
+import { LANGS, localizedPath } from '../src/core/lang.ts';
+import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { THEME_COLORS } from '../src/ui/themes.ts';
 import { expect, test } from './fixtures.ts';
 
-const PAGES = [
-    {
-        path: '/',
-        lang: 'en',
-        words: en,
-        canonical: 'https://asciarium.nexlein.dev/',
-        portfolio: 'https://nexlein.dev/',
-        legal: 'https://nexlein.dev/legal.html#asciarium'
-    },
-    {
-        path: '/fr/',
-        lang: 'fr',
-        words: fr,
-        canonical: 'https://asciarium.nexlein.dev/fr/',
-        portfolio: 'https://nexlein.dev/fr/',
-        legal: 'https://nexlein.dev/fr/legal.html#asciarium'
-    }
-] as const;
+/** The site the footer links to, its legal page among them. */
+const PORTFOLIO = 'https://nexlein.dev';
 
-for (const { path, lang, words, canonical, portfolio, legal } of PAGES) {
+/** The home in each language (src/core/lang.ts), and where its links lead. */
+const HOMES = LANGS.map((lang) => {
+    const path = localizedPath('/', lang);
+    return {
+        path,
+        lang,
+        words: DICTIONARIES[lang],
+        canonical: `${SITE}${path}`,
+        portfolio: `${PORTFOLIO}${path}`,
+        legal: `${PORTFOLIO}${localizedPath('/legal.html', lang)}#asciarium`
+    };
+});
+
+for (const { path, lang, words, canonical, portfolio, legal } of HOMES) {
     test(`${path} loads with the production headers, its words and fonts`, async ({ page }) => {
         const response = await page.goto(path);
         expect(response?.status()).toBe(200);
@@ -55,7 +55,7 @@ test('no request leaves our own origin', async ({ page, baseURL }) => {
     page.on('request', (request) => {
         if (!request.url().startsWith(baseURL!) && !request.url().startsWith('data:')) external.push(request.url());
     });
-    for (const { path } of PAGES) await page.goto(path, { waitUntil: 'load' });
+    for (const { path } of HOMES) await page.goto(path, { waitUntil: 'load' });
     expect(external).toEqual([]);
 });
 
@@ -167,7 +167,7 @@ test('the bar keeps to one row down to 320 px wide, its controls as tall as a fi
     page
 }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const { path } of PAGES) {
+    for (const { path } of HOMES) {
         await page.goto(path);
         await page.evaluate(() => document.fonts.ready);
         const controls = await page.locator('.bar-controls > *').evaluateAll((elements) =>
@@ -187,7 +187,7 @@ test.describe('without JavaScript', () => {
     test('the page says the fish need it, and shows only the controls that work, in each language', async ({
         page
     }) => {
-        for (const { path, words } of PAGES) {
+        for (const { path, words } of HOMES) {
             await page.goto(path);
             await expect(page.getByText(words.page.noScript)).toBeVisible();
             await expect(page.getByRole('heading', { level: 1 })).toHaveText('asciarium');

@@ -66,13 +66,14 @@ describe("a fish's date", () => {
     });
 
     it('counts the days in the tank by the calendar: the date shown and the count agree', () => {
-        expect(daysText(made, new Date(2026, 11, 3, 23, 50).getTime(), 'en')).toBe('0 d');
+        expect(daysText(made, new Date(2026, 11, 3, 23, 50).getTime(), 'en')).toBe('today');
+        expect(daysText(made, new Date(2026, 11, 3, 23, 50).getTime(), 'fr')).toBe("aujourd'hui");
         expect(daysText(made, new Date(2026, 11, 4, 0, 10).getTime(), 'en')).toBe('1 d');
         expect(daysText(made, new Date(2026, 11, 13, 12, 0).getTime(), 'fr')).toBe('10\u00a0j');
     });
 
     it("never counts below 0 when the visitor's clock runs behind", () => {
-        expect(daysText(made, new Date(2026, 11, 1).getTime(), 'en')).toBe('0 d');
+        expect(daysText(made, new Date(2026, 11, 1).getTime(), 'en')).toBe('today');
     });
 });
 
@@ -95,14 +96,16 @@ describe("a fish's states", () => {
 
 describe('a report', () => {
     it('is asked for with the name of the fish, in each language', () => {
-        expect(askText('Nemo', 'en')).toBe('Report Nemo? This fish will be checked.');
+        expect(askText('Nemo', 'en')).toBe('Report Nemo? Enough reports hide a fish until it is checked.');
         // French puts a space before "?", one that never breaks the line there
-        expect(askText('Nemo', 'fr')).toBe('Signaler Nemo\u00a0? Ce poisson sera vérifié.');
+        expect(askText('Nemo', 'fr')).toBe(
+            "Signaler Nemo\u00a0? Après plusieurs signalements, un poisson est masqué jusqu'à sa vérification."
+        );
     });
 
     it('says what became of it', () => {
-        expect(reportText('reported', 'Nemo', 'en')).toBe('Thank you, Nemo has been reported.');
-        expect(reportText('reported', 'Nemo', 'fr')).toBe('Merci, le poisson Nemo a bien été signalé.');
+        expect(reportText('reported', 'Nemo', 'en')).toBe('Thank you. Nemo has been reported.');
+        expect(reportText('reported', 'Nemo', 'fr')).toBe('Merci. Le poisson Nemo a bien été signalé.');
         expect(reportText('too-many', 'Nemo', 'en')).toBe(
             'Too many reports from your network today. Try again tomorrow.'
         );
@@ -112,8 +115,8 @@ describe('a report', () => {
     });
 
     it('takes a name as it is, even one that looks like a replacement pattern', () => {
-        expect(askText("$& $' $1", 'en')).toBe("Report $& $' $1? This fish will be checked.");
-        expect(reportText('reported', '$&', 'en')).toBe('Thank you, $& has been reported.');
+        expect(askText("$& $' $1", 'en')).toBe("Report $& $' $1? Enough reports hide a fish until it is checked.");
+        expect(reportText('reported', '$&', 'en')).toBe('Thank you. $& has been reported.');
     });
 });
 
@@ -150,11 +153,11 @@ describe('a fish read aloud from the list', () => {
         );
     });
 
-    it('says "day" for one, and in French for none too', () => {
+    it('says "day" for one, and "arrived today" on the day it was made', () => {
         expect(spokenText(mine, day(4), 'en')).toContain(', 1 day in the tank,');
-        expect(spokenText(mine, day(3), 'en')).toContain(', 0 days in the tank,');
+        expect(spokenText(mine, day(3), 'en')).toContain(', arrived today,');
         expect(spokenText(mine, day(4), 'fr')).toContain(", 1\u00a0jour dans l'aquarium,");
-        expect(spokenText(mine, day(3), 'fr')).toContain(", 0\u00a0jour dans l'aquarium,");
+        expect(spokenText(mine, day(3), 'fr')).toContain(", arrivé aujourd'hui,");
     });
 
     it('says the first of the month as French says it: "1er"', () => {
@@ -180,8 +183,8 @@ describe('a fish read aloud from the list', () => {
 
 describe('a hue, as the slider reads it', () => {
     it('names the colour on the oklch circle, and gives the number', () => {
-        expect(hueText(25, 'en')).toBe('red, 25');
-        expect(hueText(25, 'fr')).toBe('rouge, 25');
+        expect(hueText(25, 'body', 'en')).toBe('red, 25');
+        expect(hueText(25, 'body', 'fr')).toBe('rouge, 25');
     });
 
     // The hues of the plain colours on the oklch circle, and the edges between names
@@ -201,7 +204,7 @@ describe('a hue, as the slider reads it', () => {
         [335, 'pink'],
         [359, 'pink']
     ])('%i is %s', (hue, colour) => {
-        expect(hueText(hue, 'en')).toBe(`${colour}, ${hue}`);
+        expect(hueText(hue, 'eye', 'en')).toBe(`${colour}, ${hue}`);
     });
 });
 
@@ -214,10 +217,27 @@ describe('making a fish, in words', () => {
             size: 4,
             colours: { tail: 220, body: 'ink', eye: 25 }
         } as const;
-        expect(drawnText(drawn, 'en')).toBe('Tail: curly, blue. Body: scaly, no colour. Eye: big, red. Size: long.');
+        expect(drawnText(drawn, 'en')).toBe('Tail: curly, blue. Body: scaly, no colour. Eye: big, red. Size: large.');
         expect(drawnText(drawn, 'fr')).toBe(
-            'Queue\u00a0: bouclée, bleu. Corps\u00a0: écailleux, sans couleur. Œil\u00a0: grand, rouge. Taille\u00a0: long.'
+            'Queue\u00a0: bouclée, bleue. Corps\u00a0: écailleux, sans couleur. Œil\u00a0: grand, rouge. Taille\u00a0: grande.'
         );
+    });
+
+    it('agrees the colour with its part in French: "queue" is feminine, "corps" masculine', () => {
+        const green = {
+            tail: '>=',
+            body: '=',
+            eye: 'o',
+            size: 2,
+            colours: { tail: 130, body: 130, eye: 130 }
+        } as const;
+        expect(drawnText(green, 'fr')).toBe(
+            'Queue\u00a0: striée, verte. Corps\u00a0: rayé, vert. Œil\u00a0: rond, vert. Taille\u00a0: petite.'
+        );
+        // The sliders agree with their part too
+        expect(hueText(130, 'tail', 'fr')).toBe('verte, 130');
+        expect(hueText(130, 'body', 'fr')).toBe('vert, 130');
+        expect(hueText(130, 'eye', 'fr')).toBe('vert, 130');
     });
 
     it('counts the name against its longest', () => {
@@ -228,8 +248,13 @@ describe('making a fish, in words', () => {
     it('says why a name is refused, by the rules or by the server', () => {
         expect(nameErrorText('empty', 'en')).toBe('Give your fish a name.');
         expect(nameErrorText('too-long', 'en')).toBe(`${NAME_MAX} characters at most.`);
-        expect(nameErrorText('too-long', 'fr')).toBe(`${NAME_MAX}\u00a0caractères au plus.`);
-        expect(nameErrorText('bad-character', 'en')).toBe("Letters, digits, spaces, ' _ and - only.");
+        expect(nameErrorText('too-long', 'fr')).toBe(`${NAME_MAX}\u00a0caractères maximum.`);
+        expect(nameErrorText('bad-character', 'en')).toBe(
+            "Latin letters (accents allowed), digits, spaces, apostrophes ('), underscores (_) and hyphens (-) only."
+        );
+        expect(nameErrorText('bad-character', 'fr')).toBe(
+            "Lettres latines (avec ou sans accent), chiffres, espaces, apostrophes ('), tirets bas (_) et traits d'union (-) uniquement."
+        );
         expect(nameErrorText('no-letter', 'fr')).toBe('Le nom doit contenir une lettre.');
         expect(nameErrorText('refused', 'en')).toBe('Choose another name.');
     });
