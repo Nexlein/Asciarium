@@ -11,6 +11,7 @@ import type { Box } from './card.ts';
 import type { Member } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
 import { SURFACE, startDecor } from './decor.ts';
+import { showHues } from './hues.ts';
 import { keepLoading } from './keep-loading.ts';
 import { FONT, createLight } from './light.ts';
 import { createList, listParts } from './list.ts';
@@ -465,13 +466,16 @@ export function startTank(): void {
 
     // The light's glyphs need the font's width: measure once it is in, or with the fallback's if it fails. The styles
     // first: WebKit may run this before the stylesheet applies, and then knows no such font yet and finds the tank,
-    // still unstyled, pages tall
+    // still unstyled, pages tall. The hues too read the theme from the stylesheet: filled then, before any fish draws
     const styled = new Promise((done) => {
         if (document.readyState === 'complete') done(undefined);
         else window.addEventListener('load', done, { once: true });
     });
     const ready = styled
-        .then(() => document.fonts.load(FONT))
+        .then(() => {
+            showHues();
+            return document.fonts.load(FONT);
+        })
         .catch(() => [])
         .then(() => {
             layout();

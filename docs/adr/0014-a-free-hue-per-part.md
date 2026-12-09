@@ -1,6 +1,6 @@
 # ADR 0014: A free hue for each part of a fish
 
-- Status: Accepted
+- Status: Superseded by [ADR 0025](0025-each-hue-as-vivid-as-srgb-holds-it.md), partly: the chroma
 - Date: 2026-12-05
 - Links: [#6](https://github.com/Nexlein/Asciarium/pull/6)
 

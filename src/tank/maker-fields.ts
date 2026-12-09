@@ -7,22 +7,13 @@ import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
 import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../shared/name.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
+import { tint } from './hues.ts';
 import { paint } from './render.ts';
 import { drawOne, drawUpTo } from './sim.ts';
 import { drawnText, hueText, nameCountText, nameErrorText } from './words.ts';
 
 /** The way the preview's fish faces: the way it swims off once let go (maker.ts). */
 export const PREVIEW_FACING = 'right';
-/** How many runs the hue slider's track is painted in: a stop every 30 degrees today. */
-const TRACK_RUNS = 12;
-
-/** The hue slider's track (tank.css, `--track`): every hue from 0 to `HUE_MAX` and round to 0 again, at the theme's
- * lightness and chroma, in explicit stops (a gradient interpolates hues in oklch only from Firefox 127). */
-export const HUE_TRACK = `linear-gradient(to right, ${Array.from(
-    { length: TRACK_RUNS + 1 },
-    (_, run) => `oklch(var(--fish-l) var(--fish-c) ${(run * (HUE_MAX + 1)) / TRACK_RUNS}deg)`
-).join(', ')})`;
-
 /** A fish's parts with a hue for each part that takes a colour: never the theme's ink. */
 type DrawnParts = Omit<FishParts, 'colours'> & { colours: Record<ColouredPart, number> };
 
@@ -234,7 +225,7 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     const draw = () => paint(preview, current(), PREVIEW_FACING);
     const showHue = (part: ColouredPart, range: HTMLInputElement) => {
         range.setAttribute('aria-valuetext', hueText(drawn.colours[part], part, lang));
-        range.style.setProperty('--hue', String(drawn.colours[part]));
+        tint(range, drawn.colours[part]);
     };
     const sync = () => {
         for (const { part, inputs } of radios)
@@ -275,7 +266,6 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         range.min = '0';
         range.max = `${HUE_MAX}`;
         range.step = '1';
-        range.style.setProperty('--track', HUE_TRACK);
         label.htmlFor = range.id;
         label.textContent = words.colour;
         const inkLabel = document.createElement('label');
