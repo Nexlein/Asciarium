@@ -61,4 +61,10 @@ test('a shared link shows the picture of its language, and a phone keeps the ico
     const served = await request.get('/apple-touch-icon.png');
     expect(served.headers()['content-type']).toBe('image/png');
     expect(pngSize(await served.body())).toEqual([180, 180]);
+    await expect(page.locator('link[rel="icon"][type="image/png"]')).toHaveAttribute('href', '/favicon.png');
+    const favicon = await request.get('/favicon.png');
+    expect(favicon.headers()['content-type']).toBe('image/png');
+    expect(pngSize(await favicon.body())).toEqual([48, 48]);
+    const security = await request.get('/.well-known/security.txt');
+    expect(security.headers()['content-type']).toContain('text/plain');
 });
