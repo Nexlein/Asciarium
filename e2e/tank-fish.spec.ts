@@ -11,7 +11,7 @@ import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { countFrames, reachedMiddle, transform } from './tank.ts';
+import { countFrames, openMaker, reachedMiddle, transform } from './tank.ts';
 
 /** How many fish a screen of this width shows. */
 async function castSize(page: Page) {
@@ -217,6 +217,58 @@ test.describe('the fish', () => {
         await page.emulateMedia({ forcedColors: 'active' });
         expect(await style('.plane-far .fish-line', 'filter')).toBe('none');
         expect(await style('.plane-near .fish-line', 'text-shadow')).toBe('none');
+    });
+
+    test('swim with a wave through the body, far ones whole; straight under the pause and reduced motion', async ({
+        page
+    }) => {
+        await answer(page, { fish: latest(30) });
+        await page.goto('/');
+        await expect(page.locator('.plane-far .fish')).not.toHaveCount(0);
+        // Each character of a near or middle fish rises and falls, from one frame to the next; a far fish's line is
+        // whole
+        const bends = () =>
+            page.evaluate(() =>
+                [...document.querySelectorAll('.plane-near .fish-glyph, .plane-mid .fish-glyph')].map(
+                    (glyph) => getComputedStyle(glyph).translate
+                )
+            );
+        await expect(page.locator('.plane-far .fish-glyph')).toHaveCount(0);
+        const all = await bends();
+        expect(all.length).toBeGreaterThan(0);
+        expect(all.filter((bend) => bend !== 'none').length).toBeGreaterThan(all.length / 2);
+        // One fish followed, whatever the others do: its characters move
+        const one = await page.locator('.plane-near .fish').first().elementHandle();
+        const itsBends = () =>
+            one.evaluate((fish) =>
+                [...fish.querySelectorAll('.fish-glyph')].map((glyph) => getComputedStyle(glyph).translate).join()
+            );
+        const before = await itsBends();
+        // Still there, its characters drawn: a fish swapped out meanwhile would read as moved
+        await expect
+            .poll(async () => (await one.evaluate((fish) => fish.isConnected)) && (await itsBends()) !== before)
+            .toBe(true);
+        // Paused, every line is straight; going again, they swim on
+        const pause = page.getByRole('button', { name: en.controls.pause });
+        await pause.click();
+        expect(new Set(await bends())).toEqual(new Set(['none']));
+        await pause.click();
+        await expect.poll(async () => (await bends()).some((bend) => bend !== 'none')).toBe(true);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        expect(new Set(await bends())).toEqual(new Set(['none']));
+    });
+
+    test("swim in the maker's preview too, while it is open", async ({ page }) => {
+        await answer(page, { fish: latest(3) });
+        await page.goto('/');
+        await openMaker(page);
+        const bends = () =>
+            page
+                .locator('.maker-fish .fish-glyph')
+                .evaluateAll((glyphs) => glyphs.map((glyph) => getComputedStyle(glyph).translate));
+        const before = await bends();
+        expect(before.length).toBeGreaterThan(2);
+        await expect.poll(bends).not.toEqual(before);
     });
 
     test('an empty tank says so', async ({ page }) => {

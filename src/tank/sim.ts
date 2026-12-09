@@ -54,6 +54,8 @@ export interface Swimmer {
     going: number;
     /** Where in its bob it was last free, from -1 (top) to 1 (bottom): held, it floats about there. */
     rest: number;
+    /** Where its body's wave is, in radians: it beats with its pace, faster as it darts off, slower as it brakes. */
+    beat: number;
 }
 
 /** A ring on the water where the pointer passed or tapped: the light field draws it, spreading and fading. */
@@ -129,6 +131,11 @@ const HELD_BOB = 0.2;
 const WANDER = 40;
 /** Radians per second of the bob. */
 const BOB_RATE = 0.45;
+/** Radians per second of the body's wave at cruise: a beat in about 0.9 seconds. A held fish keeps beating gently, at
+ * this share of it; one darting off beats faster, its pace counted up to this many times its cruise. */
+export const BEAT_RATE = 7;
+const HELD_BEAT = 0.3;
+const MOST_BEAT = 2;
 /** Bubbles at once, at most; the ordinary ones stop short, so the newest fish's stream always finds room. */
 const MAX_BUBBLES = 30;
 const ORDINARY_BUBBLES = 20;
@@ -233,7 +240,9 @@ export function addFish(
         nextBubble: bubbleWait(marked, random) / 2,
         dash: 0,
         going,
-        rest: 0
+        rest: 0,
+        // Out of step with the others, as its bob
+        beat: phase
     };
     world.fish.push(swimmer);
     return swimmer;
@@ -388,6 +397,7 @@ function swim(world: World, fish: Swimmer): void {
         pace *= 1 + (DASH_BOOST * fish.dash) / DASH_TIME;
         fish.dash = Math.max(fish.dash - STEP, 0);
     }
+    fish.beat += BEAT_RATE * (HELD_BEAT + (1 - HELD_BEAT) * Math.min(pace, MOST_BEAT)) * STEP;
     const heading = fish.facing === 'right' ? 1 : -1;
     fish.x = clamp(fish.x + heading * fish.speed * pace * STEP, tank.left, tank.left + room(tank, fish.width));
     fish.y = bobbed(fish, world.t);

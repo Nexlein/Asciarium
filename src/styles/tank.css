@@ -366,6 +366,18 @@
     display: inline-block;
 }
 
+/* The swim (src/tank/render.ts, paintSwimming): each character of a near or middle fish, and of the maker's preview,
+   rises and falls with the body's wave, the head barely, the tail most. --beat is where the wave is, written as it
+   reaches its next place: before the first, and under the pause, the line stays straight */
+.fish-glyph {
+    display: inline-block;
+    translate: 0 calc(0.07em * var(--reach) * sin(var(--beat) - var(--lag)));
+}
+
+.still .fish-glyph {
+    translate: none;
+}
+
 /* Depth, beyond the size and the haze: a near fish casts a soft shadow down onto the water, a middle one a nearer,
    fainter one (--fish-shadow, in Daylight only); a far one is out of focus, but for the one held, which is read. The
    shadow is drawn once with the line, and the blur on the fish's own layer: neither repaints as the fish moves */
@@ -1194,9 +1206,13 @@ html:not(.js) .intro-fish {
     margin-bottom: 12px;
 }
 
-/* Reduced motion, after the rules it overrides: the card stands straight and comes in at once, also one the mouse
+/* Reduced motion, after the rules it overrides: the fish swim straight, the card stands straight and comes in at once, also one the mouse
    turned before it came on; the controls and panes change without a transition */
 @media (prefers-reduced-motion: reduce) {
+    .fish-glyph {
+        translate: none;
+    }
+
     .card-pane {
         transform: none;
         transition: none;
