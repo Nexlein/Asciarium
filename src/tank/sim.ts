@@ -1,5 +1,9 @@
 // The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test
 // runs it in Node. Every length is a CSS pixel of the tank; the renderer measures, the world only moves things.
+import { personalityOf } from './personality.ts';
+import type { Personality } from './personality.ts';
+import { aheadOf, drawTurn, poseOf } from './turns.ts';
+import type { Turn, TurnShape, TurnStyle } from './turns.ts';
 
 /**
  * Where a fish may swim, and where a bubble pops: pixels from the tank's top left corner. A fish's left edge stays
@@ -30,11 +34,18 @@ export interface Swimmer {
     width: number;
     /** Its line's height, in pixels: its font size, set by the renderer with its width. */
     height: number;
+    /** How many characters its line has, all as wide. */
+    count: number;
+    /** Its ways, read from its id: how it turns round. */
+    personality: Personality;
+    /** How far its own turn may reach ahead of its head, in pixels (`aheadOf`, turns.ts): measured with its size. */
+    reach: number;
     depth: Depth;
     /** Pixels per second at cruise. */
     speed: number;
-    /** `cruise` along its line, bobbing; `turn`: slows down, turns round, speeds up again. */
-    state: 'cruise' | 'turn';
+    /** The half-turn under way, as drawn when it started (turns.ts), in its personality's style; none as it cruises
+     * along its line. It faces its old way until the turn ends, then swims off from rest. */
+    turn: Turn | undefined;
     /** Seconds into the turn. */
     turning: number;
     /** Its place in the height, 0 the top, 1 the bottom: the line follows it when the tank is resized. */
@@ -119,8 +130,8 @@ export const STEP = 1 / 60;
 const MAX_GAP = 0.25;
 // The cruise speed of each plane, against the middle one
 const DEPTH_SPEED = [0.55, 0.85, 1.15] as const;
-/** How long a turn takes, in seconds: it turns round half way, at a standstill. */
-const TURN_TIME = 0.8;
+/** Seconds a fish coasts on at the start of a turn, slowing to a stop: the turn itself moves its characters. */
+const COAST = 0.35;
 /** Seconds a held fish takes to brake from its cruise to a stop, and a fish let go to speed up again. */
 const BRAKE_TIME = 0.4;
 const START_TIME = 0.6;
@@ -212,7 +223,7 @@ export type Launch = Pick<Swimmer, 'x' | 'y' | 'facing'>;
  * let go at (the maker's preview), there, at rest, the way it faced, on the lane nearest that height. */
 export function addFish(
     world: World,
-    fish: { id: string; width: number; height: number; depth: Depth; marked?: boolean },
+    fish: { id: string; width: number; height: number; count: number; depth: Depth; marked?: boolean },
     from?: Launch
 ): Swimmer {
     const { tank, random } = world;
@@ -223,13 +234,16 @@ export function addFish(
     const phase = between(random, 0, 2 * Math.PI);
     const going = from ? 0 : 1;
     const y = bobbed({ line, bob, phase, going, rest: 0 }, world.t);
+    const personality = personalityOf(fish.id);
     const swimmer: Swimmer = {
         ...fish,
         x: from ? clamp(from.x, tank.left, tank.left + room(tank, fish.width)) : clearPlace(world, { ...fish, y }),
         y,
         facing: from?.facing ?? (random() < 0.5 ? 'right' : 'left'),
         speed: between(random, 18, 38) * DEPTH_SPEED[fish.depth],
-        state: 'cruise',
+        personality,
+        reach: 0,
+        turn: undefined,
         turning: 0,
         lane,
         line,
@@ -244,6 +258,7 @@ export function addFish(
         // Out of step with the others, as its bob
         beat: phase
     };
+    swimmer.reach = aheadOf(personality.turn, shapeOf(tank, swimmer));
     world.fish.push(swimmer);
     return swimmer;
 }
@@ -368,11 +383,93 @@ function bobbed(fish: Pick<Swimmer, 'line' | 'bob' | 'phase' | 'going' | 'rest'>
     return fish.line + fish.bob * (sway(fish, t) * reach + fish.rest * (1 - reach));
 }
 
-/** Starts a turn: from the start, slowing down; or `quick`, from half way, at a standstill, so it faces round at
- * once. */
-function startTurn(fish: Swimmer, quick: boolean): void {
-    fish.state = 'turn';
-    fish.turning = quick ? TURN_TIME / 2 - STEP / 2 : 0;
+/** A fish's shape, for its turns: how far a U may rise or sink, its line's bob kept in the tank. */
+function shapeOf(tank: Tank, fish: Swimmer): TurnShape {
+    return {
+        count: fish.count,
+        advance: fish.width / fish.count,
+        size: fish.height,
+        room: { up: fish.line - fish.bob - tank.top, down: tank.bottom - fish.line - fish.bob }
+    };
+}
+
+/** Where a fish's left edge is once `turn` ends, from where it is: its head where the turn puts it, facing round. */
+function landing(fish: Swimmer, turn: Turn): number {
+    const head = fish.width - turn.advance + turn.end.dx;
+    return fish.facing === 'right' ? fish.x + head : fish.x - head;
+}
+
+/** Draws a turn in the fish's style and starts it, `free` pixels left before the wall ahead. A turn of its own accord
+ * (`anywhere` false, in open water) starts only if it ends in the tank. At a wall, a turn that would cross one (it
+ * reaches further ahead, or ends further behind, than the tank lets it: caught by a wall, or a tank too narrow) is a
+ * snap instead, in place. */
+function startTurn(world: World, fish: Swimmer, anywhere: boolean, free: number): void {
+    const { tank } = world;
+    const draw = (style: TurnStyle) => drawTurn(style, world.random, shapeOf(tank, fish));
+    const inTank = (turn: Turn) => {
+        const x = landing(fish, turn);
+        return x >= tank.left && x <= tank.left + room(tank, fish.width);
+    };
+    let turn = draw(fish.reach > free ? 'snap' : fish.personality.turn);
+    if (!inTank(turn)) {
+        if (!anywhere) return;
+        turn = draw('snap');
+    }
+    fish.turn = turn;
+    fish.turning = 0;
+}
+
+/** Gives up a fish's turn where it is: the fish its straight line again, its way unchanged, as fast as it went. */
+function dropTurn(fish: Swimmer): void {
+    fish.turn = undefined;
+    fish.turning = 0;
+}
+
+/** Ends a fish's turn where it ends: its head where the turn put it, on the line the turn ends on, facing round, at
+ * rest. */
+function endTurn(world: World, fish: Swimmer): void {
+    const { tank } = world;
+    if (!fish.turn) return;
+    fish.x = clamp(landing(fish, fish.turn), tank.left, tank.left + room(tank, fish.width));
+    fish.lane = laneAt(tank, fish.line + fish.turn.end.dy, fish.bob);
+    fish.line = lineOf(tank, fish.lane, fish.bob);
+    fish.facing = fish.facing === 'right' ? 'left' : 'right';
+    dropTurn(fish);
+    fish.going = 0;
+    fish.y = bobbed(fish, world.t);
+}
+
+/** Where a fish's characters are drawn, in pixels from the tank's top left corner: its line as it cruises, the box
+ * its turn spreads them over while it turns, so the card keeps clear of them all. */
+export function lineBox(fish: Swimmer): { left: number; top: number; width: number; height: number } {
+    const { turn } = fish;
+    if (!turn) return { left: fish.x, top: fish.y, width: fish.width, height: fish.height };
+    const way = fish.facing === 'right' ? 1 : -1;
+    const head = fish.facing === 'right' ? fish.x + fish.width - turn.advance : fish.x;
+    const lefts: number[] = [];
+    const rights: number[] = [];
+    const tops: number[] = [];
+    const bottoms: number[] = [];
+    for (let fromHead = 0; fromHead < turn.count; fromHead++) {
+        const pose = poseOf(turn, fromHead, fish.turning);
+        // Each character grows or shrinks about its middle
+        const middle = head + way * (pose.dx - fromHead * turn.advance) + turn.advance / 2;
+        const centre = fish.y + pose.dy + fish.height / 2;
+        const across = (Math.abs(pose.scaleX) * turn.advance) / 2;
+        const up = (Math.abs(pose.scaleY) * fish.height) / 2;
+        lefts.push(middle - across);
+        rights.push(middle + across);
+        tops.push(centre - up);
+        bottoms.push(centre + up);
+    }
+    const left = Math.min(...lefts);
+    const top = Math.min(...tops);
+    return { left, top, width: Math.max(...rights) - left, height: Math.max(...bottoms) - top };
+}
+
+/** Ends every turn under way at once: for a tank held still, where no frame would finish them. */
+export function endTurns(world: World): void {
+    for (const fish of world.fish) endTurn(world, fish);
 }
 
 function swim(world: World, fish: Swimmer): void {
@@ -382,16 +479,9 @@ function swim(world: World, fish: Swimmer): void {
     fish.going = held ? Math.max(fish.going - STEP / BRAKE_TIME, 0) : Math.min(fish.going + STEP / START_TIME, 1);
     if (fish.going === 1) fish.rest = sway(fish, world.t);
     let pace = fish.going;
-    if (fish.state === 'turn') {
-        if (!held) {
-            const before = fish.turning;
-            fish.turning += STEP;
-            // Half way, at a standstill, it faces the other way
-            if (before < TURN_TIME / 2 && fish.turning >= TURN_TIME / 2)
-                fish.facing = fish.facing === 'right' ? 'left' : 'right';
-            if (fish.turning >= TURN_TIME) fish.state = 'cruise';
-        }
-        pace *= Math.abs(1 - (2 * fish.turning) / TURN_TIME);
+    if (fish.turn) {
+        if (!held) fish.turning += STEP;
+        pace *= Math.max(1 - fish.turning / COAST, 0);
     }
     if (fish.dash > 0) {
         pace *= 1 + (DASH_BOOST * fish.dash) / DASH_TIME;
@@ -409,9 +499,18 @@ function swim(world: World, fish: Swimmer): void {
             blow(world, heading > 0 ? fish.x + fish.width : fish.x - 8, fish.y - 2, fish.marked);
         }
     }
-    if (fish.state === 'cruise' && !held) {
-        const atWall = heading > 0 ? fish.x >= tank.left + room(tank, fish.width) : fish.x <= tank.left;
-        if (atWall || world.random() < STEP / WANDER) startTurn(fish, false);
+    if (fish.turn && fish.turning >= fish.turn.seconds) endTurn(world, fish);
+    else if (!fish.turn && !held) {
+        // At a wall, as far before it as it coasts on (a dash too) and its turn may reach ahead; in a tank too narrow
+        // for that, a quarter of the way, so a fish turned at one wall is not at the other at once
+        const travel = room(tank, fish.width);
+        const space = heading > 0 ? tank.left + travel - fish.x : fish.x - tank.left;
+        const coast = (fish.speed * pace * COAST) / 2;
+        const ahead = Math.min(coast + fish.reach, travel / 4);
+        // Room left once it coasted, one step's swim allowed: the zone above is entered within a step
+        const free = space - coast + fish.speed * pace * STEP;
+        if (space <= ahead) startTurn(world, fish, true, free);
+        else if (world.random() < STEP / WANDER) startTurn(world, fish, false, free);
     }
 }
 
@@ -426,6 +525,10 @@ export function resize(world: World, tank: Tank): void {
     const before = world.tank;
     world.tank = tank;
     for (const fish of world.fish) {
+        fish.reach = aheadOf(fish.personality.turn, shapeOf(tank, fish));
+        // A turn drawn for the fish's old size would put its characters apart or on top of each other: dropped
+        if (fish.turn && (fish.turn.advance !== fish.width / fish.count || fish.turn.size !== fish.height))
+            dropTurn(fish);
         const travel = room(before, fish.width);
         const across = travel > 0 ? clamp((fish.x - before.left) / travel, 0, 1) : 0;
         fish.x = tank.left + across * room(tank, fish.width);
@@ -434,9 +537,12 @@ export function resize(world: World, tank: Tank): void {
     }
 }
 
-/** The visitor looks at this fish: it brakes to a stop, and the one held before swims on. */
+/** The visitor looks at this fish: it brakes to a stop, and the one held before swims on. A turn under way waits
+ * where it is, but for a snap or a scramble: half done, they would look broken, so they end at once. */
 export function hold(world: World, id: string): void {
     world.held = id;
+    const fish = world.fish.find((swimmer) => swimmer.id === id);
+    if (fish?.turn?.style === 'snap' || fish?.turn?.style === 'scramble') endTurn(world, fish);
 }
 
 /** The visitor looks away from this fish. A fish that is not the held one changes nothing. */
@@ -450,15 +556,16 @@ export function ripple(world: World, x: number, y: number): void {
     if (world.ripples.length > MAX_RIPPLES) world.ripples.shift();
 }
 
-/** A tap on the water: a ring, and the fish close by dart away from it. The held fish is not startled. */
+/** A tap on the water: a ring, and the fish close by dart away from it, a turn under way given up, facing away at once.
+ * The held fish is not startled. */
 export function tap(world: World, x: number, y: number): void {
     ripple(world, x, y);
     for (const fish of world.fish) {
         const middle = fish.x + fish.width / 2;
         if (fish.id === world.held || Math.hypot(middle - x, fish.y - y) > STARTLE_RADIUS) continue;
         const away = middle < x ? 'left' : 'right';
-        if (fish.facing !== away) startTurn(fish, true);
-        else if (fish.state === 'turn' && fish.turning < TURN_TIME / 2) fish.state = 'cruise';
+        dropTurn(fish);
+        fish.facing = away;
         fish.dash = DASH_TIME;
     }
 }

@@ -224,21 +224,23 @@ test.describe('the fish', () => {
     }) => {
         await answer(page, { fish: latest(30) });
         await page.goto('/');
-        await expect(page.locator('.plane-far .fish')).not.toHaveCount(0);
+        // A phone's few fish may leave a plane empty: the far ones are checked if any swim, the one followed is near
+        // or in the middle
+        await expect(page.locator('.plane-near .fish, .plane-mid .fish')).not.toHaveCount(0);
         // Each character of a near or middle fish rises and falls, from one frame to the next; a far fish's line is
-        // whole
+        // whole, but while it turns round
         const bends = () =>
             page.evaluate(() =>
                 [...document.querySelectorAll('.plane-near .fish-glyph, .plane-mid .fish-glyph')].map(
                     (glyph) => getComputedStyle(glyph).translate
                 )
             );
-        await expect(page.locator('.plane-far .fish-glyph')).toHaveCount(0);
+        await expect(page.locator('.plane-far .fish:not(.fish-turning) .fish-glyph')).toHaveCount(0);
         const all = await bends();
         expect(all.length).toBeGreaterThan(0);
         expect(all.filter((bend) => bend !== 'none').length).toBeGreaterThan(all.length / 2);
         // One fish followed, whatever the others do: its characters move
-        const one = await page.locator('.plane-near .fish').first().elementHandle();
+        const one = await page.locator('.plane-near .fish, .plane-mid .fish').first().elementHandle();
         const itsBends = () =>
             one.evaluate((fish) =>
                 [...fish.querySelectorAll('.fish-glyph')].map((glyph) => getComputedStyle(glyph).translate).join()
@@ -256,6 +258,27 @@ test.describe('the fish', () => {
         await expect.poll(async () => (await bends()).some((bend) => bend !== 'none')).toBe(true);
         await page.emulateMedia({ reducedMotion: 'reduce' });
         expect(new Set(await bends())).toEqual(new Set(['none']));
+    });
+
+    test('turn round each in its own way, a character at a time; a turn ends at once under the pause', async ({
+        page
+    }) => {
+        await answer(page, { fish: latest(30) });
+        await page.goto('/');
+        // Thirty fish: one soon turns, at a wall or of its own accord, and its characters move each on its own
+        const turning = page.locator('.fish-turning');
+        await expect(turning.first()).toBeAttached({ timeout: 20_000 });
+        const moved = () =>
+            page.evaluate(() =>
+                [...document.querySelectorAll<HTMLElement>('.fish-turning .fish-glyph')].some(
+                    (glyph) => glyph.style.transform && !glyph.style.transform.startsWith('translate(0px, 0px)')
+                )
+            );
+        await expect.poll(moved).toBe(true);
+        // Paused, every turn ends where it would have: no fish turning, no character out of its line
+        await page.getByRole('button', { name: en.controls.pause }).click();
+        await expect(turning).toHaveCount(0);
+        await expect(page.locator('.fish-glyph[style*="transform"]')).toHaveCount(0);
     });
 
     test("swim in the maker's preview too, while it is open", async ({ page }) => {

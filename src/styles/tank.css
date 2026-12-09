@@ -378,6 +378,28 @@
     translate: none;
 }
 
+/* A half-turn (src/tank/render.ts, turnAt): each character of a turning fish is a part of its own, moved, scaled and
+   stacked as its turn says (src/tank/turns.ts); the side going back is hazed into the water (--haze), and a
+   scrambled character glows as it settles. Each is a layer of its own while it turns, so a move does not paint its
+   fish again (docs/adr/0027-a-fish-turns-round-in-its-own-way.md). Under the pause and reduced motion, a turn ends
+   at once (endTurns in src/tank/sim.ts) */
+.fish-turning .fish-glyph {
+    position: relative;
+    will-change: transform;
+}
+
+.fish-glyph.fish-hazed {
+    color: color-mix(in oklab, var(--tone) calc(100% - var(--haze)), var(--water-deep));
+}
+
+.plane-far .fish-glyph.fish-hazed {
+    color: color-mix(
+        in oklab,
+        color-mix(in oklab, var(--tone) 55%, var(--water-mid)) calc(100% - var(--haze)),
+        var(--water-deep)
+    );
+}
+
 /* Depth, beyond the size and the haze: a near fish casts a soft shadow down onto the water, a middle one a nearer,
    fainter one (--fish-shadow, in Daylight only); a far one is out of focus, but for the one held, which is read. The
    shadow is drawn once with the line, and the blur on the fish's own layer: neither repaints as the fish moves */

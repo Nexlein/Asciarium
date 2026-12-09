@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { nameShift, beatPlace, waveOf } from './render.ts';
+import { fishSegments } from '../../shared/fish.ts';
+import type { FishParts } from '../../shared/fish.ts';
+import { nameShift, beatPlace, turnCharacters, turnLooks, waveOf } from './render.ts';
+import type { GlyphLook } from './render.ts';
+import { seeded } from './sim.ts';
+import { TURN_STYLES, drawTurn } from './turns.ts';
 
 describe("the name under the visitor's own fish", () => {
     const room = 390;
@@ -64,5 +69,44 @@ describe("a swimming fish's wave, as drawn", () => {
 
     it('comes back to the start of a beat, however long the fish has swum', () => {
         expect(beatPlace(2 * Math.PI * 1000 + place * 3.5)).toBeCloseTo(place * 3, 6);
+    });
+});
+
+describe('a fish turning round, as drawn', () => {
+    const fish: FishParts = { tail: '}<', body: '{', eye: 'o', size: 4, colours: { tail: 200, body: 'ink', eye: 60 } };
+    const advance = 10;
+    const shape = { count: 8, advance, size: 18 };
+    /** The characters as they read across the screen, with their colours: each at its place plus its move. */
+    const read = (looks: readonly GlyphLook[]) =>
+        looks
+            .map((look, at) => ({ ...look, across: at * advance + look.x }))
+            .toSorted((a, b) => a.across - b.across)
+            .map(({ text, colour }) => `${text}:${colour}`);
+    const drawn = (facing: 'right' | 'left') =>
+        fishSegments(fish, facing).flatMap(({ text, colour }) =>
+            Array.from(text, (character) => `${character}:${colour}`)
+        );
+
+    it('starts as the fish facing its way, and ends as the fish facing round, colours and all, in every style', () => {
+        for (const style of TURN_STYLES)
+            for (const facing of ['right', 'left'] as const) {
+                const turn = drawTurn(style, seeded(4), shape);
+                const characters = turnCharacters(fish, facing);
+                const start = turnLooks(characters, facing, turn, 0);
+                expect(
+                    start.every((look) => look.x === 0 && look.y === 0),
+                    style
+                ).toBe(true);
+                expect(read(start), style).toEqual(drawn(facing));
+                const end = turnLooks(characters, facing, turn, turn.seconds);
+                expect(read(end), style).toEqual(drawn(facing === 'right' ? 'left' : 'right'));
+            }
+    });
+
+    it('moves a fish facing left the mirror way of one facing right', () => {
+        const turn = drawTurn('leap', seeded(4), shape);
+        const right = turnLooks(turnCharacters(fish, 'right'), 'right', turn, turn.seconds / 2);
+        const left = turnLooks(turnCharacters(fish, 'left'), 'left', turn, turn.seconds / 2);
+        expect(left.map(({ x, y }) => [-x, y])).toEqual(right.toReversed().map(({ x, y }) => [x, y]));
     });
 });
