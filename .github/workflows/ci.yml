@@ -148,7 +148,7 @@ jobs:
                   RESULT: ${{ needs.e2e.result }}
 
     # Screenshots of each page and of the list at work against e2e/visual.spec.ts-snapshots/, in Playwright's image
-    # (scripts/visual.ts runs it in Docker, with no network). Not a required check on main (docs/checks.md)
+    # (scripts/visual.ts runs it in Docker, with no network). A required check on main (docs/checks.md)
     visual:
         name: Visual
         runs-on: ubuntu-latest

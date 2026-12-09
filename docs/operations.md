@@ -139,7 +139,7 @@ The variables list cannot make the integration's variables Secret ([Vercel](http
 
 | Setting                         | Value                                                                                                                           |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Merge                           | merge commits only; branches kept after merge                                                                                   |
+| Merge                           | merge commits only; head branches deleted after merge                                                                           |
 | `main` protection               | required: the checks marked so in [Checks](checks.md#ci); admins included; no force push, no deletion                           |
 | Actions                         | every action pinned by commit SHA (required); workflow token read-only; fork PRs from first-time contributors wait for approval |
 | Secret scanning                 | on, with push protection; gitleaks in the hooks and in CI ([Checks](checks.md#ci))                                              |

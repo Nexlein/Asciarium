@@ -5,7 +5,7 @@ What runs where, from a commit to a release. `npm run check` is the shared core,
 ```mermaid
 flowchart LR
     accTitle: Where each check runs
-    accDescr: A commit and a push run the Git hooks. A pull request runs, side by side, the CI jobs (each builds the site itself), CodeQL, the Renovate config check and the Vercel preview. Five checks are required to merge into main; CodeQL and the visual tests are not required.
+    accDescr: A commit and a push run the Git hooks. A pull request runs, side by side, the CI jobs (each builds the site itself), CodeQL, the Renovate config check and the Vercel preview. Six checks are required to merge into main; CodeQL is not required.
     commit["git commit, git push"] --> hooks["Git hooks<br/>pre-commit, commit-msg<br/>pre-push: check:fast"]
     hooks --> pr["Pull request"]
     pr --> core["Format, typecheck, test, build"]
@@ -13,13 +13,14 @@ flowchart LR
     pr --> bt["Browser tests"]
     pr --> rc["Renovate config"]
     pr --> vercel["Vercel preview"]
+    pr --> visual["Visual"]
     pr -.-> codeql["CodeQL<br/>(not required)"]
-    pr -.-> visual["Visual<br/>(not required)"]
     core --> main["Required to merge into main"]
     lh --> main
     bt --> main
     rc --> main
     vercel --> main
+    visual --> main
 ```
 
 ## Local
@@ -45,7 +46,7 @@ The Redis store's tests need a real Redis behind SRH, the open-source stand-in f
 | `ci.yml`              | Lighthouse                     | its own build with production headers, against the scores of `config/lighthouserc.json`                                                      | yes                |
 | `ci.yml`              | Browser tests (engine)         | Playwright in its image (browsers included), on its own build: Chromium (desktop, Pixel), Firefox, WebKit (desktop, iPhone)                  | via the next one   |
 | `ci.yml`              | Browser tests                  | green only when every engine passed                                                                                                          | yes                |
-| `ci.yml`              | Visual                         | screenshots of each page, of the list at work and of the maker open, in Playwright's image, on its own build ([Visual tests](#visual-tests)) | no                 |
+| `ci.yml`              | Visual                         | screenshots of each page, of the list at work and of the maker open, in Playwright's image, on its own build ([Visual tests](#visual-tests)) | yes                |
 | `codeql.yml`          | Analyze (language)             | extended security queries on TypeScript and workflows; also weekly                                                                           | no                 |
 | `renovate-config.yml` | Renovate config                | validates `renovate.json` when a PR changes it                                                                                               | yes                |
 | Vercel                | Vercel                         | preview deployment of the PR, behind Vercel Authentication                                                                                   | yes                |
