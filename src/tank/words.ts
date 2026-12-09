@@ -176,7 +176,7 @@ export function hueText(hue: number, part: ColouredPart, lang: Lang): string {
 }
 
 /** A fish drawn at random, part by part, as the maker says it to screen readers: "Tail: curly, blue. Body: scaly, no
- * colour. Eye: big, red. Size: long." The names are the fields' own, in lower case; the tail's colour agrees with
+ * colour. Eye: big, red. Size: large." The names are the fields' own, in lower case; the tail's colour agrees with
  * it. */
 export function drawnText(fish: FishParts, lang: Lang): string {
     const words = DICTIONARIES[lang].maker;

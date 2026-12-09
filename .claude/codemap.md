@@ -183,11 +183,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DICTIONARIES, lookup
   - → core/lang, i18n/en, i18n/fr
   - ← tank/maker-fields, tank/words, vite-plugins/pages
-- **en.ts** (140) — The page's words in English.
+- **en.ts** (142) — The page's words in English.
   - exports: en, Dictionary
   - → shared/fish
   - ← e2e/tank, i18n/dictionaries, i18n/fr, tank/words
-- **fr.ts** (120) — The page's words in French: the same keys as src/i18n/en.ts.
+- **fr.ts** (122) — The page's words in French: the same keys as src/i18n/en.ts.
   - exports: fr
   - → i18n/en
   - ← i18n/dictionaries

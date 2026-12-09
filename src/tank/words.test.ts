@@ -99,7 +99,7 @@ describe('a report', () => {
         expect(askText('Nemo', 'en')).toBe('Report Nemo? Enough reports hide a fish until it is checked.');
         // French puts a space before "?", one that never breaks the line there
         expect(askText('Nemo', 'fr')).toBe(
-            "Signaler Nemo\u00a0? Assez de signalements masquent un poisson jusqu'à sa vérification."
+            "Signaler Nemo\u00a0? Après plusieurs signalements, un poisson est masqué jusqu'à sa vérification."
         );
     });
 
@@ -217,7 +217,7 @@ describe('making a fish, in words', () => {
             size: 4,
             colours: { tail: 220, body: 'ink', eye: 25 }
         } as const;
-        expect(drawnText(drawn, 'en')).toBe('Tail: curly, blue. Body: scaly, no colour. Eye: big, red. Size: long.');
+        expect(drawnText(drawn, 'en')).toBe('Tail: curly, blue. Body: scaly, no colour. Eye: big, red. Size: large.');
         expect(drawnText(drawn, 'fr')).toBe(
             'Queue\u00a0: bouclée, bleue. Corps\u00a0: écailleux, sans couleur. Œil\u00a0: grand, rouge. Taille\u00a0: grande.'
         );
@@ -250,10 +250,10 @@ describe('making a fish, in words', () => {
         expect(nameErrorText('too-long', 'en')).toBe(`${NAME_MAX} characters at most.`);
         expect(nameErrorText('too-long', 'fr')).toBe(`${NAME_MAX}\u00a0caractères maximum.`);
         expect(nameErrorText('bad-character', 'en')).toBe(
-            "Letters, digits, spaces, apostrophes ('), underscores (_) and hyphens (-) only."
+            "Latin letters (accents allowed), digits, spaces, apostrophes ('), underscores (_) and hyphens (-) only."
         );
         expect(nameErrorText('bad-character', 'fr')).toBe(
-            "Lettres, chiffres, espaces, apostrophes ('), tirets bas (_) et traits d'union (-) uniquement."
+            "Lettres latines (avec ou sans accent), chiffres, espaces, apostrophes ('), tirets bas (_) et traits d'union (-) uniquement."
         );
         expect(nameErrorText('no-letter', 'fr')).toBe('Le nom doit contenir une lettre.');
         expect(nameErrorText('refused', 'en')).toBe('Choose another name.');

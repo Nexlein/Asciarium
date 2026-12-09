@@ -1,5 +1,5 @@
 Contact: https://github.com/Nexlein/Asciarium/security/advisories/new
-Expires: 2027-12-09T00:00:00.000Z
+Expires: 2027-12-01T00:00:00.000Z
 Preferred-Languages: en, fr
 Canonical: https://asciarium.nexlein.dev/.well-known/security.txt
 Policy: https://github.com/Nexlein/Asciarium/blob/main/SECURITY.md

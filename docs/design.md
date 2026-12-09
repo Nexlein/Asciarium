@@ -209,7 +209,7 @@ A button beside the count opens the maker while this browser has no fish (`src/t
 | Tail | `><` `}<` `]<` `>=` `>-` `>>` | Forked, Curly, Square, Lined, Thin, Double                                                                                                                     |
 | Body | `(` `{` `[` `#` `=` `~`       | Round, Curly, Square, Scaly, Striped, Wavy                                                                                                                     |
 | Eye  | `°` `o` `O` `*` `@` `x`       | Small, Round, Big, Star, Spiral, Cross                                                                                                                         |
-| Size | `2` `3` `4`                   | Short, Medium, Long                                                                                                                                            |
+| Size | `2` `3` `4`                   | Small, Medium, Large                                                                                                                                           |
 | Hue  | 0 to `HUE_MAX`                | by bands of the oklch circle (`HUE_NAMES` in `src/tank/words.ts`): red from 10, then orange, yellow, green, cyan, blue, purple, and pink from 335 and below 10 |
 
 ## Brand images
