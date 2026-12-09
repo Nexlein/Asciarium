@@ -183,11 +183,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DICTIONARIES, lookup
   - → core/lang, i18n/en, i18n/fr
   - ← tank/maker-fields, tank/maker, tank/words, vite-plugins/pages
-- **en.ts** (133) — The page's words in English.
+- **en.ts** (140) — The page's words in English.
   - exports: en, Dictionary
   - → shared/fish
-  - ← e2e/tank, i18n/dictionaries, i18n/fr
-- **fr.ts** (106) — The page's words in French: the same keys as src/i18n/en.ts.
+  - ← e2e/tank, i18n/dictionaries, i18n/fr, tank/words
+- **fr.ts** (120) — The page's words in French: the same keys as src/i18n/en.ts.
   - exports: fr
   - → i18n/en
   - ← i18n/dictionaries
@@ -284,9 +284,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: startTank
   - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/keep-loading, tank/light, core/lang, tank/list, tank/maker, tank/maker-fields, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
   - ← pages/home
-- **words.ts** (217) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
+- **words.ts** (222) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
   - exports: countText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, spokenText, hueText, drawnText, nameCountText, nameErrorText, makeFailedText, madeText
-  - → shared/api, shared/fish, shared/name, shared/time, core/lang, i18n/dictionaries, tank/cast, tank/data
+  - → shared/api, shared/fish, shared/name, shared/time, core/lang, i18n/dictionaries, i18n/en, tank/cast, tank/data
   - ← tank/facts, tank/list, tank/maker-fields, tank/maker, tank/report, tank/tank
 - tests: card.test.ts, cast.test.ts, data.test.ts, keep-loading.test.ts, light.test.ts, list.test.ts, maker-fields.test.ts, pane.test.ts, pointer.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, words.test.ts
 

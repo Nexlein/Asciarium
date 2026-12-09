@@ -1,7 +1,19 @@
 // The page's words in English. src/i18n/fr.ts has the same keys: its type, Dictionary, makes tsc check it. Texts signed
 // off by the owner on 2026-12-05 (the tank's on 2026-12-06, the share picture's description on 2026-12-07), to revisit
-// once he sees the page.
+// once he sees the page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day): awaits his sign-off.
 import type { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
+
+// The colours' names: English keeps the same words whatever part they colour (maker: colours, tailColours)
+const COLOURS = {
+    red: 'red',
+    orange: 'orange',
+    yellow: 'yellow',
+    green: 'green',
+    cyan: 'cyan',
+    blue: 'blue',
+    purple: 'purple',
+    pink: 'pink'
+};
 
 export const en = {
     page: {
@@ -16,7 +28,7 @@ export const en = {
     },
     /** The tank's words, filled in by src/tank/words.ts: {count} and {number} numbers, {name} a fish's name, {names} a
      * list of names. A fish's number as English writes it; the long days are a row of the list of fish, shown and read
-     * aloud. */
+     * aloud, and a fish made today says so instead of counting 0. */
     tank: {
         countOne: '1 fish',
         countOther: '{count} fish',
@@ -24,9 +36,11 @@ export const en = {
         describedFew: '{count} fish swim in the tank: {names}.',
         describedMany: '{count} fish swim in the tank, including {names}.',
         days: '{count} d',
+        daysToday: 'today',
         number: '#{number}',
         longDaysOne: '{count} day in the tank',
         longDaysOther: '{count} days in the tank',
+        longDaysToday: 'arrived today',
         yours: 'Your fish',
         newest: 'Newest',
         hidden: 'Hidden',
@@ -37,10 +51,10 @@ export const en = {
         ownHidden: 'Your fish is hidden while it is checked.',
         ownRemoved: 'Your fish was removed.',
         report: 'Report this fish',
-        reportAsk: 'Report {name}? This fish will be checked.',
+        reportAsk: 'Report {name}? Enough reports hide a fish until it is checked.',
         reportYes: 'Report',
         reportNo: 'Cancel',
-        reportDone: 'Thank you, {name} has been reported.',
+        reportDone: 'Thank you. {name} has been reported.',
         reportTooMany: 'Too many reports from your network today. Try again tomorrow.',
         reportGone: 'This fish has already left the tank.',
         reportFailed: 'The report could not be sent. Try again later.'
@@ -48,7 +62,8 @@ export const en = {
     /** Making the visitor's fish, filled in by src/tank/words.ts: {count} and {max} numbers, {name} the fish's name,
      * {colour} a colour's name and {hue} its number. The parts' names are read aloud in place of their characters; the
      * colours' names, with the number, are the slider's value as read. `drawn` says each part of a fish drawn at random
-     * to screen readers, {part} a part's name and {value} its shape, colour or size. */
+     * to screen readers, {part} a part's name and {value} its shape, colour or size; `tailColours` are the colours' names
+     * there for the tail, which French agrees with "queue". */
     maker: {
         make: 'Make your fish',
         title: 'Your fish',
@@ -68,7 +83,7 @@ export const en = {
         made: 'Your fish {name} swims in the tank.',
         empty: 'Give your fish a name.',
         tooLong: '{max} characters at most.',
-        badCharacter: "Letters, digits, spaces, ' _ and - only.",
+        badCharacter: "Letters, digits, spaces, apostrophes ('), underscores (_) and hyphens (-) only.",
         noLetter: 'The name needs a letter.',
         refused: 'Choose another name.',
         notAdded: 'Your fish was not added. Choose another name.',
@@ -100,16 +115,8 @@ export const en = {
             x: 'Cross'
         } satisfies Record<(typeof EYES)[number], string>,
         sizes: { 2: 'Short', 3: 'Medium', 4: 'Long' } satisfies Record<(typeof SIZES)[number], string>,
-        colours: {
-            red: 'red',
-            orange: 'orange',
-            yellow: 'yellow',
-            green: 'green',
-            cyan: 'cyan',
-            blue: 'blue',
-            purple: 'purple',
-            pink: 'pink'
-        }
+        colours: COLOURS,
+        tailColours: COLOURS
     },
     controls: {
         label: 'Display',

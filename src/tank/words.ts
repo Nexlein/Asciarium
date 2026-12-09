@@ -8,6 +8,7 @@ import { NAME_MAX } from '../../shared/name.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
+import type { Dictionary } from '../i18n/en.ts';
 import type { Member } from './cast.ts';
 import type { MakeOutcome, ReportResult } from './data.ts';
 
@@ -56,9 +57,11 @@ function daysIn(createdAt: string, now: number): number {
     return Math.max(0, Math.round((calendarDay(now) - calendarDay(Date.parse(createdAt))) / DAY_MS));
 }
 
-/** A fish's days in the tank, short: "10 d", "10 j". */
+/** A fish's days in the tank, short: "10 d", "10 j"; "today" on the day it was made. */
 export function daysText(createdAt: string, now: number, lang: Lang): string {
-    return DICTIONARIES[lang].tank.days.replace('{count}', String(daysIn(createdAt, now)));
+    const words = DICTIONARIES[lang].tank;
+    const days = daysIn(createdAt, now);
+    return days === 0 ? words.daysToday : words.days.replace('{count}', String(days));
 }
 
 /** A fish's number, as its language writes it: "#12", "n° 12". */
@@ -84,7 +87,7 @@ function named(template: string, name: string): string {
     return template.replace('{name}', () => name);
 }
 
-/** The question before a report: "Report Nemo? This fish will be checked." */
+/** The question before a report: "Report Nemo? Enough reports hide a fish until it is checked." */
 export function askText(name: string, lang: Lang): string {
     return named(DICTIONARIES[lang].tank.reportAsk, name);
 }
@@ -118,11 +121,12 @@ export function longDateText(createdAt: string, lang: Lang): string {
     return parts.map(({ type, value }) => (lang === 'fr' && type === 'day' && value === '1' ? '1er' : value)).join('');
 }
 
-/** A fish's days in the tank, in words: "3 days in the tank", "3 jours dans l'aquarium"; "day" for one, and in French
- * for none too. */
+/** A fish's days in the tank, in words: "3 days in the tank", "3 jours dans l'aquarium"; "day" for one; "arrived
+ * today" on the day it was made. */
 export function longDaysText(createdAt: string, now: number, lang: Lang): string {
     const words = DICTIONARIES[lang].tank;
     const days = daysIn(createdAt, now);
+    if (days === 0) return words.longDaysToday;
     const template = new Intl.PluralRules(lang).select(days) === 'one' ? words.longDaysOne : words.longDaysOther;
     return template.replace('{count}', String(days));
 }
@@ -154,25 +158,26 @@ const HUE_NAMES = [
     [335, 'pink']
 ] as const;
 
-/** A hue's colour name: "red". */
-function colourText(hue: number, lang: Lang): string {
+/** A hue's colour name among these names: "red". */
+function colourText(hue: number, names: Dictionary['maker']['colours']): string {
     const colour = HUE_NAMES.findLast(([start]) => hue >= start)?.[1] ?? 'pink';
-    return DICTIONARIES[lang].maker.colours[colour];
+    return names[colour];
 }
 
 /** A hue as the slider reads it aloud: its colour's name, then its number, "red, 25". */
 export function hueText(hue: number, lang: Lang): string {
-    return DICTIONARIES[lang].maker.hue.replace('{colour}', colourText(hue, lang)).replace('{hue}', String(hue));
+    const words = DICTIONARIES[lang].maker;
+    return words.hue.replace('{colour}', colourText(hue, words.colours)).replace('{hue}', String(hue));
 }
 
 /** A fish drawn at random, part by part, as the maker says it to screen readers: "Tail: curly, blue. Body: scaly, no
- * colour. Eye: big, red. Size: long." The names are the fields' own, in lower case. */
+ * colour. Eye: big, red. Size: long." The names are the fields' own, in lower case; the tail's colour agrees with it. */
 export function drawnText(fish: FishParts, lang: Lang): string {
     const words = DICTIONARIES[lang].maker;
     const lower = (text: string) => text.toLocaleLowerCase(lang);
     const colour = (part: keyof FishParts['colours']) => {
         const hue = fish.colours[part];
-        return hue === 'ink' ? lower(words.ink) : colourText(hue, lang);
+        return hue === 'ink' ? lower(words.ink) : colourText(hue, part === 'tail' ? words.tailColours : words.colours);
     };
     const parts: [part: string, value: string][] = [
         [words.tail, `${lower(words.tails[fish.tail])}, ${colour('tail')}`],
