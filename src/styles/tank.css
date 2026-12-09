@@ -636,14 +636,15 @@ html:not(.js) .intro-fish {
         background-color 0.2s;
 }
 
-/* A button: a pill, as in the bar but with a firmer edge to stand out (the list's, the report's, the maker's); the
-   strong one in the text colour, for the answer that acts */
+/* A button: its words between brackets, as the bar's (base.css). The strong one, for the answer that acts, in ink
+   between --signal brackets; hovered, the brackets step apart, and the strong one fills with ink. The border shows only
+   in forced colours, which paint it */
 .pill {
-    gap: 10px;
-    padding: 0 16px;
-    border: 1px solid var(--line-quiet);
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--surface) 40%, transparent);
+    gap: 0.6ch;
+    padding: 0 6px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    background: transparent;
     font: 500 0.875rem/1 var(--font-mono);
 }
 
@@ -654,26 +655,38 @@ html:not(.js) .intro-fish {
 }
 
 .pill:hover:not([aria-disabled='true']) {
-    border-color: var(--line-hover);
+    background: color-mix(in oklab, var(--surface) 40%, transparent);
     color: var(--ink);
 }
 
-.pill-strong,
+.pill:hover:not([aria-disabled='true']) .bracket:first-child {
+    translate: -2px 0;
+}
+
+.pill:hover:not([aria-disabled='true']) .bracket:last-child {
+    translate: 2px 0;
+}
+
+.pill-strong {
+    --bracket: var(--signal);
+
+    color: var(--ink);
+}
+
 .pill-strong:hover:not([aria-disabled='true']) {
-    border-color: var(--ink);
+    --bracket: var(--surface);
+
     background: var(--ink);
     color: var(--surface);
 }
 
-/* The button to the list, open: raised like a hovered pill, its chevron turned over */
+/* The button to the list, open: raised like a hovered one, its chevron turned over */
 .intro-list[aria-expanded='true'] {
-    border-color: var(--line-hover);
     background: var(--surface);
     color: var(--ink);
 }
 
-.intro-list::after {
-    content: '';
+.intro-list-chevron {
     width: 6px;
     height: 6px;
     margin-top: -3px;
@@ -685,7 +698,7 @@ html:not(.js) .intro-fish {
         margin 0.3s var(--ease-out);
 }
 
-.intro-list[aria-expanded='true']::after {
+.intro-list[aria-expanded='true'] .intro-list-chevron {
     margin-top: 3px;
     rotate: 225deg;
 }
@@ -977,7 +990,7 @@ html:not(.js) .intro-fish {
     min-width: var(--target);
     padding: 0 12px;
     border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent);
-    border-radius: 12px;
+    border-radius: 2px;
     font: 500 14px/1 var(--font-sans);
 }
 
@@ -1123,7 +1136,7 @@ html:not(.js) .intro-fish {
     }
 
     .pill,
-    .intro-list::after,
+    .intro-list-chevron,
     .fish-list,
     .fish-maker,
     .maker-face {

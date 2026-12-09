@@ -80,12 +80,26 @@ a {
     gap: 0.25rem;
 }
 
+/* A button's brackets (src/ui/bar.html, index.html): drawn, not read (aria-hidden), in --bracket, else its words'
+   colour */
+.bracket {
+    color: var(--bracket, currentColor);
+    transition:
+        color 0.2s,
+        translate 0.2s var(--ease-out);
+}
+
+/* The bar's buttons: their words between brackets, as every button. The border shows only in forced colours, which
+   paint it */
 .bar button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-width: var(--target);
     min-height: var(--target);
-    padding: 0 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
+    padding: 0 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 2px;
     background: transparent;
     color: var(--muted);
     font: inherit;
@@ -97,12 +111,11 @@ a {
     color: var(--ink);
 }
 
-/* The theme on: its border and text in ink. Keyed on html[data-theme], which the head script sets before the first
+/* The theme on: in ink, raised. Keyed on html[data-theme], which the head script sets before the first
    paint (aria-pressed follows once the bar's script runs); a new theme adds its line (tests/themes.test.ts) */
 [data-theme='midnight'] [data-theme-id='midnight'],
 [data-theme='daylight'] [data-theme-id='daylight'] {
-    border-color: var(--ink);
-    background: var(--surface);
+    background: color-mix(in oklab, var(--surface) 60%, transparent);
     color: var(--ink);
 
     /* Forced colours keep one border colour for all: the theme on takes the system's highlight instead */
@@ -114,21 +127,15 @@ a {
     }
 }
 
-/* The pause (src/ui/motion.ts): two bars; while animations are paused (html.still, set before the first paint), a play
-   triangle. The portfolio's own drawing */
-.bar-pause {
-    display: inline-grid;
-    place-items: center;
-}
-
-.bar-pause::before {
-    content: '';
+/* The pause (src/ui/motion.ts): two bars between its brackets; while animations are paused (html.still, set before the
+   first paint), a play triangle. The portfolio's own drawing */
+.bar-pause-icon {
     width: 9px;
     height: 10px;
     border-inline: 3px solid currentColor;
 }
 
-.still .bar-pause::before {
+.still .bar-pause-icon {
     width: 0;
     height: 0;
     margin-left: 2px; /* a triangle looks centred a little right of its box's centre */
@@ -139,7 +146,7 @@ a {
 
 /* Forced colours paint every border, the transparent ones too: the triangle would turn into a square */
 @media (forced-colors: active) {
-    .bar-pause::before {
+    .bar-pause-icon {
         color: ButtonText;
         forced-color-adjust: none;
     }
@@ -149,7 +156,7 @@ a {
    (WCAG 1.4.10); each control stays as tall */
 @media (width <= 640px) {
     .bar {
-        padding-inline: 12px;
+        padding-inline: 8px;
     }
 
     .bar-controls {
@@ -160,8 +167,18 @@ a {
         padding: 0;
     }
 
+    .bar-themes {
+        gap: 0;
+    }
+
     .bar button {
-        padding: 0 0.375rem;
+        padding: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bracket {
+        transition: none;
     }
 }
 
