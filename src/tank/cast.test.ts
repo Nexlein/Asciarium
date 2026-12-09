@@ -69,6 +69,50 @@ describe('the first cast', () => {
     });
 });
 
+/** A random source that gives these values in turn, then 0. */
+const rolls = (...values: number[]) => {
+    let at = 0;
+    return () => values[at++] ?? 0;
+};
+
+/** Another fish with the number of `fish`: the numbers are unique in the tank, so this stands for a tie. */
+const twin = (fish: Fish): Fish => ({ ...fish, id: '00000000-0000-4000-8000-0000000000ff' });
+
+describe('the plane of a drawn fish', () => {
+    // Two fish: the newest takes the middle plane, the other is drawn (first roll) then given a plane (second roll)
+    it.each([
+        [0.24, 0],
+        [0.25, 1],
+        [0.74, 1],
+        [0.75, 2],
+        [0.99, 2]
+    ])('is plane %s -> %s: far below a quarter, near from three quarters', (roll, depth) => {
+        const cast = firstCast(latest(2), NONE, 2, rolls(0, roll));
+        expect(cast.map((member) => member.depth)).toEqual([1, depth]);
+    });
+});
+
+describe('a tie in the numbers', () => {
+    it("keeps the listed newest when the visitor's fish only equals it", () => {
+        const pool = latest(5);
+        const cast = firstCast(pool, { status: 'swimming', fish: twin(numbered(4)) }, 24, seeded(1));
+        expect(cast.filter((member) => member.newest).map((member) => member.fish.id)).toEqual([numbered(4).id]);
+    });
+
+    it('keeps the newest of the cast when the arriving fish only equals it', () => {
+        const cast = firstCast(latest(5), NONE, 24, seeded(1));
+        const { coming, former } = arrival(
+            cast,
+            { status: 'swimming', fish: twin(numbered(4)) },
+            24,
+            undefined,
+            seeded(2)
+        );
+        expect(coming.newest).toBe(false);
+        expect(former).toBeUndefined();
+    });
+});
+
 describe('a swap', () => {
     it("never takes out the visitor's fish or the newest, and brings one not swimming yet, on the same plane", () => {
         const pool = latest(60);
