@@ -4,14 +4,28 @@
 // may move the focus; and, for any pane's Escape and the tank's, a key that belongs to a composition.
 import type { Box } from './card.ts';
 
-/** Fits an open pane in the room under the words, down to the tank's floor, and gives the box of the words, with
- * their buttons, and the pane under them: a fish's card keeps clear of it. Undefined while the pane is hidden. */
-function fitPane(pane: HTMLElement): Box | undefined {
+/** The words an open pane hangs under, and the tank they sit in. Undefined while the pane is hidden. */
+function placeOf(pane: HTMLElement): { words: HTMLElement; tank: HTMLElement } | undefined {
     const words = pane.offsetParent;
     const tank = words instanceof HTMLElement ? words.offsetParent : null;
     if (pane.hidden || !(words instanceof HTMLElement) || !(tank instanceof HTMLElement)) return undefined;
-    const room = tank.clientHeight - words.offsetTop - pane.offsetTop;
+    return { words, tank };
+}
+
+/** Fits an open pane in the room under the words, down to the tank's floor. The room caps the pane's height
+ * (max-height), so it is set as the tank or the words change, never as the pane grows: that would grow it again in
+ * the same frame (a ResizeObserver loop). */
+function fitRoom(pane: HTMLElement): void {
+    const place = placeOf(pane);
+    if (!place) return;
+    const room = place.tank.clientHeight - place.words.offsetTop - pane.offsetTop;
     pane.style.setProperty('--room', `${room}px`);
+}
+
+/** The box of the words, with their buttons, and the open pane under them: a fish's card keeps clear of it. */
+function areaOf(pane: HTMLElement): Box | undefined {
+    const words = placeOf(pane)?.words;
+    if (!words) return undefined;
     return {
         left: words.offsetLeft,
         top: words.offsetTop,
@@ -47,8 +61,7 @@ export interface Pane {
     /** While it is open, the box in the tank of the words, with the button, and the pane under them, as last
      * measured: a fish's card keeps clear of it. */
     area(): Box | undefined;
-    /** Measures that box again: when the tank is laid out, or the pane changed height (it does so itself while
-     * open). */
+    /** Fits it in the room under the words and measures that box again: when the tank is laid out. */
     measure(): void;
     /** Closes it, the focus left where it is. Nothing when it is closed. */
     close(): void;
@@ -68,19 +81,25 @@ export const shownPane = (): Pane | undefined => shown;
  * composition is the field's. */
 export function createPane(button: HTMLElement, pane: HTMLElement, to: PaneHandlers): Pane {
     let area: Box | undefined;
-    // While it is open, it grows with what it says (a maker's error, a report's answer): measured again each time
-    const grows = new ResizeObserver(() => self.measure());
+    // While it is open, the words over it may grow (a count on two lines, wider spacing), which moves it down: fitted
+    // again in the room left. It grows with what it says (a maker's error, a report's answer): its box measured again,
+    // its room left as it is. The pane sits inside the words, so a room set for them is told in the same frame
+    const watch = new ResizeObserver((changed) => {
+        if (changed.some(({ target }) => target !== pane)) self.measure();
+        else area = areaOf(pane);
+    });
     const self: Pane = {
         isOpen: () => !pane.hidden,
         area: () => area,
         measure() {
-            area = fitPane(pane);
+            fitRoom(pane);
+            area = areaOf(pane);
         },
         close() {
             if (pane.hidden) return;
             pane.hidden = true;
             button.setAttribute('aria-expanded', 'false');
-            grows.disconnect();
+            watch.disconnect();
             area = undefined;
             if (shown === self) shown = undefined;
             to.closed?.();
@@ -97,7 +116,9 @@ export function createPane(button: HTMLElement, pane: HTMLElement, to: PaneHandl
         button.setAttribute('aria-expanded', 'true');
         shown = self;
         self.measure();
-        grows.observe(pane);
+        watch.observe(pane);
+        const words = placeOf(pane)?.words;
+        if (words) watch.observe(words);
         to.opened();
     };
 

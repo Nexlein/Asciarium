@@ -40,8 +40,8 @@ class Part extends EventTarget {
 class Watcher {
     static all: Watcher[] = [];
     readonly parts = new Set<Part>();
-    readonly changed: () => void;
-    constructor(changed: () => void) {
+    readonly changed: (entries: { target: Part }[]) => void;
+    constructor(changed: (entries: { target: Part }[]) => void) {
         this.changed = changed;
         Watcher.all.push(this);
     }
@@ -53,7 +53,8 @@ class Watcher {
     }
 }
 /** This part changed size: what watches it is told. */
-const resized = (part: Part) => Watcher.all.filter(({ parts }) => parts.has(part)).forEach(({ changed }) => changed());
+const resized = (part: Part) =>
+    Watcher.all.filter(({ parts }) => parts.has(part)).forEach(({ changed }) => changed([{ target: part }]));
 
 beforeEach(() => {
     focused = undefined;
@@ -211,6 +212,35 @@ describe('a pane under the words', () => {
         expect(shown.area()?.height).toBe(310);
         click(button);
         expect(Watcher.all.some(({ parts }) => parts.has(pane))).toBe(false);
+    });
+
+    it('keeps its room when it grows: the room sets its height, so setting it there would make it grow again', () => {
+        const { button, pane, shown } = start();
+        const tank = Object.assign(new Part(), { clientHeight: 600 });
+        const words = Object.assign(new Part(), { offsetParent: tank, offsetTop: 40 });
+        Object.assign(pane, { offsetParent: words, offsetTop: 80, offsetHeight: 200 });
+        click(button);
+        tank.clientHeight = 700;
+        pane.offsetHeight = 230;
+        resized(pane);
+        expect(pane.properties.get('--room')).toBe('480px');
+        expect(shown.area()?.height).toBe(310);
+        shown.measure();
+        expect(pane.properties.get('--room')).toBe('580px');
+    });
+
+    it('fits its room again when the words over it grow and move it down (a count on two lines)', () => {
+        const { button, pane, shown } = start();
+        const tank = Object.assign(new Part(), { clientHeight: 600 });
+        const words = Object.assign(new Part(), { offsetParent: tank, offsetTop: 40 });
+        Object.assign(pane, { offsetParent: words, offsetTop: 80, offsetHeight: 200 });
+        click(button);
+        pane.offsetTop = 100;
+        resized(words);
+        expect(pane.properties.get('--room')).toBe('460px');
+        expect(shown.area()?.height).toBe(300);
+        click(button);
+        expect(Watcher.all.some(({ parts }) => parts.has(words))).toBe(false);
     });
 
     it('does nothing when closed already', () => {
