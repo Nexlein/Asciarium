@@ -636,9 +636,8 @@ html:not(.js) .intro-fish {
         background-color 0.2s;
 }
 
-/* A button: its words between brackets, as the bar's (base.css). The strong one, for the answer that acts, in ink
-   between --signal brackets; hovered, the brackets step apart, and the strong one fills with ink. The border shows only
-   in forced colours, which paint it */
+/* A button: its words between brackets, as the bar's (base.css); hovered, between > <. The strong one, for the answer
+   that acts, in ink between --signal brackets. The border shows only in forced colours, which paint it */
 .pill {
     gap: 0.6ch;
     padding: 0 6px;
@@ -654,35 +653,27 @@ html:not(.js) .intro-fish {
     opacity: 0.5;
 }
 
-.pill:hover:not([aria-disabled='true']) {
-    background: color-mix(in oklab, var(--surface) 40%, transparent);
+.pill:hover:not([aria-disabled='true']),
+.intro-list[aria-expanded='true'] {
     color: var(--ink);
 }
 
-.pill:hover:not([aria-disabled='true']) .bracket:first-child {
-    translate: -2px 0;
+.intro-list[aria-expanded='true'] {
+    --open: '>';
+    --close: '<';
 }
 
-.pill:hover:not([aria-disabled='true']) .bracket:last-child {
-    translate: 2px 0;
+/* Only a pointer that hovers: after a tap, a touch screen keeps :hover until the next tap */
+@media (hover: hover) {
+    .pill:hover:not([aria-disabled='true']) {
+        --open: '>';
+        --close: '<';
+    }
 }
 
 .pill-strong {
     --bracket: var(--signal);
 
-    color: var(--ink);
-}
-
-.pill-strong:hover:not([aria-disabled='true']) {
-    --bracket: var(--surface);
-
-    background: var(--ink);
-    color: var(--surface);
-}
-
-/* The button to the list, open: raised like a hovered one, its chevron turned over */
-.intro-list[aria-expanded='true'] {
-    background: var(--surface);
     color: var(--ink);
 }
 
