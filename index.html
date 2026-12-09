@@ -384,7 +384,15 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                      when the maker goes and the list's button is not there -->
                 <p class="intro-own" role="status" tabindex="-1"></p>
                 <div class="fish-list glass" hidden>
-                    <ul class="fish-list-rows" id="fish-list" role="listbox" aria-label="{{tank.list}}"></ul>
+                    <!-- Its rows take the Tab stop (src/tank/list.ts): tabindex="-1" keeps Firefox from adding one for
+                         the box when it scrolls -->
+                    <ul
+                        class="fish-list-rows"
+                        id="fish-list"
+                        role="listbox"
+                        aria-label="{{tank.list}}"
+                        tabindex="-1"
+                    ></ul>
                     <!-- Reporting the fish chosen, while the visitor's own fish swims: asked again first -->
                     <div class="fish-list-foot" hidden>
                         <button type="button" class="pill report">{{tank.report}}</button>
