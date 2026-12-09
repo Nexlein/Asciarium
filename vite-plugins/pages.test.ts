@@ -101,7 +101,7 @@ describe('the templates', () => {
             '<meta property="og:image:width" content="1200" />',
             '<meta property="og:image:height" content="630" />',
             `<meta property="og:image:alt" content="${DICTIONARIES.en.page.shareImageAlt}" />`,
-            '<meta property="og:locale" content="en_US" />',
+            '<meta property="og:locale" content="en_GB" />',
             '<meta property="og:locale:alternate" content="fr_FR" />',
             '<meta name="twitter:card" content="summary_large_image" />',
             `<meta name="twitter:image:alt" content="${DICTIONARIES.en.page.shareImageAlt}" />`
@@ -113,7 +113,7 @@ describe('the templates', () => {
         expect(fr).toContain(`<meta property="og:image:alt" content="${DICTIONARIES.fr.page.shareImageAlt}" />`);
         expect(fr).toContain(`<meta name="twitter:image:alt" content="${DICTIONARIES.fr.page.shareImageAlt}" />`);
         expect(fr).toContain('<meta property="og:locale" content="fr_FR" />');
-        expect(fr).toContain('<meta property="og:locale:alternate" content="en_US" />');
+        expect(fr).toContain('<meta property="og:locale:alternate" content="en_GB" />');
     });
 
     it('the share pictures are in public/, one per language, at the size the tags give', () => {

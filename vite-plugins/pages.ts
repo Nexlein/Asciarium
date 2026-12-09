@@ -52,7 +52,7 @@ export const OG_SIZE = { width: 1200, height: 630 } as const;
 const SHARE_IMAGE_ALT = '{{page.shareImageAlt}}';
 
 /** Each language's Open Graph locale. */
-const OG_LOCALE: Record<Lang, string> = { en: 'en_US', fr: 'fr_FR' };
+const OG_LOCALE: Record<Lang, string> = { en: 'en_GB', fr: 'fr_FR' };
 
 /** A page's full address in a language. */
 const pageUrl = (page: PageSpec, lang: Lang) => `${SITE}${localizedPath(page.path, lang)}`;
