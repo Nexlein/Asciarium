@@ -52,7 +52,7 @@ The tail, the body and the eye each take their own colour; the mouth follows the
 
 - Every hue stays in sRGB and reads at WCAG AA (4.5:1) on the page, a card and a raised card, in both themes: `tests/tokens.test.ts` checks every one.
 - Any hue, not any colour: a free lightness would hide some fish in one theme, a dark blue on Midnight, a pale yellow on Daylight.
-- `--signal` marks activity around a fish, your own and the newest one, never as its colour.
+- `--signal` marks activity around a fish, your own and the newest one, never as its colour; and the brackets of the button that acts ([Buttons](#buttons)).
 - A fish is never told apart by its colour alone: its name and its number do that ([ADR 0010](adr/0010-accessibility-and-motion.md)).
 - Far fish are hazed into the water, below AA on purpose: depth, not information. Their name and number read at AA on the card and in the list.
 - The bar floats on the water: its quiet text takes `--on-water`, a step nearer the ink than `--muted`, so it reads at AA over the water's top, two rays that cross and the vignette (`tests/tokens.test.ts`).
@@ -211,6 +211,21 @@ A button beside the count opens the maker while this browser has no fish (`src/t
 | Eye  | `°` `o` `O` `*` `@` `x`       | Small, Round, Big, Star, Spiral, Cross                                                                                                                         |
 | Size | `2` `3` `4`                   | Small, Medium, Large                                                                                                                                           |
 | Hue  | 0 to `HUE_MAX`                | by bands of the oklch circle (`HUE_NAMES` in `src/tank/words.ts`): red from 10, then orange, yellow, green, cyan, blue, purple, and pink from 335 and below 10 |
+
+## Buttons
+
+Every button reads as ASCII: its words between brackets, `[ Make your fish ]`. The brackets are drawn, not read: `aria-hidden` spans in `index.html` and `src/ui/bar.html`, so a screen reader hears the words alone in every browser (CSS generated text would be read aloud in some).
+
+| State           | How                                                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| At rest         | the words and brackets in `--muted`, no box; the one that acts (Make your fish, Add to the tank, Yes) in ink between `--signal` brackets |
+| Hovered         | the words in ink on a faint glass, the brackets a step apart (the bar's stay put); the one that acts fills with ink                      |
+| Open, or chosen | the list's button while the list is open, the theme on: in ink, raised                                                                   |
+| Off             | half faded (`aria-disabled`, so it keeps the focus)                                                                                      |
+| Forced colours  | the system paints each button's border, so every one shows its box; the theme on takes the highlight                                     |
+| Reduced motion  | the brackets step apart at once                                                                                                          |
+
+The bar's buttons keep their brackets tight, `[Midnight]`, and only turn ink when hovered: the bar stays on one row down to 320 px wide. The maker's choices are boxes with square corners, the same line as the brackets.
 
 ## Brand images
 
