@@ -33,7 +33,6 @@ describe('api/', () => {
         expect(Object.keys(fn)).toEqual(['default']);
         expect(Object.keys(fn.default)).toEqual(['fetch']);
         for (const method of ['PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']) {
-            // oxlint-disable-next-line no-await-in-loop -- one method after the other, each named on failure
             const refused = await call('/api/fish', method);
             expect(refused.status, method).toBe(405);
             expect(refused.headers.get('allow'), method).toBe('GET, POST');

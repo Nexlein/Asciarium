@@ -52,7 +52,6 @@ describe('the router', () => {
 
     it('counts every route against the network, health too, before the route runs', async () => {
         for (let sent = 0; sent < INSTANCE_LIMITS.perAddressDay; sent += 1) {
-            // oxlint-disable-next-line no-await-in-loop -- the count follows the order requests come in
             await from('/api/form-token');
         }
         expect((await from('/api/form-token')).status).toBe(429);

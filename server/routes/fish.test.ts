@@ -298,7 +298,6 @@ describe('POST /api/fish', () => {
     it('takes 10 fish an hour from one address, then says when to come back', async () => {
         const { settings } = watched();
         for (let made = 0; made < 10; made += 1) {
-            // oxlint-disable-next-line no-await-in-loop -- the limit counts requests in the order they come
             expect((await make(settings)).status).toBe(201);
         }
         const refused = await make(settings);

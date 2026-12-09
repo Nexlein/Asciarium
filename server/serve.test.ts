@@ -35,7 +35,6 @@ describe('serve', () => {
         const limit = new InstanceLimit();
         const read = () => ({ ok: true, settings }) as const;
         for (let sent = 0; sent < INSTANCE_LIMITS.perAddressDay; sent += 1) {
-            // oxlint-disable-next-line no-await-in-loop -- the requests are counted in the order they come
             await serve(request('/api/x'), route, { read, limit });
         }
         const refused = await serve(request('/api/x'), route, { read, limit });

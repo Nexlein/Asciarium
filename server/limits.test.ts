@@ -21,7 +21,6 @@ async function fishFrom(
 ): Promise<(number | undefined)[]> {
     const statuses: (number | undefined)[] = [];
     for (let made = 0; made < times; made += 1) {
-        // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
         statuses.push((await limitFish(store, key, network, at))?.status);
     }
     return statuses;
@@ -45,7 +44,6 @@ describe('limitFish', () => {
     it('takes 30 fish a day from one address, then says when the day ends', async () => {
         const store = new MemoryStore(() => now);
         for (const at of [now - 3 * HOUR_MS, now - 2 * HOUR_MS, now - HOUR_MS]) {
-            // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
             expect(await fishFrom(store, home, 10, at)).toEqual(taken(10));
         }
         const refused = await limitFish(store, key, home, now);
@@ -64,7 +62,6 @@ describe('limitFish', () => {
     it('takes 30 fish an hour from one block, whatever its addresses', async () => {
         const store = new MemoryStore(() => now);
         for (let last = 1; last <= 30; last += 1) {
-            // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
             expect(await limitFish(store, key, networksOf(`203.0.113.${last}`), now)).toBeUndefined();
         }
         expect((await limitFish(store, key, networksOf('203.0.113.31'), now))?.status).toBe(429);
@@ -76,7 +73,6 @@ describe('limitFish', () => {
         for (let at = 0; at < 100; at += 1) {
             const network = networksOf(`203.0.113.${at + 1}`);
             const sent = now - 4 * HOUR_MS + Math.floor(at / 30) * HOUR_MS;
-            // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
             expect(await limitFish(store, key, network, sent)).toBeUndefined();
         }
         const refused = await limitFish(store, key, networksOf('203.0.113.200'), now);
@@ -87,13 +83,11 @@ describe('limitFish', () => {
     it('counts an IPv6 /64 as one address and a /48 as one block', async () => {
         const store = new MemoryStore(() => now);
         for (let at = 1; at <= 10; at += 1) {
-            // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
             expect(await limitFish(store, key, networksOf(`2001:db8:aa:bb::${at}`), now)).toBeUndefined();
         }
         expect((await limitFish(store, key, networksOf('2001:db8:aa:bb:ffff::1'), now))?.status).toBe(429);
         for (let subnet = 1; subnet <= 20; subnet += 1) {
             const networks = networksOf(`2001:db8:aa:${subnet.toString(16)}0::1`);
-            // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
             expect(await limitFish(store, key, networks, now)).toBeUndefined();
         }
         expect((await limitFish(store, key, networksOf('2001:db8:aa:ff::1'), now))?.status).toBe(429);
@@ -104,7 +98,6 @@ describe('limitFish', () => {
         const store = new MemoryStore(() => now);
         for (let block = 0; block < 500; block += 1) {
             const network = networksOf(`10.${Math.floor(block / 256)}.${block % 256}.1`);
-            // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
             expect(await limitFish(store, key, network, now)).toBeUndefined();
         }
         const refused = await limitFish(store, key, networksOf('192.0.2.1'), now);
@@ -118,7 +111,6 @@ describe('limitFish', () => {
         expect(await fishFrom(store, home, LIMITS.fishPerAddress.hour)).toEqual(taken(LIMITS.fishPerAddress.hour));
         for (let block = LIMITS.fishPerAddress.hour; block < LIMITS.tankPerDay; block += 1) {
             const network = networksOf(`10.${Math.floor(block / 256)}.${block % 256}.1`);
-            // oxlint-disable-next-line no-await-in-loop -- the limits count in the order requests come
             expect(await limitFish(store, key, network, now)).toBeUndefined();
         }
         const refused = await limitFish(store, key, home, now);
@@ -156,7 +148,6 @@ describe('limitReports', () => {
     it('takes 10 reports a day from one address, then says when the day ends', async () => {
         const store = new MemoryStore(() => now);
         for (let sent = 0; sent < 10; sent += 1) {
-            // oxlint-disable-next-line no-await-in-loop -- the limit counts in the order requests come
             expect(await limitReports(store, key, home, now)).toBeUndefined();
         }
         const refused = await limitReports(store, key, home, now);
@@ -166,7 +157,6 @@ describe('limitReports', () => {
     it('takes 30 reports a day from one block, whatever addresses in it they come from', async () => {
         const store = new MemoryStore(() => now);
         for (let sent = 0; sent < 30; sent += 1) {
-            // oxlint-disable-next-line no-await-in-loop -- the limit counts in the order requests come
             expect(await limitReports(store, key, inBlock(sent), now)).toBeUndefined();
         }
         const refused = await limitReports(store, key, inBlock(30), now);
