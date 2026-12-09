@@ -28,7 +28,7 @@
     min-height: 100svh;
     overflow: hidden;
     isolation: isolate;
-    background: linear-gradient(to bottom, var(--water-top), var(--bg) 55%, var(--water-deep));
+    background: linear-gradient(to bottom, var(--water-top), var(--water-mid) 55%, var(--water-deep));
 }
 
 .tank pre {
@@ -121,7 +121,7 @@
     position: absolute;
     left: 0;
     bottom: 20px;
-    color: color-mix(in oklab, var(--ink) 45%, var(--bg));
+    color: var(--sand);
     font: 400 15px/16px var(--font-mono);
 }
 
@@ -352,7 +352,7 @@
 }
 
 .plane-far .fish-part {
-    color: color-mix(in oklab, var(--tone) 55%, var(--bg));
+    color: color-mix(in oklab, var(--tone) 55%, var(--water-mid));
 }
 
 /* The visitor's own fish carries its name under it, moved along by a wall to stay in the tank (--name-shift, set by
@@ -583,7 +583,11 @@
     inset: -80px -140px;
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(closest-side, color-mix(in oklab, var(--water-top) 92%, var(--bg)) 62%, transparent);
+    background: radial-gradient(
+        closest-side,
+        color-mix(in oklab, var(--water-top) 92%, var(--water-mid)) 62%,
+        transparent
+    );
 }
 
 .intro-title {

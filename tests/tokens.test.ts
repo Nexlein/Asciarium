@@ -220,7 +220,7 @@ describe('themes', () => {
             expect(glass, '--glass').not.toBeNull();
             const opacity = Number(glass?.[1]) / 100;
             const surface = fromHex(tokens['--surface']);
-            const unders = ['var(--water-top)', 'var(--bg)', 'var(--water-deep)'].map((water) =>
+            const unders = ['var(--water-top)', 'var(--water-mid)', 'var(--water-deep)'].map((water) =>
                 over(surface, opacity, evaluate(water, tokens))
             );
             const texts: [string, Rgb][] = [
