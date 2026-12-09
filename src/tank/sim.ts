@@ -49,6 +49,10 @@ export interface Swimmer {
     nextBubble: number;
     /** Seconds of a dash still to go, once a tap startled it. */
     dash: number;
+    /** How much of its speed it swims at: 1 free, easing down to 0 while it is held, and back up once let go. */
+    going: number;
+    /** Where in its bob it was last free, from -1 (top) to 1 (bottom): held, it floats about there. */
+    rest: number;
 }
 
 /** A ring on the water where the pointer passed or tapped: the light field draws it, spreading and fading. */
@@ -93,7 +97,8 @@ export interface World {
     /** Seconds simulated. */
     t: number;
     fish: Swimmer[];
-    /** The fish the visitor looks at (hovered, tapped, focused): it stops. One at a time, like its card. */
+    /** The fish the visitor looks at (hovered, tapped, focused): it brakes to a stop and floats there. One at a time,
+     * like its card. */
     held: string | undefined;
     bubbles: Bubble[];
     vents: Vent[];
@@ -113,6 +118,12 @@ const MAX_GAP = 0.25;
 const DEPTH_SPEED = [0.55, 0.85, 1.15] as const;
 /** How long a turn takes, in seconds: it turns round half way, at a standstill. */
 const TURN_TIME = 0.8;
+/** Seconds a held fish takes to brake from its cruise to a stop, and a fish let go to speed up again. */
+const BRAKE_TIME = 0.4;
+const START_TIME = 0.6;
+/** How much of its bob a held fish keeps, about where it was caught: a float of a few pixels, so a mouse kept still
+ * stays on it. */
+const HELD_BOB = 0.2;
 /** How often a fish turns round with no wall ahead: once in this many seconds, on average. */
 const WANDER = 40;
 /** Radians per second of the bob. */
@@ -196,7 +207,7 @@ export function addFish(
     const lane = emptiestLane(world);
     const line = lineOf(tank, lane, bob);
     const phase = between(random, 0, 2 * Math.PI);
-    const y = bobbed({ line, bob, phase }, world.t);
+    const y = bobbed({ line, bob, phase, going: 1, rest: 0 }, world.t);
     const swimmer: Swimmer = {
         ...fish,
         x: clearPlace(world, { ...fish, y }),
@@ -212,7 +223,9 @@ export function addFish(
         marked,
         // Its first bubble comes sooner than the next ones
         nextBubble: bubbleWait(marked, random) / 2,
-        dash: 0
+        dash: 0,
+        going: 1,
+        rest: 0
     };
     world.fish.push(swimmer);
     return swimmer;
@@ -320,8 +333,16 @@ function moveBubble(world: World, bubble: Bubble): boolean {
     return true;
 }
 
-function bobbed(fish: Pick<Swimmer, 'line' | 'bob' | 'phase'>, t: number): number {
-    return fish.line + Math.sin(t * BOB_RATE + fish.phase) * fish.bob;
+/** Where in its bob a fish is at `t`, from -1 (top) to 1 (bottom). */
+function sway(fish: Pick<Swimmer, 'phase'>, t: number): number {
+    return Math.sin(t * BOB_RATE + fish.phase);
+}
+
+/** Where a fish is up and down at `t`: held, its bob shrinks about where it was caught, and grows back as it swims
+ * off. */
+function bobbed(fish: Pick<Swimmer, 'line' | 'bob' | 'phase' | 'going' | 'rest'>, t: number): number {
+    const reach = HELD_BOB + (1 - HELD_BOB) * fish.going;
+    return fish.line + fish.bob * (sway(fish, t) * reach + fish.rest * (1 - reach));
 }
 
 /** Starts a turn: from the start, slowing down; or `quick`, from half way, at a standstill, so it faces round at
@@ -333,15 +354,21 @@ function startTurn(fish: Swimmer, quick: boolean): void {
 
 function swim(world: World, fish: Swimmer): void {
     const { tank } = world;
-    let pace = 1;
+    // Held, it brakes and floats where it stopped, a turn under way paused; let go, it speeds up again
+    const held = fish.id === world.held;
+    fish.going = held ? Math.max(fish.going - STEP / BRAKE_TIME, 0) : Math.min(fish.going + STEP / START_TIME, 1);
+    if (fish.going === 1) fish.rest = sway(fish, world.t);
+    let pace = fish.going;
     if (fish.state === 'turn') {
-        const before = fish.turning;
-        fish.turning += STEP;
-        // Half way, at a standstill, it faces the other way
-        if (before < TURN_TIME / 2 && fish.turning >= TURN_TIME / 2)
-            fish.facing = fish.facing === 'right' ? 'left' : 'right';
-        if (fish.turning >= TURN_TIME) fish.state = 'cruise';
-        pace = Math.abs(1 - (2 * fish.turning) / TURN_TIME);
+        if (!held) {
+            const before = fish.turning;
+            fish.turning += STEP;
+            // Half way, at a standstill, it faces the other way
+            if (before < TURN_TIME / 2 && fish.turning >= TURN_TIME / 2)
+                fish.facing = fish.facing === 'right' ? 'left' : 'right';
+            if (fish.turning >= TURN_TIME) fish.state = 'cruise';
+        }
+        pace *= Math.abs(1 - (2 * fish.turning) / TURN_TIME);
     }
     if (fish.dash > 0) {
         pace *= 1 + (DASH_BOOST * fish.dash) / DASH_TIME;
@@ -358,7 +385,7 @@ function swim(world: World, fish: Swimmer): void {
             blow(world, heading > 0 ? fish.x + fish.width : fish.x - 8, fish.y - 2, fish.marked);
         }
     }
-    if (fish.state === 'cruise') {
+    if (fish.state === 'cruise' && !held) {
         const atWall = heading > 0 ? fish.x >= tank.left + room(tank, fish.width) : fish.x <= tank.left;
         if (atWall || world.random() < STEP / WANDER) startTurn(fish, false);
     }
@@ -383,7 +410,7 @@ export function resize(world: World, tank: Tank): void {
     }
 }
 
-/** The visitor looks at this fish: it stops, and the one held before swims on. */
+/** The visitor looks at this fish: it brakes to a stop, and the one held before swims on. */
 export function hold(world: World, id: string): void {
     world.held = id;
 }
@@ -399,7 +426,7 @@ export function ripple(world: World, x: number, y: number): void {
     if (world.ripples.length > MAX_RIPPLES) world.ripples.shift();
 }
 
-/** A tap on the water: a ring, and the fish close by dart away from it. The held fish stays still. */
+/** A tap on the water: a ring, and the fish close by dart away from it. The held fish is not startled. */
 export function tap(world: World, x: number, y: number): void {
     ripple(world, x, y);
     for (const fish of world.fish) {
@@ -414,7 +441,7 @@ export function tap(world: World, x: number, y: number): void {
 
 function step(world: World): void {
     world.t += STEP;
-    for (const fish of world.fish) if (fish.id !== world.held) swim(world, fish);
+    for (const fish of world.fish) swim(world, fish);
     for (const vent of world.vents) {
         vent.next -= STEP;
         if (vent.next > 0) continue;

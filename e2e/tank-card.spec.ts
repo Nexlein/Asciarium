@@ -82,9 +82,20 @@ test.describe("a fish's card", () => {
         // Clear of the words, the list closed
         expect(await cardCoversList(page)).toBe(false);
         await expect(fish).toHaveClass(/fish-held/);
+        // It brakes to a stop, then floats a few pixels up and down: still under the mouse, its card shown
+        const at = async () =>
+            (/translate\(([-\d.]+)px, ([-\d.]+)px/.exec(await transform(fish)) ?? []).slice(1).map(Number);
+        const caught = await at();
+        await page.waitForTimeout(600);
+        const [stopped] = await at();
+        await page.waitForTimeout(1500);
+        const [across, down] = await at();
+        expect(across).toBe(stopped);
+        expect(stopped).toBeGreaterThan(0);
+        expect(Math.abs((down ?? 0) - (caught[1] ?? 0))).toBeLessThanOrEqual(6);
+        await expect(fish).toHaveClass(/fish-held/);
+        await expect(card).toBeVisible();
         const held = await transform(fish);
-        await page.waitForTimeout(500);
-        expect(await transform(fish)).toBe(held);
         await page.mouse.move(x < 640 ? x + 400 : x - 400, y);
         await expect(card).toBeHidden();
         await expect(fish).not.toHaveClass(/fish-held/);

@@ -64,11 +64,11 @@ The tail, the body and the eye each take their own colour; the mouth follows the
 ```mermaid
 stateDiagram-v2
     accTitle: A fish's states
-    accDescr: A fish cruises along its lane, bobbing. At a wall, or now and then, it turns: it slows down, turns round at a standstill and speeds up again, then cruises. A tap close by that it faces turns it round at once; a tap behind it cancels a turn not yet half way. Either way it darts off. Hovered, tapped or focused, it is held: it stops in either state and goes on from there once released.
+    accDescr: A fish cruises along its lane, bobbing. At a wall, or now and then, it turns: it slows down, turns round at a standstill and speeds up again, then cruises. A tap close by that it faces turns it round at once; a tap behind it cancels a turn not yet half way. Either way it darts off. Hovered, tapped or focused, it is held: in either state it brakes to a stop (BRAKE_TIME), a turn paused, and floats a few pixels about where it was caught (HELD_BOB), so a mouse kept still stays on it; released, it goes on from there and speeds up again (START_TIME).
     [*] --> cruise
     cruise --> turn: a wall, now and then, a tap it faces
     turn --> cruise: TURN_TIME, or a tap behind it before half way
-    note right of turn: Held (hover, tap, focus), a fish stops in either state, and goes on from there once released
+    note right of turn: Held (hover, tap, focus), a fish brakes to a stop in either state and floats, bobbing; released, it speeds up again
 ```
 
 | Moves                 | How                                                                                                                                                                                                                                                                                        |
@@ -141,7 +141,7 @@ Every sentence the tank says, in both languages: `src/i18n/en.ts` and `fr.ts`.
 
 ## The card
 
-A fish looked at stops and shows its card beside it (`src/tank/card.ts`), a pane of frosted glass; the first picture under [The list](#the-list) shows one.
+A fish looked at brakes to a stop, floats, and shows its card beside it, which follows it (`src/tank/card.ts`), a pane of frosted glass; the first picture under [The list](#the-list) shows one.
 
 | What               | How                                                                                                                                                                                                                                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -166,7 +166,7 @@ A button under the count opens the list of every fish swimming (`src/tank/list.t
 | Shows          | once the fish are in; not without JavaScript, nor for an empty tank or a failed list                                                                                                                                                                                                                                              |
 | Order          | your fish first, then the newest first                                                                                                                                                                                                                                                                                            |
 | A row          | the fish drawn small (hidden from screen readers), its name and number, date and days in words ([ADR 0019](adr/0019-list-in-words.md)), its marks                                                                                                                                                                                 |
-| Choosing       | opening chooses the first row; the arrows, Home, End and a name's first letters move the choice; a click or a tap chooses. The fish chosen stops, glows and shows its card; its row is ringed in `--muted`, 3:1 once the focus leaves                                                                                             |
+| Choosing       | opening chooses the first row; the arrows, Home, End and a name's first letters move the choice; a click or a tap chooses. The fish chosen brakes to a stop, floats, glows and shows its card; its row is ringed in `--muted`, 3:1 once the focus leaves                                                                          |
 | A mouse        | over a row, looks at its fish; off the list, back at the one chosen                                                                                                                                                                                                                                                               |
 | The card       | beside its fish, else beside the list, clear of both; none on a phone, where the fish still glows                                                                                                                                                                                                                                 |
 | Room           | the pane fits under the words: its rows scroll, its foot stays whole                                                                                                                                                                                                                                                              |

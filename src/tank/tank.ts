@@ -219,7 +219,7 @@ export function startTank(): void {
         };
         card.place(withName(line, heldName), size, shownPane()?.area() ?? wordsBox);
     };
-    // This fish stops and shows its card; none: the one held swims on, and the card goes
+    // This fish brakes, floats and shows its card; none: the one held swims on, and the card goes
     const pick = (member: Member | undefined) => {
         if (member === held) return;
         if (held) release(world, held.fish.id);
@@ -296,8 +296,8 @@ export function startTank(): void {
             )
         );
 
-    // The visitor looks at a fish: it stops and shows its card. Undefined: back to the fish chosen in the list while it
-    // is open; else the fish swims on, and the card goes
+    // The visitor looks at a fish: it brakes, floats and shows its card. Undefined: back to the fish chosen in the list
+    // while it is open; else the fish swims on, and the card goes
     const lookAt = (looked: Member | undefined) => pick(looked ?? list.chosen());
     // The list of fish: it looks at a fish and reports it through the helpers above
     const list = createList(listing, lang, {
