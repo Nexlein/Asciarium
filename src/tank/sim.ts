@@ -157,8 +157,9 @@ export function drawOne<T>(random: () => number, list: readonly T[]): T | undefi
     return list[drawUpTo(random, list.length - 1)];
 }
 
-function clamp(value: number, low: number, high: number): number {
-    return Math.min(Math.max(value, low), high);
+/** This value kept between `low` and `high`; `low` when there is no room between them. */
+export function clamp(value: number, low: number, high: number): number {
+    return Math.max(low, Math.min(high, value));
 }
 
 /** How far a fish's left edge may travel: none in a tank narrower than the fish, which then stays at the left wall. */

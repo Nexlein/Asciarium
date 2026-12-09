@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HUE_MAX } from '../../shared/fish.ts';
-import { randomParts } from './maker.ts';
+import { randomParts } from './maker-fields.ts';
 
 /** A random source that gives these draws in turn. */
 const draws =

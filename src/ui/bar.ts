@@ -16,7 +16,7 @@ const LIGHT = '(prefers-color-scheme: light)';
 const storedTheme = () => withStorage((storage) => storage.getItem(THEME_KEY));
 
 /** Colours the browser bar for a theme, in every theme-color meta. */
-function paintBar(theme: Theme): void {
+function paintThemeColor(theme: Theme): void {
     for (const meta of document.querySelectorAll('meta[name="theme-color"]'))
         meta.setAttribute('content', THEME_COLORS[theme]);
 }
@@ -34,7 +34,7 @@ export function initBar(): void {
     const themes = [...bar.querySelectorAll<HTMLButtonElement>('[data-theme-id]')];
     const applyTheme = (theme: Theme) => {
         root.dataset.theme = theme;
-        paintBar(theme);
+        paintThemeColor(theme);
         for (const button of themes) button.setAttribute('aria-pressed', String(button.dataset.themeId === theme));
         // What draws its own colours (the tank's light on a canvas) reads them again
         window.dispatchEvent(new Event(THEME_EVENT));

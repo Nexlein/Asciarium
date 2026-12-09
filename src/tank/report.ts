@@ -3,7 +3,7 @@
 // what became of it. Built with textContent.
 import type { Lang } from '../core/lang.ts';
 import type { Member } from './cast.ts';
-import type { ReportOutcome } from './data.ts';
+import type { ReportResult } from './data.ts';
 import { askText, reportText } from './words.ts';
 
 /** The foot's parts in the page (index.html): the button that reports, the question asked then with its two answers,
@@ -35,13 +35,11 @@ interface ReportHandlers {
     /** The fish chosen in the list. */
     chosen(): Member | undefined;
     /** Reports this fish: what became of it. A fish reported is marked so (Member.reported). */
-    send(member: Member): Promise<ReportOutcome>;
+    send(member: Member): Promise<ReportResult>;
     /** The foot changed height: the list is measured again. */
     measure(): void;
     /** A report came back: the rows say what it changed, the choice kept. False when the list closed meanwhile. */
     refresh(): boolean;
-    /** Escape with no question asked: the list closes, the focus back on its button. */
-    leave(): void;
 }
 
 export interface Reporting {
@@ -107,12 +105,11 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
         said.textContent = reportText(outcome, member.fish.name, lang);
         to.measure();
     });
-    // Escape drops the question, else closes the list
+    // Escape drops the question; with none asked, it closes the list, the focus back on its button (pane.ts)
     foot.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        if (event.key !== 'Escape' || event.defaultPrevented || ask.hidden) return;
         event.preventDefault();
-        if (ask.hidden) to.leave();
-        else cancel();
+        cancel();
     });
 
     return {

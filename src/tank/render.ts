@@ -17,8 +17,11 @@ export const OVERHANG = 24;
  * docs/adr/0010-accessibility-and-motion.md asks). */
 const FISH_SIZE = { wide: [14, 18, 23], phone: [14, 16, 19] } as const;
 
-/** The fish's font, as .fish in src/styles/tank.css and --font-mono in tokens.css, at 100 px. */
-const MEASURED_FONT = '500 100px "IBM Plex Mono", ui-monospace, monospace';
+/** The page's monospace with its fallbacks, as --font-mono in src/styles/tokens.css: the fish's, and the light's. */
+export const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+
+/** The fish's font, as .fish in src/styles/tank.css, at 100 px. */
+const MEASURED_FONT = `500 100px ${MONO}`;
 
 /** The name under the visitor's own fish, as .fish-own in src/styles/tank.css: its family (--font-sans in tokens.css),
  * its weight, its size in pixels on a wide screen and on a phone, and its letter spacing, in ems. */
@@ -203,7 +206,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
             shown.get(id)?.element.remove();
             shown.delete(id);
         },
-        width(id) {
+        refit(id) {
             const drawn = shown.get(id);
             return drawn ? fit(drawn) : 0;
         },

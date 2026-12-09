@@ -2,7 +2,7 @@
 // draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at, the list
 // of fish and the maker. The loop runs only while the tank is on screen, the page visible, and nothing holds it still
 // (the pause, reduced motion); otherwise everything stays where it is.
-import type { Me, OwnFish } from '../../shared/api.ts';
+import type { Me } from '../../shared/api.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createCard, withName } from './card.ts';
@@ -14,8 +14,9 @@ import { keepLoading } from './keep-loading.ts';
 import { FONT, createLight } from './light.ts';
 import type { Lang } from '../core/lang.ts';
 import { createList, listParts } from './list.ts';
-import { createMaker, makerParts } from './maker.ts';
-import { composing, focusFree } from './pane.ts';
+import { createMaker } from './maker.ts';
+import { makerParts } from './maker-fields.ts';
+import { composing, focusFree, shownPane } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
 import { OVERHANG, bubbleDrawer, fishDrawer, fishSize } from './render.ts';
@@ -29,16 +30,28 @@ import { countText, describedText, loadErrorText, madeText, ownText } from './wo
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
 
+/** How far the fish keep from the tank's sides, in pixels. */
+const SIDE_MARGIN = 16;
+/** How far the fish keep above the tank's floor: 190 pixels, or a share of its height in a short tank. */
+const FLOOR_BAND = { most: 190, share: 0.3 } as const;
+/** How far the fish keep below the tank's top: 130 pixels, or a share of its height in a short tank; further down
+ * under a taller bar. */
+const SURFACE_BAND = { most: 130, share: 0.25 } as const;
+/** Where an anemone lets its bubbles out, from its box's top left corner, in pixels: just above its core. */
+const VENT = { x: 4, y: -20 } as const;
+/** How long the tank waits once it stops changing before it is laid out again, in milliseconds. */
+const RELAYOUT_WAIT = 120;
+
 /** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
  * short tank (a phone on its side) keeps them in less room, so they still have some to swim in; a bar that larger
  * text makes taller, or puts on two rows, pushes them down. */
 function bounds(width: number, height: number, bar?: Tank['bar']): Tank {
-    const bottom = height - Math.min(190, height * 0.3);
+    const bottom = height - Math.min(FLOOR_BAND.most, height * FLOOR_BAND.share);
     return {
-        left: 16,
-        right: width - 16,
+        left: SIDE_MARGIN,
+        right: width - SIDE_MARGIN,
         // Never below the floor's line: a short tank under a tall bar leaves the fish one lane
-        top: Math.min(Math.max(Math.min(130, height * 0.25), bar?.bottom ?? 0), bottom),
+        top: Math.min(Math.max(Math.min(SURFACE_BAND.most, height * SURFACE_BAND.share), bar?.bottom ?? 0), bottom),
         bottom,
         surface: SURFACE,
         bar
@@ -103,34 +116,9 @@ export function startTank(): void {
     let heldName: NameBox | undefined;
     const lang = pageLang();
     const card = createCard(tank, lang);
-    // Where the visitor's own fish stands, under the count: only when reports hide it or it was removed; or what
-    // stopped the fish sent once the maker was closed, until it opens again. The line stays in the page, empty, so
-    // screen readers hear it when it speaks. The words grow with it: laid out again, so the card and the light keep
-    // clear of them
-    const sayOwn = (text: string) => {
-        if (ownLine.textContent === text) return;
-        ownLine.textContent = text;
-        layout();
-    };
-    const showOwn = (status: Me['status']) => sayOwn(ownText(status, lang));
-    // The count is a status line: written only when it changes, so a swap that keeps the number says nothing
-    const say = (text: string, description = text) => {
-        if (count.textContent !== text) count.textContent = text;
-        described.textContent = description;
-    };
-    // How many fish swim, and their names in the cast's order: the visitor's fish, the newest, then the others
-    const sayCast = ({ cast }: School) =>
-        say(
-            countText(cast.length, lang),
-            describedText(
-                cast.map((member) => member.fish.name),
-                lang
-            )
-        );
-
     // The words, as last laid out: the card keeps clear of them, so it never takes their buttons' presses
     let wordsBox: Box | undefined;
-    // The held fish's card follows it as its plane drifts, clear of the words, and of the list under them while it is
+    // The held fish's card follows it as its plane drifts, clear of the words, and of the pane under them while one is
     // open; gone with the fish, if it swam out of the cast
     const placeCard = () => {
         if (!held) return;
@@ -144,11 +132,8 @@ export function startTank(): void {
             width: swimmer.width,
             height: fishSize(depth)
         };
-        card.place(withName(line, heldName), size, list.area() ?? maker.area() ?? wordsBox);
+        card.place(withName(line, heldName), size, shownPane()?.area() ?? wordsBox);
     };
-    // The visitor looks at a fish: it stops and shows its card. Undefined: back to the fish chosen in the list while it
-    // is open; else the fish swims on, and the card goes
-    const lookAt = (looked: Member | undefined) => pick(looked ?? list.chosen());
     // This fish stops and shows its card; none: the one held swims on, and the card goes
     const pick = (member: Member | undefined) => {
         if (member === held) return;
@@ -161,73 +146,6 @@ export function startTank(): void {
         card.show(member, Date.now());
         placeCard();
     };
-
-    // The list of fish: it looks at a fish and reports it through the helpers above
-    const list = createList(parts, lang, {
-        opens: () => maker.close(),
-        cast: () => school?.cast ?? [],
-        look: lookAt,
-        async report(member) {
-            const { id } = member.fish;
-            const outcome = await sendReport(id);
-            // Reported: marked so, and once a swap takes it out it does not come back this visit
-            if (outcome === 'reported') {
-                member.reported = true;
-                school?.keepOut(id);
-            } else if (outcome === 'gone') {
-                // It swims no more: it leaves the tank at once
-                if (school?.leave(id)) sayCast(school);
-                return outcome;
-            } else if (outcome === 'no-fish') {
-                // The visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say where
-                // it stands. Neither, or no answer: nothing sure to say, so the report failed
-                const me = await loadMe();
-                if (me?.status !== 'hidden' && me?.status !== 'removed') return 'failed';
-                if (school?.ownStands(me.status)) sayCast(school);
-                showOwn(me.status);
-            } else return outcome;
-            // The card shown takes the change
-            if (held) {
-                card.show(held, Date.now());
-                placeCard();
-            }
-            return outcome;
-        }
-    });
-
-    // The visitor's own fish joins the tank during the visit: made here, or found once another tab made it. Its card
-    // goes, if it was held as anyone's; held still, no frame would fade it in, so it shows at once. The list follows:
-    // its rows, if open, and its reports while the fish swims
-    const adopt = (mine: OwnFish) => {
-        if (!school) return;
-        if (held?.fish.id === mine.fish.id) pick(undefined);
-        school.arrive(mine);
-        if (holdStill()) school.settle();
-        sayCast(school);
-        list.enable(mine.status === 'swimming');
-        list.refresh();
-    };
-    // This browser has a fish now, made here or in another tab, or removed: the maker goes for good, the line under
-    // the count says where the fish stands, and the words are measured again. The focus goes to the list's button, or
-    // to that line when the list is not there, unless the visitor put it elsewhere while the fish went
-    const ownFound = (me: Exclude<Me, { status: 'none' }>) => {
-        const ours = focusFree(making.pane, making.button);
-        maker.end();
-        if (me.status !== 'removed') adopt(me);
-        ownLine.textContent = me.status === 'swimming' ? madeText(me.fish.name, lang) : ownText(me.status, lang);
-        layout();
-        if (ours) (parts.button.hidden ? ownLine : parts.button).focus();
-    };
-    const maker = createMaker(making, lang, {
-        opens() {
-            list.close();
-            sayOwn('');
-        },
-        made: (fish) => ownFound({ status: 'swimming', fish }),
-        found: ownFound,
-        removed: () => ownFound({ status: 'removed' }),
-        stopped: sayOwn
-    });
 
     // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop
     const layout = () => {
@@ -248,7 +166,10 @@ export function startTank(): void {
             world,
             [...tank.querySelectorAll<HTMLElement>('.anemone')]
                 .filter((anemone) => anemone.offsetParent)
-                .map((anemone) => ({ x: anemone.offsetLeft - OVERHANG + 4, y: anemone.offsetTop - OVERHANG - 20 }))
+                .map((anemone) => ({
+                    x: anemone.offsetLeft - OVERHANG + VENT.x,
+                    y: anemone.offsetTop - OVERHANG + VENT.y
+                }))
         );
         wordsBox = {
             left: words.offsetLeft,
@@ -260,10 +181,109 @@ export function startTank(): void {
         light?.draw(world);
         drawer.resize(width);
         school?.draw();
-        list.measure();
-        maker.measure();
+        shownPane()?.measure();
+        card.measure();
         placeCard();
         decor.resize(width, height);
+    };
+
+    // The line under the count: where the visitor's own fish stands, only when reports hide it or it was removed; or
+    // what stopped the fish sent once the maker was closed, until it opens again. The line stays in the page, empty, so
+    // screen readers hear it when it speaks. The words grow with it: laid out again, so the card and the light keep
+    // clear of them
+    const sayOwn = (text: string) => {
+        if (ownLine.textContent === text) return;
+        ownLine.textContent = text;
+        layout();
+    };
+    // The count is a status line: written only when it changes, so a swap that keeps the number says nothing
+    const say = (text: string, description = text) => {
+        if (count.textContent !== text) count.textContent = text;
+        described.textContent = description;
+    };
+    // How many fish swim, and their names in the cast's order: the visitor's fish, the newest, then the others
+    const sayCast = ({ cast }: School) =>
+        say(
+            countText(cast.length, lang),
+            describedText(
+                cast.map((member) => member.fish.name),
+                lang
+            )
+        );
+
+    // The visitor looks at a fish: it stops and shows its card. Undefined: back to the fish chosen in the list while it
+    // is open; else the fish swims on, and the card goes
+    const lookAt = (looked: Member | undefined) => pick(looked ?? list.chosen());
+    // The list of fish: it looks at a fish and reports it through the helpers above
+    const list = createList(parts, lang, {
+        cast: () => school?.cast ?? [],
+        look: lookAt,
+        async report(member) {
+            const { id } = member.fish;
+            const outcome = await sendReport(id);
+            // Reported: marked so, and once a swap takes it out it does not come back this visit
+            if (outcome === 'reported') {
+                member.reported = true;
+                school?.keepOut(id);
+            } else if (outcome === 'gone') {
+                // It swims no more: it leaves the tank at once
+                if (school?.leave(id)) sayCast(school);
+                return outcome;
+            } else if (outcome === 'no-fish') {
+                // The visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say where
+                // it stands. Neither, or no answer: nothing sure to say, so the report failed
+                const me = await loadMe();
+                if (me?.status !== 'hidden' && me?.status !== 'removed') return 'failed';
+                if (school?.ownStands(me.status)) sayCast(school);
+                setOwn(me);
+            } else return outcome;
+            // The card shown takes the change
+            if (held) {
+                card.show(held, Date.now());
+                placeCard();
+            }
+            return outcome;
+        }
+    });
+
+    // This browser has a fish now, made here or in another tab, or removed: the maker goes for good, and the line under
+    // the count, which always changes then, says where the fish stands, so the words are laid out again. The focus
+    // goes to the list's button, or to that line when the list is not there, unless the visitor put it elsewhere while
+    // the fish went
+    const ownFound = (me: Exclude<Me, { status: 'none' }>) => {
+        const ours = focusFree(making.pane, making.button);
+        maker.end();
+        // A fish made or found swimming says so; any other status, where it stands (setOwn's default)
+        setOwn(me, { joins: true, ...(me.status === 'swimming' && { line: madeText(me.fish.name, lang) }) });
+        if (ours) (parts.button.hidden ? ownLine : parts.button).focus();
+    };
+    const maker = createMaker(making, lang, {
+        opens: () => sayOwn(''),
+        made: (fish) => ownFound({ status: 'swimming', fish }),
+        found: ownFound,
+        removed: () => ownFound({ status: 'removed' }),
+        stopped: sayOwn
+    });
+
+    // What the page shows for the visitor's own fish, from where it stands as the API says; undefined: not known yet,
+    // so it swims as anyone's and nothing is said. A fish that `joins` during the visit, made here or found once another
+    // tab made it, comes in as theirs: its card goes, if it was held as anyone's; held still, no frame would fade it in,
+    // so it shows at once; the list takes it before the words are laid out again, its rows too if open. Then the line
+    // under the count (`line`, else where the fish stands), the list's reports, which take a fish of one's own that
+    // swims, and the maker, for a browser without one, in an empty tank too
+    const setOwn = (me: Me | undefined, { joins = false, line = me && ownText(me.status, lang) } = {}) => {
+        const mine = joins && (me?.status === 'swimming' || me?.status === 'hidden') ? me : undefined;
+        if (mine && school) {
+            if (held?.fish.id === mine.fish.id) pick(undefined);
+            school.arrive(mine);
+            if (holdStill()) school.settle();
+            sayCast(school);
+            list.enable(mine.status === 'swimming');
+            list.refresh();
+        }
+        if (line !== undefined) sayOwn(line);
+        if (!mine && school?.cast.length) list.enable(me?.status === 'swimming');
+        if (me?.status === 'none') maker.enable();
     };
 
     let seen = true;
@@ -318,12 +338,12 @@ export function startTank(): void {
         light?.draw(world);
     });
     // Resizing the canvas clears it: once the tank stops changing, not on every event. The tank changes with the
-    // window, and with the words it grows to hold (larger text, wider spacing); a font come in changes the words and
-    // the name under the visitor's fish (render.ts measures it): laid out again too
+    // window, and with the words it grows to hold (larger text, wider spacing); a font come in changes the words, the
+    // name under the visitor's fish (render.ts measures it) and the card: laid out again too
     let resizing = 0;
     const relayout = () => {
         clearTimeout(resizing);
-        resizing = window.setTimeout(layout, 120);
+        resizing = window.setTimeout(layout, RELAYOUT_WAIT);
     };
     new ResizeObserver(relayout).observe(tank);
     document.fonts.addEventListener('loadingdone', relayout);
@@ -343,14 +363,14 @@ export function startTank(): void {
     // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from
     // the mouse until it leaves it. With the list open: back to the fish chosen, the list kept open. Taken on the way
     // down, before the list's rows and foot, wherever the focus is: the list closes only on an Escape no card took
-    // (list.ts). A key that ends a composition in the maker's name is the field's
+    // (pane.ts). A key that ends a composition in the maker's name is the field's
     let dismissed: Member | undefined;
     window.addEventListener(
         'keydown',
         (event) => {
             if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return;
             if (!held || held === list.chosen()) return;
-            // Taken: the list, if open, stays open (list.ts)
+            // Taken: the list, if open, stays open (pane.ts)
             event.preventDefault();
             dismissed = held;
             lookAt(undefined);
@@ -388,22 +408,11 @@ export function startTank(): void {
             layout();
             wake();
         });
-    // Where the visitor's own fish stands, as the API says: under the count, and what the page offers for it. Reporting
-    // takes a fish of one's own that swims; making one, a browser without one, in an empty tank too. Not known yet:
-    // neither, and nothing said
-    const settleOwn = (me: Me | undefined) => {
-        if (me) showOwn(me.status);
-        if (school?.cast.length) list.enable(me?.status === 'swimming');
-        if (me?.status === 'none') maker.enable();
-    };
     // The visitor's own fish, not known as the tank loads: asked again quietly, it joins as theirs once known
     const askOwn = () =>
         keepLoading(
             () => loadMe().then((me) => me ?? Promise.reject(new Error('/api/me: no answer'))),
-            (me) => {
-                if (me.status === 'swimming' || me.status === 'hidden') adopt(me);
-                settleOwn(me);
-            },
+            (me) => setOwn(me, { joins: true }),
             { failedOnce: true }
         );
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
@@ -414,7 +423,7 @@ export function startTank(): void {
             school = startSchool(world, drawer, pool, me ?? { status: 'none' }, CAST_SIZE[screen()]);
             sayCast(school);
             school.draw();
-            settleOwn(me);
+            setOwn(me);
             if (!me) askOwn();
         },
         { failed: () => say(loadErrorText(lang)) }

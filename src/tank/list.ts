@@ -5,11 +5,10 @@
 // spokenText), as docs/adr/0010-accessibility-and-motion.md asks, in the words it shows
 // (docs/adr/0019-list-in-words.md). Its foot reports the fish chosen (report.ts). Built with textContent.
 import type { Lang } from '../core/lang.ts';
-import type { Box } from './card.ts';
 import type { Member } from './cast.ts';
-import type { ReportOutcome } from './data.ts';
+import type { ReportResult } from './data.ts';
 import { facts, piece } from './facts.ts';
-import { fitPane } from './pane.ts';
+import { createPane } from './pane.ts';
 import { createReporting, reportParts } from './report.ts';
 import type { ReportParts } from './report.ts';
 import { spokenText } from './words.ts';
@@ -61,50 +60,35 @@ export function listParts(words: HTMLElement): ListParts | undefined {
 
 /** What the list asks of the page. */
 interface ListHandlers {
-    /** The list opens: any other pane under the words closes (pane.ts). */
-    opens(): void;
     /** The fish swimming now. */
     cast(): readonly Member[];
     /** Looks at this fish, or at none (undefined). */
     look(member: Member | undefined): void;
     /** Reports this fish: what became of it. A fish reported is marked so (Member.reported). */
-    report(member: Member): Promise<ReportOutcome>;
+    report(member: Member): Promise<ReportResult>;
 }
 
-export interface FishList {
+export interface ListPane {
     /** The fish this element's row shows, if any. */
     find(target: EventTarget | null): Member | undefined;
     /** The fish chosen in the list, while it is open. */
     chosen(): Member | undefined;
     /** Whether the list is open. */
     isOpen(): boolean;
-    /** While the list is open, the box in the tank of the words, with the button, and the pane under them, as last
-     * measured: a fish's card keeps clear of it. */
-    area(): Box | undefined;
-    /** Measures that box again: when the tank is laid out. */
-    measure(): void;
     /** The fish are in: the button shows, and the foot that reports while the visitor's own fish swims. */
     enable(reports: boolean): void;
-    /** Closes the list, the focus left where it is: another pane opens. */
-    close(): void;
     /** The fish swimming changed while it is open: the rows again, the choice and the focus kept. */
     refresh(): void;
 }
 
-export function createList(parts: ListParts, lang: Lang, to: ListHandlers): FishList {
+export function createList(parts: ListParts, lang: Lang, to: ListHandlers): ListPane {
     const { button, pane, rows } = parts;
     let shown: { option: HTMLElement; member: Member }[] = [];
     // The chosen row, and the letters typed lately
     let at = -1;
     let typed = { letters: '', when: -Infinity };
-    let area: Box | undefined;
     /** Where the focus was when the last report was sent. */
     let sentFrom: Element | null = null;
-
-    // Within the room under the words (pane.ts): its rows give way, its foot stays whole
-    const measure = () => {
-        area = fitPane(pane);
-    };
 
     // A row: the fish, its name and number, its date and days in words, its marks and states; read aloud as one line
     const row = (member: Member, now: number) => {
@@ -144,31 +128,23 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         to.look(next.member);
         reporting.follow();
     };
-    // Built afresh on each opening
-    const open = () => {
-        to.opens();
-        build();
-        pane.hidden = false;
-        reporting.open();
-        button.setAttribute('aria-expanded', 'true');
-        measure();
-        at = -1;
-        choose(0);
-    };
-    const close = () => {
-        pane.hidden = true;
-        button.setAttribute('aria-expanded', 'false');
-        shown = [];
-        at = -1;
-        area = undefined;
-        rows.replaceChildren();
-        to.look(undefined);
-    };
-    // Closed from inside: the focus goes back to the button that opened it
-    const leave = () => {
-        close();
-        button.focus();
-    };
+    // Built afresh on each opening, within the room under the words (pane.ts): its rows give way, its foot stays whole
+    const glass = createPane(button, pane, {
+        opening() {
+            build();
+            reporting.open();
+        },
+        opened() {
+            at = -1;
+            choose(0);
+        },
+        closed() {
+            shown = [];
+            at = -1;
+            rows.replaceChildren();
+            to.look(undefined);
+        }
+    });
     // A report came back: the rows again, with their states, and the visitor's own fish as it now stands; the choice
     // stays, and takes the focus from the list, or from where it was when the report was sent (Safari, and Firefox on a
     // Mac, focus no button a click presses: it was on the page): a visitor who put it elsewhere meanwhile keeps it there.
@@ -179,7 +155,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         const focused = document.activeElement;
         const inside = pane.contains(focused) || focused === sentFrom;
         build();
-        measure();
+        glass.measure();
         at = -1;
         const index = shown.findIndex((entry) => entry.member === chosen);
         choose(Math.max(0, index), inside);
@@ -191,20 +167,10 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
             sentFrom = document.activeElement;
             return to.report(member);
         },
-        measure,
-        refresh,
-        leave
+        measure: () => glass.measure(),
+        refresh
     });
 
-    button.addEventListener('click', () => (pane.hidden ? open() : close()));
-    // Escape closes it with the focus anywhere else too: on its button, on another control, or left on the page by a
-    // click in the water; the focus stays where it is. Inside it, the rows and the foot take their own Escape. A card
-    // the mouse brought takes it before all of them (tank.ts): the list closes on the next Escape
-    window.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.defaultPrevented || pane.hidden) return;
-        event.preventDefault();
-        close();
-    });
     rows.addEventListener('click', (event) => {
         const index = shown.findIndex(({ option }) => option.contains(event.target as Node));
         if (index >= 0) choose(index);
@@ -222,12 +188,6 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
         if (move !== undefined) {
             event.preventDefault();
             choose(move);
-            return;
-        }
-        if (event.key === 'Escape') {
-            if (event.defaultPrevented) return;
-            event.preventDefault();
-            leave();
             return;
         }
         // A character: the name's first letters. A new letter searches from the next row, more letters from this one;
@@ -248,15 +208,10 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): Fish
             return option ? shown.find((entry) => entry.option === option)?.member : undefined;
         },
         chosen: () => shown[at]?.member,
-        isOpen: () => !pane.hidden,
-        area: () => area,
-        measure,
+        isOpen: () => glass.isOpen(),
         enable(reports) {
             button.hidden = false;
             reporting.enable(reports);
-        },
-        close() {
-            if (!pane.hidden) close();
         },
         refresh
     };

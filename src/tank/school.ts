@@ -19,8 +19,8 @@ export interface FishDrawer {
     /** Builds a fish, and gives its width in pixels. */
     add(member: Member): number;
     remove(id: string): void;
-    /** A fish's width again, for this screen. */
-    width(id: string): number;
+    /** Sets a fish's font size again for this screen, and gives its width. */
+    refit(id: string): number;
     /** Places every fish; `opacity` says how far each has faded in, 0 to 1. */
     draw(fish: readonly Swimmer[], opacity: (id: string) => number): void;
 }
@@ -134,7 +134,7 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
         },
         draw,
         refit() {
-            for (const fish of world.fish) fish.width = drawer.width(fish.id);
+            for (const fish of world.fish) fish.width = drawer.refit(fish.id);
         },
         ownStands(status) {
             const member = cast.find((swimming) => swimming.own);

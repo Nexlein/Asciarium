@@ -40,7 +40,7 @@ export interface Catch {
 
 /** What became of a report: taken; too many from this network today; the fish swims no more; the visitor's own fish
  * swims no more, so they may not report; or no answer to read. */
-export type ReportOutcome = 'reported' | 'too-many' | 'gone' | 'no-fish' | 'failed';
+export type ReportResult = 'reported' | 'too-many' | 'gone' | 'no-fish' | 'failed';
 
 async function getJson(path: string): Promise<unknown> {
     const response = await fetch(path, {
@@ -77,7 +77,7 @@ export async function loadFish(): Promise<Catch> {
 
 /** Reports this fish, as a visitor whose own fish swims. Never rejects: a request that fails, or takes too long, is
  * "failed". */
-export async function sendReport(id: string): Promise<ReportOutcome> {
+export async function sendReport(id: string): Promise<ReportResult> {
     try {
         const response = await postJson('/api/report', { id } satisfies Report, REPORT_WAIT);
         if (response.status === 204) return 'reported';

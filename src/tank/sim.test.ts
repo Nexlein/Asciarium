@@ -3,6 +3,7 @@ import {
     STEP,
     addFish,
     advance,
+    clamp,
     createWorld,
     drawOne,
     drawUpTo,
@@ -64,6 +65,13 @@ describe('the random', () => {
         expect([0, 0.5, 0.999_999].map((roll) => drawUpTo(() => roll, 359))).toEqual([0, 180, 359]);
         expect([0, 0.999_999].map((roll) => drawOne(() => roll, ['a', 'b', 'c']))).toEqual(['a', 'c']);
         expect(drawOne(() => 0.5, [])).toBeUndefined();
+    });
+});
+
+describe('a value kept in a range', () => {
+    it('stays inside, takes the nearest end outside, and the low end when there is no room', () => {
+        expect([clamp(5, 0, 10), clamp(-3, 0, 10), clamp(12, 0, 10)]).toEqual([5, 0, 10]);
+        expect(clamp(5, 12, 10)).toBe(12);
     });
 });
 
