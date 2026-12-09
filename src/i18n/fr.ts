@@ -11,7 +11,7 @@ export const fr: Dictionary = {
         description:
             'Un aquarium ASCII partagé\u00a0: chaque visiteur y ajoute un poisson, et tout le monde les regarde nager.',
         shareImageAlt:
-            'Des poissons en ASCII de toutes les couleurs nagent dans un aquarium sombre, sous le mot asciarium.',
+            'Des poissons en ASCII de toutes les couleurs nagent dans un aquarium sombre, sous le mot Asciarium.',
         intro: 'Un poisson par visiteur, et tous nagent ensemble.',
         noScript: 'Les poissons ont besoin de JavaScript pour nager.',
         skip: "Aller à l'aquarium",

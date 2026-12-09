@@ -6,7 +6,7 @@ A shared ASCII aquarium: every visitor adds one fish with a name, and everyone w
 
 **asciarium.nexlein.dev**: a placeholder page in production (`main`); the tank, with the fish, making yours and reports, runs on `dev` and goes live with the next release ([status](#status)).
 
-![The tank at night: ASCII fish of many colours swim over the sand and the kelp, under the word asciarium](e2e/visual.spec.ts-snapshots/home-en-midnight-wide.png)
+![The tank at night: ASCII fish of many colours swim over the sand and the kelp, under the word Asciarium](e2e/visual.spec.ts-snapshots/home-en-midnight-wide.png)
 
 ```mermaid
 flowchart LR
