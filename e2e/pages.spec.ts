@@ -34,7 +34,7 @@ for (const { path, lang, words, canonical, portfolio, legal } of HOMES) {
         await expect(page).toHaveTitle(words.page.title);
         await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
         await expect(page.locator('link[rel="alternate"]')).toHaveCount(3);
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('asciarium');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Asciarium');
         await expect(page.getByText(words.page.intro)).toBeVisible();
         await expect(page.getByRole('link', { name: words.page.footer })).toHaveAttribute('href', portfolio);
         await expect(page.getByRole('link', { name: words.page.legal })).toHaveAttribute('href', legal);
@@ -190,7 +190,7 @@ test.describe('without JavaScript', () => {
         for (const { path, words } of HOMES) {
             await page.goto(path);
             await expect(page.getByText(words.page.noScript)).toBeVisible();
-            await expect(page.getByRole('heading', { level: 1 })).toHaveText('asciarium');
+            await expect(page.getByRole('heading', { level: 1 })).toHaveText('Asciarium');
             await expect(page.getByRole('link', { name: words.controls.otherLanguage })).toBeVisible();
             await expect(page.getByRole('group', { name: words.controls.theme })).toBeHidden();
             await expect(page.getByRole('button', { name: words.controls.pause })).toBeHidden();

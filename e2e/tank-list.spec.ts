@@ -3,6 +3,7 @@
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { TYPED_WAIT } from '../src/tank/list.ts';
+import { latest } from '../tests/fixtures.ts';
 import { answer, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { cardCoversList, useFixedDay } from './tank.ts';
@@ -89,6 +90,24 @@ test.describe('the list of fish', () => {
         await page.keyboard.press('Escape');
         await expect(button).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator('.tank .fish-held')).toHaveCount(0);
+    });
+
+    test('a list long enough to scroll is no stop of its own for Tab: Shift+Tab goes from a row to its button', async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a keyboard');
+        // Firefox makes a scrolling box a Tab stop unless it says otherwise (tabindex="-1" in index.html)
+        await answer(page, { fish: latest(24) });
+        await page.goto('/');
+        const button = page.getByRole('button', { name: en.tank.list });
+        await button.focus();
+        await page.keyboard.press('Enter');
+        const rows = page.getByRole('listbox', { name: en.tank.list });
+        await expect(rows.getByRole('option')).toHaveCount(24);
+        expect(await rows.evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true);
+        await page.keyboard.press('Shift+Tab');
+        await expect(button).toBeFocused();
     });
 
     test('a mouse over a row looks at its fish, and back at the one chosen off the list; a click chooses', async ({

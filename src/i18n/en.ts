@@ -20,7 +20,7 @@ export const en = {
     page: {
         title: 'Asciarium · nexlein.dev',
         description: 'A shared ASCII aquarium: every visitor adds one fish, and everyone watches them swim.',
-        shareImageAlt: 'ASCII fish of many colours swimming in a dark aquarium, under the word asciarium.',
+        shareImageAlt: 'ASCII fish of many colours swimming in a dark aquarium, under the word Asciarium.',
         intro: 'One fish per visitor, all swimming together.',
         noScript: 'The fish need JavaScript to swim.',
         skip: 'Skip to the tank',

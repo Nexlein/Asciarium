@@ -4,18 +4,21 @@
  * piece here is still; src/tank/decor.ts sets the decor moving, src/tank/tank.ts the rest. Colours: tokens.css.
  */
 
-/* The footer follows the tank */
+/* The footer follows the tank. The surface's waves run along its top edge (.tank-surface) */
 .home {
+    --surface-height: 26px;
+
     display: block;
 }
 
-/* The bar floats on the water and its rays: its quiet text a step brighter (--on-water) */
+/* The bar floats on the water and its rays, under the surface's waves: its quiet text a step brighter (--on-water) */
 .home .bar {
     --muted: var(--on-water);
 
     position: absolute;
     inset: 0 0 auto;
     z-index: 1;
+    padding-top: calc(var(--surface-height) + 0.75rem);
 }
 
 /* As tall as the window, and taller when the words and the room they keep for a pane under them need it (.intro): a
@@ -96,10 +99,10 @@
 .tank-surface {
     position: absolute;
     inset: 0 0 auto;
-    height: 26px;
+    height: var(--surface-height);
     overflow: hidden;
     color: color-mix(in oklab, var(--cold) 65%, var(--ink));
-    font: 400 15px/26px var(--font-mono);
+    font: 400 15px / var(--surface-height) var(--font-mono);
     opacity: 0.7;
     mask-image: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
 }
@@ -556,12 +559,12 @@
 
 /* The words, on a pool of calm water (::before) that hides the fish passing behind them; the pool lets the pointer
    through, so a fish at its edge can still be looked at. Under the bar, as tall as src/tank/tank.ts measures it;
-   without JavaScript, the bar's one row (its padding and a control, base.css). In the tank's flow, they keep room
+   without JavaScript, the surface's waves and the bar's one row (its padding and a control, base.css). In the tank's flow, they keep room
    under them for a pane at its least, the maker's, and the gap a pane leaves above the floor (--room-gap): the tank
    grows to hold them */
 .intro {
     --intro-left: clamp(22px, 6vw, 88px);
-    --under-bar: var(--bar-height, calc(1.5rem + var(--target)));
+    --under-bar: var(--bar-height, calc(var(--surface-height) + 1.5rem + var(--target)));
     --pane-top: 10px;
     --maker-least: 18rem;
     --room-gap: 12px;
