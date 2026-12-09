@@ -17,7 +17,7 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 - Cache guard: the list and health refuse a query string, an `Authorization` header, and an `Accept` other than none, `*/*` or `application/json` (400 `bad-request`): Vercel's edge would keep each apart, and the store would answer it. A browser that opens them as a page sends its own `Accept`, and gets 400.
 - The two POST routes check the Origin; a GET from the page carries none, and reads only. No route sends CORS headers ([ADR 0007](adr/0007-no-captcha.md)).
 - How many fish the list holds, the body size cap and the caches, with their reasons: [ADR 0002](adr/0002-upstash-redis-over-rest.md) and [ADR 0007](adr/0007-no-captcha.md).
-- Every address under `/api` reaches one function, `api/index.ts` (a rewrite in `vercel.json`), whose one `fetch` export takes every method and answers through the table in `server/router.ts`: a method a route does not take gets 405 with an empty body and `Allow`, an address no route has 404 `not-found` (`/api/fish/` and `/api/a/b` too).
+- One function, `api/index.ts` (a rewrite in `vercel.json`), answers every address through `server/router.ts`: 405 with `Allow` and an empty body for a method a route does not take, 404 `not-found` for an address no route has (`/api/fish/` too).
 
 ## Shapes
 
@@ -68,7 +68,18 @@ The token is spent before the limits count, on purpose: a replayed token never c
 | a check without Redis, `has-fish`, `fish-removed`       | not spent                                                                                                   |
 | a limit, after the token check: `too-many`, `tank-full` | spent: each attempt needs a fresh token, sent once it is old enough (`TOKEN_MIN_AGE_MS` in `shared/api.ts`) |
 
-The page (`createFishSender` in `src/tank/data.ts`, [Making a fish](design.md#making-a-fish)) asks for the token as the maker opens and keeps it `TOKEN_KEEP_MS`, under the server's `TOKEN_MAX_AGE_MS` (`shared/api.ts`); it sends no sooner than `TOKEN_MIN_AGE_MS` after the token came, timed on its own clock, the token never read. After any answer but `bad-name` it asks for a fresh one; `bad-token` is tried once more, unseen. 201 swims at once, 409 `has-fish` makes it ask `/api/me` again, 409 `fish-removed` is said; any other answer, an error with another status, or none within `MAKE_WAIT`, could not be added. `MAKE_WAIT` outlasts the server's slowest make, `MAKE_STORE_CALLS` store calls in a row of up to `STORE_WAIT_MS` each (`shared/api.ts`): the page never gives up on a fish the server may still make.
+The page (`createFishSender` in `src/tank/data.ts`) asks for a token as the maker opens and keeps it `TOKEN_KEEP_MS`, under the server's `TOKEN_MAX_AGE_MS`; it sends no sooner than `TOKEN_MIN_AGE_MS` after, on its own clock, and asks for a fresh one after any answer but `bad-name`. How it reads each answer, for a fish and for a report (`sendReport`):
+
+| Answer                                                    | A new fish              | A report             |
+| --------------------------------------------------------- | ----------------------- | -------------------- |
+| 201, 204                                                  | swims at once           | taken                |
+| 409 `has-fish`, 403 `no-fish`                             | asks `/api/me` again    | asks `/api/me` again |
+| 409 `fish-removed`                                        | said                    |                      |
+| 403 `bad-token`                                           | tried once more, unseen |                      |
+| 404, 429                                                  |                         | gone, too many       |
+| anything else, or none within `MAKE_WAIT` / `REPORT_WAIT` | not added               | not sent             |
+
+`MAKE_WAIT` and `REPORT_WAIT` outlast the server's slowest answer, `MAKE_STORE_CALLS` or `REPORT_STORE_CALLS` store calls in a row of up to `STORE_WAIT_MS` each (`shared/api.ts`): the page never gives up on a request the server may still carry out.
 
 A lost answer: Redis may make the fish and its answer come back past `STORE_WAIT_MS`. The API picks the fish's id before it asks, so its 503 `unavailable` sets the cookie for that id all the same. The next try sends it back: 409 `has-fish` with that fish when Redis made it, a new fish when it did not: a retry never makes a second fish.
 
@@ -130,8 +141,8 @@ sequenceDiagram
 
 - No honeypot and no form token: a report carries only an id; a swimming fish of its own, a day old, and the limits per address and per block guard it instead.
 - Every report that passes step 8 counts on the address's and the block's limits, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.
-- How many reports, from how many networks, and the daily caps: [ADR 0004](adr/0004-moderation.md), [ADR 0007](adr/0007-no-captcha.md) and [ADR 0021](adr/0021-reports-per-block.md).
-- The page reports from the list of fish (`sendReport` in `src/tank/data.ts`, [The list](design.md#the-list)): 204 is taken, 429 too many, 404 gone, 403 `no-fish` makes it ask `/api/me` again; any other answer, or none within `REPORT_WAIT`, could not be sent. `REPORT_WAIT` outlasts the server's slowest report, `REPORT_STORE_CALLS` store calls in a row of up to `STORE_WAIT_MS` each (`shared/api.ts`). Its two questions as it opens wait `API_WAIT`: a list that does not come is said, then asked again; a `/api/me` that does not come is asked again quietly, the visitor's fish unknown meanwhile, never none.
+- Enough reports from enough networks hide the fish until the owner looks. How many, and the daily caps: [ADR 0004](adr/0004-moderation.md), [ADR 0007](adr/0007-no-captcha.md) and [ADR 0021](adr/0021-reports-per-block.md).
+- The page reports from the list ([The list](design.md#the-list)) and reads the answer as [a new fish's](#making-a-fish).
 
 ## Health
 

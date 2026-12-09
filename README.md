@@ -42,14 +42,14 @@ The one place that says where the work stands.
 
 ## Quick start
 
-Needs Git and [mise](https://mise.jdx.dev); also Docker for the visual tests and the Redis tests (below). Without Docker, `npm run test:redis` cannot run: CI runs those tests on every pull request, and locally they show as skipped in `npm test`.
+Needs Git and [mise](https://mise.jdx.dev); Docker too for the visual and Redis tests (without it, CI runs them).
 
 ```bash
 mise run setup   # Node and the hook tools (mise.toml), npm packages and Git hooks, Playwright's Chromium
 npm run dev      # http://localhost:5180
 ```
 
-`git config core.hooksPath` should print `.husky/_`: the hooks are on. They run inside mise, so any Git client finds their tools. A new Git worktree needs `mise run setup` there too, or at least `npm ci` (which runs `prepare`): `husky` makes `.husky/_` in each worktree, and without it the hooks silently do not run.
+`git config core.hooksPath` should print `.husky/_`: the hooks are on. A new Git worktree needs `mise run setup` there too, or the hooks silently do not run ([Problems](docs/checks.md#problems)).
 
 ## Commands
 
