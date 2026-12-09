@@ -1,7 +1,7 @@
 // The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who
-// would rather read than chase a fish. The button beside the count opens it; the fish chosen there stops and shows its
-// card, as one looked at, and a mouse over a row looks at that row's fish. One Tab stop: the arrows, Home, End and a
-// name's first letters move the choice; Escape closes the list. Each row is read aloud as one line (words.ts:
+// would rather read than chase a fish. The button beside the count opens it; the fish chosen there brakes, floats and
+// shows its card, as one looked at, and a mouse over a row looks at that row's fish. One Tab stop: the arrows, Home,
+// End and a name's first letters move the choice; Escape closes the list. Each row is read aloud as one line (words.ts:
 // spokenText), as docs/adr/0010-accessibility-and-motion.md asks, in the words it shows
 // (docs/adr/0019-list-in-words.md). Its foot reports the fish chosen (report.ts). Built with textContent.
 import type { Lang } from '../core/lang.ts';

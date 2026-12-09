@@ -277,7 +277,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
   - exports: PHONE, Screen, screen
   - ← tank/decor, tank/light, tank/render, tank/tank
-- **sim.ts** (441) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
+- **sim.ts** (468) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, drawUpTo, drawOne, clamp, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
   - ← e2e/picture, tank/card, tank/cast, tank/decor, tank/light, tank/maker-fields, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
 - **tank.ts** (475) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...

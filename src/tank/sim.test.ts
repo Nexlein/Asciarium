@@ -171,20 +171,122 @@ describe('a fish taken out', () => {
     });
 });
 
-describe('a held fish', () => {
-    it('stops where it is, then swims on once released', () => {
-        const world = createWorld(1, TANK);
-        const fish = addFish(world, { id: 'a', width: 80, height: 18, depth: 1 });
-        fish.x = 700;
-        advance(world, 0.2);
-        hold(world, 'a');
+/** Steps the world one STEP at a time for `seconds`, and gives how far the fish moved across and down at each step. */
+function strokes(world: World, fish: { x: number; y: number }, seconds: number): { across: number; down: number }[] {
+    const moves = [];
+    for (let t = 0; t < seconds - 1e-9; t += STEP) {
         const { x, y } = fish;
-        advance(world, 0.2);
-        advance(world, 0.2);
-        expect([fish.x, fish.y]).toEqual([x, y]);
+        advance(world, STEP);
+        moves.push({ across: Math.abs(fish.x - x), down: Math.abs(fish.y - y) });
+    }
+    return moves;
+}
+
+/** A fish in the middle of the tank, cruising, in a world of its own. */
+function cruising(): { world: World; fish: ReturnType<typeof addFish> } {
+    const world = createWorld(1, TANK);
+    const fish = addFish(world, { id: 'a', width: 80, height: 18, depth: 1 });
+    fish.x = 700;
+    return { world, fish };
+}
+
+describe('a held fish', () => {
+    it('brakes to a stop in under half a second, slowing at every step, and stays there', () => {
+        const { world, fish } = cruising();
+        hold(world, 'a');
+        const braking = strokes(world, fish, 0.5).map(({ across }) => across);
+        // Not at once: it glides on a little
+        expect(braking[0]).toBeGreaterThan(0);
+        for (let i = 1; i < braking.length; i++) expect(braking[i]).toBeLessThanOrEqual(braking[i - 1] ?? 0);
+        expect(braking.at(-1)).toBe(0);
+        const { x } = fish;
+        strokes(world, fish, 2);
+        expect(fish.x).toBe(x);
+    });
+
+    it('floats a few pixels about the height it was caught at, so a mouse kept still stays on it', () => {
+        // Caught at every point of its bob: rising, falling, at the top, at the bottom
+        for (const free of [0, 1.7, 3.5, 5.2, 7, 8.7, 10.5, 12.2]) {
+            const { world, fish } = cruising();
+            fish.bob = 14;
+            advance(world, free);
+            hold(world, 'a');
+            const caught = fish.y;
+            const heights: number[] = [];
+            for (let t = 0; t < 15; t += STEP) {
+                advance(world, STEP);
+                heights.push(fish.y);
+            }
+            // A mouse finds a fish 6 px above and below its text (.fish::before in tank.css), braking included
+            for (const y of heights) expect(Math.abs(y - caught)).toBeLessThanOrEqual(6);
+            expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(1);
+        }
+    });
+
+    it('let go half way through braking, speeds up again from where it was, with no jolt', () => {
+        const { world, fish } = cruising();
+        hold(world, 'a');
+        const braking = strokes(world, fish, 0.2);
         release(world, 'a');
-        advance(world, 0.2);
-        expect(fish.x).not.toBe(x);
+        const starting = strokes(world, fish, 1);
+        expect(starting[0]?.across).toBeCloseTo(braking.at(-1)?.across ?? 0, 1);
+        for (let i = 1; i < starting.length; i++)
+            expect(starting[i]?.across).toBeGreaterThanOrEqual(starting[i - 1]?.across ?? 0);
+        for (const { down } of [...braking, ...starting]) expect(down).toBeLessThanOrEqual(1);
+    });
+
+    it('brakes to a stop even while it darts off from a tap', () => {
+        const { world, fish } = cruising();
+        tap(world, fish.x + fish.width / 2, fish.y);
+        hold(world, 'a');
+        strokes(world, fish, 0.5);
+        const { x } = fish;
+        strokes(world, fish, 1);
+        expect(fish.x).toBe(x);
+    });
+
+    it('swims off once released, speeding up step by step to its cruise in under a second', () => {
+        const { world, fish } = cruising();
+        hold(world, 'a');
+        strokes(world, fish, 1);
+        release(world, 'a');
+        const starting = strokes(world, fish, 0.7).map(({ across }) => across);
+        expect(starting[0]).toBeLessThan(fish.speed * STEP * 0.1);
+        for (let i = 1; i < starting.length; i++) expect(starting[i]).toBeGreaterThanOrEqual(starting[i - 1] ?? 0);
+        expect(starting.at(-1)).toBeCloseTo(fish.speed * STEP, 9);
+    });
+
+    it('never jumps up or down, held or let go', () => {
+        const { world, fish } = cruising();
+        strokes(world, fish, 0.3);
+        hold(world, 'a');
+        const held = strokes(world, fish, 3);
+        release(world, 'a');
+        const after = strokes(world, fish, 1);
+        // Bobbing moves it a fraction of a pixel a step; a jump, to where its bob would be had it never stopped, many
+        for (const { down } of [...held, ...after]) expect(down).toBeLessThanOrEqual(1);
+    });
+
+    it('pauses a turn under way while it is held, and finishes it once let go', () => {
+        const { world, fish } = cruising();
+        fish.facing = 'right';
+        fish.state = 'turn';
+        fish.turning = 0.1;
+        hold(world, 'a');
+        strokes(world, fish, 2);
+        expect([fish.state, fish.turning, fish.facing]).toEqual(['turn', 0.1, 'right']);
+        release(world, 'a');
+        strokes(world, fish, 1);
+        expect([fish.state, fish.facing]).toEqual(['cruise', 'left']);
+    });
+
+    it('does not turn round while it is held, even at a wall', () => {
+        const { world, fish } = cruising();
+        fish.x = TANK.right - fish.width;
+        fish.facing = 'right';
+        hold(world, 'a');
+        strokes(world, fish, 3);
+        expect([fish.state, fish.facing]).toEqual(['cruise', 'right']);
     });
 
     it('is one at a time: holding another fish lets the first go', () => {
