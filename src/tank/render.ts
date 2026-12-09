@@ -1,9 +1,10 @@
 // The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with
-// textContent, moved by its transform alone; a glyph is written only when it changes. Widths are measured on a canvas:
+// textContent, moved by its transform; a glyph is written only when it changes. A near or middle fish's characters
+// also bend with its body's wave, at twelve places a beat (docs/adr/0026-the-fish-swim-in-twelve-places-a-beat.md). Widths are measured on a canvas:
 // the page's layout is read only on a visitor's action (nameBox, nearest). A fish's line and glow are written here for
 // its card and its row in the list too (paint, glowLike).
 import { drawFish, fishSegments } from '../../shared/fish.ts';
-import type { FishParts } from '../../shared/fish.ts';
+import type { FishParts, FishSegment } from '../../shared/fish.ts';
 import type { Member } from './cast.ts';
 import { tint } from './hues.ts';
 import type { FishDrawer } from './school.ts';
@@ -112,18 +113,78 @@ export function fishSize(depth: Depth): number {
     return FISH_SIZE[screen()][depth];
 }
 
-/** Writes the fish's line facing its way: one span per run of one colour, tinted with its hue (hues.ts). Its parts
- * are enough: a fish being made has no number yet. */
+/** A span for a run of one colour of a fish's line, tinted with its hue (hues.ts). */
+function partIn(colour: FishSegment['colour']): HTMLElement {
+    const part = document.createElement('span');
+    part.className = colour === 'ink' ? 'fish-part fish-ink' : 'fish-part';
+    if (colour !== 'ink') tint(part, colour);
+    return part;
+}
+
+/** Writes the fish's line facing its way: one span per run of one colour. Its parts are enough: a fish being made has
+ * no number yet. */
 export function paint(line: HTMLElement, fish: FishParts, facing: 'right' | 'left'): void {
     line.replaceChildren(
         ...fishSegments(fish, facing).map(({ text, colour }) => {
-            const part = document.createElement('span');
-            part.className = colour === 'ink' ? 'fish-part fish-ink' : 'fish-part';
-            if (colour !== 'ink') tint(part, colour);
+            const part = partIn(colour);
             part.textContent = text;
             return part;
         })
     );
+}
+
+/** The body's wave: the head's share of the tail's reach, how fast the share grows toward the tail (a power), and how
+ * far behind the character before it each one beats, in radians (a tenth of a beat). */
+const WAVE = { head: 0.15, growth: 1.4, lag: (2 * Math.PI) / 10 } as const;
+
+/** How the character at `at` of a swimming fish's `count` moves in its body's wave (.fish-glyph in
+ * src/styles/tank.css): its share of the wave's reach, from WAVE.head at the head to 1 at the tail, and how far
+ * behind the head it beats, in radians. */
+export function waveOf(at: number, count: number, facing: 'right' | 'left'): { reach: number; lag: number } {
+    const fromHead = facing === 'right' ? count - 1 - at : at;
+    const share = count > 1 ? fromHead / (count - 1) : 0;
+    return { reach: WAVE.head + (1 - WAVE.head) * share ** WAVE.growth, lag: fromHead * WAVE.lag };
+}
+
+/** Writes a swimming fish's line, as paint, with a span per character, each with its place in the body's wave. */
+export function paintSwimming(line: HTMLElement, fish: FishParts, facing: 'right' | 'left'): void {
+    const segments = fishSegments(fish, facing);
+    const count = segments.reduce((sum, { text }) => sum + Array.from(text).length, 0);
+    let at = 0;
+    line.replaceChildren(
+        ...segments.map(({ text, colour }) => {
+            const part = partIn(colour);
+            for (const character of text) {
+                const glyph = document.createElement('span');
+                glyph.className = 'fish-glyph';
+                glyph.textContent = character;
+                const { reach, lag } = waveOf(at, count, facing);
+                glyph.style.setProperty('--reach', reach.toFixed(3));
+                glyph.style.setProperty('--lag', lag.toFixed(3));
+                part.append(glyph);
+                at += 1;
+            }
+            return part;
+        })
+    );
+}
+
+/** How many places a beat of the wave is drawn at: a line bent anew is painted again, so it bends at each place,
+ * not at each frame. A wave of about a pixel shows no steps. */
+const BEAT_PLACES = 12;
+
+/** Where a swimming fish's body's wave is drawn, its `beat` (radians, sim.ts) taken back to the last of its places
+ * in the beat: radians from 0 to a full beat. */
+export function beatPlace(beat: number): number {
+    const step = (2 * Math.PI) / BEAT_PLACES;
+    return (Math.floor(beat / step) % BEAT_PLACES) * step;
+}
+
+/** Bends a swimming fish's line where its body's wave is drawn (beatPlace), each character following (.fish-glyph
+ * in src/styles/tank.css): written only when it moves to its next place. */
+export function swimAt(line: HTMLElement, beat: number): void {
+    const bend = beatPlace(beat).toFixed(3);
+    if (line.style.getPropertyValue('--beat') !== bend) line.style.setProperty('--beat', bend);
 }
 
 /** Gives an element its fish's body colour to glow in: tinted with its hue (hues.ts), or .glow-ink for the text colour. */
@@ -138,6 +199,9 @@ interface Drawn {
     line: HTMLElement;
     name: HTMLElement | undefined;
     member: Member;
+    /** Whether its line bends with its body's wave: not a far fish's, where a wave of about a pixel would not show
+     * through the blur, and would paint it again all the same */
+    swims: boolean;
     /** The way its line was last written, none before the first draw. */
     facing: 'right' | 'left' | undefined;
     opacity: number;
@@ -211,6 +275,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 line,
                 name,
                 member,
+                swims: member.depth > 0,
                 facing: undefined,
                 opacity: 1,
                 widths: { line: 0, name: 0 },
@@ -273,9 +338,10 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 const drawn = shown.get(swimmer.id);
                 if (!drawn) continue;
                 if (drawn.facing !== swimmer.facing) {
-                    paint(drawn.line, drawn.member.fish, swimmer.facing);
+                    (drawn.swims ? paintSwimming : paint)(drawn.line, drawn.member.fish, swimmer.facing);
                     drawn.facing = swimmer.facing;
                 }
+                if (drawn.swims) swimAt(drawn.line, swimmer.beat);
                 const seen = opacity(swimmer.id);
                 if (seen !== drawn.opacity) {
                     drawn.element.style.opacity = seen === 1 ? '' : seen.toFixed(2);

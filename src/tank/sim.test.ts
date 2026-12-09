@@ -222,6 +222,51 @@ function cruising(): { world: World; fish: ReturnType<typeof addFish> } {
     return { world, fish };
 }
 
+/** How far a fish's body wave moves on at each step, in radians, for `seconds`. */
+function beats(world: World, fish: { beat: number }, seconds: number): number[] {
+    const moves = [];
+    for (let t = 0; t < seconds - 1e-9; t += STEP) {
+        const { beat } = fish;
+        advance(world, STEP);
+        moves.push(fish.beat - beat);
+    }
+    return moves;
+}
+
+describe("a fish's body", () => {
+    it('beats steadily at cruise, one beat in about 0.9 seconds', () => {
+        const { world, fish } = cruising();
+        const beaten = beats(world, fish, 0.9).reduce((sum, move) => sum + move, 0);
+        expect(beaten).toBeCloseTo(2 * Math.PI, 1);
+    });
+
+    it('beats out of step with the other fish', () => {
+        const world = createWorld(1, TANK);
+        const beatsAt = ['a', 'b', 'c'].map((id) => addFish(world, { id, width: 80, height: 18, depth: 1 }).beat);
+        expect(new Set(beatsAt).size).toBe(3);
+    });
+
+    it('held, slows down with the fish to a gentle beat, and never quite stops', () => {
+        const { world, fish } = cruising();
+        const [cruise = 0] = beats(world, fish, STEP);
+        hold(world, 'a');
+        const braking = beats(world, fish, 0.5);
+        for (let i = 1; i < braking.length; i++) expect(braking[i]).toBeLessThanOrEqual(braking[i - 1] ?? 0);
+        const [still = 0] = beats(world, fish, STEP);
+        expect(still).toBeGreaterThan(0);
+        expect(still).toBeLessThan(cruise / 2);
+    });
+
+    it('darting off from a tap, beats faster: 1.7 times its cruise at most, easing back to it', () => {
+        const { world, fish } = cruising();
+        const [cruise = 0] = beats(world, fish, STEP);
+        tap(world, fish.x + fish.width / 2, fish.y);
+        const darting = beats(world, fish, 1.5);
+        expect(Math.max(...darting)).toBeCloseTo(cruise * 1.7, 9);
+        expect(darting.at(-1)).toBeLessThan(cruise * 1.2);
+    });
+});
+
 describe('a held fish', () => {
     it('brakes to a stop in under half a second, slowing at every step, and stays there', () => {
         const { world, fish } = cruising();

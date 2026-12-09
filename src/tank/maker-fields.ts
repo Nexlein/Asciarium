@@ -8,7 +8,7 @@ import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import { tint } from './hues.ts';
-import { paint } from './render.ts';
+import { paintSwimming } from './render.ts';
 import { drawOne, drawUpTo } from './sim.ts';
 import { drawnText, hueText, nameCountText, nameErrorText } from './words.ts';
 
@@ -222,7 +222,7 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     // Each control, to set it to the fish chosen
     const radios: { part: ShapedPart; inputs: HTMLInputElement[] }[] = [];
     const sliders: { part: ColouredPart; range: HTMLInputElement; ink: HTMLInputElement }[] = [];
-    const draw = () => paint(preview, current(), PREVIEW_FACING);
+    const draw = () => paintSwimming(preview, current(), PREVIEW_FACING);
     const showHue = (part: ColouredPart, range: HTMLInputElement) => {
         range.setAttribute('aria-valuetext', hueText(drawn.colours[part], part, lang));
         tint(range, drawn.colours[part]);
