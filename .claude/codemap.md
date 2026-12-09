@@ -22,7 +22,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **fixtures.ts** (51) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
   - exports: statusOf, test
   - ← e2e/tank
-- **picture.ts** (52) — The tank held still for a picture, the same on every run: fish of every kind, the theme set and the page's random fixed before any script...
+- **picture.ts** (53) — The tank held still for a picture, the same on every run: fish of every kind, the theme set and the page's random fixed before any script...
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/sim, ui/themes, tests/fixtures
   - ← scripts/brand-images
@@ -36,7 +36,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → e2e/answers, e2e/picture, core/lang, ui/themes, vite-plugins/pages
 - **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
-- **moderate.ts** (262) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
+- **moderate.ts** (274) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
   - exports: Io, moderate, errorText, writeWhole, readEnv
   - → shared/fish, server/rules, server/store/backup, server/store/redis, server/store/store
 - **test-redis.ts** (48) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
@@ -154,7 +154,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: FishList, readFishList, readMe, NewFish, Created, Me, OwnFish, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, REPORT_STORE_CALLS, Health, ERRORS, NameRefusal, ApiError
   - → shared/fish, shared/json, shared/name, shared/time
   - ← e2e/answers, server/form-token, server/http, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/store/redis, tank/cast, tank/data, tank/maker, tank/school, tank/tank, tank/words
-- **fish.ts** (149) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
+- **fish.ts** (150) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, SHAPES, ShapedPart, SHAPED, COLOURED, ColouredPart, HUE_MAX, FishParts, Fish, FishSegment, fishSegments, drawFish, partsOf, readParts, readFish, isFishId
   - → shared/json
   - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, i18n/en, tank/cast, tank/data, tank/maker-fields, tank/maker, tank/render, tank/school, tank/words, tests/fixtures
@@ -182,7 +182,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **dictionaries.ts** (18) — Every language's words, and the lookup of a dotted key ('page.intro').
   - exports: DICTIONARIES, lookup
   - → core/lang, i18n/en, i18n/fr
-  - ← tank/maker-fields, tank/maker, tank/words, vite-plugins/pages
+  - ← tank/maker-fields, tank/words, vite-plugins/pages
 - **en.ts** (140) — The page's words in English.
   - exports: en, Dictionary
   - → shared/fish
@@ -207,14 +207,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← 404.html, index.html
 - **tank.css** (1200) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
-- **tokens.css** (123) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
+- **tokens.css** (124) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
 
 ## src/tank
-- **card.ts** (178) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
-  - exports: Water, Box, NameBox, withName, cardSpot, Card, createCard
+- **card.ts** (172) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
+  - exports: Water, Box, withName, cardSpot, Card, createCard
   - → core/lang, ui/motion, tank/cast, tank/facts, tank/render, tank/sim
-  - ← tank/light, tank/pane, tank/render, tank/tank
+  - ← tank/light, tank/pane, tank/tank
 - **cast.ts** (91) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Member, firstCast, arrival, nextSwap
   - → shared/api, shared/fish, tank/sim
@@ -238,7 +238,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
   - → tank/card, tank/decor, tank/render, tank/screen, tank/sim
   - ← tank/tank
-- **list.ts** (216) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (218) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, ListPane, createList
   - → core/lang, tank/cast, tank/data, tank/facts, tank/pane, tank/report, tank/words
   - ← tank/tank
@@ -246,11 +246,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: HUE_TRACK, randomParts, MakerParts, makerParts, MakerFields, makerFields
   - → shared/fish, shared/name, core/lang, i18n/dictionaries, tank/render, tank/sim, tank/words
   - ← tank/maker, tank/tank
-- **maker.ts** (103) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
+- **maker.ts** (102) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
   - exports: FishMaker, createMaker
-  - → shared/api, shared/fish, core/lang, i18n/dictionaries, tank/data, tank/maker-fields, tank/pane, tank/words
+  - → shared/api, shared/fish, core/lang, tank/data, tank/maker-fields, tank/pane, tank/words
   - ← tank/tank
-- **pane.ts** (111) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts) and the maker (maker.ts), one open...
+- **pane.ts** (112) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts) and the maker (maker.ts), one open...
   - exports: focusFree, composing, PaneHandlers, Pane, shownPane, createPane
   - → tank/card
   - ← tank/list, tank/maker, tank/tank
@@ -262,15 +262,15 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/cast, tank/sim
   - ← tank/tank
-- **render.ts** (283) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
-  - exports: OVERHANG, MONO, NAME, nameShift, bubbleDrawer, fishSize, paint, glowLike, ShownFish, fishDrawer
-  - → shared/fish, tank/card, tank/cast, tank/school, tank/screen, tank/sim
+- **render.ts** (289) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
+  - exports: OVERHANG, MONO, NAME, nameShift, bubbleDrawer, fishSize, paint, glowLike, NameBox, ShownFish, fishDrawer
+  - → shared/fish, tank/cast, tank/school, tank/screen, tank/sim
   - ← tank/card, tank/decor, tank/facts, tank/light, tank/maker-fields, tank/tank
-- **report.ts** (123) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
+- **report.ts** (122) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
   - exports: ReportParts, reportParts, Reporting, createReporting
   - → core/lang, tank/cast, tank/data, tank/words
   - ← tank/list
-- **school.ts** (171) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
+- **school.ts** (166) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, FADE, FishDrawer, School, startSchool
   - → shared/api, shared/fish, tank/cast, tank/sim
   - ← tank/render, tank/tank
@@ -280,12 +280,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **sim.ts** (441) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, drawUpTo, drawOne, clamp, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
   - ← e2e/picture, tank/card, tank/cast, tank/decor, tank/light, tank/maker-fields, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
-- **tank.ts** (431) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+- **tank.ts** (475) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
-  - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/keep-loading, tank/light, core/lang, tank/list, tank/maker, tank/maker-fields, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
+  - → shared/api, core/lang, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/keep-loading, tank/light, tank/list, tank/maker, tank/maker-fields, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
   - ← pages/home
-- **words.ts** (228) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
-  - exports: countText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, spokenText, hueText, drawnText, nameCountText, nameErrorText, makeFailedText, madeText
+- **words.ts** (234) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
+  - exports: countText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, spokenText, hueText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, madeText
   - → shared/api, shared/fish, shared/name, shared/time, core/lang, i18n/dictionaries, i18n/en, tank/cast, tank/data
   - ← tank/facts, tank/list, tank/maker-fields, tank/maker, tank/report, tank/tank
 - tests: card.test.ts, cast.test.ts, data.test.ts, keep-loading.test.ts, light.test.ts, list.test.ts, maker-fields.test.ts, pane.test.ts, pointer.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, words.test.ts
@@ -318,7 +318,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **api.ts** (96) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
   - exports: vercelHeaders, apiMiddleware, localApi
   - → server/instance-limit, server/router, server/settings, server/store/memory
-- **head.ts** (103) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icons, the browser bar's colour per sys...
+- **head.ts** (104) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icons, the browser bar's colour per sys...
   - exports: HEAD_SCRIPT, sharedHead
   - → ui/themes
 - **pages.ts** (240) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).

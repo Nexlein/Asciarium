@@ -47,7 +47,8 @@ export interface Pane {
     /** While it is open, the box in the tank of the words, with the button, and the pane under them, as last
      * measured: a fish's card keeps clear of it. */
     area(): Box | undefined;
-    /** Measures that box again: when the tank is laid out, or the pane changed height (it does so itself while open). */
+    /** Measures that box again: when the tank is laid out, or the pane changed height (it does so itself while
+     * open). */
     measure(): void;
     /** Closes it, the focus left where it is. Nothing when it is closed. */
     close(): void;

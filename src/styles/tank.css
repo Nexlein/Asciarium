@@ -409,7 +409,7 @@
     }
 }
 
-/* Frosted glass, for a fish's card and the list of fish: the surface seen through, its edge lit from above */
+/* Frosted glass, for a fish's card and the panes under the words: the surface seen through, its edge lit from above */
 .glass {
     border-radius: 18px;
     background: var(--glass);

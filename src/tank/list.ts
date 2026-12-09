@@ -68,6 +68,8 @@ interface ListHandlers {
     report(member: Member): Promise<ReportResult>;
 }
 
+/** The list of fish, as the page drives it: its rows and its foot, in a pane it owns (pane.ts). Not a Pane itself:
+ * `shownPane()` gives the pane open. */
 export interface ListPane {
     /** The fish this element's row shows, if any. */
     find(target: EventTarget | null): Member | undefined;
@@ -146,9 +148,9 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         }
     });
     // A report came back: the rows again, with their states, and the visitor's own fish as it now stands; the choice
-    // stays, and takes the focus from the list, or from where it was when the report was sent (Safari, and Firefox on a
-    // Mac, focus no button a click presses: it was on the page): a visitor who put it elsewhere meanwhile keeps it there.
-    // Closed meanwhile: the rows are built again on opening
+    // stays, and takes the focus from the list, or from where it was when the report was sent (Safari, and Firefox on
+    // a Mac, focus no button a click presses: it was on the page): a visitor who put it elsewhere meanwhile keeps it
+    // there. Closed meanwhile: the rows are built again on opening
     const refresh = () => {
         if (pane.hidden) return false;
         const chosen = shown[at]?.member;

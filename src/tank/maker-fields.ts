@@ -140,9 +140,8 @@ function nameField(previewName: HTMLElement, lang: Lang): NameField {
         if (message) input.setAttribute('aria-invalid', 'true');
         else input.removeAttribute('aria-invalid');
     };
-    const check = () => {
+    const check = (result = checkName(input.value)) => {
         checking = true;
-        const result = checkName(input.value);
         showError(result.ok ? '' : nameErrorText(result.error, lang));
         return result.ok ? result.name : undefined;
     };
@@ -188,8 +187,9 @@ function nameField(previewName: HTMLElement, lang: Lang): NameField {
         row,
         input,
         check: () => {
-            if (!checkName(input.value).ok) input.focus();
-            return check();
+            const result = checkName(input.value);
+            if (!result.ok) input.focus();
+            return check(result);
         },
         refuse: (why) => {
             checking = true;

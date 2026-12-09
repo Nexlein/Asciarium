@@ -176,7 +176,8 @@ export function hueText(hue: number, part: ColouredPart, lang: Lang): string {
 }
 
 /** A fish drawn at random, part by part, as the maker says it to screen readers: "Tail: curly, blue. Body: scaly, no
- * colour. Eye: big, red. Size: long." The names are the fields' own, in lower case; the tail's colour agrees with it. */
+ * colour. Eye: big, red. Size: long." The names are the fields' own, in lower case; the tail's colour agrees with
+ * it. */
 export function drawnText(fish: FishParts, lang: Lang): string {
     const words = DICTIONARIES[lang].maker;
     const lower = (text: string) => text.toLocaleLowerCase(lang);
@@ -210,6 +211,11 @@ export function nameErrorText(reason: NameRefusal, lang: Lang): string {
         refused: words.refused
     };
     return said[reason];
+}
+
+/** The line under the count when a name was refused once the maker was closed: the fish was not added. */
+export function notAddedText(lang: Lang): string {
+    return DICTIONARIES[lang].maker.notAdded;
 }
 
 /** What stopped a new fish, said in the maker: too many from this network, the tank full for the day, or no answer. */

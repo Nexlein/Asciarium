@@ -3,23 +3,26 @@
 // of fish and the maker. The loop runs only while the tank is on screen, the page visible, and nothing holds it still
 // (the pause, reduced motion); otherwise everything stays where it is.
 import type { Me } from '../../shared/api.ts';
+import type { Lang } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createCard, withName } from './card.ts';
-import type { Box, NameBox } from './card.ts';
+import type { Box } from './card.ts';
 import type { Member } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
 import { SURFACE, startDecor } from './decor.ts';
 import { keepLoading } from './keep-loading.ts';
 import { FONT, createLight } from './light.ts';
-import type { Lang } from '../core/lang.ts';
 import { createList, listParts } from './list.ts';
+import type { ListParts } from './list.ts';
 import { createMaker } from './maker.ts';
 import { makerParts } from './maker-fields.ts';
+import type { MakerParts } from './maker-fields.ts';
 import { composing, focusFree, shownPane } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
 import { OVERHANG, bubbleDrawer, fishDrawer, fishSize } from './render.ts';
+import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
 import type { School } from './school.ts';
 import { advance, createWorld, hold, release, resize, setVents } from './sim.ts';
@@ -39,6 +42,8 @@ const FLOOR_BAND = { most: 190, share: 0.3 } as const;
 const SURFACE_BAND = { most: 130, share: 0.25 } as const;
 /** Where an anemone lets its bubbles out, from its box's top left corner, in pixels: just above its core. */
 const VENT = { x: 4, y: -20 } as const;
+/** How far round the bar's controls a bubble pops under them, in pixels: about a bubble's width. */
+const BAR_MARGIN = 8;
 /** How long the tank waits once it stops changing before it is laid out again, in milliseconds. */
 const RELAYOUT_WAIT = 120;
 
@@ -57,9 +62,6 @@ function bounds(width: number, height: number, bar?: Tank['bar']): Tank {
         bar
     };
 }
-
-/** How far round the bar's controls a bubble pops under them, in pixels: about a bubble's width. */
-const BAR_MARGIN = 8;
 
 /** The stretch of water the bar's controls float on, in the tank's pixels, a bubble's width round them; undefined
  * without them. The bar and the tank both start at the page's top, so they scroll together. */
@@ -86,7 +88,26 @@ function seed(): number {
     return Math.floor(Math.random() * 2 ** 32);
 }
 
-export function startTank(): void {
+/** The tank's parts in the page (index.html): the tank, its light's canvas, its three planes, the words with the
+ * count, the line that names the fish and the line about the visitor's own, the list's and the maker's parts under
+ * the words, and the bar that floats on the water, if any. */
+interface TankParts {
+    tank: HTMLElement;
+    canvas: HTMLCanvasElement;
+    far: HTMLElement;
+    mid: HTMLElement;
+    near: HTMLElement;
+    words: HTMLElement;
+    count: HTMLElement;
+    described: HTMLElement;
+    ownLine: HTMLElement;
+    listing: ListParts;
+    making: MakerParts;
+    bar: HTMLElement | null;
+}
+
+/** The tank's parts in the page, or undefined when one is missing (the bar may be). */
+function tankParts(): TankParts | undefined {
     const tank = document.querySelector<HTMLElement>('.tank');
     const canvas = tank?.querySelector<HTMLCanvasElement>('.tank-light');
     const far = tank?.querySelector<HTMLElement>('.plane-far');
@@ -96,11 +117,75 @@ export function startTank(): void {
     const count = words?.querySelector<HTMLElement>('.intro-count');
     const described = words?.querySelector<HTMLElement>('.intro-described');
     const ownLine = words?.querySelector<HTMLElement>('.intro-own');
-    const bar = document.querySelector<HTMLElement>('.bar');
-    const parts = words && listParts(words);
+    const listing = words && listParts(words);
     const making = words && makerParts(words);
-    if (!tank || !canvas || !far || !mid || !near || !words || !count || !described || !ownLine || !parts || !making)
-        return;
+    if (!tank || !canvas || !far || !mid || !near || !words || !count || !described || !ownLine || !listing || !making)
+        return undefined;
+    const bar = document.querySelector<HTMLElement>('.bar');
+    return { tank, canvas, far, mid, near, words, count, described, ownLine, listing, making, bar };
+}
+
+/** Runs `frame` from requestAnimationFrame, with the seconds since the last frame and the frame's time, only while
+ * the tank is on screen, the page visible, and nothing holds it still (the pause, reduced motion). Returns `wake`,
+ * which starts it again once it may run: called when what held it may have let go. */
+function runWhileShown(tank: HTMLElement, frame: (seconds: number, now: number) => void): () => void {
+    let seen = true;
+    let running = false;
+    let last = 0;
+    const tick = (now: number) => {
+        if (!seen || document.hidden || holdStill()) {
+            running = false;
+            return;
+        }
+        const seconds = last ? (now - last) / 1000 : 0;
+        last = now;
+        frame(seconds, now);
+        requestAnimationFrame(tick);
+    };
+    const wake = () => {
+        if (running || !seen || document.hidden || holdStill()) return;
+        running = true;
+        last = 0;
+        requestAnimationFrame(tick);
+    };
+    // One call may bring several changes, the oldest first: the last one says where the tank is now
+    new IntersectionObserver((entries) => {
+        seen = entries.at(-1)?.isIntersecting ?? seen;
+        wake();
+    }).observe(tank);
+    document.addEventListener('visibilitychange', wake);
+    return wake;
+}
+
+/** Lays the tank out again once it stops changing, not on every event: resizing the light's canvas clears it. The
+ * tank changes with the window, and with the words it grows to hold (larger text, wider spacing); a font come in
+ * changes the words, the name under the visitor's fish (render.ts measures it) and the card: laid out again too. */
+function relayoutOn(tank: HTMLElement, layout: () => void): void {
+    let resizing = 0;
+    const relayout = () => {
+        clearTimeout(resizing);
+        resizing = window.setTimeout(layout, RELAYOUT_WAIT);
+    };
+    new ResizeObserver(relayout).observe(tank);
+    document.fonts.addEventListener('loadingdone', relayout);
+    // The window moved to a screen of another pixel ratio, maybe at the same size: the light's canvas takes that
+    // screen's pixels (light.ts). The query names the ratio of its time, so a new one waits for the next change
+    const followRatio = (): void =>
+        window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener(
+            'change',
+            () => {
+                relayout();
+                followRatio();
+            },
+            { once: true }
+        );
+    followRatio();
+}
+
+export function startTank(): void {
+    const found = tankParts();
+    if (!found) return;
+    const { tank, canvas, far, mid, near, words, count, described, ownLine, listing, making, bar } = found;
     const parallax = createParallax(tank);
     const decor = startDecor(tank);
     const light = createLight(canvas);
@@ -215,7 +300,7 @@ export function startTank(): void {
     // is open; else the fish swims on, and the card goes
     const lookAt = (looked: Member | undefined) => pick(looked ?? list.chosen());
     // The list of fish: it looks at a fish and reports it through the helpers above
-    const list = createList(parts, lang, {
+    const list = createList(listing, lang, {
         cast: () => school?.cast ?? [],
         look: lookAt,
         async report(member) {
@@ -235,7 +320,7 @@ export function startTank(): void {
                 const me = await loadMe();
                 if (me?.status !== 'hidden' && me?.status !== 'removed') return 'failed';
                 if (school?.ownStands(me.status)) sayCast(school);
-                setOwn(me);
+                showOwn(me);
             } else return outcome;
             // The card shown takes the change
             if (held) {
@@ -253,9 +338,9 @@ export function startTank(): void {
     const ownFound = (me: Exclude<Me, { status: 'none' }>) => {
         const ours = focusFree(making.pane, making.button);
         maker.end();
-        // A fish made or found swimming says so; any other status, where it stands (setOwn's default)
-        setOwn(me, { joins: true, ...(me.status === 'swimming' && { line: madeText(me.fish.name, lang) }) });
-        if (ours) (parts.button.hidden ? ownLine : parts.button).focus();
+        // A fish made or found swimming says so; any other status, where it stands (joinOwn's default)
+        joinOwn(me, me.status === 'swimming' ? madeText(me.fish.name, lang) : undefined);
+        if (ours) (listing.button.hidden ? ownLine : listing.button).focus();
     };
     const maker = createMaker(making, lang, {
         opens: () => sayOwn(''),
@@ -266,37 +351,31 @@ export function startTank(): void {
     });
 
     // What the page shows for the visitor's own fish, from where it stands as the API says; undefined: not known yet,
-    // so it swims as anyone's and nothing is said. A fish that `joins` during the visit, made here or found once another
-    // tab made it, comes in as theirs: its card goes, if it was held as anyone's; held still, no frame would fade it in,
-    // so it shows at once; the list takes it before the words are laid out again, its rows too if open. Then the line
-    // under the count (`line`, else where the fish stands), the list's reports, which take a fish of one's own that
-    // swims, and the maker, for a browser without one, in an empty tank too
-    const setOwn = (me: Me | undefined, { joins = false, line = me && ownText(me.status, lang) } = {}) => {
-        const mine = joins && (me?.status === 'swimming' || me?.status === 'hidden') ? me : undefined;
-        if (mine && school) {
-            if (held?.fish.id === mine.fish.id) pick(undefined);
-            school.arrive(mine);
-            if (holdStill()) school.settle();
-            sayCast(school);
-            list.enable(mine.status === 'swimming');
-            list.refresh();
-        }
+    // so it swims as anyone's and nothing is said. The line under the count (`line`, else where the fish stands), the
+    // list's reports, which take a fish of one's own that swims, and the maker, for a browser without one, in an empty
+    // tank too
+    const showOwn = (me: Me | undefined, line = me && ownText(me.status, lang)) => {
         if (line !== undefined) sayOwn(line);
-        if (!mine && school?.cast.length) list.enable(me?.status === 'swimming');
+        if (school?.cast.length) list.enable(me?.status === 'swimming');
         if (me?.status === 'none') maker.enable();
     };
+    // The visitor's own fish, known during the visit: made here, or found once another tab made it. One that swims or
+    // is hidden comes in as theirs: its card goes, if it was held as anyone's; held still, no frame would fade it in,
+    // so it shows at once; the list takes it before the words are laid out again, its rows too if open. Any other, or
+    // one known before the fish are in: shown where it stands
+    const joinOwn = (me: Me, line?: string) => {
+        if ((me.status !== 'swimming' && me.status !== 'hidden') || !school) return showOwn(me, line);
+        if (held?.fish.id === me.fish.id) pick(undefined);
+        school.arrive(me);
+        if (holdStill()) school.settle();
+        sayCast(school);
+        list.enable(me.status === 'swimming');
+        list.refresh();
+        sayOwn(line ?? ownText(me.status, lang));
+    };
 
-    let seen = true;
-    let running = false;
-    let last = 0;
     let lightDue = 0;
-    const tick = (now: number) => {
-        if (!seen || document.hidden || holdStill()) {
-            running = false;
-            return;
-        }
-        const seconds = last ? (now - last) / 1000 : 0;
-        last = now;
+    const wake = runWhileShown(tank, (seconds, now) => {
         advance(world, seconds);
         // No swap while the list is open: it shows every fish swimming
         if (school?.frame(!list.isOpen())) sayCast(school);
@@ -308,21 +387,7 @@ export function startTank(): void {
             light?.draw(world);
             lightDue = now + LIGHT_EVERY;
         }
-        requestAnimationFrame(tick);
-    };
-    const wake = () => {
-        if (running || !seen || document.hidden || holdStill()) return;
-        running = true;
-        last = 0;
-        requestAnimationFrame(tick);
-    };
-
-    // One call may bring several changes, the oldest first: the last one says where the tank is now
-    new IntersectionObserver((entries) => {
-        seen = entries.at(-1)?.isIntersecting ?? seen;
-        wake();
-    }).observe(tank);
-    document.addEventListener('visibilitychange', wake);
+    });
     onStillChange(() => {
         decor.sync();
         // Held still: no frame would finish a swap, so it ends at once, and the tank shows the fish it counts
@@ -337,28 +402,7 @@ export function startTank(): void {
         light?.recolour();
         light?.draw(world);
     });
-    // Resizing the canvas clears it: once the tank stops changing, not on every event. The tank changes with the
-    // window, and with the words it grows to hold (larger text, wider spacing); a font come in changes the words, the
-    // name under the visitor's fish (render.ts measures it) and the card: laid out again too
-    let resizing = 0;
-    const relayout = () => {
-        clearTimeout(resizing);
-        resizing = window.setTimeout(layout, RELAYOUT_WAIT);
-    };
-    new ResizeObserver(relayout).observe(tank);
-    document.fonts.addEventListener('loadingdone', relayout);
-    // The window moved to a screen of another pixel ratio, maybe at the same size: the light's canvas takes that
-    // screen's pixels (light.ts). The query names the ratio of its time, so a new one waits for the next change
-    const followRatio = (): void =>
-        window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener(
-            'change',
-            () => {
-                relayout();
-                followRatio();
-            },
-            { once: true }
-        );
-    followRatio();
+    relayoutOn(tank, layout);
 
     // Escape puts away a card the mouse brought, the mouse left where it is (WCAG 1.4.13): that fish keeps away from
     // the mouse until it leaves it. With the list open: back to the fish chosen, the list kept open. Taken on the way
@@ -412,7 +456,7 @@ export function startTank(): void {
     const askOwn = () =>
         keepLoading(
             () => loadMe().then((me) => me ?? Promise.reject(new Error('/api/me: no answer'))),
-            (me) => setOwn(me, { joins: true }),
+            (me) => joinOwn(me),
             { failedOnce: true }
         );
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
@@ -423,7 +467,7 @@ export function startTank(): void {
             school = startSchool(world, drawer, pool, me ?? { status: 'none' }, CAST_SIZE[screen()]);
             sayCast(school);
             school.draw();
-            setOwn(me);
+            showOwn(me);
             if (!me) askOwn();
         },
         { failed: () => say(loadErrorText(lang)) }

@@ -1,8 +1,9 @@
 // A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours
 // (docs/adr/0014-a-free-hue-per-part.md), its public shape and its drawing. A part is its own id, so a list may gain an
 // entry but never lose or change one: a stored fish would break. A new field of a fish is optional, read with a default
-// (`readParts`): the stored fish and every backup lack it (server/store/backup-v1.json); any other change bumps the
-// backup's version (docs/adr/0017-backup-the-fish-only.md).
+// (`readParts`, as `{ fin: DEFAULT, ...fields }` before its check over `SHAPED`): the stored fish and every backup
+// lack it (server/store/backup-v1.json); any other change bumps the backup's version
+// (docs/adr/0017-backup-the-fish-only.md).
 import { fieldsOf, isOneOf } from './json.ts';
 
 export const TAILS = ['><', '}<', ']<', '>=', '>-', '>>'] as const;

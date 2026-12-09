@@ -98,7 +98,8 @@
     --rock: color-mix(in oklab, var(--ink) 52%, var(--bg));
     --rock-fill: color-mix(in oklab, var(--ink) 22%, var(--bg));
 
-    /* A fish's card: frosted glass, the surface seen through, its edge catching the light */
+    /* Frosted glass, for a fish's card, the panes under the words and the name's field: the surface seen through, its
+       edge catching the light */
     --glass: color-mix(in oklab, var(--surface) 60%, transparent);
     --glass-edge: light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 28%));
     --sheen: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 10%));

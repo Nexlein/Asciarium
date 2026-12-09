@@ -19,7 +19,8 @@ import { openMaker } from './tank.ts';
  * in the container. localhost keeps the page a secure context, as on the real site. */
 const ORIGIN = 'http://localhost';
 
-/** The day of every shot: the list and the card count each fish's days from it. */
+/** The day of every shot: the list and the card count each fish's days from it. Its own, not useFixedDay's
+ * (e2e/tank.ts): the baselines were taken on it. */
 const TODAY = new Date('2026-12-07T12:00:00Z');
 
 const FISH = varied(24);

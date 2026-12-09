@@ -94,8 +94,7 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
             sending = false;
             yes.removeAttribute('aria-disabled');
         });
-        // The visitor's own fish swims no more: they report no more, and the page says why (tank.ts)
-        if (outcome === 'no-fish') foot.hidden = true;
+        // For "no-fish", the visitor's own fish swims no more: the page took the foot away already (enable, tank.ts)
         if (!to.refresh()) return;
         // Said once the focus has moved, which could cut it short; for "no-fish", the line under the count says why
         if (outcome === 'no-fish') return;
