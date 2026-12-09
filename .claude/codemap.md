@@ -305,7 +305,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **themes.ts** (19) — The themes the bar offers.
   - exports: THEMES, Theme, THEME_COLORS, THEME_EVENT, isTheme
   - ← e2e/picture, scripts/brand-images, tank/tank, ui/bar, vite-plugins/head
-- tests: bar.test.ts, motion.test.ts
+- tests: bar.test.ts, motion.test.ts, storage.test.ts
 
 ## tests
 - **fixtures.ts** (40) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
