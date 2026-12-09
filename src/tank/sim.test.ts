@@ -7,15 +7,21 @@ import {
     createWorld,
     drawOne,
     drawUpTo,
+    endTurns,
     hold,
+    lineBox,
     release,
     removeFish,
     resize,
     ripple,
+    seeded,
     setVents,
     tap
 } from './sim.ts';
-import type { Bubble, Depth, Tank, World } from './sim.ts';
+import type { Bubble, Depth, Swimmer, Tank, World } from './sim.ts';
+import { personalityOf } from './personality.ts';
+import { TURN_STYLES, poseOf } from './turns.ts';
+import type { TurnStyle } from './turns.ts';
 
 /** A wide tank: fish swim between 40 and 1400 px across, 120 and 700 px down; bubbles pop at 30 px. */
 const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 };
@@ -50,7 +56,7 @@ describe('time', () => {
 /** Where every fish is after `seconds`, in a world of `count` fish made from `seed`. */
 function pathOf(seed: number, count: number, seconds: number): string[] {
     const world = createWorld(seed, TANK);
-    for (let i = 0; i < count; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, depth: 1 });
+    for (let i = 0; i < count; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, count: 8, depth: 1 });
     for (let t = 0; t < seconds; t += 0.2) advance(world, 0.2);
     return world.fish.map((fish) => `${fish.x.toFixed(3)},${fish.y.toFixed(3)},${fish.facing}`);
 }
@@ -78,7 +84,7 @@ describe('a value kept in a range', () => {
 describe('a fish', () => {
     it('swims the way it faces', () => {
         const world = createWorld(1, TANK);
-        const fish = addFish(world, { id: 'a', width: 80, height: 18, depth: 1 });
+        const fish = addFish(world, { id: 'a', width: 80, height: 18, count: 8, depth: 1 });
         fish.x = 700;
         advance(world, 0.2);
         const { x } = fish;
@@ -86,24 +92,9 @@ describe('a fish', () => {
         expect(Math.sign(fish.x - x)).toBe(fish.facing === 'right' ? 1 : -1);
     });
 
-    it('turns round at a wall', () => {
-        const world = createWorld(1, TANK);
-        const fish = addFish(world, { id: 'a', width: 80, height: 18, depth: 2 });
-        fish.x = TANK.right - fish.width - 1;
-        fish.facing = 'right';
-        advance(world, 0.2);
-        advance(world, 0.2);
-        advance(world, 0.2);
-        advance(world, 0.2);
-        expect(fish.facing).toBe('left');
-        const { x } = fish;
-        advance(world, 0.2);
-        expect(fish.x).toBeLessThan(x);
-    });
-
     it('takes the emptiest stretch of water: ten fish spread over the whole height', () => {
         const world = createWorld(2, TANK);
-        for (let i = 0; i < 10; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, depth: 1 });
+        for (let i = 0; i < 10; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, count: 8, depth: 1 });
         const gaps: number[] = [];
         let previous = TANK.top;
         for (const line of [...world.fish.map((fish) => fish.line).toSorted((a, b) => a - b), TANK.bottom]) {
@@ -120,7 +111,7 @@ describe('a fish', () => {
             const world = createWorld(seed, TANK);
             for (let i = 0; i < 24; i++) {
                 const depth = (i % 3) as Depth;
-                addFish(world, { id: `f${i}`, width: 60 + ((i * 37) % 140), height: heights[depth], depth });
+                addFish(world, { id: `f${i}`, width: 60 + ((i * 37) % 140), height: heights[depth], count: 8, depth });
             }
             const crossing: string[] = [];
             for (const [i, a] of world.fish.entries())
@@ -138,7 +129,7 @@ describe('a fish', () => {
         const world = createWorld(5, narrow);
         const out: string[] = [];
         for (let i = 0; i < 30; i++) {
-            const { id, x, width } = addFish(world, { id: `f${i}`, width: 80, height: 18, depth: 1 });
+            const { id, x, width } = addFish(world, { id: `f${i}`, width: 80, height: 18, count: 8, depth: 1 });
             if (x < narrow.left || x + width > narrow.right) out.push(`${id} at ${x}`);
         }
         expect(out).toEqual([]);
@@ -147,7 +138,7 @@ describe('a fish', () => {
     it('stays whole inside the tank, whatever its plane and size', () => {
         const world = createWorld(7, TANK);
         for (let i = 0; i < 12; i++)
-            addFish(world, { id: `f${i}`, width: 40 + i * 10, height: 18, depth: (i % 3) as Depth });
+            addFish(world, { id: `f${i}`, width: 40 + i * 10, height: 18, count: 8, depth: (i % 3) as Depth });
         const outside: string[] = [];
         for (let i = 0; i < 10_000; i++) {
             advance(world, STEP);
@@ -161,7 +152,11 @@ describe('a fish', () => {
 
 /** A fish let into a world of its own at this point, facing right. */
 function letGo(at: { x: number; y: number }): ReturnType<typeof addFish> {
-    return addFish(createWorld(1, TANK), { id: 'a', width: 80, height: 18, depth: 1 }, { ...at, facing: 'right' });
+    return addFish(
+        createWorld(1, TANK),
+        { id: 'a', width: 80, height: 18, count: 8, depth: 1 },
+        { ...at, facing: 'right' }
+    );
 }
 
 describe('a fish let into the water', () => {
@@ -181,7 +176,11 @@ describe('a fish let into the water', () => {
 
     it('starts at rest and speeds up step by step to its cruise in under a second, with no jump', () => {
         const world = createWorld(1, TANK);
-        const fish = addFish(world, { id: 'a', width: 80, height: 18, depth: 1 }, { x: 300, y: 400, facing: 'right' });
+        const fish = addFish(
+            world,
+            { id: 'a', width: 80, height: 18, count: 8, depth: 1 },
+            { x: 300, y: 400, facing: 'right' }
+        );
         const starting = strokes(world, fish, 0.7);
         expect(starting[0]?.across).toBeLessThan(fish.speed * STEP * 0.1);
         for (let i = 1; i < starting.length; i++)
@@ -194,8 +193,8 @@ describe('a fish let into the water', () => {
 describe('a fish taken out', () => {
     it('leaves the world, and its hold with it', () => {
         const world = createWorld(1, TANK);
-        addFish(world, { id: 'a', width: 80, height: 18, depth: 1 });
-        addFish(world, { id: 'b', width: 80, height: 18, depth: 1 });
+        addFish(world, { id: 'a', width: 80, height: 18, count: 8, depth: 1 });
+        addFish(world, { id: 'b', width: 80, height: 18, count: 8, depth: 1 });
         hold(world, 'a');
         removeFish(world, 'a');
         expect(world.fish.map((fish) => fish.id)).toEqual(['b']);
@@ -217,7 +216,7 @@ function strokes(world: World, fish: { x: number; y: number }, seconds: number):
 /** A fish in the middle of the tank, cruising, in a world of its own. */
 function cruising(): { world: World; fish: ReturnType<typeof addFish> } {
     const world = createWorld(1, TANK);
-    const fish = addFish(world, { id: 'a', width: 80, height: 18, depth: 1 });
+    const fish = addFish(world, { id: 'a', width: 80, height: 18, count: 8, depth: 1 });
     fish.x = 700;
     return { world, fish };
 }
@@ -242,7 +241,9 @@ describe("a fish's body", () => {
 
     it('beats out of step with the other fish', () => {
         const world = createWorld(1, TANK);
-        const beatsAt = ['a', 'b', 'c'].map((id) => addFish(world, { id, width: 80, height: 18, depth: 1 }).beat);
+        const beatsAt = ['a', 'b', 'c'].map(
+            (id) => addFish(world, { id, width: 80, height: 18, count: 8, depth: 1 }).beat
+        );
         expect(new Set(beatsAt).size).toBe(3);
     });
 
@@ -344,33 +345,20 @@ describe('a held fish', () => {
         for (const { down } of [...held, ...after]) expect(down).toBeLessThanOrEqual(1);
     });
 
-    it('pauses a turn under way while it is held, and finishes it once let go', () => {
-        const { world, fish } = cruising();
-        fish.facing = 'right';
-        fish.state = 'turn';
-        fish.turning = 0.1;
-        hold(world, 'a');
-        strokes(world, fish, 2);
-        expect([fish.state, fish.turning, fish.facing]).toEqual(['turn', 0.1, 'right']);
-        release(world, 'a');
-        strokes(world, fish, 1);
-        expect([fish.state, fish.facing]).toEqual(['cruise', 'left']);
-    });
-
     it('does not turn round while it is held, even at a wall', () => {
         const { world, fish } = cruising();
         fish.x = TANK.right - fish.width;
         fish.facing = 'right';
         hold(world, 'a');
         strokes(world, fish, 3);
-        expect([fish.state, fish.facing]).toEqual(['cruise', 'right']);
+        expect([fish.turn, fish.facing]).toEqual([undefined, 'right']);
     });
 
     it('is one at a time: holding another fish lets the first go', () => {
         const world = createWorld(1, TANK);
-        const first = addFish(world, { id: 'a', width: 80, height: 18, depth: 1 });
+        const first = addFish(world, { id: 'a', width: 80, height: 18, count: 8, depth: 1 });
         first.x = 700;
-        addFish(world, { id: 'b', width: 80, height: 18, depth: 1 });
+        addFish(world, { id: 'b', width: 80, height: 18, count: 8, depth: 1 });
         hold(world, 'a');
         hold(world, 'b');
         const { x } = first;
@@ -386,8 +374,8 @@ describe('a held fish', () => {
 describe('a resized tank', () => {
     it('keeps every fish inside, and in the same place relative to the walls', () => {
         const world = createWorld(5, TANK);
-        const middle = addFish(world, { id: 'middle', width: 90, height: 18, depth: 1 });
-        for (let i = 0; i < 7; i++) addFish(world, { id: `f${i}`, width: 90, height: 18, depth: 1 });
+        const middle = addFish(world, { id: 'middle', width: 90, height: 18, count: 8, depth: 1 });
+        for (let i = 0; i < 7; i++) addFish(world, { id: `f${i}`, width: 90, height: 18, count: 8, depth: 1 });
         middle.x = (TANK.left + TANK.right - middle.width) / 2;
         hold(world, middle.id);
         const phone: Tank = { left: 10, right: 380, top: 150, bottom: 600, surface: 20 };
@@ -403,7 +391,7 @@ describe('a resized tank', () => {
 
     it('narrower than a fish, keeps it at the left wall, still', () => {
         const world = createWorld(5, TANK);
-        const fish = addFish(world, { id: 'a', width: 90, height: 18, depth: 1 });
+        const fish = addFish(world, { id: 'a', width: 90, height: 18, count: 8, depth: 1 });
         resize(world, { left: 10, right: 60, top: 150, bottom: 160, surface: 20 });
         run(world, 5);
         expect(fish.x).toBe(10);
@@ -418,6 +406,232 @@ function run(world: World, seconds: number, check: () => void = () => {}): void 
         check();
     }
 }
+
+/** A fish id whose personality turns round in `style`. */
+function idWith(style: TurnStyle): string {
+    let n = 0;
+    while (personalityOf(`fish-${n}`).turn !== style) n += 1;
+    return `fish-${n}`;
+}
+
+/** Where each character of a fish is drawn, from its head: its left edge across, its top down. */
+function placesOf(fish: Swimmer): { x: number; y: number }[] {
+    const characterWidth = fish.width / fish.count;
+    const way = fish.facing === 'right' ? 1 : -1;
+    const head = fish.facing === 'right' ? fish.x + fish.width - characterWidth : fish.x;
+    return Array.from({ length: fish.count }, (_unused, fromHead) => {
+        const pose = fish.turn ? poseOf(fish.turn, fromHead, fish.turning) : { dx: 0, dy: 0 };
+        return { x: head + way * (pose.dx - fromHead * characterWidth), y: fish.y + pose.dy };
+    });
+}
+
+/** A fish of this turn's personality in a world of its own, swimming to a wall from open water: the right one, or
+ * the left one if it faces left. */
+function atWall(style: TurnStyle, facing: Swimmer['facing'] = 'right'): { world: World; fish: Swimmer } {
+    const world = createWorld(1, TANK);
+    const fish = addFish(world, { id: idWith(style), width: 80, height: 18, count: 8, depth: 2 });
+    world.random = seeded(3);
+    fish.x = facing === 'right' ? TANK.right - fish.width - 150 : TANK.left + 150;
+    fish.facing = facing;
+    return { world, fish };
+}
+
+/** Runs the world until the fish is `seconds` into a turn, at most 10 seconds. */
+function intoTurn(world: World, fish: Swimmer, seconds: number): void {
+    for (let t = 0; t < 10 && !(fish.turn && fish.turning >= seconds); t += STEP) advance(world, STEP);
+    expect(fish.turn).toBeDefined();
+}
+
+/** Runs the world until the fish has turned round and swims on, at most 10 seconds; `check` after every step. */
+function untilTurned(world: World, fish: Swimmer, check: () => void = () => {}): void {
+    const facing = fish.facing;
+    for (let t = 0; t < 10 && (fish.facing === facing || fish.turn); t += STEP) {
+        advance(world, STEP);
+        check();
+    }
+    expect(fish.facing).not.toBe(facing);
+}
+
+describe('a half-turn', () => {
+    it("is the turn of the fish's personality, drawn anew each time", () => {
+        for (const style of TURN_STYLES) {
+            const { world, fish } = atWall(style);
+            untilTurned(world, fish, () => fish.turn && expect(fish.turn.style, style).toBe(style));
+        }
+        const { world, fish } = atWall('ribbon');
+        const drawn: unknown[] = [];
+        for (let k = 0; k < 2; k++) {
+            fish.x = fish.facing === 'right' ? TANK.right - fish.width - 150 : TANK.left + 150;
+            untilTurned(world, fish, () => fish.turn && !drawn.includes(fish.turn) && drawn.push(fish.turn));
+        }
+        expect(drawn).toHaveLength(2);
+        expect(drawn[1]).not.toEqual(drawn[0]);
+    });
+
+    // Either wall; darting off from a tap, so it coasts on further; or caught by the wall already (a launch there)
+    const ways = {
+        right: () => {},
+        left: () => {},
+        dashing: (fish: Swimmer) => {
+            fish.x = TANK.right - fish.width - 60;
+            fish.dash = 1.5;
+        },
+        caught: (fish: Swimmer) => {
+            fish.x = TANK.right - fish.width;
+        }
+    } as const;
+
+    it.each(Object.keys(ways))('draws no character past a wall, swimming %s, and moves none by a jump', (way) => {
+        for (const style of TURN_STYLES) {
+            const { world, fish } = atWall(style, way === 'left' ? 'left' : 'right');
+            ways[way as keyof typeof ways](fish);
+            const characterWidth = fish.width / fish.count;
+            let before = placesOf(fish);
+            untilTurned(world, fish, () => {
+                const places = placesOf(fish);
+                for (const { x } of places) {
+                    expect(x, style).toBeGreaterThanOrEqual(TANK.left - 1e-6);
+                    expect(x + characterWidth, style).toBeLessThanOrEqual(TANK.right + 1e-6);
+                }
+                // Sorted, so a character shown at another's place (a scramble, a snap) counts as no move
+                const xs = (all: typeof places) => all.map(({ x }) => x).toSorted((a, b) => a - b);
+                const ys = (all: typeof places) => all.map(({ y }) => y).toSorted((a, b) => a - b);
+                xs(places).forEach((x, at) =>
+                    expect(Math.abs(x - xs(before)[at]!), style).toBeLessThan(2 * characterWidth)
+                );
+                ys(places).forEach((y, at) => expect(Math.abs(y - ys(before)[at]!), style).toBeLessThan(fish.height));
+                before = places;
+            });
+        }
+    });
+
+    it('takes a U the way there is room for, and the fish keeps the line it ends on', () => {
+        const world = createWorld(1, TANK);
+        const fish = addFish(world, { id: idWith('u'), width: 80, height: 18, count: 8, depth: 2 });
+        fish.lane = 0;
+        resize(world, TANK);
+        fish.x = TANK.right - fish.width - 150;
+        fish.facing = 'right';
+        const line = fish.line;
+        untilTurned(world, fish, () => {
+            for (const { y } of placesOf(fish)) expect(y).toBeGreaterThanOrEqual(TANK.top - 1e-6);
+        });
+        expect(fish.line).toBeGreaterThan(line + fish.height);
+        expect(fish.lane).toBeGreaterThan(0);
+    });
+
+    it('waits where it is while the fish is held, and goes on once let go; a snap or a scramble ends at once', () => {
+        const { world, fish } = atWall('ribbon');
+        intoTurn(world, fish, 0.5);
+        const { turning } = fish;
+        hold(world, fish.id);
+        run(world, 2);
+        expect([fish.turning, fish.facing]).toEqual([turning, 'right']);
+        release(world, fish.id);
+        untilTurned(world, fish);
+        for (const style of ['snap', 'scramble'] as const) {
+            const quick = atWall(style);
+            intoTurn(quick.world, quick.fish, 0.3);
+            hold(quick.world, quick.fish.id);
+            expect([quick.fish.turn, quick.fish.facing], style).toEqual([undefined, 'left']);
+        }
+    });
+
+    it('ends at once, every fish turned round where its turn ends, when the tank is held still', () => {
+        const { world, fish } = atWall('leap');
+        intoTurn(world, fish, 0.3);
+        const turn = fish.turn!;
+        const ending = placesOf({ ...fish, turning: turn.seconds });
+        endTurns(world);
+        expect([fish.turn, fish.facing]).toEqual([undefined, 'left']);
+        expect(
+            placesOf(fish)
+                .map(({ x }) => x)
+                .toSorted((a, b) => a - b)
+        ).toEqual(ending.map(({ x }) => x).toSorted((a, b) => a - b));
+    });
+
+    it('wanders round only where the turn has room behind the fish', () => {
+        const world = createWorld(1, TANK);
+        const fish = addFish(world, { id: idWith('leap'), width: 80, height: 18, count: 8, depth: 1 });
+        // Every step it would wander round, if it could
+        world.random = () => 0;
+        fish.facing = 'right';
+        fish.x = TANK.left + 10;
+        advance(world, STEP);
+        expect(fish.turn).toBeUndefined();
+        fish.x = 700;
+        advance(world, STEP);
+        expect(fish.turn).toBeDefined();
+    });
+
+    it("gives the box its characters take, the line's box as it cruises, for the card to keep clear of", () => {
+        const { world, fish } = atWall('leap');
+        expect(lineBox(fish)).toEqual({ left: fish.x, top: fish.y, width: fish.width, height: fish.height });
+        intoTurn(world, fish, 0.6);
+        const box = lineBox(fish);
+        const characterWidth = fish.width / fish.count;
+        expect(box.width).toBeGreaterThan(fish.width);
+        for (const { x, y } of placesOf(fish)) {
+            expect(x).toBeGreaterThanOrEqual(box.left - 1e-6);
+            expect(x + characterWidth).toBeLessThanOrEqual(box.left + box.width + 1e-6);
+            expect(y).toBeGreaterThanOrEqual(box.top - 1e-6);
+            expect(y + fish.height).toBeLessThanOrEqual(box.top + box.height + 1e-6);
+        }
+    });
+
+    it('swims off again from rest, and a tap gives up a turn under way where it is: the fish darts away at once', () => {
+        const { world, fish } = atWall('pivot');
+        untilTurned(world, fish);
+        const first = strokes(world, fish, STEP)[0]!.across;
+        expect(first).toBeLessThan(fish.speed * STEP * 0.1);
+        for (const style of TURN_STYLES) {
+            const again = atWall(style);
+            intoTurn(again.world, again.fish, 0.3);
+            const { x } = again.fish;
+            tap(again.world, x + 120, again.fish.y);
+            expect([again.fish.turn, again.fish.facing, again.fish.x], style).toEqual([undefined, 'left', x]);
+            const darted = strokes(again.world, again.fish, 5 * STEP).reduce((sum, { across }) => sum + across, 0);
+            expect(darted, style).toBeGreaterThan(2 * 5 * again.fish.speed * STEP);
+        }
+    });
+
+    it('gives up a turn drawn for another size when the fish takes a new one, and keeps one drawn for its own', () => {
+        const { world, fish } = atWall('ribbon');
+        intoTurn(world, fish, 0.3);
+        resize(world, TANK);
+        expect(fish.turn).toBeDefined();
+        Object.assign(fish, { width: 64, height: 14 });
+        resize(world, TANK);
+        expect([fish.turn, fish.facing]).toEqual([undefined, 'right']);
+    });
+
+    it('swims on between its turns in a tank too narrow for them, instead of turning on the spot', () => {
+        for (const style of TURN_STYLES) {
+            const narrow = { ...TANK, right: TANK.left + 80 + 40 };
+            const world = createWorld(1, narrow);
+            const fish = addFish(world, { id: idWith(style), width: 80, height: 18, count: 8, depth: 2 });
+            world.random = seeded(5);
+            // When its last turn ended, and how many began after one
+            let ended: number | undefined;
+            let turned = false;
+            let turns = 0;
+            run(world, 30, () => {
+                if (fish.turn && !turned && ended !== undefined) {
+                    expect(world.t - ended, style).toBeGreaterThan(0.5);
+                    turns += 1;
+                }
+                if (!fish.turn && turned) ended = world.t;
+                turned = fish.turn !== undefined;
+                for (const { x } of placesOf(fish)) {
+                    expect(x, style).toBeGreaterThanOrEqual(narrow.left - 1e-6);
+                    expect(x + fish.width / fish.count, style).toBeLessThanOrEqual(narrow.right + 1e-6);
+                }
+            });
+            expect(turns, style).toBeGreaterThan(2);
+        }
+    });
+});
 
 describe('bubbles', () => {
     it('grow as they rise, and pop at the surface', () => {
@@ -479,13 +693,13 @@ describe('bubbles', () => {
 
     it('come from middle and near fish, never from far ones', () => {
         const far = createWorld(1, TANK);
-        for (let i = 0; i < 6; i++) addFish(far, { id: `f${i}`, width: 80, height: 18, depth: 0 });
+        for (let i = 0; i < 6; i++) addFish(far, { id: `f${i}`, width: 80, height: 18, count: 8, depth: 0 });
         run(far, 60);
         expect(far.bubbles).toEqual([]);
 
         const near = createWorld(1, TANK);
         for (let i = 0; i < 6; i++)
-            addFish(near, { id: `f${i}`, width: 80, height: 18, depth: (1 + (i % 2)) as Depth });
+            addFish(near, { id: `f${i}`, width: 80, height: 18, count: 8, depth: (1 + (i % 2)) as Depth });
         let seen = 0;
         run(near, 60, () => (seen = Math.max(seen, near.bubbles.length)));
         expect(seen).toBeGreaterThan(0);
@@ -497,8 +711,8 @@ describe('bubbles', () => {
             world,
             Array.from({ length: 20 }, (_, i) => ({ x: 60 + i * 60, y: 650 }))
         );
-        for (let i = 0; i < 20; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, depth: 2 });
-        addFish(world, { id: 'newest', width: 80, height: 18, depth: 1, marked: true });
+        for (let i = 0; i < 20; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, count: 8, depth: 2 });
+        addFish(world, { id: 'newest', width: 80, height: 18, count: 8, depth: 1, marked: true });
         // Marked bubbles that came in while the tank was too full for an ordinary one (20)
         let squeezedIn = 0;
         let before = 0;
@@ -525,9 +739,9 @@ describe('the water', () => {
 
     it('startles the fish near a tap: they dart away from it, while a fish far off swims on', () => {
         const world = createWorld(1, TANK);
-        const toward = addFish(world, { id: 'toward', width: 80, height: 18, depth: 1 });
-        const away = addFish(world, { id: 'away', width: 80, height: 18, depth: 1 });
-        const far = addFish(world, { id: 'far', width: 80, height: 18, depth: 1 });
+        const toward = addFish(world, { id: 'toward', width: 80, height: 18, count: 8, depth: 1 });
+        const away = addFish(world, { id: 'away', width: 80, height: 18, count: 8, depth: 1 });
+        const far = addFish(world, { id: 'far', width: 80, height: 18, count: 8, depth: 1 });
         for (const [fish, x] of [
             [toward, 600],
             [away, 800],
@@ -535,7 +749,6 @@ describe('the water', () => {
         ] as const) {
             fish.x = x;
             fish.facing = 'right';
-            fish.state = 'cruise';
         }
         far.line = away.line = toward.line;
         run(world, STEP);
@@ -555,10 +768,9 @@ describe('the water', () => {
 function startled() {
     const world = createWorld(1, TANK);
     world.random = () => 0.99;
-    const fish = addFish(world, { id: 'dasher', width: 80, height: 18, depth: 1 });
+    const fish = addFish(world, { id: 'dasher', width: 80, height: 18, count: 8, depth: 1 });
     fish.x = 300;
     fish.facing = 'right';
-    fish.state = 'cruise';
     tap(world, fish.x + 40 - 60, fish.y);
     return { world, fish };
 }

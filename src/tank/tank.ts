@@ -23,11 +23,11 @@ import type { MakerParts } from './maker-fields.ts';
 import { composing, focusFree, shownPane } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
-import { OVERHANG, bubbleDrawer, fishDrawer, fishSize, swimAt } from './render.ts';
+import { OVERHANG, bubbleDrawer, fishDrawer, swimAt } from './render.ts';
 import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
 import type { School } from './school.ts';
-import { BEAT_RATE, advance, createWorld, hold, release, resize, setVents } from './sim.ts';
+import { BEAT_RATE, advance, createWorld, endTurns, hold, lineBox, release, resize, setVents } from './sim.ts';
 import type { Launch, Tank } from './sim.ts';
 import { screen } from './screen.ts';
 import { countText, describedText, loadErrorText, madeText, ownText } from './words.ts';
@@ -213,12 +213,9 @@ export function startTank(): void {
         const swimmer = world.fish.find(({ id }) => id === fish.id);
         if (!swimmer) return pick(undefined);
         const moved = parallax.shift(depth);
-        const line = {
-            left: swimmer.x + moved.x,
-            top: swimmer.y + moved.y,
-            width: swimmer.width,
-            height: fishSize(depth)
-        };
+        // Its characters, spread by a turn it stopped in
+        const box = lineBox(swimmer);
+        const line = { ...box, left: box.left + moved.x, top: box.top + moved.y };
         card.place(withName(line, heldName), size, shownPane()?.area() ?? wordsBox);
     };
     // This fish brakes, floats and shows its card; none: the one held swims on, and the card goes
@@ -414,9 +411,10 @@ export function startTank(): void {
     });
     onStillChange(() => {
         decor.sync();
-        // Held still: no frame would finish a swap, so it ends at once, and the tank shows the fish it counts; a fish let
-        // go lands
+        // Held still: no frame would finish a swap or a turn, so they end at once, and the tank shows the fish it
+        // counts; a fish let go lands
         if (holdStill()) {
+            endTurns(world);
             school?.settle();
             drawer.land();
         }

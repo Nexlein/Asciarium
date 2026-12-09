@@ -10,6 +10,8 @@ import { tint } from './hues.ts';
 import type { FishDrawer } from './school.ts';
 import { screen } from './screen.ts';
 import type { Bubble, Depth, Swimmer } from './sim.ts';
+import { poseOf } from './turns.ts';
+import type { Turn } from './turns.ts';
 
 /** How far a plane overhangs the tank on each side (.plane in src/styles/tank.css): world points sit this far in. */
 export const OVERHANG = 24;
@@ -109,7 +111,7 @@ export function bubbleDrawer(plane: HTMLElement): (bubbles: readonly Bubble[]) =
 }
 
 /** A fish's font size on this screen, on its plane: its height too (line-height 1). */
-export function fishSize(depth: Depth): number {
+function fishSize(depth: Depth): number {
     return FISH_SIZE[screen()][depth];
 }
 
@@ -187,6 +189,95 @@ export function swimAt(line: HTMLElement, beat: number): void {
     if (line.style.getPropertyValue('--beat') !== bend) line.style.setProperty('--beat', bend);
 }
 
+/** A fish's characters from its head, each with its part's colour: as it faces now, and as it will face round. */
+export interface TurnCharacters {
+    now: readonly { character: string; colour: FishSegment['colour'] }[];
+    turned: readonly { character: string; colour: FishSegment['colour'] }[];
+}
+
+export function turnCharacters(fish: FishParts, facing: 'right' | 'left'): TurnCharacters {
+    const fromHead = (way: 'right' | 'left') => {
+        const line = fishSegments(fish, way).flatMap(({ text, colour }) =>
+            Array.from(text, (character) => ({ character, colour }))
+        );
+        return way === 'right' ? line.toReversed() : line;
+    };
+    return { now: fromHead(facing), turned: fromHead(facing === 'right' ? 'left' : 'right') };
+}
+
+/** A character of a turning fish as drawn: moved from its place in the line (pixels: across the screen, down), scaled,
+ * behind the others (-1), level or in front (1), the character shown there in its part's colour, hazed into the water and glowing,
+ * each from 0 to 1. */
+export interface GlyphLook {
+    x: number;
+    y: number;
+    scaleX: number;
+    scaleY: number;
+    layer: number;
+    text: string;
+    colour: FishSegment['colour'];
+    haze: number;
+    flash: number;
+}
+
+/** How finely a turning character's haze and glow are drawn: each new step paints it again, a move does not. */
+const HAZE_STEPS = 20;
+const FLASH_STEPS = 10;
+
+/** Each character of a fish `seconds` into its turn (turns.ts), from left to right as its line is written facing its
+ * way. */
+export function turnLooks(
+    characters: TurnCharacters,
+    facing: 'right' | 'left',
+    turn: Turn,
+    seconds: number
+): GlyphLook[] {
+    const way = facing === 'right' ? 1 : -1;
+    return Array.from({ length: turn.count }, (_unused, at) => {
+        const pose = poseOf(turn, facing === 'right' ? turn.count - 1 - at : at, seconds);
+        const shown = (pose.turned ? characters.turned : characters.now)[pose.shown]!;
+        return {
+            x: way * pose.dx,
+            y: pose.dy,
+            scaleX: pose.scaleX,
+            scaleY: pose.scaleY,
+            layer: Math.sign(Math.round(pose.depth * 4)),
+            text: pose.noise ?? shown.character,
+            colour: shown.colour,
+            haze: Math.round(pose.haze * HAZE_STEPS) / HAZE_STEPS,
+            flash: Math.round(pose.flash * FLASH_STEPS) / FLASH_STEPS
+        };
+    });
+}
+
+/** Writes each character of a turning fish's line as `looks` say (.fish-turning in src/styles/tank.css), only what
+ * changed since `before`: a character is a part of its own, so it may take another's colour. */
+function turnAt(glyphs: readonly HTMLElement[], looks: readonly GlyphLook[], before: readonly GlyphLook[]): void {
+    glyphs.forEach((glyph, at) => {
+        const look = looks[at];
+        const was = before[at];
+        if (!look) return;
+        const { style } = glyph;
+        if (look.x !== was?.x || look.y !== was.y || look.scaleX !== was.scaleX || look.scaleY !== was.scaleY)
+            style.transform = `translate(${look.x.toFixed(2)}px, ${look.y.toFixed(2)}px) scale(${look.scaleX.toFixed(3)}, ${look.scaleY.toFixed(3)})`;
+        if (look.layer !== was?.layer) style.zIndex = String(look.layer);
+        if (look.text !== was?.text) glyph.textContent = look.text;
+        if (look.colour !== was?.colour || look.haze !== was?.haze) {
+            const hazed = look.haze > 0 ? ' fish-hazed' : '';
+            if (look.colour === 'ink') {
+                glyph.className = `fish-glyph fish-part fish-ink${hazed}`;
+                delete glyph.dataset.hue;
+            } else {
+                glyph.className = `fish-glyph fish-part${hazed}`;
+                tint(glyph, look.colour);
+            }
+            style.setProperty('--haze', `${(look.haze * 100).toFixed(1)}%`);
+        }
+        if (look.flash !== was?.flash)
+            style.textShadow = look.flash > 0 ? `0 0 ${(0.4 * look.flash).toFixed(3)}em currentColor` : '';
+    });
+}
+
 /** Gives an element its fish's body colour to glow in: tinted with its hue (hues.ts), or .glow-ink for the text colour. */
 export function glowLike(element: HTMLElement, fish: FishParts): void {
     const { body } = fish.colours;
@@ -204,6 +295,11 @@ interface Drawn {
     swims: boolean;
     /** The way its line was last written, none before the first draw. */
     facing: 'right' | 'left' | undefined;
+    /** The turn its line was last written for, its characters and how each was last drawn; none as it cruises. */
+    /** The turn it is drawn in, with its characters' spans and how they were last drawn, `seconds` into it. */
+    turning:
+        | { turn: Turn; characters: TurnCharacters; glyphs: HTMLElement[]; looks: GlyphLook[]; seconds: number }
+        | undefined;
     opacity: number;
     /** The widths of its line and of the name under it (the visitor's own fish), and how far the name was last moved
      * along to stay in the tank, in pixels. */
@@ -248,12 +344,10 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
     const fit = (drawn: Drawn) => {
         const { member, element, name } = drawn;
         const size = fishSize(member.depth);
+        const count = Array.from(drawFish(member.fish)).length;
         element.style.fontSize = `${size}px`;
-        drawn.widths = {
-            line: Array.from(drawFish(member.fish)).length * size * measureAdvance(),
-            name: name ? nameWidth(member.fish.name) : 0
-        };
-        return { width: drawn.widths.line, height: size };
+        drawn.widths = { line: count * size * measureAdvance(), name: name ? nameWidth(member.fish.name) : 0 };
+        return { width: drawn.widths.line, height: size, count };
     };
     return {
         add(member) {
@@ -277,6 +371,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 member,
                 swims: member.depth > 0,
                 facing: undefined,
+                turning: undefined,
                 opacity: 1,
                 widths: { line: 0, name: 0 },
                 shift: 0
@@ -290,7 +385,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         },
         refit(id) {
             const drawn = shown.get(id);
-            return drawn ? fit(drawn) : { width: 0, height: 0 };
+            return drawn ? fit(drawn) : { width: 0, height: 0, count: 0 };
         },
         find(target) {
             const element = target instanceof Element ? target.closest('.fish') : null;
@@ -337,11 +432,28 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
             for (const swimmer of fish) {
                 const drawn = shown.get(swimmer.id);
                 if (!drawn) continue;
-                if (drawn.facing !== swimmer.facing) {
-                    (drawn.swims ? paintSwimming : paint)(drawn.line, drawn.member.fish, swimmer.facing);
-                    drawn.facing = swimmer.facing;
+                const { turn, facing } = swimmer;
+                // Written again as it turns round, or ends a turn: a far fish too has a span per character as it turns
+                if (drawn.facing !== facing || drawn.turning?.turn !== turn) {
+                    (drawn.swims || turn ? paintSwimming : paint)(drawn.line, drawn.member.fish, facing);
+                    drawn.element.classList.toggle('fish-turning', turn !== undefined);
+                    drawn.facing = facing;
+                    drawn.turning = turn && {
+                        turn,
+                        characters: turnCharacters(drawn.member.fish, facing),
+                        glyphs: [...drawn.line.querySelectorAll<HTMLElement>('.fish-glyph')],
+                        looks: [],
+                        seconds: -1
+                    };
                 }
                 if (drawn.swims) swimAt(drawn.line, swimmer.beat);
+                // Drawn again only as the turn goes on: a held fish's waits
+                if (drawn.turning && drawn.turning.seconds !== swimmer.turning) {
+                    const looks = turnLooks(drawn.turning.characters, facing, drawn.turning.turn, swimmer.turning);
+                    turnAt(drawn.turning.glyphs, looks, drawn.turning.looks);
+                    drawn.turning.looks = looks;
+                    drawn.turning.seconds = swimmer.turning;
+                }
                 const seen = opacity(swimmer.id);
                 if (seen !== drawn.opacity) {
                     drawn.element.style.opacity = seen === 1 ? '' : seen.toFixed(2);

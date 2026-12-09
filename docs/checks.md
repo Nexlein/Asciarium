@@ -96,10 +96,12 @@ One row per test file, by area; the test names say the rest.
 | `src/tank/pane.test.ts`            | one pane open, focus, Escape (not a composition's), measured again as it grows                                                                    |
 | `src/tank/light.test.ts`           | the light field: lines, rings, glyphs, canvas size                                                                                                |
 | `src/tank/pointer.test.ts`         | which buttons of a mouse or pen make a ring                                                                                                       |
-| `src/tank/render.test.ts`          | your fish's name kept inside the tank; the body's wave                                                                                            |
+| `src/tank/render.test.ts`          | your fish's name kept inside the tank; the body's wave; a turn as drawn, facing round at its end                                                  |
 | `src/tank/school.test.ts`          | the cast in the world: swaps, fades, your fish's states                                                                                           |
 | `src/tank/words.test.ts`           | every sentence, both languages                                                                                                                    |
-| `src/tank/sim.test.ts`             | the world: steps, swimming, the body's beat, walls, bubbles, ripples                                                                              |
+| `src/tank/sim.test.ts`             | the world: steps, swimming, the body's beat, walls, half-turns, bubbles, ripples                                                                  |
+| `src/tank/turns.test.ts`           | each half-turn: no jump at its start or end, within its bounds and times, drawn anew each time                                                    |
+| `src/tank/personality.test.ts`     | a fish's personality: the same every time, each turn for a fair share of fish                                                                     |
 | `src/ui/bar.test.ts`               | a page from the back button takes the pause and theme                                                                                             |
 | `src/ui/motion.test.ts`            | the stored pause, storage blocked                                                                                                                 |
 | `src/ui/storage.test.ts`           | blocked storage never throws                                                                                                                      |
@@ -116,7 +118,7 @@ One row per test file, by area; the test names say the rest.
 | `e2e/smoke.spec.ts`                | Trusted Types under the production headers, 404, sitemap, share images, icons, `security.txt`                                                     |
 | `e2e/pages.spec.ts`                | each home: words, links, language, themes, pause, no JS                                                                                           |
 | `e2e/tank-decor.spec.ts`           | the decor moves; theme, pause (no jump after it), larger text, the tank laid out again as it grows                                                |
-| `e2e/tank-fish.spec.ts`            | fish swim and fit, their colours, depth and wave; empty and failed lists                                                                          |
+| `e2e/tank-fish.spec.ts`            | fish swim and fit, their colours, depth, wave and half-turns; empty and failed lists                                                              |
 | `e2e/tank-card.spec.ts`            | the card by mouse and touch; gone once the fish is yours                                                                                          |
 | `e2e/tank-list.spec.ts`            | the list by keyboard, mouse and touch                                                                                                             |
 | `e2e/tank-report.spec.ts`          | reporting, your fish's states, short screens                                                                                                      |

@@ -17,9 +17,9 @@ function fakeDrawer() {
     const built = new Set<string>();
     const opacity = new Map<string, number>();
     const drawer: FishDrawer = {
-        add: (member) => (built.add(member.fish.id), { width: 100, height: 18 }),
+        add: (member) => (built.add(member.fish.id), { width: 100, height: 18, count: 8 }),
         remove: (id) => void built.delete(id),
-        refit: () => ({ width: 80, height: 18 }),
+        refit: () => ({ width: 80, height: 18, count: 8 }),
         draw: (swimmers, seen) => {
             opacity.clear();
             for (const swimmer of swimmers) opacity.set(swimmer.id, seen(swimmer.id));
@@ -272,6 +272,8 @@ describe("the visitor's fish, made during the visit", () => {
                 twice ||= new Set(ids).size < ids.length;
             });
             expect(twice).toBe(false);
+            // A swap may still fade at the end of the run: counted once it is done
+            school.settle();
             expect(world.fish).toHaveLength(4);
             expect(built.size).toBe(4);
         }
