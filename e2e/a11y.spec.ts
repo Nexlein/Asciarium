@@ -19,12 +19,15 @@ import { openMaker, reachedMiddle } from './tank.ts';
 /** axe's tags for the WCAG 2.2 AA success criteria: those of 2.0, 2.1 and 2.2, levels A and AA. */
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-/** Each WCAG 2.2 AA rule the page breaks as it is now, with the elements that break it. */
+/** Each WCAG 2.2 AA rule the page breaks as it is now, with the elements that break it. The dunes left out: dots and
+ * commas of sand, hidden from screen readers, pure decoration, which WCAG 1.4.3 does not ask to contrast; axe reads
+ * them as text once the tank clips its overflow (overflow: clip, which it does not take as clipping). */
 function violations(page: Page) {
     return page.evaluate(async (tags) => {
-        const found = await (window as unknown as { axe: typeof axe }).axe.run(document, {
-            runOnly: { type: 'tag', values: tags }
-        });
+        const found = await (window as unknown as { axe: typeof axe }).axe.run(
+            { include: [document], exclude: [['.dunes']] },
+            { runOnly: { type: 'tag', values: tags } }
+        );
         return found.violations.map(({ id, nodes }) => ({
             id,
             nodes: nodes.map(({ target }) => target.join(' '))

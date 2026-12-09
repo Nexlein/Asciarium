@@ -68,6 +68,10 @@ export function nameShift(left: number, width: number, room: number): number {
     return Math.min(0, room - NAME_MARGIN - (left + width));
 }
 
+/** The visitor's fish let go from the maker: seconds its line takes to fly from the preview to the water; its name
+ * then fades in as long. */
+const LAUNCH = { fly: 0.8 } as const;
+
 /** Places an element at a point of the tank, in a plane. */
 function place(element: HTMLElement, x: number, y: number): void {
     element.style.transform = `translate(${(x + OVERHANG).toFixed(1)}px, ${(y + OVERHANG).toFixed(1)}px)`;
@@ -163,6 +167,11 @@ export interface ShownFish extends FishDrawer {
     nameBox(id: string): NameBox | undefined;
     /** The tank's width, as laid out: the name under the visitor's own fish stays inside it. */
     resize(width: number): void;
+    /** The visitor's fish, just let go from the maker's preview (`from`, in the window's pixels): its line flies from
+     * there to where it swims, shrinking to its size, and its name shows once it is there. Reads the page: once only. */
+    launch(id: string, from: DOMRect): void;
+    /** Ends a flight under way at once: for a tank held still mid-flight. */
+    land(): void;
 }
 
 /** Draws the cast into the planes, far, middle and near: a span per fish, its own fish's name under it. */
@@ -186,6 +195,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
             const element = document.createElement('span');
             element.className = 'fish';
             const line = document.createElement('span');
+            line.className = 'fish-line';
             element.append(line);
             let name: HTMLElement | undefined;
             if (member.own) {
@@ -284,6 +294,27 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         },
         resize(width) {
             room = width;
+        },
+        launch(id, from) {
+            const drawn = shown.get(id);
+            const to = drawn?.line.getBoundingClientRect();
+            if (!drawn || !to?.width) return;
+            // From the preview's middle and size to its own, which the swimming fish carries on from
+            const x = from.left + from.width / 2 - (to.left + to.width / 2);
+            const y = from.top + from.height / 2 - (to.top + to.height / 2);
+            const fly = { duration: LAUNCH.fly * 1000, easing: 'ease-out' };
+            drawn.line.animate(
+                [
+                    { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${from.width / to.width})` },
+                    { transform: 'none' }
+                ],
+                fly
+            );
+            drawn.name?.animate([{ opacity: 0 }, { opacity: 1 }], { ...fly, delay: fly.duration, fill: 'backwards' });
+        },
+        land() {
+            for (const { line, name } of shown.values())
+                for (const flight of [...line.getAnimations(), ...(name?.getAnimations() ?? [])]) flight.finish();
         }
     };
 }

@@ -16,6 +16,7 @@ import { FONT, createLight } from './light.ts';
 import { createList, listParts } from './list.ts';
 import type { ListParts } from './list.ts';
 import { createMaker } from './maker.ts';
+import type { LetGo } from './maker.ts';
 import { makerParts } from './maker-fields.ts';
 import type { MakerParts } from './maker-fields.ts';
 import { composing, focusFree, shownPane } from './pane.ts';
@@ -26,7 +27,7 @@ import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
 import type { School } from './school.ts';
 import { advance, createWorld, hold, release, resize, setVents } from './sim.ts';
-import type { Tank } from './sim.ts';
+import type { Launch, Tank } from './sim.ts';
 import { screen } from './screen.ts';
 import { countText, describedText, loadErrorText, madeText, ownText } from './words.ts';
 
@@ -334,17 +335,18 @@ export function startTank(): void {
     // This browser has a fish now, made here or in another tab, or removed: the maker goes for good, and the line under
     // the count, which always changes then, says where the fish stands, so the words are laid out again. The focus
     // goes to the list's button, or to that line when the list is not there, unless the visitor put it elsewhere while
-    // the fish went
-    const ownFound = (me: Exclude<Me, { status: 'none' }>) => {
+    // the fish went. One made here swims off from the maker's preview, `letGo`
+    const ownFound = (me: Exclude<Me, { status: 'none' }>, letGo?: LetGo) => {
         const ours = focusFree(making.pane, making.button);
         maker.end();
         // A fish made or found swimming says so; any other status, where it stands (joinOwn's default)
-        joinOwn(me, me.status === 'swimming' ? madeText(me.fish.name, lang) : undefined);
+        joinOwn(me, me.status === 'swimming' ? madeText(me.fish.name, lang) : undefined, letGo);
         if (ours) (listing.button.hidden ? ownLine : listing.button).focus();
     };
     const maker = createMaker(making, lang, {
         opens: () => sayOwn(''),
-        made: (fish) => ownFound({ status: 'swimming', fish }),
+        // Held still, it is let go nowhere: it shows at once where it swims, as one found does
+        made: (fish) => ownFound({ status: 'swimming', fish }, holdStill() ? undefined : maker.letGo(tank)),
         found: ownFound,
         removed: () => ownFound({ status: 'removed' }),
         stopped: sayOwn
@@ -359,19 +361,38 @@ export function startTank(): void {
         if (school?.cast.length) list.enable(me?.status === 'swimming');
         if (me?.status === 'none') maker.enable();
     };
+    // Where the fish let go starts in the water: under the preview, the drift of its plane aside (its flight takes up
+    // those few pixels); and below the calm pool behind the words (.intro::before), which veils what swims under it:
+    // the visitor's own fish must be seen
+    const intoWater = ({ box, facing }: LetGo): Launch => {
+        const pool =
+            words.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(words, '::before').bottom);
+        return { x: box.x, y: Math.max(box.y, pool - tank.getBoundingClientRect().y), facing };
+    };
     // The visitor's own fish, known during the visit: made here, or found once another tab made it. One that swims or
     // is hidden comes in as theirs: its card goes, if it was held as anyone's; held still, no frame would fade it in,
-    // so it shows at once; the list takes it before the words are laid out again, its rows too if open. Any other, or
-    // one known before the fish are in: shown where it stands
-    const joinOwn = (me: Me, line?: string) => {
+    // so it shows at once; one let go from the maker's open pane swims off from there, its line flying from the
+    // preview to the water, once the line under the count is said, so it starts clear of the words as they will be;
+    // the list takes it before the words are laid out again, its rows too if open. Any other, or one known before the
+    // fish are in: shown where it stands
+    const joinOwn = (me: Me, line?: string, letGo?: LetGo) => {
         if ((me.status !== 'swimming' && me.status !== 'hidden') || !school) return showOwn(me, line);
         if (held?.fish.id === me.fish.id) pick(undefined);
-        school.arrive(me);
+        const said = line ?? ownText(me.status, lang);
+        if (letGo) sayOwn(said);
+        school.arrive(me, letGo && intoWater(letGo));
         if (holdStill()) school.settle();
         sayCast(school);
         list.enable(me.status === 'swimming');
         list.refresh();
-        sayOwn(line ?? ownText(me.status, lang));
+        if (!letGo) return sayOwn(said);
+        // Said already: the words are laid out again all the same, the count and the list's button changed since; then
+        // the fish flies from where the preview was to where it swims, as laid out
+        layout();
+        school.draw();
+        const origin = tank.getBoundingClientRect();
+        const { x, y, width, height } = letGo.box;
+        drawer.launch(me.fish.id, new DOMRect(x + origin.x, y + origin.y, width, height));
     };
 
     let lightDue = 0;
@@ -390,8 +411,12 @@ export function startTank(): void {
     });
     onStillChange(() => {
         decor.sync();
-        // Held still: no frame would finish a swap, so it ends at once, and the tank shows the fish it counts
-        if (holdStill()) school?.settle();
+        // Held still: no frame would finish a swap, so it ends at once, and the tank shows the fish it counts; a fish let
+        // go lands
+        if (holdStill()) {
+            school?.settle();
+            drawer.land();
+        }
         wake();
         // Reduced motion turned on: no bubbles, and the light shows its still picture
         if (!prefersReducedMotion()) return;

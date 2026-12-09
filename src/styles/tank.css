@@ -22,11 +22,15 @@
 }
 
 /* As tall as the window, and taller when the words and the room they keep for a pane under them need it (.intro): a
-   phone on its side, larger text or wider spacing scrolls to the floor (e2e/tank-maker.spec.ts) */
+   phone on its side, larger text or wider spacing scrolls to the floor (e2e/tank-maker.spec.ts). Clipped, not hidden:
+   the planes overhang it, and a hidden overflow can still be scrolled, so a control brought into view (a focus, a
+   click) would slide the whole tank sideways. Its own formatting context, as hidden gave it: the words' margins stay
+   inside */
 .tank {
+    display: flow-root;
     position: relative;
     min-height: 100svh;
-    overflow: hidden;
+    overflow: clip;
     isolation: isolate;
     background: linear-gradient(to bottom, var(--water-top), var(--water-mid) 55%, var(--water-deep));
 }
@@ -353,6 +357,11 @@
 
 .plane-far .fish-part {
     color: color-mix(in oklab, var(--tone) 55%, var(--water-mid));
+}
+
+/* A box, so it can fly: the visitor's fish let go from the maker (src/tank/render.ts, launch) */
+.fish-line {
+    display: inline-block;
 }
 
 /* The visitor's own fish carries its name under it, moved along by a wall to stay in the tank (--name-shift, set by
@@ -914,6 +923,23 @@ html:not(.js) .intro-fish {
     font-size: 22px;
 }
 
+/* The fish made, let go (src/tank/maker.ts): the pane dissolves round it as it swims off, the preview's fish and name
+   gone at once since the swimming one took its place, out of reach (inert) as it fades. Only the browsers that
+   transition display see it fade; the others close it at once. Held still, nothing is let go */
+.fish-maker.maker-let-go {
+    transition:
+        opacity 0.4s var(--ease-out),
+        display 0.4s allow-discrete;
+}
+
+.maker-let-go[hidden] {
+    opacity: 0;
+}
+
+.maker-let-go :is(.maker-fish, .maker-name) {
+    visibility: hidden;
+}
+
 /* The name under the fish, as under the visitor's own in the water (.fish-own) */
 .maker-name {
     min-height: 1.2em;
@@ -1157,6 +1183,7 @@ html:not(.js) .intro-fish {
     .intro-list-chevron,
     .fish-list,
     .fish-maker,
+    .fish-maker.maker-let-go,
     .maker-face {
         transition: none;
     }
