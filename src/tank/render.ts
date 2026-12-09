@@ -164,7 +164,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
     const shown = new Map<string, Drawn>();
     let held: HTMLElement | undefined;
     let room = Infinity;
-    // Sets the fish's font size for this screen, and returns its width; measures the name under it, if any
+    // Sets the fish's font size for this screen, and returns its size; measures the name under it, if any
     const fit = (drawn: Drawn) => {
         const { member, element, name } = drawn;
         const size = fishSize(member.depth);
@@ -173,7 +173,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
             line: Array.from(drawFish(member.fish)).length * size * measureAdvance(),
             name: name ? nameWidth(member.fish.name) : 0
         };
-        return drawn.widths.line;
+        return { width: drawn.widths.line, height: size };
     };
     return {
         add(member) {
@@ -208,7 +208,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         },
         refit(id) {
             const drawn = shown.get(id);
-            return drawn ? fit(drawn) : 0;
+            return drawn ? fit(drawn) : { width: 0, height: 0 };
         },
         find(target) {
             const element = target instanceof Element ? target.closest('.fish') : null;

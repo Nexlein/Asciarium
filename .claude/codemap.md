@@ -32,7 +32,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-decor.spec.ts, tank-fish.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-report.spec.ts, tank-still.spec.ts, visual.spec.ts
 
 ## scripts
-- **brand-images.ts** (52) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), and the ic...
+- **brand-images.ts** (61) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), the icon a...
   - → e2e/answers, e2e/picture, core/lang, ui/themes, vite-plugins/pages
 - **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
@@ -270,14 +270,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ReportParts, reportParts, Reporting, createReporting
   - → core/lang, tank/cast, tank/data, tank/words
   - ← tank/list
-- **school.ts** (168) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
+- **school.ts** (171) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, FADE, FishDrawer, School, startSchool
   - → shared/api, shared/fish, tank/cast, tank/sim
   - ← tank/render, tank/tank
 - **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
   - exports: PHONE, Screen, screen
   - ← tank/decor, tank/light, tank/render, tank/tank
-- **sim.ts** (413) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
+- **sim.ts** (441) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, seeded, between, drawUpTo, drawOne, clamp, createWorld, addFish, setVents, removeFish, resize, hold, release, ripple, tap, advance
   - ← e2e/picture, tank/card, tank/cast, tank/decor, tank/light, tank/maker-fields, tank/parallax, tank/pointer, tank/render, tank/school, tank/tank
 - **tank.ts** (431) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
@@ -318,7 +318,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **api.ts** (96) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
   - exports: vercelHeaders, apiMiddleware, localApi
   - → server/instance-limit, server/router, server/settings, server/store/memory
-- **head.ts** (101) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icons, the browser bar's colour per sys...
+- **head.ts** (103) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icons, the browser bar's colour per sys...
   - exports: HEAD_SCRIPT, sharedHead
   - → ui/themes
 - **pages.ts** (240) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).

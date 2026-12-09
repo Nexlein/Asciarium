@@ -17,9 +17,9 @@ function fakeDrawer() {
     const built = new Set<string>();
     const opacity = new Map<string, number>();
     const drawer: FishDrawer = {
-        add: (member) => (built.add(member.fish.id), 100),
+        add: (member) => (built.add(member.fish.id), { width: 100, height: 18 }),
         remove: (id) => void built.delete(id),
-        refit: () => 80,
+        refit: () => ({ width: 80, height: 18 }),
         draw: (swimmers, seen) => {
             opacity.clear();
             for (const swimmer of swimmers) opacity.set(swimmer.id, seen(swimmer.id));

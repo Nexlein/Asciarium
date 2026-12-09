@@ -50,7 +50,7 @@ describe('time', () => {
 /** Where every fish is after `seconds`, in a world of `count` fish made from `seed`. */
 function pathOf(seed: number, count: number, seconds: number): string[] {
     const world = createWorld(seed, TANK);
-    for (let i = 0; i < count; i++) addFish(world, { id: `f${i}`, width: 80, depth: 1 });
+    for (let i = 0; i < count; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, depth: 1 });
     for (let t = 0; t < seconds; t += 0.2) advance(world, 0.2);
     return world.fish.map((fish) => `${fish.x.toFixed(3)},${fish.y.toFixed(3)},${fish.facing}`);
 }
@@ -78,7 +78,7 @@ describe('a value kept in a range', () => {
 describe('a fish', () => {
     it('swims the way it faces', () => {
         const world = createWorld(1, TANK);
-        const fish = addFish(world, { id: 'a', width: 80, depth: 1 });
+        const fish = addFish(world, { id: 'a', width: 80, height: 18, depth: 1 });
         fish.x = 700;
         advance(world, 0.2);
         const { x } = fish;
@@ -88,7 +88,7 @@ describe('a fish', () => {
 
     it('turns round at a wall', () => {
         const world = createWorld(1, TANK);
-        const fish = addFish(world, { id: 'a', width: 80, depth: 2 });
+        const fish = addFish(world, { id: 'a', width: 80, height: 18, depth: 2 });
         fish.x = TANK.right - fish.width - 1;
         fish.facing = 'right';
         advance(world, 0.2);
@@ -103,7 +103,7 @@ describe('a fish', () => {
 
     it('takes the emptiest stretch of water: ten fish spread over the whole height', () => {
         const world = createWorld(2, TANK);
-        for (let i = 0; i < 10; i++) addFish(world, { id: `f${i}`, width: 80, depth: 1 });
+        for (let i = 0; i < 10; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, depth: 1 });
         const gaps: number[] = [];
         let previous = TANK.top;
         for (const line of [...world.fish.map((fish) => fish.line).toSorted((a, b) => a - b), TANK.bottom]) {
@@ -113,9 +113,30 @@ describe('a fish', () => {
         expect(Math.max(...gaps)).toBeLessThanOrEqual((TANK.bottom - TANK.top) / 5);
     });
 
+    it('starts clear of the others where the tank has room: no two texts cross, on any plane', () => {
+        // Font sizes of a wide screen, far to near: a fish's height (FISH_SIZE in render.ts)
+        const heights = [14, 18, 23] as const;
+        for (const seed of [1, 2, 3, 4, 5]) {
+            const world = createWorld(seed, TANK);
+            for (let i = 0; i < 24; i++) {
+                const depth = (i % 3) as Depth;
+                addFish(world, { id: `f${i}`, width: 60 + ((i * 37) % 140), height: heights[depth], depth });
+            }
+            const crossing: string[] = [];
+            for (const [i, a] of world.fish.entries())
+                for (const b of world.fish.slice(i + 1)) {
+                    const level = a.y < b.y + heights[b.depth] && b.y < a.y + heights[a.depth];
+                    const across = a.x < b.x + b.width && b.x < a.x + a.width;
+                    if (level && across) crossing.push(`seed ${seed}: ${a.id} and ${b.id}`);
+                }
+            expect(crossing).toEqual([]);
+        }
+    });
+
     it('stays whole inside the tank, whatever its plane and size', () => {
         const world = createWorld(7, TANK);
-        for (let i = 0; i < 12; i++) addFish(world, { id: `f${i}`, width: 40 + i * 10, depth: (i % 3) as Depth });
+        for (let i = 0; i < 12; i++)
+            addFish(world, { id: `f${i}`, width: 40 + i * 10, height: 18, depth: (i % 3) as Depth });
         const outside: string[] = [];
         for (let i = 0; i < 10_000; i++) {
             advance(world, STEP);
@@ -130,8 +151,8 @@ describe('a fish', () => {
 describe('a fish taken out', () => {
     it('leaves the world, and its hold with it', () => {
         const world = createWorld(1, TANK);
-        addFish(world, { id: 'a', width: 80, depth: 1 });
-        addFish(world, { id: 'b', width: 80, depth: 1 });
+        addFish(world, { id: 'a', width: 80, height: 18, depth: 1 });
+        addFish(world, { id: 'b', width: 80, height: 18, depth: 1 });
         hold(world, 'a');
         removeFish(world, 'a');
         expect(world.fish.map((fish) => fish.id)).toEqual(['b']);
@@ -142,7 +163,7 @@ describe('a fish taken out', () => {
 describe('a held fish', () => {
     it('stops where it is, then swims on once released', () => {
         const world = createWorld(1, TANK);
-        const fish = addFish(world, { id: 'a', width: 80, depth: 1 });
+        const fish = addFish(world, { id: 'a', width: 80, height: 18, depth: 1 });
         fish.x = 700;
         advance(world, 0.2);
         hold(world, 'a');
@@ -157,9 +178,9 @@ describe('a held fish', () => {
 
     it('is one at a time: holding another fish lets the first go', () => {
         const world = createWorld(1, TANK);
-        const first = addFish(world, { id: 'a', width: 80, depth: 1 });
+        const first = addFish(world, { id: 'a', width: 80, height: 18, depth: 1 });
         first.x = 700;
-        addFish(world, { id: 'b', width: 80, depth: 1 });
+        addFish(world, { id: 'b', width: 80, height: 18, depth: 1 });
         hold(world, 'a');
         hold(world, 'b');
         const { x } = first;
@@ -175,8 +196,8 @@ describe('a held fish', () => {
 describe('a resized tank', () => {
     it('keeps every fish inside, and in the same place relative to the walls', () => {
         const world = createWorld(5, TANK);
-        const middle = addFish(world, { id: 'middle', width: 90, depth: 1 });
-        for (let i = 0; i < 7; i++) addFish(world, { id: `f${i}`, width: 90, depth: 1 });
+        const middle = addFish(world, { id: 'middle', width: 90, height: 18, depth: 1 });
+        for (let i = 0; i < 7; i++) addFish(world, { id: `f${i}`, width: 90, height: 18, depth: 1 });
         middle.x = (TANK.left + TANK.right - middle.width) / 2;
         hold(world, middle.id);
         const phone: Tank = { left: 10, right: 380, top: 150, bottom: 600, surface: 20 };
@@ -192,7 +213,7 @@ describe('a resized tank', () => {
 
     it('narrower than a fish, keeps it at the left wall, still', () => {
         const world = createWorld(5, TANK);
-        const fish = addFish(world, { id: 'a', width: 90, depth: 1 });
+        const fish = addFish(world, { id: 'a', width: 90, height: 18, depth: 1 });
         resize(world, { left: 10, right: 60, top: 150, bottom: 160, surface: 20 });
         run(world, 5);
         expect(fish.x).toBe(10);
@@ -268,12 +289,13 @@ describe('bubbles', () => {
 
     it('come from middle and near fish, never from far ones', () => {
         const far = createWorld(1, TANK);
-        for (let i = 0; i < 6; i++) addFish(far, { id: `f${i}`, width: 80, depth: 0 });
+        for (let i = 0; i < 6; i++) addFish(far, { id: `f${i}`, width: 80, height: 18, depth: 0 });
         run(far, 60);
         expect(far.bubbles).toEqual([]);
 
         const near = createWorld(1, TANK);
-        for (let i = 0; i < 6; i++) addFish(near, { id: `f${i}`, width: 80, depth: (1 + (i % 2)) as Depth });
+        for (let i = 0; i < 6; i++)
+            addFish(near, { id: `f${i}`, width: 80, height: 18, depth: (1 + (i % 2)) as Depth });
         let seen = 0;
         run(near, 60, () => (seen = Math.max(seen, near.bubbles.length)));
         expect(seen).toBeGreaterThan(0);
@@ -285,8 +307,8 @@ describe('bubbles', () => {
             world,
             Array.from({ length: 20 }, (_, i) => ({ x: 60 + i * 60, y: 650 }))
         );
-        for (let i = 0; i < 20; i++) addFish(world, { id: `f${i}`, width: 80, depth: 2 });
-        addFish(world, { id: 'newest', width: 80, depth: 1, marked: true });
+        for (let i = 0; i < 20; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, depth: 2 });
+        addFish(world, { id: 'newest', width: 80, height: 18, depth: 1, marked: true });
         // Marked bubbles that came in while the tank was too full for an ordinary one (20)
         let squeezedIn = 0;
         let before = 0;
@@ -313,9 +335,9 @@ describe('the water', () => {
 
     it('startles the fish near a tap: they dart away from it, while a fish far off swims on', () => {
         const world = createWorld(1, TANK);
-        const toward = addFish(world, { id: 'toward', width: 80, depth: 1 });
-        const away = addFish(world, { id: 'away', width: 80, depth: 1 });
-        const far = addFish(world, { id: 'far', width: 80, depth: 1 });
+        const toward = addFish(world, { id: 'toward', width: 80, height: 18, depth: 1 });
+        const away = addFish(world, { id: 'away', width: 80, height: 18, depth: 1 });
+        const far = addFish(world, { id: 'far', width: 80, height: 18, depth: 1 });
         for (const [fish, x] of [
             [toward, 600],
             [away, 800],
@@ -343,7 +365,7 @@ describe('the water', () => {
 function startled() {
     const world = createWorld(1, TANK);
     world.random = () => 0.99;
-    const fish = addFish(world, { id: 'dasher', width: 80, depth: 1 });
+    const fish = addFish(world, { id: 'dasher', width: 80, height: 18, depth: 1 });
     fish.x = 300;
     fish.facing = 'right';
     fish.state = 'cruise';

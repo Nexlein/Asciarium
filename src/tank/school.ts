@@ -14,13 +14,16 @@ const SWAP_WAIT = { min: 25, max: 40 } as const;
 /** Seconds a fish takes to fade in or out. */
 export const FADE = 1.2;
 
+/** A fish's line as drawn, in pixels. */
+type Size = Pick<Swimmer, 'width' | 'height'>;
+
 /** What draws the fish (src/tank/render.ts). */
 export interface FishDrawer {
-    /** Builds a fish, and gives its width in pixels. */
-    add(member: Member): number;
+    /** Builds a fish, and gives its size in pixels: its line's width and height. */
+    add(member: Member): Size;
     remove(id: string): void;
-    /** Sets a fish's font size again for this screen, and gives its width. */
-    refit(id: string): number;
+    /** Sets a fish's font size again for this screen, and gives its size. */
+    refit(id: string): Size;
     /** Places every fish; `opacity` says how far each has faded in, 0 to 1. */
     draw(fish: readonly Swimmer[], opacity: (id: string) => number): void;
 }
@@ -33,7 +36,7 @@ export interface School {
     frame(swapping: boolean): boolean;
     /** Draws the fish where they are, without moving anything. */
     draw(): void;
-    /** Every fish's width again, for this screen (call `resize` on the world after). */
+    /** Every fish's size again, for this screen (call `resize` on the world after). */
     refit(): void;
     /** The visitor's own fish as the API now sees it, asked again during the visit: hidden by reports, it swims on,
      * marked so; removed, it leaves. True when the cast changed. */
@@ -60,7 +63,7 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
     const join = (member: Member) =>
         addFish(world, {
             id: member.fish.id,
-            width: drawer.add(member),
+            ...drawer.add(member),
             depth: member.depth,
             marked: member.newest
         });
@@ -134,7 +137,7 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
         },
         draw,
         refit() {
-            for (const fish of world.fish) fish.width = drawer.refit(fish.id);
+            for (const fish of world.fish) Object.assign(fish, drawer.refit(fish.id));
         },
         ownStands(status) {
             const member = cast.find((swimming) => swimming.own);

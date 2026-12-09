@@ -170,6 +170,12 @@ The variables list cannot make the integration's variables Secret ([Vercel](http
 
 GitHub stops scheduled workflows after 60 days without activity on a public repo; the Actions tab turns them back on ([GitHub docs](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/disabling-and-enabling-a-workflow)).
 
+## Renewals
+
+| What                                      | When                                                                                            | How                                                                                                |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `public/.well-known/security.txt` Expires | `2027-12-09` ([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116#section-2.5.5): a year at most) | move `Expires:` a year ahead before that date; a stale file counts as no file to those who read it |
+
 ## Updates
 
 | What              | How                                                                                                                                                                                                                                                   |

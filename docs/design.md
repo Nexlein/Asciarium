@@ -71,13 +71,13 @@ stateDiagram-v2
     note right of turn: Held (hover, tap, focus), a fish stops in either state, and goes on from there once released
 ```
 
-| Moves                 | How                                                                                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| A fish                | along its lane, bobbing; far fish slower than near ones (`DEPTH_SPEED`). A new one takes the emptiest lane |
-| A tap on the water    | a ring of light, and the fish close by dart away from it (`DASH_TIME`)                                     |
-| The pointer           | rings of light where it passes; the fish ignore it, so a hover can reach them                              |
-| A bubble              | `.` `°` `o` `O` as it rises, `*` as it pops at the surface. `MAX_BUBBLES` at most; the newest fish's fit   |
-| Who swims (`cast.ts`) | your fish and the newest always; the others drawn from the latest fish, one swapped now and then           |
+| Moves                 | How                                                                                                                                                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A fish                | along its lane, bobbing; far fish slower than near ones (`DEPTH_SPEED`). A new one takes the emptiest lane, and starts clear of the fish level with it where the tank has room (`clearPlace`), on any plane, so a tank held still shows no two texts mashed together |
+| A tap on the water    | a ring of light, and the fish close by dart away from it (`DASH_TIME`)                                                                                                                                                                                               |
+| The pointer           | rings of light where it passes; the fish ignore it, so a hover can reach them                                                                                                                                                                                        |
+| A bubble              | `.` `°` `o` `O` as it rises, `*` as it pops at the surface. `MAX_BUBBLES` at most; the newest fish's fit                                                                                                                                                             |
+| Who swims (`cast.ts`) | your fish and the newest always; the others drawn from the latest fish, one swapped now and then                                                                                                                                                                     |
 
 ## The tank's look
 
@@ -235,3 +235,15 @@ sequenceDiagram
 | Eye  | `°` `o` `O` `*` `@` `x`       | Small, Round, Big, Star, Spiral, Cross (Petit, Rond, Grand, Étoile, Spirale, Croix)                                                                            |
 | Size | `2` `3` `4`                   | Short, Medium, Long (Court, Moyen, Long)                                                                                                                       |
 | Hue  | 0 to `HUE_MAX`                | by bands of the oklch circle (`HUE_NAMES` in `src/tank/words.ts`): red from 10, then orange, yellow, green, cyan, blue, purple, and pink from 335 and below 10 |
+
+## Brand images
+
+`npm run media:brand` builds the site, previews it and draws, from the real page held still in Midnight with 24 fish from a fixed seed:
+
+| File                          | Size     | Use                                                                                                                        |
+| ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `public/og-image.png`, `-fr`  | 1200x630 | the share previews, one per language                                                                                       |
+| `public/apple-touch-icon.png` | 180x180  | the icon on a phone's home screen: `favicon.svg` on Midnight's water                                                       |
+| `public/favicon.png`          | 48x48    | `favicon.svg`, transparent, for Safari before 26 ([no SVG icon](https://caniuse.com/link-icon-svg)); linked before the SVG |
+
+The files are committed; draw them again when the look changes. The script starts Vite through Node, so it runs on Windows too.

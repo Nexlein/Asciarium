@@ -108,6 +108,11 @@ describe('the shared head of every page', () => {
 
     it('ends the head with the icons and the browser bar colour of each system theme', () => {
         expect(transform('<meta charset="UTF-8" />\n').tags).toEqual([
+            {
+                tag: 'link',
+                attrs: { rel: 'icon', href: '/favicon.png', type: 'image/png', sizes: '48x48' },
+                injectTo: 'head'
+            },
             { tag: 'link', attrs: { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }, injectTo: 'head' },
             { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }, injectTo: 'head' },
             {
