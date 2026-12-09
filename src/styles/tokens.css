@@ -107,6 +107,10 @@
     --rock: light-dark(#7a6550, color-mix(in oklab, var(--ink) 52%, var(--bg)));
     --rock-fill: light-dark(#dccbab, color-mix(in oklab, var(--ink) 22%, var(--bg)));
 
+    /* The shadow a near or middle fish casts on the water (src/styles/tank.css): the deep water, faint, in a light
+       theme; none in a dark one, where it would not show */
+    --fish-shadow: light-dark(color-mix(in oklab, var(--water-deep) 45%, transparent), transparent);
+
     /* Frosted glass, for a fish's card, the panes under the words and the name's field: the surface seen through, its
        edge catching the light */
     --glass: color-mix(in oklab, var(--surface) 60%, transparent);

@@ -11,7 +11,7 @@ import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { countFrames, transform } from './tank.ts';
+import { countFrames, reachedMiddle, transform } from './tank.ts';
 
 /** How many fish a screen of this width shows. */
 async function castSize(page: Page) {
@@ -169,6 +169,54 @@ test.describe('the fish', () => {
             expect(chroma, shown).toBeGreaterThan(0);
             expect(chroma, shown).toBe(vividChroma(lightness, most, hue));
         }
+    });
+
+    test('stand at their depth: a shadow under the near and middle ones in Daylight only, the far ones out of focus but the one held', async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a mouse holds a far fish');
+        await answer(page, { fish: latest(30) });
+        await page.goto('/');
+        await expect(page.locator('.plane-far .fish')).not.toHaveCount(0);
+        const style = (selector: string, property: string) =>
+            page
+                .locator(selector)
+                .first()
+                .evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+        // A shadow's colour comes first in its computed value: none shows on dark water
+        await page.locator("[data-theme-id='midnight']").click();
+        expect(await style('.plane-near .fish-line', 'text-shadow')).toMatch(/^rgba\(0, 0, 0, 0\) 0px \d/);
+        await page.locator("[data-theme-id='daylight']").click();
+        for (const plane of ['near', 'mid'])
+            expect(await style(`.plane-${plane} .fish-line`, 'text-shadow'), plane).toMatch(
+                /^(rgba?|oklab|color)\((?!0, 0, 0, 0\))/
+            );
+        expect(await style('.plane-far .fish-line', 'text-shadow')).toBe('none');
+        expect(await style('.plane-far .fish-line', 'filter')).toBe('blur(0.9px)');
+        // Held still, the mouse holds a far fish where nothing covers it: that one is sharp
+        await page.getByRole('button', { name: en.controls.pause }).click();
+        const far = page.locator('.plane-far .fish');
+        let held = false;
+        for (let at = 0; at < (await far.count()) && !held; at += 1) {
+            const middle = await far.nth(at).evaluate(reachedMiddle);
+            if (!middle) continue;
+            await page.mouse.move(middle.x, middle.y);
+            await expect(far.nth(at)).toHaveClass(/fish-held/);
+            expect(
+                await far
+                    .nth(at)
+                    .locator('.fish-line')
+                    .evaluate((line) => getComputedStyle(line).filter)
+            ).toBe('none');
+            held = true;
+        }
+        expect(held, 'a far fish the mouse can reach').toBe(true);
+        // Forced colours: every fish sharp, and none casts a shadow
+        await page.mouse.move(0, 0);
+        await page.emulateMedia({ forcedColors: 'active' });
+        expect(await style('.plane-far .fish-line', 'filter')).toBe('none');
+        expect(await style('.plane-near .fish-line', 'text-shadow')).toBe('none');
     });
 
     test('an empty tank says so', async ({ page }) => {

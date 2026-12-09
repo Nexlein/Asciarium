@@ -116,7 +116,7 @@ One row per test file, by area; the test names say the rest.
 | `e2e/smoke.spec.ts`                | Trusted Types under the production headers, 404, sitemap, share images, icons, `security.txt`                                                     |
 | `e2e/pages.spec.ts`                | each home: words, links, language, themes, pause, no JS                                                                                           |
 | `e2e/tank-decor.spec.ts`           | the decor moves; theme, pause (no jump after it), larger text, the tank laid out again as it grows                                                |
-| `e2e/tank-fish.spec.ts`            | fish swim and fit; empty and failed lists                                                                                                         |
+| `e2e/tank-fish.spec.ts`            | fish swim and fit, their colours and depth; empty and failed lists                                                                                |
 | `e2e/tank-card.spec.ts`            | the card by mouse and touch; gone once the fish is yours                                                                                          |
 | `e2e/tank-list.spec.ts`            | the list by keyboard, mouse and touch                                                                                                             |
 | `e2e/tank-report.spec.ts`          | reporting, your fish's states, short screens                                                                                                      |
