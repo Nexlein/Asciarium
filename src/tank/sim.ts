@@ -28,6 +28,8 @@ export interface Swimmer {
     facing: 'right' | 'left';
     /** Measured by the renderer, in pixels, and again when the font or its size changes (then it calls `resize`). */
     width: number;
+    /** Its line's height, in pixels: its font size, set by the renderer with its width. */
+    height: number;
     depth: Depth;
     /** Pixels per second at cruise. */
     speed: number;
@@ -128,6 +130,8 @@ export const RIPPLE_LIFE = 3.5;
 const STARTLE_RADIUS = 140;
 const DASH_TIME = 1.5;
 const DASH_BOOST = 2.5;
+/** How many places across a new fish tries, at most, to start clear of the others. */
+const PLACES = 12;
 
 /** mulberry32: a seeded generator of numbers from 0 to 1, so one seed gives one path. */
 export function seeded(seed: number): () => number {
@@ -182,17 +186,21 @@ export function createWorld(seed: number, tank: Tank): World {
     };
 }
 
-export function addFish(world: World, fish: { id: string; width: number; depth: Depth; marked?: boolean }): Swimmer {
+export function addFish(
+    world: World,
+    fish: { id: string; width: number; height: number; depth: Depth; marked?: boolean }
+): Swimmer {
     const { tank, random } = world;
     const marked = fish.marked ?? false;
     const bob = between(random, 4, 14);
     const lane = emptiestLane(world);
     const line = lineOf(tank, lane, bob);
     const phase = between(random, 0, 2 * Math.PI);
+    const y = bobbed({ line, bob, phase }, world.t);
     const swimmer: Swimmer = {
         ...fish,
-        x: tank.left + random() * room(tank, fish.width),
-        y: bobbed({ line, bob, phase }, world.t),
+        x: clearPlace(world, { ...fish, y }),
+        y,
         facing: random() < 0.5 ? 'right' : 'left',
         speed: between(random, 18, 38) * DEPTH_SPEED[fish.depth],
         state: 'cruise',
@@ -208,6 +216,26 @@ export function addFish(world: World, fish: { id: string; width: number; depth: 
     };
     world.fish.push(swimmer);
     return swimmer;
+}
+
+/** Where a new fish starts across: the first place drawn where its text keeps its own height (over a character and a half)
+ * from every fish's text level with it, else the one farthest from them. Held still, fish stay where they start, and
+ * nothing moves to tell the planes apart: on any plane, their texts must not mash together. */
+function clearPlace(world: World, fish: Pick<Swimmer, 'width' | 'height' | 'y'>): number {
+    const { tank, random } = world;
+    const level = world.fish.filter((other) => other.y < fish.y + fish.height && fish.y < other.y + other.height);
+    let best = tank.left;
+    let bestGap = -Infinity;
+    for (let i = 0; i < PLACES && bestGap < fish.height; i++) {
+        const x = tank.left + random() * room(tank, fish.width);
+        // The narrowest gap to a fish level with it, in pixels: below 0 where they cross
+        const gap = Math.min(...level.map((other) => Math.max(other.x - x - fish.width, x - other.x - other.width)));
+        if (gap > bestGap) {
+            best = x;
+            bestGap = gap;
+        }
+    }
+    return best;
 }
 
 /** The middle of the widest gap between the lanes taken, give or take a tenth of it, so the fish spread out. */

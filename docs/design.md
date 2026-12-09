@@ -71,13 +71,13 @@ stateDiagram-v2
     note right of turn: Held (hover, tap, focus), a fish stops in either state, and goes on from there once released
 ```
 
-| Moves                 | How                                                                                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| A fish                | along its lane, bobbing; far fish slower than near ones (`DEPTH_SPEED`). A new one takes the emptiest lane |
-| A tap on the water    | a ring of light, and the fish close by dart away from it (`DASH_TIME`)                                     |
-| The pointer           | rings of light where it passes; the fish ignore it, so a hover can reach them                              |
-| A bubble              | `.` `°` `o` `O` as it rises, `*` as it pops at the surface. `MAX_BUBBLES` at most; the newest fish's fit   |
-| Who swims (`cast.ts`) | your fish and the newest always; the others drawn from the latest fish, one swapped now and then           |
+| Moves                 | How                                                                                                                                                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A fish                | along its lane, bobbing; far fish slower than near ones (`DEPTH_SPEED`). A new one takes the emptiest lane, and starts clear of the fish level with it where the tank has room (`clearPlace`), on any plane, so a tank held still shows no two texts mashed together |
+| A tap on the water    | a ring of light, and the fish close by dart away from it (`DASH_TIME`)                                                                                                                                                                                               |
+| The pointer           | rings of light where it passes; the fish ignore it, so a hover can reach them                                                                                                                                                                                        |
+| A bubble              | `.` `°` `o` `O` as it rises, `*` as it pops at the surface. `MAX_BUBBLES` at most; the newest fish's fit                                                                                                                                                             |
+| Who swims (`cast.ts`) | your fish and the newest always; the others drawn from the latest fish, one swapped now and then                                                                                                                                                                     |
 
 ## The tank's look
 
