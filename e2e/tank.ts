@@ -25,10 +25,12 @@ export const cardCoversList = (page: Page) =>
         const card = document.querySelector('.card');
         if (!card?.checkVisibility({ visibilityProperty: true })) return false;
         const { left, right, top, bottom } = card.getBoundingClientRect();
-        return [...document.querySelectorAll('.intro-fish, .fish-list, .intro-title, .intro-text')].some((part) => {
-            const box = part.getBoundingClientRect();
-            return box.width > 0 && left < box.right && box.left < right && top < box.bottom && box.top < bottom;
-        });
+        return [...document.querySelectorAll('.intro-fish, .fish-list, .intro-art, .intro-title, .intro-text')].some(
+            (part) => {
+                const box = part.getBoundingClientRect();
+                return box.width > 0 && left < box.right && box.left < right && top < box.bottom && box.top < bottom;
+            }
+        );
     });
 
 /** The decor's Web Animations, by state. */
