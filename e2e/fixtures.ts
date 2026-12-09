@@ -11,7 +11,20 @@ const abortedByNavigation = (text: string) =>
  * with a status of 404"): for `allowedErrors`, where a bare number would also match one in an address. */
 export const statusOf = (...codes: number[]): RegExp => new RegExp(`status of (${codes.join('|')})\\b`);
 
-export const test = base.extend<{ allowedErrors: RegExp[]; consoleErrors: string[] }>({
+export const test = base.extend<{
+    allowedErrors: RegExp[];
+    consoleErrors: string[];
+    desktopOnly: (needs: string) => void;
+    mobileOnly: (needs: string) => void;
+}>({
+    // What a phone project lacks: a keyboard, a mouse. `needs` says which
+    desktopOnly: async ({ isMobile }, use, testInfo) => {
+        await use((needs) => testInfo.skip(isMobile, needs));
+    },
+    // What a desktop project lacks: a finger on a phone's screen
+    mobileOnly: async ({ isMobile }, use, testInfo) => {
+        await use((needs) => testInfo.skip(!isMobile, needs));
+    },
     allowedErrors: [[], { option: true }],
     consoleErrors: [
         async ({ page, allowedErrors }, use) => {

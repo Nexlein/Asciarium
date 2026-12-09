@@ -69,6 +69,17 @@ export async function countFrames(page: Page): Promise<() => Promise<number>> {
     return () => page.evaluate(() => (window as unknown as { frameCount: number }).frameCount);
 }
 
+/** The day the tests count to, as noon in Paris (pair it with `timezoneId: 'Europe/Paris'`): the page's dates and its
+ * days in the tank are then the same on every machine. Only Date is fixed: the frames go on. */
+export const useFixedDay = (page: Page) => page.clock.setFixedTime(new Date('2026-12-09T12:00:00+01:00'));
+
+/** One seed for the tank (src/tank/tank.ts, the maker): every draw at random gives `value`, so a fish drawn once swims
+ * where the test expects it, not behind the words. An init script: call it before `goto`. */
+export const seedRandom = (page: Page, value = 0.5) =>
+    page.addInitScript((fixed) => {
+        Math.random = () => fixed;
+    }, value);
+
 /** WCAG 1.4.12's text spacing, as a visitor's own style sheet sets it. */
 export const TEXT_SPACING =
     '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } ' +

@@ -39,9 +39,9 @@ async function standsLater(page: Page, later: Me['status'] | 'unknown', first: M
 test.describe('reporting a fish', () => {
     test('an answer that comes once the focus has left the list leaves the focus where it went', async ({
         page,
-        isMobile
+        desktopOnly
     }) => {
-        test.skip(isMobile, 'a keyboard');
+        desktopOnly('a keyboard');
         const fish = named();
         await answer(page, { fish }, fish[2]);
         // The answer waits until the focus has gone elsewhere
@@ -109,9 +109,9 @@ test.describe('reporting a fish', () => {
 
     test("the keyboard reports the fish chosen, once asked again; never the visitor's own; Escape drops the question", async ({
         page,
-        isMobile
+        desktopOnly
     }) => {
-        test.skip(isMobile, 'a keyboard');
+        desktopOnly('a keyboard');
         const fish = named();
         await answer(page, { fish }, fish[2]);
         const ids = await answerReports(page);
@@ -322,8 +322,11 @@ test.describe('reporting a fish', () => {
                 expect(asked.times).toBe(2);
             });
 
-        test('a list closed while the report is out reports no more once opened again', async ({ page, isMobile }) => {
-            test.skip(isMobile, 'a keyboard');
+        test('a list closed while the report is out reports no more once opened again', async ({
+            page,
+            desktopOnly
+        }) => {
+            desktopOnly('a keyboard');
             await standsLater(page, 'hidden');
             const held = Promise.withResolvers<void>();
             await page.route('**/api/report', async (route) => {

@@ -19,15 +19,15 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: named, Refusal, meOf, answer, answerMaking
   - → shared/api, shared/fish, tests/fixtures
   - ← scripts/brand-images
-- **fixtures.ts** (38) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
+- **fixtures.ts** (51) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
   - exports: statusOf, test
   - ← e2e/tank
 - **picture.ts** (43) — The tank held still for a picture, the same on every run: fish of every kind, the theme set and the page's random fixed before any script...
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/sim, ui/themes, tests/fixtures
   - ← scripts/brand-images
-- **tank.ts** (102) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
-  - exports: reachedMiddle, transform, cardCoversList, animations, light, countFrames, TEXT_SPACING, addRules, composedEscape, openMaker
+- **tank.ts** (113) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
+  - exports: reachedMiddle, transform, cardCoversList, animations, light, countFrames, useFixedDay, seedRandom, TEXT_SPACING, addRules, composedEscape, openMaker
   - → i18n/en, e2e/fixtures
 - tests: a11y.spec.ts, api.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-decor.spec.ts, tank-fish.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-report.spec.ts, tank-still.spec.ts, visual.spec.ts
 
@@ -124,7 +124,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: readBackup, summary
   - → shared/fish, shared/json, shared/name, shared/time, server/store/store
   - ← scripts/moderate
-- **contract.ts** (447) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
+- **contract.ts** (434) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
   - exports: storeContract
   - → shared/fish, shared/time, server/rules, server/store/store, tests/fixtures
 - **memory.ts** (215) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.

@@ -5,18 +5,18 @@ import { fr } from '../src/i18n/fr.ts';
 import { TYPED_WAIT } from '../src/tank/list.ts';
 import { answer, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { cardCoversList } from './tank.ts';
+import { cardCoversList, useFixedDay } from './tank.ts';
 
 test.describe('the list of fish', () => {
     // Its days are counted in one time zone, to a fixed day; only Date is fixed: the frames go on
     test.use({ timezoneId: 'Europe/Paris' });
-    test.beforeEach(({ page }) => page.clock.setFixedTime(new Date('2026-12-09T12:00:00+01:00')));
+    test.beforeEach(({ page }) => useFixedDay(page));
 
     test('the keyboard opens it and moves through it, each fish read aloud, held and shown; Escape closes it', async ({
         page,
-        isMobile
+        desktopOnly
     }) => {
-        test.skip(isMobile, 'a keyboard');
+        desktopOnly('a keyboard');
         const fish = named();
         await answer(page, { fish }, fish[2]);
         await page.goto('/');
@@ -93,9 +93,9 @@ test.describe('the list of fish', () => {
 
     test('a mouse over a row looks at its fish, and back at the one chosen off the list; a click chooses', async ({
         page,
-        isMobile
+        desktopOnly
     }) => {
-        test.skip(isMobile, 'a mouse');
+        desktopOnly('a mouse');
         const fish = named();
         await answer(page, { fish });
         await page.goto('/');
@@ -119,9 +119,9 @@ test.describe('the list of fish', () => {
 
     test('Escape puts away a card the mouse brought first, then the list, the focus on the page or in it', async ({
         page,
-        isMobile
+        desktopOnly
     }) => {
-        test.skip(isMobile, 'a mouse');
+        desktopOnly('a mouse');
         await answer(page, { fish: named() });
         await page.goto('/');
         const button = page.getByRole('button', { name: en.tank.list });
@@ -158,9 +158,9 @@ test.describe('the list of fish', () => {
 
     test('a finger opens it and chooses with a tap; in French, it reads French; its fish is held, no card on it', async ({
         page,
-        isMobile
+        mobileOnly
     }) => {
-        test.skip(!isMobile, 'a touch screen');
+        mobileOnly('a touch screen');
         const fish = named();
         await answer(page, { fish }, fish[2]);
         await page.goto('/fr/');
