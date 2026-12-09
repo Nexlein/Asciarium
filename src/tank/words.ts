@@ -165,10 +165,14 @@ function colourText(hue: number, names: Dictionary['maker']['colours']): string 
     return names[colour];
 }
 
-/** A hue as the slider reads it aloud: its colour's name, then its number, "red, 25". */
-export function hueText(hue: number, lang: Lang): string {
+/** The names of the colours of this part: French agrees the tail's with "queue". */
+const coloursOf = (part: ColouredPart, words: Dictionary['maker']) =>
+    part === 'tail' ? words.tailColours : words.colours;
+
+/** A part's hue as its slider reads it aloud: its colour's name, agreed with the part, then its number, "red, 25". */
+export function hueText(hue: number, part: ColouredPart, lang: Lang): string {
     const words = DICTIONARIES[lang].maker;
-    return words.hue.replace('{colour}', colourText(hue, words.colours)).replace('{hue}', String(hue));
+    return words.hue.replace('{colour}', colourText(hue, coloursOf(part, words))).replace('{hue}', String(hue));
 }
 
 /** A fish drawn at random, part by part, as the maker says it to screen readers: "Tail: curly, blue. Body: scaly, no
@@ -178,7 +182,7 @@ export function drawnText(fish: FishParts, lang: Lang): string {
     const lower = (text: string) => text.toLocaleLowerCase(lang);
     const colour = (part: ColouredPart) => {
         const hue = fish.colours[part];
-        return hue === 'ink' ? lower(words.ink) : colourText(hue, part === 'tail' ? words.tailColours : words.colours);
+        return hue === 'ink' ? lower(words.ink) : colourText(hue, coloursOf(part, words));
     };
     // Each part in its own words: a part missing here fails the typecheck
     const said: Record<ShapedPart, string> = {

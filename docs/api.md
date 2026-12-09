@@ -70,14 +70,15 @@ The token is spent before the limits count, on purpose: a replayed token never c
 
 The page (`createFishSender` in `src/tank/data.ts`) asks for a token as the maker opens and keeps it `TOKEN_KEEP_MS`, under the server's `TOKEN_MAX_AGE_MS`; it sends no sooner than `TOKEN_MIN_AGE_MS` after, on its own clock, and asks for a fresh one after any answer but `bad-name`. How it reads each answer, for a fish and for a report (`sendReport`):
 
-| Answer                                                    | A new fish              | A report             |
-| --------------------------------------------------------- | ----------------------- | -------------------- |
-| 201, 204                                                  | swims at once           | taken                |
-| 409 `has-fish`, 403 `no-fish`                             | asks `/api/me` again    | asks `/api/me` again |
-| 409 `fish-removed`                                        | said                    |                      |
-| 403 `bad-token`                                           | tried once more, unseen |                      |
-| 404, 429                                                  |                         | gone, too many       |
-| anything else, or none within `MAKE_WAIT` / `REPORT_WAIT` | not added               | not sent             |
+| Answer                                                            | A new fish              | A report             |
+| ----------------------------------------------------------------- | ----------------------- | -------------------- |
+| 201, 204                                                          | swims at once           | taken                |
+| 409 `has-fish`                                                    | takes the fish it names |                      |
+| 403 `no-fish`                                                     |                         | asks `/api/me` again |
+| 409 `fish-removed`, 429 `too-many` (the token's too), `tank-full` | said                    |                      |
+| 403 `bad-token`                                                   | tried once more, unseen |                      |
+| 404, 429                                                          |                         | gone, too many       |
+| anything else, or none within `MAKE_WAIT` / `REPORT_WAIT`         | not added               | not sent             |
 
 `MAKE_WAIT` and `REPORT_WAIT` outlast the server's slowest answer, `MAKE_STORE_CALLS` or `REPORT_STORE_CALLS` store calls in a row of up to `STORE_WAIT_MS` each (`shared/api.ts`): the page never gives up on a request the server may still carry out.
 

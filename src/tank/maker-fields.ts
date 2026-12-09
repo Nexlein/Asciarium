@@ -231,7 +231,7 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     const sliders: { part: ColouredPart; range: HTMLInputElement; ink: HTMLInputElement }[] = [];
     const draw = () => paint(preview, current(), 'right');
     const showHue = (part: ColouredPart, range: HTMLInputElement) => {
-        range.setAttribute('aria-valuetext', hueText(drawn.colours[part], lang));
+        range.setAttribute('aria-valuetext', hueText(drawn.colours[part], part, lang));
         range.style.setProperty('--hue', String(drawn.colours[part]));
     };
     const sync = () => {

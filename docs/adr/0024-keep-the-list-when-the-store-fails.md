@@ -16,6 +16,10 @@ Vercel's CDN honours `stale-if-error` from a function's `Cache-Control`: it serv
 
 ## Consequences
 
-- During an outage the fish keep swimming, as they were when it began; a new fish cannot be made, and the maker says so.
+- During an outage the fish keep swimming, as they were when the edge last fetched the list, a fish hidden since then too, until the store answers again; a new fish cannot be made, and the maker says so.
 - A list a day old at most: past that, or in a region whose edge held no copy, the page says the fish could not be loaded, as before.
 - Revisit if Vercel stops honouring the directive, or if a plan without the monthly cap makes outages from the budget moot.
+
+## Errata
+
+- 2026-12-09, Consequences, the outage: "as they were when it began" → "as they were when the edge last fetched the list, a fish hidden since then too, until the store answers again": the edge's copy predates the hide

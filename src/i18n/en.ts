@@ -63,7 +63,7 @@ export const en = {
      * {colour} a colour's name and {hue} its number. The parts' names are read aloud in place of their characters; the
      * colours' names, with the number, are the slider's value as read. `drawn` says each part of a fish drawn at random
      * to screen readers, {part} a part's name and {value} its shape, colour or size; `tailColours` are the colours' names
-     * there for the tail, which French agrees with "queue". */
+     * for the tail, there and on its slider, which French agrees with "queue". */
     maker: {
         make: 'Make your fish',
         title: 'Your fish',

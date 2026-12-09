@@ -155,7 +155,6 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         const focused = document.activeElement;
         const inside = pane.contains(focused) || focused === sentFrom;
         build();
-        glass.measure();
         at = -1;
         const index = shown.findIndex((entry) => entry.member === chosen);
         choose(Math.max(0, index), inside);
@@ -167,7 +166,6 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
             sentFrom = document.activeElement;
             return to.report(member);
         },
-        measure: () => glass.measure(),
         refresh
     });
 

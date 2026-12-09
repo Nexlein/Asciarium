@@ -36,8 +36,6 @@ interface ReportHandlers {
     chosen(): Member | undefined;
     /** Reports this fish: what became of it. A fish reported is marked so (Member.reported). */
     send(member: Member): Promise<ReportResult>;
-    /** The foot changed height: the list is measured again. */
-    measure(): void;
     /** A report came back: the rows say what it changed, the choice kept. False when the list closed meanwhile. */
     refresh(): boolean;
 }
@@ -57,12 +55,11 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
     // A report on its way
     let sending = false;
 
-    // The foot: the button, or the question in its place. A change of the pane's height: measured again
+    // The foot: the button, or the question in its place; the pane measures its new height itself (pane.ts)
     const asking = (on: boolean) => {
         if (ask.hidden === !on) return;
         ask.hidden = !on;
         report.hidden = on;
-        to.measure();
     };
     // The button reports the fish chosen: never the visitor's own, nor one already reported. Off, it keeps its place
     // in the Tab order (aria-disabled) and asks nothing
@@ -103,7 +100,6 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
         // Said once the focus has moved, which could cut it short; for "no-fish", the line under the count says why
         if (outcome === 'no-fish') return;
         said.textContent = reportText(outcome, member.fish.name, lang);
-        to.measure();
     });
     // Escape drops the question; with none asked, it closes the list, the focus back on its button (pane.ts)
     foot.addEventListener('keydown', (event) => {

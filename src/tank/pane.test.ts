@@ -1,6 +1,6 @@
 // A pane under the words (src/tank/pane.ts), on made-up elements, without a DOM library: its button opens and closes
-// it, Escape closes it, and one pane is open at a time. The browser tests (e2e/tank-list.spec.ts,
-// e2e/tank-maker.spec.ts) run it in the page.
+// it, Escape closes it, one pane is open at a time, and it measures itself again when it grows. The browser tests
+// (e2e/tank-list.spec.ts, e2e/tank-maker.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPane, shownPane } from './pane.ts';
 import type { Pane } from './pane.ts';
@@ -11,10 +11,18 @@ const takeFocus = (part: Part) => {
     focused = part;
 };
 
-/** What a pane's code touches of an element: a button, a pane, or a control in one. */
+/** What a pane's code touches of an element: a button, a pane, a control in one, or the words and the tank it hangs
+ * in, laid out. */
 class Part extends EventTarget {
     hidden = false;
-    readonly offsetParent = null;
+    offsetParent: Part | null = null;
+    offsetLeft = 0;
+    offsetTop = 0;
+    offsetWidth = 0;
+    offsetHeight = 0;
+    clientHeight = 0;
+    readonly properties = new Map<string, string>();
+    readonly style = { setProperty: (name: string, value: string) => this.properties.set(name, value) };
     readonly attributes = new Map<string, string>();
     readonly children: Part[] = [];
     setAttribute(name: string, value: string) {
@@ -28,8 +36,29 @@ class Part extends EventTarget {
     }
 }
 
+/** A ResizeObserver: what it watches, and what it calls when one changes size. */
+class Watcher {
+    static all: Watcher[] = [];
+    readonly parts = new Set<Part>();
+    readonly changed: () => void;
+    constructor(changed: () => void) {
+        this.changed = changed;
+        Watcher.all.push(this);
+    }
+    observe(part: Part) {
+        this.parts.add(part);
+    }
+    disconnect() {
+        this.parts.clear();
+    }
+}
+/** This part changed size: what watches it is told. */
+const resized = (part: Part) => Watcher.all.filter(({ parts }) => parts.has(part)).forEach(({ changed }) => changed());
+
 beforeEach(() => {
     focused = undefined;
+    Watcher.all = [];
+    vi.stubGlobal('ResizeObserver', Watcher);
     vi.stubGlobal('window', new EventTarget());
     vi.stubGlobal('document', {
         get activeElement() {
@@ -121,6 +150,26 @@ describe('a pane under the words', () => {
         escape({ taken: true });
         escape({ isComposing: true });
         expect(pane.hidden).toBe(false);
+    });
+
+    it('measures itself again when it grows while open (an error, an answer), and stops watching once closed', () => {
+        const { button, pane, shown } = start();
+        const tank = Object.assign(new Part(), { clientHeight: 600 });
+        const words = Object.assign(new Part(), {
+            offsetParent: tank,
+            offsetLeft: 20,
+            offsetTop: 40,
+            offsetWidth: 300
+        });
+        Object.assign(pane, { offsetParent: words, offsetTop: 80, offsetWidth: 280, offsetHeight: 200 });
+        click(button);
+        expect(shown.area()).toEqual({ left: 20, top: 40, width: 300, height: 280 });
+        expect(pane.properties.get('--room')).toBe('480px');
+        pane.offsetHeight = 230;
+        resized(pane);
+        expect(shown.area()?.height).toBe(310);
+        click(button);
+        expect(Watcher.all.some(({ parts }) => parts.has(pane))).toBe(false);
     });
 
     it('does nothing when closed already', () => {

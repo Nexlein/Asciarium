@@ -307,4 +307,10 @@ describe('making a fish', () => {
         await sender.send(draft);
         expect(asked.map(({ path }) => path)).toEqual(['/api/form-token', '/api/form-token']);
     });
+
+    it("says too many when the token is refused by the network's count, as a refused fish would", async () => {
+        const asked = serve({ '/api/form-token': [429, { error: 'too-many' }] });
+        expect(await createFishSender().send(draft)).toEqual({ outcome: 'too-many' });
+        expect(asked.map(({ path }) => path)).toEqual(['/api/form-token']);
+    });
 });

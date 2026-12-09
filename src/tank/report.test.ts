@@ -55,7 +55,6 @@ function start(chosen: Member, outcome: ReportResult = 'reported', open = true) 
             asked.sent.push(reported);
             return outcome;
         },
-        measure: () => undefined,
         refresh: () => open
     });
     reporting.enable(true);

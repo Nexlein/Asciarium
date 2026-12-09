@@ -86,12 +86,12 @@ One row per test file, by area; the test names say the rest.
 | `src/i18n/dictionaries.test.ts`    | both dictionaries: placeholders, French spacing, lookup                                                                                           |
 | `src/tank/cast.test.ts`            | who swims: yours, the newest, swaps, hidden                                                                                                       |
 | `src/tank/card.test.ts`            | where a card goes, wide and on a phone                                                                                                            |
-| `src/tank/data.test.ts`            | the API client: fish, yours, reports, a new fish, timeouts                                                                                        |
+| `src/tank/data.test.ts`            | the API client: fish, yours, reports, a new fish, its token refused, timeouts                                                                     |
 | `src/tank/keep-loading.test.ts`    | the list asked again until it comes                                                                                                               |
 | `src/tank/list.test.ts`            | the list's order, type-ahead                                                                                                                      |
 | `src/tank/maker-fields.test.ts`    | the maker's first fish, the hue track                                                                                                             |
 | `src/tank/report.test.ts`          | reporting from the list: ask, send, outcome                                                                                                       |
-| `src/tank/pane.test.ts`            | one pane open, focus, Escape                                                                                                                      |
+| `src/tank/pane.test.ts`            | one pane open, focus, Escape, measured again as it grows                                                                                          |
 | `src/tank/light.test.ts`           | the light field: lines, rings, glyphs, canvas size                                                                                                |
 | `src/tank/pointer.test.ts`         | which buttons of a mouse or pen make a ring                                                                                                       |
 | `src/tank/render.test.ts`          | your fish's name kept inside the tank                                                                                                             |

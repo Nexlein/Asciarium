@@ -47,7 +47,7 @@ export interface Pane {
     /** While it is open, the box in the tank of the words, with the button, and the pane under them, as last
      * measured: a fish's card keeps clear of it. */
     area(): Box | undefined;
-    /** Measures that box again: when the tank is laid out, or the pane changed height. */
+    /** Measures that box again: when the tank is laid out, or the pane changed height (it does so itself while open). */
     measure(): void;
     /** Closes it, the focus left where it is. Nothing when it is closed. */
     close(): void;
@@ -67,6 +67,8 @@ export const shownPane = (): Pane | undefined => shown;
  * composition is the field's. */
 export function createPane(button: HTMLElement, pane: HTMLElement, to: PaneHandlers): Pane {
     let area: Box | undefined;
+    // While it is open, it grows with what it says (a maker's error, a report's answer): measured again each time
+    const grows = new ResizeObserver(() => self.measure());
     const self: Pane = {
         isOpen: () => !pane.hidden,
         area: () => area,
@@ -77,6 +79,7 @@ export function createPane(button: HTMLElement, pane: HTMLElement, to: PaneHandl
             if (pane.hidden) return;
             pane.hidden = true;
             button.setAttribute('aria-expanded', 'false');
+            grows.disconnect();
             area = undefined;
             if (shown === self) shown = undefined;
             to.closed?.();
@@ -93,6 +96,7 @@ export function createPane(button: HTMLElement, pane: HTMLElement, to: PaneHandl
         button.setAttribute('aria-expanded', 'true');
         shown = self;
         self.measure();
+        grows.observe(pane);
         to.opened();
     };
 
