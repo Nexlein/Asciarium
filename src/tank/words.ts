@@ -3,7 +3,8 @@
 // (docs/adr/0010-accessibility-and-motion.md), a fish's date and marks on its card, a fish read aloud from the list, a
 // report asked for and what became of it, where the visitor's own fish stands, and the words of making one.
 import type { Me, NameRefusal } from '../../shared/api.ts';
-import type { FishParts } from '../../shared/fish.ts';
+import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
+import { SHAPED } from '../../shared/fish.ts';
 import { NAME_MAX } from '../../shared/name.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
@@ -175,17 +176,18 @@ export function hueText(hue: number, lang: Lang): string {
 export function drawnText(fish: FishParts, lang: Lang): string {
     const words = DICTIONARIES[lang].maker;
     const lower = (text: string) => text.toLocaleLowerCase(lang);
-    const colour = (part: keyof FishParts['colours']) => {
+    const colour = (part: ColouredPart) => {
         const hue = fish.colours[part];
         return hue === 'ink' ? lower(words.ink) : colourText(hue, part === 'tail' ? words.tailColours : words.colours);
     };
-    const parts: [part: string, value: string][] = [
-        [words.tail, `${lower(words.tails[fish.tail])}, ${colour('tail')}`],
-        [words.body, `${lower(words.bodies[fish.body])}, ${colour('body')}`],
-        [words.eye, `${lower(words.eyes[fish.eye])}, ${colour('eye')}`],
-        [words.size, lower(words.sizes[fish.size])]
-    ];
-    return parts.map(([part, value]) => words.drawn.replace('{part}', part).replace('{value}', value)).join(' ');
+    // Each part in its own words: a part missing here fails the typecheck
+    const said: Record<ShapedPart, string> = {
+        tail: `${lower(words.tails[fish.tail])}, ${colour('tail')}`,
+        body: `${lower(words.bodies[fish.body])}, ${colour('body')}`,
+        eye: `${lower(words.eyes[fish.eye])}, ${colour('eye')}`,
+        size: lower(words.sizes[fish.size])
+    };
+    return SHAPED.map((part) => words.drawn.replace('{part}', words[part]).replace('{value}', said[part])).join(' ');
 }
 
 /** The name's length against its longest: "5/16". */

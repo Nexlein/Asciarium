@@ -2,8 +2,8 @@
 // pane, which start from a fish drawn at random. The name is checked with the server's rules (shared/name.ts) once the
 // field is left or the fish sent; the parts are native radio groups, a shape read by its name in words; a hue per part
 // is a slider read as a colour's name, or the theme's ink. Built with textContent, styled through the CSSOM.
-import { BODIES, EYES, HUE_MAX, SIZES, TAILS } from '../../shared/fish.ts';
-import type { FishParts } from '../../shared/fish.ts';
+import { BODIES, COLOURED, EYES, HUE_MAX, SHAPED, SHAPES, SIZES, TAILS } from '../../shared/fish.ts';
+import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
 import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../shared/name.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
@@ -11,23 +11,24 @@ import { paint } from './render.ts';
 import { drawOne, drawUpTo } from './sim.ts';
 import { drawnText, hueText, nameCountText, nameErrorText } from './words.ts';
 
-/** The parts that take a colour, in the order the pane shows them. */
-const COLOURED = ['tail', 'body', 'eye'] as const;
-type Coloured = (typeof COLOURED)[number];
+/** How many runs the hue slider's track is painted in: a stop every 30 degrees today. */
+const TRACK_RUNS = 12;
+
+/** The hue slider's track (tank.css, `--track`): every hue from 0 to `HUE_MAX` and round to 0 again, at the theme's
+ * lightness and chroma, in explicit stops (a gradient interpolates hues in oklch only from Firefox 127). */
+export const HUE_TRACK = `linear-gradient(to right, ${Array.from(
+    { length: TRACK_RUNS + 1 },
+    (_, run) => `oklch(var(--fish-l) var(--fish-c) ${(run * (HUE_MAX + 1)) / TRACK_RUNS}deg)`
+).join(', ')})`;
 
 /** A fish's parts with a hue for each part that takes a colour: never the theme's ink. */
-type DrawnParts = Omit<FishParts, 'colours'> & { colours: Record<Coloured, number> };
+type DrawnParts = Omit<FishParts, 'colours'> & { colours: Record<ColouredPart, number> };
 
-/** A fish to start from: every shape and hue drawn at random. */
+/** A fish to start from: every shape, then every hue, drawn at random in the order of the lists (shared/fish.ts). */
 export function randomParts(random: () => number): DrawnParts {
-    const hue = () => drawUpTo(random, HUE_MAX);
-    return {
-        tail: drawOne(random, TAILS),
-        body: drawOne(random, BODIES),
-        eye: drawOne(random, EYES),
-        size: drawOne(random, SIZES),
-        colours: { tail: hue(), body: hue(), eye: hue() }
-    };
+    const shapes = Object.fromEntries(SHAPED.map((part) => [part, drawOne<unknown>(random, SHAPES[part])]));
+    const colours = Object.fromEntries(COLOURED.map((part) => [part, drawUpTo(random, HUE_MAX)]));
+    return { ...shapes, colours } as DrawnParts;
 }
 
 /** The maker's parts in the page (index.html): the button beside the count, and in the pane the preview, the button
@@ -218,18 +219,18 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     const words = DICTIONARIES[lang].maker;
     // The fish as chosen: its shapes, each part's hue, and the parts in the theme's ink instead
     let drawn = randomParts(Math.random);
-    const inks: Record<Coloured, boolean> = { tail: false, body: false, eye: false };
-    const colourOf = (part: Coloured) => (inks[part] ? 'ink' : drawn.colours[part]);
+    const inks: Record<ColouredPart, boolean> = { tail: false, body: false, eye: false };
+    const colourOf = (part: ColouredPart) => (inks[part] ? 'ink' : drawn.colours[part]);
     const current = (): FishParts => ({
         ...drawn,
         colours: { tail: colourOf('tail'), body: colourOf('body'), eye: colourOf('eye') }
     });
 
     // Each control, to set it to the fish chosen
-    const radios: { part: 'tail' | 'body' | 'eye' | 'size'; inputs: HTMLInputElement[] }[] = [];
-    const sliders: { part: Coloured; range: HTMLInputElement; ink: HTMLInputElement }[] = [];
+    const radios: { part: ShapedPart; inputs: HTMLInputElement[] }[] = [];
+    const sliders: { part: ColouredPart; range: HTMLInputElement; ink: HTMLInputElement }[] = [];
     const draw = () => paint(preview, current(), 'right');
-    const showHue = (part: Coloured, range: HTMLInputElement) => {
+    const showHue = (part: ColouredPart, range: HTMLInputElement) => {
         range.setAttribute('aria-valuetext', hueText(drawn.colours[part], lang));
         range.style.setProperty('--hue', String(drawn.colours[part]));
     };
@@ -247,7 +248,7 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
 
     // A part's shapes, its colour and its ink, in one group; `choose` takes the shape picked
     const partGroup = <T extends string>(
-        part: Coloured,
+        part: ColouredPart,
         legend: string,
         list: readonly T[],
         names: Record<T, string>,
@@ -272,6 +273,7 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         range.min = '0';
         range.max = `${HUE_MAX}`;
         range.step = '1';
+        range.style.setProperty('--track', HUE_TRACK);
         label.htmlFor = range.id;
         label.textContent = words.colour;
         const inkLabel = document.createElement('label');
@@ -304,13 +306,14 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         }
     );
     radios.push({ part: 'size', inputs: sizes.inputs });
-    fields.replaceChildren(
-        name.row,
-        partGroup('tail', words.tail, TAILS, words.tails, (tail) => (drawn = { ...drawn, tail })),
-        partGroup('body', words.body, BODIES, words.bodies, (body) => (drawn = { ...drawn, body })),
-        partGroup('eye', words.eye, EYES, words.eyes, (eye) => (drawn = { ...drawn, eye })),
-        fieldset(words.size, sizes.row)
-    );
+    // A group per part, each with its own words: a part missing here fails the typecheck
+    const groups: Record<ShapedPart, HTMLFieldSetElement> = {
+        tail: partGroup('tail', words.tail, TAILS, words.tails, (tail) => (drawn = { ...drawn, tail })),
+        body: partGroup('body', words.body, BODIES, words.bodies, (body) => (drawn = { ...drawn, body })),
+        eye: partGroup('eye', words.eye, EYES, words.eyes, (eye) => (drawn = { ...drawn, eye })),
+        size: fieldset(words.size, sizes.row)
+    };
+    fields.replaceChildren(name.row, ...SHAPED.map((part) => groups[part]));
     // Enter sends only from the name: on a shape, a hue or a box, the browser would send the fish half chosen
     fields.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target !== name.input)

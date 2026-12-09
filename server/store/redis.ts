@@ -11,6 +11,7 @@
 import { createHash } from 'node:crypto';
 import { STORE_WAIT_MS } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
+import { partsOf } from '../../shared/fish.ts';
 import { fieldsOf, parseJson } from '../../shared/json.ts';
 import { windowEnd } from '../../shared/time.ts';
 import { utcDay } from '../network.ts';
@@ -248,10 +249,11 @@ export class RedisStore implements OwnerStore {
     }
 
     async create(fish: Omit<Fish, 'number'>): Promise<Fish> {
-        const { id, name, tail, body, eye, size, colours, createdAt } = cleanFish(fish, 0);
-        // The number goes between the two halves of the JSON, in the script: the tank holds the very string it lists
+        const { id, name, createdAt } = fish;
+        // The number goes between the two halves of the JSON, in the script: the tank holds the very string it lists,
+        // in cleanFish's order
         const head = `${JSON.stringify({ id }).slice(0, -1)},"number":`;
-        const after = `,${JSON.stringify({ name, tail, body, eye, size, colours, createdAt }).slice(1)}`;
+        const after = `,${JSON.stringify({ name, ...partsOf(fish), createdAt }).slice(1)}`;
         const number = await this.#one(evalCommand(CREATE, ['fish-made', `fish:${id}`, 'tank'], [head, after]));
         return cleanFish(fish, Number(number));
     }

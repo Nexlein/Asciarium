@@ -68,7 +68,7 @@ The token is spent before the limits count, on purpose: a replayed token never c
 | a check without Redis, `has-fish`, `fish-removed`       | not spent                                                                                                   |
 | a limit, after the token check: `too-many`, `tank-full` | spent: each attempt needs a fresh token, sent once it is old enough (`TOKEN_MIN_AGE_MS` in `shared/api.ts`) |
 
-The page (`createFishSender` in `src/tank/data.ts`, [Making a fish](design.md#making-a-fish)) asks for the token as the maker opens and keeps it `TOKEN_KEEP_MS`, under the server's 30 minutes; it sends no sooner than `TOKEN_MIN_AGE_MS` after the token came, timed on its own clock, the token never read. After any answer but `bad-name` it asks for a fresh one; `bad-token` is tried once more, unseen. 201 swims at once, 409 `has-fish` makes it ask `/api/me` again, 409 `fish-removed` is said; any other answer, an error with another status, or none within `MAKE_WAIT`, could not be added. `MAKE_WAIT` outlasts the server's slowest make, `MAKE_STORE_CALLS` store calls in a row of up to `STORE_WAIT_MS` each (`shared/api.ts`): the page never gives up on a fish the server may still make.
+The page (`createFishSender` in `src/tank/data.ts`, [Making a fish](design.md#making-a-fish)) asks for the token as the maker opens and keeps it `TOKEN_KEEP_MS`, under the server's `TOKEN_MAX_AGE_MS` (`shared/api.ts`); it sends no sooner than `TOKEN_MIN_AGE_MS` after the token came, timed on its own clock, the token never read. After any answer but `bad-name` it asks for a fresh one; `bad-token` is tried once more, unseen. 201 swims at once, 409 `has-fish` makes it ask `/api/me` again, 409 `fish-removed` is said; any other answer, an error with another status, or none within `MAKE_WAIT`, could not be added. `MAKE_WAIT` outlasts the server's slowest make, `MAKE_STORE_CALLS` store calls in a row of up to `STORE_WAIT_MS` each (`shared/api.ts`): the page never gives up on a fish the server may still make.
 
 A lost answer: Redis may make the fish and its answer come back past `STORE_WAIT_MS`. The API picks the fish's id before it asks, so its 503 `unavailable` sets the cookie for that id all the same. The next try sends it back: 409 `has-fish` with that fish when Redis made it, a new fish when it did not: a retry never makes a second fish.
 
@@ -116,17 +116,17 @@ sequenceDiagram
     end
 ```
 
-| Step | Checks                                                                                         | Refused, or taken without counting                              |
-| ---- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| 1    | the count per instance, as on every route ([ADR 0020](adr/0020-command-budget-per-network.md)) | 429 `too-many`                                                  |
-| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish             | 400 `bad-request`, 403 `bad-origin`                             |
-| 3    | `id` is a fish id                                                                              | 400 `bad-request`                                               |
-| 4    | the cookie's signature                                                                         | 403 `no-fish`                                                   |
-| 5    | the reported fish is the reporter's own                                                        | 204, nothing counted, no Redis call, whatever that fish's state |
-| 6    | Redis: the reporter's fish swims                                                               | 403 `no-fish`                                                   |
-| 7    | it is a day old, or older; an age that cannot be read is not                                   | 204, nothing counted                                            |
-| 8    | the reports of the day from the address and from its block                                     | 429 `too-many`                                                  |
-| 9    | the store: the fish swims, and this visitor has not reported it yet                            | 404 `not-found`; 204 when already reported                      |
+| Step | Checks                                                                                                    | Refused, or taken without counting                              |
+| ---- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 1    | the count per instance, as on every route ([ADR 0020](adr/0020-command-budget-per-network.md))            | 429 `too-many`                                                  |
+| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish                        | 400 `bad-request`, 403 `bad-origin`                             |
+| 3    | `id` is a fish id                                                                                         | 400 `bad-request`                                               |
+| 4    | the cookie's signature                                                                                    | 403 `no-fish`                                                   |
+| 5    | the reported fish is the reporter's own                                                                   | 204, nothing counted, no Redis call, whatever that fish's state |
+| 6    | Redis: the reporter's fish swims                                                                          | 403 `no-fish`                                                   |
+| 7    | it is a day old (`REPORTER_MIN_AGE_MS` in `server/rules.ts`), or older; an age that cannot be read is not | 204, nothing counted                                            |
+| 8    | the reports of the day from the address and from its block                                                | 429 `too-many`                                                  |
+| 9    | the store: the fish swims, and this visitor has not reported it yet                                       | 404 `not-found`; 204 when already reported                      |
 
 - No honeypot and no form token: a report carries only an id; a swimming fish of its own, a day old, and the limits per address and per block guard it instead.
 - Every report that passes step 8 counts on the address's and the block's limits, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.

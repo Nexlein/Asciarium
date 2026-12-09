@@ -16,6 +16,24 @@ type BodyPart = (typeof BODIES)[number];
 type EyePart = (typeof EYES)[number];
 type FishSize = (typeof SIZES)[number];
 
+/** Each part with its closed list, in the order a fish is drawn, kept and sent: the one list that reading, cleaning
+ * and drawing a fish at random go through. A part of `FishParts` missing here, or one here it lacks, fails the
+ * typecheck. */
+export const SHAPES = { tail: TAILS, body: BODIES, eye: EYES, size: SIZES } as const satisfies {
+    readonly [Part in ShapedPart]: readonly FishParts[Part][];
+};
+
+export type ShapedPart = Exclude<keyof FishParts, 'colours'>;
+
+/** The parts of `SHAPES`, in its order. */
+export const SHAPED = Object.keys(SHAPES) as ShapedPart[];
+
+/** The parts that take a colour, in the order a fish keeps them and the maker shows them; the mouth takes the body's.
+ * `FishParts` takes its colours from this list. */
+export const COLOURED = ['tail', 'body', 'eye'] as const satisfies readonly ShapedPart[];
+
+export type ColouredPart = (typeof COLOURED)[number];
+
 /** The highest hue a part takes, in whole degrees: the next, 360, is 0 again. */
 export const HUE_MAX = 359;
 
@@ -28,8 +46,8 @@ export interface FishParts {
     body: BodyPart;
     eye: EyePart;
     size: FishSize;
-    /** The mouth takes the body's colour. */
-    colours: { tail: PartColour; body: PartColour; eye: PartColour };
+    /** One per part of `COLOURED`. */
+    colours: Record<ColouredPart, PartColour>;
 }
 
 /** A fish as the API sends it. */
@@ -92,14 +110,21 @@ function isPartColour(value: unknown): value is PartColour {
     return value === 'ink' || (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= HUE_MAX);
 }
 
+/** A fish's parts and nothing else, in the order of `SHAPES` and `COLOURED`: the order the API sends them and the
+ * stores keep them, whatever else the value carries. */
+export function partsOf(parts: FishParts): FishParts {
+    const colours = Object.fromEntries(COLOURED.map((part) => [part, parts.colours[part]]));
+    return { ...Object.fromEntries(SHAPED.map((part) => [part, parts[part]])), colours } as FishParts;
+}
+
 /** The parts of an untrusted value, or undefined when one is missing, not in its list, or not a colour. */
 export function readParts(value: unknown): FishParts | undefined {
-    const { tail, body, eye, size, colours } = fieldsOf(value) ?? {};
-    if (!isOneOf(TAILS, tail) || !isOneOf(BODIES, body) || !isOneOf(EYES, eye) || !isOneOf(SIZES, size))
-        return undefined;
-    const { tail: tailColour, body: bodyColour, eye: eyeColour } = fieldsOf(colours) ?? {};
-    if (!isPartColour(tailColour) || !isPartColour(bodyColour) || !isPartColour(eyeColour)) return undefined;
-    return { tail, body, eye, size, colours: { tail: tailColour, body: bodyColour, eye: eyeColour } };
+    const fields = fieldsOf(value);
+    const colours = fieldsOf(fields?.colours);
+    if (!fields || !colours) return undefined;
+    if (!SHAPED.every((part) => isOneOf<unknown>(SHAPES[part], fields[part]))) return undefined;
+    if (!COLOURED.every((part) => isPartColour(colours[part]))) return undefined;
+    return partsOf(fields as unknown as FishParts);
 }
 
 /** A fish from an untrusted value (an API answer, a backup file): its parts in their lists, a fish id, a whole number
@@ -113,8 +138,7 @@ export function readFish(value: unknown): Fish | undefined {
     if (typeof name !== 'string' || typeof createdAt !== 'string') return undefined;
     const made = Date.parse(createdAt);
     if (Number.isNaN(made) || new Date(made).toISOString() !== createdAt) return undefined;
-    const { tail, body, eye, size, colours } = parts;
-    return { id, number, name, tail, body, eye, size, colours, createdAt };
+    return { id, number, name, ...parts, createdAt };
 }
 
 const FISH_ID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;

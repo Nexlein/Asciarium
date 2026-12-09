@@ -1,13 +1,17 @@
-// What axe-core finds against WCAG 2.2 AA on each home and each 404, in each theme, on a computer and a phone: as it
-// loads, then on the home with the list of fish open on a fish and its card, and asked to report it, then with the
-// maker open and a name it refuses. axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it);
+// What axe-core finds against WCAG 2.2 AA on each home and every other page, in each theme, on a computer and a phone:
+// as it loads, then on the home with the list of fish open on a fish and its card, and asked to report it, then with
+// the maker open and a name it refuses. axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it);
 // motion is reduced, so it reads each piece where it rests, not halfway in. Then what forced colours keep of the glass,
 // the fish and the maker's sliders, and on a phone, the size of every word in the tank. Keyboard and screen reader
 // flows: tank-*.spec.ts.
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
+import { LANGS, localizedPath } from '../src/core/lang.ts';
+import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { en } from '../src/i18n/en.ts';
-import { fr } from '../src/i18n/fr.ts';
+import type { Theme } from '../src/ui/themes.ts';
+import { THEMES } from '../src/ui/themes.ts';
+import { PAGES } from '../vite-plugins/pages.ts';
 import { answer, answerMaking, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { openMaker, reachedMiddle } from './tank.ts';
@@ -48,22 +52,25 @@ function smallWords(page: Page) {
 
 test.use({ bypassCSP: true, reducedMotion: 'reduce' });
 
-const THEMES = [
-    ['dark', 'midnight'],
-    ['light', 'daylight']
-] as const;
+/** An init script: the theme as the bar stores a visitor's choice, so every theme is reached, not only the system's
+ * two. */
+function chooseTheme(theme: Theme): void {
+    localStorage.setItem('theme', theme);
+}
 
-for (const { path, words } of [
-    { path: '/', words: en },
-    { path: '/fr/', words: fr }
-]) {
-    for (const [colorScheme, theme] of THEMES) {
+/** The home, the one page with a tank; every other page (vite-plugins/pages.ts) gets the check as it loads. */
+const HOME = '/';
+
+for (const lang of LANGS) {
+    const path = localizedPath(HOME, lang);
+    const words = DICTIONARIES[lang];
+    for (const theme of THEMES) {
         test(`${path} in ${theme}: nothing against WCAG 2.2 AA, as it loads, with the list open and asked to report`, async ({
             page
         }) => {
             const fish = named();
             await answer(page, { fish }, fish[2]);
-            await page.emulateMedia({ colorScheme });
+            await page.addInitScript(chooseTheme, theme);
             await page.goto(path);
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
             await expect(page.locator('.tank .fish')).toHaveCount(fish.length);
@@ -89,7 +96,7 @@ for (const { path, words } of [
         }) => {
             await answer(page, { fish: named() });
             await answerMaking(page);
-            await page.emulateMedia({ colorScheme });
+            await page.addInitScript(chooseTheme, theme);
             await page.goto(path);
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
             const { pane, name } = await openMaker(page, words);
@@ -175,10 +182,15 @@ test("in forced colours, the maker has an edge and its sliders are the system's 
     expect(look.sliders).toEqual(['auto', 'auto', 'auto']);
 });
 
-for (const path of ['/404.html', '/fr/404.html']) {
-    for (const [colorScheme, theme] of THEMES) {
+/** Every other page in each language: the 404 today. */
+const OTHERS = PAGES.filter((one) => one.path !== HOME).flatMap((one) =>
+    LANGS.map((lang) => localizedPath(one.path, lang))
+);
+
+for (const path of OTHERS) {
+    for (const theme of THEMES) {
         test(`${path} in ${theme}: nothing against WCAG 2.2 AA`, async ({ page }) => {
-            await page.emulateMedia({ colorScheme });
+            await page.addInitScript(chooseTheme, theme);
             await page.goto(path);
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
             await page.evaluate(axe.source);

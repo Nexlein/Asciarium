@@ -22,7 +22,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **fixtures.ts** (51) — A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks that nothing broke ...
   - exports: statusOf, test
   - ← e2e/tank
-- **picture.ts** (43) — The tank held still for a picture, the same on every run: fish of every kind, the theme set and the page's random fixed before any script...
+- **picture.ts** (52) — The tank held still for a picture, the same on every run: fish of every kind, the theme set and the page's random fixed before any script...
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/sim, ui/themes, tests/fixtures
   - ← scripts/brand-images
@@ -131,11 +131,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: MemoryStore
   - → shared/fish, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
-- **redis.ts** (440) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+- **redis.ts** (442) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: RedisStore
   - → shared/api, shared/fish, shared/json, shared/time, server/network, server/store/store
   - ← scripts/moderate, server/settings
-- **store.ts** (150) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
+- **store.ts** (141) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
   - exports: FishState, Counter, ReportInput, ReportOutcome, Store, Waiting, OwnerOutcome, Backup, LoadOutcome, OwnerStore, idAndNumber, byNumber, cleanFish, LOADED_TTL_S, AUTO_HIDDEN_TTL_S, StoreUnavailable
   - → shared/fish, shared/time
   - ← scripts/moderate, server/limits, server/routes/fish, server/routes/fixtures, server/serve, server/settings, server/store/backup, server/store/contract, server/store/memory, server/store/redis
@@ -154,8 +154,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: FishList, readFishList, readMe, NewFish, Created, Me, OwnFish, Report, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, REPORT_STORE_CALLS, Health, ERRORS, NameRefusal, ApiError
   - → shared/fish, shared/json, shared/name, shared/time
   - ← e2e/answers, server/form-token, server/http, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/store/redis, tank/cast, tank/data, tank/maker, tank/school, tank/tank, tank/words
-- **fish.ts** (125) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
-  - exports: TAILS, BODIES, EYES, SIZES, HUE_MAX, FishParts, Fish, FishSegment, fishSegments, drawFish, readParts, readFish, isFishId
+- **fish.ts** (149) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
+  - exports: TAILS, BODIES, EYES, SIZES, SHAPES, ShapedPart, SHAPED, COLOURED, ColouredPart, HUE_MAX, FishParts, Fish, FishSegment, fishSegments, drawFish, partsOf, readParts, readFish, isFishId
   - → shared/json
   - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, i18n/en, tank/cast, tank/data, tank/maker-fields, tank/maker, tank/render, tank/school, tank/words, tests/fixtures
 - **json.ts** (23) — JSON from outside the code (a request body, an API answer, a backup file, Upstash's answer), read as untrusted: nothing here throws, and ...
@@ -205,7 +205,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **base.css** (242) — Page base: tokens, type, the bar at the top, and the 404's frame.
   - → styles/tokens.css
   - ← 404.html, index.html
-- **tank.css** (1216) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (1200) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
 - **tokens.css** (123) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
@@ -242,8 +242,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, ListPane, createList
   - → core/lang, tank/cast, tank/data, tank/facts, tank/pane, tank/report, tank/words
   - ← tank/tank
-- **maker-fields.ts** (333) — The maker's form (maker.ts; docs/design.md, "Making a fish"): its parts in the page, and the fields built into the pane, which start from...
-  - exports: randomParts, MakerParts, makerParts, MakerFields, makerFields
+- **maker-fields.ts** (336) — The maker's form (maker.ts; docs/design.md, "Making a fish"): its parts in the page, and the fields built into the pane, which start from...
+  - exports: HUE_TRACK, randomParts, MakerParts, makerParts, MakerFields, makerFields
   - → shared/fish, shared/name, core/lang, i18n/dictionaries, tank/render, tank/sim, tank/words
   - ← tank/maker, tank/tank
 - **maker.ts** (103) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
@@ -284,7 +284,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: startTank
   - → shared/api, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/keep-loading, tank/light, core/lang, tank/list, tank/maker, tank/maker-fields, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/sim, tank/screen, tank/words
   - ← pages/home
-- **words.ts** (222) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
+- **words.ts** (224) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
   - exports: countText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, spokenText, hueText, drawnText, nameCountText, nameErrorText, makeFailedText, madeText
   - → shared/api, shared/fish, shared/name, shared/time, core/lang, i18n/dictionaries, i18n/en, tank/cast, tank/data
   - ← tank/facts, tank/list, tank/maker-fields, tank/maker, tank/report, tank/tank

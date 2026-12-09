@@ -3,11 +3,20 @@
 // (visual.spec.ts) and the share previews (scripts/brand-images.ts), whose contexts reduce motion: nothing then moves
 // by itself.
 import type { Page } from '@playwright/test';
-import type { Fish } from '../shared/fish.ts';
-import { BODIES, EYES, HUE_MAX, SIZES, TAILS } from '../shared/fish.ts';
+import type { Fish, FishParts } from '../shared/fish.ts';
+import { HUE_MAX } from '../shared/fish.ts';
 import { drawOne, drawUpTo, seeded } from '../src/tank/sim.ts';
 import type { Theme } from '../src/ui/themes.ts';
 import { latest } from '../tests/fixtures.ts';
+
+/** The lists of shared/fish.ts as the baselines were drawn from, frozen: a shape or a part added there must not draw
+ * other fish into every picture. Each entry still names a part there (the typecheck). */
+const DRAWN_FROM = {
+    tail: ['><', '}<', ']<', '>=', '>-', '>>'],
+    body: ['(', '{', '[', '#', '=', '~'],
+    eye: ['°', 'o', 'O', '*', '@', 'x'],
+    size: [2, 3, 4]
+} as const satisfies { [Part in 'tail' | 'body' | 'eye' | 'size']: readonly FishParts[Part][] };
 
 /** `count` fish as latest() lists them, each of random parts and colours, now and then the text's own (ink): the same
  * fish on every call, so a picture changes only when the page does. */
@@ -16,10 +25,10 @@ export function varied(count: number): Fish[] {
     const colour = () => (random() < 0.15 ? 'ink' : drawUpTo(random, HUE_MAX));
     return latest(count).map((fish) =>
         Object.assign(fish, {
-            tail: drawOne(random, TAILS),
-            body: drawOne(random, BODIES),
-            eye: drawOne(random, EYES),
-            size: drawOne(random, SIZES),
+            tail: drawOne(random, DRAWN_FROM.tail),
+            body: drawOne(random, DRAWN_FROM.body),
+            eye: drawOne(random, DRAWN_FROM.eye),
+            size: drawOne(random, DRAWN_FROM.size),
             colours: { tail: colour(), body: colour(), eye: colour() }
         })
     );

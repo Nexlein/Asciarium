@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BODIES, EYES, HUE_MAX, SIZES, TAILS } from '../../shared/fish.ts';
-import { randomParts } from './maker-fields.ts';
+import { HUE_TRACK, randomParts } from './maker-fields.ts';
 
 /** A random source that gives these draws in turn. */
 const draws =
@@ -37,5 +37,16 @@ describe('the fish the maker starts from', () => {
             size: 3,
             colours: { tail: 36, body: 180, eye: 270 }
         });
+    });
+});
+
+describe('the hue slider', () => {
+    it("paints its track round the whole circle past HUE_MAX, a stop every 30 degrees, at the theme's lightness", () => {
+        const stops = [...HUE_TRACK.matchAll(/oklch\(var\(--fish-l\) var\(--fish-c\) (\d+)deg\)/g)].map(([, hue]) =>
+            Number(hue)
+        );
+        expect(stops).toEqual(Array.from({ length: 13 }, (_, stop) => stop * 30));
+        expect(stops.at(-1)).toBe(HUE_MAX + 1);
+        expect(HUE_TRACK).toMatch(/^linear-gradient\(to right, oklch/);
     });
 });

@@ -1,6 +1,7 @@
 // What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else
 // ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)). Both pass the same contract tests (contract.ts).
 import type { Fish } from '../../shared/fish.ts';
+import { partsOf } from '../../shared/fish.ts';
 import { DAY_S } from '../../shared/time.ts';
 
 /** A fish as the store knows it. A removed fish keeps only its id and number: the owner deleted the rest. */
@@ -123,18 +124,8 @@ export function byNumber(a: FishState, b: FishState): number {
 /** A fish from its own fields only, in the order the API sends them: nothing else a caller passes can slip into the
  * tank. Both stores build what they keep with it. */
 export function cleanFish(fish: Omit<Fish, 'number'>, number: number): Fish {
-    const { id, name, tail, body, eye, size, colours, createdAt } = fish;
-    return {
-        id,
-        number,
-        name,
-        tail,
-        body,
-        eye,
-        size,
-        colours: { tail: colours.tail, body: colours.body, eye: colours.eye },
-        createdAt
-    };
+    const { id, name, createdAt } = fish;
+    return { id, number, name, ...partsOf(fish), createdAt };
 }
 
 /** How long a loaded backup is remembered: the same backup loaded again within it says done (a cut or unanswered
