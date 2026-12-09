@@ -72,6 +72,9 @@
     --muted: color-mix(in oklab, var(--ink) 66%, var(--bg));
     --line: color-mix(in oklab, var(--ink) 11%, var(--bg));
     --hair: color-mix(in oklab, var(--ink) 10%, transparent);
+    --line-quiet: color-mix(in oklab, var(--ink) 24%, transparent);
+    --line-hover: color-mix(in oklab, var(--ink) 40%, var(--bg));
+    --snow: color-mix(in oklab, var(--ink) 45%, transparent);
 
     /* The bar's text on the water (src/styles/tank.css), where the rays cross: a step nearer the ink than --muted, so
        it reads at AA (tests/tokens.test.ts) */
