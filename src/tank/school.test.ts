@@ -108,6 +108,15 @@ describe('the fish on the page', () => {
         expect(run(world, school, 2)).toBe(1);
     });
 
+    it('keeps a swap that is later than the shortest wait where the list was open for a moment only', () => {
+        // Seed 1 swaps first at 28.6 s, later than the 25 s the wait lasts once a list closes
+        const world = createWorld(1, TANK);
+        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+        run(world, school, 1 / 60, false);
+        expect(run(world, school, 27)).toBe(0);
+        expect(run(world, school, 2)).toBe(1);
+    });
+
     it('takes each fish its width again for a new screen', () => {
         const world = createWorld(1, TANK);
         const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 10);
@@ -300,6 +309,18 @@ describe('fish that must not come back this visit', () => {
         expect(school.leave(waiting)).toBe(false);
         expect(school.cast).toHaveLength(24);
         expect(swamIn(world, school, waiting, 900)).toBe(false);
+    });
+
+    it('a fish that fades out after a swap leaves at once, and the cast stays whole', () => {
+        const { world, built, school } = crowded();
+        const before = new Set(school.cast.map((member) => member.fish.id));
+        while (!school.frame(true)) advance(world, 1 / 60);
+        const leaving = [...before].find((id) => !swims(school, id))!;
+        const cast = school.cast.map((member) => member.fish.id);
+        expect(school.leave(leaving)).toBe(false);
+        expect(school.cast.map((member) => member.fish.id)).toEqual(cast);
+        expect(world.fish.some((swimmer) => swimmer.id === leaving)).toBe(false);
+        expect(built.has(leaving)).toBe(false);
     });
 
     it('a fish reported swims on, but once a swap takes it out it does not come back', () => {

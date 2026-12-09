@@ -86,12 +86,12 @@ One row per test file, by area; the test names say the rest.
 | `src/i18n/dictionaries.test.ts`    | both dictionaries: placeholders, French spacing, lookup                                                                                           |
 | `src/tank/cast.test.ts`            | who swims: yours, the newest, swaps, hidden                                                                                                       |
 | `src/tank/card.test.ts`            | where a card goes, wide and on a phone                                                                                                            |
-| `src/tank/data.test.ts`            | the API client: fish, yours, reports, a new fish, its token refused, timeouts                                                                     |
+| `src/tank/data.test.ts`            | the API client: fish, yours, reports, a new fish, its token kept or refused, timeouts                                                             |
 | `src/tank/keep-loading.test.ts`    | the list asked again until it comes                                                                                                               |
 | `src/tank/list.test.ts`            | the list's order, type-ahead                                                                                                                      |
 | `src/tank/maker-fields.test.ts`    | the maker's first fish, the hue track                                                                                                             |
 | `src/tank/report.test.ts`          | reporting from the list: ask, send, outcome                                                                                                       |
-| `src/tank/pane.test.ts`            | one pane open, focus, Escape, measured again as it grows                                                                                          |
+| `src/tank/pane.test.ts`            | one pane open, focus, Escape (not a composition's), measured again as it grows                                                                    |
 | `src/tank/light.test.ts`           | the light field: lines, rings, glyphs, canvas size                                                                                                |
 | `src/tank/pointer.test.ts`         | which buttons of a mouse or pen make a ring                                                                                                       |
 | `src/tank/render.test.ts`          | your fish's name kept inside the tank                                                                                                             |
@@ -113,9 +113,9 @@ One row per test file, by area; the test names say the rest.
 | `vite-plugins/pages.test.ts`       | pages per language, share tags, sitemap, robots                                                                                                   |
 | `e2e/smoke.spec.ts`                | production headers in a browser, 404, sitemap, images                                                                                             |
 | `e2e/pages.spec.ts`                | each home: words, links, language, themes, pause, no JS                                                                                           |
-| `e2e/tank-decor.spec.ts`           | the decor moves; theme, pause, larger text                                                                                                        |
+| `e2e/tank-decor.spec.ts`           | the decor moves; theme, pause (no jump after it), larger text, the tank laid out again as it grows                                                |
 | `e2e/tank-fish.spec.ts`            | fish swim and fit; empty and failed lists                                                                                                         |
-| `e2e/tank-card.spec.ts`            | the card by mouse and touch                                                                                                                       |
+| `e2e/tank-card.spec.ts`            | the card by mouse and touch; gone once the fish is yours                                                                                          |
 | `e2e/tank-list.spec.ts`            | the list by keyboard, mouse and touch                                                                                                             |
 | `e2e/tank-report.spec.ts`          | reporting, your fish's states, short screens                                                                                                      |
 | `e2e/tank-maker.spec.ts`           | making a fish: keyboard, mouse, refusals, short screens                                                                                           |

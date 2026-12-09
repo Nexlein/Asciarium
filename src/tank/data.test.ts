@@ -140,6 +140,7 @@ describe('reporting a fish', () => {
         [403, { error: 'bad-origin' }, 'failed'],
         [400, { error: 'bad-request' }, 'failed'],
         [500, { error: 'server-error' }, 'failed'],
+        [500, { error: 'no-fish' }, 'failed'],
         [503, { error: 'unavailable' }, 'failed'],
         [200, {}, 'failed']
     ])('answered %i %o, says %s', async (status, body, outcome) => {
@@ -220,6 +221,16 @@ describe('making a fish', () => {
         await vi.advanceTimersByTimeAsync(TOKEN_MIN_AGE_MS);
         await late;
         expect(tokensSent(asked)).toEqual(['token-1', 'token-1', 'token-2']);
+    });
+
+    it('asks no second token for a pane that opens again while the one kept is fresh', async () => {
+        const asked = api();
+        const sender = createFishSender();
+        sender.prepare();
+        await vi.advanceTimersByTimeAsync(TOKEN_MIN_AGE_MS);
+        sender.prepare();
+        await vi.advanceTimersByTimeAsync(TOKEN_MIN_AGE_MS);
+        expect(asked.map(({ path }) => path)).toEqual(['/api/form-token']);
     });
 
     it('keeps the token after a refused name, which the server checks before it spends one; a new one after any other answer', async () => {

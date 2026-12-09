@@ -2,7 +2,7 @@
 // it, Escape closes it, one pane is open at a time, and it measures itself again when it grows. The browser tests
 // (e2e/tank-list.spec.ts, e2e/tank-maker.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPane, shownPane } from './pane.ts';
+import { createPane, focusFree, shownPane } from './pane.ts';
 import type { Pane } from './pane.ts';
 
 /** The element that has the focus. */
@@ -89,15 +89,16 @@ function start() {
 }
 
 const click = (part: Part) => part.dispatchEvent(new Event('click'));
-/** Escape pressed: taken already, or ending a composition, if asked. */
-const escape = ({ taken = false, isComposing = false } = {}) => {
+/** Escape pressed: taken already, or ending a composition (in Safari, only by its key code 229), if asked. */
+const escape = ({ taken = false, isComposing = false, keyCode = 27 } = {}) => {
     const event = Object.assign(new Event('keydown', { cancelable: true }), {
         key: 'Escape',
         isComposing,
-        keyCode: 27
+        keyCode
     });
     if (taken) event.preventDefault();
     window.dispatchEvent(event);
+    return event;
 };
 
 describe('a pane under the words', () => {
@@ -149,7 +150,47 @@ describe('a pane under the words', () => {
         click(button);
         escape({ taken: true });
         escape({ isComposing: true });
+        escape({ keyCode: 229 });
         expect(pane.hidden).toBe(false);
+    });
+
+    it('takes the Escape it handles, so the page does not', () => {
+        const { button } = start();
+        click(button);
+        expect(escape().defaultPrevented).toBe(true);
+    });
+
+    it('has no area once closed', () => {
+        const { button, pane, shown } = start();
+        const tank = Object.assign(new Part(), { clientHeight: 600 });
+        const words = Object.assign(new Part(), { offsetParent: tank, offsetWidth: 300 });
+        Object.assign(pane, { offsetParent: words, offsetHeight: 200 });
+        click(button);
+        expect(shown.area()).toBeDefined();
+        click(button);
+        expect(shown.area()).toBeUndefined();
+    });
+
+    it('takes the pane wider than the words for the width of its area', () => {
+        const { button, pane, shown } = start();
+        const tank = Object.assign(new Part(), { clientHeight: 600 });
+        const words = Object.assign(new Part(), { offsetParent: tank, offsetWidth: 300 });
+        Object.assign(pane, { offsetParent: words, offsetLeft: 50, offsetWidth: 280, offsetHeight: 200 });
+        click(button);
+        expect(shown.area()?.width).toBe(330);
+    });
+
+    it('lets a late answer move the focus from the page, the button or the pane, not from elsewhere', () => {
+        const { button, pane, control } = start();
+        const elsewhere = new Part();
+        const free = () => focusFree(pane as unknown as HTMLElement, button as unknown as HTMLElement);
+        expect(free()).toBe(true);
+        button.focus();
+        expect(free()).toBe(true);
+        control.focus();
+        expect(free()).toBe(true);
+        elsewhere.focus();
+        expect(free()).toBe(false);
     });
 
     it('measures itself again when it grows while open (an error, an answer), and stops watching once closed', () => {

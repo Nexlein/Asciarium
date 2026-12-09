@@ -133,6 +133,17 @@ describe('a fish', () => {
         }
     });
 
+    it('starts whole between the walls, even where fish crowd a narrow tank', () => {
+        const narrow: Tank = { left: 40, right: 300, top: 120, bottom: 700, surface: 30 };
+        const world = createWorld(5, narrow);
+        const out: string[] = [];
+        for (let i = 0; i < 30; i++) {
+            const { id, x, width } = addFish(world, { id: `f${i}`, width: 80, height: 18, depth: 1 });
+            if (x < narrow.left || x + width > narrow.right) out.push(`${id} at ${x}`);
+        }
+        expect(out).toEqual([]);
+    });
+
     it('stays whole inside the tank, whatever its plane and size', () => {
         const world = createWorld(7, TANK);
         for (let i = 0; i < 12; i++)

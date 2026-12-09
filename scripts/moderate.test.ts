@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawFish } from '../shared/fish.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import type { Io } from './moderate.ts';
@@ -103,6 +103,45 @@ describe('npm run moderate', () => {
         expect(io.asked).toEqual(['Delete these 2 fish for good?']);
         expect(io.printed.slice(-2)).toEqual(spam.map(({ id }) => `${id}: Done.`));
         expect(await store.list(60)).toEqual([keep]);
+    });
+
+    it('exits with 1 when one of several changes did not go through, and says which', async () => {
+        class Changing extends MemoryStore {
+            override remove(id: string) {
+                return id === this.stuck ? Promise.resolve('changed' as const) : super.remove(id);
+            }
+            stuck = '';
+        }
+        const store = new Changing();
+        const [first, second] = [await store.create(newFish('One')), await store.create(newFish('Two'))];
+        store.stuck = second.id;
+        const io = terminal();
+        expect(await moderate(['delete', first.id, second.id], store, io)).toBe(1);
+        expect(io.printed.slice(-2)).toEqual([
+            `${first.id}: Done.`,
+            `${second.id}: A fish changed meanwhile: nothing done, look again.`
+        ]);
+    });
+
+    describe('with the clock set', () => {
+        afterEach(() => vi.useRealTimers());
+
+        it('puts a fish back in the tank as of now', async () => {
+            vi.useFakeTimers({ toFake: ['Date'] });
+            vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
+            class Watching extends MemoryStore {
+                at: number | undefined;
+                override restore(id: string, now: number) {
+                    this.at = now;
+                    return super.restore(id, now);
+                }
+            }
+            const store = new Watching();
+            const fish = await store.create(newFish());
+            await store.hide(fish.id);
+            expect(await moderate(['restore', fish.id], store, terminal())).toBe(0);
+            expect(store.at).toBe(Date.parse('2026-12-09T12:00:00Z'));
+        });
     });
 
     it('swaps two numbers after asking', async () => {
@@ -308,5 +347,6 @@ describe('what stopped the script', () => {
         );
         expect(errorText(new Error('Nothing under it'))).toBe('Nothing under it');
         expect(errorText(42)).toBe('42');
+        expect(errorText({ a: 1 })).toBe('{ a: 1 }');
     });
 });
