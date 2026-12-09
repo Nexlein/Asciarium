@@ -250,7 +250,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: FishMaker, createMaker
   - → shared/api, shared/fish, core/lang, tank/data, tank/maker-fields, tank/pane, tank/words
   - ← tank/tank
-- **pane.ts** (112) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts) and the maker (maker.ts), one open...
+- **pane.ts** (133) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts) and the maker (maker.ts), one open...
   - exports: focusFree, composing, PaneHandlers, Pane, shownPane, createPane
   - → tank/card
   - ← tank/list, tank/maker, tank/tank
