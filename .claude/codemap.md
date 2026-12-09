@@ -202,10 +202,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← 404.html
 
 ## src/styles
-- **base.css** (259) — Page base: tokens, type, the bar at the top, and the 404's frame.
+- **base.css** (269) — Page base: tokens, type, the bar at the top, and the 404's frame.
   - → styles/tokens.css
   - ← 404.html, index.html
-- **tank.css** (1216) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (1207) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
 - **tokens.css** (124) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css

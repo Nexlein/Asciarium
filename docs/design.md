@@ -214,18 +214,17 @@ A button beside the count opens the maker while this browser has no fish (`src/t
 
 ## Buttons
 
-Every button reads as ASCII: its words between brackets, `[ Make your fish ]`. The brackets are drawn, not read: `aria-hidden` spans in `index.html` and `src/ui/bar.html`, so a screen reader hears the words alone in every browser (CSS generated text would be read aloud in some).
+Every button reads as ASCII: its words between brackets, `[ Make your fish ]`. The brackets are drawn on `aria-hidden` spans in `index.html` and `src/ui/bar.html` (their class `bracket` in `src/styles/base.css`), so a screen reader hears the words alone; generated text on the button itself would be read aloud in some browsers. No state fills a button with colour: a state turns the brackets into `> <`, the same width in a monospace font, so nothing moves.
 
-| State           | How                                                                                                                                      |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| At rest         | the words and brackets in `--muted`, no box; the one that acts (Make your fish, Add to the tank, Yes) in ink between `--signal` brackets |
-| Hovered         | the words in ink on a faint glass, the brackets a step apart (the bar's stay put); the one that acts fills with ink                      |
-| Open, or chosen | the list's button while the list is open, the theme on: in ink, raised                                                                   |
-| Off             | half faded (`aria-disabled`, so it keeps the focus)                                                                                      |
-| Forced colours  | the system paints each button's border, so every one shows its box; the theme on takes the highlight                                     |
-| Reduced motion  | the brackets step apart at once                                                                                                          |
+| State           | How                                                                                                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| At rest         | the words and brackets in `--muted`; the one that acts (Make your fish, Add to the tank, Yes) in ink between `--signal` brackets                                        |
+| Hovered         | the words in ink between `> <`, `> Make your fish <`; the one that acts keeps its `--signal`. Only on a pointer that hovers: a touch screen keeps the hover after a tap |
+| Open, or chosen | the list's button while the list is open, the theme on: in ink between `> <`                                                                                            |
+| Off             | half faded (`aria-disabled`, so it keeps the focus), no `> <` on hover                                                                                                  |
+| Forced colours  | the system paints each button's border, so every one shows its box; the theme on takes the highlight                                                                    |
 
-The bar's buttons keep their brackets tight, `[Midnight]`, and only turn ink when hovered: the bar stays on one row down to 320 px wide. The maker's choices are boxes with square corners, the same line as the brackets.
+The pause is its drawing alone, two bars or a triangle, with no brackets. The bar's buttons keep their brackets tight, `[Midnight]`: the bar stays on one row down to 320 px wide. The maker's choices are boxes with square corners, the same line as the brackets.
 
 ## Brand images
 

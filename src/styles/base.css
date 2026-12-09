@@ -80,17 +80,23 @@ a {
     gap: 0.25rem;
 }
 
-/* A button's brackets (src/ui/bar.html, index.html): drawn, not read (aria-hidden), in --bracket, else its words'
-   colour */
+/* A button's brackets (src/ui/bar.html, index.html): drawn by CSS on aria-hidden spans, so never read, in --bracket,
+   else its words' colour. A button hovered, chosen or open sets --open and --close: its words between > <, the same
+   width in a monospace font */
 .bracket {
     color: var(--bracket, currentColor);
-    transition:
-        color 0.2s,
-        translate 0.2s var(--ease-out);
 }
 
-/* The bar's buttons: their words between brackets, as every button. The border shows only in forced colours, which
-   paint it */
+.bracket:first-child::before {
+    content: var(--open, '[');
+}
+
+.bracket:last-child::before {
+    content: var(--close, ']');
+}
+
+/* The bar's buttons: the themes' words between brackets, as every button; the pause, its drawing alone. The border
+   shows only in forced colours, which paint it */
 .bar button {
     display: inline-flex;
     align-items: center;
@@ -111,11 +117,21 @@ a {
     color: var(--ink);
 }
 
-/* The theme on: in ink, raised. Keyed on html[data-theme], which the head script sets before the first
+/* Only a pointer that hovers: after a tap, a touch screen keeps :hover until the next tap */
+@media (hover: hover) {
+    .bar button:hover {
+        --open: '>';
+        --close: '<';
+    }
+}
+
+/* The theme on: in ink, between > <. Keyed on html[data-theme], which the head script sets before the first
    paint (aria-pressed follows once the bar's script runs); a new theme adds its line (tests/themes.test.ts) */
 [data-theme='midnight'] [data-theme-id='midnight'],
 [data-theme='daylight'] [data-theme-id='daylight'] {
-    background: color-mix(in oklab, var(--surface) 60%, transparent);
+    --open: '>';
+    --close: '<';
+
     color: var(--ink);
 
     /* Forced colours keep one border colour for all: the theme on takes the system's highlight instead */
@@ -127,7 +143,7 @@ a {
     }
 }
 
-/* The pause (src/ui/motion.ts): two bars between its brackets; while animations are paused (html.still, set before the
+/* The pause (src/ui/motion.ts): two bars; while animations are paused (html.still, set before the
    first paint), a play triangle. The portfolio's own drawing */
 .bar-pause-icon {
     width: 9px;
@@ -173,12 +189,6 @@ a {
 
     .bar button {
         padding: 0;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .bracket {
-        transition: none;
     }
 }
 
