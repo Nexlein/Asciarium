@@ -170,7 +170,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **time.ts** (18) — Time units, named once: seconds for what Redis keeps and Retry-After, milliseconds for the clock (`Date.now()`).
   - exports: HOUR_S, DAY_S, MINUTE_MS, HOUR_MS, DAY_MS, windowEnd
   - ← server/instance-limit, server/limits, server/routes/report, server/rules, server/store/backup, server/store/contract, server/store/redis, server/store/store, shared/api, tank/data, tank/words
-- tests: fish.test.ts, json.test.ts, name.test.ts, time.test.ts
+- tests: api.test.ts, fish.test.ts, json.test.ts, name.test.ts, time.test.ts
 
 ## src/core
 - **lang.ts** (14) — Languages and localized paths, as the portfolio has them: English at /, French at /fr/.

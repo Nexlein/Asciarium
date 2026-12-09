@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HUE_MAX } from '../../shared/fish.ts';
+import { BODIES, EYES, HUE_MAX, SIZES, TAILS } from '../../shared/fish.ts';
 import { randomParts } from './maker-fields.ts';
 
 /** A random source that gives these draws in turn. */
@@ -21,10 +21,10 @@ describe('the fish the maker starts from', () => {
 
     it('reaches the last shapes and HUE_MAX from the highest draws', () => {
         expect(randomParts(() => 0.9999)).toEqual({
-            tail: '>>',
-            body: '~',
-            eye: 'x',
-            size: 4,
+            tail: TAILS.at(-1),
+            body: BODIES.at(-1),
+            eye: EYES.at(-1),
+            size: SIZES.at(-1),
             colours: { tail: HUE_MAX, body: HUE_MAX, eye: HUE_MAX }
         });
     });

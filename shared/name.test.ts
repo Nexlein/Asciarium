@@ -82,7 +82,8 @@ describe('checkName refuses', () => {
     });
 
     it(`more than ${NAME_MAX} characters once NFKC has spelled out ligatures`, () => {
-        expect(refused(cp(0xfb03).repeat(6))).toBe('too-long');
+        // The ligature ﬃ spells out as three letters: one more than NAME_MAX would fit
+        expect(refused(cp(0xfb03).repeat(Math.ceil((NAME_MAX + 1) / 3)))).toBe('too-long');
     });
 
     it.each([
@@ -166,11 +167,20 @@ describe('nameLength', () => {
     });
 });
 
+describe('the name rules', () => {
+    it('keeps a name to 16 code points, and what is typed to 64 UTF-16 units (ADR 0004)', () => {
+        expect(NAME_MAX).toBe(16);
+        expect(NAME_INPUT_MAX).toBe(64);
+    });
+});
+
 describe('normalName', () => {
     it('is the name checkName reads, accepted or not, so a counter on the page counts what the server will', () => {
         expect(normalName(`  ${cp(0xff22)}ulle   d${cp(0x2019)}or `)).toBe("Bulle d'or");
-        expect(normalName(cp(0xfb01).repeat(9))).toBe('fi'.repeat(9));
-        expect(nameLength(normalName(cp(0xfb01).repeat(9)))).toBe(18);
+        // The ligature ﬁ spells out as two letters: past NAME_MAX, whole, and counted as spelled out
+        const long = NAME_MAX / 2 + 1;
+        expect(normalName(cp(0xfb01).repeat(long))).toBe('fi'.repeat(long));
+        expect(nameLength(normalName(cp(0xfb01).repeat(long)))).toBe(NAME_MAX + 2);
         // What the check refuses stays, for it to refuse
         expect(normalName('a\tb')).toBe('a\tb');
     });
