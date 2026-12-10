@@ -45,6 +45,23 @@ A part (a fin) with its own list. A stored fish and the backups (`server/store/b
 
 Fails until done: a unit test that pins the number (`server/limits.test.ts` counts `LIMITS.tankPerDay` out); `npm run test:redis` when a window changes.
 
+## Add a piece to the seabed
+
+A piece of the floor, still or alive ([The seabed](design.md#the-seabed)).
+
+1. `src/tank/seabed/pieces.ts` (a still piece) or `creatures.ts` (one with poses): a function that draws it from `random` and a `size` from 0 to 1, each cell with its classes; `tint` on the cells that take the piece's own hue.
+2. `src/styles/seabed.css`: a rule for each new class, `sb-` before its name, in both themes (`light-dark()`).
+3. `src/tank/seabed/scenes.ts`: where it stands, in a scene; or a new scene, in the kinds `composeSeabed` draws from (`compose.ts`). Its chance in `budget.ts`, for both screens.
+4. Alive: its poses in `draw.ts` (`Posed`), its pace in `life.ts` (`PACE`, `FIRST_POSE`), and its list in `Seabed` (`compose.ts`), so the budget counts it among what moves.
+5. `src/tank/seabed/pieces.test.ts`: the piece among every piece, and its bounds if it takes a size.
+
+| Fails until done                         | Why                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------- |
+| `npm run typecheck`                      | a chance missing on one screen, a pose kind without its pace                     |
+| `src/tank/seabed/pieces.test.ts`         | the piece not a rectangle, or past its bounds                                    |
+| `src/tank/seabed/compose.test.ts`        | the floor past its budget, a piece in the water, scenes that overlap             |
+| `npm run test:visual` (the home's shots) | the floor at the visual tests' seed, if the piece shows there: look, then update |
+
 ## Add a page or a language string
 
 | Change | Files                                                                                                                                                                              | Fails until done                                                                                                                                                         |

@@ -82,7 +82,7 @@ stateDiagram-v2
 
 ## The tank's look
 
-The window is the glass: the tank fills it, seen at night, lit from the surface. `index.html` writes the decor at build time, so the page shows it without JavaScript; `src/tank/` sets it moving.
+The window is the glass: the tank fills it, seen at night, lit from the surface. `index.html` writes the decor at build time, so the page shows it without JavaScript; `src/tank/` sets it moving, and draws a new seabed in place of the page's floor at each visit ([The seabed](#the-seabed)).
 
 ![The tank in Midnight: deep blue water, rays from the surface, fish of many colours over the sand](../e2e/visual.spec.ts-snapshots/home-en-midnight-wide.png)
 
@@ -100,9 +100,9 @@ flowchart LR
 | Water        | a gradient, top, middle and deep (`--water-*` in `tokens.css`): Midnight deep water lit in `--cold`; Daylight clear blue water, `--sky-water` mixed with white, with white light and rays. The portfolio's six colours stay as they are |                                                                                                                          |
 | Rays         | five soft beams from the surface                                                                                                                                                                                                        | sway and brighten, each at its own pace (`decor.ts`)                                                                     |
 | Light field  | `.` `·` `:` on a canvas, where three slow waves cancel out, and rings where the pointer passes or taps                                                                                                                                  | redrawn several times a second (`LIGHT_EVERY` in `tank.ts`)                                                              |
-| Far plane    | two hazed kelp stalks                                                                                                                                                                                                                   | drifts least                                                                                                             |
+| Far plane    | two hazed kelp stalks, the far dunes                                                                                                                                                                                                    | drifts least                                                                                                             |
 | Middle plane | marine snow                                                                                                                                                                                                                             | falls                                                                                                                    |
-| Floor        | dunes, two rocks, four anemones, nine kelp stalks; in Daylight, warm sand and brown rocks (`--sand`, `--rock`)                                                                                                                          | kelp leans, tentacles sway (`decor.ts`)                                                                                  |
+| Floor        | the seabed, drawn at random each visit ([The seabed](#the-seabed)); in Daylight, warm sand and brown rocks (`--sand`, `--rock`)                                                                                                         | some of what lives there moves, by chance (`seabed/life.ts`)                                                             |
 | Near plane   | bubbles from the anemones, one to three at a time                                                                                                                                                                                       | rise, grow, pop at the surface, or at the foot of the bar's controls when they rise beneath them (`sim.ts`, `render.ts`) |
 | Front plane  | two dark kelp stalks out of focus, big snow                                                                                                                                                                                             | drifts most                                                                                                              |
 | Surface      | a line of waves                                                                                                                                                                                                                         | drifts by one wave, over and over (`decor.ts`)                                                                           |
@@ -113,14 +113,42 @@ The planes drift against the mouse, each by its share (`DRIFT` in `src/tank/para
 
 | When                           | The tank                                                                                                                                                                                                                                       |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No JavaScript                  | the decor, still; no light field, snow or bubbles ([as it shows](../e2e/visual.spec.ts-snapshots/no-js-en-dark-wide.png))                                                                                                                      |
-| Reduced motion                 | the decor still, the light field drawn once; no snow or bubbles                                                                                                                                                                                |
+| No JavaScript                  | the decor and the page's own floor, still, on a band of sand; no light field, snow or bubbles ([as it shows](../e2e/visual.spec.ts-snapshots/no-js-en-dark-wide.png))                                                                          |
+| Reduced motion                 | the decor and the seabed still, no crab, the light field drawn once; no snow or bubbles                                                                                                                                                        |
 | The pause                      | everything stops where it is, and goes on from there                                                                                                                                                                                           |
 | Off screen, or the page hidden | the loop stops: no bubbles, light or parallax until it shows again                                                                                                                                                                             |
-| A phone                        | `PHONE` in `screen.ts`: two rays, one rock, two anemones, three kelp stalks on the floor and none far, less snow (`SNOW` in `decor.ts`); the light field's canvas at fewer pixels (`light.ts`)                                                 |
+| A phone                        | `PHONE` in `screen.ts`: two rays, no far stalks, less snow (`SNOW` in `decor.ts`), a lighter seabed cut at its edges (`BUDGET` in `seabed/budget.ts`); the light field's canvas at fewer pixels (`light.ts`)                                   |
 | A theme picked                 | the light field takes the new colour at once                                                                                                                                                                                                   |
 | A short window                 | the tank keeps a `min-height` (`.tank` in `src/styles/tank.css`), room for a pane under the words: on the smallest phones the floor is a short scroll away                                                                                     |
 | Larger text                    | the bar grows, on two rows if it must, and the words, card and fish keep under it (`src/tank/tank.ts` measures it); larger text or spacing (WCAG 1.4.12) makes the tank taller, and it is laid out again once it stops changing (`relayoutOn`) |
+
+## The seabed
+
+Drawn at random once a visit, from the visit's seed: one seed and one width draw one floor ([ADR 0028](adr/0028-the-seabed-is-drawn-at-random.md)). Every count, size and chance is in `BUDGET` (`src/tank/seabed/budget.ts`), a phone's lighter.
+
+```mermaid
+flowchart LR
+    accTitle: How the seabed is made
+    accDescr: The visit's seed and the floor's width in characters go to the composer, which draws the dunes, the scenes, the small things and the crab within the screen's budget. The drawer puts them in the page, and life moves what was drawn to move.
+    seed["seed, width"] --> compose["compose.ts: dunes, scenes, budget"] --> draw["draw.ts: text, shapes, living things"] --> life["life.ts: what moves"]
+```
+
+| Scene        | Holds                                                                                             | By chance                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Reef         | a rock, kelp behind it, an anemone and grass at its feet                                          | a smaller rock against it, a cave with eyes, worms or a small coral on top, a snail, a seahorse |
+| Coral garden | two to four corals of different kinds (brain, bush, fan, sponge tubes), the tallest in the middle | grass at its edges                                                                              |
+| Wreck        | a bottle with a message, half sunk, or an anchor                                                  | a clam or a scallop, a starfish                                                                 |
+| Open sand    | pebbles and shells; an anemone if no scene has one, for the bubbles                               | a crab crossing now and then                                                                    |
+
+| Drawn by chance | How                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which scenes    | in a drawn order, as many as fit the width; one that does not fit gives way to the next                                                                                               |
+| Size            | each piece within its screen's range                                                                                                                                                  |
+| Characters      | a coral's polyps, ridges and rims, a fan's lattice, a bottle's length and paper, an anchor's ring; some pieces turned either way                                                      |
+| Colour          | each living piece a hue of its own at the fish's lightness and chroma (the `sb-tint` class in `src/styles/seabed.css`); sand, rock, shells and what sank in the theme's floor colours |
+| Motion          | whether each living thing moves, and its tempo, up to the budget's cap                                                                                                                |
+
+Each piece stands on sand levelled under it, easing back to the dunes either side, so nothing hangs in the water. The footer lies in the same sand, deeper (`.foot` in `src/styles/seabed.css`).
 
 ## Fish on the page
 

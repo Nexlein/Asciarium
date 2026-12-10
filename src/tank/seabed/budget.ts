@@ -1,0 +1,97 @@
+// How much the seabed holds, per screen (docs/adr/0028-the-seabed-is-drawn-at-random.md): every count, size and chance
+// the composer draws within, in one place, so the floor can be made fuller or quieter here alone. A phone's floor is
+// narrower and lighter.
+import type { Screen } from '../screen.ts';
+
+/** A range a number is drawn within. */
+export interface Range {
+    least: number;
+    most: number;
+}
+
+export interface Budget {
+    /** How many scenes (a reef, a garden, a wreck) are drawn for the floor: one per this many columns, within the
+     * range. Those that would not fit are left out. */
+    scenes: Range & { columnsEach: number };
+    /** How far a scene may stand past each side of the floor, in columns: a phone's floor is cut at its edges. */
+    overhang: number;
+    /** The open sand on a reef's anemone side, in columns; its other side takes what its grass and snail need. */
+    reefMargin: number;
+    /** The reef's rock, by size (0 the smallest, 1 the largest a rock may be: src/tank/seabed/pieces.ts). */
+    rock: Range;
+    /** A garden's pieces, how many, and how large. */
+    garden: Range & { size: Range };
+    /** Stalks of kelp behind a reef's rock. */
+    kelp: Range & { height: Range };
+    /** Small things on the open sand, per 100 columns. */
+    trinkets: number;
+    /** How likely each extra is, from 0 to 1. */
+    chance: {
+        /** A smaller rock against the reef's. */
+        sideRock: number;
+        /** A cave at a large rock's foot, and eyes in it. */
+        cave: number;
+        eyes: number;
+        /** Worms on the rock's top, else a small coral. */
+        worms: number;
+        /** A snail on the rock, a seahorse by the kelp. */
+        snail: number;
+        seahorse: number;
+        /** The wreck: a bottle, else an anchor; a clam beside it, else a scallop now and then. */
+        bottle: number;
+        clam: number;
+        scallop: number;
+        /** A crab that crosses the floor now and then. */
+        crab: number;
+    };
+    /** Of the living things that may move (grass, worms, kelp, anemones, a clam, eyes, a snail, a seahorse), the share
+     * that does, and how many at most. */
+    moving: { share: number; most: number };
+}
+
+export const BUDGET: Readonly<Record<Screen, Budget>> = {
+    wide: {
+        scenes: { least: 2, most: 4, columnsEach: 40 },
+        overhang: 0,
+        reefMargin: 5,
+        rock: { least: 0.35, most: 1 },
+        garden: { least: 2, most: 4, size: { least: 0, most: 1 } },
+        kelp: { least: 2, most: 4, height: { least: 7, most: 13 } },
+        trinkets: 3,
+        chance: {
+            sideRock: 0.6,
+            cave: 0.5,
+            eyes: 0.7,
+            worms: 0.55,
+            snail: 0.35,
+            seahorse: 0.3,
+            bottle: 0.7,
+            clam: 0.6,
+            scallop: 0.6,
+            crab: 0.7
+        },
+        moving: { share: 0.7, most: 24 }
+    },
+    phone: {
+        scenes: { least: 2, most: 3, columnsEach: 20 },
+        overhang: 8,
+        reefMargin: 4,
+        rock: { least: 0, most: 0.3 },
+        garden: { least: 2, most: 2, size: { least: 0, most: 0.4 } },
+        kelp: { least: 1, most: 2, height: { least: 6, most: 10 } },
+        trinkets: 3,
+        chance: {
+            sideRock: 0.2,
+            cave: 0.5,
+            eyes: 0.7,
+            worms: 0.55,
+            snail: 0.2,
+            seahorse: 0.2,
+            bottle: 0.7,
+            clam: 0.5,
+            scallop: 0.5,
+            crab: 0.5
+        },
+        moving: { share: 0.6, most: 10 }
+    }
+};

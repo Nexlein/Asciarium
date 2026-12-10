@@ -1,0 +1,290 @@
+/* The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid of 15 px
+   characters on 16 px rows (GRID in src/tank/seabed/draw.ts), over solid sand and rock cut to their outline. A
+   living piece takes its own hue at the fish's lightness and chroma, set on it by the code; the rest is in the
+   theme's floor colours (--sand, --rock, --ground in src/styles/tokens.css). The footer lies in the same sand, deeper. */
+
+.seabed,
+.seabed-back {
+    position: absolute;
+    inset: 0;
+}
+
+.seabed > *,
+.seabed-back > * {
+    position: absolute;
+    margin: 0;
+}
+
+.seabed > pre,
+.seabed-crab > .seabed-pose,
+.seabed-sediment {
+    font: 400 15px/16px var(--font-mono);
+    white-space: pre;
+}
+
+/* Without JavaScript the page's own floor stands on a band of the same sand; with it, the floor waits for the seabed
+   drawn in its place, rather than show for a moment */
+:root:not(.js) .plane-floor {
+    background: linear-gradient(transparent calc(100% - 70px), var(--ground) calc(100% - 20px));
+}
+
+:root.js .plane-floor > :not(.seabed) {
+    visibility: hidden;
+}
+
+/* The solid shapes: the sand, the rocks, the far dunes hazed into the water */
+.seabed-ground {
+    background: linear-gradient(to bottom, color-mix(in oklab, var(--ground) 55%, transparent), var(--ground) 45px);
+}
+
+.seabed-rock {
+    background: var(--rock-mass);
+}
+
+.seabed-dunes {
+    bottom: 0;
+    background: color-mix(in oklab, var(--sand) 22%, var(--water-mid));
+    opacity: 0.55;
+    filter: blur(1.5px);
+}
+
+/* What leans from its foot: kelp and grass (src/tank/seabed/life.ts) */
+.seabed > .sb-kelp {
+    color: var(--kelp);
+    font: 500 16px/0.92 var(--font-mono);
+    transform-origin: 50% 100%;
+}
+
+.sb-sway {
+    transform-origin: 50% 100%;
+}
+
+/* Sand and rock */
+.sb-sand {
+    color: light-dark(color-mix(in oklab, var(--sand) 70%, #5a4630), color-mix(in oklab, var(--sand) 85%, var(--ink)));
+    font-weight: 500;
+}
+
+.sb-grain {
+    color: light-dark(
+        color-mix(in oklab, var(--sand) 55%, #fff),
+        color-mix(in oklab, var(--sand) 70%, var(--water-deep))
+    );
+}
+
+.sb-rock {
+    color: light-dark(#5e4b39, color-mix(in oklab, var(--rock) 45%, var(--ink)));
+    font-weight: 600;
+}
+
+/* A rock's body, lit from above and the left: four tones, darkest first */
+.sb-rock-t0 {
+    color: light-dark(
+        color-mix(in oklab, var(--rock) 90%, #000),
+        color-mix(in oklab, var(--rock) 55%, var(--water-deep))
+    );
+}
+
+.sb-rock-t1 {
+    color: light-dark(var(--rock), color-mix(in oklab, var(--rock) 85%, var(--water-deep)));
+}
+
+.sb-rock-t2 {
+    color: light-dark(var(--rock-fill), color-mix(in oklab, var(--rock) 80%, var(--ink)));
+}
+
+.sb-rock-t3 {
+    color: light-dark(
+        color-mix(in oklab, var(--rock-fill) 85%, #fff),
+        color-mix(in oklab, var(--rock) 60%, var(--ink))
+    );
+}
+
+.sb-cave {
+    background: light-dark(
+        color-mix(in oklab, var(--rock) 70%, #000),
+        color-mix(in oklab, var(--water-deep) 50%, #000)
+    );
+}
+
+/* What lives takes its own hue (--hue, set by the code), at the fish's lightness and chroma, quieter than the fish */
+.sb-tint {
+    color: oklch(var(--fish-l) var(--fish-c) var(--hue));
+}
+
+/* Corals: their edges stand out, their insides sit back */
+.sb-brain-edge,
+.sb-polyp,
+.sb-tube-rim,
+.sb-fan,
+.sb-plume {
+    font-weight: 600;
+}
+
+.sb-brain {
+    opacity: 0.85;
+}
+
+.sb-stem {
+    opacity: 0.8;
+}
+
+.sb-fan-lattice {
+    opacity: 0.55;
+}
+
+.sb-tube {
+    opacity: 0.9;
+}
+
+.sb-grass {
+    color: var(--kelp);
+    font-weight: 500;
+}
+
+.sb-worm {
+    color: light-dark(
+        color-mix(in oklab, var(--rock-fill) 60%, var(--rock)),
+        color-mix(in oklab, var(--rock-fill) 80%, var(--ink))
+    );
+}
+
+/* Shells, stones and what sank */
+.sb-shell {
+    color: light-dark(#8a5a48, #e2b8a0);
+    font-weight: 500;
+}
+
+.sb-pearl {
+    color: light-dark(#6d6a80, #f4f0ff);
+    font-weight: 700;
+}
+
+.sb-star {
+    color: oklch(calc(var(--fish-l) + 0.02) calc(var(--fish-c) * 1.3) 50deg);
+    font-weight: 700;
+}
+
+.sb-pebble {
+    color: light-dark(#6f6152, #9b958c);
+}
+
+.sb-glass {
+    color: light-dark(#2f6b55, #8fd0b0);
+    font-weight: 600;
+}
+
+.sb-cork {
+    color: light-dark(#7a4f2a, #c69a6a);
+    font-weight: 700;
+}
+
+.sb-paper {
+    color: light-dark(#7a6a48, #efe2bd);
+    font-weight: 600;
+}
+
+.sb-anchor {
+    color: light-dark(#6a4a3a, #b07a5e);
+    font-weight: 700;
+}
+
+/* The living things */
+.sb-crab {
+    color: light-dark(oklch(55% 0.17 32deg), oklch(72% 0.16 35deg));
+    font-weight: 700;
+}
+
+.sb-crab-eye {
+    color: light-dark(#222, #fff);
+    font-weight: 700;
+}
+
+.sb-eyes {
+    color: light-dark(oklch(75% 0.15 95deg), oklch(88% 0.15 95deg));
+    font-weight: 700;
+}
+
+.sb-snail {
+    color: light-dark(#6e6a5a, #c9c3ad);
+}
+
+.sb-snail-shell {
+    color: light-dark(oklch(50% 0.1 60deg), oklch(75% 0.1 60deg));
+    font-weight: 700;
+}
+
+.sb-seahorse,
+.sb-seahorse-eye {
+    color: light-dark(oklch(55% 0.12 70deg), oklch(78% 0.12 70deg));
+    font-weight: 600;
+}
+
+/* The crab's steps stand one on the other */
+.seabed-crab > .seabed-pose {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    margin: 0;
+}
+
+/* The footer: the sand under the floor, deeper, its grains thinning round the links */
+.foot {
+    position: relative;
+    overflow: hidden;
+    padding: 2.75rem var(--gutter) 3rem;
+    background: linear-gradient(var(--ground), var(--ground-deep));
+    color: light-dark(#3a2e20, color-mix(in oklab, var(--ink) 85%, var(--sand)));
+}
+
+.foot > * {
+    position: relative;
+}
+
+/* Its grains thicken downwards: they keep to the footer's foot however tall it grows */
+.foot > .seabed-sediment {
+    position: absolute;
+    inset: auto 0 0;
+    margin: 0;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: radial-gradient(ellipse 34% 75% at 50% 50%, transparent 55%, #000 100%);
+}
+
+/* A phone's links take most of its width */
+@media (width <= 640px) {
+    .foot > .seabed-sediment {
+        mask-image: radial-gradient(ellipse 62% 75% at 50% 50%, transparent 55%, #000 100%);
+    }
+}
+
+.sb-fossil {
+    color: light-dark(color-mix(in oklab, var(--sand) 55%, #4a3a28), color-mix(in oklab, var(--sand) 70%, var(--ink)));
+    font-weight: 600;
+}
+
+.foot a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Brackets round each link, as the tank's buttons: seen, not read out */
+.foot a::before {
+    content: '[ ' / '';
+    opacity: 0.55;
+}
+
+.foot a::after {
+    content: ' ]' / '';
+    opacity: 0.55;
+}
+
+/* Forced colours: the seabed takes the grey of quiet text, as the rest of the decor (src/styles/tank.css), so the fish
+   stand out from it */
+@media (forced-colors: active) {
+    .seabed *,
+    .seabed-back *,
+    .seabed-sediment * {
+        color: GrayText;
+    }
+}

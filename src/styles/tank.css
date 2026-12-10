@@ -118,6 +118,9 @@
 
 .tank-vignette {
     background: radial-gradient(ellipse 85% 75% at 50% 32%, transparent 50%, var(--vignette));
+
+    /* Off the floor: the seabed keeps its colours down to the footer's sand */
+    mask-image: linear-gradient(#000 50%, transparent 88%);
 }
 
 /* The floor: dunes, rocks, kelp and anemones, in characters */

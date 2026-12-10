@@ -55,7 +55,7 @@ function textWidth(font: string, text: string): number | undefined {
 /** How wide a character of the mono font is, per pixel of font size: measured on a canvas, so a fish's width needs no
  * layout read. Measured at each fit, so it follows IBM Plex Mono come in after the first, or the fallback font if it
  * failed to load. */
-function measureAdvance(): number {
+export function measureAdvance(): number {
     return (textWidth(MEASURED_FONT, 'x'.repeat(10)) ?? 600) / 1000;
 }
 

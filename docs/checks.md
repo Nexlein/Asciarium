@@ -102,6 +102,9 @@ One row per test file, by area; the test names say the rest.
 | `src/tank/sim.test.ts`             | the world: steps, swimming, the body's beat, walls, half-turns, bubbles, ripples                                                                  |
 | `src/tank/turns.test.ts`           | each half-turn: no jump at its start or end, within its bounds and times, drawn anew each time                                                    |
 | `src/tank/personality.test.ts`     | a fish's personality: the same every time, each turn for a fair share of fish                                                                     |
+| `src/tank/seabed/grid.test.ts`     | the seabed's drawings: text, mirrors, hues                                                                                                        |
+| `src/tank/seabed/pieces.test.ts`   | every piece of the seabed: a rectangle, within its bounds, the living ones tinted                                                                 |
+| `src/tank/seabed/compose.test.ts`  | the seabed: one seed one floor, the budget, scenes apart, nothing in the water, an anemone on every floor                                         |
 | `src/ui/bar.test.ts`               | a page from the back button takes the pause and theme                                                                                             |
 | `src/ui/motion.test.ts`            | the stored pause, storage blocked                                                                                                                 |
 | `src/ui/storage.test.ts`           | blocked storage never throws                                                                                                                      |
@@ -118,6 +121,7 @@ One row per test file, by area; the test names say the rest.
 | `e2e/smoke.spec.ts`                | Trusted Types under the production headers, 404, sitemap, share images, icons, `security.txt`                                                     |
 | `e2e/pages.spec.ts`                | each home: words, links, language, themes, pause, no JS                                                                                           |
 | `e2e/tank-decor.spec.ts`           | the decor moves; theme, pause (no jump after it), larger text, the tank laid out again as it grows                                                |
+| `e2e/tank-seabed.spec.ts`          | the seabed in the floor's place, one seed one floor, drawn again across a new width, still under reduced motion                                   |
 | `e2e/tank-fish.spec.ts`            | fish swim and fit, their colours, depth, wave and half-turns; empty and failed lists                                                              |
 | `e2e/tank-card.spec.ts`            | the card by mouse and touch; gone once the fish is yours                                                                                          |
 | `e2e/tank-list.spec.ts`            | the list by keyboard, mouse and touch                                                                                                             |

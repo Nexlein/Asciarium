@@ -191,6 +191,16 @@ export function drawOne<T>(random: () => number, list: readonly T[]): T | undefi
     return list[drawUpTo(random, list.length - 1)];
 }
 
+/** The list in an order drawn with `random`, every order as likely (Fisher-Yates); the list itself unchanged. */
+export function shuffled<T>(list: readonly T[], random: () => number): T[] {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = drawUpTo(random, i);
+        [out[i], out[j]] = [out[j]!, out[i]!];
+    }
+    return out;
+}
+
 /** This value kept between `low` and `high`; `low` when there is no room between them. */
 export function clamp(value: number, low: number, high: number): number {
     return Math.max(low, Math.min(high, value));
