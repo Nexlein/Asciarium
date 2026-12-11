@@ -8,14 +8,14 @@ import type { Screen } from '../screen.ts';
 import { between, clamp, drawOne, seeded, shuffled } from '../sim.ts';
 import { BUDGET } from './budget.ts';
 import type { Budget } from './budget.ts';
-import { GRID, blank, tinted } from './grid.ts';
+import { GRID, blank } from './grid.ts';
 import type { Sprite } from './grid.ts';
-import { createGround } from './ground.ts';
-import { COCKLE, CRAB, HERMIT, PEBBLES, ROAM, SHRIMP, SPIRAL, cellsOf, dress } from './pixels.ts';
+import { createGround, farDunes } from './ground.ts';
+import { COCKLE, CRAB, HERMIT, PEBBLES, ROAM, SHRIMP, SPIRAL, dress } from './pixels.ts';
 import type { Look } from './pixels.ts';
-import { flowers, starfish, trinket } from './pieces.ts';
-import { anemoneBed, garden, meadow, prop, reef, stamped, wreck } from './scenes.ts';
-import type { Lay, Scene } from './scenes.ts';
+import { trinket } from './pieces.ts';
+import { ANEMONE, anemoneBed, creature, garden, meadow, posy, prop, reef, star, wreck } from './scenes.ts';
+import type { Lay, Part } from './scenes.ts';
 
 /** Something alive: where it stands (its foot, in columns and rows from the grid's foot), whether it moves, and its
  * tempo, from 0 (slow) to 1 (quick), which src/tank/seabed/life.ts turns into its pace. */
@@ -27,7 +27,7 @@ export interface Living {
 }
 
 /** A pixel creature (pixels.ts): where it stands and how it moves, as any living thing, and how this floor draws it. */
-interface Creature extends Living {
+export interface Creature extends Living {
     look: Look;
 }
 
@@ -122,7 +122,7 @@ export function composeSeabed(
     const count = clamp(Math.round(cols / budget.scenes.columnsEach), budget.scenes.least, budget.scenes.most);
     const edge = SIDE - budget.overhang;
     const inside = cols - 2 * edge;
-    const kept: Scene[] = [];
+    const kept: Part[] = [];
     let used = 0;
     let hasReef = false;
     for (const make of [...shuffled([reef, garden, wreck, meadow], random), random() < 0.5 ? meadow : garden]) {
@@ -149,7 +149,7 @@ export function composeSeabed(
     }
     spread(scenes, cols, bed ? SIDE : edge, random).forEach((col, i) => {
         const scene = scenes[i]!;
-        scene.place(col);
+        scene.put(col);
         // The anemone's bed is open sand, not a scene
         if (scene !== bed) seabed.scenes.push({ col, width: scene.width });
     });
@@ -161,7 +161,7 @@ export function composeSeabed(
         col >= 1 &&
         col + width < cols &&
         taken.every((span) => col + width + 1 < span.col || col > span.col + span.width + 1) &&
-        seabed.anemones.every((spot) => col + width + 3 < spot.col || col > spot.col + 4);
+        seabed.anemones.every((spot) => col + width - 1 < spot.col - ANEMONE.reach || col > spot.col + ANEMONE.reach);
     const claim = (col: number, width: number) => {
         ground.settle(col, width);
         taken.push({ col, width });
@@ -172,29 +172,23 @@ export function composeSeabed(
         [HERMIT, budget.chance.hermit, 0, seabed.hermits]
     ] as const) {
         if (random() >= chance) continue;
-        const room = cellsOf(figure, seabed.column).cols + 2 * roam;
+        const thing = creature(lay, figure, list, roam);
         const from = drawOne(
             random,
-            Array.from({ length: cols }, (_, col) => col).filter((col) => open(col, room))
+            Array.from({ length: cols }, (_, col) => col).filter((col) => open(col, thing.width))
         );
         if (from === undefined) continue;
-        claim(from, room);
-        list.push({
-            col: from + roam,
-            row: ground.surface(from),
-            moves: false,
-            tempo: random(),
-            look: dress(figure, paint)
-        });
+        claim(from, thing.width);
+        thing.put(from);
     }
     // Small things: a starfish, a few flowers, pebbles or a shell
     for (let i = 0, n = Math.round((cols / 100) * budget.trinkets); i < n; i++) {
         const kind = random();
         const thing =
             kind < 0.25
-                ? stamped(lay, tinted(starfish(), Math.floor(paint() * 360), paint))
+                ? star(lay)
                 : kind < 0.55
-                  ? stamped(lay, tinted(flowers(random, 0).open, Math.floor(paint() * 360), paint, 40))
+                  ? posy(lay)
                   : prop(lay, drawOne(random, [PEBBLES, COCKLE, SPIRAL] as const));
         const col = Math.round(between(random, 1, cols - 3));
         if (!open(col, thing.width)) continue;
@@ -211,7 +205,7 @@ export function composeSeabed(
 
 /** Where each scene starts: in order, the open sand shared out among the gaps between them and the sides, each gap
  * between two scenes at least GAP; `edge` columns in from each side. */
-function spread(scenes: Scene[], cols: number, edge: number, random: () => number): number[] {
+function spread(scenes: Part[], cols: number, edge: number, random: () => number): number[] {
     const free = cols - 2 * edge - scenes.reduce((sum, scene) => sum + scene.width, 0) - GAP * (scenes.length - 1);
     const shares = Array.from({ length: scenes.length + 1 }, () => 0.5 + random());
     const total = shares.reduce((sum, share) => sum + share, 0);
@@ -222,16 +216,6 @@ function spread(scenes: Scene[], cols: number, edge: number, random: () => numbe
         col += scene.width + GAP;
         return at;
     });
-}
-
-/** The far dunes: a slower swell, higher, behind everything. */
-function farDunes(cols: number, random: () => number): number[] {
-    const long = { k: (2 * Math.PI) / between(random, 130, 230), phase: between(random, 0, 7) };
-    const short = { k: (2 * Math.PI) / between(random, 45, 80), phase: between(random, 0, 7) };
-    return Array.from(
-        { length: cols },
-        (_, col) => 3.2 + 2.4 * Math.sin(col * long.k + long.phase) + 0.7 * Math.sin(col * short.k + short.phase)
-    );
 }
 
 /** The footer's sand: grains thickening downwards, and a shell or two buried in it. */

@@ -1,6 +1,6 @@
 // How much the seabed holds, per screen (docs/adr/0028-the-seabed-is-drawn-at-random.md): every count, size and chance
-// the composer draws within, in one place, so the floor can be made fuller or quieter here alone. A phone's floor is
-// narrower and lighter.
+// of a piece the composer draws within, in one place, so the floor can be made fuller or quieter here alone; the draws
+// that only pick a side, a shape or a look stay where they are drawn. A phone's floor is narrower and lighter.
 import type { Screen } from '../screen.ts';
 
 /** A range a number is drawn within. */
@@ -43,9 +43,11 @@ export interface Budget {
         scallop: number;
         /** A crab that crosses the floor now and then. */
         crab: number;
-        /** Sea flowers at a garden's edge; a hermit crab and a shrimp on the open sand; an urchin by a wreck or in a
-         * meadow. */
+        /** Sea flowers at a garden's edge, else grass now and then; a starfish by a wreck; a hermit crab and a shrimp
+         * on the open sand; an urchin by a wreck or in a meadow. */
         flowers: number;
+        grass: number;
+        starfish: number;
         hermit: number;
         shrimp: number;
         urchin: number;
@@ -76,6 +78,8 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             scallop: 0.6,
             crab: 0.7,
             flowers: 0.6,
+            grass: 0.6,
+            starfish: 0.5,
             hermit: 0.4,
             shrimp: 0.7,
             urchin: 0.5
@@ -102,6 +106,8 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             scallop: 0.5,
             crab: 0.5,
             flowers: 0.5,
+            grass: 0.5,
+            starfish: 0.5,
             hermit: 0.3,
             shrimp: 0.5,
             urchin: 0.4

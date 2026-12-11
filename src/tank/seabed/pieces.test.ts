@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../sim.ts';
 import { textOf, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
-import { bush, edge, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
+import { bush, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
 
 /** Each piece that takes a size, by name. */
 const SIZED = {
@@ -100,11 +100,5 @@ describe('rock', () => {
         ).toBe(true);
         expect(rock(seeded(3), 1, false).cave).toBeUndefined();
         expect(rock(seeded(3), 0, true).cave).toBeUndefined();
-    });
-});
-
-describe('edge', () => {
-    it('draws a line low or high in its row', () => {
-        expect([0, 0.3, 0.6, 0.9].map(edge).join('')).toBe("_.-'");
     });
 });

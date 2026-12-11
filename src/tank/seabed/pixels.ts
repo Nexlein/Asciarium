@@ -2,9 +2,8 @@
 // figure of square pixels in its poses, drawn in one of its palettes and, if it faces a way, either way. Rows of
 // palette letters, top first, '.' clear; src/tank/seabed/draw.ts draws them as SVG. Pure: no page.
 import { drawOne } from '../sim.ts';
+import type { Random } from '../sim.ts';
 import { GRID } from './grid.ts';
-
-type Random = () => number;
 
 /** Colours by palette letter. */
 export type Palette = Readonly<Record<string, string>>;

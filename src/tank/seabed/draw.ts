@@ -3,9 +3,9 @@
 // in the far plane, the living things each in an element of their own for src/tank/seabed/life.ts to move, and the
 // sediment under the footer's links. Every style goes through the CSSOM and every character through textContent
 // (docs/architecture.md#rules); the classes are in src/styles/seabed.css.
-import type { Living, Seabed } from './compose.ts';
-import { EYES, PLUME } from './creatures.ts';
+import type { Creature, Living, Seabed } from './compose.ts';
 import { GRID } from './grid.ts';
+import { EYES, PLUME } from './pieces.ts';
 import type { Sprite } from './grid.ts';
 import { PIXEL, ROAM, cellsOf, facesLeft, pose } from './pixels.ts';
 import type { Look, Pixels } from './pixels.ts';
@@ -71,10 +71,15 @@ function placed(
 ): HTMLElement {
     const element = document.createElement(tag);
     element.className = cls;
-    element.style.left = `${(col * cell).toFixed(1)}px`;
-    element.style.bottom = `${GRID.base + row * GRID.line + lift}px`;
+    stand(element, cell, col, row, lift);
     parent.append(element);
     return element;
+}
+
+/** Stands an element `col` columns in, `cell` pixels a column, its foot on `row`, `lift` pixels higher. */
+function stand(element: HTMLElement | SVGElement, cell: number, col: number, row: number, lift = 0): void {
+    element.style.left = `${(col * cell).toFixed(1)}px`;
+    element.style.bottom = `${GRID.base + row * GRID.line + lift}px`;
 }
 
 /** Writes a drawing into a block of text: a span per run of characters that share their classes and hue. A tint
@@ -127,7 +132,9 @@ function mass(
     element.style.width = `${wide.toFixed(1)}px`;
     element.style.height = `${tall.toFixed(1)}px`;
     const outline = heights.map((height, j) => `${((j + 0.5) * cell).toFixed(1)}px ${top(height)}px`);
-    element.style.clipPath = `polygon(0px ${tall}px, 0px ${top(heights[0]!)}px, ${outline.join(', ')}, ${wide.toFixed(1)}px ${top(heights.at(-1)!)}px, ${wide.toFixed(1)}px ${tall}px)`;
+    const right = wide.toFixed(1);
+    const corners = [`0px ${tall}px`, `0px ${top(heights[0]!)}px`, ...outline, `${right}px ${top(heights.at(-1)!)}px`];
+    element.style.clipPath = `polygon(${[...corners, `${right}px ${tall}px`].join(', ')})`;
     parent.append(element);
     return element;
 }
@@ -160,8 +167,7 @@ function pixelArt({ rows, palette }: Pixels): SVGSVGElement {
 /** A pixel drawing standing at `col`, its foot on `row`. */
 function placedArt(pixels: Pixels, parent: HTMLElement, cell: number, col: number, row: number): SVGSVGElement {
     const svg = pixelArt(pixels);
-    svg.style.left = `${(col * cell).toFixed(1)}px`;
-    svg.style.bottom = `${GRID.base + row * GRID.line}px`;
+    stand(svg, cell, col, row);
     parent.append(svg);
     return svg;
 }
@@ -266,24 +272,18 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
                 fill(placed('pre', 'seabed-pose', layer, cell, living.col, living.row), sprite)
             ) as [HTMLElement, HTMLElement]
         }) satisfies Posed;
+    const posedFigure = (kind: 'clam' | 'hermit') => (living: Creature) =>
+        ({ kind, living, poses: posedArt(living.look, layer, cell, living.col, living.row) }) satisfies Posed;
     const posed = [
         ...seabed.plumes.map((living) =>
             posedText(living, 'plume', [glyph(living.ch, 'plume tint', living.hue), glyph(PLUME.in, 'worm')])
         ),
-        ...seabed.clams.map((living) => ({
-            kind: 'clam' as const,
-            living,
-            poses: posedArt(living.look, layer, cell, living.col, living.row)
-        })),
+        ...seabed.clams.map(posedFigure('clam')),
         ...seabed.eyes.map((living) =>
             posedText(living, 'eyes', [glyph(living.open, 'eyes'), glyph(EYES.shut, 'eyes')])
         ),
         ...seabed.blooms.map((living) => posedText(living, 'bloom', [living.open, living.shut])),
-        ...seabed.hermits.map((living) => ({
-            kind: 'hermit' as const,
-            living,
-            poses: posedArt(living.look, layer, cell, living.col, living.row)
-        }))
+        ...seabed.hermits.map(posedFigure('hermit'))
     ];
     const glows: DrawnSeabed['glows'] = [
         ...seabed.corals.map((living) => ({

@@ -3,15 +3,9 @@
 // (src/tank/seabed/budget.ts bounds it per screen); a cell marked `tint` takes the piece's hue when it is laid out
 // (compose.ts). Pure: no page.
 import { between, drawOne } from '../sim.ts';
-import { art, blank, trimmed } from './grid.ts';
+import type { Random } from '../sim.ts';
+import { art, blank, edge, narrowed, trimmed } from './grid.ts';
 import type { Sprite } from './grid.ts';
-
-type Random = () => number;
-
-/** A character for a surface line at this height within its row, from 0 (its foot) to 1 (its top): `_.-'`. */
-export function edge(share: number): string {
-    return share < 0.25 ? '_' : share < 0.5 ? '.' : share < 0.75 ? '-' : "'";
-}
 
 /** A rock in the house style: a dome with `_.-'` shoulders and a `:` body lit from above and the left, leaning a
  * little, a bump on it; a cave at its foot if asked. `profile` gives its height in rows at each column, for the solid
@@ -230,17 +224,6 @@ export function grass(random: Random, size: number): Sprite {
     return narrowed(trimmed(sprite));
 }
 
-/** The drawing without blank columns at its sides. */
-function narrowed(sprite: Sprite): Sprite {
-    const cols = sprite[0]?.length ?? 0;
-    const used = (col: number) => sprite.some((line) => line[col]!.ch !== ' ');
-    let first = 0;
-    let last = cols - 1;
-    while (first < last && !used(first)) first++;
-    while (last > first && !used(last)) last--;
-    return sprite.map((line) => line.slice(first, last + 1));
-}
-
 /** A starfish, seen from above, in its piece's hue. */
 export function starfish(): Sprite {
     return art('*', () => 'star tint');
@@ -261,3 +244,9 @@ export function trinket(random: Random): Sprite {
     const [text, cls] = drawOne(random, TRINKETS);
     return art(text, () => cls);
 }
+
+/** A worm's plume, out in one of its shapes, and pulled into its tube. */
+export const PLUME = { out: ['Y', '*', '¥'], in: '·' } as const;
+
+/** Eyes in a cave, open in one of their shapes, and as they blink. */
+export const EYES = { open: ['°°', 'ºº', '••'], shut: '--' } as const;

@@ -5,7 +5,7 @@
  * is the mono font's advance wide, 7.2 px by its metrics, which some systems round down to 7 px: the page measures it
  * (src/tank/seabed/seabed.ts). The composer sizes the pixel creatures against the narrower of that and `narrowest`,
  * so none runs past the columns it takes, whatever font draws them (src/tank/seabed/pixels.ts). */
-export const GRID = { font: 12, line: 12, base: 20, narrowest: 7 } as const;
+export const GRID = { line: 12, base: 20, narrowest: 7 } as const;
 
 /** One character of a drawing. `cls` names its classes, without their `sb-` prefix, space-separated; `hue`, when set,
  * colours it at the fish's lightness and chroma; a cell marked `tint` takes its piece's hue (tinted() below). */
@@ -68,8 +68,24 @@ function used(line: Cell[]): boolean {
     return line.some((cell) => cell.ch !== ' ');
 }
 
+/** A character for a surface line at this height within its row, from 0 (its foot) to 1 (its top): `_.-'`. */
+export function edge(share: number): string {
+    return share < 0.25 ? '_' : share < 0.5 ? '.' : share < 0.75 ? '-' : "'";
+}
+
 /** The rows that hold a character: the drawing without blank rows at its top or bottom. */
 export function trimmed(sprite: Sprite): Sprite {
     const first = sprite.findIndex(used);
     return first < 0 ? [] : sprite.slice(first, sprite.findLastIndex(used) + 1);
+}
+
+/** The drawing without blank columns at its sides. */
+export function narrowed(sprite: Sprite): Sprite {
+    const cols = sprite[0]?.length ?? 0;
+    const filled = (col: number) => sprite.some((line) => line[col]!.ch !== ' ');
+    let first = 0;
+    let last = cols - 1;
+    while (first < last && !filled(first)) first++;
+    while (last > first && !filled(last)) last--;
+    return sprite.map((line) => line.slice(first, last + 1));
 }

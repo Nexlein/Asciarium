@@ -3,11 +3,9 @@
 // levelled under it, never on a slope, so it neither hangs in the water nor sinks unevenly. Rows count up from the
 // grid's foot. Pure: no page.
 import { between, clamp, drawOne } from '../sim.ts';
-import { blank, space } from './grid.ts';
+import type { Random } from '../sim.ts';
+import { blank, edge, space } from './grid.ts';
 import type { Cell, Sprite } from './grid.ts';
-import { edge } from './pieces.ts';
-
-type Random = () => number;
 
 export interface Ground {
     /** The characters, top row first. */
@@ -162,4 +160,14 @@ export function createGround(cols: number, rows: number, random: Random): Ground
                     if (free(x)) reshape(x, flat + ((level[x]! - flat) * j) / (RAMP + 1));
         }
     };
+}
+
+/** The far dunes: a slower swell, higher, behind everything. */
+export function farDunes(cols: number, random: Random): number[] {
+    const long = { k: (2 * Math.PI) / between(random, 130, 230), phase: between(random, 0, 7) };
+    const short = { k: (2 * Math.PI) / between(random, 45, 80), phase: between(random, 0, 7) };
+    return Array.from(
+        { length: cols },
+        (_, col) => 3.2 + 2.4 * Math.sin(col * long.k + long.phase) + 0.7 * Math.sin(col * short.k + short.phase)
+    );
 }

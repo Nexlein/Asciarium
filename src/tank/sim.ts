@@ -174,6 +174,9 @@ export function seeded(seed: number): () => number {
     };
 }
 
+/** A source of numbers from 0 to 1, as Math.random or a seeded sequence. */
+export type Random = () => number;
+
 /** A number from `low` to `high`, drawn. */
 export function between(random: () => number, low: number, high: number): number {
     return low + random() * (high - low);

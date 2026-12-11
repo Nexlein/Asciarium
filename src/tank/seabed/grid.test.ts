@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { art, blank, textOf, tinted, trimmed, widthOf } from './grid.ts';
+import { art, blank, edge, narrowed, textOf, tinted, trimmed, widthOf } from './grid.ts';
 
 describe('art', () => {
     it('pads every line to the longest, and gives spaces no class', () => {
@@ -10,12 +10,19 @@ describe('art', () => {
     });
 });
 
-describe('widthOf and trimmed', () => {
-    it('measure a drawing, and drop its blank rows at the top and bottom', () => {
+describe('widthOf, trimmed and narrowed', () => {
+    it('measure a drawing, and drop its blank rows at the top and bottom, and its blank columns at the sides', () => {
         const sprite = [...blank(1, 3), ...art('o o', () => 'pebble'), ...blank(2, 3)];
         expect(widthOf(sprite)).toBe(3);
         expect(textOf(trimmed(sprite))).toBe('o o');
         expect(trimmed(blank(2, 2))).toEqual([]);
+        expect(textOf(narrowed(art('  o \n  oo', () => 'pebble')))).toBe('o \noo');
+    });
+});
+
+describe('edge', () => {
+    it('draws a line low or high in its row', () => {
+        expect([0, 0.3, 0.6, 0.9].map(edge).join('')).toBe("_.-'");
     });
 });
 

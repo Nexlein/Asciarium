@@ -8,6 +8,7 @@ import { widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import * as pixels from './pixels.ts';
 import type { Look } from './pixels.ts';
+import { ANEMONE } from './scenes.ts';
 
 const { ROAM, cellsOf } = pixels;
 
@@ -56,7 +57,12 @@ function footed(seabed: Seabed): Foot[] {
         ...seabed.grass.map(textFoot('grass')),
         ...seabed.corals.map(textFoot('coral')),
         ...seabed.blooms.map(({ open, ...thing }) => textFoot('bloom')({ ...thing, sprite: open })),
-        ...seabed.anemones.map(({ col, row }) => ({ what: 'anemone', col: col - 1, row, width: 3 }))
+        ...seabed.anemones.map(({ col, row }) => ({
+            what: 'anemone',
+            col: col - ANEMONE.foot,
+            row,
+            width: 2 * ANEMONE.foot + 1
+        }))
     ];
 }
 
