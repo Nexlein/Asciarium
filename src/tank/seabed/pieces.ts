@@ -1,9 +1,11 @@
 // The seabed's still pieces (docs/adr/0028-the-seabed-is-drawn-at-random.md): each a recognisable shape whose size,
 // details and characters are drawn, so no two floors are alike. `size` runs from 0, the smallest, to 1, the largest
 // (src/tank/seabed/budget.ts bounds it per screen); a cell marked `tint` takes the piece's hue when it is laid out
-// (compose.ts). Pure: no page.
+// (compose.ts). Each is built from rules, its characters drawn from their families (glyphs.ts), never picked from a
+// list of finished shapes. Pure: no page.
 import { between, drawOne } from '../sim.ts';
 import type { Random } from '../sim.ts';
+import { GLYPHS, glyph, glyphs } from './glyphs.ts';
 import { art, blank, edge, narrowed, trimmed } from './grid.ts';
 import type { Sprite } from './grid.ts';
 
@@ -72,16 +74,23 @@ function carve(sprite: Sprite, random: Random): Rock['cave'] {
     return { col: col + 1, width: width - 2 };
 }
 
-/** A branching coral: a trunk that forks, and forks again, each branch rising its own height to a polyp. */
+/** How far a coral bush reaches either side of its trunk, at most, in columns. */
+const BUSH_REACH = 7;
+
+/** A branching coral: a trunk that forks, and forks again, each branch rising its own height to a polyp. Each fork
+ * spreads wider than all those above it together, so two branches never meet. */
 export function bush(random: Random, size: number): Sprite {
-    const spans =
-        size > 0.55
-            ? [4, 2, 1]
-            : drawOne(random, [
-                  [2, 1],
-                  [3, 1]
-              ] as const);
-    const tip = drawOne(random, ['°', '·', '*', 'o', '¤'] as const);
+    // From the top fork down: one column, then each one wider than those above it together, a column more now and
+    // then if the whole still fits
+    const spansOf = (extra: () => number) => {
+        const spans = [1];
+        while (spans.length < (size > 0.55 ? 3 : 2))
+            spans.unshift(spans.reduce((sum, span) => sum + span, 1) + extra());
+        return spans;
+    };
+    const drawn = spansOf(() => (random() < 0.5 ? 1 : 0));
+    const spans = drawn.reduce((sum, span) => sum + span, 0) <= BUSH_REACH ? drawn : spansOf(() => 0);
+    const tip = glyph(random, random() < 0.5 ? GLYPHS.round.slice(2) : GLYPHS.star);
     const reach = spans.reduce((sum, span) => sum + span, 0);
     const cols = 2 * reach + 1;
     const rows = 2 + spans.length * 3;
@@ -110,11 +119,12 @@ export function bush(random: Random, size: number): Sprite {
     return trimmed(sprite);
 }
 
-/** A sea fan: five rays spread from its foot, a light lattice between them. */
+/** A sea fan: rays spread from its foot, three to seven, a light lattice between them. */
 export function fan(random: Random, size: number): Sprite {
     const rows = 3 + Math.round(size * 2);
     const spread = between(random, 0.7, 1.15);
-    const lattice = { share: between(random, 0.1, 0.4), ch: drawOne(random, ['·', ':', '∴', '░'] as const) };
+    const lattice = { share: between(random, 0.1, 0.4), ch: glyph(random, GLYPHS.lattice) };
+    const rays = 3 + Math.floor(random() * 5);
     const cols = Math.ceil(2 * rows * spread) + 3;
     const mid = Math.floor(cols / 2);
     const sprite = blank(rows, cols);
@@ -124,80 +134,92 @@ export function fan(random: Random, size: number): Sprite {
         if (up > 1)
             for (let col = mid - half + 1; col < mid + half; col++)
                 if (random() < lattice.share) sprite[row]![col] = { ch: lattice.ch, cls: 'fan-lattice tint' };
-        for (const ray of [-1, -0.5, 0, 0.5, 1])
+        for (let i = 0; i < rays; i++) {
+            const ray = (2 * i) / (rays - 1) - 1;
             sprite[row]![mid + Math.round(ray * up * spread)] = {
-                ch: ray < 0 ? '╲' : ray > 0 ? '╱' : '│',
+                ch: ray < -0.2 ? '╲' : ray > 0.2 ? '╱' : '│',
                 cls: 'fan tint'
             };
+        }
     }
     return trimmed(sprite);
 }
 
-/** Sponge tubes: open pipes of their own heights, side by side, the tallest in the middle. */
+/** Sponge tubes: open pipes of their own heights and widths, side by side, the tallest in the middle; their rims
+ * round or square, their walls thin or thick. */
 export function tubes(random: Random, size: number): Sprite {
     const count = 2 + Math.round(size * 2);
-    const [rim, wall] = drawOne<readonly [string, string]>(random, [
-        ['╭╮', '││'],
-        ['┌┐', '││'],
-        ['╭─╮', '│ │']
-    ]);
-    const width = rim.length + 1;
-    const heights = Array.from({ length: count }, (_, i) =>
-        Math.round((2 + size * 2 + random() * 1.5) * (i === Math.floor(count / 2) ? 1 : 0.7))
+    const round = random() < 0.5;
+    const line =
+        random() < 0.3
+            ? { left: '┏', right: '┓', wall: '┃', across: '━' }
+            : { left: round ? '╭' : '┌', right: round ? '╮' : '┐', wall: '│', across: '─' };
+    const pipes = Array.from({ length: count }, (_, i) => ({
+        inside: Math.floor(random() * 2),
+        height: Math.round((2 + size * 2 + random() * 1.5) * (i === Math.floor(count / 2) ? 1 : 0.7))
+    }));
+    const rows = Math.max(...pipes.map(({ height }) => height)) + 1;
+    const sprite = blank(
+        rows,
+        pipes.reduce((sum, { inside }) => sum + inside + 3, -1)
     );
-    const rows = Math.max(...heights) + 1;
-    const sprite = blank(rows, count * width - 1);
-    heights.forEach((height, i) => {
-        Array.from(rim, (ch, j) => (sprite[rows - 1 - height]![i * width + j] = { ch, cls: 'tube-rim tint' }));
+    let col = 0;
+    for (const { inside, height } of pipes) {
+        const rim = line.left + line.across.repeat(inside) + line.right;
+        Array.from(rim, (ch, j) => (sprite[rows - 1 - height]![col + j] = { ch, cls: 'tube-rim tint' }));
         for (let up = 0; up < height; up++)
-            Array.from(wall, (ch, j) => {
-                if (ch !== ' ') sprite[rows - 1 - up]![i * width + j] = { ch, cls: 'tube tint' };
-            });
-    });
+            for (const j of [0, inside + 1]) sprite[rows - 1 - up]![col + j] = { ch: line.wall, cls: 'tube tint' };
+        col += inside + 3;
+    }
     return trimmed(sprite);
 }
 
-/** Sea flowers: a few stems of their own heights, each topped by a flower, open, and shut in a bud; a leaf now and
- * then. Their stems, flowers and buds are drawn once per tuft. */
+/** Sea flowers: stems of their own heights, each topped by a flower, open, and shut in a bud; now and then a stem
+ * that forks into two flowers, a leaf low on a stem. A tuft draws its stems, flowers and buds from their families
+ * once: round heads, stars, or now and then a letter. */
 export interface Flowers {
     open: Sprite;
     shut: Sprite;
 }
 
 export function flowers(random: Random, size: number): Flowers {
-    const count = 2 + Math.round(size * 2 + random());
-    const stem = drawOne(random, ['│', '╎', '┆', '¦'] as const);
-    const [bloom, bud] = drawOne<readonly [string, string]>(random, [
-        ['*', '·'],
-        ['¤', '°'],
-        ['°', '·'],
-        ['•', '·'],
-        ['@', 'o']
-    ]);
-    const cols = 2 * count + 1;
+    const count = 1 + Math.round(between(random, size, 1 + size * 3));
+    const stem = glyph(random, GLYPHS.stem);
+    const family = random() < 0.2 ? GLYPHS.letter : random() < 0.5 ? GLYPHS.star : GLYPHS.round.slice(2);
+    const bloom = glyph(random, family);
+    const bud = glyph(random, GLYPHS.speck);
     const tall = 2 + Math.round(size * 2);
-    const heights = Array.from({ length: count }, () => 1 + Math.floor(random() * tall));
-    const rows = Math.max(...heights) + 1;
+    const widest = 2 * count + 1;
+    // Left to right, a column between them: a stem one column wide, a fork three, while the tuft has room
+    const stems: { col: number; height: number; fork: boolean }[] = [];
+    let cursor = 1;
+    while (cursor + 1 < widest) {
+        const height = 1 + Math.floor(random() * tall);
+        const fork = height > 1 && height < tall && cursor + 3 < widest && random() < 0.3;
+        stems.push({ col: cursor + (fork ? 1 : 0), height, fork });
+        cursor += fork ? 4 : 2;
+    }
+    const rows = Math.max(...stems.map(({ height, fork }) => height + (fork ? 1 : 0))) + 1;
+    const leaves = stems.map(({ height }) => (height > 1 && random() < 0.5 ? (random() < 0.5 ? -1 : 1) : 0));
     const draw = (head: string) => {
-        const sprite = blank(rows, cols);
-        heights.forEach((height, i) => {
-            const col = 1 + 2 * i;
-            for (let up = 0; up < height; up++) sprite[rows - 1 - up]![col] = { ch: stem, cls: 'flower-stem' };
-            sprite[rows - 1 - height]![col] = { ch: head, cls: 'bloom tint' };
+        const sprite = blank(rows, cursor);
+        const put = (up: number, col: number, ch: string, cls: string) => (sprite[rows - 1 - up]![col] = { ch, cls });
+        stems.forEach(({ col, height, fork }, i) => {
+            for (let up = 0; up < height; up++) put(up, col, stem, 'flower-stem');
+            if (fork) {
+                put(height, col - 1, '╰', 'flower-stem');
+                put(height, col, '┬', 'flower-stem');
+                put(height, col + 1, '╯', 'flower-stem');
+                put(height + 1, col - 1, head, 'bloom tint');
+                put(height + 1, col + 1, head, 'bloom tint');
+            } else put(height, col, head, 'bloom tint');
+            // A leaf low on the stem, the same open or shut
+            const leaf = leaves[i];
+            if (leaf) put(0, col + leaf, leaf < 0 ? '‚' : '´', 'leaf');
         });
-        return sprite;
+        return trimmed(sprite);
     };
-    const open = draw(bloom);
-    const shut = draw(bud);
-    // A leaf low on a stem, the same in both
-    for (const sprite of [open, shut])
-        heights.forEach((height, i) => {
-            if (height > 1 && random() < 0.5) {
-                const side = random() < 0.5 ? -1 : 1;
-                sprite[rows - 1]![1 + 2 * i + side] = { ch: side < 0 ? '‚' : '´', cls: 'leaf' };
-            }
-        });
-    return { open, shut };
+    return { open: draw(bloom), shut: draw(bud) };
 }
 
 /** Seagrass: blades fanned out from a tuft, the outer ones shorter, a tip bent over now and then. */
@@ -224,32 +246,34 @@ export function grass(random: Random, size: number): Sprite {
     return narrowed(trimmed(sprite));
 }
 
-/** A starfish, seen from above, in its piece's hue. */
-export function starfish(): Sprite {
-    return art('*', () => 'star tint');
+/** A starfish, seen from above, in its piece's hue: a star's character, or now and then a larger one, its arms
+ * drawn out round it, some of them. */
+export function starfish(random: Random): Sprite {
+    const heart = glyph(random, GLYPHS.star);
+    if (random() < 0.6) return art(heart, () => 'star tint');
+    const arms = ['\\|/', '- -', '/|\\'].map((line) =>
+        Array.from(line, (ch) => (ch !== ' ' && random() < 0.75 ? ch : ' '))
+    );
+    arms[1]![1] = heart;
+    return narrowed(trimmed(art(arms.map((line) => line.join('')).join('\n'), () => 'star tint')));
 }
 
-/** Something small buried in the sediment: a shell, a pebble. */
-const TRINKETS: readonly [readonly [string, string], ...(readonly [string, string])[]] = [
-    ['@', 'shell'],
-    ['╭╮', 'shell'],
-    ['·', 'pebble'],
-    ['°·', 'pebble'],
-    ['o', 'pebble'],
-    ['•', 'pebble'],
-    ['º', 'shell']
-];
-
+/** Something small on the sand or buried in the sediment: a shell, or a pebble or two. */
 export function trinket(random: Random): Sprite {
-    const [text, cls] = drawOne(random, TRINKETS);
-    return art(text, () => cls);
+    if (random() < 0.4) return art(random() < 0.3 ? drawOne(random, ['╭╮', '╰╯']) : glyph(random, '@º'), () => 'shell');
+    return art(glyphs(random, GLYPHS.round.slice(0, 6), 1 + Math.floor(random() * 2)), () => 'pebble');
 }
 
-/** The characters a stalk of kelp winds with as it rises, one then the other: parentheses, braces now and then. */
-export const KELP = ['()', ')(', '()', ')(', '{}', '}{'] as const;
+/** What a stalk of kelp winds with as it rises, one turn then the other. */
+export function turns(random: Random): string {
+    const pair = drawOne(random, GLYPHS.turns);
+    return random() < 0.5 ? pair : Array.from(pair).toReversed().join('');
+}
 
-/** A worm's plume, out in one of its shapes, and pulled into its tube. */
-export const PLUME = { out: ['Y', '*', '¥'], in: '·' } as const;
+/** A worm's plume, pulled into its tube. */
+export const PLUME_IN = '·';
 
-/** Eyes in a cave, open in one of their shapes, and as they blink. */
-export const EYES = { open: ['°°', 'ºº', '••'], shut: '--' } as const;
+/** Eyes in a cave: open, a pair of one round character, and as they blink. */
+export function eyes(random: Random): { open: string; shut: string } {
+    return { open: glyph(random, GLYPHS.round.slice(1, 6)).repeat(2), shut: glyph(random, GLYPHS.blink).repeat(2) };
+}

@@ -149,7 +149,7 @@ flowchart LR
 | Sand            | its kind (dunes, ripples, a bank, a hollow), how high, wide and deep it is, and how high it lies                                                                                      |
 | Which scenes    | about one per so many columns, in a drawn order, now and then a kind twice; one that does not fit gives way to the next; a wreck laid either way                                      |
 | Size            | each piece within its screen's range                                                                                                                                                  |
-| Characters      | a coral's polyps and rims, a fan's lattice, a flower's stem and bloom, the eyes in a cave, the kelp's turns                                                                           |
+| Characters      | every piece built from rules, its characters from families (`glyphs.ts`, [ADR 0030](adr/0030-the-decor-is-generated-from-rules.md)): never one of a few finished shapes               |
 | Pixel creatures | a palette of each figure's, either way if it faces one, and how deep a still thing is sunk ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md))                                    |
 | Colour          | each living piece a hue of its own at the fish's lightness and chroma (the `sb-tint` class in `src/styles/seabed.css`); sand, rock, shells and what sank in the theme's floor colours |
 | Motion          | whether each living thing moves, its tempo, how far it swings, rests or bobs, how long a pose shows; each crab's crossing, its way, its stop and its time away                        |

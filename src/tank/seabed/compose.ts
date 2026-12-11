@@ -54,8 +54,8 @@ export interface Seabed {
     /** Pixel things that stand still: an anchor, a scallop, an urchin. */
     props: { col: number; row: number; look: Look }[];
     shrimps: Creature[];
-    /** Eyes in a cave, in the shape they open in. */
-    eyes: (Living & { open: string })[];
+    /** Eyes in a cave, open, and as they blink. */
+    eyes: (Living & { open: string; shut: string })[];
     snails: Creature[];
     hermits: Creature[];
     /** A garden's corals, whose hues drift. */

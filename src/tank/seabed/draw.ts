@@ -5,7 +5,7 @@
 // (docs/architecture.md#rules); the classes are in src/styles/seabed.css.
 import type { Creature, Living, Seabed } from './compose.ts';
 import { GRID } from './grid.ts';
-import { EYES, PLUME } from './pieces.ts';
+import { PLUME_IN } from './pieces.ts';
 import type { Sprite } from './grid.ts';
 import { PIXEL, ROAM, cellsOf, facesLeft, pose } from './pixels.ts';
 import type { Look, Pixels } from './pixels.ts';
@@ -276,11 +276,11 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         ({ kind, living, poses: posedArt(living.look, layer, cell, living.col, living.row) }) satisfies Posed;
     const posed = [
         ...seabed.plumes.map((living) =>
-            posedText(living, 'plume', [glyph(living.ch, 'plume tint', living.hue), glyph(PLUME.in, 'worm')])
+            posedText(living, 'plume', [glyph(living.ch, 'plume tint', living.hue), glyph(PLUME_IN, 'worm')])
         ),
         ...seabed.clams.map(posedFigure('clam')),
         ...seabed.eyes.map((living) =>
-            posedText(living, 'eyes', [glyph(living.open, 'eyes'), glyph(EYES.shut, 'eyes')])
+            posedText(living, 'eyes', [glyph(living.open, 'eyes'), glyph(living.shut, 'eyes')])
         ),
         ...seabed.blooms.map((living) => posedText(living, 'bloom', [living.open, living.shut])),
         ...seabed.hermits.map(posedFigure('hermit'))

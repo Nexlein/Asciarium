@@ -49,7 +49,7 @@ Fails until done: a unit test that pins the number (`server/limits.test.ts` coun
 
 A piece of the floor, still or alive ([The seabed](design.md#the-seabed)).
 
-1. In characters, for the landscape: `src/tank/seabed/pieces.ts`, a function that draws it from `random` and a `size` from 0 to 1 (the characters of its poses, if it has some, beside it), each cell with its classes; `tint` on the cells that take the piece's own hue. More than one shape, colour or set of characters.
+1. In characters, for the landscape: `src/tank/seabed/pieces.ts`, a function that draws it from `random` and a `size` from 0 to 1 (the characters of its poses, if it has some, beside it), each cell with its classes; `tint` on the cells that take the piece's own hue. Built from rules, its characters from the families in `src/tank/seabed/glyphs.ts` (a new character joins a family there), never picked from a few finished shapes ([ADR 0030](adr/0030-the-decor-is-generated-from-rules.md)).
    A small creature, in pixels ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md)): a `Figure` in `src/tank/seabed/pixels.ts`, its poses the same size and standing on their foot row, two palettes at least, the way it faces, and how deep it may sink if it lies still (`sinks`, less than half).
 2. `src/styles/seabed.css`: a rule for each new class, `sb-` before its name, in both themes (`light-dark()`). A figure needs none.
 3. `src/tank/seabed/scenes.ts`: where it stands, in a scene (a `Part` of a row laid side by side, which measures the scene); or a new scene, in the kinds `composeSeabed` draws from (`compose.ts`). Its chance in `budget.ts`, for both screens.

@@ -31,8 +31,7 @@ describe('every piece', () => {
             ...Object.values(SIZED).flatMap((make) =>
                 SEEDS.flatMap((seed) => [0, 0.5, 1].map((size) => make(seeded(seed), size)))
             ),
-            ...SEEDS.flatMap((seed) => [trinket(seeded(seed)), flowers(seeded(seed), 1).shut]),
-            starfish()
+            ...SEEDS.flatMap((seed) => [trinket(seeded(seed)), flowers(seeded(seed), 1).shut, starfish(seeded(seed))])
         ];
         for (const sprite of all) {
             expect(rectangular(sprite), textOf(sprite)).toBe(true);
@@ -70,17 +69,23 @@ describe('every piece', () => {
         }
     });
 
-    it('takes another shape from another seed', () => {
-        const pieces = { ...SIZED, trinket };
-        for (const [name, make] of Object.entries(pieces)) {
-            const looks = new Set(SEEDS.map((seed) => textOf(make(seeded(seed), 0.5))));
-            expect(looks.size, name).toBeGreaterThan(1);
-        }
+    it('is built from rules, not picked from a few shapes: forty seeds draw nearly as many shapes', () => {
+        const forty = Array.from({ length: 40 }, (_, i) => i + 1);
+        const shapes = (make: (random: () => number) => Sprite) =>
+            new Set(forty.map((seed) => textOf(make(seeded(seed))))).size;
+        for (const [name, make] of Object.entries(SIZED))
+            expect(
+                shapes((random) => make(random, 0.5)),
+                name
+            ).toBeGreaterThanOrEqual(30);
+        // One or a few characters: fewer shapes to take, still never one of a few
+        expect(shapes(starfish)).toBeGreaterThanOrEqual(15);
+        expect(shapes(trinket)).toBeGreaterThanOrEqual(12);
     });
 
     it('marks the living ones to take a hue, and leaves the rest in the theme', () => {
         for (const make of [bush, fan, tubes, SIZED.flowers]) expect(tinted(make(seeded(1), 1))).toBe(true);
-        expect(tinted(starfish())).toBe(true);
+        for (const seed of SEEDS) expect(tinted(starfish(seeded(seed)))).toBe(true);
         for (const sprite of [rock(seeded(1), 1, false).sprite, grass(seeded(1), 1)])
             expect(tinted(sprite)).toBe(false);
     });

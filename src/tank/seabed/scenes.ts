@@ -8,7 +8,8 @@ import type { Creature, Seabed } from './compose.ts';
 import { tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
-import { EYES, KELP, PLUME, bush, fan, flowers, grass, rock, starfish, tubes } from './pieces.ts';
+import { GLYPHS, glyph } from './glyphs.ts';
+import { bush, eyes, fan, flowers, grass, rock, starfish, tubes, turns } from './pieces.ts';
 import type { Flowers } from './pieces.ts';
 import { ANCHOR, BOTTLE, CLAM, ROAM, SCALLOP, SEAHORSE, SNAIL, URCHIN, cellsOf, dress } from './pixels.ts';
 import type { Figure } from './pixels.ts';
@@ -71,7 +72,7 @@ function worms(lay: Lay, col: number, count: number): void {
         );
         lay.seabed.plumes.push({
             ...alive(lay, x, foot + tall),
-            ch: drawOne(random, PLUME.out),
+            ch: glyph(random, GLYPHS.plume),
             hue: (shade + (i - 1) * 20 + 360) % 360
         });
     }
@@ -137,7 +138,7 @@ function stamped(lay: Lay, sprite: Sprite): Part {
 
 /** A starfish, in a hue of its own. */
 export function star(lay: Lay): Part {
-    return stamped(lay, tinted(starfish(), hue(lay), lay.paint));
+    return stamped(lay, tinted(starfish(lay.random), hue(lay), lay.paint));
 }
 
 /** A few sea flowers stamped on the sand, open, in hues of their own. */
@@ -219,14 +220,14 @@ export function reef(lay: Lay): Part {
                     ...alive(lay, left + Math.round(between(random, 3, rockWidth - 3)), foot + 1),
                     height: Math.round(within(random, budget.kelp.height)),
                     far: random() < 0.4,
-                    turns: drawOne(random, KELP)
+                    turns: turns(random)
                 });
             ground.stamp(main.sprite, left, foot);
             seabed.rocks.push({ col: left, row: foot, profile: main.profile });
             if (main.cave && random() < budget.chance.eyes)
                 seabed.eyes.push({
                     ...alive(lay, left + main.cave.col + Math.floor((main.cave.width - 2) / 2), foot + 1),
-                    open: drawOne(random, EYES.open)
+                    ...eyes(random)
                 });
             if (side) {
                 const at = sideLeft ? start : left + rockWidth - 3;
