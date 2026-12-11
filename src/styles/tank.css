@@ -513,10 +513,10 @@
     vertical-align: middle;
 }
 
-/* An anemone's core in pixels, over its tentacles' feet */
+/* An anemone's core in pixels, on the sand line as its character is, up to its tentacles' feet */
 .anemone-core > .motif {
     position: absolute;
-    top: 1px;
+    bottom: 0;
     left: 50%;
     translate: -50% 0;
 }

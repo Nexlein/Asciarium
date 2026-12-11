@@ -32,15 +32,18 @@ export function bead(random: Random): Rows {
     });
 }
 
-/** An anemone's core: a mound four or five pixels across, three high, lit at its top left, darker at its foot's
- * ends. Not in a character's place: it covers the tentacles' feet. */
+/** An anemone core's height in pixels: a core character's ink, from its tentacles' feet to the sand. */
+const CORE_HIGH = 6;
+
+/** An anemone's core: a column four or five pixels across and as tall as a core character, from its tentacles' feet
+ * to the sand, its top rounded, lit down its left, shaded down its right. Not in a character's place. */
 export function core(random: Random): Rows {
     const wide = random() < 0.5 ? 4 : 5;
-    return drawn(wide, 3, (x, y) => {
+    return drawn(wide, CORE_HIGH, (x, y) => {
         const end = x === 0 || x === wide - 1;
-        if (y === 0) return end ? '.' : x === 1 ? 'l' : 'o';
-        if (y === 2 && end) return 'd';
-        return y === 1 && x === 1 ? 'l' : 'o';
+        if (y === 0 && end) return '.';
+        if (x === 1) return 'l';
+        return x === wide - 1 ? 'd' : 'o';
     });
 }
 

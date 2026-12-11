@@ -40,7 +40,8 @@ describe('pixel motifs', () => {
             const rows = core(seeded(seed));
             expect(wellDrawn(rows)).toBe(true);
             expect(rows[0]!.length).toBeGreaterThanOrEqual(4);
-            expect(rows).toHaveLength(3);
+            // As tall as the core character's ink, 12 of the anemone's 15 pixels, from its tentacles' feet to the sand
+            expect(rows).toHaveLength(6);
         }
     });
 
