@@ -3,7 +3,7 @@
 // one lies in the mono font's Latin or box-drawing files (IBM Plex Mono: src/styles/tokens.css), so the font draws
 // it in its own column; any other falls back to another font and pulls the grid out of line (glyphs.test.ts). Pure:
 // no page.
-import type { Random } from '../sim.ts';
+import type { Random } from './sim.ts';
 
 export const GLYPHS = {
     /** Round things, smallest first: a bubble grows through them, a flower's head or a pebble takes one. */

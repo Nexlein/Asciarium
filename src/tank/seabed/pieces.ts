@@ -5,7 +5,7 @@
 // list of finished shapes. Pure: no page.
 import { between, drawOne } from '../sim.ts';
 import type { Random } from '../sim.ts';
-import { GLYPHS, glyph, glyphs } from './glyphs.ts';
+import { GLYPHS, glyph, glyphs } from '../glyphs.ts';
 import { art, blank, edge, narrowed, trimmed } from './grid.ts';
 import type { Sprite } from './grid.ts';
 

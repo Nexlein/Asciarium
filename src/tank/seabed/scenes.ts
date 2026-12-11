@@ -8,7 +8,7 @@ import type { Creature, Seabed } from './compose.ts';
 import { tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
-import { GLYPHS, glyph } from './glyphs.ts';
+import { GLYPHS, glyph } from '../glyphs.ts';
 import { anemoneShape, bush, eyes, fan, flowers, grass, rock, starfish, tubes, turns } from './pieces.ts';
 import type { Flowers } from './pieces.ts';
 import { ANCHOR, CLAM, ROAM, SCALLOP, SEAHORSE, SNAIL, URCHIN, bottle, cellsOf, dress } from './pixels.ts';

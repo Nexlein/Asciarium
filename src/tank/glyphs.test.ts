@@ -1,17 +1,17 @@
-// The characters the seabed draws (glyphs.ts): each in the mono font's Latin or box-drawing files, read from the
+// The characters the decor draws (glyphs.ts): each in the mono font's Latin or box-drawing files, read from the
 // font package's own list of ranges, so the font draws it in its column. A character outside them falls back to
 // another font, of another width, and pulls the grid out of line.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { seeded } from '../sim.ts';
-import { composeSeabed } from './compose.ts';
-import type { Sprite } from './grid.ts';
+import { seeded } from './sim.ts';
+import { composeSeabed } from './seabed/compose.ts';
+import type { Sprite } from './seabed/grid.ts';
 import { GLYPHS, glyph, glyphs } from './glyphs.ts';
 
 /** The code points the page's mono font files hold: the Latin and box-drawing ones (src/styles/tokens.css). */
 const FONT: [number, number][] = (() => {
     const subsets = JSON.parse(
-        readFileSync(new URL('../../../node_modules/@fontsource/ibm-plex-mono/unicode.json', import.meta.url), 'utf8')
+        readFileSync(new URL('../../node_modules/@fontsource/ibm-plex-mono/unicode.json', import.meta.url), 'utf8')
     ) as Record<string, string>;
     return [subsets.latin!, subsets.symbols2!]
         .join(',')
