@@ -1,32 +1,73 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../sim.ts';
 import { BUDGET } from './budget.ts';
-import { composeSeabed } from './compose.ts';
+import { composeSeabed, livingOf } from './compose.ts';
 import type { Seabed } from './compose.ts';
+import { widthOf } from './grid.ts';
+import type { Sprite } from './grid.ts';
+import { ROAM, cellsOf } from './pixels.ts';
+import type { Look } from './pixels.ts';
 
-/** A wide screen's floor and a phone's, in columns. */
-const WIDE = 148;
-const PHONE = 46;
+/** A wide screen's floor and a phone's, in columns: 1440 and 390 pixels, and the overhang either side, over columns of
+ * 7 pixels. */
+const WIDE = 213;
+const PHONE = 63;
+/** A 320 px phone's, the narrowest: 52 columns of 7.2 px. */
+const NARROW = 52;
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
-/** Everything alive on a floor. */
-function living(seabed: Seabed) {
-    const { kelp, anemones, grass, plumes, clams, eyes, snails, seahorses } = seabed;
-    return [...kelp, ...anemones, ...grass, ...plumes, ...clams, ...eyes, ...snails, ...seahorses];
+/** Where something stands on the sand: what it is, its first column, its foot's row and its width. */
+interface Foot {
+    what: string;
+    col: number;
+    row: number;
+    width: number;
+}
+
+/** A pixel figure's foot, as far as it roams either way. */
+const figureFoot =
+    (what: string, roam: number) =>
+    (thing: { col: number; row: number; look: Look }): Foot => ({
+        what,
+        col: thing.col - roam,
+        row: thing.row,
+        width: cellsOf(thing.look.figure).cols + 2 * roam
+    });
+
+/** A drawing's foot. */
+const textFoot =
+    (what: string) =>
+    (thing: { col: number; row: number; sprite: Sprite }): Foot => ({
+        what,
+        col: thing.col,
+        row: thing.row,
+        width: widthOf(thing.sprite)
+    });
+
+/** What stands on the sand, from its first column over its width, roaming ones as far as they go. */
+function footed(seabed: Seabed): Foot[] {
+    return [
+        ...seabed.props.map(figureFoot('prop', 0)),
+        ...seabed.clams.map(figureFoot('clam', 0)),
+        ...seabed.hermits.map(figureFoot('hermit', 0)),
+        ...seabed.snails.map(figureFoot('snail', ROAM)),
+        ...seabed.shrimps.map(figureFoot('shrimp', ROAM)),
+        ...seabed.grass.map(textFoot('grass')),
+        ...seabed.corals.map(textFoot('coral')),
+        ...seabed.blooms.map(({ open, ...thing }) => textFoot('bloom')({ ...thing, sprite: open })),
+        ...seabed.anemones.map(({ col, row }) => ({ what: 'anemone', col: col - 1, row, width: 3 }))
+    ];
 }
 
 /** How much stands on a floor: its scenes and its living things. */
 function crowd(seabed: Seabed): number {
-    return seabed.scenes.length + living(seabed).length;
+    return seabed.scenes.length + livingOf(seabed).length;
 }
 
 /** How much stands on a floor, on average over the seeds. */
 function averageCrowd(cols: number, screen: 'wide' | 'phone'): number {
     return SEEDS.reduce((sum, seed) => sum + crowd(composeSeabed(cols, screen, seeded(seed))), 0) / SEEDS.length;
 }
-
-/** The sand line's row at a column. */
-const surface = (seabed: Seabed, col: number) => Math.floor(seabed.level[Math.max(0, Math.min(seabed.cols - 1, col))]!);
 
 describe('composeSeabed', () => {
     it('draws the same floor from the same seed, and another from another', () => {
@@ -59,7 +100,7 @@ describe('composeSeabed', () => {
                 // Those that would not fit are left out: never none
                 expect(seabed.scenes.length).toBeGreaterThanOrEqual(1);
                 expect(seabed.scenes.length).toBeLessThanOrEqual(budget.scenes.most);
-                expect(living(seabed).filter((thing) => thing.moves).length).toBeLessThanOrEqual(budget.moving.most);
+                expect(livingOf(seabed).filter((thing) => thing.moves).length).toBeLessThanOrEqual(budget.moving.most);
                 for (const stalk of seabed.kelp) {
                     expect(stalk.height).toBeGreaterThanOrEqual(budget.kelp.height.least);
                     expect(stalk.height).toBeLessThanOrEqual(budget.kelp.height.most);
@@ -87,24 +128,84 @@ describe('composeSeabed', () => {
     });
 
     it('keeps a phone’s floor lighter than a wide screen’s', () => {
-        expect(averageCrowd(PHONE, 'phone')).toBeLessThan(averageCrowd(WIDE, 'wide') / 2);
+        // A phone keeps two scenes in a third of the width, so it is denser, but holds less in all
+        expect(averageCrowd(PHONE, 'phone')).toBeLessThan(averageCrowd(WIDE, 'wide') * 0.8);
     });
 
-    it('stands what lives on the sand on its line, never in the water above it', () => {
-        for (const seed of SEEDS) {
-            const seabed = composeSeabed(WIDE, 'wide', seeded(seed));
-            for (const thing of [...seabed.anemones, ...seabed.clams, ...seabed.snails])
-                expect(thing.row, `seed ${seed}`).toBe(surface(seabed, thing.col));
-            for (const tuft of seabed.grass) expect(tuft.row).toBeLessThanOrEqual(surface(seabed, tuft.col));
-        }
-    });
-
-    it('has an anemone in sight for bubbles to rise from, on every floor', () => {
+    it('stands everything on the sand on level sand, its foot on the sand line all along its width', () => {
         for (const [cols, screen] of [
             [WIDE, 'wide'],
             [PHONE, 'phone']
         ] as const)
-            for (const seed of SEEDS)
+            for (const seed of SEEDS) {
+                const seabed = composeSeabed(cols, screen, seeded(seed));
+                for (const { what, col, row, width } of footed(seabed))
+                    for (let x = Math.max(0, col); x < Math.min(cols, col + width); x++)
+                        expect(seabed.level[x], `${screen} ${seed} ${what} at ${col}, column ${x}`).toBe(row);
+            }
+    });
+
+    it('keeps what a scene lays down within its width, and the rest clear of every scene', () => {
+        for (const [cols, screen] of [
+            [WIDE, 'wide'],
+            [PHONE, 'phone']
+        ] as const)
+            for (const seed of SEEDS) {
+                const seabed = composeSeabed(cols, screen, seeded(seed));
+                for (const { what, col, width } of footed(seabed)) {
+                    const touched = seabed.scenes.filter(
+                        (scene) => col < scene.col + scene.width && col + width > scene.col
+                    );
+                    for (const scene of touched) {
+                        expect(col, `${screen} ${seed} ${what}`).toBeGreaterThanOrEqual(scene.col);
+                        expect(col + width, `${screen} ${seed} ${what}`).toBeLessThanOrEqual(scene.col + scene.width);
+                    }
+                }
+            }
+    });
+
+    it('draws each pixel creature in more than one palette, and those that face a way either way', () => {
+        // The rarer ones need more floors to show their palettes
+        const looks = Array.from({ length: 200 }, (_, i) => i + 1).flatMap((seed) => {
+            const seabed = composeSeabed(WIDE, 'wide', seeded(seed));
+            return [
+                ...seabed.props,
+                ...seabed.clams,
+                ...seabed.hermits,
+                ...seabed.snails,
+                ...seabed.shrimps,
+                ...seabed.seahorses,
+                ...(seabed.crab ? [seabed.crab] : [])
+            ].map(({ look }) => look);
+        });
+        const byFigure = Map.groupBy(looks, ({ figure }) => figure);
+        expect(byFigure.size).toBe(9);
+        for (const [figure, drawn] of byFigure) {
+            expect(new Set(drawn.map(({ palette }) => palette)).size).toBeGreaterThan(1);
+            if (figure.faces !== 'front') expect(new Set(drawn.map(({ turned }) => turned)).size).toBe(2);
+        }
+    });
+
+    it('counts every list of living things among what may move', () => {
+        for (const seed of SEEDS) {
+            const seabed = composeSeabed(WIDE, 'wide', seeded(seed));
+            const lists = Object.values(seabed).filter(
+                (value): value is { moves: boolean }[] =>
+                    Array.isArray(value) && value.some((thing) => typeof thing === 'object' && 'moves' in thing)
+            );
+            expect(new Set(livingOf(seabed))).toEqual(new Set(lists.flat()));
+        }
+    });
+
+    it('has an anemone in sight for bubbles to rise from, on every floor', () => {
+        // A narrow phone's misses are rare: many seeds
+        const many = Array.from({ length: 1000 }, (_, i) => i + 1);
+        for (const [cols, screen, seeds] of [
+            [WIDE, 'wide', SEEDS],
+            [PHONE, 'phone', SEEDS],
+            [NARROW, 'phone', many]
+        ] as const)
+            for (const seed of seeds)
                 expect(
                     composeSeabed(cols, screen, seeded(seed)).anemones.some(({ col }) => col >= 3 && col < cols - 3),
                     `${screen} ${seed}`

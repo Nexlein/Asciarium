@@ -133,22 +133,24 @@ flowchart LR
     seed["seed, width"] --> compose["compose.ts: dunes, scenes, budget"] --> draw["draw.ts: text, shapes, living things"] --> life["life.ts: what moves"]
 ```
 
-| Scene        | Holds                                                                                             | By chance                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Reef         | a rock, kelp behind it, an anemone and grass at its feet                                          | a smaller rock against it, a cave with eyes, worms or a small coral on top, a snail, a seahorse |
-| Coral garden | two to four corals of different kinds (brain, bush, fan, sponge tubes), the tallest in the middle | grass at its edges                                                                              |
-| Wreck        | a bottle with a message, half sunk, or an anchor                                                  | a clam or a scallop, a starfish                                                                 |
-| Open sand    | pebbles and shells; an anemone if no scene has one, for the bubbles                               | a crab crossing now and then                                                                    |
+| Scene        | Holds                                                                                                       | By chance                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Reef         | a rock, kelp behind it, an anemone and grass at its feet                                                    | a smaller rock against it, a cave with eyes, worms or a small coral on top, a snail, a seahorse |
+| Coral garden | two or three corals of different kinds (brain, bush, fan, sponge tubes), the tallest in the middle          | grass or sea flowers at its edges                                                               |
+| Wreck        | a bottle with a message, or an anchor                                                                       | a clam or a scallop, a starfish, an urchin                                                      |
+| Meadow       | beds of sea flowers between tufts of grass                                                                  | an urchin                                                                                       |
+| Open sand    | pebbles, shells, starfish, a few flowers; an anemone between the scenes if no reef has one, for the bubbles | a shrimp, a hermit crab, a crab crossing now and then                                           |
 
 | Drawn by chance | How                                                                                                                                                                                   |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Which scenes    | in a drawn order, as many as fit the width; one that does not fit gives way to the next                                                                                               |
 | Size            | each piece within its screen's range                                                                                                                                                  |
-| Characters      | a coral's polyps, ridges and rims, a fan's lattice, a bottle's length and paper, an anchor's ring; some pieces turned either way                                                      |
+| Characters      | a coral's polyps, ridges and rims, a fan's lattice, a flower's stem and bloom, a bottle's length and paper, the eyes in a cave                                                        |
+| Pixel creatures | a palette of each figure's, and either way if it faces one ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md))                                                                    |
 | Colour          | each living piece a hue of its own at the fish's lightness and chroma (the `sb-tint` class in `src/styles/seabed.css`); sand, rock, shells and what sank in the theme's floor colours |
 | Motion          | whether each living thing moves, and its tempo, up to the budget's cap                                                                                                                |
 
-Each piece stands on sand levelled under it, easing back to the dunes either side, so nothing hangs in the water. The footer lies in the same sand, deeper (`.foot` in `src/styles/seabed.css`).
+The landscape is thin lines of characters on a grid of 12 px characters on 12 px rows (`GRID` in `src/tank/seabed/grid.ts`); the small creatures are pixel art (`pixels.ts`, [ADR 0029](adr/0029-small-creatures-are-pixel-art.md)). Every piece comes in more than one shape, colour or set of characters. Each stands on sand levelled under it, easing back to the dunes either side, so nothing hangs in the water. The footer lies in the same sand, deeper (`.foot` in `src/styles/seabed.css`).
 
 ## Fish on the page
 

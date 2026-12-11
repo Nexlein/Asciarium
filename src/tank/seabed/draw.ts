@@ -3,12 +3,12 @@
 // in the far plane, the living things each in an element of their own for src/tank/seabed/life.ts to move, and the
 // sediment under the footer's links. Every style goes through the CSSOM and every character through textContent
 // (docs/architecture.md#rules); the classes are in src/styles/seabed.css.
-import { EYES, PLUME, clam, crab, seahorse, snail } from './creatures.ts';
 import type { Living, Seabed } from './compose.ts';
+import { EYES, PLUME } from './creatures.ts';
+import { GRID } from './grid.ts';
 import type { Sprite } from './grid.ts';
-
-/** The grid's type: 15 px characters on 16 px rows, its foot this far over its plane's. */
-export const GRID = { font: 15, line: 16, base: 20 } as const;
+import { PIXEL, ROAM, cellsOf, facesLeft, pose } from './pixels.ts';
+import type { Look, Pixels } from './pixels.ts';
 
 /** How far a solid mass keeps under its characters' outline, in pixels: the outline stays drawn over it. */
 const LIFT = { rock: 3, ground: 4 } as const;
@@ -16,12 +16,15 @@ const LIFT = { rock: 3, ground: 4 } as const;
 const BACK_RISE = 3;
 
 /** Something that shows one of its poses at a time: a worm's plume out or in, a clam shut or open, eyes open or
- * blinking. */
+ * blinking, sea flowers open or shut, a hermit crab out of its shell or in it. */
 export interface Posed {
-    kind: 'plume' | 'clam' | 'eyes';
+    kind: 'plume' | 'clam' | 'eyes' | 'bloom' | 'hermit';
     living: Living;
-    poses: [HTMLElement, HTMLElement];
+    poses: [Styled, Styled];
 }
+
+/** An element the code styles: text, or a pixel drawing. */
+type Styled = HTMLElement | SVGSVGElement;
 
 /** The seabed in the page: what moves, by how it moves, and how to take it all out. */
 export interface DrawnSeabed {
@@ -29,12 +32,20 @@ export interface DrawnSeabed {
     sways: { living: Living; element: HTMLElement; lean: number }[];
     anemones: { living: Living; tentacles: HTMLElement[] }[];
     posed: Posed[];
-    snails: { living: Living; element: HTMLElement; reach: number }[];
-    seahorses: { living: Living; element: HTMLElement }[];
-    /** The crab, its two steps, and its way across: a point per few columns, in pixels from the floor's foot. */
+    /** Snails, which creep `reach` pixels the way they face and back. */
+    snails: { living: Living; element: Styled; reach: number }[];
+    seahorses: { living: Living; element: Styled }[];
+    /** Shrimps, which scuttle to and fro, their legs one way then the other; `reach` as the snails'. */
+    shrimps: { living: Living; element: HTMLElement; steps: [Styled, Styled]; reach: number }[];
+    /** What drifts through hues: a garden's corals, sea flowers. */
+    glows: { living: Living; elements: Styled[] }[];
+    /** The crab, its two steps, its stop with claws up, and its way across: a point per column, in pixels from the
+     * floor's foot. */
     crab?: {
         element: HTMLElement;
-        steps: [HTMLElement, HTMLElement];
+        walk: HTMLElement;
+        halt: Styled;
+        steps: [Styled, Styled];
         path: { x: number; y: number }[];
         tempo: number;
     };
@@ -121,6 +132,59 @@ function mass(
     return element;
 }
 
+const SVG = 'http://www.w3.org/2000/svg';
+
+/** A pixel drawing, a path per colour of square pixels. */
+function pixelArt({ rows, palette }: Pixels): SVGSVGElement {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', 'seabed-pixels');
+    svg.setAttribute('width', String(rows[0]!.length * PIXEL));
+    svg.setAttribute('height', String(rows.length * PIXEL));
+    svg.setAttribute('viewBox', `0 0 ${rows[0]!.length} ${rows.length}`);
+    svg.setAttribute('aria-hidden', 'true');
+    const runs = new Map<string, string>();
+    rows.forEach((row, y) =>
+        Array.from(row).forEach((ch, x) => {
+            if (ch !== '.') runs.set(ch, `${runs.get(ch) ?? ''}M${x} ${y}h1v1h-1z`);
+        })
+    );
+    for (const [ch, d] of runs) {
+        const path = document.createElementNS(SVG, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', palette[ch] ?? 'currentColor');
+        svg.append(path);
+    }
+    return svg;
+}
+
+/** A pixel drawing standing at `col`, its foot on `row`. */
+function placedArt(pixels: Pixels, parent: HTMLElement, cell: number, col: number, row: number): SVGSVGElement {
+    const svg = pixelArt(pixels);
+    svg.style.left = `${(col * cell).toFixed(1)}px`;
+    svg.style.bottom = `${GRID.base + row * GRID.line}px`;
+    parent.append(svg);
+    return svg;
+}
+
+/** A pixel creature's first two poses, one over the other at `col`, its foot on `row`. */
+function posedArt(look: Look, parent: HTMLElement, cell: number, col: number, row: number): [Styled, Styled] {
+    const place = (index: number) => placedArt(pose(look, index), parent, cell, col, row);
+    return [place(0), place(1)];
+}
+
+/** A creature's two steps, one over the other in `parent`, the first shown. */
+function stepsOf(look: Look, parent: HTMLElement): [Styled, Styled] {
+    const steps: [Styled, Styled] = [pixelArt(pose(look, 0)), pixelArt(pose(look, 1))];
+    steps[1].style.opacity = '0';
+    parent.append(...steps);
+    return steps;
+}
+
+/** How far a creature roams the way it faces, in pixels. */
+function reach(look: Look, cell: number): number {
+    return (facesLeft(look) ? -ROAM : ROAM) * cell;
+}
+
 /** One character, as a drawing. */
 function glyph(ch: string, cls: string, hue?: number): Sprite {
     return [[{ ch, cls, hue }]];
@@ -166,7 +230,14 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
 
     // Back to front: kelp behind the rocks, the rocks' and the sand's solid shapes, the characters, the living things
     const sways: DrawnSeabed['sways'] = seabed.kelp.map((living) => {
-        const element = placed('pre', 'sb-kelp', layer, cell, living.col, living.row);
+        const element = placed(
+            'pre',
+            living.far ? 'sb-kelp sb-kelp-far' : 'sb-kelp',
+            layer,
+            cell,
+            living.col,
+            living.row
+        );
         element.textContent = stalk(living.height, living.col);
         return { living, element, lean: 4 };
     });
@@ -186,7 +257,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         living,
         tentacles: anemone(layer, cell, living.col, living.row, living.hue, living.tip)
     }));
-    const pose = (living: Living, kind: Posed['kind'], [first, second]: [Sprite, Sprite]) =>
+    const posedText = (living: Living, kind: Posed['kind'], [first, second]: [Sprite, Sprite]) =>
         ({
             kind,
             living,
@@ -194,47 +265,72 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
                 fill(placed('pre', 'seabed-pose', layer, cell, living.col, living.row), sprite)
             ) as [HTMLElement, HTMLElement]
         }) satisfies Posed;
-    const { shut, open } = clam();
     const posed = [
         ...seabed.plumes.map((living) =>
-            pose(living, 'plume', [glyph(living.ch, 'plume tint', living.hue), glyph(PLUME.in, 'worm')])
+            posedText(living, 'plume', [glyph(living.ch, 'plume tint', living.hue), glyph(PLUME.in, 'worm')])
         ),
-        ...seabed.clams.map((living) => pose(living, 'clam', [shut, open])),
-        ...seabed.eyes.map((living) => pose(living, 'eyes', [glyph(EYES.open, 'eyes'), glyph(EYES.shut, 'eyes')]))
+        ...seabed.clams.map((living) => ({
+            kind: 'clam' as const,
+            living,
+            poses: posedArt(living.look, layer, cell, living.col, living.row)
+        })),
+        ...seabed.eyes.map((living) =>
+            posedText(living, 'eyes', [glyph(living.open, 'eyes'), glyph(EYES.shut, 'eyes')])
+        ),
+        ...seabed.blooms.map((living) => posedText(living, 'bloom', [living.open, living.shut])),
+        ...seabed.hermits.map((living) => ({
+            kind: 'hermit' as const,
+            living,
+            poses: posedArt(living.look, layer, cell, living.col, living.row)
+        }))
+    ];
+    const glows: DrawnSeabed['glows'] = [
+        ...seabed.corals.map((living) => ({
+            living,
+            elements: [fill(placed('pre', 'seabed-pose', layer, cell, living.col, living.row), living.sprite)]
+        })),
+        ...posed.filter(({ kind }) => kind === 'bloom').map(({ living, poses }) => ({ living, elements: poses }))
     ];
     // Each shows its first pose until it moves
     for (const { poses } of posed) poses[1].style.opacity = '0';
 
     const snails = seabed.snails.map((living) => ({
         living,
-        element: fill(placed('pre', 'seabed-pose', layer, cell, living.col, living.row), snail()),
-        reach: 2 * cell
+        element: placedArt(pose(living.look), layer, cell, living.col, living.row),
+        reach: reach(living.look, cell)
     }));
-    const seahorses = seabed.seahorses.map((living) => ({
-        living,
-        element: fill(placed('pre', 'seabed-pose', layer, cell, living.col, living.row), seahorse())
-    }));
+    const seahorses = seabed.seahorses.map((living) => {
+        const element = placedArt(pose(living.look), layer, cell, living.col, living.row);
+        element.classList.add('seabed-seahorse');
+        return { living, element };
+    });
+    for (const { col, row, look } of seabed.props) placedArt(pose(look), layer, cell, col, row);
+    const shrimps = seabed.shrimps.map((living) => {
+        const element = placed('div', 'seabed-shrimp', layer, cell, living.col, living.row);
+        return { living, element, steps: stepsOf(living.look, element), reach: reach(living.look, cell) };
+    });
 
     let walker: DrawnSeabed['crab'];
     if (seabed.crab) {
         const element = placed('div', 'seabed-crab', layer, cell, 0, 0);
         element.hidden = true;
-        const steps = crab().map((sprite) => {
-            const pre = fill(document.createElement('pre'), sprite);
-            pre.className = 'seabed-pose';
-            element.append(pre);
-            return pre;
-        }) as [HTMLElement, HTMLElement];
-        steps[1].style.opacity = '0';
-        // From just off one side to just off the other, along the sand line
-        const span = 11;
-        const cols = Array.from({ length: Math.ceil((seabed.cols + 2 * span) / 2) + 1 }, (_, i) => i * 2 - span);
-        if (seabed.crab.leftward) cols.reverse();
+        const walk = document.createElement('div');
+        walk.className = 'seabed-walk';
+        const { look, tempo, leftward } = seabed.crab;
+        const steps = stepsOf(look, walk);
+        const halt = pixelArt(pose(look, 2));
+        halt.style.opacity = '0';
+        element.append(walk, halt);
+        // From just off one side to just off the other, a column a step, its middle on the sand line: as high over the
+        // solid sand as what stands on level sand
+        const { cols: wide } = cellsOf(look.figure);
+        const cols = Array.from({ length: seabed.cols + 4 * wide + 1 }, (_, i) => i - 2 * wide);
+        if (leftward) cols.reverse();
         const path = cols.map((col) => {
-            const under = Math.min(seabed.cols - 1, Math.max(0, col + 5));
-            return { x: col * cell, y: -Math.floor(seabed.level[under]!) * GRID.line };
+            const under = Math.min(seabed.cols - 1, Math.max(0, col + Math.floor(wide / 2)));
+            return { x: col * cell, y: -seabed.level[under]! * GRID.line };
         });
-        walker = { element, steps, path, tempo: seabed.crab.tempo };
+        walker = { element, walk, halt, steps, path, tempo };
     }
 
     let sediment: HTMLElement | undefined;
@@ -251,6 +347,8 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         posed,
         snails,
         seahorses,
+        shrimps,
+        glows,
         crab: walker,
         remove() {
             layer.remove();

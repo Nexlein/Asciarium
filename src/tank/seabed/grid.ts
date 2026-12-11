@@ -1,6 +1,12 @@
 // The seabed's drawings: characters on a grid, each with the classes that colour it (src/styles/seabed.css) and, for a
 // living thing, a hue of its own (docs/adr/0028-the-seabed-is-drawn-at-random.md). Pure: no page, no randomness.
 
+/** The grid's type: 12 px characters on 12 px rows, so box lines join, its foot this far over its plane's. A column
+ * is the mono font's advance wide, 7.2 px by its metrics, which some systems round down to 7 px: the page measures it
+ * (src/tank/seabed/seabed.ts), and the composer, which has no page, sizes the pixel creatures against the narrowest,
+ * so none runs past the columns it takes (src/tank/seabed/pixels.ts). */
+export const GRID = { font: 12, line: 12, base: 20, narrowest: 7 } as const;
+
 /** One character of a drawing. `cls` names its classes, without their `sb-` prefix, space-separated; `hue`, when set,
  * colours it at the fish's lightness and chroma; a cell marked `tint` takes its piece's hue (tinted() below). */
 export interface Cell {
@@ -41,25 +47,6 @@ export function runs(rows: readonly (readonly (readonly [text: string, cls: stri
     const lines = rows.map((parts) => parts.flatMap(([text, cls]) => row(text, () => cls)));
     const cols = Math.max(...lines.map((line) => line.length));
     return lines.map((line) => line.concat(Array.from({ length: cols - line.length }, space)));
-}
-
-/** The characters that face a way, and their mirror images. */
-const MIRRORED: Readonly<Record<string, string>> = {
-    '/': '\\',
-    '\\': '/',
-    '(': ')',
-    ')': '(',
-    '[': ']',
-    ']': '[',
-    '<': '>',
-    '>': '<',
-    '{': '}',
-    '}': '{'
-};
-
-/** The drawing seen from the other side. */
-export function mirror(sprite: Sprite): Sprite {
-    return sprite.map((line) => line.toReversed().map(({ ch, cls, hue }) => ({ ch: MIRRORED[ch] ?? ch, cls, hue })));
 }
 
 /** How many columns a drawing takes. */

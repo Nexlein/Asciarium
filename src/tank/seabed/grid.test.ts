@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { art, blank, mirror, textOf, tinted, trimmed, widthOf } from './grid.ts';
+import { art, blank, textOf, tinted, trimmed, widthOf } from './grid.ts';
 
 describe('art', () => {
     it('pads every line to the longest, and gives spaces no class', () => {
@@ -7,13 +7,6 @@ describe('art', () => {
         expect(textOf(sprite)).toBe(' _ \n(_)');
         expect(sprite[0]![0]).toEqual({ ch: ' ', cls: '' });
         expect(sprite[1]![1]).toEqual({ ch: '_', cls: 'shell' });
-    });
-});
-
-describe('mirror', () => {
-    it('turns the drawing round, and the characters that face a way with it', () => {
-        expect(textOf(mirror(art('(  [~~]  >==[]', () => 'glass')))).toBe('[]==<  [~~]  )');
-        expect(textOf(mirror(art('\\_/ ', () => 'x')))).toBe(' \\_/');
     });
 });
 

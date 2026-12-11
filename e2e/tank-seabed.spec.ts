@@ -3,7 +3,7 @@
 // under reduced motion.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { seedRandom } from './tank.ts';
+import { addRules, seedRandom } from './tank.ts';
 
 /** The seabed's characters, as text; how many columns its rows hold, how wide they are drawn, and how wide the floor's
  * plane is. */
@@ -58,8 +58,58 @@ test('the floor spans the window, and is drawn again across a new width', async 
     expect(spans(await floor(page))).toBe(true);
 });
 
+test('a floor not shown as the page loads is laid out without an error, and drawn on its next layout', async ({
+    page
+}) => {
+    // Its columns cannot be measured meanwhile; a new width lays it out again
+    await page.addInitScript(addRules, '.plane-floor { display: none !important }');
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    await page.evaluate(() => {
+        document.adoptedStyleSheets = [];
+    });
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await expect.poll(async () => (await floor(page)).drawn).toBeGreaterThan(900);
+});
+
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
+
+    test('every small creature stands on the sand: solid sand just under its foot, none over it', async ({ page }) => {
+        let checked = 0;
+        // Floors from a few seeds, still, so each creature is where it was laid; a seahorse swims in the kelp
+        for (const value of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+            await seedRandom(page, value);
+            await page.goto('/');
+            await expect(page.locator('.seabed-grid')).toBeAttached();
+            const feet = await page.evaluate(() => {
+                // Hit-tests the floor's shapes, which the page leaves to the pointer's way otherwise
+                for (const element of document.querySelectorAll<HTMLElement>('.seabed *'))
+                    element.style.pointerEvents = 'auto';
+                const shapes = '.seabed-ground, .seabed-rock';
+                const solid = (x: number, y: number) =>
+                    document.elementsFromPoint(x, y).some((element) => element.matches(shapes));
+                const width = document.documentElement.clientWidth;
+                return [
+                    ...document.querySelectorAll(
+                        '.seabed > .seabed-pixels:not(.seabed-seahorse), .seabed-shrimp > :first-child'
+                    )
+                ]
+                    .map((element) => element.getBoundingClientRect())
+                    .filter(({ left, right }) => left >= 0 && right <= width)
+                    .map(({ left, right, bottom }) => {
+                        const xs = [left + 4, (left + right) / 2, right - 4];
+                        return {
+                            under: xs.every((x) => solid(x, bottom + 6)),
+                            over: xs.some((x) => solid(x, bottom - 2))
+                        };
+                    });
+            });
+            for (const foot of feet) expect(foot).toEqual({ under: true, over: false });
+            checked += feet.length;
+        }
+        expect(checked).toBeGreaterThan(3);
+    });
 
     test('the seabed is drawn, still, and no crab crosses it', async ({ page }) => {
         await page.goto('/');

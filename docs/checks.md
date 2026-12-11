@@ -57,81 +57,82 @@ The Redis store's tests need a real Redis behind SRH, the open-source stand-in f
 
 One row per test file, by area; the test names say the rest.
 
-| File                               | Guards                                                                                                                                            |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server/cookie.test.ts`            | the cookie: signature, attributes, key rotation, forgeries                                                                                        |
-| `server/form-token.test.ts`        | the form token: shape, time window, forgeries                                                                                                     |
-| `server/http.test.ts`              | request checks: headers, Origin, body cap, UTF-8; answers                                                                                         |
-| `server/instance-limit.test.ts`    | the count per network in one instance ([ADR 0020](adr/0020-command-budget-per-network.md), [ADR 0023](adr/0023-unseen-networks-share-a-count.md)) |
-| `server/limits.test.ts`            | limits per address and block, by hour and day                                                                                                     |
-| `server/network.test.ts`           | IPs cut to networks; daily hashes keep no IP                                                                                                      |
-| `server/router.test.ts`            | routes, 404, 405 with `Allow`, misconfigured health                                                                                               |
-| `server/routes/fish.test.ts`       | `GET` and `POST /api/fish`: list, create, refusals, lost answers                                                                                  |
-| `server/routes/form-token.test.ts` | `GET /api/form-token`: too fresh, then valid                                                                                                      |
-| `server/routes/health.test.ts`     | `GET /api/health`: each status, the cache guard                                                                                                   |
-| `server/routes/me.test.ts`         | `GET /api/me`: four states, cookie renewal                                                                                                        |
-| `server/routes/report.test.ts`     | `POST /api/report`: hiding, each refusal, the daily limit                                                                                         |
-| `server/serve.test.ts`             | count before route, settings, 500 and 503                                                                                                         |
-| `server/settings.test.ts`          | settings per environment, production's required keys                                                                                              |
-| `server/store/memory.test.ts`      | the store contract (`server/store/contract.ts`) in memory                                                                                         |
-| `server/store/redis.test.ts`       | the contract on Redis behind SRH; scripts, backup, REST errors                                                                                    |
-| `server/store/backup.test.ts`      | a backup read for `import`; version 1 still reads                                                                                                 |
-| `server/words.test.ts`             | the word check: evasions, allowed words, known limits                                                                                             |
-| `scripts/moderate.test.ts`         | `npm run moderate`: each command, asked first; export, import                                                                                     |
-| `shared/api.test.ts`               | API constants pinned to the ADRs that set them                                                                                                    |
-| `shared/fish.test.ts`              | parts, drawing both ways, colours, untrusted input                                                                                                |
-| `shared/json.test.ts`              | untrusted JSON: only an object gives fields                                                                                                       |
-| `shared/name.test.ts`              | name rules ([ADR 0004](adr/0004-moderation.md)); page and server count alike                                                                      |
-| `shared/time.test.ts`              | the end of a UTC hour or day                                                                                                                      |
-| `src/core/lang.test.ts`            | a page's address in the other language                                                                                                            |
-| `src/i18n/dictionaries.test.ts`    | both dictionaries: placeholders, French spacing, lookup                                                                                           |
-| `src/tank/cast.test.ts`            | who swims: yours, the newest, swaps, hidden                                                                                                       |
-| `src/tank/card.test.ts`            | where a card goes, wide and on a phone                                                                                                            |
-| `src/tank/data.test.ts`            | the API client: fish, yours, reports, a new fish, its token kept or refused, timeouts                                                             |
-| `src/tank/keep-loading.test.ts`    | the list asked again until it comes                                                                                                               |
-| `src/tank/list.test.ts`            | the list's order, type-ahead                                                                                                                      |
-| `src/tank/chroma.test.ts`          | each hue's chroma, up to where sRGB stops; its style sheet and the maker's hue track                                                              |
-| `src/tank/maker-fields.test.ts`    | the maker's first fish                                                                                                                            |
-| `src/tank/report.test.ts`          | reporting from the list: ask, send, outcome                                                                                                       |
-| `src/tank/pane.test.ts`            | one pane open, focus, Escape (not a composition's), measured again as it grows                                                                    |
-| `src/tank/light.test.ts`           | the light field: lines, rings, glyphs, canvas size                                                                                                |
-| `src/tank/pointer.test.ts`         | which buttons of a mouse or pen make a ring                                                                                                       |
-| `src/tank/render.test.ts`          | your fish's name kept inside the tank; the body's wave; a turn as drawn, facing round at its end                                                  |
-| `src/tank/school.test.ts`          | the cast in the world: swaps, fades, your fish's states                                                                                           |
-| `src/tank/words.test.ts`           | every sentence, both languages                                                                                                                    |
-| `src/tank/sim.test.ts`             | the world: steps, swimming, the body's beat, walls, half-turns, bubbles, ripples                                                                  |
-| `src/tank/turns.test.ts`           | each half-turn: no jump at its start or end, within its bounds and times, drawn anew each time                                                    |
-| `src/tank/personality.test.ts`     | a fish's personality: the same every time, each turn for a fair share of fish                                                                     |
-| `src/tank/seabed/grid.test.ts`     | the seabed's drawings: text, mirrors, hues                                                                                                        |
-| `src/tank/seabed/pieces.test.ts`   | every piece of the seabed: a rectangle, within its bounds, the living ones tinted                                                                 |
-| `src/tank/seabed/compose.test.ts`  | the seabed: one seed one floor, the budget, scenes apart, nothing in the water, an anemone on every floor                                         |
-| `src/ui/bar.test.ts`               | a page from the back button takes the pause and theme                                                                                             |
-| `src/ui/motion.test.ts`            | the stored pause, storage blocked                                                                                                                 |
-| `src/ui/storage.test.ts`           | blocked storage never throws                                                                                                                      |
-| `tests/api.test.ts`                | one function, the rewrite, routes as in `docs/api.md`                                                                                             |
-| `tests/docs.test.ts`               | the docs match the repo: links, paths, scripts, tables                                                                                            |
-| `tests/headers.test.ts`            | CSP and the head script's hash, headers, redirects, cache, `security.txt`                                                                         |
-| `tests/imports.test.ts`            | relative imports name the `.ts` file                                                                                                              |
-| `tests/playwright-image.test.ts`   | CI's browser image matches `@playwright/test`                                                                                                     |
-| `tests/themes.test.ts`             | each theme's block, button and selector                                                                                                           |
-| `tests/tokens.test.ts`             | every hue, as vivid as sRGB holds it, ink and text at WCAG AA; the canvas's monospace is `--font-mono`                                            |
-| `vite-plugins/api.test.ts`         | the local API, `vercel.json` headers                                                                                                              |
-| `vite-plugins/head.test.ts`        | icons, font preloads, the head script                                                                                                             |
-| `vite-plugins/pages.test.ts`       | pages per language, share tags, sitemap, robots                                                                                                   |
-| `e2e/smoke.spec.ts`                | Trusted Types under the production headers, 404, sitemap, share images, icons, `security.txt`                                                     |
-| `e2e/pages.spec.ts`                | each home: words, links, language, themes, pause, no JS                                                                                           |
-| `e2e/tank-decor.spec.ts`           | the decor moves; theme, pause (no jump after it), larger text, the tank laid out again as it grows                                                |
-| `e2e/tank-seabed.spec.ts`          | the seabed in the floor's place, one seed one floor, drawn again across a new width, still under reduced motion                                   |
-| `e2e/tank-fish.spec.ts`            | fish swim and fit, their colours, depth, wave and half-turns; empty and failed lists                                                              |
-| `e2e/tank-card.spec.ts`            | the card by mouse and touch; gone once the fish is yours                                                                                          |
-| `e2e/tank-list.spec.ts`            | the list by keyboard, mouse and touch                                                                                                             |
-| `e2e/tank-report.spec.ts`          | reporting, your fish's states, short screens                                                                                                      |
-| `e2e/tank-maker.spec.ts`           | making a fish: keyboard, mouse, refusals, short screens                                                                                           |
-| `e2e/tank-still.spec.ts`           | reduced motion, no JavaScript                                                                                                                     |
-| `e2e/a11y.spec.ts`                 | axe-core WCAG 2.2 AA everywhere; forced colours; 14 px text                                                                                       |
-| `e2e/not-found.spec.ts`            | the 404 in each language                                                                                                                          |
-| `e2e/api.spec.ts`                  | each engine: a fish made, the cookie hidden from scripts                                                                                          |
-| `e2e/visual.spec.ts`               | screenshots against baselines ([Visual tests](#visual-tests))                                                                                     |
+| File                               | Guards                                                                                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server/cookie.test.ts`            | the cookie: signature, attributes, key rotation, forgeries                                                                                              |
+| `server/form-token.test.ts`        | the form token: shape, time window, forgeries                                                                                                           |
+| `server/http.test.ts`              | request checks: headers, Origin, body cap, UTF-8; answers                                                                                               |
+| `server/instance-limit.test.ts`    | the count per network in one instance ([ADR 0020](adr/0020-command-budget-per-network.md), [ADR 0023](adr/0023-unseen-networks-share-a-count.md))       |
+| `server/limits.test.ts`            | limits per address and block, by hour and day                                                                                                           |
+| `server/network.test.ts`           | IPs cut to networks; daily hashes keep no IP                                                                                                            |
+| `server/router.test.ts`            | routes, 404, 405 with `Allow`, misconfigured health                                                                                                     |
+| `server/routes/fish.test.ts`       | `GET` and `POST /api/fish`: list, create, refusals, lost answers                                                                                        |
+| `server/routes/form-token.test.ts` | `GET /api/form-token`: too fresh, then valid                                                                                                            |
+| `server/routes/health.test.ts`     | `GET /api/health`: each status, the cache guard                                                                                                         |
+| `server/routes/me.test.ts`         | `GET /api/me`: four states, cookie renewal                                                                                                              |
+| `server/routes/report.test.ts`     | `POST /api/report`: hiding, each refusal, the daily limit                                                                                               |
+| `server/serve.test.ts`             | count before route, settings, 500 and 503                                                                                                               |
+| `server/settings.test.ts`          | settings per environment, production's required keys                                                                                                    |
+| `server/store/memory.test.ts`      | the store contract (`server/store/contract.ts`) in memory                                                                                               |
+| `server/store/redis.test.ts`       | the contract on Redis behind SRH; scripts, backup, REST errors                                                                                          |
+| `server/store/backup.test.ts`      | a backup read for `import`; version 1 still reads                                                                                                       |
+| `server/words.test.ts`             | the word check: evasions, allowed words, known limits                                                                                                   |
+| `scripts/moderate.test.ts`         | `npm run moderate`: each command, asked first; export, import                                                                                           |
+| `shared/api.test.ts`               | API constants pinned to the ADRs that set them                                                                                                          |
+| `shared/fish.test.ts`              | parts, drawing both ways, colours, untrusted input                                                                                                      |
+| `shared/json.test.ts`              | untrusted JSON: only an object gives fields                                                                                                             |
+| `shared/name.test.ts`              | name rules ([ADR 0004](adr/0004-moderation.md)); page and server count alike                                                                            |
+| `shared/time.test.ts`              | the end of a UTC hour or day                                                                                                                            |
+| `src/core/lang.test.ts`            | a page's address in the other language                                                                                                                  |
+| `src/i18n/dictionaries.test.ts`    | both dictionaries: placeholders, French spacing, lookup                                                                                                 |
+| `src/tank/cast.test.ts`            | who swims: yours, the newest, swaps, hidden                                                                                                             |
+| `src/tank/card.test.ts`            | where a card goes, wide and on a phone                                                                                                                  |
+| `src/tank/data.test.ts`            | the API client: fish, yours, reports, a new fish, its token kept or refused, timeouts                                                                   |
+| `src/tank/keep-loading.test.ts`    | the list asked again until it comes                                                                                                                     |
+| `src/tank/list.test.ts`            | the list's order, type-ahead                                                                                                                            |
+| `src/tank/chroma.test.ts`          | each hue's chroma, up to where sRGB stops; its style sheet and the maker's hue track                                                                    |
+| `src/tank/maker-fields.test.ts`    | the maker's first fish                                                                                                                                  |
+| `src/tank/report.test.ts`          | reporting from the list: ask, send, outcome                                                                                                             |
+| `src/tank/pane.test.ts`            | one pane open, focus, Escape (not a composition's), measured again as it grows                                                                          |
+| `src/tank/light.test.ts`           | the light field: lines, rings, glyphs, canvas size                                                                                                      |
+| `src/tank/pointer.test.ts`         | which buttons of a mouse or pen make a ring                                                                                                             |
+| `src/tank/render.test.ts`          | your fish's name kept inside the tank; the body's wave; a turn as drawn, facing round at its end                                                        |
+| `src/tank/school.test.ts`          | the cast in the world: swaps, fades, your fish's states                                                                                                 |
+| `src/tank/words.test.ts`           | every sentence, both languages                                                                                                                          |
+| `src/tank/sim.test.ts`             | the world: steps, swimming, the body's beat, walls, half-turns, bubbles, ripples                                                                        |
+| `src/tank/turns.test.ts`           | each half-turn: no jump at its start or end, within its bounds and times, drawn anew each time                                                          |
+| `src/tank/personality.test.ts`     | a fish's personality: the same every time, each turn for a fair share of fish                                                                           |
+| `src/tank/seabed/grid.test.ts`     | the seabed's drawings: text, sizes, hues                                                                                                                |
+| `src/tank/seabed/pieces.test.ts`   | every piece of the seabed: a rectangle, within its bounds, another shape from another seed, the living ones tinted                                      |
+| `src/tank/seabed/pixels.test.ts`   | the small creatures in pixel art: poses of one size on their foot row, every letter coloured, palettes and ways                                         |
+| `src/tank/seabed/compose.test.ts`  | the seabed: one seed one floor, the budget, scenes apart, all on level sand, each creature in more than one palette, an anemone on every floor          |
+| `src/ui/bar.test.ts`               | a page from the back button takes the pause and theme                                                                                                   |
+| `src/ui/motion.test.ts`            | the stored pause, storage blocked                                                                                                                       |
+| `src/ui/storage.test.ts`           | blocked storage never throws                                                                                                                            |
+| `tests/api.test.ts`                | one function, the rewrite, routes as in `docs/api.md`                                                                                                   |
+| `tests/docs.test.ts`               | the docs match the repo: links, paths, scripts, tables                                                                                                  |
+| `tests/headers.test.ts`            | CSP and the head script's hash, headers, redirects, cache, `security.txt`                                                                               |
+| `tests/imports.test.ts`            | relative imports name the `.ts` file                                                                                                                    |
+| `tests/playwright-image.test.ts`   | CI's browser image matches `@playwright/test`                                                                                                           |
+| `tests/themes.test.ts`             | each theme's block, button and selector                                                                                                                 |
+| `tests/tokens.test.ts`             | every hue, as vivid as sRGB holds it, ink and text at WCAG AA; the canvas's monospace is `--font-mono`                                                  |
+| `vite-plugins/api.test.ts`         | the local API, `vercel.json` headers                                                                                                                    |
+| `vite-plugins/head.test.ts`        | icons, font preloads, the head script                                                                                                                   |
+| `vite-plugins/pages.test.ts`       | pages per language, share tags, sitemap, robots                                                                                                         |
+| `e2e/smoke.spec.ts`                | Trusted Types under the production headers, 404, sitemap, share images, icons, `security.txt`                                                           |
+| `e2e/pages.spec.ts`                | each home: words, links, language, themes, pause, no JS                                                                                                 |
+| `e2e/tank-decor.spec.ts`           | the decor moves; theme, pause (no jump after it), larger text, the tank laid out again as it grows                                                      |
+| `e2e/tank-seabed.spec.ts`          | the seabed in the floor's place, one seed one floor, drawn again across a new width, still under reduced motion, solid sand under every creature's foot |
+| `e2e/tank-fish.spec.ts`            | fish swim and fit, their colours, depth, wave and half-turns; empty and failed lists                                                                    |
+| `e2e/tank-card.spec.ts`            | the card by mouse and touch; gone once the fish is yours                                                                                                |
+| `e2e/tank-list.spec.ts`            | the list by keyboard, mouse and touch                                                                                                                   |
+| `e2e/tank-report.spec.ts`          | reporting, your fish's states, short screens                                                                                                            |
+| `e2e/tank-maker.spec.ts`           | making a fish: keyboard, mouse, refusals, short screens                                                                                                 |
+| `e2e/tank-still.spec.ts`           | reduced motion, no JavaScript                                                                                                                           |
+| `e2e/a11y.spec.ts`                 | axe-core WCAG 2.2 AA everywhere; forced colours; 14 px text                                                                                             |
+| `e2e/not-found.spec.ts`            | the 404 in each language                                                                                                                                |
+| `e2e/api.spec.ts`                  | each engine: a fish made, the cookie hidden from scripts                                                                                                |
+| `e2e/visual.spec.ts`               | screenshots against baselines ([Visual tests](#visual-tests))                                                                                           |
 
 Browser test helpers: `desktopOnly` and `mobileOnly` (`e2e/fixtures.ts`); `useFixedDay`, `seedRandom`, `countFrames` (`e2e/tank.ts`): a pause is proved by no frame, not by a position.
 

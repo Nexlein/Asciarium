@@ -4,14 +4,16 @@
 // from the screen's budget (budget.ts). The hues come from a sequence of their own, seeded from the floor's, so a
 // change to the colours never moves a thing. Pure: no page; src/tank/seabed/draw.ts puts it in the page.
 import type { Screen } from '../screen.ts';
-import { between, clamp, seeded, shuffled } from '../sim.ts';
+import { between, clamp, drawOne, seeded, shuffled } from '../sim.ts';
 import { BUDGET } from './budget.ts';
 import type { Budget } from './budget.ts';
-import { blank, widthOf } from './grid.ts';
+import { blank, tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { createGround } from './ground.ts';
-import { starfish, trinket } from './pieces.ts';
-import { anemone, garden, reef, wreck } from './scenes.ts';
+import { CRAB, HERMIT, ROAM, SHRIMP, cellsOf, dress } from './pixels.ts';
+import type { Look } from './pixels.ts';
+import { flowers, starfish, trinket } from './pieces.ts';
+import { anemoneBed, garden, meadow, reef, wreck } from './scenes.ts';
 import type { Lay, Scene } from './scenes.ts';
 
 /** Something alive: where it stands (its foot, in columns and rows from the grid's foot), whether it moves, and its
@@ -21,6 +23,11 @@ export interface Living {
     row: number;
     moves: boolean;
     tempo: number;
+}
+
+/** A pixel creature (pixels.ts): where it stands and how it moves, as any living thing, and how this floor draws it. */
+interface Creature extends Living {
+    look: Look;
 }
 
 export interface Seabed {
@@ -35,24 +42,34 @@ export interface Seabed {
     scenes: { col: number; width: number }[];
     /** Each rock's foot and height at each of its columns: the solid mass under its characters. */
     rocks: { col: number; row: number; profile: number[] }[];
-    kelp: (Living & { height: number })[];
+    /** Kelp, some of it further back and darker. */
+    kelp: (Living & { height: number; far: boolean })[];
     anemones: (Living & { hue: number; tip: number })[];
     grass: (Living & { sprite: Sprite })[];
     plumes: (Living & { ch: string; hue: number })[];
-    clams: Living[];
-    eyes: Living[];
-    snails: Living[];
-    seahorses: Living[];
-    /** A crab that crosses the floor now and then, from one side or the other. */
-    crab?: { tempo: number; leftward: boolean };
+    clams: Creature[];
+    /** Pixel things that stand still: an anchor, a scallop, an urchin. */
+    props: { col: number; row: number; look: Look }[];
+    shrimps: Creature[];
+    /** Eyes in a cave, in the shape they open in. */
+    eyes: (Living & { open: string })[];
+    snails: Creature[];
+    hermits: Creature[];
+    /** A garden's corals, whose hues drift. */
+    corals: (Living & { sprite: Sprite })[];
+    /** Sea flowers, open and shut. */
+    blooms: (Living & { open: Sprite; shut: Sprite })[];
+    seahorses: Creature[];
+    /** A crab that crosses the floor now and then, from one side or the other, stopping on the way. */
+    crab?: { tempo: number; leftward: boolean; look: Look };
     /** The sand the footer lies in: grains, and a shell or two buried in it. */
     sediment: Sprite;
 }
 
 /** The grid's rows: the highest a rock and what stands on it reach, over the highest dune. */
-const ROWS = 18;
+const ROWS = 24;
 /** The footer's sediment, in rows. */
-const SEDIMENT = 7;
+const SEDIMENT = 10;
 /** How far the scenes keep from the floor's sides, less the budget's overhang, and from each other, in columns. The
  * floor overhangs the tank by a little less than SIDE on each side (OVERHANG in src/tank/render.ts). */
 const SIDE = 3;
@@ -76,52 +93,103 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
         grass: [],
         plumes: [],
         clams: [],
+        props: [],
+        shrimps: [],
         eyes: [],
         snails: [],
+        hermits: [],
+        blooms: [],
+        corals: [],
         seahorses: [],
         sediment: []
     };
-    const lay: Lay = { ground, random, paint, budget, seabed };
+    const seen = (col: number) => col >= SIDE && col < cols - SIDE;
+    const lay: Lay = { ground, random, paint, budget, seabed, seen };
 
     // The scenes: one per so many columns, of kinds in a drawn order so a floor has a little of each; one that would
     // not fit beside those before it gives way to the next
     const count = clamp(Math.round(cols / budget.scenes.columnsEach), budget.scenes.least, budget.scenes.most);
     const edge = SIDE - budget.overhang;
+    const inside = cols - 2 * edge;
     const kept: Scene[] = [];
     let used = 0;
-    for (const make of [...shuffled([reef, garden, wreck], random), random() < 0.5 ? reef : garden]) {
+    let hasReef = false;
+    for (const make of [...shuffled([reef, garden, wreck, meadow], random), random() < 0.5 ? meadow : garden]) {
         if (kept.length === count) break;
         const scene = make(lay);
-        if (used + scene.width + GAP * kept.length > cols - 2 * edge) continue;
+        if (used + scene.width + GAP * kept.length > inside) continue;
+        // A reef as wide as a narrow phone's floor would have its anemone out of sight on both sides
+        if (make === reef && scene.width > cols - 2 * SIDE - 2) continue;
         kept.push(scene);
         used += scene.width;
+        hasReef ||= make === reef;
     }
     const scenes = shuffled(kept, random);
+    // Without a reef, an anemone of its own between the first scene and the next, in sight on a phone: the last scene
+    // gives way to it if it does not fit
+    const bed = hasReef ? undefined : anemoneBed(lay);
+    if (bed) {
+        while (scenes.length > 1 && used + bed.width + GAP * scenes.length > inside) used -= scenes.pop()!.width;
+        scenes.splice(1, 0, bed);
+    }
     spread(scenes, cols, edge, random).forEach((col, i) => {
         const scene = scenes[i]!;
         scene.place(col);
-        seabed.scenes.push({ col, width: scene.width });
+        // The anemone's bed is open sand, not a scene
+        if (scene !== bed) seabed.scenes.push({ col, width: scene.width });
     });
 
-    // Bubbles rise from the anemones: a floor whose scenes hold none in sight, cut at a phone's edges or never drawn,
-    // takes one in its widest stretch of open sand
-    if (!seabed.anemones.some(({ col }) => col >= SIDE && col < cols - SIDE))
-        anemone(lay, widestOpen(seabed.scenes, cols));
-
-    // Small things on the open sand, clear of the scenes and the anemones' tentacles, each on sand levelled under it
+    // The open sand: clear of the scenes, of the anemones' tentacles and of what was laid on it before. Each thing laid
+    // there stands on sand levelled under it.
+    const taken = [...seabed.scenes];
     const open = (col: number, width: number) =>
-        seabed.scenes.every((scene) => col + width + 1 < scene.col || col > scene.col + scene.width + 1) &&
+        col >= 1 &&
+        col + width < cols &&
+        taken.every((span) => col + width + 1 < span.col || col > span.col + span.width + 1) &&
         seabed.anemones.every((spot) => col + width + 3 < spot.col || col > spot.col + 4);
+    const claim = (col: number, width: number) => {
+        ground.settle(col, width);
+        taken.push({ col, width });
+    };
+    // Now and then a shrimp, with room to scuttle either way, and a hermit crab, each somewhere it fits
+    for (const [figure, chance, roam, list] of [
+        [SHRIMP, budget.chance.shrimp, ROAM, seabed.shrimps],
+        [HERMIT, budget.chance.hermit, 0, seabed.hermits]
+    ] as const) {
+        if (random() >= chance) continue;
+        const room = cellsOf(figure).cols + 2 * roam;
+        const from = drawOne(
+            random,
+            Array.from({ length: cols }, (_, col) => col).filter((col) => open(col, room))
+        );
+        if (from === undefined) continue;
+        claim(from, room);
+        list.push({
+            col: from + roam,
+            row: ground.surface(from),
+            moves: false,
+            tempo: random(),
+            look: dress(figure, paint)
+        });
+    }
+    // Small things: a starfish, a few flowers, a shell or pebbles
     for (let i = 0, n = Math.round((cols / 100) * budget.trinkets); i < n; i++) {
-        const thing = random() < 0.3 ? starfish() : trinket(random);
+        const kind = random();
+        const thing =
+            kind < 0.25
+                ? tinted(starfish(), Math.floor(paint() * 360), paint)
+                : kind < 0.55
+                  ? tinted(flowers(random, 0).open, Math.floor(paint() * 360), paint, 40)
+                  : trinket(random);
         const col = Math.round(between(random, 1, cols - 3));
         const width = widthOf(thing);
         if (!open(col, width)) continue;
-        ground.settle(col, width);
+        claim(col, width);
         ground.stamp(thing, col, ground.surface(col));
     }
 
-    if (random() < budget.chance.crab) seabed.crab = { tempo: random(), leftward: random() < 0.5 };
+    if (random() < budget.chance.crab)
+        seabed.crab = { tempo: random(), leftward: random() < 0.5, look: dress(CRAB, paint) };
     seabed.sediment = sediment(cols, random);
     chooseMoving(seabed, budget, random);
     return seabed;
@@ -140,15 +208,6 @@ function spread(scenes: Scene[], cols: number, edge: number, random: () => numbe
         col += scene.width + GAP;
         return at;
     });
-}
-
-/** The middle of the widest stretch of open sand between the scenes and the floor's sides, in sight. */
-function widestOpen(scenes: Seabed['scenes'], cols: number): number {
-    const edges = [0, ...scenes.flatMap(({ col, width }) => [col, col + width]), cols];
-    let best = { from: 0, to: 0 };
-    for (let i = 0; i < edges.length; i += 2)
-        if (edges[i + 1]! - edges[i]! > best.to - best.from) best = { from: edges[i]!, to: edges[i + 1]! };
-    return clamp(Math.floor((best.from + best.to) / 2), SIDE, cols - SIDE - 1);
 }
 
 /** The far dunes: a slower swell, higher, behind everything. */
@@ -180,10 +239,28 @@ function sediment(cols: number, random: () => number): Sprite {
     return sprite;
 }
 
+/** Every living thing on a floor, from each of its lists: a new list joins here, or the budget never moves it. */
+export function livingOf(seabed: Seabed): Living[] {
+    const { kelp, anemones, grass, plumes, clams, eyes, snails, hermits, blooms, corals, seahorses, shrimps } = seabed;
+    return [
+        ...kelp,
+        ...anemones,
+        ...grass,
+        ...plumes,
+        ...clams,
+        ...eyes,
+        ...snails,
+        ...hermits,
+        ...blooms,
+        ...corals,
+        ...shrimps,
+        ...seahorses
+    ];
+}
+
 /** Which living things move: each with the budget's chance, and no more than its most, the others drawn still. */
 function chooseMoving(seabed: Seabed, { moving: { share, most } }: Budget, random: () => number): void {
-    const { kelp, anemones, grass, plumes, clams, eyes, snails, seahorses } = seabed;
-    const all = [...kelp, ...anemones, ...grass, ...plumes, ...clams, ...eyes, ...snails, ...seahorses];
+    const all = livingOf(seabed);
     let moving = 0;
     for (const thing of shuffled(all, random)) {
         thing.moves = moving < most && random() < share;

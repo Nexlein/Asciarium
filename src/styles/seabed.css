@@ -1,7 +1,8 @@
-/* The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid of 15 px
-   characters on 16 px rows (GRID in src/tank/seabed/draw.ts), over solid sand and rock cut to their outline. A
-   living piece takes its own hue at the fish's lightness and chroma, set on it by the code; the rest is in the
-   theme's floor colours (--sand, --rock, --ground in src/styles/tokens.css). The footer lies in the same sand, deeper. */
+/* The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid of 12 px
+   characters on 12 px rows (GRID in src/tank/seabed/grid.ts), over solid sand and rock cut to their outline, and small
+   creatures in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md). A living piece takes its own hue at the
+   fish's lightness and chroma, set on it by the code; the rest is in the theme's floor colours (--sand, --rock,
+   --ground in src/styles/tokens.css). The footer lies in the same sand, deeper. */
 
 .seabed,
 .seabed-back {
@@ -16,10 +17,17 @@
 }
 
 .seabed > pre,
-.seabed-crab > .seabed-pose,
-.seabed-sediment {
-    font: 400 15px/16px var(--font-mono);
+.seabed-sediment,
+.seabed-measure {
+    font: 400 12px/12px var(--font-mono);
     white-space: pre;
+}
+
+/* The line the code reads a column's width from (src/tank/seabed/seabed.ts) */
+.seabed-measure {
+    position: absolute;
+    margin: 0;
+    visibility: hidden;
 }
 
 /* Without JavaScript the page's own floor stands on a band of the same sand; with it, the floor waits for the seabed
@@ -48,11 +56,15 @@
     filter: blur(1.5px);
 }
 
-/* What leans from its foot: kelp and grass (src/tank/seabed/life.ts) */
+/* What leans from its foot: kelp and grass (src/tank/seabed/life.ts); some kelp further back, darker */
 .seabed > .sb-kelp {
     color: var(--kelp);
-    font: 500 16px/0.92 var(--font-mono);
+    font: 400 13px/0.92 var(--font-mono);
     transform-origin: 50% 100%;
+}
+
+.seabed > .sb-kelp-far {
+    color: var(--kelp-dark);
 }
 
 .sb-sway {
@@ -62,7 +74,6 @@
 /* Sand and rock */
 .sb-sand {
     color: light-dark(color-mix(in oklab, var(--sand) 70%, #5a4630), color-mix(in oklab, var(--sand) 85%, var(--ink)));
-    font-weight: 500;
 }
 
 .sb-grain {
@@ -74,7 +85,6 @@
 
 .sb-rock {
     color: light-dark(#5e4b39, color-mix(in oklab, var(--rock) 45%, var(--ink)));
-    font-weight: 600;
 }
 
 /* A rock's body, lit from above and the left: four tones, darkest first */
@@ -112,15 +122,7 @@
     color: oklch(var(--fish-l) var(--fish-c) var(--hue));
 }
 
-/* Corals: their edges stand out, their insides sit back */
-.sb-brain-edge,
-.sb-polyp,
-.sb-tube-rim,
-.sb-fan,
-.sb-plume {
-    font-weight: 600;
-}
-
+/* Corals: their insides sit back */
 .sb-brain {
     opacity: 0.85;
 }
@@ -139,7 +141,6 @@
 
 .sb-grass {
     color: var(--kelp);
-    font-weight: 500;
 }
 
 .sb-worm {
@@ -152,17 +153,6 @@
 /* Shells, stones and what sank */
 .sb-shell {
     color: light-dark(#8a5a48, #e2b8a0);
-    font-weight: 500;
-}
-
-.sb-pearl {
-    color: light-dark(#6d6a80, #f4f0ff);
-    font-weight: 700;
-}
-
-.sb-star {
-    color: oklch(calc(var(--fish-l) + 0.02) calc(var(--fish-c) * 1.3) 50deg);
-    font-weight: 700;
 }
 
 .sb-pebble {
@@ -171,61 +161,29 @@
 
 .sb-glass {
     color: light-dark(#2f6b55, #8fd0b0);
-    font-weight: 600;
 }
 
 .sb-cork {
     color: light-dark(#7a4f2a, #c69a6a);
-    font-weight: 700;
 }
 
 .sb-paper {
     color: light-dark(#7a6a48, #efe2bd);
-    font-weight: 600;
 }
 
-.sb-anchor {
-    color: light-dark(#6a4a3a, #b07a5e);
-    font-weight: 700;
-}
-
-/* The living things */
-.sb-crab {
-    color: light-dark(oklch(55% 0.17 32deg), oklch(72% 0.16 35deg));
-    font-weight: 700;
-}
-
-.sb-crab-eye {
-    color: light-dark(#222, #fff);
-    font-weight: 700;
-}
-
+/* Eyes in a cave */
 .sb-eyes {
     color: light-dark(oklch(75% 0.15 95deg), oklch(88% 0.15 95deg));
-    font-weight: 700;
 }
 
-.sb-snail {
-    color: light-dark(#6e6a5a, #c9c3ad);
+/* Sea flowers */
+.sb-flower-stem {
+    color: var(--kelp);
+    opacity: 0.85;
 }
 
-.sb-snail-shell {
-    color: light-dark(oklch(50% 0.1 60deg), oklch(75% 0.1 60deg));
-    font-weight: 700;
-}
-
-.sb-seahorse,
-.sb-seahorse-eye {
-    color: light-dark(oklch(55% 0.12 70deg), oklch(78% 0.12 70deg));
-    font-weight: 600;
-}
-
-/* The crab's steps stand one on the other */
-.seabed-crab > .seabed-pose {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    margin: 0;
+.sb-leaf {
+    color: var(--kelp);
 }
 
 /* The footer: the sand under the floor, deeper, its grains thinning round the links */
@@ -260,7 +218,6 @@
 
 .sb-fossil {
     color: light-dark(color-mix(in oklab, var(--sand) 55%, #4a3a28), color-mix(in oklab, var(--sand) 70%, var(--ink)));
-    font-weight: 600;
 }
 
 .foot a {
@@ -279,12 +236,31 @@
     opacity: 0.55;
 }
 
+/* The small creatures (src/tank/seabed/pixels.ts): square pixels, kept sharp. A shrimp's and the crab's poses stand
+   one on the other, the crab's stop over its steps. */
+.seabed-pixels {
+    shape-rendering: crispEdges;
+}
+
+.seabed-shrimp > .seabed-pixels,
+.seabed-crab > .seabed-pixels,
+.seabed-walk,
+.seabed-walk > .seabed-pixels {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+}
+
 /* Forced colours: the seabed takes the grey of quiet text, as the rest of the decor (src/styles/tank.css), so the fish
-   stand out from it */
+   stand out from it; the pixel creatures too, as silhouettes */
 @media (forced-colors: active) {
     .seabed *,
     .seabed-back *,
     .seabed-sediment * {
         color: GrayText;
+    }
+
+    .seabed-pixels path {
+        fill: GrayText;
     }
 }

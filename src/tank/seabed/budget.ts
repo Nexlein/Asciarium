@@ -34,7 +34,7 @@ export interface Budget {
         eyes: number;
         /** Worms on the rock's top, else a small coral. */
         worms: number;
-        /** A snail on the rock, a seahorse by the kelp. */
+        /** A snail by the reef, a seahorse in its kelp. */
         snail: number;
         seahorse: number;
         /** The wreck: a bottle, else an anchor; a clam beside it, else a scallop now and then. */
@@ -43,21 +43,27 @@ export interface Budget {
         scallop: number;
         /** A crab that crosses the floor now and then. */
         crab: number;
+        /** Sea flowers at a garden's edge; a hermit crab and a shrimp on the open sand; an urchin by a wreck or in a
+         * meadow. */
+        flowers: number;
+        hermit: number;
+        shrimp: number;
+        urchin: number;
     };
-    /** Of the living things that may move (grass, worms, kelp, anemones, a clam, eyes, a snail, a seahorse), the share
-     * that does, and how many at most. */
+    /** Of the living things that may move (grass, kelp, anemones, worms, eyes, a clam, sea flowers, a garden's corals,
+     * a hermit crab, a snail, a shrimp, a seahorse), the share that does, and how many at most. */
     moving: { share: number; most: number };
 }
 
 export const BUDGET: Readonly<Record<Screen, Budget>> = {
     wide: {
-        scenes: { least: 2, most: 4, columnsEach: 40 },
+        scenes: { least: 2, most: 4, columnsEach: 65 },
         overhang: 0,
-        reefMargin: 5,
-        rock: { least: 0.35, most: 1 },
-        garden: { least: 2, most: 4, size: { least: 0, most: 1 } },
-        kelp: { least: 2, most: 4, height: { least: 7, most: 13 } },
-        trinkets: 3,
+        reefMargin: 6,
+        rock: { least: 0.3, most: 0.9 },
+        garden: { least: 2, most: 3, size: { least: 0, most: 1 } },
+        kelp: { least: 1, most: 3, height: { least: 7, most: 12 } },
+        trinkets: 4,
         chance: {
             sideRock: 0.6,
             cave: 0.5,
@@ -68,12 +74,16 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             bottle: 0.7,
             clam: 0.6,
             scallop: 0.6,
-            crab: 0.7
+            crab: 0.7,
+            flowers: 0.6,
+            hermit: 0.4,
+            shrimp: 0.7,
+            urchin: 0.5
         },
         moving: { share: 0.7, most: 24 }
     },
     phone: {
-        scenes: { least: 2, most: 3, columnsEach: 20 },
+        scenes: { least: 2, most: 3, columnsEach: 26 },
         overhang: 8,
         reefMargin: 4,
         rock: { least: 0, most: 0.3 },
@@ -90,7 +100,11 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             bottle: 0.7,
             clam: 0.5,
             scallop: 0.5,
-            crab: 0.5
+            crab: 0.5,
+            flowers: 0.5,
+            hermit: 0.3,
+            shrimp: 0.5,
+            urchin: 0.4
         },
         moving: { share: 0.6, most: 10 }
     }
