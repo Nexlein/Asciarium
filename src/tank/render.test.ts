@@ -3,7 +3,7 @@ import { fishSegments } from '../../shared/fish.ts';
 import type { FishParts } from '../../shared/fish.ts';
 import { nameShift, beatPlace, turnCharacters, turnLooks, waveOf } from './render.ts';
 import type { GlyphLook } from './render.ts';
-import { seeded } from './sim.ts';
+import { seeded } from './chance.ts';
 import { TURN_STYLES, drawTurn } from './turns.ts';
 
 describe("the name under the visitor's own fish", () => {

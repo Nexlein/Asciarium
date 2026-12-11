@@ -2,8 +2,8 @@
 // figure of square pixels in its poses, coloured in hues drawn for it
 // (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if it faces a way, either way. Rows of palette letters, top
 // first, '.' clear; src/tank/seabed/draw.ts draws them as SVG. Pure: no page.
-import { between, drawOne } from '../sim.ts';
-import type { Random } from '../sim.ts';
+import { between, drawOne } from '../chance.ts';
+import type { Random } from '../chance.ts';
 import { GRID } from './grid.ts';
 
 /** Colours by palette letter, as CSS colours. */

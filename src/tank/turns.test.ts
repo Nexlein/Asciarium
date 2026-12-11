@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seeded } from './sim.ts';
+import { seeded } from './chance.ts';
 import { BODIES, EYES, TAILS } from '../../shared/fish.ts';
 import { TURN_STYLES, aheadOf, drawTurn, poseOf } from './turns.ts';
 import type { Turn, TurnShape, TurnStyle } from './turns.ts';

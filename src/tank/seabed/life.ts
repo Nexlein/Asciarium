@@ -4,7 +4,7 @@
 // gone; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../../ui/motion.ts';
 import { endless } from '../decor.ts';
-import { between, drawOne } from '../sim.ts';
+import { between, drawOne } from '../chance.ts';
 import type { Living } from './compose.ts';
 import type { DrawnSeabed, Posed, Way } from './draw.ts';
 

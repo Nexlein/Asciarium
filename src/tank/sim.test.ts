@@ -6,8 +6,6 @@ import {
     bubbleLooks,
     clamp,
     createWorld,
-    drawOne,
-    drawUpTo,
     endTurns,
     hold,
     lineBox,
@@ -15,11 +13,10 @@ import {
     removeFish,
     resize,
     ripple,
-    seeded,
     setVents,
-    shuffled,
     tap
 } from './sim.ts';
+import { drawOne, drawUpTo, seeded, shuffled } from './chance.ts';
 import type { Bubble, Depth, Swimmer, Tank, World } from './sim.ts';
 import { GLYPHS } from './glyphs.ts';
 import { personalityOf } from './personality.ts';

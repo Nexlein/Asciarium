@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seeded } from '../sim.ts';
+import { seeded } from '../chance.ts';
 import * as pixels from './pixels.ts';
 import type { Figure } from './pixels.ts';
 

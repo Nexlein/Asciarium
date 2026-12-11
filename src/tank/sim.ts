@@ -1,5 +1,7 @@
 // The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test
 // runs it in Node. Every length is a CSS pixel of the tank; the renderer measures, the world only moves things.
+import { between, drawUpTo, seeded } from './chance.ts';
+import type { Random } from './chance.ts';
 import { GLYPHS, glyph } from './glyphs.ts';
 import { personalityOf } from './personality.ts';
 import type { Personality } from './personality.ts';
@@ -165,47 +167,6 @@ const DASH_TIME = 1.5;
 const DASH_BOOST = 2.5;
 /** How many places across a new fish tries, at most, to start clear of the others. */
 const PLACES = 12;
-
-/** mulberry32: a seeded generator of numbers from 0 to 1, so one seed gives one path. */
-export function seeded(seed: number): () => number {
-    let state = seed | 0;
-    return () => {
-        state = (state + 0x6d2b79f5) | 0;
-        let n = Math.imul(state ^ (state >>> 15), 1 | state);
-        n = (n + Math.imul(n ^ (n >>> 7), 61 | n)) ^ n;
-        return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
-/** A source of numbers from 0 to 1, as Math.random or a seeded sequence. */
-export type Random = () => number;
-
-/** A number from `low` to `high`, drawn. */
-export function between(random: () => number, low: number, high: number): number {
-    return low + random() * (high - low);
-}
-
-/** A whole number from 0 to `max`, drawn with `random`: an index, or a hue. */
-export function drawUpTo(random: () => number, max: number): number {
-    return Math.floor(random() * (max + 1));
-}
-
-/** One entry of a list, drawn with `random` (below 1, as `Math.random`): none from an empty one. */
-export function drawOne<T>(random: () => number, list: readonly [T, ...T[]]): T;
-export function drawOne<T>(random: () => number, list: readonly T[]): T | undefined;
-export function drawOne<T>(random: () => number, list: readonly T[]): T | undefined {
-    return list[drawUpTo(random, list.length - 1)];
-}
-
-/** The list in an order drawn with `random`, every order as likely (Fisher-Yates); the list itself unchanged. */
-export function shuffled<T>(list: readonly T[], random: () => number): T[] {
-    const out = [...list];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = drawUpTo(random, i);
-        [out[i], out[j]] = [out[j]!, out[i]!];
-    }
-    return out;
-}
 
 /** This value kept between `low` and `high`; `low` when there is no room between them. */
 export function clamp(value: number, low: number, high: number): number {
