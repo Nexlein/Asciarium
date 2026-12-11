@@ -1,8 +1,7 @@
 {
     "$schema": "https://unpkg.com/knip/schema.json",
     "entry": ["api/**/*.ts"],
-    // Only CSS imports Schibsted Grotesk (src/styles/tokens.css, vite-plugins/head.ts preloads its files): knip reads no
-    // CSS. Plex Mono is also read by src/tank/glyphs.test.ts, which knip sees
-    "ignoreDependencies": ["@fontsource-variable/schibsted-grotesk"],
+    // Only CSS imports the fonts (src/styles/tokens.css, vite-plugins/head.ts preloads their files): knip reads no CSS
+    "ignoreDependencies": ["@fontsource/ibm-plex-mono", "@fontsource-variable/schibsted-grotesk"],
     "ignoreBinaries": ["actionlint", "shellcheck", "zizmor"]
 }

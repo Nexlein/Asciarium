@@ -230,7 +230,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Catch, ReportResult, loadMe, loadFish, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender
   - → shared/api, shared/fish, shared/json, shared/name, shared/time
   - ← tank/list, tank/maker, tank/report, tank/tank, tank/words
-- **decor.ts** (202) — The decor (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in index.html, still without JavaSc...
+- **decor.ts** (204) — The decor (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in index.html, still without JavaSc...
   - exports: SURFACE, wave, endless, Decor, startDecor
   - → ui/motion, tank/glyphs, tank/render, tank/screen, tank/seabed/pieces, tank/sim
   - ← tank/light, tank/seabed/life, tank/tank
@@ -238,7 +238,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: piece, Form, Facts, facts
   - → core/lang, tank/cast, tank/render, tank/words
   - ← tank/card, tank/list
-- **glyphs.ts** (40) — The characters the decor's generators draw from, by family (docs/adr/0030-the-decor-is-generated-from-rules.md): a piece takes its charac...
+- **glyphs.ts** (50) — The characters the decor's generators draw from, by family (docs/adr/0030-the-decor-is-generated-from-rules.md): a piece takes its charac...
   - exports: GLYPHS, glyph, glyphs
   - → tank/sim
   - ← tank/decor, tank/seabed/pieces, tank/seabed/scenes, tank/sim
@@ -296,7 +296,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
   - exports: PHONE, Screen, screen
   - ← tank/decor, tank/light, tank/render, tank/seabed/budget, tank/seabed/compose, tank/seabed/seabed, tank/tank
-- **sim.ts** (626) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
+- **sim.ts** (631) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, BEAT_RATE, RIPPLE_LIFE, seeded, Random, between, drawUpTo, drawOne, shuffled, clamp, createWorld, Launch, addFish, bubbleLooks, setVents, lineBox, endTurns, removeFish, resize, hold, release, ripple, tap, advance
   - → tank/glyphs, tank/personality, tank/turns
   - ← e2e/picture, tank/card, tank/cast, tank/decor, tank/glyphs, tank/light, tank/maker-fields, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/compose, tank/seabed/ground, tank/seabed/life, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed, tank/tank
@@ -338,11 +338,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Life, startLife
   - → ui/motion, tank/decor, tank/sim, tank/seabed/compose, tank/seabed/draw
   - ← tank/seabed/seabed
-- **pieces.ts** (307) — The seabed's still pieces (docs/adr/0028-the-seabed-is-drawn-at-random.md): each a recognisable shape whose size, details and characters ...
+- **pieces.ts** (312) — The seabed's still pieces (docs/adr/0028-the-seabed-is-drawn-at-random.md): each a recognisable shape whose size, details and characters ...
   - exports: Rock, rock, bush, fan, tubes, Flowers, flowers, grass, starfish, trinket, turns, stalk, AnemoneShape, anemoneShape, PLUME_IN, eyes
   - → tank/sim, tank/glyphs, tank/seabed/grid
   - ← tank/decor, tank/seabed/compose, tank/seabed/draw, tank/seabed/scenes
-- **pixels.ts** (582) — The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a figure of square pixels in ...
+- **pixels.ts** (583) — The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a figure of square pixels in ...
   - exports: Palette, Rows, Tone, Dye, Figure, colour, Look, Pixels, PIXEL, ROAM, dress, facesLeft, pose, cellsOf, CLAM, SCALLOP, SEAHORSE, SHRIMP, ANCHOR, URCHIN, CRAB, HERMIT, SNAIL, bottle, pebbles, COCKLE, SPIRAL
   - → tank/sim, tank/seabed/grid
   - ← tank/seabed/compose, tank/seabed/draw, tank/seabed/scenes
