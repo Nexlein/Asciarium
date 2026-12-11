@@ -253,12 +253,18 @@ test.describe('with reduced motion', () => {
     });
 
     test('the seabed is drawn, still, and no crab crosses it', async ({ page }) => {
-        // A floor with a crab, at both sizes
-        await seedRandom(page, 0.5);
-        await page.goto('/');
-        await expect(page.locator('.seabed-grid')).toBeAttached();
-        expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-        await expect(page.locator('.seabed-crab')).toHaveCount(1);
-        await expect(page.locator('.seabed-crab')).toBeHidden();
+        // Floors from a few seeds, until some have a crab: it keeps away
+        let crabs = 0;
+        for (const value of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+            await seedRandom(page, value);
+            await page.goto('/');
+            await expect(page.locator('.seabed-grid')).toBeAttached();
+            expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+            for (const crab of await page.locator('.seabed-crab').all()) {
+                await expect(crab).toBeHidden();
+                crabs++;
+            }
+        }
+        expect(crabs).toBeGreaterThan(0);
     });
 });

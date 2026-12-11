@@ -201,24 +201,26 @@ function stalk(height: number, turns: string): string {
     return Array.from({ length: height }, (_, i) => turns[i % 2]).join('\n');
 }
 
-/** An anemone, as the page draws its own (index.html): seven tentacles fanned out from its core, in its hues. */
-function anemone(parent: HTMLElement, cell: number, col: number, row: number, hue: number, tip: number) {
+/** An anemone, as the page draws its own (index.html) but in a shape of its own: its tentacles fanned out from its
+ * core, in its hues. */
+function anemone(parent: HTMLElement, cell: number, { col, row, hue, tip, shape }: Seabed['anemones'][number]) {
     // Its core sits on the sand line
     const element = placed('div', 'anemone', parent, cell, col, row, 2);
     element.style.setProperty('--hue', String(hue));
     element.style.setProperty('--tip', String(tip));
-    const tentacles = Array.from({ length: 7 }, () => {
+    const tentacles = Array.from({ length: shape.tentacles }, (_, i) => {
         const tentacle = document.createElement('pre');
         tentacle.className = 'tentacle';
+        tentacle.style.rotate = `${(((2 * i) / (shape.tentacles - 1) - 1) * shape.spread).toFixed(1)}deg`;
         const bead = document.createElement('span');
         bead.className = 'tentacle-tip';
-        bead.textContent = '°';
-        tentacle.append(bead, '\n|\n|\n|');
+        bead.textContent = shape.bead;
+        tentacle.append(bead, '\n|'.repeat(shape.length));
         return tentacle;
     });
     const core = document.createElement('span');
     core.className = 'anemone-core';
-    core.textContent = '@';
+    core.textContent = shape.core;
     element.append(...tentacles, core);
     return tentacles;
 }
@@ -262,7 +264,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         });
     const anemones = seabed.anemones.map((living) => ({
         living,
-        tentacles: anemone(layer, cell, living.col, living.row, living.hue, living.tip)
+        tentacles: anemone(layer, cell, living)
     }));
     const posedText = (living: Living, kind: Posed['kind'], [first, second]: [Sprite, Sprite]) =>
         ({

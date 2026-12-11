@@ -14,6 +14,7 @@ import { createGround, farDunes } from './ground.ts';
 import { COCKLE, CRAB, HERMIT, PEBBLES, ROAM, SHRIMP, SPIRAL, dress } from './pixels.ts';
 import type { Look } from './pixels.ts';
 import { trinket } from './pieces.ts';
+import type { AnemoneShape } from './pieces.ts';
 import { ANEMONE, anemoneBed, creature, garden, meadow, posy, prop, reef, star, wreck } from './scenes.ts';
 import type { Lay, Part } from './scenes.ts';
 
@@ -47,7 +48,7 @@ export interface Seabed {
     rocks: { col: number; row: number; profile: number[] }[];
     /** Kelp, some of it further back and darker, and the characters it winds with. */
     kelp: (Living & { height: number; far: boolean; turns: string })[];
-    anemones: (Living & { hue: number; tip: number })[];
+    anemones: (Living & { hue: number; tip: number; shape: AnemoneShape })[];
     grass: (Living & { sprite: Sprite })[];
     plumes: (Living & { ch: string; hue: number })[];
     clams: Creature[];

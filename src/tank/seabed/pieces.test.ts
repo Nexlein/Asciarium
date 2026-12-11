@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../sim.ts';
 import { textOf, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
-import { bush, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
+import { anemoneShape, bush, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
 
 /** Each piece that takes a size, by name. */
 const SIZED = {
@@ -105,5 +105,17 @@ describe('rock', () => {
         ).toBe(true);
         expect(rock(seeded(3), 1, false).cave).toBeUndefined();
         expect(rock(seeded(3), 0, true).cave).toBeUndefined();
+    });
+});
+
+describe('anemoneShape', () => {
+    it('fans out five to nine tentacles, no wider or longer than its bed leaves room for', () => {
+        const shapes = Array.from({ length: 60 }, (_, i) => anemoneShape(seeded(i + 1)));
+        expect(new Set(shapes.map(({ tentacles }) => tentacles))).toEqual(new Set([5, 6, 7, 8, 9]));
+        for (const { spread, length } of shapes) {
+            expect(spread).toBeLessThanOrEqual(66);
+            expect(length).toBeLessThanOrEqual(3);
+        }
+        expect(new Set(shapes.map(({ bead, core }) => bead + core)).size).toBeGreaterThan(10);
     });
 });

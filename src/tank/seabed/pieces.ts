@@ -270,6 +270,28 @@ export function turns(random: Random): string {
     return random() < 0.5 ? pair : Array.from(pair).toReversed().join('');
 }
 
+/** An anemone's shape: its tentacles, how many, how far they fan out either side and how long they are, and the
+ * characters of their beads and of its core. Within the reach its bed leaves either side (`ANEMONE` in scenes.ts). */
+export interface AnemoneShape {
+    tentacles: number;
+    /** The outer tentacles' angle from upright, in degrees. */
+    spread: number;
+    /** Each tentacle's stem, in rows under its bead. */
+    length: number;
+    bead: string;
+    core: string;
+}
+
+export function anemoneShape(random: Random): AnemoneShape {
+    return {
+        tentacles: 5 + Math.floor(random() * 5),
+        spread: between(random, 44, 66),
+        length: 2 + Math.floor(random() * 2),
+        bead: glyph(random, GLYPHS.round.slice(1, 6)),
+        core: glyph(random, '@O0*')
+    };
+}
+
 /** A worm's plume, pulled into its tube. */
 export const PLUME_IN = '·';
 

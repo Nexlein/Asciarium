@@ -9,7 +9,7 @@ import { tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
 import { GLYPHS, glyph } from './glyphs.ts';
-import { bush, eyes, fan, flowers, grass, rock, starfish, tubes, turns } from './pieces.ts';
+import { anemoneShape, bush, eyes, fan, flowers, grass, rock, starfish, tubes, turns } from './pieces.ts';
 import type { Flowers } from './pieces.ts';
 import { ANCHOR, BOTTLE, CLAM, ROAM, SCALLOP, SEAHORSE, SNAIL, URCHIN, cellsOf, dress } from './pixels.ts';
 import type { Figure } from './pixels.ts';
@@ -176,7 +176,12 @@ export const ANEMONE = { foot: 1, reach: 4 } as const;
 /** An anemone on the sand at this column, in hues of its own: bubbles rise from it (src/tank/tank.ts). */
 function anemone(lay: Lay, col: number): void {
     lay.ground.settle(col - ANEMONE.foot, 2 * ANEMONE.foot + 1);
-    lay.seabed.anemones.push({ ...alive(lay, col, lay.ground.surface(col)), hue: hue(lay), tip: hue(lay) });
+    lay.seabed.anemones.push({
+        ...alive(lay, col, lay.ground.surface(col)),
+        hue: hue(lay),
+        tip: hue(lay),
+        shape: anemoneShape(lay.random)
+    });
 }
 
 /** An anemone on open sand, room for its tentacles either side: a floor without a reef takes one, for the bubbles. */
