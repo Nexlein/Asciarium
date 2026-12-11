@@ -15,6 +15,9 @@ const LIFT = { rock: 3, ground: 4 } as const;
 /** The far dunes stand this many rows over the floor's foot. */
 const BACK_RISE = 3;
 
+/** A way across the floor: where the crab stands at each step, in pixels from the floor's foot. */
+export type Way = { x: number; y: number }[];
+
 /** Something that shows one of its poses at a time: a worm's plume out or in, a clam shut or open, eyes open or
  * blinking, sea flowers open or shut, a hermit crab out of its shell or in it. */
 export interface Posed {
@@ -39,14 +42,14 @@ export interface DrawnSeabed {
     shrimps: { living: Living; element: HTMLElement; steps: [Styled, Styled]; reach: number }[];
     /** What drifts through hues: a garden's corals, sea flowers. */
     glows: { living: Living; elements: Styled[] }[];
-    /** The crab, its two steps, its stop with claws up, and its way across: a point per column, in pixels from the
-     * floor's foot. */
+    /** The crab, its two steps, its stop with claws up, and the ways it may cross: along the sand line and, if the
+     * floor has rocks, over them; a point per column, in pixels from the floor's foot. */
     crab?: {
         element: HTMLElement;
         walk: HTMLElement;
         halt: Styled;
         steps: [Styled, Styled];
-        path: { x: number; y: number }[];
+        ways: [Way, ...Way[]];
         tempo: number;
     };
     remove(): void;
@@ -324,16 +327,25 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         const halt = pixelArt(pose(look, 2));
         halt.style.opacity = '0';
         element.append(walk, halt);
-        // From just off one side to just off the other, a column a step, its middle on the sand line: as high over the
-        // solid sand as what stands on level sand
+        // From just off one side to just off the other, a column a step, as high over the solid sand as what stands
+        // on level sand
         const { cols: wide } = cellsOf(look.figure, seabed.column);
         const cols = Array.from({ length: seabed.cols + 4 * wide + 1 }, (_, i) => i - 2 * wide);
         if (leftward) cols.reverse();
-        const path = cols.map((col) => {
-            const under = Math.min(seabed.cols - 1, Math.max(0, col + Math.floor(wide / 2)));
-            return { x: col * cell, y: -seabed.level[under]! * GRID.line };
-        });
-        walker = { element, walk, halt, steps, path, tempo };
+        // Its middle on the sand line; or on the higher of the sand and a rock's top
+        const way = (heights: number[]) =>
+            cols.map((col) => {
+                const under = Math.min(seabed.cols - 1, Math.max(0, col + Math.floor(wide / 2)));
+                return { x: col * cell, y: -heights[under]! * GRID.line };
+            });
+        const ways: [Way, ...Way[]] = [way(seabed.level)];
+        if (seabed.rocks.length) {
+            const tops = [...seabed.level];
+            for (const { col, row, profile } of seabed.rocks)
+                profile.forEach((rows, i) => (tops[col + i] = Math.max(tops[col + i]!, row + rows)));
+            ways.push(way(tops));
+        }
+        walker = { element, walk, halt, steps, ways, tempo };
     }
 
     let sediment: HTMLElement | undefined;

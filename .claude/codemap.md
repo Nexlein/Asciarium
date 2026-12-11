@@ -318,8 +318,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Living, Creature, Seabed, composeSeabed, livingOf
   - → tank/render, tank/screen, tank/sim, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/pixels, tank/seabed/pieces, tank/seabed/scenes
   - ← tank/seabed/draw, tank/seabed/life, tank/seabed/scenes, tank/seabed/seabed
-- **draw.ts** (362) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
-  - exports: Posed, DrawnSeabed, SeabedParts, drawSeabed
+- **draw.ts** (374) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
+  - exports: Way, Posed, DrawnSeabed, SeabedParts, drawSeabed
   - → tank/seabed/compose, tank/seabed/grid, tank/seabed/pieces, tank/seabed/pixels
   - ← tank/seabed/life, tank/seabed/seabed
 - **glyphs.ts** (40) — The characters the decor's generators draw from, by family (docs/adr/0030-the-decor-is-generated-from-rules.md): a piece takes its charac...
@@ -333,7 +333,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Ground, createGround, farDunes
   - → tank/sim, tank/seabed/grid
   - ← tank/seabed/compose, tank/seabed/scenes
-- **life.ts** (283) — The seabed's life (docs/adr/0028-the-seabed-is-drawn-at-random.md): what the composer let move does, each at its own tempo, by Web Animat...
+- **life.ts** (285) — The seabed's life (docs/adr/0028-the-seabed-is-drawn-at-random.md): what the composer let move does, each at its own tempo, by Web Animat...
   - exports: Life, startLife
   - → ui/motion, tank/decor, tank/sim, tank/seabed/compose, tank/seabed/draw
   - ← tank/seabed/seabed

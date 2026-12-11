@@ -4,9 +4,9 @@
 // gone; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../../ui/motion.ts';
 import { endless } from '../decor.ts';
-import { between } from '../sim.ts';
+import { between, drawOne } from '../sim.ts';
 import type { Living } from './compose.ts';
-import type { DrawnSeabed, Posed } from './draw.ts';
+import type { DrawnSeabed, Posed, Way } from './draw.ts';
 
 /** Each motion's length in milliseconds at the middle tempo: the slowest takes 1.4 times it, the quickest 0.6
  * (paced). */
@@ -212,11 +212,11 @@ export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
         const { crab } = drawn;
         if (!crab) return;
         crab.element.hidden = false;
-        // Across along the sand line a column a step, its legs one way then the other with each, in bursts with short
-        // rests; once on the way it stops longer with its claws up. Then away a while, and back across, either way:
-        // each crossing drawn anew. The first starts somewhere along its way
+        // Across a column a step, along the sand line or over the rocks, its legs one way then the other with each, in
+        // bursts with short rests; once on the way it stops longer with its claws up. Then away a while, and back
+        // across, either way: each crossing drawn anew. The first starts somewhere along its way
         let crossing: Animation[] = [];
-        const cross = (path: typeof crab.path, first: boolean) => {
+        const cross = (path: Way, first: boolean) => {
             const { steps, halt } = scuttle(
                 path.length,
                 paced(PACE.crabStep, crab),
@@ -257,10 +257,12 @@ export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
             // Out of sight, it waits there with the rest
             if (!inSight()) for (const animation of next) animation.pause();
             next[0]!.onfinish = () => {
-                if (running.includes(next[0]!)) cross(random() < 0.5 ? path : path.toReversed(), false);
+                if (!running.includes(next[0]!)) return;
+                const way = drawOne(random, crab.ways);
+                cross(random() < 0.5 ? way : way.toReversed(), false);
             };
         };
-        cross(crab.path, true);
+        cross(drawOne(random, crab.ways), true);
     };
 
     const stop = () => {
