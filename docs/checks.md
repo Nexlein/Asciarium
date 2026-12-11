@@ -103,8 +103,9 @@ One row per test file, by area; the test names say the rest.
 | `src/tank/turns.test.ts`           | each half-turn: no jump at its start or end, within its bounds and times, drawn anew each time                                                          |
 | `src/tank/personality.test.ts`     | a fish's personality: the same every time, each turn for a fair share of fish                                                                           |
 | `src/tank/seabed/grid.test.ts`     | the seabed's drawings: text, sizes, hues                                                                                                                |
+| `src/tank/seabed/ground.test.ts`   | the seabed's sand: within its rows, of a drawn kind and height, levelled under what stands on it                                                        |
 | `src/tank/seabed/pieces.test.ts`   | every piece of the seabed: a rectangle, within its bounds, another shape from another seed, the living ones tinted                                      |
-| `src/tank/seabed/pixels.test.ts`   | the small creatures in pixel art: poses of one size on their foot row, every letter coloured, palettes and ways                                         |
+| `src/tank/seabed/pixels.test.ts`   | the small creatures and things in pixel art: poses of one size on their foot row, every letter coloured, palettes, ways, how deep a still one sinks     |
 | `src/tank/seabed/compose.test.ts`  | the seabed: one seed one floor, the budget, scenes apart, all on level sand, each creature in more than one palette, an anemone on every floor          |
 | `src/ui/bar.test.ts`               | a page from the back button takes the pause and theme                                                                                                   |
 | `src/ui/motion.test.ts`            | the stored pause, storage blocked                                                                                                                       |

@@ -328,7 +328,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **grid.ts** (75) — The seabed's drawings: characters on a grid, each with the classes that colour it (src/styles/seabed.css) and, for a living thing, a hue ...
   - exports: GRID, Cell, Sprite, space, blank, art, widthOf, textOf, tinted, trimmed
   - ← tank/seabed/compose, tank/seabed/draw, tank/seabed/ground, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed
-- **ground.ts** (114) — The sand the seabed's pieces lie on (docs/adr/0028-the-seabed-is-drawn-at-random.md): a grid of characters with the dunes' surface line a...
+- **ground.ts** (165) — The sand the seabed's pieces lie on (docs/adr/0028-the-seabed-is-drawn-at-random.md): a grid of characters with the dunes' surface line a...
   - exports: Ground, createGround
   - → tank/sim, tank/seabed/grid, tank/seabed/pieces
   - ← tank/seabed/compose, tank/seabed/scenes
@@ -352,7 +352,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: SeabedHandle, startSeabed
   - → tank/render, tank/screen, tank/sim, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/life
   - ← tank/tank
-- tests: compose.test.ts, grid.test.ts, pieces.test.ts, pixels.test.ts
+- tests: compose.test.ts, grid.test.ts, ground.test.ts, pieces.test.ts, pixels.test.ts
 
 ## src/ui
 - **bar.ts** (81) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...

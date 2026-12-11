@@ -143,6 +143,7 @@ flowchart LR
 
 | Drawn by chance | How                                                                                                                                                                                   |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sand            | its kind (dunes, ripples, a bank, a hollow), how high, wide and deep it is, and how high it lies                                                                                      |
 | Which scenes    | in a drawn order, as many as fit the width; one that does not fit gives way to the next                                                                                               |
 | Size            | each piece within its screen's range                                                                                                                                                  |
 | Characters      | a coral's polyps and rims, a fan's lattice, a flower's stem and bloom, the eyes in a cave                                                                                             |
