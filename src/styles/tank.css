@@ -448,14 +448,17 @@
     will-change: transform;
 }
 
+/* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/render.ts) */
 .bubble {
+    --halo: calc(3px + var(--glow, 0.5) * 6px);
+
     color: color-mix(in oklab, var(--ink) 60%, transparent);
-    text-shadow: 0 0 6px color-mix(in oklab, var(--cold) 60%, transparent);
+    text-shadow: 0 0 var(--halo) color-mix(in oklab, var(--cold) 60%, transparent);
 }
 
 .bubble-marked {
     color: var(--signal);
-    text-shadow: 0 0 6px color-mix(in oklab, var(--signal) 50%, transparent);
+    text-shadow: 0 0 var(--halo) color-mix(in oklab, var(--signal) 50%, transparent);
 }
 
 .snow {

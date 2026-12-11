@@ -5,7 +5,7 @@
 // (docs/architecture.md#rules); the classes are in src/styles/seabed.css.
 import type { Creature, Living, Seabed } from './compose.ts';
 import { GRID } from './grid.ts';
-import { PLUME_IN } from './pieces.ts';
+import { PLUME_IN, stalk } from './pieces.ts';
 import type { Sprite } from './grid.ts';
 import { PIXEL, ROAM, cellsOf, facesLeft, pose } from './pixels.ts';
 import type { Look, Pixels } from './pixels.ts';
@@ -197,11 +197,6 @@ function reach(look: Look, cell: number): number {
 /** One character, as a drawing. */
 function glyph(ch: string, cls: string, hue?: number): Sprite {
     return [[{ ch, cls, hue }]];
-}
-
-/** A stalk of kelp, `height` characters that wind as they rise, with its two `turns`. */
-function stalk(height: number, turns: string): string {
-    return Array.from({ length: height }, (_, i) => turns[i % 2]).join('\n');
 }
 
 /** An anemone, as the page draws its own (index.html) but in a shape of its own: its tentacles fanned out from its

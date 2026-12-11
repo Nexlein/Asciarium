@@ -1,5 +1,5 @@
-// The tank's decor (src/tank/), as the production build serves it: the decor moves, the light glints and follows the
-// theme, the anemones let bubbles out, the planes drift against a mouse, the styles hold what the code draws with, the
+// The tank's decor (src/tank/), as the production build serves it: each visit draws its looks anew, the decor moves,
+// the light glints and follows the theme, the anemones let bubbles out, the planes drift against a mouse, the styles hold what the code draws with, the
 // pause stops every frame, and the words keep under the bar.
 import { en } from '../src/i18n/en.ts';
 import { SURFACE } from '../src/tank/decor.ts';
@@ -10,7 +10,7 @@ import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { TEXT_SPACING, addRules, animations, countFrames, light } from './tank.ts';
+import { TEXT_SPACING, addRules, animations, countFrames, light, seedRandom } from './tank.ts';
 
 /** The name under the visitor's fish at this size, as render.ts measures it: family (its quotes left out), weight, size
  * and letter spacing, as the page computes them. */
@@ -20,6 +20,28 @@ const nameFont = (size: number) => [
     `${size}px`,
     `${size * NAME.spacing}px`
 ];
+
+test('each visit draws the stalks, the rays and the surface anew, the stalks drawn in the mono font', async ({
+    page
+}) => {
+    const looks = [];
+    for (const value of [0.2, 0.8]) {
+        await seedRandom(page, value);
+        await page.goto('/');
+        looks.push(
+            await page.evaluate(() => ({
+                stalks: [...document.querySelectorAll<HTMLElement>('.kelp-far, .kelp-front')].map(
+                    ({ textContent, style }) => `${style.left}|${textContent}`
+                ),
+                rays: [...document.querySelectorAll<HTMLElement>('.ray')].map(({ style }) => style.cssText),
+                surface: document.querySelector('.tank-wave')!.textContent.slice(0, 28)
+            }))
+        );
+    }
+    const [one, other] = looks;
+    for (const part of ['stalks', 'rays', 'surface'] as const) expect(one![part], part).not.toEqual(other![part]);
+    for (const stalk of one!.stalks) expect(stalk.split('|')[1]).toMatch(/^[()[\]{}\n]+$/);
+});
 
 test('the decor’s stalks keep their line height under the visitor’s text spacing', async ({ page }) => {
     await page.goto('/');
