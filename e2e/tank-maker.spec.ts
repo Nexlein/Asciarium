@@ -46,6 +46,19 @@ function inTank(element: Locator): Promise<{ x: number; y: number; width: number
     });
 }
 
+/** Where a fish's line is, as `inTank`, its tilt aside: a tilted line's box grows as it climbs or dives. */
+function levelInTank(line: Locator): Promise<{ x: number; y: number; width: number }> {
+    return line.evaluate((shown) => {
+        const fish = shown.closest<HTMLElement>('.fish')!;
+        const tilted = fish.style.transform;
+        fish.style.transform = tilted.replace(/ rotate\([^)]*\)/, '');
+        const box = shown.getBoundingClientRect();
+        fish.style.transform = tilted;
+        const origin = document.querySelector('.tank')!.getBoundingClientRect();
+        return { x: box.x - origin.x + box.width / 2, y: box.y - origin.y + box.height / 2, width: box.width };
+    });
+}
+
 /** Opens the maker on the tank's fish, for a visitor with no fish, the API answering the fish sent with `made`. */
 async function openWith(page: Page, ...made: Parameters<typeof answerMaking>[1][]) {
     await answer(page, { fish: named() });
@@ -457,7 +470,7 @@ test.describe('making a fish', () => {
             return Boolean(flight);
         });
         expect(flying).toBe(true);
-        const start = await inTank(line);
+        const start = await levelInTank(line);
         // There, not where it lands some 80 pixels lower: within its plane's drift with the pointer, its bob, which grows
         // as it speeds up (14 pixels at most), and the way it swims, right as the preview faced, a slow browser letting
         // it swim a little before the pause

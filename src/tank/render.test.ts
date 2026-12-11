@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fishSegments } from '../../shared/fish.ts';
 import type { FishParts } from '../../shared/fish.ts';
-import { nameShift, beatPlace, turnCharacters, turnLooks, waveOf } from './render.ts';
+import { PLAIN_SWIM } from './personality.ts';
+import { nameShift, beatPlace, leanOf, swingOf, turnCharacters, turnLooks, waveOf } from './render.ts';
 import type { GlyphLook } from './render.ts';
 import { seeded } from './chance.ts';
 import { TURN_STYLES, drawTurn } from './turns.ts';
@@ -54,6 +55,39 @@ describe("a swimming fish's wave", () => {
 
     it('moves a fish of one character as a head', () => {
         expect(waveOf(0, 1, 'right')).toEqual({ reach: 0.15, lag: 0 });
+    });
+
+    it("follows the fish's own body: its head's share, and a wave every `span` characters", () => {
+        const eel = { head: 0.5, growth: 1, span: 4, sway: 0.15 };
+        expect(waveOf(7, 8, 'right', eel)).toEqual({ reach: 0.5, lag: 0 });
+        expect(waveOf(0, 8, 'right', eel).reach).toBeCloseTo(1, 9);
+        expect(waveOf(5, 8, 'right', eel).lag).toBeCloseTo(Math.PI, 9);
+    });
+});
+
+describe("a swimming fish's lean", () => {
+    it("leans its characters with the wave's slope: a few degrees for the plain body, more for a steeper wave", () => {
+        const plain = leanOf(PLAIN_SWIM.body, 10, 'right');
+        expect(plain).toBeGreaterThan(2);
+        expect(plain).toBeLessThan(6);
+        expect(leanOf({ ...PLAIN_SWIM.body, span: 5 }, 10, 'right')).toBeGreaterThan(plain);
+        expect(leanOf({ ...PLAIN_SWIM.body, sway: 0.14 }, 10, 'right')).toBeGreaterThan(plain);
+    });
+
+    it('leans 15 degrees at most, the other way facing left, and less on a short fish', () => {
+        const eel = { head: 0.5, growth: 1, span: 4, sway: 0.17 };
+        expect(leanOf(eel, 12, 'right')).toBe(15);
+        expect(leanOf(eel, 12, 'left')).toBe(-15);
+        expect(leanOf(eel, 5, 'right')).toBe(7.5);
+    });
+});
+
+describe("a swimming fish's swing", () => {
+    it('waves gently at rest, fully at cruise, a little more as it darts, in tenths', () => {
+        expect(swingOf(0)).toBe(0.3);
+        expect(swingOf(1)).toBe(1);
+        expect(swingOf(3)).toBe(1.3);
+        expect(swingOf(0.42)).toBe(0.6);
     });
 });
 

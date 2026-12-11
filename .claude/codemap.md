@@ -208,7 +208,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← 404.html, index.html
 - **seabed.css** (300) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (1337) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (1341) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
 - **tokens.css** (152) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
@@ -224,7 +224,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/card, tank/facts, tank/list, tank/pointer, tank/render, tank/report, tank/school, tank/tank, tank/words, tests/fixtures
 - **chance.ts** (43) — Chance for the whole tank: a seeded generator, so one seed gives one tank, and the few ways it is drawn from.
   - exports: seeded, Random, between, drawUpTo, drawOne, shuffled
-  - ← e2e/picture, tank/cast, tank/decor, tank/glyphs, tank/light, tank/maker-fields, tank/school, tank/seabed/compose, tank/seabed/ground, tank/seabed/life, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed, tank/sim
+  - ← e2e/picture, tank/cast, tank/decor, tank/glyphs, tank/light, tank/maker-fields, tank/personality, tank/school, tank/seabed/compose, tank/seabed/ground, tank/seabed/life, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed, tank/sim
 - **chroma.ts** (62) — The chroma a fish's hue takes (docs/design.md, "Colours"; ADR 0025): every hue takes the theme's lightness (--fish-l), so each reads the ...
   - exports: vividChroma, hueSheet
   - → shared/fish
@@ -276,17 +276,17 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DRIFT, PARALLAX, Parallax, createParallax
   - → tank/sim
   - ← tank/tank
-- **personality.ts** (19) — A fish's personality: the ways of its own it keeps all its life, read from its id, so it is the same on every screen and after every visit.
-  - exports: Personality, personalityOf
-  - → tank/turns
-  - ← tank/sim
+- **personality.ts** (204) — A fish's personality: the ways of its own it keeps all its life, read from its id, so it is the same on every screen and after every visi...
+  - exports: Body, GAITS, Gait, PATHS, MOVES, Move, Swim, Personality, PLAIN_SWIM, personalityOf
+  - → tank/chance, tank/turns
+  - ← tank/render, tank/sim, tank/tank
 - **pointer.ts** (126) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/cast, tank/sim
   - ← tank/tank
-- **render.ts** (501) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
-  - exports: OVERHANG, MONO, NAME, nameShift, bubbleDrawer, paint, waveOf, paintSwimming, beatPlace, swimAt, TurnCharacters, turnCharacters, GlyphLook, turnLooks, glowLike, NameBox, ShownFish, fishDrawer
-  - → shared/fish, tank/cast, tank/hues, tank/school, tank/screen, tank/sim, tank/turns
+- **render.ts** (538) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
+  - exports: OVERHANG, MONO, NAME, nameShift, bubbleDrawer, paint, waveOf, leanOf, paintSwimming, beatPlace, swingOf, swimAt, TurnCharacters, turnCharacters, GlyphLook, turnLooks, glowLike, NameBox, ShownFish, fishDrawer
+  - → shared/fish, tank/cast, tank/hues, tank/personality, tank/school, tank/screen, tank/sim, tank/turns
   - ← tank/card, tank/decor, tank/facts, tank/light, tank/maker-fields, tank/seabed/compose, tank/seabed/seabed, tank/tank
 - **report.ts** (122) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
   - exports: ReportParts, reportParts, Reporting, createReporting
@@ -299,13 +299,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
   - exports: PHONE, Screen, screen
   - ← tank/decor, tank/light, tank/render, tank/seabed/budget, tank/seabed/compose, tank/seabed/seabed, tank/tank
-- **sim.ts** (592) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
-  - exports: Tank, Depth, Swimmer, Bubble, World, STEP, BEAT_RATE, RIPPLE_LIFE, clamp, createWorld, Launch, addFish, bubbleLooks, setVents, lineBox, endTurns, removeFish, resize, hold, release, ripple, tap, advance
+- **sim.ts** (795) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
+  - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, clamp, createWorld, Launch, addFish, bubbleLooks, setVents, lineBox, endTurns, removeFish, resize, hold, release, ripple, tap, advance
   - → tank/chance, tank/glyphs, tank/personality, tank/turns
   - ← tank/card, tank/cast, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes, tank/tank
-- **tank.ts** (537) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+- **tank.ts** (538) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
-  - → shared/api, core/lang, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/hues, tank/keep-loading, tank/light, tank/list, tank/maker, tank/maker-fields, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/seabed, tank/sim, tank/screen, tank/words
+  - → shared/api, core/lang, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/hues, tank/keep-loading, tank/light, tank/list, tank/maker, tank/maker-fields, tank/pane, tank/parallax, tank/pointer, tank/personality, tank/render, tank/school, tank/seabed/seabed, tank/sim, tank/screen, tank/words
   - ← pages/home
 - **turns.ts** (395) — A fish's half-turn: how each of its characters is drawn on the way from the straight fish to the fish turned round, in each style a fish'...
   - exports: TURN_STYLES, TurnStyle, TurnShape, Turn, Pose, drawTurn, aheadOf, poseOf

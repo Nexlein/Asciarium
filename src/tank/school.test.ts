@@ -66,6 +66,8 @@ describe('the fish on the page', () => {
         expect(swaps).toBeGreaterThanOrEqual(9);
         expect(swaps).toBeLessThanOrEqual(16);
         expect(school.cast.map((member) => member.fish.number).slice(0, 2)).toEqual([3, 59]);
+        // A swap may be fading still: both fish swim until it ends
+        run(world, school, FADE + 0.1, false);
         expect(world.fish).toHaveLength(24);
     });
 
@@ -109,8 +111,8 @@ describe('the fish on the page', () => {
     });
 
     it('keeps a swap that is later than the shortest wait where the list was open for a moment only', () => {
-        // Seed 1 swaps first at 28.6 s, later than the 25 s the wait lasts once a list closes
-        const world = createWorld(1, TANK);
+        // Seed 42 swaps first at 28.1 s, later than the 25 s the wait lasts once a list closes
+        const world = createWorld(42, TANK);
         const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
         run(world, school, 1 / 60, false);
         expect(run(world, school, 27)).toBe(0);

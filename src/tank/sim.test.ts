@@ -19,12 +19,19 @@ import {
 import { drawOne, drawUpTo, seeded, shuffled } from './chance.ts';
 import type { Bubble, Depth, Swimmer, Tank, World } from './sim.ts';
 import { GLYPHS } from './glyphs.ts';
-import { personalityOf } from './personality.ts';
+import { PLAIN_SWIM } from './personality.ts';
+import type { Personality, Swim } from './personality.ts';
 import { TURN_STYLES, poseOf } from './turns.ts';
 import type { TurnStyle } from './turns.ts';
 
 /** A wide tank: fish swim between 40 and 1400 px across, 120 and 700 px down; bubbles pop at 30 px. */
 const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 };
+
+/** The personality of a fish that swims the plain way, at an even pace, along its line, and turns round in `turn`:
+ * for the tests of the world's own ways. */
+function plain(turn: TurnStyle = 'u'): Personality {
+    return { turn, swim: PLAIN_SWIM };
+}
 
 describe('time', () => {
     it('moves in whole steps: a frame shorter than a step waits for the next one', () => {
@@ -163,7 +170,7 @@ describe('a fish', () => {
 function letGo(at: { x: number; y: number }): ReturnType<typeof addFish> {
     return addFish(
         createWorld(1, TANK),
-        { id: 'a', width: 80, height: 18, count: 8, depth: 1 },
+        { id: 'a', personality: plain(), width: 80, height: 18, count: 8, depth: 1 },
         { ...at, facing: 'right' }
     );
 }
@@ -187,7 +194,7 @@ describe('a fish let into the water', () => {
         const world = createWorld(1, TANK);
         const fish = addFish(
             world,
-            { id: 'a', width: 80, height: 18, count: 8, depth: 1 },
+            { id: 'a', personality: plain(), width: 80, height: 18, count: 8, depth: 1 },
             { x: 300, y: 400, facing: 'right' }
         );
         const starting = strokes(world, fish, 0.7);
@@ -225,7 +232,7 @@ function strokes(world: World, fish: { x: number; y: number }, seconds: number):
 /** A fish in the middle of the tank, cruising, in a world of its own. */
 function cruising(): { world: World; fish: ReturnType<typeof addFish> } {
     const world = createWorld(1, TANK);
-    const fish = addFish(world, { id: 'a', width: 80, height: 18, count: 8, depth: 1 });
+    const fish = addFish(world, { personality: plain(), id: 'a', width: 80, height: 18, count: 8, depth: 1 });
     fish.x = 700;
     return { world, fish };
 }
@@ -261,7 +268,8 @@ describe("a fish's body", () => {
         const [cruise = 0] = beats(world, fish, STEP);
         hold(world, 'a');
         const braking = beats(world, fish, 0.5);
-        for (let i = 1; i < braking.length; i++) expect(braking[i]).toBeLessThanOrEqual(braking[i - 1] ?? 0);
+        // Each step's beat no more than the one before, but for the rounding of a difference of large numbers
+        for (let i = 1; i < braking.length; i++) expect(braking[i]).toBeLessThanOrEqual((braking[i - 1] ?? 0) + 1e-12);
         const [still = 0] = beats(world, fish, STEP);
         expect(still).toBeGreaterThan(0);
         expect(still).toBeLessThan(cruise / 2);
@@ -416,13 +424,6 @@ function run(world: World, seconds: number, check: () => void = () => {}): void 
     }
 }
 
-/** A fish id whose personality turns round in `style`. */
-function idWith(style: TurnStyle): string {
-    let n = 0;
-    while (personalityOf(`fish-${n}`).turn !== style) n += 1;
-    return `fish-${n}`;
-}
-
 /** Where each character of a fish is drawn, from its head: its left edge across, its top down. */
 function placesOf(fish: Swimmer): { x: number; y: number }[] {
     const characterWidth = fish.width / fish.count;
@@ -438,7 +439,7 @@ function placesOf(fish: Swimmer): { x: number; y: number }[] {
  * the left one if it faces left. */
 function atWall(style: TurnStyle, facing: Swimmer['facing'] = 'right'): { world: World; fish: Swimmer } {
     const world = createWorld(1, TANK);
-    const fish = addFish(world, { id: idWith(style), width: 80, height: 18, count: 8, depth: 2 });
+    const fish = addFish(world, { id: 'a', personality: plain(style), width: 80, height: 18, count: 8, depth: 2 });
     world.random = seeded(3);
     fish.x = facing === 'right' ? TANK.right - fish.width - 150 : TANK.left + 150;
     fish.facing = facing;
@@ -516,7 +517,7 @@ describe('a half-turn', () => {
 
     it('takes a U the way there is room for, and the fish keeps the line it ends on', () => {
         const world = createWorld(1, TANK);
-        const fish = addFish(world, { id: idWith('u'), width: 80, height: 18, count: 8, depth: 2 });
+        const fish = addFish(world, { id: 'a', personality: plain('u'), width: 80, height: 18, count: 8, depth: 2 });
         fish.lane = 0;
         resize(world, TANK);
         fish.x = TANK.right - fish.width - 150;
@@ -562,7 +563,7 @@ describe('a half-turn', () => {
 
     it('wanders round only where the turn has room behind the fish', () => {
         const world = createWorld(1, TANK);
-        const fish = addFish(world, { id: idWith('leap'), width: 80, height: 18, count: 8, depth: 1 });
+        const fish = addFish(world, { id: 'a', personality: plain('leap'), width: 80, height: 18, count: 8, depth: 1 });
         // Every step it would wander round, if it could
         world.random = () => 0;
         fish.facing = 'right';
@@ -619,7 +620,14 @@ describe('a half-turn', () => {
         for (const style of TURN_STYLES) {
             const narrow = { ...TANK, right: TANK.left + 80 + 40 };
             const world = createWorld(1, narrow);
-            const fish = addFish(world, { id: idWith(style), width: 80, height: 18, count: 8, depth: 2 });
+            const fish = addFish(world, {
+                id: 'a',
+                personality: plain(style),
+                width: 80,
+                height: 18,
+                count: 8,
+                depth: 2
+            });
             world.random = seeded(5);
             // When its last turn ended, and how many began after one
             let ended: number | undefined;
@@ -763,9 +771,16 @@ describe('the water', () => {
 
     it('startles the fish near a tap: they dart away from it, while a fish far off swims on', () => {
         const world = createWorld(1, TANK);
-        const toward = addFish(world, { id: 'toward', width: 80, height: 18, count: 8, depth: 1 });
-        const away = addFish(world, { id: 'away', width: 80, height: 18, count: 8, depth: 1 });
-        const far = addFish(world, { id: 'far', width: 80, height: 18, count: 8, depth: 1 });
+        const toward = addFish(world, {
+            id: 'toward',
+            personality: plain(),
+            width: 80,
+            height: 18,
+            count: 8,
+            depth: 1
+        });
+        const away = addFish(world, { id: 'away', personality: plain(), width: 80, height: 18, count: 8, depth: 1 });
+        const far = addFish(world, { id: 'far', personality: plain(), width: 80, height: 18, count: 8, depth: 1 });
         for (const [fish, x] of [
             [toward, 600],
             [away, 800],
@@ -792,7 +807,7 @@ describe('the water', () => {
 function startled() {
     const world = createWorld(1, TANK);
     world.random = () => 0.99;
-    const fish = addFish(world, { id: 'dasher', width: 80, height: 18, count: 8, depth: 1 });
+    const fish = addFish(world, { personality: plain(), id: 'dasher', width: 80, height: 18, count: 8, depth: 1 });
     fish.x = 300;
     fish.facing = 'right';
     tap(world, fish.x + 40 - 60, fish.y);
@@ -815,5 +830,243 @@ describe('a dash', () => {
         const after = fish.x;
         run(world, STEP);
         expect(fish.x - after).toBeCloseTo(fish.speed * STEP, 9);
+    });
+});
+
+/** A fish of its own, facing right, that swims the plain way but for `ways`; in a tank as wide as it needs, so it
+ * never turns, unless another is given. */
+function swimmer(
+    ways: Partial<Swim>,
+    depth: Depth = 1,
+    tank: Tank = { ...TANK, left: -1e7, right: 1e7 }
+): { world: World; fish: Swimmer } {
+    const world = createWorld(5, tank);
+    const personality = { turn: 'u' as const, swim: { ...PLAIN_SWIM, ...ways } };
+    const fish = addFish(world, { id: 'a', personality, width: 80, height: 18, count: 8, depth });
+    fish.x = (tank.left + tank.right) / 2;
+    fish.facing = 'right';
+    return { world, fish };
+}
+
+/** What `read` gives of a fish after each step, for `seconds`: none while it turns round now and then, where it
+ * coasts to a stop, nor where `read` gives no number. */
+function trace(world: World, seconds: number, read: () => number): number[] {
+    const seen: number[] = [];
+    run(world, seconds, () => {
+        const value = read();
+        if (!world.fish[0]?.turn && Number.isFinite(value)) seen.push(value);
+    });
+    return seen;
+}
+
+/** A fish's pace once it is up to speed: none as it speeds up again after a turn. */
+function cruisingPace(fish: Swimmer): number {
+    return fish.going === 1 ? fish.pace : Number.NaN;
+}
+
+/** How many times a fish turns round in ten minutes, in a tank of the tests' size, when its habit is to turn of its
+ * own accord once in `wander` seconds. */
+function ownTurns(wander: number): number {
+    const { world, fish } = swimmer({ habits: { wander, start: 0.6, dash: 1 } }, 1, TANK);
+    let count = 0;
+    run(world, 600, () => {
+        if (fish.turn && fish.turning === 0) count++;
+    });
+    return count;
+}
+
+/** How far values spread: the highest less the lowest. */
+function span(values: readonly number[]): number {
+    return Math.max(...values) - Math.min(...values);
+}
+
+/** The largest change from one value to the next. */
+function steepest(values: readonly number[]): number {
+    return Math.max(...values.slice(1).map((value, i) => Math.abs(value - values[i]!)));
+}
+
+describe("a fish's own swim", () => {
+    it('in strokes, bursts then glides, its pace rising and falling with no jolt', () => {
+        const { world, fish } = swimmer({ gait: 'strokes' });
+        const paces = trace(world, 20, () => cruisingPace(fish));
+        expect(Math.max(...paces)).toBeGreaterThan(1.2);
+        expect(Math.min(...paces)).toBeLessThan(0.45);
+        expect(steepest(paces)).toBeLessThan(0.05);
+    });
+
+    it('with rests, now and then all but stops, then goes on', () => {
+        const { world, fish } = swimmer({ gait: 'rests' });
+        const paces = trace(world, 40, () => cruisingPace(fish));
+        expect(Math.min(...paces)).toBeLessThan(0.2);
+        expect(paces.at(-1)).toBeGreaterThan(0);
+        expect(Math.max(...paces)).toBeCloseTo(1, 2);
+    });
+
+    it('in its mood, goes quicker and slower by up to its swing', () => {
+        const { world, fish } = swimmer({ mood: { swing: 0.3, periods: [20, 45] } });
+        const paces = trace(world, 120, () => cruisingPace(fish));
+        expect(Math.max(...paces) - Math.min(...paces)).toBeGreaterThan(0.3);
+        expect(Math.max(...paces)).toBeLessThanOrEqual(1.3 + 1e-9);
+        expect(Math.min(...paces)).toBeGreaterThanOrEqual(0.7 - 1e-9);
+    });
+
+    it('in waves, rises and falls further than a level fish, as smoothly', () => {
+        const waves = swimmer({
+            path: { ...PLAIN_SWIM.path, style: 'waves', reach: 25, rate: 0.8, wobble: 0.3, kick: 2.7 }
+        });
+        const level = swimmer({});
+        const waved = trace(waves.world, 30, () => waves.fish.y);
+        expect(span(waved)).toBeGreaterThan(40);
+        expect(span(trace(level.world, 30, () => level.fish.y))).toBeLessThanOrEqual(18 + 1e-9);
+        expect(steepest(waved)).toBeLessThan(1);
+    });
+
+    it('roaming, goes to other heights about the one it likes, its line in the tank, with no jump', () => {
+        const path = { ...PLAIN_SWIM.path, style: 'roams' as const, height: 0.2, climb: 0.1 };
+        const { world, fish } = swimmer({ path });
+        const lanes = trace(world, 120, () => fish.lane);
+        const ys = trace(world, 60, () => fish.y);
+        expect(span(lanes)).toBeGreaterThan(0.1);
+        expect(Math.min(...lanes)).toBeGreaterThanOrEqual(0);
+        expect(Math.max(...lanes)).toBeLessThanOrEqual(0.5 + 1e-9);
+        for (const y of ys) expect(y).toBeGreaterThanOrEqual(TANK.top);
+        expect(steepest(ys)).toBeLessThan(3);
+    });
+
+    it('tilts its nose up as it climbs and down as it dives, never past its most, and levels out while held', () => {
+        const tilt = { gain: 0.5, most: 12, ease: 4 };
+        const path = { ...PLAIN_SWIM.path, style: 'waves' as const, reach: 30, rate: 1, wobble: 0, kick: 1 };
+        const { world, fish } = swimmer({ tilt, path });
+        const climbs: number[] = [];
+        const pitches: number[] = [];
+        run(world, 20, () => {
+            pitches.push(fish.pitch);
+            climbs.push(-Math.cos(world.t * path.rate + fish.phase));
+        });
+        // Up as the wave rises, down as it falls, a little behind as it eases in
+        const agree = pitches.filter((pitch, i) => Math.abs(pitch) > 2 && Math.sign(pitch) === Math.sign(climbs[i]!));
+        expect(agree.length).toBeGreaterThan(pitches.filter((pitch) => Math.abs(pitch) > 2).length * 0.8);
+        expect(Math.max(...pitches.map(Math.abs))).toBeLessThanOrEqual(12);
+        expect(Math.max(...pitches)).toBeGreaterThan(5);
+        hold(world, 'a');
+        run(world, 2);
+        expect(Math.abs(fish.pitch)).toBeLessThan(0.5);
+    });
+
+    it('now and then sprints, pauses and hops, a hop staying in the tank', () => {
+        const { world, fish } = swimmer({ moves: { kinds: ['sprint', 'pause', 'hop'], every: 4 } });
+        const paces: number[] = [];
+        const lifts: number[] = [];
+        run(world, 120, () => {
+            paces.push(fish.pace);
+            lifts.push(fish.lift);
+            expect(fish.y).toBeGreaterThanOrEqual(TANK.top);
+        });
+        expect(Math.max(...paces)).toBeGreaterThan(1.5);
+        expect(Math.min(...paces)).toBeLessThan(0.1);
+        expect(Math.max(...lifts)).toBeGreaterThan(fish.height * 0.5);
+        expect(steepest(lifts)).toBeLessThan(2);
+    });
+
+    it('roaming at the top of the tank, hops no higher than the tank', () => {
+        const path = { ...PLAIN_SWIM.path, style: 'roams' as const, height: 0, climb: 0.1 };
+        const { world, fish } = swimmer({ path, moves: { kinds: ['hop'], every: 2 } }, 1, TANK);
+        const tops = trace(world, 120, () => fish.y);
+        expect(Math.min(...tops)).toBeGreaterThanOrEqual(TANK.top);
+    });
+
+    it('now and then blows a few bubbles at once, but not from the far plane', () => {
+        const moves = { kinds: ['bubbles' as const], every: 3 };
+        const near = swimmer({ moves });
+        const most = Math.max(...trace(near.world, 30, () => near.world.bubbles.length));
+        expect(most).toBeGreaterThanOrEqual(2);
+        const far = swimmer({ moves }, 0);
+        expect(Math.max(...trace(far.world, 30, () => far.world.bubbles.length))).toBe(0);
+    });
+
+    it('held, neither roams nor starts a move, and floats where it was caught', () => {
+        const path = { ...PLAIN_SWIM.path, style: 'roams' as const, climb: 0.1 };
+        const { world, fish } = swimmer({ path, moves: { kinds: ['hop', 'sprint'], every: 2 } });
+        run(world, 1);
+        hold(world, 'a');
+        run(world, 2);
+        const { line } = fish;
+        const lifts = trace(world, 30, () => fish.lift);
+        expect(fish.line).toBe(line);
+        expect(Math.max(...lifts)).toBe(0);
+    });
+
+    it('held mid-hop, sinks back as it brakes, so it stays under a mouse kept still', () => {
+        const { world, fish } = swimmer({ moves: { kinds: ['hop'], every: 1 } });
+        run(world, 30, () => fish.move?.kind !== 'hop' || fish.lift > 0);
+        while (!(fish.move?.kind === 'hop' && fish.move.left < fish.move.took * 0.8)) run(world, STEP);
+        const caught = fish.y;
+        hold(world, 'a');
+        const ys = trace(world, 2, () => fish.y);
+        expect(caught - Math.min(...ys)).toBeLessThan(fish.height * 0.3);
+    });
+
+    it('darts off a tap at full pace, from a glide, a rest or a pause alike', () => {
+        for (const ways of [
+            { gait: 'strokes' },
+            { gait: 'rests' },
+            { moves: { kinds: ['pause'], every: 1 } }
+        ] as const) {
+            const { world, fish } = swimmer(ways);
+            run(world, 30, () => {});
+            while (fish.pace > 0.35 || fish.turn) run(world, STEP);
+            tap(world, fish.x - 20, fish.y);
+            run(world, STEP);
+            expect(fish.pace, JSON.stringify(ways)).toBeGreaterThan(2);
+        }
+    });
+
+    it('speeds up from rest in its own time, and darts off as hard as it does', () => {
+        const quick = swimmer({ habits: { wander: 40, start: 0.3, dash: 1.2 } });
+        const slow = swimmer({ habits: { wander: 40, start: 1.1, dash: 0.8 } });
+        for (const { world, fish } of [quick, slow]) {
+            fish.going = 0;
+            run(world, 0.31);
+        }
+        expect(quick.fish.going).toBe(1);
+        expect(slow.fish.going).toBeLessThan(0.35);
+        for (const { world, fish } of [quick, slow]) {
+            tap(world, fish.x - 20, fish.y);
+            run(world, STEP);
+        }
+        // Its dash on top of how far it has sped up
+        expect(quick.fish.pace / quick.fish.going).toBeCloseTo(1 + 2.5 * 1.2, 1);
+        expect(slow.fish.pace / slow.fish.going).toBeCloseTo(1 + 2.5 * 0.8, 1);
+    });
+
+    it('turns round of its own accord as often as its habit says', () => {
+        expect(ownTurns(15)).toBeGreaterThan(ownTurns(200) * 1.5);
+    });
+
+    it('under the pause, levels out at once, its tilt gone with its turn', () => {
+        const path = { ...PLAIN_SWIM.path, style: 'waves' as const, reach: 30, rate: 1 };
+        const { world, fish } = swimmer({ path, tilt: { gain: 0.5, most: 12, ease: 4 } });
+        while (Math.abs(fish.pitch) < 3) run(world, STEP);
+        endTurns(world);
+        expect(fish.pitch).toBe(0);
+    });
+
+    it('swims in no jump whatever its personality, in a crowded tank', () => {
+        const world = createWorld(11, TANK);
+        for (let i = 0; i < 24; i++)
+            addFish(world, { id: `fish-${i}`, width: 60 + i * 4, height: 18, count: 8, depth: (i % 3) as Depth });
+        // A turn moves the characters on its own, and ends on the line it puts the fish on: those steps aside
+        const last = new Map(world.fish.map((fish) => [fish.id, { y: fish.y, turning: false }]));
+        const jumps: string[] = [];
+        for (let i = 0; i < 6000; i++) {
+            advance(world, STEP);
+            for (const fish of world.fish) {
+                const before = last.get(fish.id)!;
+                if (!fish.turn && !before.turning && Math.abs(fish.y - before.y) > 3)
+                    jumps.push(`${fish.id}, step ${i}`);
+                last.set(fish.id, { y: fish.y, turning: fish.turn !== undefined });
+            }
+        }
+        expect(jumps).toEqual([]);
     });
 });

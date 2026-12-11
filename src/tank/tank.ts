@@ -23,12 +23,13 @@ import type { MakerParts } from './maker-fields.ts';
 import { composing, focusFree, shownPane } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
+import { PLAIN_SWIM } from './personality.ts';
 import { OVERHANG, bubbleDrawer, fishDrawer, swimAt } from './render.ts';
 import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
 import type { School } from './school.ts';
 import { startSeabed } from './seabed/seabed.ts';
-import { BEAT_RATE, advance, createWorld, endTurns, hold, lineBox, release, resize, setVents } from './sim.ts';
+import { advance, createWorld, endTurns, hold, lineBox, release, resize, setVents } from './sim.ts';
 import type { Launch, Tank } from './sim.ts';
 import { screen } from './screen.ts';
 import { countText, describedText, loadErrorText, madeText, ownText } from './words.ts';
@@ -423,7 +424,7 @@ export function startTank(): void {
         if (school?.frame(!list.isOpen())) sayCast(school);
         drawBubbles(world.bubbles);
         // The maker's preview swims along, at a cruise
-        if (!making.pane.hidden) swimAt(making.preview, world.t * BEAT_RATE);
+        if (!making.pane.hidden) swimAt(making.preview, world.t * PLAIN_SWIM.beat);
         // The planes ease toward the pointer, the near ones furthest
         parallax.ease(seconds);
         placeCard();
