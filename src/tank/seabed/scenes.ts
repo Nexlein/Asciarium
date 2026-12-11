@@ -11,7 +11,7 @@ import type { Ground } from './ground.ts';
 import { GLYPHS, glyph } from './glyphs.ts';
 import { anemoneShape, bush, eyes, fan, flowers, grass, rock, starfish, tubes, turns } from './pieces.ts';
 import type { Flowers } from './pieces.ts';
-import { ANCHOR, BOTTLE, CLAM, ROAM, SCALLOP, SEAHORSE, SNAIL, URCHIN, cellsOf, dress } from './pixels.ts';
+import { ANCHOR, CLAM, ROAM, SCALLOP, SEAHORSE, SNAIL, URCHIN, bottle, cellsOf, dress } from './pixels.ts';
 import type { Figure } from './pixels.ts';
 
 /** What a scene lays its pieces with: the ground, the floor's random and the hues' own, the budget, the floor's lists
@@ -298,11 +298,11 @@ export function garden(lay: Lay): Part {
     return sideBySide(lay, [...corner(left), ...middle, ...corner(right)], 1, 1);
 }
 
-/** A wreck: a bottle with a message, or an anchor; a clam or a scallop beside it, a starfish, an urchin now and
+/** A wreck: a bottle or an anchor; a clam or a scallop beside it, a starfish, an urchin now and
  * then. */
 export function wreck(lay: Lay): Part {
     const { random, budget, seabed } = lay;
-    const thing = random() < budget.chance.bottle ? BOTTLE : ANCHOR;
+    const thing = random() < budget.chance.bottle ? bottle(random) : ANCHOR;
     const shell = random() < budget.chance.clam ? CLAM : random() < budget.chance.scallop ? SCALLOP : undefined;
     const starred = random() < budget.chance.starfish;
     const spiny = random() < budget.chance.urchin;

@@ -11,7 +11,7 @@ import type { Budget } from './budget.ts';
 import { GRID, blank } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { createGround, farDunes } from './ground.ts';
-import { COCKLE, CRAB, HERMIT, PEBBLES, ROAM, SHRIMP, SPIRAL, dress } from './pixels.ts';
+import { COCKLE, CRAB, HERMIT, ROAM, SHRIMP, SPIRAL, dress, pebbles } from './pixels.ts';
 import type { Look } from './pixels.ts';
 import { trinket } from './pieces.ts';
 import type { AnemoneShape } from './pieces.ts';
@@ -194,7 +194,7 @@ export function composeSeabed(
                 ? star(lay)
                 : kind < 0.55
                   ? posy(lay)
-                  : prop(lay, drawOne(random, [PEBBLES, COCKLE, SPIRAL] as const));
+                  : prop(lay, random() < 1 / 3 ? pebbles(random) : drawOne(random, [COCKLE, SPIRAL] as const));
         layOpen(thing);
     }
 

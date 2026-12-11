@@ -1,23 +1,59 @@
 // The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a
-// figure of square pixels in its poses, drawn in one of its palettes and, if it faces a way, either way. Rows of
-// palette letters, top first, '.' clear; src/tank/seabed/draw.ts draws them as SVG. Pure: no page.
-import { drawOne } from '../sim.ts';
+// figure of square pixels in its poses, coloured in hues drawn for it (docs/adr/0030-the-decor-is-generated-from-rules.md)
+// and, if it faces a way, either way. Rows of palette letters, top first, '.' clear; src/tank/seabed/draw.ts draws them
+// as SVG. Pure: no page.
+import { between, drawOne } from '../sim.ts';
 import type { Random } from '../sim.ts';
 import { GRID } from './grid.ts';
 
-/** Colours by palette letter. */
+/** Colours by palette letter, as CSS colours. */
 export type Palette = Readonly<Record<string, string>>;
 /** A drawing: rows of palette letters, top first, '.' clear. */
 export type Rows = readonly string[];
 
-/** A figure: its poses, the same size, the first the one it stands in; the palettes it may be drawn in; the way it
- * faces as drawn, `front` for one that looks the same from either side; and, for a thing that lies still, how many of
- * its bottom rows of pixels the sand may cover. */
+/** A letter's tone: its lightness and chroma (oklch), and how many degrees it turns off its dye's hue. */
+export interface Tone {
+    l: number;
+    c: number;
+    turn?: number;
+}
+
+/** Letters that share one hue, drawn within `hues` (in degrees; past 360 wraps round), each at its tone: a shell and
+ * its outline, the glass of a bottle. */
+export interface Dye {
+    hues: readonly [readonly [number, number], ...(readonly [number, number])[]];
+    tones: Readonly<Record<string, Tone>>;
+}
+
+/** A figure: its poses, the same size, the first the one it stands in; its dyes, each drawn its own hue, and the
+ * colours that never change (an eye, a pearl, paper); the way it faces as drawn, `front` for one that looks the same
+ * from either side; and, for a thing that lies still, how many of its bottom rows of pixels the sand may cover. */
 export interface Figure {
     poses: readonly [Rows, ...Rows[]];
-    palettes: readonly [Palette, ...Palette[]];
+    dyes: readonly [Dye, ...Dye[]];
+    fixed?: Palette;
     faces: 'left' | 'right' | 'front';
     sinks?: number;
+}
+
+/** How far a figure's colours stray from its tones as drawn: lighter or darker by up to `light`, more or less vivid by
+ * the `vivid` factor. Within these the figures keep their contrast, in both themes. */
+const STRAY = { light: 0.04, vivid: { least: 0.75, most: 1.2 } } as const;
+
+/** A palette for a figure: each dye in a hue drawn within its ranges, the whole a little lighter or darker, more or
+ * less vivid. */
+export function colour({ dyes, fixed }: Figure, random: Random): Palette {
+    const light = between(random, -STRAY.light, STRAY.light);
+    const vivid = between(random, STRAY.vivid.least, STRAY.vivid.most);
+    const palette: Record<string, string> = { ...fixed };
+    for (const { hues, tones } of dyes) {
+        const [from, to] = drawOne(random, hues);
+        const hue = between(random, from, to);
+        for (const [letter, { l, c, turn = 0 }] of Object.entries(tones))
+            palette[letter] =
+                `oklch(${(l + light).toFixed(3)} ${(c * vivid).toFixed(3)} ${((hue + turn + 360) % 360).toFixed(1)})`;
+    }
+    return palette;
 }
 
 /** A figure as one floor draws it: a palette, whether it is turned to face the other way, and how many of its bottom
@@ -42,12 +78,12 @@ export const PIXEL = 2;
  * levelled under it that far. */
 export const ROAM = 2;
 
-/** A look for this figure: one of its palettes, either way if it faces one, and sunk in the sand by up to as much as
- * it may be. */
+/** A look for this figure: its colours, either way if it faces one, and sunk in the sand by up to as much as it may
+ * be. */
 export function dress(figure: Figure, random: Random): Look {
     return {
         figure,
-        palette: drawOne(random, figure.palettes),
+        palette: colour(figure, random),
         turned: figure.faces !== 'front' && random() < 0.5,
         sunk: figure.sinks ? Math.floor(random() * (figure.sinks + 1)) : 0
     };
@@ -98,11 +134,16 @@ export const CLAM: Figure = {
             '.ooooooooooo.'
         ]
     ],
-    palettes: [
-        { o: '#5a3020', l: '#f6cfb0', s: '#d9946e', d: '#3a2018', w: '#fffaf0' },
-        { o: '#3a2440', l: '#ecd2f4', s: '#b08ac8', d: '#3a2018', w: '#fffaf0' },
-        { o: '#3a3428', l: '#ece4cc', s: '#b8a888', d: '#3a2018', w: '#fffaf0' }
+    dyes: [
+        {
+            hues: [
+                [25, 109],
+                [287, 337]
+            ],
+            tones: { o: { l: 0.33, c: 0.049 }, l: { l: 0.9, c: 0.049, turn: 8 }, s: { l: 0.72, c: 0.081 } }
+        }
     ],
+    fixed: { d: '#3a2018', w: '#fffaf0' },
     faces: 'front'
 };
 
@@ -123,10 +164,11 @@ export const SCALLOP: Figure = {
             '..ooooooooooo..'
         ]
     ],
-    palettes: [
-        { o: '#6a2418', l: '#ffc09a', s: '#ec7a56' },
-        { o: '#6a1838', l: '#ffc0d8', s: '#e86a98' },
-        { o: '#6a4a10', l: '#ffe8a0', s: '#e8b040' }
+    dyes: [
+        {
+            hues: [[-26, 106]],
+            tones: { o: { l: 0.38, c: 0.101 }, l: { l: 0.89, c: 0.087, turn: 7 }, s: { l: 0.73, c: 0.151 } }
+        }
     ],
     faces: 'front',
     sinks: 3
@@ -155,10 +197,20 @@ export const SEAHORSE: Figure = {
             '......oo...'
         ]
     ],
-    palettes: [
-        { o: '#5a3408', y: '#f2b23a', l: '#ffe08a', k: '#1a0c04', f: '#f7d27a' },
-        { o: '#5a2008', y: '#f08a3a', l: '#ffc080', k: '#1a0c04', f: '#f8b070' },
-        { o: '#5a1838', y: '#f07aa8', l: '#ffc0d8', k: '#1a0410', f: '#f8a0c0' }
+    dyes: [
+        {
+            hues: [
+                [30, 104],
+                [332, 382]
+            ],
+            tones: {
+                o: { l: 0.34, c: 0.09, turn: -11 },
+                y: { l: 0.75, c: 0.152 },
+                l: { l: 0.88, c: 0.099, turn: 6 },
+                k: { l: 0.17, c: 0.035, turn: -12 },
+                f: { l: 0.83, c: 0.114, turn: 5 }
+            }
+        }
     ],
     faces: 'right'
 };
@@ -197,35 +249,23 @@ export const SHRIMP: Figure = {
             '.....o.o.o.o.o.o.ooooo.'
         ]
     ],
-    palettes: [
+    dyes: [
         {
-            o: '#7a1428',
-            r: '#ff5d74',
-            L: '#ffb3bf',
-            s: '#cf3150',
-            a: '#ff8f9e',
-            k: '#1a0408',
-            w: '#ffffff'
-        },
-        {
-            o: '#7a2a08',
-            r: '#ff8a4a',
-            L: '#ffc8a0',
-            s: '#d05a20',
-            a: '#ffa070',
-            k: '#1a0408',
-            w: '#ffffff'
-        },
-        {
-            o: '#3a5266',
-            r: '#bfe0ee',
-            L: '#ffffff',
-            s: '#7fb0c8',
-            a: '#d6eef6',
-            k: '#0a1218',
-            w: '#ffffff'
+            hues: [
+                [-10, 68],
+                [205, 255]
+            ],
+            tones: {
+                o: { l: 0.4, c: 0.099, turn: 4 },
+                r: { l: 0.78, c: 0.133 },
+                L: { l: 0.9, c: 0.057, turn: -23 },
+                s: { l: 0.64, c: 0.14 },
+                a: { l: 0.83, c: 0.098, turn: -3 },
+                k: { l: 0.16, c: 0.034, turn: -10 }
+            }
         }
     ],
+    fixed: { w: '#ffffff' },
     faces: 'left'
 };
 
@@ -252,10 +292,15 @@ export const ANCHOR: Figure = {
             '...ooooo...'
         ]
     ],
-    palettes: [
-        { o: '#3a2a22', m: '#8a6a58', l: '#b89480' },
-        { o: '#1e2428', m: '#5a6670', l: '#8a98a4' },
-        { o: '#1c3830', m: '#4a8a74', l: '#86c2aa' }
+    dyes: [
+        {
+            hues: [
+                [26, 76],
+                [143, 193],
+                [219, 269]
+            ],
+            tones: { o: { l: 0.29, c: 0.026 }, m: { l: 0.54, c: 0.049 }, l: { l: 0.71, c: 0.049 } }
+        }
     ],
     faces: 'front',
     sinks: 3
@@ -275,10 +320,20 @@ export const URCHIN: Figure = {
             '..ooooooooo..'
         ]
     ],
-    palettes: [
-        { o: '#2a1638', s: '#9b6cc8', p: '#5a2f80', l: '#9a70c8' },
-        { o: '#1a0a0a', s: '#d05a5a', p: '#4a1a1a', l: '#8a3a3a' },
-        { o: '#0e2a1a', s: '#6ac88a', p: '#1e5a3a', l: '#4aa070' }
+    dyes: [
+        {
+            hues: [
+                [-2, 48],
+                [128, 178],
+                [281, 331]
+            ],
+            tones: {
+                o: { l: 0.23, c: 0.047 },
+                s: { l: 0.67, c: 0.14 },
+                p: { l: 0.37, c: 0.096 },
+                l: { l: 0.57, c: 0.119 }
+            }
+        }
     ],
     faces: 'front'
 };
@@ -320,11 +375,16 @@ export const CRAB: Figure = {
             '..o.o.o......o.o.o..'
         ]
     ],
-    palettes: [
-        { o: '#5a1408', r: '#ef5a3a', l: '#ffa080', w: '#ffffff', k: '#111111' },
-        { o: '#5a2a08', r: '#f39a3a', l: '#ffd0a0', w: '#ffffff', k: '#111111' },
-        { o: '#10204a', r: '#4a8ae8', l: '#a0c8ff', w: '#ffffff', k: '#111111' }
+    dyes: [
+        {
+            hues: [
+                [9, 88],
+                [233, 283]
+            ],
+            tones: { o: { l: 0.3, c: 0.089 }, r: { l: 0.69, c: 0.165 }, l: { l: 0.83, c: 0.098 } }
+        }
     ],
+    fixed: { w: '#ffffff', k: '#111111' },
     faces: 'front'
 };
 
@@ -354,11 +414,18 @@ export const HERMIT: Figure = {
             '.....ooooooo..'
         ]
     ],
-    palettes: [
-        { o: '#3a2418', s: '#e8b070', l: '#fff0c8', r: '#ef5a3a', w: '#ffffff', k: '#111111' },
-        { o: '#4a1828', s: '#f0a0b8', l: '#ffe0ea', r: '#ef5a3a', w: '#ffffff', k: '#111111' },
-        { o: '#0e3430', s: '#70c8c0', l: '#d0fff8', r: '#f39a3a', w: '#ffffff', k: '#111111' }
+    dyes: [
+        {
+            hues: [
+                [-25, 25],
+                [44, 94],
+                [163, 213]
+            ],
+            tones: { o: { l: 0.29, c: 0.054, turn: -7 }, s: { l: 0.79, c: 0.096 }, l: { l: 0.95, c: 0.046, turn: 5 } }
+        },
+        { hues: [[9, 88]], tones: { r: { l: 0.69, c: 0.177 } } }
     ],
+    fixed: { w: '#ffffff', k: '#111111' },
     faces: 'left'
 };
 
@@ -377,100 +444,122 @@ export const SNAIL: Figure = {
             '.oooooooooooo.'
         ]
     ],
-    palettes: [
-        { o: '#3a2418', s: '#d88a40', l: '#ffd08a', b: '#c8c0a8' },
-        { o: '#2e1a10', s: '#a86a3a', l: '#e8b888', b: '#b8b0a0' },
-        { o: '#3a3010', s: '#e8c040', l: '#fff0a0', b: '#d0c8b4' }
+    dyes: [
+        {
+            hues: [[32, 116]],
+            tones: { o: { l: 0.28, c: 0.042, turn: -7 }, s: { l: 0.7, c: 0.126 }, l: { l: 0.88, c: 0.096, turn: 11 } }
+        },
+        { hues: [[60, 117]], tones: { b: { l: 0.8, c: 0.029 } } }
     ],
     faces: 'left'
 };
 
-/** A bottle with a message rolled inside, corked. */
-export const BOTTLE: Figure = {
-    poses: [
-        [
-            '..oooo..',
-            '.occcco.',
-            '..oCCo..',
-            '..oCCo..',
-            '..oooo..',
-            '..olgo..',
-            '..olgo..',
-            '..olgo..',
-            '..olgo..',
-            '..olgo..',
-            '.olgggo.',
-            'olgggggo',
-            'olgggpPo',
-            'olggpPgo',
-            'olgrrggo',
-            'olgpPggo',
-            'olpPgggo',
-            'olPggggo',
-            'olgggggo',
-            'olgggggo',
-            'oddddddo',
-            '.oooooo.'
-        ]
+/** A bottle's glass, in amber, green or blue: its outline, body, shine and base. */
+const GLASS: Dye = {
+    hues: [
+        [60, 95],
+        [131, 181],
+        [226, 276]
     ],
-    palettes: [
-        {
-            o: '#1d4a2e',
-            g: '#7cc49a',
-            l: '#e0fbe8',
-            d: '#3f8a5e',
-            r: '#c8402e',
-            c: '#c08a4a',
-            C: '#7a4e22',
-            p: '#f6ecd2',
-            P: '#d8c69c'
-        },
-        {
-            o: '#4a2a0c',
-            g: '#e0a456',
-            l: '#fff0d0',
-            d: '#a86a24',
-            r: '#2f6cc0',
-            c: '#c08a4a',
-            C: '#7a4e22',
-            p: '#f6ecd2',
-            P: '#d8c69c'
-        },
-        {
-            o: '#163a5c',
-            g: '#8cbce6',
-            l: '#eaf6ff',
-            d: '#4a7eb4',
-            r: '#c8402e',
-            c: '#c08a4a',
-            C: '#7a4e22',
-            p: '#f6ecd2',
-            P: '#d8c69c'
-        }
-    ],
-    faces: 'front',
-    sinks: 8
+    tones: { o: { l: 0.34, c: 0.069 }, g: { l: 0.77, c: 0.098 }, l: { l: 0.96, c: 0.034 }, d: { l: 0.58, c: 0.106 } }
 };
 
-/** Two pebbles side by side. */
-export const PEBBLES: Figure = {
-    poses: [['.oooo......', 'olllso..oo.', 'olssso.olso', 'osssso.osso', 'osssso.osso', '.oooo...oo.']],
-    palettes: [
-        { o: '#3a3a40', l: '#c8c8d0', s: '#8a8a96' },
-        { o: '#3e3226', l: '#e0cdb0', s: '#a8906c' },
-        { o: '#2a3a3a', l: '#b8d4cc', s: '#6e9488' }
-    ],
-    faces: 'front',
-    sinks: 2
-};
+/** A message rolled up, tied with a ribbon, across the five columns inside a bottle: top first, '.' the glass. */
+const MESSAGE = ['...pP', '..pP.', '.rr..', '.pP..', 'pP...', 'P....'];
+
+/** A bottle: its neck and body each of their own length, corked or open, and empty, part full of something, or
+ * holding a message. */
+export function bottle(random: Random): Figure {
+    const corked = random() < 0.7;
+    const neck = 3 + Math.floor(random() * 5);
+    const body = MESSAGE.length + 1 + Math.floor(random() * 5);
+    const holds = random();
+    const message = corked && holds < 0.5;
+    const filled = !message && holds > 0.6 ? 1 + Math.floor(random() * (body - 1)) : 0;
+    // Its glass, a column of shine down the left; a full part darker
+    const inside = Array.from({ length: body }, (_, i) => 'ol' + (i >= body - filled ? 'fffff' : 'ggggg') + 'o');
+    if (message) {
+        const top = Math.floor(random() * (body - MESSAGE.length + 1));
+        MESSAGE.forEach((drawn, i) => {
+            const row = Array.from(inside[top + i]!);
+            Array.from(drawn).forEach((ch, j) => {
+                if (ch !== '.') row[2 + j] = ch;
+            });
+            inside[top + i] = row.join('');
+        });
+    }
+    const rows = [
+        ...(corked ? ['..oooo..', '.occcco.', '..oCCo..', '..oCCo..'] : []),
+        '..oooo..',
+        ...Array.from({ length: neck }, () => '..olgo..'),
+        '.olgggo.',
+        ...inside,
+        'oddddddo',
+        '.oooooo.'
+    ];
+    const dyes: [Dye, ...Dye[]] = [GLASS];
+    if (message) dyes.push({ hues: [[0, 360]], tones: { r: { l: 0.55, c: 0.165 } } });
+    if (filled) dyes.push({ hues: [[0, 360]], tones: { f: { l: 0.6, c: 0.12 } } });
+    return {
+        poses: [rows],
+        dyes,
+        fixed: {
+            ...(corked ? { c: '#c08a4a', C: '#7a4e22' } : {}),
+            ...(message ? { p: '#f6ecd2', P: '#d8c69c' } : {})
+        },
+        faces: 'front',
+        // Up to a third of it under the sand
+        sinks: Math.floor(rows.length / 3)
+    };
+}
+
+/** One to three pebbles side by side, a column apart, each of its own size: an oval outlined, its top left lit. */
+export function pebbles(random: Random): Figure {
+    const ovals = Array.from({ length: 1 + Math.floor(random() * 3) }, () => {
+        // Never smaller than an outline round a lit middle, never taller than wide
+        const width = 4 + Math.floor(random() * 4);
+        const height = 3 + Math.floor(random() * (width - 3));
+        const inside = (x: number, y: number) =>
+            ((x + 0.5 - width / 2) / (width / 2)) ** 2 + ((y + 0.5 - height / 2) / (height / 2)) ** 2 <= 1;
+        return Array.from({ length: height }, (_row, y) =>
+            Array.from({ length: width }, (_column, x) => {
+                if (!inside(x, y)) return '.';
+                const edge = [inside(x - 1, y), inside(x + 1, y), inside(x, y - 1), inside(x, y + 1)].includes(false);
+                if (edge) return 'o';
+                return x < width / 2 && y < height / 2 ? 'l' : 's';
+            }).join('')
+        );
+    });
+    const height = Math.max(...ovals.map((oval) => oval.length));
+    // Side by side, each on the foot row
+    const rows = Array.from({ length: height }, (_, y) =>
+        ovals.map((oval) => oval[y - height + oval.length] ?? '.'.repeat(oval[0]!.length)).join('.')
+    );
+    return {
+        poses: [rows],
+        dyes: [
+            {
+                hues: [[0, 360]],
+                tones: { o: { l: 0.34, c: 0.02 }, l: { l: 0.85, c: 0.03 }, s: { l: 0.65, c: 0.04 } }
+            }
+        ],
+        faces: 'front',
+        sinks: Math.floor((height - 1) / 2)
+    };
+}
 
 /** A cockle, its ribs up. */
 export const COCKLE: Figure = {
     poses: [['..ooo..', '.olslo.', 'olslslo', 'olslslo', '.ooooo.']],
-    palettes: [
-        { o: '#5a2a18', l: '#ffe0c8', s: '#e89a70' },
-        { o: '#3a2a48', l: '#ead8ff', s: '#a88ad8' },
-        { o: '#2a4848', l: '#d0f4ee', s: '#70b8a8' }
+    dyes: [
+        {
+            hues: [
+                [24, 74],
+                [153, 203],
+                [276, 326]
+            ],
+            tones: { o: { l: 0.35, c: 0.056, turn: 6 }, l: { l: 0.93, c: 0.047, turn: 7 }, s: { l: 0.72, c: 0.101 } }
+        }
     ],
     faces: 'front',
     sinks: 2
@@ -479,10 +568,14 @@ export const COCKLE: Figure = {
 /** A spiral shell, coiled one way. */
 export const SPIRAL: Figure = {
     poses: [['..ooooo..', '.ollllso.', 'olsoooslo', 'olsolsolo', 'olsoosolo', 'osslllsso', '.ossssso.', '..ooooo..']],
-    palettes: [
-        { o: '#5a2a18', l: '#ffd8b8', s: '#d98a5e' },
-        { o: '#4a2440', l: '#f6d0ee', s: '#c27ab0' },
-        { o: '#4a4020', l: '#fff0c0', s: '#d0b060' }
+    dyes: [
+        {
+            hues: [
+                [24, 113],
+                [312, 362]
+            ],
+            tones: { o: { l: 0.35, c: 0.066 }, l: { l: 0.92, c: 0.061, turn: 4 }, s: { l: 0.72, c: 0.111 } }
+        }
     ],
     faces: 'left',
     sinks: 3
