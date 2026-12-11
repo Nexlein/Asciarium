@@ -266,11 +266,11 @@ export function startTank(): void {
         // Bubbles rising under the bar's controls pop at their foot, never behind their words (sim.ts)
         resize(world, bounds(width, height, barOver(bar, tank)));
         if (fontIn) seabed.layout(width);
-        // The anemones in sight let bubbles out from just above their core (offsets in their plane, which overhangs
-        // the tank)
+        // The seabed's anemones in sight let bubbles out from just above their core (offsets in their plane, which
+        // overhangs the tank); the page's own, hidden until the seabed is drawn, let none
         setVents(
             world,
-            [...tank.querySelectorAll<HTMLElement>('.anemone')]
+            [...tank.querySelectorAll<HTMLElement>('.seabed .anemone')]
                 .filter((anemone) => anemone.offsetParent)
                 .map((anemone) => ({
                     x: anemone.offsetLeft - OVERHANG + VENT.x,

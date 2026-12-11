@@ -205,9 +205,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **base.css** (269) — Page base: tokens, type, the bar at the top, and the 404's frame.
   - → styles/tokens.css
   - ← 404.html, index.html
-- **seabed.css** (279) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
+- **seabed.css** (300) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (1329) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (1332) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
 - **tokens.css** (152) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
@@ -329,7 +329,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Ground, createGround, farDunes
   - → tank/sim, tank/seabed/grid
   - ← tank/seabed/compose, tank/seabed/scenes
-- **life.ts** (281) — The seabed's life (docs/adr/0028-the-seabed-is-drawn-at-random.md): what the composer let move does, each at its own tempo, by Web Animat...
+- **life.ts** (283) — The seabed's life (docs/adr/0028-the-seabed-is-drawn-at-random.md): what the composer let move does, each at its own tempo, by Web Animat...
   - exports: Life, startLife
   - → ui/motion, tank/decor, tank/sim, tank/seabed/compose, tank/seabed/draw
   - ← tank/seabed/seabed
@@ -345,7 +345,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Lay, Part, star, posy, prop, creature, ANEMONE, anemoneBed, reef, garden, wreck, meadow
   - → tank/sim, tank/seabed/budget, tank/seabed/compose, tank/seabed/grid, tank/seabed/ground, tank/seabed/pieces, tank/seabed/pixels
   - ← tank/seabed/compose
-- **seabed.ts** (63) — The seabed (docs/adr/0028-the-seabed-is-drawn-at-random.md): composed at random once per visit (compose.ts), drawn in place of the floor ...
+- **seabed.ts** (60) — The seabed (docs/adr/0028-the-seabed-is-drawn-at-random.md): composed at random once per visit (compose.ts), drawn in place of the floor ...
   - exports: SeabedHandle, startSeabed
   - → tank/render, tank/screen, tank/sim, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/life
   - ← tank/tank

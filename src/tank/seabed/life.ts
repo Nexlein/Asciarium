@@ -254,6 +254,8 @@ export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
             for (const animation of crossing) animation.cancel();
             running = [...running.filter((animation) => !crossing.includes(animation)), ...next];
             crossing = next;
+            // Out of sight, it waits there with the rest
+            if (!inSight()) for (const animation of next) animation.pause();
             next[0]!.onfinish = () => {
                 if (running.includes(next[0]!)) cross(random() < 0.5 ? path : path.toReversed(), false);
             };

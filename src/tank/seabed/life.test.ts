@@ -132,4 +132,14 @@ describe('startLife', () => {
             first!.keyframes.map(({ offset }) => offset)
         );
     });
+
+    it('holds a new crossing begun out of sight', () => {
+        const { drawn, crab } = seabed();
+        let inSight = true;
+        const life = startLife(drawn, () => inSight);
+        inSight = false;
+        life.sync();
+        crab.live[0]!.onfinish!();
+        expect(crab.live.map(({ playState }) => playState)).toEqual(['paused']);
+    });
 });

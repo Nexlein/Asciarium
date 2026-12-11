@@ -19,8 +19,28 @@
 .seabed > pre,
 .seabed-sediment,
 .seabed-measure {
-    font: 400 12px/12px var(--font-mono);
+    font: 400 12px var(--font-mono);
+    line-height: 12px !important;
     white-space: pre;
+}
+
+/* A drawing hidden from assistive tech: a visitor's own text spacing (WCAG 1.4.12, set from a bookmarklet or an
+   extension) would pull its characters off the shapes and the columns they are drawn on, so it keeps its own, line
+   heights included */
+.seabed *,
+.seabed-back *,
+.seabed-sediment,
+.seabed-sediment *,
+.seabed-measure {
+    letter-spacing: 0 !important;
+    word-spacing: 0 !important;
+}
+
+.seabed-grid *,
+.seabed-pose *,
+.sb-sway *,
+.seabed-sediment * {
+    line-height: inherit !important;
 }
 
 /* The line the code reads a column's width from (src/tank/seabed/seabed.ts) */
@@ -59,7 +79,8 @@
 /* What leans from its foot: kelp and grass (src/tank/seabed/life.ts); some kelp further back, darker */
 .seabed > .sb-kelp {
     color: var(--kelp);
-    font: 400 13px/0.92 var(--font-mono);
+    font: 400 13px var(--font-mono);
+    line-height: 0.92 !important;
     transform-origin: 50% 100%;
 }
 

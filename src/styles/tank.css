@@ -226,12 +226,14 @@
 }
 
 /* An anemone: tentacles fanned out from its core, each a bead on a stem, in a hue of its own, at the chroma any hue
-   takes (--fish-c): quieter than the fish */
+   takes (--fish-c): quieter than the fish. A drawing: its line heights hold under a visitor's own text spacing, as the
+   seabed's (src/styles/seabed.css) */
 .anemone {
     position: absolute;
     width: 9px;
     height: 15px;
-    font: 500 15px/1 var(--font-mono);
+    font: 500 15px var(--font-mono);
+    line-height: 1 !important;
 }
 
 .anemone-core {
@@ -246,7 +248,7 @@
     top: 3px;
     color: oklch(var(--fish-l) var(--fish-c) var(--hue) / 90%);
     font: inherit;
-    line-height: 0.8;
+    line-height: 0.8 !important;
     text-align: center;
     translate: -50% -100%;
     transform-origin: 50% 100%;
@@ -255,6 +257,7 @@
 
 .tentacle-tip {
     color: oklch(var(--fish-l) var(--fish-c) var(--tip));
+    line-height: inherit !important;
 }
 
 .tentacle:nth-child(1) {

@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { addRules, seedRandom } from './tank.ts';
+import { TEXT_SPACING, addRules, seedRandom } from './tank.ts';
 
 /** The seabed's characters, as text; how many columns its rows hold, how wide they are drawn, and how wide the floor's
  * plane is. */
@@ -67,6 +67,27 @@ test('the floor is drawn once as the page loads, in the mono font’s columns', 
     await expect(page.locator('.seabed-grid')).toBeAttached();
     await page.waitForTimeout(1500);
     expect(await page.evaluate(() => (window as unknown as { drawn: number }).drawn)).toBe(1);
+});
+
+test('no bubble rises before the seabed is drawn: the page’s own anemones, hidden, let none out', async ({ page }) => {
+    await page.addInitScript(() => {
+        const w = window as unknown as { early: number };
+        w.early = 0;
+        new MutationObserver((changes) => {
+            for (const change of changes)
+                for (const node of change.addedNodes)
+                    if (node instanceof Element && node.matches('.bubble') && !document.querySelector('.seabed'))
+                        w.early++;
+        }).observe(document, { childList: true, subtree: true });
+    });
+    // The font late: the seabed waits for it
+    await page.route(/\.woff2$/, async (route) => {
+        await new Promise((done) => setTimeout(done, 3000));
+        await route.continue();
+    });
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached({ timeout: 10_000 });
+    expect(await page.evaluate(() => (window as unknown as { early: number }).early)).toBe(0);
 });
 
 test('the floor spans the window, and is drawn again across a new width', async ({ page }) => {
@@ -145,9 +166,11 @@ test('the seabed is hidden from assistive tech, and a footer link’s ring is in
     await link.focus();
     const ring = await link.evaluate((element) => {
         const style = getComputedStyle(element);
-        return { outline: style.outlineColor, ink: style.color };
+        return { shown: element.matches(':focus-visible'), style: style.outlineStyle, outline: style.outlineColor };
     });
-    expect(ring.outline).toBe(ring.ink);
+    const ink = await link.evaluate((element) => getComputedStyle(element).color);
+    // The site's ring, in the link's colour rather than the signal's
+    expect(ring).toEqual({ shown: true, style: 'solid', outline: ink });
 });
 
 test('in forced colours, the sand and the footer lie on the page’s own ground', async ({ page }) => {
@@ -164,6 +187,30 @@ test('in forced colours, the sand and the footer lie on the page’s own ground'
     expect(grounds.length).toBeGreaterThanOrEqual(3);
     expect(new Set(grounds).size).toBe(1);
     expect(grounds[0]).toMatch(/^none rgb\(/);
+});
+
+test('the seabed keeps its own spacing under the visitor’s text spacing, its characters on their columns', async ({
+    page
+}) => {
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    await page.evaluate(addRules, TEXT_SPACING);
+    // A new width lays it out again, measured under the new rules
+    await page.setViewportSize({ width: 1100, height: 800 });
+    const fit = async () =>
+        page.evaluate(() => {
+            const grid = document.querySelector('.seabed-grid')!;
+            const lines = grid.textContent.split('\n');
+            const box = grid.getBoundingClientRect();
+            const layer = document.querySelector('.seabed')!.getBoundingClientRect();
+            return {
+                rows: Math.round(box.height / lines.length),
+                // Every floor has an anemone: a tentacle's beads 0.8 of its 15 px apart
+                tentacle: getComputedStyle(document.querySelector('.seabed .tentacle')!).lineHeight,
+                width: Math.abs(box.width - layer.width) < box.width / lines[0]!.length
+            };
+        });
+    await expect.poll(fit).toEqual({ rows: 12, tentacle: '12px', width: true });
 });
 
 test.describe('with reduced motion', () => {

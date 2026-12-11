@@ -229,13 +229,14 @@ describe('composeSeabed', () => {
     });
 
     it('keeps an anemone, a scene and what moves in the tank, whatever its width and its font', () => {
+        // From the narrowest a page reflows to (WCAG 1.4.10), every seed at that width, a few at the others
         const tanks = [
-            ...Array.from({ length: 36 }, (_, i) => ({ width: 300 + 4 * i, screen: 'phone' as const })),
+            ...Array.from({ length: 31 }, (_, i) => ({ width: 320 + 4 * i, screen: 'phone' as const })),
             ...[800, 1024, 1280, 1440, 1920].map((width) => ({ width, screen: 'wide' as const }))
         ];
         for (const { width, screen } of tanks)
             for (const cell of [6, 7, 7.2])
-                for (const seed of SEEDS.slice(0, 12)) {
+                for (const seed of width === 320 ? SEEDS : SEEDS.slice(0, 12)) {
                     // The floor's columns, overhanging the tank either side (src/tank/seabed/seabed.ts)
                     const cols = Math.ceil((width + 2 * OVERHANG) / cell);
                     const seabed = composeSeabed(cols, screen, seeded(seed), cell);

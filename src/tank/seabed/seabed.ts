@@ -37,13 +37,10 @@ export function startSeabed(parts: SeabedParts, seed: number): SeabedHandle {
     let drawn: DrawnSeabed | undefined;
     let life: Life | undefined;
     let shown = true;
-    // Measured once for each pixel ratio, which may round the font another way: again if the floor was not laid out
-    let measured = { ratio: 0, cell: 0 };
     const layout = (next: number) => {
-        if (!measured.cell || measured.ratio !== window.devicePixelRatio)
-            measured = { ratio: window.devicePixelRatio, cell: measureCell(parts.floor) };
-        // A floor not laid out takes the narrowest until its next layout
-        const cell = measured.cell || GRID.narrowest;
+        // Measured at each layout: a zoom or the visitor's own text spacing draws the font another width. A floor not
+        // laid out takes the narrowest until its next layout
+        const cell = measureCell(parts.floor) || GRID.narrowest;
         // Across the floor's plane, which overhangs the tank
         const cols = Math.ceil((next + 2 * OVERHANG) / cell);
         const kind = screen();
