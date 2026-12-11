@@ -90,7 +90,7 @@ export function bush(random: Random, size: number): Sprite {
     };
     const drawn = spansOf(() => (random() < 0.5 ? 1 : 0));
     const spans = drawn.reduce((sum, span) => sum + span, 0) <= BUSH_REACH ? drawn : spansOf(() => 0);
-    const tip = glyph(random, random() < 0.5 ? GLYPHS.round.slice(2) : GLYPHS.star);
+    const tip = glyph(random, random() < 0.5 ? GLYPHS.head : GLYPHS.star);
     const reach = spans.reduce((sum, span) => sum + span, 0);
     const cols = 2 * reach + 1;
     const rows = 2 + spans.length * 3;
@@ -185,7 +185,7 @@ export interface Flowers {
 export function flowers(random: Random, size: number): Flowers {
     const count = 1 + Math.round(between(random, size, 1 + size * 3));
     const stem = glyph(random, GLYPHS.stem);
-    const family = random() < 0.2 ? GLYPHS.letter : random() < 0.5 ? GLYPHS.star : GLYPHS.round.slice(2);
+    const family = random() < 0.2 ? GLYPHS.letter : random() < 0.5 ? GLYPHS.star : GLYPHS.head;
     const bloom = glyph(random, family);
     const bud = glyph(random, GLYPHS.speck);
     const tall = 2 + Math.round(size * 2);
@@ -258,10 +258,15 @@ export function starfish(random: Random): Sprite {
     return narrowed(trimmed(art(arms.map((line) => line.join('')).join('\n'), () => 'star tint')));
 }
 
-/** Something small on the sand or buried in the sediment: a shell, or a pebble or two. */
+/** Something small on the sand or buried in the sediment: a shell, or a pebble or two. A shell is one character, or
+ * a rim open up or down, closed or a column across. */
 export function trinket(random: Random): Sprite {
-    if (random() < 0.4) return art(random() < 0.3 ? drawOne(random, ['╭╮', '╰╯']) : glyph(random, '@º'), () => 'shell');
-    return art(glyphs(random, GLYPHS.round.slice(0, 6), 1 + Math.floor(random() * 2)), () => 'pebble');
+    if (random() < 0.4) {
+        const [left, right] = random() < 0.5 ? ['╭', '╮'] : ['╰', '╯'];
+        const rim = left + '─'.repeat(Math.floor(random() * 2)) + right;
+        return art(random() < 0.3 ? rim : glyph(random, GLYPHS.shell), () => 'shell');
+    }
+    return art(glyphs(random, GLYPHS.grain, 1 + Math.floor(random() * 2)), () => 'pebble');
 }
 
 /** What a stalk of kelp winds with as it rises, one turn then the other. */
@@ -293,8 +298,8 @@ export function anemoneShape(random: Random): AnemoneShape {
         tentacles: 5 + Math.floor(random() * 5),
         spread: between(random, 44, 66),
         length: 2 + Math.floor(random() * 2),
-        bead: glyph(random, GLYPHS.round.slice(1, 6)),
-        core: glyph(random, '@O0*')
+        bead: glyph(random, GLYPHS.bead),
+        core: glyph(random, GLYPHS.core)
     };
 }
 
@@ -303,5 +308,5 @@ export const PLUME_IN = '·';
 
 /** Eyes in a cave: open, a pair of one round character, and as they blink. */
 export function eyes(random: Random): { open: string; shut: string } {
-    return { open: glyph(random, GLYPHS.round.slice(1, 6)).repeat(2), shut: glyph(random, GLYPHS.blink).repeat(2) };
+    return { open: glyph(random, GLYPHS.bead).repeat(2), shut: glyph(random, GLYPHS.blink).repeat(2) };
 }

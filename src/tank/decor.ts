@@ -1,9 +1,9 @@
 // The decor (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in index.html,
-// still without JavaScript. With it, each visit draws their looks anew (docs/adr/0030-the-decor-is-generated-from-rules.md)
-// and sets them moving by Web Animations with concrete keyframes, which the compositor runs (CSS keyframes that read
-// var() ran on the main thread). The floor is the seabed's, which moves its own (src/tank/seabed/). The marine snow is
-// made here: it is motion only. Reduced motion leaves the decor still as drawn; the pause holds every animation where
-// it is.
+// still without JavaScript. With it, each visit draws their looks anew
+// (docs/adr/0030-the-decor-is-generated-from-rules.md) and sets them moving by Web Animations with concrete keyframes,
+// which the compositor runs (CSS keyframes that read var() ran on the main thread). The floor is the seabed's, which
+// moves its own (src/tank/seabed/). The marine snow is made here: it is motion only. Reduced motion leaves the decor
+// still as drawn; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../ui/motion.ts';
 import { GLYPHS, glyph } from './glyphs.ts';
 import { OVERHANG } from './render.ts';
@@ -19,8 +19,9 @@ export const SURFACE = 26;
 const SNOW = { wide: 26, phone: 12 } as const;
 
 /** What each visit draws the decor's looks from. Stalks: how many rows high, and where they stand: the far ones each
- * in its part of the width, in percent, the near ones each this many pixels in from its side. Rays: one in each fifth
- * of the width, up to `stray` percent off its slot's middle, slanted and as wide as drawn. The surface: one length of
+ * in its part of the width, in percent, the near ones each this many pixels in from its side. Rays: the first `first`
+ * percent in, each next `gap` further, as the page places them (src/styles/tank.css), up to `stray` percent off its
+ * place, slanted and as wide as drawn. The surface: one length of
  * its wave, in characters, which it drifts by (`startStill`). */
 const DRAWN = {
     far: {
@@ -31,7 +32,7 @@ const DRAWN = {
         ]
     },
     front: { rows: { least: 8, most: 13 }, inset: { least: 8, most: 70 } },
-    ray: { stray: 5, slant: { least: 8, most: 20 }, width: { least: 160, most: 260 } },
+    ray: { first: 10, gap: 17, stray: 5, slant: { least: 8, most: 20 }, width: { least: 160, most: 260 } },
     wave: 28
 } as const;
 
@@ -61,7 +62,8 @@ function dress(tank: HTMLElement, random: Random): void {
         kelp.style.left = i === 0 ? `${inset}px` : `calc(100% - ${inset}px - 1ch)`;
     });
     tank.querySelectorAll<HTMLElement>('.ray').forEach((ray, i) => {
-        ray.style.left = `${(10 + 17 * i + between(random, -DRAWN.ray.stray, DRAWN.ray.stray)).toFixed(1)}%`;
+        const { first, gap, stray } = DRAWN.ray;
+        ray.style.left = `${(first + gap * i + between(random, -stray, stray)).toFixed(1)}%`;
         ray.style.rotate = `${range(DRAWN.ray.slant).toFixed(1)}deg`;
         ray.style.width = `${range(DRAWN.ray.width).toFixed(0)}px`;
     });
@@ -149,7 +151,7 @@ export function startDecor(tank: HTMLElement): Decor {
             const element = document.createElement('span');
             element.className = 'snow';
             // Near, a round speck; further, any speck
-            element.textContent = glyph(Math.random, near ? GLYPHS.round.slice(1, 6) : GLYPHS.speck);
+            element.textContent = glyph(Math.random, near ? GLYPHS.bead : GLYPHS.speck);
             (near ? front : mid).append(element);
             // Across the tank's width, in its plane, which overhangs the tank
             const x = OVERHANG + between(Math.random, 0, width);

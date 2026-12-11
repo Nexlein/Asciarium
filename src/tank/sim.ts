@@ -330,11 +330,16 @@ function bubbleWait(marked: boolean, random: () => number): number {
     return marked ? between(random, 0.6, 1.4) : between(random, 6, 18);
 }
 
-/** A bubble's looks: four round things, from one of the three smallest up a step or two each time, then a star. */
+/** A bubble's looks: four round things, from one of the three smallest up a step or two each time, as far as the
+ * family leaves room, then a star. */
 export function bubbleLooks(random: Random): string {
     const round = Array.from(GLYPHS.round);
     const sizes = [Math.floor(random() * 3)];
-    while (sizes.length < 4) sizes.push(sizes.at(-1)! + 1 + Math.floor(random() * 2));
+    while (sizes.length < 4) {
+        // Room for the steps still to come
+        const most = round.length - 1 - sizes.at(-1)! - (3 - sizes.length);
+        sizes.push(sizes.at(-1)! + Math.min(most, 1 + Math.floor(random() * 2)));
+    }
     return sizes.map((size) => round[size]).join('') + glyph(random, GLYPHS.star);
 }
 

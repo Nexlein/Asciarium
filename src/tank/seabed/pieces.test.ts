@@ -109,7 +109,7 @@ describe('rock', () => {
 });
 
 describe('anemoneShape', () => {
-    it('fans out five to nine tentacles, no wider or longer than its bed leaves room for', () => {
+    it('fans out five to nine tentacles, up to 66 degrees either side and three rows long, its bead drawn', () => {
         const shapes = Array.from({ length: 60 }, (_, i) => anemoneShape(seeded(i + 1)));
         expect(new Set(shapes.map(({ tentacles }) => tentacles))).toEqual(new Set([5, 6, 7, 8, 9]));
         for (const { spread, length } of shapes) {

@@ -1,6 +1,6 @@
 // The tank's decor (src/tank/), as the production build serves it: each visit draws its looks anew, the decor moves,
-// the light glints and follows the theme, the anemones let bubbles out, the planes drift against a mouse, the styles hold what the code draws with, the
-// pause stops every frame, and the words keep under the bar.
+// the light glints and follows the theme, the anemones let bubbles out, the planes drift against a mouse, the styles
+// hold what the code draws with, the pause stops every frame, and the words keep under the bar.
 import { en } from '../src/i18n/en.ts';
 import { SURFACE } from '../src/tank/decor.ts';
 import { FONT } from '../src/tank/light.ts';

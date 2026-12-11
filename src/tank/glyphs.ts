@@ -6,8 +6,18 @@
 import type { Random } from './sim.ts';
 
 export const GLYPHS = {
-    /** Round things, smallest first: a bubble grows through them, a flower's head or a pebble takes one. */
+    /** Round things, smallest first: a bubble grows through them. */
     round: '.·°ºo•O0@',
+    /** Round heads: a flower's, a coral's polyp. */
+    head: '°ºo•O0@',
+    /** Small round things: an anemone's bead, eyes open, a near speck of snow. */
+    bead: '·°ºo•',
+    /** Grains and pebbles, in characters. */
+    grain: '.·°ºo•',
+    /** A shell in one character. */
+    shell: '@º',
+    /** An anemone's core. */
+    core: '@O0*',
     /** Points and stars: a coral's polyp, a starfish, a flower now and then. */
     star: '*+×x¤',
     /** Letters: now and then a flower's head. */
