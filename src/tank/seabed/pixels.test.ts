@@ -97,7 +97,11 @@ describe('colour', () => {
     });
 
     it('never draws the same colours twice from forty seeds', () => {
-        for (const [name, each] of FIGURES) {
+        const drawn: [string, Figure][] = [
+            ['a bottle', bottle(seeded(1))],
+            ['pebbles', pebbles(seeded(1))]
+        ];
+        for (const [name, each] of [...FIGURES, ...drawn]) {
             const palettes = SEEDS.map((seed) => JSON.stringify(colour(each, seeded(seed))));
             expect(new Set(palettes).size, name).toBe(SEEDS.length);
         }

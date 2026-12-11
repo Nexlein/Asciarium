@@ -1,7 +1,7 @@
 // The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a
-// figure of square pixels in its poses, coloured in hues drawn for it (docs/adr/0030-the-decor-is-generated-from-rules.md)
-// and, if it faces a way, either way. Rows of palette letters, top first, '.' clear; src/tank/seabed/draw.ts draws them
-// as SVG. Pure: no page.
+// figure of square pixels in its poses, coloured in hues drawn for it
+// (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if it faces a way, either way. Rows of palette letters, top
+// first, '.' clear; src/tank/seabed/draw.ts draws them as SVG. Pure: no page.
 import { between, drawOne } from '../sim.ts';
 import type { Random } from '../sim.ts';
 import { GRID } from './grid.ts';
@@ -544,7 +544,8 @@ export function pebbles(random: Random): Figure {
             }
         ],
         faces: 'front',
-        sinks: Math.floor((height - 1) / 2)
+        // The shortest one's lit middle always shows
+        sinks: Math.floor((Math.min(...ovals.map((oval) => oval.length)) - 1) / 2)
     };
 }
 

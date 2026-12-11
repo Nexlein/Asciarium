@@ -143,7 +143,7 @@ export function star(lay: Lay): Part {
 
 /** A few sea flowers stamped on the sand, open, in hues of their own. */
 export function posy(lay: Lay): Part {
-    return stamped(lay, tinted(flowers(lay.random, 0).open, hue(lay), lay.paint, FLOWER_SPREAD));
+    return stamped(lay, tinted(flowers(lay.random, lay.random() * 0.5).open, hue(lay), lay.paint, FLOWER_SPREAD));
 }
 
 /** A pixel thing that stands still, on sand levelled under it. */
