@@ -205,8 +205,9 @@ export function startTank(): void {
     if (!found) return;
     const { tank, canvas, far, mid, floor, near, words, count, described, ownLine, listing, making, bar } = found;
     const parallax = createParallax(tank);
-    // Drawn before the decor starts: it moves what the floor holds no more
-    const seabed = startSeabed({ floor, far, foot: document.querySelector('.foot') }, tank.clientWidth, seed());
+    // Drawn at the first layout once the mono font is in, so its columns are the font's: another font draws another floor
+    const seabed = startSeabed({ floor, far, foot: document.querySelector('.foot') }, seed());
+    let fontIn = false;
     const decor = startDecor(tank);
     const light = createLight(canvas);
     const world = createWorld(seed(), bounds(tank.clientWidth, tank.clientHeight));
@@ -263,7 +264,7 @@ export function startTank(): void {
         school?.refit();
         // Bubbles rising under the bar's controls pop at their foot, never behind their words (sim.ts)
         resize(world, bounds(width, height, barOver(bar, tank)));
-        seabed.layout(width);
+        if (fontIn) seabed.layout(width);
         // The anemones in sight let bubbles out from just above their core (offsets in their plane, which overhangs
         // the tank)
         setVents(
@@ -500,6 +501,7 @@ export function startTank(): void {
         })
         .catch(() => [])
         .then(() => {
+            fontIn = true;
             layout();
             wake();
         });

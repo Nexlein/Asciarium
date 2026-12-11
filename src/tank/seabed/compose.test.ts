@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { OVERHANG } from '../render.ts';
 import { seeded } from '../sim.ts';
 import { BUDGET } from './budget.ts';
 import { composeSeabed, livingOf } from './compose.ts';
@@ -14,8 +15,6 @@ const { ROAM, cellsOf } = pixels;
  * 7 pixels. */
 const WIDE = 213;
 const PHONE = 63;
-/** A 320 px phone's, the narrowest: 52 columns of 7.2 px. */
-const NARROW = 52;
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
 /** Where something stands on the sand: what it is, its first column, its foot's row and its width. */
@@ -215,19 +214,29 @@ describe('composeSeabed', () => {
         }
     });
 
-    it('has an anemone in sight for bubbles to rise from, on every floor', () => {
-        // A narrow phone's misses are rare: many seeds
-        const many = Array.from({ length: 1000 }, (_, i) => i + 1);
-        for (const [cols, screen, seeds] of [
-            [WIDE, 'wide', SEEDS],
-            [PHONE, 'phone', SEEDS],
-            [NARROW, 'phone', many]
-        ] as const)
-            for (const seed of seeds)
-                expect(
-                    composeSeabed(cols, screen, seeded(seed)).anemones.some(({ col }) => col >= 3 && col < cols - 3),
-                    `${screen} ${seed}`
-                ).toBe(true);
+    it('keeps an anemone, a scene and what moves in the tank, whatever its width and its font', () => {
+        const tanks = [
+            ...Array.from({ length: 36 }, (_, i) => ({ width: 300 + 4 * i, screen: 'phone' as const })),
+            ...[800, 1024, 1280, 1440, 1920].map((width) => ({ width, screen: 'wide' as const }))
+        ];
+        for (const { width, screen } of tanks)
+            for (const cell of [6, 7, 7.2])
+                for (const seed of SEEDS.slice(0, 12)) {
+                    // The floor's columns, overhanging the tank either side (src/tank/seabed/seabed.ts)
+                    const cols = Math.ceil((width + 2 * OVERHANG) / cell);
+                    const seabed = composeSeabed(cols, screen, seeded(seed), cell);
+                    const inTank = (from: number, to: number) =>
+                        from * cell >= OVERHANG && (to + 1) * cell <= OVERHANG + width;
+                    const label = `${width} px, columns of ${cell} px, seed ${seed}`;
+                    // Bubbles rise from an anemone's core: the anemone wholly in the tank
+                    expect(
+                        seabed.anemones.some(({ col }) => inTank(col - 1, col + 1)),
+                        label
+                    ).toBe(true);
+                    expect(seabed.scenes.length, label).toBeGreaterThan(0);
+                    for (const thing of livingOf(seabed).filter(({ moves }) => moves))
+                        expect(inTank(thing.col, thing.col), label).toBe(true);
+                }
     });
 
     it('puts each worm’s plume on top of its tube', () => {

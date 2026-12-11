@@ -3,6 +3,7 @@
 // that crosses now and then, the far dunes, and the sediment the footer lies in. Every count, size and chance comes
 // from the screen's budget (budget.ts). The hues come from a sequence of their own, seeded from the floor's, so a
 // change to the colours never moves a thing. Pure: no page; src/tank/seabed/draw.ts puts it in the page.
+import { OVERHANG } from '../render.ts';
 import type { Screen } from '../screen.ts';
 import { between, clamp, drawOne, seeded, shuffled } from '../sim.ts';
 import { BUDGET } from './budget.ts';
@@ -72,8 +73,7 @@ export interface Seabed {
 const ROWS = 24;
 /** The footer's sediment, in rows. */
 const SEDIMENT = 10;
-/** How far the scenes keep from the floor's sides, less the budget's overhang, and from each other, in columns. The
- * floor overhangs the tank by a little less than SIDE on each side (OVERHANG in src/tank/render.ts). */
+/** How far the scenes keep from the floor's sides, less the budget's overhang, and from each other, in columns. */
 const SIDE = 3;
 const GAP = 2;
 
@@ -111,7 +111,10 @@ export function composeSeabed(
         seahorses: [],
         sediment: []
     };
-    const seen = (col: number) => col >= SIDE && col < cols - SIDE;
+    // The tank's columns on the floor, which overhangs it by OVERHANG on the left and up to a column more on the right;
+    // a column in sight with one either side: an anemone's tentacles
+    const tank = { from: OVERHANG / cell, to: cols - OVERHANG / cell - 1 };
+    const seen = (col: number) => col - 1 >= tank.from && col + 2 <= tank.to;
     const lay: Lay = { ground, random, paint, budget, seabed, seen };
 
     // The scenes: one per so many columns, of kinds in a drawn order so a floor has a little of each; one that would
@@ -134,11 +137,14 @@ export function composeSeabed(
     }
     const scenes = shuffled(kept, random);
     // Without a reef, an anemone of its own between the first scene and the next, all of them in sight so it is: the
-    // last scenes give way to it if it does not fit
+    // widest scenes give way to it if it does not fit
     const bed = hasReef ? undefined : anemoneBed(lay);
     if (bed) {
-        while (scenes.length > 0 && used + bed.width + GAP * scenes.length > cols - 2 * SIDE)
-            used -= scenes.pop()!.width;
+        while (scenes.length > 0 && used + bed.width + GAP * scenes.length > cols - 2 * SIDE) {
+            const widest = scenes.reduce((most, scene) => (scene.width > most.width ? scene : most));
+            scenes.splice(scenes.indexOf(widest), 1);
+            used -= widest.width;
+        }
         scenes.splice(1, 0, bed);
     }
     spread(scenes, cols, bed ? SIDE : edge, random).forEach((col, i) => {
@@ -199,7 +205,7 @@ export function composeSeabed(
     if (random() < budget.chance.crab)
         seabed.crab = { tempo: random(), leftward: random() < 0.5, look: dress(CRAB, paint) };
     seabed.sediment = sediment(cols, random);
-    chooseMoving(seabed, budget, random);
+    chooseMoving(seabed, budget, seen, random);
     return seabed;
 }
 
@@ -266,12 +272,16 @@ export function livingOf(seabed: Seabed): Living[] {
     ];
 }
 
-/** Which living things move: each with the budget's chance, and no more than its most, the others drawn still. */
-function chooseMoving(seabed: Seabed, { moving: { share, most } }: Budget, random: () => number): void {
-    const all = livingOf(seabed);
+/** Which living things move: each in sight with the budget's chance, and no more than its most, the others still. */
+function chooseMoving(
+    seabed: Seabed,
+    { moving: { share, most } }: Budget,
+    seen: (col: number) => boolean,
+    random: () => number
+): void {
     let moving = 0;
-    for (const thing of shuffled(all, random)) {
-        thing.moves = moving < most && random() < share;
+    for (const thing of shuffled(livingOf(seabed), random)) {
+        thing.moves = random() < share && moving < most && seen(thing.col);
         if (thing.moves) moving++;
     }
 }

@@ -279,7 +279,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **render.ts** (499) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
   - exports: OVERHANG, MONO, NAME, nameShift, bubbleDrawer, paint, waveOf, paintSwimming, beatPlace, swimAt, TurnCharacters, turnCharacters, GlyphLook, turnLooks, glowLike, NameBox, ShownFish, fishDrawer
   - → shared/fish, tank/cast, tank/hues, tank/school, tank/screen, tank/sim, tank/turns
-  - ← tank/card, tank/decor, tank/facts, tank/light, tank/maker-fields, tank/seabed/seabed, tank/tank
+  - ← tank/card, tank/decor, tank/facts, tank/light, tank/maker-fields, tank/seabed/compose, tank/seabed/seabed, tank/tank
 - **report.ts** (122) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
   - exports: ReportParts, reportParts, Reporting, createReporting
   - → core/lang, tank/cast, tank/data, tank/words
@@ -295,7 +295,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Tank, Depth, Swimmer, Bubble, World, STEP, BEAT_RATE, RIPPLE_LIFE, seeded, between, drawUpTo, drawOne, shuffled, clamp, createWorld, Launch, addFish, setVents, lineBox, endTurns, removeFish, resize, hold, release, ripple, tap, advance
   - → tank/personality, tank/turns
   - ← e2e/picture, tank/card, tank/cast, tank/decor, tank/light, tank/maker-fields, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/compose, tank/seabed/ground, tank/seabed/life, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed, tank/tank
-- **tank.ts** (526) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+- **tank.ts** (528) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
   - → shared/api, core/lang, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/hues, tank/keep-loading, tank/light, tank/list, tank/maker, tank/maker-fields, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/seabed, tank/sim, tank/screen, tank/words
   - ← pages/home
@@ -314,14 +314,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Range, Budget, BUDGET
   - → tank/screen
   - ← tank/seabed/compose, tank/seabed/scenes
-- **compose.ts** (277) — The seabed, drawn at random for each visit (docs/adr/0028-the-seabed-is-drawn-at-random.md): sand in dunes, a few scenes spread along it ...
+- **compose.ts** (287) — The seabed, drawn at random for each visit (docs/adr/0028-the-seabed-is-drawn-at-random.md): sand in dunes, a few scenes spread along it ...
   - exports: Living, Seabed, composeSeabed, livingOf
-  - → tank/screen, tank/sim, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/pixels, tank/seabed/pieces, tank/seabed/scenes
+  - → tank/render, tank/screen, tank/sim, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/pixels, tank/seabed/pieces, tank/seabed/scenes
   - ← tank/seabed/draw, tank/seabed/life, tank/seabed/scenes, tank/seabed/seabed
 - **creatures.ts** (9) — The seabed's living things drawn in characters that change them (docs/adr/0028-the-seabed-is-drawn-at-random.md): each in its poses, whic...
   - exports: PLUME, EYES
   - ← tank/seabed/draw, tank/seabed/scenes
-- **draw.ts** (359) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
+- **draw.ts** (360) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
   - exports: Posed, DrawnSeabed, SeabedParts, drawSeabed
   - → tank/seabed/compose, tank/seabed/creatures, tank/seabed/grid, tank/seabed/pixels
   - ← tank/seabed/life, tank/seabed/seabed
@@ -344,11 +344,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Palette, Rows, Figure, Look, Pixels, PIXEL, ROAM, dress, facesLeft, pose, cellsOf, CLAM, SCALLOP, SEAHORSE, SHRIMP, ANCHOR, URCHIN, CRAB, HERMIT, SNAIL, BOTTLE, PEBBLES, COCKLE, SPIRAL
   - → tank/sim, tank/seabed/grid
   - ← tank/seabed/compose, tank/seabed/draw, tank/seabed/scenes
-- **scenes.ts** (318) — The seabed's scenes (docs/adr/0028-the-seabed-is-drawn-at-random.md): a reef, a coral garden, a wreck and a meadow, each a group of piece...
+- **scenes.ts** (319) — The seabed's scenes (docs/adr/0028-the-seabed-is-drawn-at-random.md): a reef, a coral garden, a wreck and a meadow, each a group of piece...
   - exports: Lay, Scene, Part, stamped, prop, anemoneBed, reef, garden, wreck, meadow
   - → tank/sim, tank/seabed/budget, tank/seabed/compose, tank/seabed/grid, tank/seabed/ground, tank/seabed/pieces, tank/seabed/creatures, tank/seabed/pixels
   - ← tank/seabed/compose
-- **seabed.ts** (54) — The seabed (docs/adr/0028-the-seabed-is-drawn-at-random.md): composed at random once per visit (compose.ts), drawn in place of the floor ...
+- **seabed.ts** (53) — The seabed (docs/adr/0028-the-seabed-is-drawn-at-random.md): composed at random once per visit (compose.ts), drawn in place of the floor ...
   - exports: SeabedHandle, startSeabed
   - → tank/render, tank/screen, tank/sim, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/life
   - ← tank/tank

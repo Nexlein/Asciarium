@@ -2,6 +2,8 @@
 // visit's seed, across the window and again when its width changes, its sand running on under the footer, and still
 // under reduced motion.
 import type { Page } from '@playwright/test';
+import { latest } from '../tests/fixtures.ts';
+import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { addRules, seedRandom } from './tank.ts';
 
@@ -45,10 +47,33 @@ test('one seed draws one floor; another seed, another', async ({ page }) => {
     await other.close();
 });
 
+test('the floor is drawn once as the page loads, in the mono font’s columns', async ({ page }) => {
+    // Drawn before the font came in, it would be drawn again in other columns: another floor
+    await page.addInitScript(() => {
+        const w = window as unknown as { drawn: number };
+        w.drawn = 0;
+        new MutationObserver((changes) => {
+            for (const change of changes)
+                for (const node of change.addedNodes)
+                    if (node instanceof Element && node.classList.contains('seabed')) w.drawn++;
+        }).observe(document, { childList: true, subtree: true });
+    });
+    // The font late, as on a slow network
+    await page.route(/\.woff2$/, async (route) => {
+        await new Promise((done) => setTimeout(done, 800));
+        await route.continue();
+    });
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => (window as unknown as { drawn: number }).drawn)).toBe(1);
+});
+
 test('the floor spans the window, and is drawn again across a new width', async ({ page }) => {
     // Its rows reach across the floor's plane, and no further than one more character
     const spans = ({ cols, drawn, plane }: Awaited<ReturnType<typeof floor>>) =>
         drawn >= plane && drawn < plane + drawn / cols;
+    await answer(page, { fish: latest(24) });
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     const wide = await floor(page);
@@ -56,6 +81,16 @@ test('the floor spans the window, and is drawn again across a new width', async 
     await page.setViewportSize({ width: 390, height: 800 });
     await expect.poll(async () => (await floor(page)).cols).toBeLessThan(wide.cols);
     expect(spans(await floor(page))).toBe(true);
+    // The far dunes drawn again stay under the far fish: some of the 24 swim there
+    await expect(page.locator('.plane-far .fish').first()).toBeAttached();
+    expect(
+        await page.evaluate(() => {
+            const far = [...document.querySelectorAll('.plane-far > *')];
+            return (
+                far.indexOf(document.querySelector('.seabed-back')!) < far.findIndex((part) => part.matches('.fish'))
+            );
+        })
+    ).toBe(true);
 });
 
 test('a floor not shown as the page loads is laid out without an error, and drawn on its next layout', async ({

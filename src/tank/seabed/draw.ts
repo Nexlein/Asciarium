@@ -225,7 +225,8 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
     floor.replaceChildren(layer);
     const back = document.createElement('div');
     back.className = 'seabed-back';
-    far.append(back);
+    // Over the far kelp, under the far fish
+    far.insertBefore(back, far.querySelector('.fish'));
     mass('seabed-dunes', back, cell, 0, GRID.base + BACK_RISE * GRID.line, seabed.back, 0);
 
     // Back to front: kelp behind the rocks, the rocks' and the sand's solid shapes, the characters, the living things

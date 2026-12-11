@@ -23,6 +23,7 @@ export interface Lay {
     paint: Random;
     budget: Budget;
     seabed: Seabed;
+    /** Whether a column, and one either side, lie in the tank, not on the floor past its sides. */
     seen(col: number): boolean;
 }
 

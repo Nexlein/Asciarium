@@ -1,6 +1,6 @@
 // The seabed (docs/adr/0028-the-seabed-is-drawn-at-random.md): composed at random once per visit (compose.ts), drawn
 // in place of the floor the page holds without JavaScript (draw.ts), and alive (life.ts). Laid out again only when
-// the floor's columns change: a new width or screen, or the mono font come in at another width.
+// the floor's columns change: a new width or screen, or a column measured at another width.
 import { OVERHANG } from '../render.ts';
 import { screen } from '../screen.ts';
 import { seeded } from '../sim.ts';
@@ -31,8 +31,8 @@ function measureCell(floor: HTMLElement): number {
     return width || GRID.narrowest;
 }
 
-/** Draws the seabed across a tank `width` pixels wide, from `seed`: the same seed draws the same floor at a width. */
-export function startSeabed(parts: SeabedParts, width: number, seed: number): SeabedHandle {
+/** The seabed from `seed`, drawn at its first layout: the same seed draws the same floor at a width. */
+export function startSeabed(parts: SeabedParts, seed: number): SeabedHandle {
     let drawnFor = '';
     let drawn: DrawnSeabed | undefined;
     let life: Life | undefined;
@@ -49,6 +49,5 @@ export function startSeabed(parts: SeabedParts, width: number, seed: number): Se
         drawn = drawSeabed(composeSeabed(cols, kind, seeded(seed), cell), parts, cell);
         life = startLife(drawn);
     };
-    layout(width);
     return { layout, sync: () => life?.sync() };
 }
