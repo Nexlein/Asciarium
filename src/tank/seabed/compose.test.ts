@@ -26,14 +26,14 @@ interface Foot {
     width: number;
 }
 
-/** A pixel figure's foot, as far as it roams either way. */
+/** A pixel figure's foot over columns `column` pixels wide, as far as it roams either way. */
 const figureFoot =
-    (what: string, roam: number) =>
+    (what: string, roam: number, column: number) =>
     (thing: { col: number; row: number; look: Look }): Foot => ({
         what,
         col: thing.col - roam,
         row: thing.row,
-        width: cellsOf(thing.look.figure).cols + 2 * roam
+        width: cellsOf(thing.look.figure, column).cols + 2 * roam
     });
 
 /** A drawing's foot. */
@@ -49,11 +49,11 @@ const textFoot =
 /** What stands on the sand, from its first column over its width, roaming ones as far as they go. */
 function footed(seabed: Seabed): Foot[] {
     return [
-        ...seabed.props.map(figureFoot('prop', 0)),
-        ...seabed.clams.map(figureFoot('clam', 0)),
-        ...seabed.hermits.map(figureFoot('hermit', 0)),
-        ...seabed.snails.map(figureFoot('snail', ROAM)),
-        ...seabed.shrimps.map(figureFoot('shrimp', ROAM)),
+        ...seabed.props.map(figureFoot('prop', 0, seabed.column)),
+        ...seabed.clams.map(figureFoot('clam', 0, seabed.column)),
+        ...seabed.hermits.map(figureFoot('hermit', 0, seabed.column)),
+        ...seabed.snails.map(figureFoot('snail', ROAM, seabed.column)),
+        ...seabed.shrimps.map(figureFoot('shrimp', ROAM, seabed.column)),
         ...seabed.grass.map(textFoot('grass')),
         ...seabed.corals.map(textFoot('coral')),
         ...seabed.blooms.map(({ open, ...thing }) => textFoot('bloom')({ ...thing, sprite: open })),
@@ -145,6 +145,18 @@ describe('composeSeabed', () => {
                     for (let x = Math.max(0, col); x < Math.min(cols, col + width); x++)
                         expect(seabed.level[x], `${screen} ${seed} ${what} at ${col}, column ${x}`).toBe(row);
             }
+    });
+
+    it('sizes the pixel figures for a font whose columns are narrower, still on level sand', () => {
+        for (const seed of SEEDS) {
+            const seabed = composeSeabed(PHONE, 'phone', seeded(seed), 6);
+            expect(seabed.column).toBe(6);
+            for (const { what, col, row, width } of footed(seabed))
+                for (let x = Math.max(0, col); x < Math.min(PHONE, col + width); x++)
+                    expect(seabed.level[x], `${seed} ${what} at ${col}, column ${x}`).toBe(row);
+        }
+        // A wider column draws them over the narrowest the grid allows
+        expect(composeSeabed(PHONE, 'phone', seeded(1), 7.2).column).toBe(7);
     });
 
     it('keeps what a scene lays down within its width, and the rest clear of every scene', () => {

@@ -65,10 +65,10 @@ export function pose({ figure, palette, turned, sunk }: Look, index = 0): Pixels
     return { rows: turned ? rows.map((row) => Array.from(row).toReversed().join('')) : rows, palette };
 }
 
-/** How many grid columns and rows a figure takes, rounded up, its columns the narrowest the page draws. */
-export function cellsOf({ poses: [rows] }: Figure): { cols: number; rows: number } {
+/** How many grid columns and rows a figure takes, rounded up, over columns `column` pixels wide. */
+export function cellsOf({ poses: [rows] }: Figure, column: number): { cols: number; rows: number } {
     return {
-        cols: Math.ceil((rows[0]!.length * PIXEL) / GRID.narrowest),
+        cols: Math.ceil((rows[0]!.length * PIXEL) / column),
         rows: Math.ceil((rows.length * PIXEL) / GRID.line)
     };
 }

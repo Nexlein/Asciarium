@@ -46,7 +46,7 @@ export function startSeabed(parts: SeabedParts, width: number, seed: number): Se
         drawnFor = key;
         life?.stop();
         drawn?.remove();
-        drawn = drawSeabed(composeSeabed(cols, kind, seeded(seed)), parts, cell);
+        drawn = drawSeabed(composeSeabed(cols, kind, seeded(seed), cell), parts, cell);
         life = startLife(drawn);
     };
     layout(width);

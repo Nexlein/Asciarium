@@ -3,8 +3,8 @@
 
 /** The grid's type: 12 px characters on 12 px rows, so box lines join, its foot this far over its plane's. A column
  * is the mono font's advance wide, 7.2 px by its metrics, which some systems round down to 7 px: the page measures it
- * (src/tank/seabed/seabed.ts), and the composer, which has no page, sizes the pixel creatures against the narrowest,
- * so none runs past the columns it takes (src/tank/seabed/pixels.ts). */
+ * (src/tank/seabed/seabed.ts). The composer sizes the pixel creatures against the narrower of that and `narrowest`,
+ * so none runs past the columns it takes, whatever font draws them (src/tank/seabed/pixels.ts). */
 export const GRID = { font: 12, line: 12, base: 20, narrowest: 7 } as const;
 
 /** One character of a drawing. `cls` names its classes, without their `sb-` prefix, space-separated; `hue`, when set,

@@ -323,7 +323,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         element.append(walk, halt);
         // From just off one side to just off the other, a column a step, its middle on the sand line: as high over the
         // solid sand as what stands on level sand
-        const { cols: wide } = cellsOf(look.figure);
+        const { cols: wide } = cellsOf(look.figure, seabed.column);
         const cols = Array.from({ length: seabed.cols + 4 * wide + 1 }, (_, i) => i - 2 * wide);
         if (leftward) cols.reverse();
         const path = cols.map((col) => {

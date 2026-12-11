@@ -116,13 +116,15 @@ describe('pose', () => {
 });
 
 describe('cellsOf', () => {
-    it('rounds a figure up to the grid: 2 px pixels, columns of 7 px at the narrowest, rows of 12 px', () => {
+    it('rounds a figure up to the grid: 2 px pixels over the columns given, rows of 12 px', () => {
         const figure: Figure = {
             poses: [Array.from({ length: 13 }, () => '.'.repeat(20))],
             palettes: [{}],
             faces: 'front'
         };
         // 40 px wide over 7 px columns, 26 px high over 12 px rows
-        expect(cellsOf(figure)).toEqual({ cols: 6, rows: 3 });
+        expect(cellsOf(figure, 7)).toEqual({ cols: 6, rows: 3 });
+        // A narrower font: 40 px over 6 px columns
+        expect(cellsOf(figure, 6)).toEqual({ cols: 7, rows: 3 });
     });
 });

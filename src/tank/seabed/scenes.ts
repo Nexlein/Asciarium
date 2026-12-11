@@ -141,7 +141,7 @@ export function stamped(lay: Lay, sprite: Sprite): Part {
 
 /** A pixel thing that stands still, on sand levelled under it. */
 export function prop(lay: Lay, figure: Figure): Part {
-    const { cols } = cellsOf(figure);
+    const { cols } = cellsOf(figure, lay.seabed.column);
     return {
         width: cols,
         put(col) {
@@ -163,7 +163,9 @@ export function anemoneBed(lay: Lay): Scene {
 }
 
 /** The open sand a snail creeps on, in columns: its width and as far as it roams either way. */
-const SNAIL_ROOM = cellsOf(SNAIL).cols + 2 * ROAM;
+function snailRoom(lay: Lay): number {
+    return cellsOf(SNAIL, lay.seabed.column).cols + 2 * ROAM;
+}
 
 /** A reef: a rock, now and then a smaller one against it, kelp behind it, worms or a small coral on its top, an
  * anemone at one foot and grass at the other, a snail beyond it now and then; maybe a cave with eyes in it, a
@@ -181,7 +183,7 @@ export function reef(lay: Lay): Scene {
     const snail = random() < budget.chance.snail;
     const drawnLeft = random() < 0.5;
     // The anemone's side, and the other: grass against the rock, the snail beyond it
-    const grassRoom = widthOf(tufts) + 2 + (snail ? SNAIL_ROOM : 0);
+    const grassRoom = widthOf(tufts) + 2 + (snail ? snailRoom(lay) : 0);
     return {
         width: budget.reefMargin + rocks + grassRoom,
         place(col) {
@@ -232,13 +234,13 @@ export function reef(lay: Lay): Scene {
             tuft(lay, grassAt, tufts);
             if (snail) {
                 const at = anemoneLeft ? grassAt + widthOf(tufts) + 1 : col + 1;
-                ground.settle(at, SNAIL_ROOM);
+                ground.settle(at, snailRoom(lay));
                 seabed.snails.push({ ...alive(lay, at + ROAM, ground.surface(at)), look: dress(SNAIL, lay.paint) });
             }
             // In the last stalk, clear of the rock and what stands on it, under the stalk's top
             const stalk = seabed.kelp.at(-1);
             if (stalk && random() < budget.chance.seahorse) {
-                const horse = cellsOf(SEAHORSE);
+                const horse = cellsOf(SEAHORSE, seabed.column);
                 const row = Math.max(
                     stalk.row + 3 + Math.floor(random() * 4),
                     ground.highest(stalk.col + 1, horse.cols) + 1
@@ -290,7 +292,7 @@ export function wreck(lay: Lay): Scene {
         prop(lay, thing),
         shell === CLAM
             ? {
-                  width: cellsOf(CLAM).cols,
+                  width: cellsOf(CLAM, seabed.column).cols,
                   put: (col) =>
                       seabed.clams.push({ ...alive(lay, col, ground.surface(col)), look: dress(CLAM, lay.paint) })
               }

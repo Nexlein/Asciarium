@@ -7,7 +7,7 @@ import type { Screen } from '../screen.ts';
 import { between, clamp, drawOne, seeded, shuffled } from '../sim.ts';
 import { BUDGET } from './budget.ts';
 import type { Budget } from './budget.ts';
-import { blank, tinted } from './grid.ts';
+import { GRID, blank, tinted } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { createGround } from './ground.ts';
 import { COCKLE, CRAB, HERMIT, PEBBLES, ROAM, SHRIMP, SPIRAL, cellsOf, dress } from './pixels.ts';
@@ -32,6 +32,8 @@ interface Creature extends Living {
 
 export interface Seabed {
     cols: number;
+    /** How wide a column is taken to be, in pixels, for sizing the pixel figures: the page's, or narrower. */
+    column: number;
     /** The still characters, top row first; living things are drawn apart, from the lists below. */
     grid: Sprite;
     /** The sand's height at each column, in rows: the solid sand under the characters. */
@@ -75,14 +77,20 @@ const SEDIMENT = 10;
 const SIDE = 3;
 const GAP = 2;
 
-/** The floor of a tank `cols` characters wide, on this screen, drawn with `random`. */
-export function composeSeabed(cols: number, screen: Screen, random: () => number): Seabed {
+/** The floor of a tank `cols` characters wide, on this screen, drawn with `random`, its columns `cell` pixels wide. */
+export function composeSeabed(
+    cols: number,
+    screen: Screen,
+    random: () => number,
+    cell: number = GRID.narrowest
+): Seabed {
     const budget = BUDGET[screen];
     // Drawn first, so the shapes after it are the same whatever the hues draw
     const paint = seeded(Math.floor(random() * 2 ** 31));
     const ground = createGround(cols, ROWS, random);
     const seabed: Seabed = {
         cols,
+        column: Math.min(cell, GRID.narrowest),
         grid: ground.grid,
         level: ground.level,
         back: farDunes(cols, random),
@@ -158,7 +166,7 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
         [HERMIT, budget.chance.hermit, 0, seabed.hermits]
     ] as const) {
         if (random() >= chance) continue;
-        const room = cellsOf(figure).cols + 2 * roam;
+        const room = cellsOf(figure, seabed.column).cols + 2 * roam;
         const from = drawOne(
             random,
             Array.from({ length: cols }, (_, col) => col).filter((col) => open(col, room))
