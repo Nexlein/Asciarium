@@ -269,7 +269,8 @@ test.describe('the fish', () => {
         await expect.poll(async () => (await bends()).some((bend) => bend !== 'none')).toBe(true);
         await page.emulateMedia({ reducedMotion: 'reduce' });
         expect(new Set(await bends())).toEqual(new Set(['none']));
-        expect(await leans()).toEqual([]);
+        // The fish level out at the redraw the change of media brings, a moment after it
+        await expect.poll(leans).toEqual([]);
     });
 
     test('turn round each in its own way, a character at a time; a turn ends at once under the pause', async ({
