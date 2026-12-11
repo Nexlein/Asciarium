@@ -8,7 +8,8 @@ import { between } from '../sim.ts';
 import type { Living } from './compose.ts';
 import type { DrawnSeabed, Posed } from './draw.ts';
 
-/** Each motion's length in milliseconds at the middle tempo: the slowest takes 1.4 times it, the quickest 0.6 (paced). */
+/** Each motion's length in milliseconds at the middle tempo: the slowest takes 1.4 times it, the quickest 0.6
+ * (paced). */
 const PACE = {
     sway: 6000,
     tentacle: 3500,
@@ -21,13 +22,12 @@ const PACE = {
     hermit: 11_000,
     glow: 9000,
     crabStep: 130,
-    /** The crab stays away this long between crossings. */
-    crabAway: 40_000,
     shrimp: 2600,
     shrimpStep: 180
 } as const;
 
-/** The share of its time a posed thing shows its first pose: a plume out, a clam shut, eyes open. */
+/** The share of its time a posed thing shows its first pose: a plume out, a clam shut, eyes open; each strays from it
+ * by up to half what is left, so no two keep time. */
 const FIRST_POSE: Readonly<Record<Posed['kind'], number>> = {
     plume: 0.7,
     clam: 0.55,
@@ -38,25 +38,36 @@ const FIRST_POSE: Readonly<Record<Posed['kind'], number>> = {
 
 /** How far a drifting hue strays either side, in degrees. */
 const DRIFT = 35;
-/** The share of its crossing at which the crab stops, and how long it stops for, in milliseconds. */
-const HALT = { at: 0.45, for: 2600 } as const;
+/** How far kelp and grass lean from their foot at least, in degrees: each leans up to three more. */
+const LEAN = { kelp: 4, grass: 7 } as const;
+/** An anemone's tentacles: how far they swing either way, in degrees, and how far each trails its neighbour, as a
+ * share of the swing. */
+const TENTACLE = { swing: { least: 6, most: 12 }, wave: { least: 0.12, most: 0.26 } } as const;
+/** How far a seahorse bobs, in pixels. */
+const BOB = { least: 4, most: 8 } as const;
+/** The share of its round a snail or a shrimp rests at each end, from none to this. */
+const REST_AT_END = 0.25;
+/** Where on its way the crab stops, as a share of its crossing, and for how long, in milliseconds; and how long it
+ * stays away between crossings. */
+const HALT = { at: { least: 0.3, most: 0.7 }, for: 2600 } as const;
+const AWAY = { least: 25_000, most: 60_000 } as const;
 /** The crab's bursts, in steps, and its rests between them, in milliseconds. */
 const BURST = { least: 3, most: 9 } as const;
 const REST = { least: 200, most: 900 } as const;
 
 /** The crab's way across, a step a column: when it reaches each, and how long it rests there; and when its long stop
- * starts. */
-function scuttle(count: number, step: number) {
+ * starts, `halt` of the way across. */
+function scuttle(count: number, step: number, halt: number) {
     const steps: { index: number; at: number; rest: number }[] = [];
-    const stop = Math.round((count - 1) * HALT.at);
+    const stop = Math.round((count - 1) * halt);
     let time = 0;
     let burst = 0;
-    let halt = 0;
+    let stopsAt = 0;
     for (let index = 0; index < count; index++) {
         let rest = 0;
         if (index === stop) {
             rest = HALT.for;
-            halt = time;
+            stopsAt = time;
         } else if (--burst <= 0) {
             burst = Math.round(between(Math.random, BURST.least, BURST.most));
             rest = between(Math.random, REST.least, REST.most);
@@ -64,7 +75,7 @@ function scuttle(count: number, step: number) {
         steps.push({ index, at: time, rest });
         time += rest + step;
     }
-    return { steps, halt };
+    return { steps, halt: stopsAt };
 }
 
 /** A motion's length at this thing's tempo. */
@@ -105,84 +116,118 @@ export interface Life {
 
 export function startLife(drawn: DrawnSeabed): Life {
     let running: Animation[] = [];
-    // To and fro between two transforms, from a point of its own in the swing
-    const swing = (element: Element, [from, to]: [string, string], duration: number) =>
+    const random = Math.random;
+    // To and fro between two keyframes, from a point of its own in the swing, or `delay` in
+    const swing = (
+        element: Element,
+        [from, to]: [Keyframe, Keyframe],
+        duration: number,
+        delay = -between(random, 0, 2 * duration)
+    ) => running.push(endless(element, [from, to], { duration, delay, direction: 'alternate', easing: 'ease-in-out' }));
+    // Out to `to` and back, resting a while at each end: a round takes twice `duration`
+    const roam = (element: Element, to: string, duration: number) => {
+        const [out, back] = [between(random, 0, REST_AT_END), between(random, 0, REST_AT_END)];
+        const way = (1 - out - back) / 2;
+        const easing = 'ease-in-out';
         running.push(
-            endless(element, [{ transform: from }, { transform: to }], {
-                duration,
-                delay: -between(Math.random, 0, 2 * duration),
-                direction: 'alternate',
-                easing: 'ease-in-out'
-            })
+            endless(
+                element,
+                [
+                    { transform: 'translateX(0)', offset: 0, easing },
+                    { transform: 'translateX(0)', offset: out, easing },
+                    { transform: to, offset: out + way, easing },
+                    { transform: to, offset: out + way + back, easing },
+                    { transform: 'translateX(0)', offset: 1 }
+                ],
+                { duration: 2 * duration, delay: -between(random, 0, 2 * duration) }
+            )
         );
+    };
 
     const start = () => {
-        for (const { living, element, lean } of drawn.sways)
+        for (const { living, element, kind } of drawn.sways)
             if (living.moves) {
-                const angle = between(Math.random, lean, lean + 3);
-                swing(element, [`skewX(${-angle}deg)`, `skewX(${angle}deg)`], paced(PACE.sway, living));
+                const angle = between(random, LEAN[kind], LEAN[kind] + 3);
+                swing(
+                    element,
+                    [{ transform: `skewX(${-angle}deg)` }, { transform: `skewX(${angle}deg)` }],
+                    paced(PACE.sway, living)
+                );
             }
-        // Tentacles sway from their foot, a wave running along each anemone
+        // Tentacles sway from their foot, a wave running along each anemone, each anemone its own way
         for (const { living, tentacles } of drawn.anemones) {
             if (!living.moves) continue;
             const duration = paced(PACE.tentacle, living);
-            const phase = between(Math.random, 0, 2 * duration);
+            const phase = between(random, 0, 2 * duration);
+            const angle = between(random, TENTACLE.swing.least, TENTACLE.swing.most);
+            const wave = between(random, TENTACLE.wave.least, TENTACLE.wave.most);
             tentacles.forEach((tentacle, i) =>
-                running.push(
-                    endless(tentacle, [{ transform: 'rotate(-9deg)' }, { transform: 'rotate(9deg)' }], {
-                        duration,
-                        delay: -(phase + i * duration * 0.19),
-                        direction: 'alternate',
-                        easing: 'ease-in-out'
-                    })
+                swing(
+                    tentacle,
+                    [{ transform: `rotate(${-angle}deg)` }, { transform: `rotate(${angle}deg)` }],
+                    duration,
+                    -(phase + i * duration * wave)
                 )
             );
         }
         for (const { kind, living, poses } of drawn.posed) {
             if (!living.moves) continue;
             const duration = paced(PACE[kind], living);
-            const delay = -between(Math.random, 0, duration);
-            poses.forEach((pose, i) =>
-                running.push(endless(pose, shown(FIRST_POSE[kind], i === 0), { duration, delay }))
-            );
+            const delay = -between(random, 0, duration);
+            const usual = FIRST_POSE[kind];
+            const share = usual + between(random, -0.5, 0.5) * (1 - usual);
+            poses.forEach((pose, i) => running.push(endless(pose, shown(share, i === 0), { duration, delay })));
         }
         for (const { living, element, reach } of drawn.snails)
-            if (living.moves)
-                swing(element, ['translateX(0)', `translateX(${reach.toFixed(1)}px)`], paced(PACE.snail, living));
+            if (living.moves) roam(element, `translateX(${reach.toFixed(1)}px)`, paced(PACE.snail, living));
         for (const { living, elements } of drawn.glows)
             if (living.moves) {
                 const duration = paced(PACE.glow, living);
-                const delay = -between(Math.random, 0, 2 * duration);
+                const delay = -between(random, 0, 2 * duration);
                 for (const element of elements)
-                    running.push(
-                        endless(
-                            element,
-                            [{ filter: `hue-rotate(${-DRIFT}deg)` }, { filter: `hue-rotate(${DRIFT}deg)` }],
-                            { duration, delay, direction: 'alternate', easing: 'ease-in-out' }
-                        )
+                    swing(
+                        element,
+                        [{ filter: `hue-rotate(${-DRIFT}deg)` }, { filter: `hue-rotate(${DRIFT}deg)` }],
+                        duration,
+                        delay
                     );
             }
         for (const { living, element, steps, reach } of drawn.shrimps)
             if (living.moves) {
-                swing(element, ['translateX(0)', `translateX(${reach.toFixed(1)}px)`], paced(PACE.shrimp, living));
-                steps.forEach((step, i) =>
-                    running.push(endless(step, shown(0.5, i === 0), { duration: PACE.shrimpStep * 2 }))
-                );
+                roam(element, `translateX(${reach.toFixed(1)}px)`, paced(PACE.shrimp, living));
+                const step = paced(PACE.shrimpStep, living);
+                steps.forEach((legs, i) => running.push(endless(legs, shown(0.5, i === 0), { duration: 2 * step })));
             }
         for (const { living, element } of drawn.seahorses)
-            if (living.moves) swing(element, ['translateY(0)', 'translateY(-6px)'], paced(PACE.seahorse, living));
+            if (living.moves)
+                swing(
+                    element,
+                    [
+                        { transform: 'translateY(0)' },
+                        { transform: `translateY(${-between(random, BOB.least, BOB.most)}px)` }
+                    ],
+                    paced(PACE.seahorse, living)
+                );
         const { crab } = drawn;
-        if (crab) {
-            // Across along the sand line a column a step, its legs one way then the other with each, in bursts with
-            // short rests; once on the way it stops longer with its claws up. Then away a while.
-            const { steps, halt } = scuttle(crab.path.length, paced(PACE.crabStep, crab));
+        if (!crab) return;
+        crab.element.hidden = false;
+        // Across along the sand line a column a step, its legs one way then the other with each, in bursts with short
+        // rests; once on the way it stops longer with its claws up. Then away a while, and back across, either way:
+        // each crossing drawn anew. The first starts somewhere along its way
+        let crossing: Animation[] = [];
+        const cross = (path: typeof crab.path, first: boolean) => {
+            const { steps, halt } = scuttle(
+                path.length,
+                paced(PACE.crabStep, crab),
+                between(random, HALT.at.least, HALT.at.most)
+            );
             const end = steps.at(-1)!.at;
-            const total = end + PACE.crabAway;
+            const total = end + between(random, AWAY.least, AWAY.most);
             const at = (time: number) => time / total;
             const keyframes: Keyframe[] = [];
             const legs: [Keyframe[], Keyframe[]] = [[], []];
             for (const { index, at: time, rest } of steps) {
-                const { x, y } = crab.path[index]!;
+                const { x, y } = path[index]!;
                 const transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
                 keyframes.push({ transform, offset: at(time) });
                 if (rest) keyframes.push({ transform, offset: at(time + rest) });
@@ -192,15 +237,27 @@ export function startLife(drawn: DrawnSeabed): Life {
             }
             keyframes.push({ ...keyframes.at(-1)!, offset: 1 });
             for (const frames of legs) frames.push({ ...frames.at(-1)!, offset: 1 });
-            const timing = { duration: total, delay: -between(Math.random, 0, total) };
-            crab.element.hidden = false;
-            running.push(
+            // Once, held at its end, away off the floor, until the next crossing takes over
+            const timing: KeyframeAnimationOptions = {
+                duration: total,
+                delay: first ? -between(random, 0, total) : 0,
+                iterations: 1,
+                fill: 'forwards'
+            };
+            const next = [
                 endless(crab.element, keyframes, timing),
                 endless(crab.walk, stopped(at(halt), at(HALT.for), false), timing),
                 endless(crab.halt, stopped(at(halt), at(HALT.for), true), timing),
                 ...crab.steps.map((step, pose) => endless(step, legs[pose]!, timing))
-            );
-        }
+            ];
+            for (const animation of crossing) animation.cancel();
+            running = [...running.filter((animation) => !crossing.includes(animation)), ...next];
+            crossing = next;
+            next[0]!.onfinish = () => {
+                if (running.includes(next[0]!)) cross(random() < 0.5 ? path : path.toReversed(), false);
+            };
+        };
+        cross(crab.path, true);
     };
 
     const stop = () => {

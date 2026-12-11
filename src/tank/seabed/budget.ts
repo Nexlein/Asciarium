@@ -23,7 +23,7 @@ export interface Budget {
     garden: Range & { size: Range };
     /** Stalks of kelp behind a reef's rock. */
     kelp: Range & { height: Range };
-    /** Small things on the open sand, per 100 columns. */
+    /** Small things on the open sand, per 100 columns, each where it fits. */
     trinkets: number;
     /** How likely each extra is, from 0 to 1. */
     chance: {
@@ -65,7 +65,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
         rock: { least: 0.3, most: 0.9 },
         garden: { least: 2, most: 3, size: { least: 0, most: 1 } },
         kelp: { least: 1, most: 3, height: { least: 7, most: 12 } },
-        trinkets: 4,
+        trinkets: 1.4,
         chance: {
             sideRock: 0.6,
             cave: 0.5,
@@ -90,10 +90,10 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
         scenes: { least: 2, most: 3, columnsEach: 26 },
         overhang: 8,
         reefMargin: 4,
-        rock: { least: 0, most: 0.3 },
+        rock: { least: 0, most: 0.5 },
         garden: { least: 2, most: 2, size: { least: 0, most: 0.4 } },
         kelp: { least: 1, most: 2, height: { least: 6, most: 10 } },
-        trinkets: 3,
+        trinkets: 1.6,
         chance: {
             sideRock: 0.2,
             cave: 0.5,

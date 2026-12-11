@@ -134,6 +134,14 @@ describe('composeSeabed', () => {
             }
     });
 
+    it('varies from floor to floor at one width: how many scenes, the kelp’s turns, the far dunes’ height', () => {
+        const floors = Array.from({ length: 200 }, (_, i) => composeSeabed(WIDE, 'wide', seeded(i + 1)));
+        expect(new Set(floors.map(({ scenes }) => scenes.length)).size).toBeGreaterThan(1);
+        expect(new Set(floors.flatMap(({ kelp }) => kelp.map(({ turns }) => turns))).size).toBeGreaterThan(2);
+        const highest = floors.map(({ back }) => Math.max(...back));
+        expect(Math.max(...highest) - Math.min(...highest)).toBeGreaterThan(1);
+    });
+
     it('keeps a phone’s floor lighter than a wide screen’s', () => {
         // A phone keeps two scenes in a third of the width, so it is denser, but holds less in all
         expect(averageCrowd(PHONE, 'phone')).toBeLessThan(averageCrowd(WIDE, 'wide') * 0.8);

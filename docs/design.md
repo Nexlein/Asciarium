@@ -144,12 +144,12 @@ flowchart LR
 | Drawn by chance | How                                                                                                                                                                                   |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Sand            | its kind (dunes, ripples, a bank, a hollow), how high, wide and deep it is, and how high it lies                                                                                      |
-| Which scenes    | in a drawn order, as many as fit the width; one that does not fit gives way to the next                                                                                               |
+| Which scenes    | about one per so many columns, in a drawn order, now and then a kind twice; one that does not fit gives way to the next; a wreck laid either way                                      |
 | Size            | each piece within its screen's range                                                                                                                                                  |
-| Characters      | a coral's polyps and rims, a fan's lattice, a flower's stem and bloom, the eyes in a cave                                                                                             |
+| Characters      | a coral's polyps and rims, a fan's lattice, a flower's stem and bloom, the eyes in a cave, the kelp's turns                                                                           |
 | Pixel creatures | a palette of each figure's, either way if it faces one, and how deep a still thing is sunk ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md))                                    |
 | Colour          | each living piece a hue of its own at the fish's lightness and chroma (the `sb-tint` class in `src/styles/seabed.css`); sand, rock, shells and what sank in the theme's floor colours |
-| Motion          | whether each living thing moves, and its tempo, up to the budget's cap                                                                                                                |
+| Motion          | whether each living thing moves, its tempo, how far it swings, rests or bobs, how long a pose shows; each crab's crossing, its way, its stop and its time away                        |
 
 The landscape is thin lines of characters on a grid of 12 px characters on 12 px rows (`GRID` in `src/tank/seabed/grid.ts`); the small creatures are pixel art (`pixels.ts`, [ADR 0029](adr/0029-small-creatures-are-pixel-art.md)). Every piece comes in more than one shape, colour or set of characters. Each stands on sand levelled under it, easing back to the dunes either side, so nothing hangs in the water. The footer lies in the same sand, deeper (`.foot` in `src/styles/seabed.css`).
 

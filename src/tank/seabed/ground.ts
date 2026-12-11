@@ -162,12 +162,14 @@ export function createGround(cols: number, rows: number, random: Random): Ground
     };
 }
 
-/** The far dunes: a slower swell, higher, behind everything. */
+/** The far dunes: a slower swell, higher, behind everything, as high and as deep as drawn. */
 export function farDunes(cols: number, random: Random): number[] {
     const long = { k: (2 * Math.PI) / between(random, 130, 230), phase: between(random, 0, 7) };
     const short = { k: (2 * Math.PI) / between(random, 45, 80), phase: between(random, 0, 7) };
+    const base = between(random, 2.6, 3.8);
+    const swell = between(random, 1.6, 3);
     return Array.from(
         { length: cols },
-        (_, col) => 3.2 + 2.4 * Math.sin(col * long.k + long.phase) + 0.7 * Math.sin(col * short.k + short.phase)
+        (_, col) => base + swell * Math.sin(col * long.k + long.phase) + 0.7 * Math.sin(col * short.k + short.phase)
     );
 }

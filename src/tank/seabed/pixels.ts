@@ -215,6 +215,15 @@ export const SHRIMP: Figure = {
             a: '#ffa070',
             k: '#1a0408',
             w: '#ffffff'
+        },
+        {
+            o: '#3a5266',
+            r: '#bfe0ee',
+            L: '#ffffff',
+            s: '#7fb0c8',
+            a: '#d6eef6',
+            k: '#0a1218',
+            w: '#ffffff'
         }
     ],
     faces: 'left'
@@ -245,7 +254,8 @@ export const ANCHOR: Figure = {
     ],
     palettes: [
         { o: '#3a2a22', m: '#8a6a58', l: '#b89480' },
-        { o: '#1e2428', m: '#5a6670', l: '#8a98a4' }
+        { o: '#1e2428', m: '#5a6670', l: '#8a98a4' },
+        { o: '#1c3830', m: '#4a8a74', l: '#86c2aa' }
     ],
     faces: 'front',
     sinks: 3

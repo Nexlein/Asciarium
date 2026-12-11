@@ -45,8 +45,8 @@ export interface Seabed {
     scenes: { col: number; width: number }[];
     /** Each rock's foot and height at each of its columns: the solid mass under its characters. */
     rocks: { col: number; row: number; profile: number[] }[];
-    /** Kelp, some of it further back and darker. */
-    kelp: (Living & { height: number; far: boolean })[];
+    /** Kelp, some of it further back and darker, and the characters it winds with. */
+    kelp: (Living & { height: number; far: boolean; turns: string })[];
     anemones: (Living & { hue: number; tip: number })[];
     grass: (Living & { sprite: Sprite })[];
     plumes: (Living & { ch: string; hue: number })[];
@@ -117,15 +117,20 @@ export function composeSeabed(
     const seen = (col: number) => col - 1 >= tank.from && col + 2 <= tank.to;
     const lay: Lay = { ground, random, paint, budget, seabed, seen };
 
-    // The scenes: one per so many columns, of kinds in a drawn order so a floor has a little of each; one that would
-    // not fit beside those before it gives way to the next
-    const count = clamp(Math.round(cols / budget.scenes.columnsEach), budget.scenes.least, budget.scenes.most);
+    // The scenes: about one per so many columns, of kinds in a drawn order so a floor has a little of each, now and then
+    // one twice; one that would not fit beside those before it gives way to the next
+    const count = clamp(
+        Math.round(cols / budget.scenes.columnsEach + between(random, -0.7, 0.7)),
+        budget.scenes.least,
+        budget.scenes.most
+    );
     const edge = SIDE - budget.overhang;
     const inside = cols - 2 * edge;
     const kept: Part[] = [];
     let used = 0;
     let hasReef = false;
-    for (const make of [...shuffled([reef, garden, wreck, meadow], random), random() < 0.5 ? meadow : garden]) {
+    const kinds = shuffled([reef, garden, wreck, meadow, drawOne(random, [garden, wreck, meadow] as const)], random);
+    for (const make of kinds) {
         if (kept.length === count) break;
         const scene = make(lay);
         if (used + scene.width + GAP * kept.length > inside) continue;
@@ -162,24 +167,23 @@ export function composeSeabed(
         col + width < cols &&
         taken.every((span) => col + width + 1 < span.col || col > span.col + span.width + 1) &&
         seabed.anemones.every((spot) => col + width - 1 < spot.col - ANEMONE.reach || col > spot.col + ANEMONE.reach);
-    const claim = (col: number, width: number) => {
-        ground.settle(col, width);
-        taken.push({ col, width });
+    // Laid where it fits, a column drawn among those open, if any
+    const layOpen = (thing: Part) => {
+        const col = drawOne(
+            random,
+            Array.from({ length: cols }, (_, at) => at).filter((at) => open(at, thing.width))
+        );
+        if (col === undefined) return;
+        ground.settle(col, thing.width);
+        taken.push({ col, width: thing.width });
+        thing.put(col);
     };
     // Now and then a shrimp, with room to scuttle either way, and a hermit crab, each somewhere it fits
     for (const [figure, chance, roam, list] of [
         [SHRIMP, budget.chance.shrimp, ROAM, seabed.shrimps],
         [HERMIT, budget.chance.hermit, 0, seabed.hermits]
     ] as const) {
-        if (random() >= chance) continue;
-        const thing = creature(lay, figure, list, roam);
-        const from = drawOne(
-            random,
-            Array.from({ length: cols }, (_, col) => col).filter((col) => open(col, thing.width))
-        );
-        if (from === undefined) continue;
-        claim(from, thing.width);
-        thing.put(from);
+        if (random() < chance) layOpen(creature(lay, figure, list, roam));
     }
     // Small things: a starfish, a few flowers, pebbles or a shell
     for (let i = 0, n = Math.round((cols / 100) * budget.trinkets); i < n; i++) {
@@ -190,10 +194,7 @@ export function composeSeabed(
                 : kind < 0.55
                   ? posy(lay)
                   : prop(lay, drawOne(random, [PEBBLES, COCKLE, SPIRAL] as const));
-        const col = Math.round(between(random, 1, cols - 3));
-        if (!open(col, thing.width)) continue;
-        claim(col, thing.width);
-        thing.put(col);
+        layOpen(thing);
     }
 
     if (random() < budget.chance.crab)
@@ -228,11 +229,10 @@ function sediment(cols: number, random: () => number): Sprite {
         })
     );
     for (let i = 0; i < 2 + Math.floor(random() * 2); i++) {
-        const [cell] = trinket(random)[0]!;
-        sprite[1 + Math.floor(random() * (SEDIMENT - 1))]![Math.floor(random() * cols)] = {
-            ch: cell!.ch,
-            cls: 'fossil'
-        };
+        const [cells] = trinket(random);
+        const line = sprite[1 + Math.floor(random() * (SEDIMENT - 1))]!;
+        const col = Math.floor(random() * (cols - cells!.length + 1));
+        cells!.forEach(({ ch }, j) => (line[col + j] = { ch, cls: 'fossil' }));
     }
     return sprite;
 }

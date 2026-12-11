@@ -8,7 +8,7 @@ import type { Creature, Seabed } from './compose.ts';
 import { tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
-import { EYES, PLUME, bush, fan, flowers, grass, rock, starfish, tubes } from './pieces.ts';
+import { EYES, KELP, PLUME, bush, fan, flowers, grass, rock, starfish, tubes } from './pieces.ts';
 import type { Flowers } from './pieces.ts';
 import { ANCHOR, BOTTLE, CLAM, ROAM, SCALLOP, SEAHORSE, SNAIL, URCHIN, cellsOf, dress } from './pixels.ts';
 import type { Figure } from './pixels.ts';
@@ -218,7 +218,8 @@ export function reef(lay: Lay): Part {
                 seabed.kelp.push({
                     ...alive(lay, left + Math.round(between(random, 3, rockWidth - 3)), foot + 1),
                     height: Math.round(within(random, budget.kelp.height)),
-                    far: random() < 0.4
+                    far: random() < 0.4,
+                    turns: drawOne(random, KELP)
                 });
             ground.stamp(main.sprite, left, foot);
             seabed.rocks.push({ col: left, row: foot, profile: main.profile });
@@ -305,19 +306,18 @@ export function wreck(lay: Lay): Part {
         shell === CLAM ? creature(lay, CLAM, seabed.clams) : shell && prop(lay, shell),
         spiny ? prop(lay, URCHIN) : undefined
     ];
-    return sideBySide(
-        lay,
-        parts.filter((part) => part !== undefined),
-        2,
-        2
-    );
+    // Laid either way
+    const laid = parts.filter((part) => part !== undefined);
+    return sideBySide(lay, random() < 0.5 ? laid : laid.toReversed(), 2, 2);
 }
 
 /** A meadow: beds of sea flowers between tufts of grass, an urchin among them now and then. */
 export function meadow(lay: Lay): Part {
     const { random, budget } = lay;
+    // Flowers first, or grass
+    const start = Math.floor(random() * 2);
     const [first, ...others] = Array.from({ length: 2 + Math.floor(random() * 2) }, (_, i) =>
-        bed(lay, i % 2 ? grass(random, random() * 0.5) : flowers(random, random() * 0.8))
+        bed(lay, i % 2 === start ? flowers(random, random() * 0.8) : grass(random, random() * 0.5))
     );
     const spiny = random() < budget.chance.urchin;
     return sideBySide(lay, [first!, ...(spiny ? [prop(lay, URCHIN)] : []), ...others], 1, 1);

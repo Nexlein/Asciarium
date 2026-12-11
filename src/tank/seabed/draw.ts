@@ -28,8 +28,8 @@ type Styled = HTMLElement | SVGSVGElement;
 
 /** The seabed in the page: what moves, by how it moves, and how to take it all out. */
 export interface DrawnSeabed {
-    /** Kelp and grass, which lean from their foot; `lean` the most, in degrees. */
-    sways: { living: Living; element: HTMLElement; lean: number }[];
+    /** Kelp and grass, which lean from their foot. */
+    sways: { living: Living; element: HTMLElement; kind: 'kelp' | 'grass' }[];
     anemones: { living: Living; tentacles: HTMLElement[] }[];
     posed: Posed[];
     /** Snails, which creep `reach` pixels the way they face and back. */
@@ -196,9 +196,9 @@ function glyph(ch: string, cls: string, hue?: number): Sprite {
     return [[{ ch, cls, hue }]];
 }
 
-/** A stalk of kelp, `height` characters that wind as they rise. */
-function stalk(height: number, col: number): string {
-    return Array.from({ length: height }, (_, i) => ((i + col) % 2 ? ')' : '(')).join('\n');
+/** A stalk of kelp, `height` characters that wind as they rise, with its two `turns`. */
+function stalk(height: number, turns: string): string {
+    return Array.from({ length: height }, (_, i) => turns[i % 2]).join('\n');
 }
 
 /** An anemone, as the page draws its own (index.html): seven tentacles fanned out from its core, in its hues. */
@@ -245,8 +245,8 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
             living.col,
             living.row
         );
-        element.textContent = stalk(living.height, living.col);
-        return { living, element, lean: 4 };
+        element.textContent = stalk(living.height, living.turns);
+        return { living, element, kind: 'kelp' as const };
     });
     for (const rock of seabed.rocks)
         mass('seabed-rock', layer, cell, rock.col, 0, rock.profile, LIFT.rock).style.bottom =
@@ -258,7 +258,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         sways.push({
             living,
             element: fill(placed('pre', 'sb-sway', layer, cell, living.col, living.row), living.sprite),
-            lean: 7
+            kind: 'grass'
         });
     const anemones = seabed.anemones.map((living) => ({
         living,

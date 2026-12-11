@@ -245,6 +245,9 @@ export function trinket(random: Random): Sprite {
     return art(text, () => cls);
 }
 
+/** The characters a stalk of kelp winds with as it rises, one then the other: parentheses, braces now and then. */
+export const KELP = ['()', ')(', '()', ')(', '{}', '}{'] as const;
+
 /** A worm's plume, out in one of its shapes, and pulled into its tube. */
 export const PLUME = { out: ['Y', '*', '¥'], in: '·' } as const;
 
