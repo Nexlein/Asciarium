@@ -5,8 +5,10 @@ import { composeSeabed, livingOf } from './compose.ts';
 import type { Seabed } from './compose.ts';
 import { widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
-import { ROAM, cellsOf } from './pixels.ts';
+import * as pixels from './pixels.ts';
 import type { Look } from './pixels.ts';
+
+const { ROAM, cellsOf } = pixels;
 
 /** A wide screen's floor and a phone's, in columns: 1440 and 390 pixels, and the overhang either side, over columns of
  * 7 pixels. */
@@ -164,7 +166,7 @@ describe('composeSeabed', () => {
             }
     });
 
-    it('draws each pixel creature in more than one palette, and those that face a way either way', () => {
+    it('draws every pixel figure, in more than one palette, either way if it faces one, sunk more or less if it may', () => {
         // The rarer ones need more floors to show their palettes
         const looks = Array.from({ length: 200 }, (_, i) => i + 1).flatMap((seed) => {
             const seabed = composeSeabed(WIDE, 'wide', seeded(seed));
@@ -179,10 +181,14 @@ describe('composeSeabed', () => {
             ].map(({ look }) => look);
         });
         const byFigure = Map.groupBy(looks, ({ figure }) => figure);
-        expect(byFigure.size).toBe(9);
+        // Every figure shows on some floor
+        expect(byFigure.size).toBe(
+            Object.values(pixels).filter((value) => typeof value === 'object' && 'poses' in value).length
+        );
         for (const [figure, drawn] of byFigure) {
             expect(new Set(drawn.map(({ palette }) => palette)).size).toBeGreaterThan(1);
             if (figure.faces !== 'front') expect(new Set(drawn.map(({ turned }) => turned)).size).toBe(2);
+            if (figure.sinks) expect(new Set(drawn.map(({ sunk }) => sunk)).size).toBeGreaterThan(1);
         }
     });
 

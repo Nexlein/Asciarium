@@ -3,7 +3,7 @@
 // (src/tank/seabed/budget.ts bounds it per screen); a cell marked `tint` takes the piece's hue when it is laid out
 // (compose.ts). Pure: no page.
 import { between, drawOne } from '../sim.ts';
-import { art, blank, runs, trimmed } from './grid.ts';
+import { art, blank, trimmed } from './grid.ts';
 import type { Sprite } from './grid.ts';
 
 type Random = () => number;
@@ -260,7 +260,7 @@ export function starfish(): Sprite {
     return art('*', () => 'star tint');
 }
 
-/** Something small on the sand: a spiral shell, a cockle, pebbles. */
+/** Something small buried in the sediment: a shell, a pebble. */
 const TRINKETS: readonly [readonly [string, string], ...(readonly [string, string])[]] = [
     ['@', 'shell'],
     ['╭╮', 'shell'],
@@ -274,24 +274,4 @@ const TRINKETS: readonly [readonly [string, string], ...(readonly [string, strin
 export function trinket(random: Random): Sprite {
     const [text, cls] = drawOne(random, TRINKETS);
     return art(text, () => cls);
-}
-
-/** A bottle with a message, standing on the sand: its cork, its neck, the message rolled inside. */
-export function bottle(random: Random): Sprite {
-    const paper = drawOne(random, ['≋', '§', '¶', '░'] as const);
-    const tall = 1 + Math.floor(random() * 2);
-    return runs([
-        [[' ▄', 'cork']],
-        [['╭┴╮', 'glass']],
-        ...Array.from(
-            { length: tall },
-            (_, i) =>
-                [
-                    ['│', 'glass'],
-                    [i === tall - 1 ? paper : ' ', 'paper'],
-                    ['│', 'glass']
-                ] as const
-        ),
-        [['╰─╯', 'glass']]
-    ]);
 }

@@ -205,7 +205,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **base.css** (269) — Page base: tokens, type, the bar at the top, and the 404's frame.
   - → styles/tokens.css
   - ← 404.html, index.html
-- **seabed.css** (266) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid of 12 px characters on 12 px rows (GR...
+- **seabed.css** (254) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid of 12 px characters on 12 px rows (GR...
   - ← index.html
 - **tank.css** (1329) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
@@ -325,8 +325,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Posed, DrawnSeabed, SeabedParts, drawSeabed
   - → tank/seabed/compose, tank/seabed/creatures, tank/seabed/grid, tank/seabed/pixels
   - ← tank/seabed/life, tank/seabed/seabed
-- **grid.ts** (83) — The seabed's drawings: characters on a grid, each with the classes that colour it (src/styles/seabed.css) and, for a living thing, a hue ...
-  - exports: GRID, Cell, Sprite, space, blank, art, runs, widthOf, textOf, tinted, trimmed
+- **grid.ts** (75) — The seabed's drawings: characters on a grid, each with the classes that colour it (src/styles/seabed.css) and, for a living thing, a hue ...
+  - exports: GRID, Cell, Sprite, space, blank, art, widthOf, textOf, tinted, trimmed
   - ← tank/seabed/compose, tank/seabed/draw, tank/seabed/ground, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed
 - **ground.ts** (114) — The sand the seabed's pieces lie on (docs/adr/0028-the-seabed-is-drawn-at-random.md): a grid of characters with the dunes' surface line a...
   - exports: Ground, createGround
@@ -336,16 +336,16 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Life, startLife
   - → ui/motion, tank/decor, tank/sim, tank/seabed/compose, tank/seabed/draw
   - ← tank/seabed/seabed
-- **pieces.ts** (297) — The seabed's still pieces (docs/adr/0028-the-seabed-is-drawn-at-random.md): each a recognisable shape whose size, details and characters ...
-  - exports: edge, Rock, rock, brain, bush, fan, tubes, Flowers, flowers, grass, starfish, trinket, bottle
+- **pieces.ts** (277) — The seabed's still pieces (docs/adr/0028-the-seabed-is-drawn-at-random.md): each a recognisable shape whose size, details and characters ...
+  - exports: edge, Rock, rock, brain, bush, fan, tubes, Flowers, flowers, grass, starfish, trinket
   - → tank/sim, tank/seabed/grid
   - ← tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes
-- **pixels.ts** (365) — The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a figure of square pixels in ...
-  - exports: Palette, Rows, Figure, Look, Pixels, PIXEL, ROAM, dress, facesLeft, pose, cellsOf, CLAM, SCALLOP, SEAHORSE, SHRIMP, ANCHOR, URCHIN, CRAB, HERMIT, SNAIL
+- **pixels.ts** (480) — The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a figure of square pixels in ...
+  - exports: Palette, Rows, Figure, Look, Pixels, PIXEL, ROAM, dress, facesLeft, pose, cellsOf, CLAM, SCALLOP, SEAHORSE, SHRIMP, ANCHOR, URCHIN, CRAB, HERMIT, SNAIL, BOTTLE, PEBBLES, COCKLE, SPIRAL
   - → tank/sim, tank/seabed/grid
   - ← tank/seabed/compose, tank/seabed/draw, tank/seabed/scenes
-- **scenes.ts** (314) — The seabed's scenes (docs/adr/0028-the-seabed-is-drawn-at-random.md): a reef, a coral garden, a wreck and a meadow, each a group of piece...
-  - exports: Lay, Scene, anemoneBed, reef, garden, wreck, meadow
+- **scenes.ts** (316) — The seabed's scenes (docs/adr/0028-the-seabed-is-drawn-at-random.md): a reef, a coral garden, a wreck and a meadow, each a group of piece...
+  - exports: Lay, Scene, Part, stamped, prop, anemoneBed, reef, garden, wreck, meadow
   - → tank/sim, tank/seabed/budget, tank/seabed/compose, tank/seabed/grid, tank/seabed/ground, tank/seabed/pieces, tank/seabed/creatures, tank/seabed/pixels
   - ← tank/seabed/compose
 - **seabed.ts** (54) — The seabed (docs/adr/0028-the-seabed-is-drawn-at-random.md): composed at random once per visit (compose.ts), drawn in place of the floor ...

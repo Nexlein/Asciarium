@@ -145,8 +145,8 @@ flowchart LR
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Which scenes    | in a drawn order, as many as fit the width; one that does not fit gives way to the next                                                                                               |
 | Size            | each piece within its screen's range                                                                                                                                                  |
-| Characters      | a coral's polyps, ridges and rims, a fan's lattice, a flower's stem and bloom, a bottle's length and paper, the eyes in a cave                                                        |
-| Pixel creatures | a palette of each figure's, and either way if it faces one ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md))                                                                    |
+| Characters      | a coral's polyps, ridges and rims, a fan's lattice, a flower's stem and bloom, the eyes in a cave                                                                                     |
+| Pixel creatures | a palette of each figure's, either way if it faces one, and how deep a still thing is sunk ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md))                                    |
 | Colour          | each living piece a hue of its own at the fish's lightness and chroma (the `sb-tint` class in `src/styles/seabed.css`); sand, rock, shells and what sank in the theme's floor colours |
 | Motion          | whether each living thing moves, and its tempo, up to the budget's cap                                                                                                                |
 

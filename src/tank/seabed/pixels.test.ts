@@ -12,16 +12,20 @@ const FIGURES = Object.entries(pixels).filter(
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
 describe('every figure', () => {
-    it('is there: the nine small creatures and things', () => {
+    it('is there: the small creatures and things', () => {
         expect(FIGURES.map(([name]) => name).toSorted()).toEqual([
             'ANCHOR',
+            'BOTTLE',
             'CLAM',
+            'COCKLE',
             'CRAB',
             'HERMIT',
+            'PEBBLES',
             'SCALLOP',
             'SEAHORSE',
             'SHRIMP',
             'SNAIL',
+            'SPIRAL',
             'URCHIN'
         ]);
     });
@@ -70,6 +74,17 @@ describe('dress', () => {
             expect(turned.size, name).toBe(figure.faces === 'front' ? 1 : 2);
         }
     });
+
+    it('sinks only a thing that lies still, by up to as much as it may, its top always out', () => {
+        for (const [name, figure] of FIGURES) {
+            const sunk = new Set(SEEDS.map((seed) => dress(figure, seeded(seed)).sunk));
+            const most = figure.sinks ?? 0;
+            expect(Math.max(...sunk), name).toBe(most);
+            expect(Math.min(...sunk), name).toBe(0);
+            expect(figure.poses.length === 1 || most === 0, `${name} moves`).toBe(true);
+            expect(most, name).toBeLessThan(figure.poses[0].length / 2);
+        }
+    });
 });
 
 describe('pose', () => {
@@ -81,18 +96,22 @@ describe('pose', () => {
         palettes: [{ a: '#000000' }],
         faces: 'left'
     };
+    const palette = figure.palettes[0];
 
     it('draws a pose as drawn, or mirrored when the look is turned', () => {
-        const palette = figure.palettes[0];
-        expect(pose({ figure, palette, turned: false }, 1).rows).toEqual(['.ab', '.cd']);
-        expect(pose({ figure, palette, turned: true }).rows).toEqual(['.ba', '.dc']);
+        expect(pose({ figure, palette, turned: false, sunk: 0 }, 1).rows).toEqual(['.ab', '.cd']);
+        expect(pose({ figure, palette, turned: true, sunk: 0 }).rows).toEqual(['.ba', '.dc']);
+    });
+
+    it('leaves out the rows under the sand', () => {
+        expect(pose({ figure, palette, turned: true, sunk: 1 }).rows).toEqual(['.ba']);
     });
 
     it('faces the way it is drawn, the other when turned, and a front never', () => {
-        const palette = figure.palettes[0];
-        expect(facesLeft({ figure, palette, turned: false })).toBe(true);
-        expect(facesLeft({ figure, palette, turned: true })).toBe(false);
-        expect(facesLeft({ figure: { ...figure, faces: 'right' }, palette, turned: false })).toBe(false);
+        const look = { figure, palette, turned: false, sunk: 0 };
+        expect(facesLeft(look)).toBe(true);
+        expect(facesLeft({ ...look, turned: true })).toBe(false);
+        expect(facesLeft({ ...look, figure: { ...figure, faces: 'right' } })).toBe(false);
     });
 });
 

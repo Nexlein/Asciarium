@@ -41,14 +41,6 @@ export function art(text: string, classOf: (ch: string, row: number, col: number
     return lines.map((line, at) => row(line.padEnd(cols), (ch, col) => classOf(ch, at, col)));
 }
 
-/** A drawing from runs of text, each with its classes: a row is a list of runs, and rows are padded to the longest.
- * For a piece whose parts take different classes on one row. */
-export function runs(rows: readonly (readonly (readonly [text: string, cls: string])[])[]): Sprite {
-    const lines = rows.map((parts) => parts.flatMap(([text, cls]) => row(text, () => cls)));
-    const cols = Math.max(...lines.map((line) => line.length));
-    return lines.map((line) => line.concat(Array.from({ length: cols - line.length }, space)));
-}
-
 /** How many columns a drawing takes. */
 export function widthOf(sprite: Sprite): number {
     return Math.max(0, ...sprite.map((line) => line.length));

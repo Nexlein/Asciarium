@@ -7,13 +7,13 @@ import type { Screen } from '../screen.ts';
 import { between, clamp, drawOne, seeded, shuffled } from '../sim.ts';
 import { BUDGET } from './budget.ts';
 import type { Budget } from './budget.ts';
-import { blank, tinted, widthOf } from './grid.ts';
+import { blank, tinted } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { createGround } from './ground.ts';
-import { CRAB, HERMIT, ROAM, SHRIMP, cellsOf, dress } from './pixels.ts';
+import { COCKLE, CRAB, HERMIT, PEBBLES, ROAM, SHRIMP, SPIRAL, cellsOf, dress } from './pixels.ts';
 import type { Look } from './pixels.ts';
 import { flowers, starfish, trinket } from './pieces.ts';
-import { anemoneBed, garden, meadow, reef, wreck } from './scenes.ts';
+import { anemoneBed, garden, meadow, prop, reef, stamped, wreck } from './scenes.ts';
 import type { Lay, Scene } from './scenes.ts';
 
 /** Something alive: where it stands (its foot, in columns and rows from the grid's foot), whether it moves, and its
@@ -125,14 +125,15 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
         hasReef ||= make === reef;
     }
     const scenes = shuffled(kept, random);
-    // Without a reef, an anemone of its own between the first scene and the next, in sight on a phone: the last scene
-    // gives way to it if it does not fit
+    // Without a reef, an anemone of its own between the first scene and the next, all of them in sight so it is: the
+    // last scenes give way to it if it does not fit
     const bed = hasReef ? undefined : anemoneBed(lay);
     if (bed) {
-        while (scenes.length > 1 && used + bed.width + GAP * scenes.length > inside) used -= scenes.pop()!.width;
+        while (scenes.length > 0 && used + bed.width + GAP * scenes.length > cols - 2 * SIDE)
+            used -= scenes.pop()!.width;
         scenes.splice(1, 0, bed);
     }
-    spread(scenes, cols, edge, random).forEach((col, i) => {
+    spread(scenes, cols, bed ? SIDE : edge, random).forEach((col, i) => {
         const scene = scenes[i]!;
         scene.place(col);
         // The anemone's bed is open sand, not a scene
@@ -172,20 +173,19 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
             look: dress(figure, paint)
         });
     }
-    // Small things: a starfish, a few flowers, a shell or pebbles
+    // Small things: a starfish, a few flowers, pebbles or a shell
     for (let i = 0, n = Math.round((cols / 100) * budget.trinkets); i < n; i++) {
         const kind = random();
         const thing =
             kind < 0.25
-                ? tinted(starfish(), Math.floor(paint() * 360), paint)
+                ? stamped(lay, tinted(starfish(), Math.floor(paint() * 360), paint))
                 : kind < 0.55
-                  ? tinted(flowers(random, 0).open, Math.floor(paint() * 360), paint, 40)
-                  : trinket(random);
+                  ? stamped(lay, tinted(flowers(random, 0).open, Math.floor(paint() * 360), paint, 40))
+                  : prop(lay, drawOne(random, [PEBBLES, COCKLE, SPIRAL] as const));
         const col = Math.round(between(random, 1, cols - 3));
-        const width = widthOf(thing);
-        if (!open(col, width)) continue;
-        claim(col, width);
-        ground.stamp(thing, col, ground.surface(col));
+        if (!open(col, thing.width)) continue;
+        claim(col, thing.width);
+        thing.put(col);
     }
 
     if (random() < budget.chance.crab)

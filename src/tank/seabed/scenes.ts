@@ -7,10 +7,10 @@ import type { Seabed } from './compose.ts';
 import { tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
-import { bottle, brain, bush, fan, flowers, grass, rock, starfish, tubes } from './pieces.ts';
+import { brain, bush, fan, flowers, grass, rock, starfish, tubes } from './pieces.ts';
 import type { Flowers } from './pieces.ts';
 import { EYES, PLUME } from './creatures.ts';
-import { ANCHOR, CLAM, ROAM, SCALLOP, SEAHORSE, SNAIL, URCHIN, cellsOf, dress } from './pixels.ts';
+import { ANCHOR, BOTTLE, CLAM, ROAM, SCALLOP, SEAHORSE, SNAIL, URCHIN, cellsOf, dress } from './pixels.ts';
 import type { Figure } from './pixels.ts';
 
 type Random = () => number;
@@ -99,7 +99,7 @@ function bloom(lay: Lay, col: number, { open, shut }: Flowers): void {
 }
 
 /** A part of a scene laid in a row: its width, in columns, and how it lays itself down from a column. */
-interface Part {
+export interface Part {
     width: number;
     put(col: number): void;
 }
@@ -127,8 +127,20 @@ function bed(lay: Lay, piece: Sprite | Flowers): Part {
     return { width: widthOf(piece), put: (col) => tuft(lay, col, piece) };
 }
 
+/** Something stamped on the sand, levelled under it: a starfish, a few flowers. */
+export function stamped(lay: Lay, sprite: Sprite): Part {
+    const width = widthOf(sprite);
+    return {
+        width,
+        put(col) {
+            lay.ground.settle(col, width);
+            lay.ground.stamp(sprite, col, lay.ground.surface(col));
+        }
+    };
+}
+
 /** A pixel thing that stands still, on sand levelled under it. */
-function prop(lay: Lay, figure: Figure): Part {
+export function prop(lay: Lay, figure: Figure): Part {
     const { cols } = cellsOf(figure);
     return {
         width: cols,
@@ -137,11 +149,6 @@ function prop(lay: Lay, figure: Figure): Part {
             lay.seabed.props.push({ col, row: lay.ground.surface(col), look: dress(figure, lay.paint) });
         }
     };
-}
-
-/** Something stamped on the sand: a starfish, a bottle. */
-function still(lay: Lay, sprite: Sprite): Part {
-    return { width: widthOf(sprite), put: (col) => lay.ground.stamp(sprite, col, lay.ground.surface(col)) };
 }
 
 /** An anemone on the sand at this column, in hues of its own: bubbles rise from it (src/tank/tank.ts). */
@@ -274,18 +281,13 @@ export function garden(lay: Lay): Scene {
  * then. */
 export function wreck(lay: Lay): Scene {
     const { ground, random, budget, seabed } = lay;
-    const message = random() < budget.chance.bottle ? bottle(random) : undefined;
+    const thing = random() < budget.chance.bottle ? BOTTLE : ANCHOR;
     const shell = random() < budget.chance.clam ? CLAM : random() < budget.chance.scallop ? SCALLOP : undefined;
     const star = random() < 0.5;
     const spiny = random() < budget.chance.urchin;
     const parts: (Part | undefined)[] = [
-        star
-            ? {
-                  width: 1,
-                  put: (col) => ground.stamp(tinted(starfish(), hue(lay), lay.paint), col, ground.surface(col))
-              }
-            : undefined,
-        message ? still(lay, message) : prop(lay, ANCHOR),
+        star ? stamped(lay, tinted(starfish(), hue(lay), lay.paint)) : undefined,
+        prop(lay, thing),
         shell === CLAM
             ? {
                   width: cellsOf(CLAM).cols,

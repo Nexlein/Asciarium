@@ -150,25 +150,13 @@
     );
 }
 
-/* Shells, stones and what sank */
+/* Shells and stones in the sediment */
 .sb-shell {
     color: light-dark(#8a5a48, #e2b8a0);
 }
 
 .sb-pebble {
     color: light-dark(#6f6152, #9b958c);
-}
-
-.sb-glass {
-    color: light-dark(#2f6b55, #8fd0b0);
-}
-
-.sb-cork {
-    color: light-dark(#7a4f2a, #c69a6a);
-}
-
-.sb-paper {
-    color: light-dark(#7a6a48, #efe2bd);
 }
 
 /* Eyes in a cave */

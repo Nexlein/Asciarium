@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../sim.ts';
 import { textOf, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
-import { bottle, brain, bush, edge, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
+import { brain, bush, edge, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
 
 /** Each piece that takes a size, by name. */
 const SIZED = {
@@ -32,7 +32,7 @@ describe('every piece', () => {
             ...Object.values(SIZED).flatMap((make) =>
                 SEEDS.flatMap((seed) => [0, 0.5, 1].map((size) => make(seeded(seed), size)))
             ),
-            ...SEEDS.flatMap((seed) => [bottle(seeded(seed)), trinket(seeded(seed)), flowers(seeded(seed), 1).shut]),
+            ...SEEDS.flatMap((seed) => [trinket(seeded(seed)), flowers(seeded(seed), 1).shut]),
             starfish()
         ];
         for (const sprite of all) {
@@ -73,7 +73,7 @@ describe('every piece', () => {
     });
 
     it('takes another shape from another seed', () => {
-        const pieces = { ...SIZED, bottle, trinket };
+        const pieces = { ...SIZED, trinket };
         for (const [name, make] of Object.entries(pieces)) {
             const looks = new Set(SEEDS.map((seed) => textOf(make(seeded(seed), 0.5))));
             expect(looks.size, name).toBeGreaterThan(1);
@@ -83,7 +83,7 @@ describe('every piece', () => {
     it('marks the living ones to take a hue, and leaves the rest in the theme', () => {
         for (const make of [brain, bush, fan, tubes, SIZED.flowers]) expect(tinted(make(seeded(1), 1))).toBe(true);
         expect(tinted(starfish())).toBe(true);
-        for (const sprite of [rock(seeded(1), 1, false).sprite, bottle(seeded(1)), grass(seeded(1), 1)])
+        for (const sprite of [rock(seeded(1), 1, false).sprite, grass(seeded(1), 1)])
             expect(tinted(sprite)).toBe(false);
     });
 });
@@ -102,18 +102,6 @@ describe('rock', () => {
         ).toBe(true);
         expect(rock(seeded(3), 1, false).cave).toBeUndefined();
         expect(rock(seeded(3), 0, true).cave).toBeUndefined();
-    });
-});
-
-describe('bottle', () => {
-    it('stands upright, its cork on top, its message rolled inside over its foot', () => {
-        for (const seed of SEEDS) {
-            const sprite = bottle(seeded(seed));
-            expect([4, 5]).toContain(sprite.length);
-            expect(sprite[0]!.some((cell) => cell.cls === 'cork')).toBe(true);
-            expect(textOf([sprite.at(-1)!])).toBe('╰─╯');
-            expect(sprite.at(-2)!.some((cell) => cell.cls === 'paper' && cell.ch !== ' ')).toBe(true);
-        }
     });
 });
 

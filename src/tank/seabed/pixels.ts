@@ -11,19 +11,23 @@ export type Palette = Readonly<Record<string, string>>;
 /** A drawing: rows of palette letters, top first, '.' clear. */
 export type Rows = readonly string[];
 
-/** A figure: its poses, the same size, the first the one it stands in; the palettes it may be drawn in; and the way it
- * faces as drawn, `front` for one that looks the same from either side. */
+/** A figure: its poses, the same size, the first the one it stands in; the palettes it may be drawn in; the way it
+ * faces as drawn, `front` for one that looks the same from either side; and, for a thing that lies still, how many of
+ * its bottom rows of pixels the sand may cover. */
 export interface Figure {
     poses: readonly [Rows, ...Rows[]];
     palettes: readonly [Palette, ...Palette[]];
     faces: 'left' | 'right' | 'front';
+    sinks?: number;
 }
 
-/** A figure as one floor draws it: a palette, and whether it is turned to face the other way. */
+/** A figure as one floor draws it: a palette, whether it is turned to face the other way, and how many of its bottom
+ * rows of pixels are under the sand. */
 export interface Look {
     figure: Figure;
     palette: Palette;
     turned: boolean;
+    sunk: number;
 }
 
 /** One pose of a look, ready to draw. */
@@ -39,9 +43,15 @@ export const PIXEL = 2;
  * levelled under it that far. */
 export const ROAM = 2;
 
-/** A look for this figure: one of its palettes, and either way if it faces one. */
+/** A look for this figure: one of its palettes, either way if it faces one, and sunk in the sand by up to as much as
+ * it may be. */
 export function dress(figure: Figure, random: Random): Look {
-    return { figure, palette: drawOne(random, figure.palettes), turned: figure.faces !== 'front' && random() < 0.5 };
+    return {
+        figure,
+        palette: drawOne(random, figure.palettes),
+        turned: figure.faces !== 'front' && random() < 0.5,
+        sunk: figure.sinks ? Math.floor(random() * (figure.sinks + 1)) : 0
+    };
 }
 
 /** Whether a look faces left: a creature that moves goes the way it faces. */
@@ -49,9 +59,9 @@ export function facesLeft({ figure, turned }: Look): boolean {
     return (figure.faces === 'left') !== turned;
 }
 
-/** A pose of a look, turned if it is. */
-export function pose({ figure, palette, turned }: Look, index = 0): Pixels {
-    const rows = figure.poses[index] ?? figure.poses[0];
+/** A pose of a look, turned if it is, without its rows under the sand: it stands on the sand line as cut. */
+export function pose({ figure, palette, turned, sunk }: Look, index = 0): Pixels {
+    const rows = (figure.poses[index] ?? figure.poses[0]).slice(0, figure.poses[0].length - sunk);
     return { rows: turned ? rows.map((row) => Array.from(row).toReversed().join('')) : rows, palette };
 }
 
@@ -119,7 +129,8 @@ export const SCALLOP: Figure = {
         { o: '#6a1838', l: '#ffc0d8', s: '#e86a98' },
         { o: '#6a4a10', l: '#ffe8a0', s: '#e8b040' }
     ],
-    faces: 'front'
+    faces: 'front',
+    sinks: 3
 };
 
 /** A seahorse, its tail curled. */
@@ -237,7 +248,8 @@ export const ANCHOR: Figure = {
         { o: '#3a2a22', m: '#8a6a58', l: '#b89480' },
         { o: '#1e2428', m: '#5a6670', l: '#8a98a4' }
     ],
-    faces: 'front'
+    faces: 'front',
+    sinks: 3
 };
 
 /** A sea urchin, its spines out. */
@@ -362,4 +374,107 @@ export const SNAIL: Figure = {
         { o: '#3a3010', s: '#e8c040', l: '#fff0a0', b: '#d0c8b4' }
     ],
     faces: 'left'
+};
+
+/** A bottle with a message rolled inside, corked. */
+export const BOTTLE: Figure = {
+    poses: [
+        [
+            '..oooo..',
+            '.occcco.',
+            '..oCCo..',
+            '..oCCo..',
+            '..oooo..',
+            '..olgo..',
+            '..olgo..',
+            '..olgo..',
+            '..olgo..',
+            '..olgo..',
+            '.olgggo.',
+            'olgggggo',
+            'olgggpPo',
+            'olggpPgo',
+            'olgrrggo',
+            'olgpPggo',
+            'olpPgggo',
+            'olPggggo',
+            'olgggggo',
+            'olgggggo',
+            'oddddddo',
+            '.oooooo.'
+        ]
+    ],
+    palettes: [
+        {
+            o: '#1d4a2e',
+            g: '#7cc49a',
+            l: '#e0fbe8',
+            d: '#3f8a5e',
+            r: '#c8402e',
+            c: '#c08a4a',
+            C: '#7a4e22',
+            p: '#f6ecd2',
+            P: '#d8c69c'
+        },
+        {
+            o: '#4a2a0c',
+            g: '#e0a456',
+            l: '#fff0d0',
+            d: '#a86a24',
+            r: '#2f6cc0',
+            c: '#c08a4a',
+            C: '#7a4e22',
+            p: '#f6ecd2',
+            P: '#d8c69c'
+        },
+        {
+            o: '#163a5c',
+            g: '#8cbce6',
+            l: '#eaf6ff',
+            d: '#4a7eb4',
+            r: '#c8402e',
+            c: '#c08a4a',
+            C: '#7a4e22',
+            p: '#f6ecd2',
+            P: '#d8c69c'
+        }
+    ],
+    faces: 'front',
+    sinks: 8
+};
+
+/** Two pebbles side by side. */
+export const PEBBLES: Figure = {
+    poses: [['.oooo......', 'olllso..oo.', 'olssso.olso', 'osssso.osso', 'osssso.osso', '.oooo...oo.']],
+    palettes: [
+        { o: '#3a3a40', l: '#c8c8d0', s: '#8a8a96' },
+        { o: '#3e3226', l: '#e0cdb0', s: '#a8906c' },
+        { o: '#2a3a3a', l: '#b8d4cc', s: '#6e9488' }
+    ],
+    faces: 'front',
+    sinks: 2
+};
+
+/** A cockle, its ribs up. */
+export const COCKLE: Figure = {
+    poses: [['..ooo..', '.olslo.', 'olslslo', 'olslslo', '.ooooo.']],
+    palettes: [
+        { o: '#5a2a18', l: '#ffe0c8', s: '#e89a70' },
+        { o: '#3a2a48', l: '#ead8ff', s: '#a88ad8' },
+        { o: '#2a4848', l: '#d0f4ee', s: '#70b8a8' }
+    ],
+    faces: 'front',
+    sinks: 2
+};
+
+/** A spiral shell, coiled one way. */
+export const SPIRAL: Figure = {
+    poses: [['..ooooo..', '.ollllso.', 'olsoooslo', 'olsolsolo', 'olsoosolo', 'osslllsso', '.ossssso.', '..ooooo..']],
+    palettes: [
+        { o: '#5a2a18', l: '#ffd8b8', s: '#d98a5e' },
+        { o: '#4a2440', l: '#f6d0ee', s: '#c27ab0' },
+        { o: '#4a4020', l: '#fff0c0', s: '#d0b060' }
+    ],
+    faces: 'left',
+    sinks: 3
 };
