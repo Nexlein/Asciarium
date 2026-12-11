@@ -21,6 +21,19 @@ const nameFont = (size: number) => [
     `${size * NAME.spacing}px`
 ];
 
+test('the decor’s stalks keep their line height under the visitor’s text spacing', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(addRules, TEXT_SPACING);
+    const heights = await page.evaluate(() =>
+        [...document.querySelectorAll('.kelp-far, .kelp-front')].map((stalk) => {
+            const { fontSize, lineHeight } = getComputedStyle(stalk);
+            return parseFloat(lineHeight) / parseFloat(fontSize);
+        })
+    );
+    expect(heights.length).toBeGreaterThan(0);
+    for (const height of heights) expect(height).toBeCloseTo(0.92, 2);
+});
+
 test('the decor moves, the light glints and the anemones let bubbles out', async ({ page }) => {
     await page.goto('/');
     await expect.poll(async () => (await animations(page)).running).toBeGreaterThan(0);

@@ -151,12 +151,14 @@
     left: calc(100% - 378px);
 }
 
-/* A stalk of kelp: one column of characters, leaning from its foot */
+/* A stalk of kelp: one column of characters, leaning from its foot. A drawing: its line height holds under a visitor's
+   own text spacing, as the seabed's (src/styles/seabed.css) */
 .kelp {
     position: absolute;
     bottom: 42px;
     color: var(--kelp);
-    font: 500 16px/0.92 var(--font-mono);
+    font: 500 16px var(--font-mono);
+    line-height: 0.92 !important;
     transform-origin: 50% 100%;
     will-change: transform;
 }
