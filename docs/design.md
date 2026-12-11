@@ -131,8 +131,8 @@ Drawn at random once a visit, from the visit's seed: one seed and one width draw
 ```mermaid
 flowchart LR
     accTitle: How the seabed is made
-    accDescr: The visit's seed and the floor's width in characters go to the composer, which draws the dunes, the scenes, the small things and the crab within the screen's budget. The drawer puts them in the page, and life moves what was drawn to move.
-    seed["seed, width"] --> compose["compose.ts: dunes, scenes, budget"] --> draw["draw.ts: text, shapes, living things"] --> life["life.ts: what moves"]
+    accDescr: The visit's seed and the floor's width in characters go to the composer, which draws the sand, the scenes, the small things and the crab within the screen's budget. The drawer puts them in the page, and life moves what was drawn to move.
+    seed["seed, width"] --> compose["compose.ts: sand, scenes, budget"] --> draw["draw.ts: text, shapes, living things"] --> life["life.ts: what moves"]
 ```
 
 | Scene        | Holds                                                                                                       | By chance                                                                                       |
@@ -153,7 +153,7 @@ flowchart LR
 | Colour          | each living piece a hue of its own at the fish's lightness and chroma (the `sb-tint` class in `src/styles/seabed.css`); sand, rock, shells and what sank in the theme's floor colours |
 | Motion          | whether each living thing moves, its tempo, how far it swings, rests or bobs, how long a pose shows; each crab's crossing, its way, its stop and its time away                        |
 
-The landscape is thin lines of characters on a grid of 12 px characters on 12 px rows (`GRID` in `src/tank/seabed/grid.ts`); the small creatures are pixel art (`pixels.ts`, [ADR 0029](adr/0029-small-creatures-are-pixel-art.md)). Every piece comes in more than one shape, colour or set of characters. Each stands on sand levelled under it, easing back to the dunes either side, so nothing hangs in the water. The footer lies in the same sand, deeper (`.foot` in `src/styles/seabed.css`).
+The landscape is thin lines of characters (`GRID` in `src/tank/seabed/grid.ts`), a column as wide as the page draws the font (`seabed.ts`); the small creatures are pixel art ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md)). The footer lies in the same sand, deeper (`.foot` in `src/styles/seabed.css`).
 
 ## Fish on the page
 

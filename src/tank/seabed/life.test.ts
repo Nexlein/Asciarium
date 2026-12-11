@@ -1,0 +1,135 @@
+// The seabed's life (life.ts), on made-up elements, without a DOM library: only what the composer let move moves,
+// the pause and a seabed out of sight hold it, reduced motion stops it and sends the crab away, and each crossing of
+// the crab gives way to a new one. The browser tests (e2e/tank-seabed.spec.ts) run it in the page.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Living } from './compose.ts';
+import type { DrawnSeabed } from './draw.ts';
+import { startLife } from './life.ts';
+
+const motion = vi.hoisted(() => ({ paused: false, reduced: false }));
+vi.mock('../../ui/motion.ts', () => ({
+    motionPaused: () => motion.paused,
+    prefersReducedMotion: () => motion.reduced
+}));
+
+/** What life.ts touches of an animation. */
+class Motion {
+    playState: 'running' | 'paused' | 'idle' = 'running';
+    onfinish: (() => void) | null = null;
+    readonly keyframes: Keyframe[];
+    constructor(keyframes: Keyframe[]) {
+        this.keyframes = keyframes;
+    }
+    pause() {
+        this.playState = 'paused';
+    }
+    play() {
+        this.playState = 'running';
+    }
+    cancel() {
+        this.playState = 'idle';
+    }
+}
+
+/** What life.ts touches of an element: its animations, and whether it is hidden. */
+class Part {
+    hidden = true;
+    readonly motions: Motion[] = [];
+    animate(keyframes: Keyframe[]) {
+        const animation = new Motion(keyframes);
+        this.motions.push(animation);
+        return animation;
+    }
+    /** Its animations not cancelled. */
+    get live() {
+        return this.motions.filter(({ playState }) => playState !== 'idle');
+    }
+}
+
+const living = (moves: boolean): Living => ({ col: 0, row: 0, moves, tempo: 0.5 });
+
+/** A seabed of a moving stalk, a still one, an anemone of three tentacles, and a crab ten columns across. */
+function seabed() {
+    const [moving, still, element, walk, halt, left, right] = Array.from({ length: 7 }, () => new Part());
+    const tentacles = [new Part(), new Part(), new Part()];
+    const drawn = {
+        sways: [
+            { living: living(true), element: moving, kind: 'kelp' },
+            { living: living(false), element: still, kind: 'grass' }
+        ],
+        anemones: [{ living: living(true), tentacles }],
+        posed: [],
+        snails: [],
+        seahorses: [],
+        shrimps: [],
+        glows: [],
+        crab: {
+            element,
+            walk,
+            halt,
+            steps: [left, right],
+            path: Array.from({ length: 10 }, (_, i) => ({ x: i * 7, y: 0 })),
+            tempo: 0.5
+        },
+        remove: () => undefined
+    } as unknown as DrawnSeabed;
+    return { drawn, moving: moving!, still: still!, tentacles, crab: element! };
+}
+
+const all = (parts: Part[]) => parts.flatMap(({ live }) => live);
+
+describe('startLife', () => {
+    beforeEach(() => {
+        motion.paused = false;
+        motion.reduced = false;
+    });
+
+    it('moves only what the composer let move, and sends the crab across', () => {
+        const { drawn, moving, still, tentacles, crab } = seabed();
+        startLife(drawn, () => true);
+        expect(moving.live).toHaveLength(1);
+        expect(still.live).toHaveLength(0);
+        expect(all(tentacles)).toHaveLength(3);
+        expect(crab.hidden).toBe(false);
+        expect(crab.live).toHaveLength(1);
+    });
+
+    it('holds every motion while paused or out of sight, and lets them go again', () => {
+        const { drawn, moving, tentacles, crab } = seabed();
+        let inSight = true;
+        const life = startLife(drawn, () => inSight);
+        const parts = [moving, ...tentacles, crab];
+        motion.paused = true;
+        life.sync();
+        expect(new Set(all(parts).map(({ playState }) => playState))).toEqual(new Set(['paused']));
+        motion.paused = false;
+        inSight = false;
+        life.sync();
+        expect(new Set(all(parts).map(({ playState }) => playState))).toEqual(new Set(['paused']));
+        inSight = true;
+        life.sync();
+        expect(new Set(all(parts).map(({ playState }) => playState))).toEqual(new Set(['running']));
+    });
+
+    it('stops everything under reduced motion, the crab away', () => {
+        const { drawn, moving, tentacles, crab } = seabed();
+        motion.reduced = true;
+        startLife(drawn, () => true);
+        expect(all([moving, ...tentacles, crab])).toHaveLength(0);
+        expect(crab.hidden).toBe(true);
+    });
+
+    it('starts a new crossing once one ends, the old one let go', () => {
+        const { drawn, crab } = seabed();
+        startLife(drawn, () => true);
+        const [first] = crab.live;
+        first!.onfinish!();
+        expect(first!.playState).toBe('idle');
+        expect(crab.live).toHaveLength(1);
+        expect(crab.live[0]).not.toBe(first);
+        // Its stop and its time away drawn anew: another timing on the way
+        expect(crab.live[0]!.keyframes.map(({ offset }) => offset)).not.toEqual(
+            first!.keyframes.map(({ offset }) => offset)
+        );
+    });
+});

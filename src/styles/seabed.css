@@ -1,8 +1,8 @@
-/* The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid of 12 px
-   characters on 12 px rows (GRID in src/tank/seabed/grid.ts), over solid sand and rock cut to their outline, and small
-   creatures in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md). A living piece takes its own hue at the
-   fish's lightness and chroma, set on it by the code; the rest is in the theme's floor colours (--sand, --rock,
-   --ground in src/styles/tokens.css). The footer lies in the same sand, deeper. */
+/* The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join
+   (GRID in src/tank/seabed/grid.ts), over solid sand and rock cut to their outline, and small creatures in pixel art
+   (docs/adr/0029-small-creatures-are-pixel-art.md). A living piece takes its own hue at the fish's lightness and
+   chroma, set on it by the code; the rest is in the theme's floor colours (--sand, --rock, --ground in
+   src/styles/tokens.css). The footer lies in the same sand, deeper. */
 
 .seabed,
 .seabed-back {

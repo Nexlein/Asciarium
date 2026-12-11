@@ -1,8 +1,8 @@
-// The seabed, drawn at random for each visit (docs/adr/0028-the-seabed-is-drawn-at-random.md): sand in dunes, a few
-// scenes spread along it with open sand between (src/tank/seabed/scenes.ts), small things on the open sand, a crab
-// that crosses now and then, the far dunes, and the sediment the footer lies in. Every count, size and chance comes
-// from the screen's budget (budget.ts). The hues come from a sequence of their own, seeded from the floor's, so a
-// change to the colours never moves a thing. Pure: no page; src/tank/seabed/draw.ts puts it in the page.
+// The seabed, drawn at random for each visit (docs/adr/0028-the-seabed-is-drawn-at-random.md): sand of a drawn kind,
+// a few scenes spread along it with open sand between (src/tank/seabed/scenes.ts), small things on the open sand, a
+// crab that crosses now and then, the far dunes, and the sediment the footer lies in. Every count, size and chance
+// comes from the screen's budget (budget.ts). The hues come from a sequence of their own, seeded from the floor's, so
+// a change to the colours never moves a thing. Pure: no page; src/tank/seabed/draw.ts puts it in the page.
 import { OVERHANG } from '../render.ts';
 import type { Screen } from '../screen.ts';
 import { between, clamp, drawOne, seeded, shuffled } from '../sim.ts';
