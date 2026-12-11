@@ -9,7 +9,7 @@ import type { Seabed } from './compose.ts';
 import { widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import * as pixels from './pixels.ts';
-import type { Look } from './pixels.ts';
+import type { Look, Rows } from './pixels.ts';
 import { ANEMONE } from './scenes.ts';
 
 const { ROAM, cellsOf } = pixels;
@@ -56,6 +56,30 @@ const textFoot =
     });
 
 /** Whether any of these drawings holds a motif in pixels. */
+/** The motifs a drawing's cells carry, one for each such cell. */
+function motifsOf(sprite: Sprite): Rows[] {
+    return sprite.flat().flatMap(({ motif }) => (motif ? [motif] : []));
+}
+
+/** The twins a floor shows in pixels or mixed, each once: a piece of the grid or a worm's group by the motif its parts
+ * share, a fossil by its cell, the rest by what they are. */
+function twinsOf(seabed: Seabed): number {
+    const still = new Set<unknown>([pixels.ANCHOR, pixels.SCALLOP, pixels.URCHIN]);
+    return (
+        seabed.anemones.filter(({ style }) => style !== 'ascii').length +
+        seabed.eyes.filter(({ motifs }) => motifs).length +
+        seabed.corals.filter((coral) => 'look' in coral || motifsIn([coral.sprite])).length +
+        seabed.blooms.filter(({ open }) => motifsIn([open])).length +
+        // A bottle is the wrecks' own, its neck of glass
+        seabed.props.filter(
+            ({ look }) => !still.has(look.figure) && !look.figure.poses[0].some((row) => row.includes('olg'))
+        ).length +
+        new Set(seabed.plumes.flatMap(({ motif }) => (motif ? [motif] : []))).size +
+        new Set(motifsOf(seabed.grid)).size +
+        motifsOf(seabed.sediment).length
+    );
+}
+
 function motifsIn(sprites: Sprite[]): boolean {
     return sprites.flat(2).some(({ motif }) => motif);
 }
@@ -256,7 +280,7 @@ describe('composeSeabed', () => {
         }
     });
 
-    it('draws each twin in each of its styles, from floor to floor, within the budget', () => {
+    it('draws each twin in each of its styles, from floor to floor', () => {
         const floors = Array.from({ length: 120 }, (_, i) => floor(WIDE, 'wide', i + 1));
         const anemones = new Set(floors.flatMap(({ anemones: all }) => all.map(({ style }) => style)));
         expect([...anemones].toSorted()).toEqual(['ascii', 'mixed', 'pixel']);
@@ -280,27 +304,16 @@ describe('composeSeabed', () => {
                 );
     });
 
-    it('draws no more twins in pixels or mixed than its budget, all else in characters', () => {
-        const still = new Set<unknown>([pixels.ANCHOR, pixels.SCALLOP, pixels.URCHIN]);
+    it('shows no more twins in pixels or mixed than its budget, and as many when it has room for more', () => {
         for (const [cols, screen] of [
             [WIDE, 'wide'],
             [PHONE, 'phone']
-        ] as const)
-            for (const seed of SEEDS) {
-                const seabed = floor(cols, screen, seed, undefined, { pixel: 1, mixed: 1 });
-                // What can be told apart: a bottle is the wrecks' own, its neck of glass
-                const twins = [
-                    ...seabed.anemones.filter(({ style }) => style !== 'ascii'),
-                    ...seabed.eyes.filter(({ motifs }) => motifs),
-                    ...seabed.corals.filter((coral) => 'look' in coral || motifsIn([coral.sprite])),
-                    ...seabed.blooms.filter(({ open }) => motifsIn([open])),
-                    ...seabed.props.filter(
-                        ({ look }) =>
-                            !still.has(look.figure) && !look.figure.poses[0].some((row) => row.includes('olg'))
-                    )
-                ];
-                expect(twins.length, `${screen} ${seed}`).toBeLessThanOrEqual(BUDGET[screen].pixels);
-            }
+        ] as const) {
+            const twins = SEEDS.map((seed) => twinsOf(floor(cols, screen, seed, undefined, { pixel: 1, mixed: 1 })));
+            for (const count of twins) expect(count, screen).toBeLessThanOrEqual(BUDGET[screen].pixels);
+            // Every piece twinned, so a floor that draws more than its budget shows its budget exactly
+            expect(twins, screen).toContain(BUDGET[screen].pixels);
+        }
     });
 
     it('lays a treasure chest by a wreck now and then, rarely', () => {
