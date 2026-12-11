@@ -233,7 +233,7 @@ test.describe('with reduced motion', () => {
                 const width = document.documentElement.clientWidth;
                 return [
                     ...document.querySelectorAll(
-                        '.seabed > .seabed-pixels:not(.seabed-seahorse), .seabed-shrimp > :first-child'
+                        '.seabed > .seabed-pixels:not(.seabed-seahorse), .seabed-shrimp > :first-child, .seabed-chest > :first-child'
                     )
                 ]
                     .map((element) => element.getBoundingClientRect())

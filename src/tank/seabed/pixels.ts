@@ -513,6 +513,45 @@ export function bottle(random: Random): Figure {
     };
 }
 
+/** A chest's gold: its bands, their shade, its lock, and the glints inside it open. */
+const GOLD = { g: '#e2b84a', G: '#9a7426', k: '#f6e08a', i: '#2a1a10' } as const;
+
+/** A treasure chest, shut, then its lid lifted on the gold inside: its width, its planks, its bands where they fall
+ * and its lock all drawn. Rare, by a wreck (src/tank/seabed/scenes.ts). */
+export function chest(random: Random): Figure {
+    const wide = 14 + 2 * Math.floor(random() * 3);
+    const body = 5 + Math.floor(random() * 3);
+    const band = 2 + Math.floor(random() * 2);
+    const mid = wide / 2;
+    // A plank's seam every second or third row
+    const seam = 2 + Math.floor(random() * 2);
+    const across = (y: number, fill: string, lock: string) =>
+        Array.from({ length: wide }, (_, x) => {
+            if (x === 0 || x === wide - 1) return 'o';
+            if (x === band || x === wide - 1 - band) return 'g';
+            if (lock && (x === mid - 1 || x === mid)) return lock;
+            return y % seam === 0 ? 'W' : fill;
+        }).join('');
+    const lid = ['.' + 'o'.repeat(wide - 2) + '.', across(1, 'w', ''), across(2, 'w', ''), 'o'.repeat(wide)];
+    const box = Array.from({ length: body }, (_, y) => across(y, 'w', y === 0 ? 'k' : y === 1 ? 'G' : ''));
+    const foot = 'o'.repeat(wide);
+    const inside = (y: number) =>
+        'o' + Array.from({ length: wide - 2 }, (_, x) => ((x + y) % 3 === 0 ? 'k' : 'i')).join('') + 'o';
+    return {
+        poses: [
+            ['.'.repeat(wide), '.'.repeat(wide), ...lid, ...box, foot],
+            [...lid, inside(0), inside(1), ...box, foot]
+        ],
+        dyes: [
+            { hues: [[18, 42]], tones: { o: { l: 0.25, c: 0.05 }, w: { l: 0.5, c: 0.09 }, W: { l: 0.38, c: 0.07 } } }
+        ],
+        fixed: GOLD,
+        faces: 'front',
+        // Up to half its box under the sand
+        sinks: Math.floor(body / 2)
+    };
+}
+
 /** One to three pebbles side by side, a column apart, each of its own size: an oval outlined, its top left lit. */
 export function pebbles(random: Random): Figure {
     const ovals = Array.from({ length: 1 + Math.floor(random() * 3) }, () => {

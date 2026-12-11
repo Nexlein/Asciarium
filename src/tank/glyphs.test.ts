@@ -79,7 +79,7 @@ describe('GLYPHS', () => {
                 const seabed = composeSeabed(screen === 'wide' ? 213 : 66, screen, seeded(seed));
                 const living = [
                     ...seabed.grass.map(({ sprite }) => sprite),
-                    ...seabed.corals.map(({ sprite }) => sprite),
+                    ...seabed.corals.flatMap((coral) => ('sprite' in coral ? [coral.sprite] : [])),
                     ...seabed.blooms.flatMap(({ open, shut }) => [open, shut])
                 ];
                 const words = [

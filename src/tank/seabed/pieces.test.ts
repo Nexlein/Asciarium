@@ -79,8 +79,12 @@ describe('every piece', () => {
                 name
             ).toBeGreaterThanOrEqual(30);
         // One or a few characters: fewer shapes to take, still never one of a few
-        expect(shapes(starfish)).toBeGreaterThanOrEqual(15);
         expect(shapes(trinket)).toBeGreaterThanOrEqual(12);
+    });
+
+    it('draws a starfish as one star character, any of them: its arms only in pixels', () => {
+        const drawn = new Set(Array.from({ length: 40 }, (_, i) => textOf(starfish(seeded(i + 1)))));
+        expect([...drawn].toSorted()).toEqual(['*', '+', 'x', '×', '¤'].toSorted());
     });
 
     it('marks the living ones to take a hue, and leaves the rest in the theme', () => {

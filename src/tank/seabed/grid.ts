@@ -1,5 +1,7 @@
 // The seabed's drawings: characters on a grid, each with the classes that colour it (src/styles/seabed.css) and, for a
-// living thing, a hue of its own (docs/adr/0028-the-seabed-is-drawn-at-random.md). Pure: no page, no randomness.
+// living thing, a hue of its own (docs/adr/0028-the-seabed-is-drawn-at-random.md); now and then a pixel motif in a
+// character's place (docs/adr/0032-ascii-and-pixel-art-mixed.md). Pure: no page, no randomness.
+import type { Rows } from './pixels.ts';
 
 /** The grid's type: 12 px characters on 12 px rows, so box lines join, its foot this far over its plane's. A column
  * is the mono font's advance wide, 7.2 px by its metrics, which some systems round down to 7 px: the page measures it
@@ -8,11 +10,14 @@
 export const GRID = { line: 12, base: 20, narrowest: 7 } as const;
 
 /** One character of a drawing. `cls` names its classes, without their `sb-` prefix, space-separated; `hue`, when set,
- * colours it at the fish's lightness and chroma; a cell marked `tint` takes its piece's hue (tinted() below). */
+ * colours it at the fish's lightness and chroma; a cell marked `tint` takes its piece's hue (tinted() below). A cell
+ * with a `motif` draws it in its character's place and colour (src/tank/motifs.ts): the character still says how many
+ * columns it takes. */
 export interface Cell {
     ch: string;
     cls: string;
     hue?: number;
+    motif?: Rows;
 }
 
 /** A drawing: rows top first, each the same length. */
@@ -58,7 +63,7 @@ export function tinted(sprite: Sprite, hue: number, random: () => number, spread
         line.map((cell) => {
             if (!cell.cls.split(' ').includes('tint')) return cell;
             const own = hue + (random() * 2 - 1) * spread;
-            return { ch: cell.ch, cls: cell.cls, hue: (Math.round(own) + 360) % 360 };
+            return { ...cell, hue: (Math.round(own) + 360) % 360 };
         })
     );
 }

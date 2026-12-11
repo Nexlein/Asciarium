@@ -140,7 +140,7 @@ flowchart LR
 | ------------ | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Reef         | a rock, kelp behind it, an anemone and grass at its feet                                                    | a smaller rock against it, a cave with eyes, worms or a small coral on top, a snail, a seahorse |
 | Coral garden | two or three corals of different kinds (branching, fan, sponge tubes), the tallest in the middle            | grass or sea flowers at its edges                                                               |
-| Wreck        | a bottle with a message, or an anchor                                                                       | a clam or a scallop, a starfish, an urchin                                                      |
+| Wreck        | a bottle with a message, or an anchor                                                                       | a clam or a scallop, a starfish, an urchin, rarely a treasure chest that opens now and then     |
 | Meadow       | beds of sea flowers between tufts of grass                                                                  | an urchin                                                                                       |
 | Open sand    | pebbles, shells, starfish, a few flowers; an anemone between the scenes if no reef has one, for the bubbles | a shrimp, a hermit crab, a crab crossing now and then                                           |
 
@@ -151,10 +151,11 @@ flowchart LR
 | Size            | each piece within its screen's range                                                                                                                                                              |
 | Characters      | every piece built from rules, its characters from families (`glyphs.ts`, [ADR 0030](adr/0030-the-decor-is-generated-from-rules.md)): never one of a few finished shapes                           |
 | Pixel creatures | hues drawn in each figure's ranges, either way if it faces one, how deep a still thing is sunk; the bottle and pebbles drawn whole ([ADR 0030](adr/0030-the-decor-is-generated-from-rules.md))    |
+| Style           | each twin in characters, in pixels or mixed, by the visit's mix, within the floor's budget; a mixed one's share of parts in pixels ([ADR 0032](adr/0032-ascii-and-pixel-art-mixed.md))            |
 | Colour          | each living piece a hue of its own at the fish's lightness and chroma (the `sb-tint` class in `src/styles/seabed.css`); sand, rock, shells and what sank in the theme's floor colours             |
 | Motion          | whether each living thing moves, its tempo, how far it swings, rests or bobs, how long a pose shows; each crab's crossing, its way (along the sand or over the rocks), its stop and its time away |
 
-The landscape is thin lines of characters (`GRID` in `src/tank/seabed/grid.ts`), a column as wide as the page draws the font (`seabed.ts`); the small creatures are pixel art ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md)). The footer lies in the same sand, deeper (`.foot` in `src/styles/seabed.css`).
+The landscape is thin lines of characters (`GRID` in `src/tank/seabed/grid.ts`), a column as wide as the page draws the font (`seabed.ts`); the small creatures are pixel art ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md)); bubbles, snow, anemones, starfish, flowers, corals, shells, plumes and eyes come in either style or both, by chance ([ADR 0032](adr/0032-ascii-and-pixel-art-mixed.md)). The footer lies in the same sand, deeper (`.foot` in `src/styles/seabed.css`).
 
 ## Fish on the page
 

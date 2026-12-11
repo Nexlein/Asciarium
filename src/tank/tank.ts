@@ -29,6 +29,7 @@ import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
 import type { School } from './school.ts';
 import { startSeabed } from './seabed/seabed.ts';
+import { mixOf } from './mix.ts';
 import { advance, createWorld, endTurns, hold, lineBox, release, resize, setVents } from './sim.ts';
 import type { Launch, Tank } from './sim.ts';
 import { screen } from './screen.ts';
@@ -207,13 +208,15 @@ export function startTank(): void {
     const { tank, canvas, far, mid, floor, near, words, count, described, ownLine, listing, making, bar } = found;
     const parallax = createParallax(tank);
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
-    // another floor
-    const seabed = startSeabed({ floor, far, foot: document.querySelector('.foot') }, seed());
+    // another floor. The visit's mix of ASCII and pixel art comes from the floor's seed, so it holds as the floor does
+    const floorSeed = seed();
+    const mix = mixOf(floorSeed);
+    const seabed = startSeabed({ floor, far, foot: document.querySelector('.foot') }, floorSeed, mix);
     let fontIn = false;
-    const decor = startDecor(tank);
+    const decor = startDecor(tank, mix.pixel);
     const light = createLight(canvas);
     const world = createWorld(seed(), bounds(tank.clientWidth, tank.clientHeight));
-    const drawBubbles = bubbleDrawer(near);
+    const drawBubbles = bubbleDrawer(near, mix.pixel);
     const drawer = fishDrawer([far, mid, near]);
     // The tank's size, and where the water shows under the bar, as last laid out
     const size = { width: tank.clientWidth, height: tank.clientHeight, top: 0 };
@@ -267,16 +270,17 @@ export function startTank(): void {
         // Bubbles rising under the bar's controls pop at their foot, never behind their words (sim.ts)
         resize(world, bounds(width, height, barOver(bar, tank)));
         if (fontIn) seabed.layout(width);
-        // The seabed's anemones in sight let bubbles out from just above their core (offsets in their plane, which
-        // overhangs the tank); the page's own, hidden until the seabed is drawn, let none
+        // The seabed's anemones in sight let bubbles out from just above their core, a chest from under its lid
+        // (offsets in their plane, which overhangs the tank); the page's own anemones, hidden until the seabed is
+        // drawn, let none
         setVents(
             world,
-            [...tank.querySelectorAll<HTMLElement>('.seabed .anemone')]
-                .filter((anemone) => anemone.offsetParent)
-                .map((anemone) => ({
-                    x: anemone.offsetLeft - OVERHANG + VENT.x,
-                    y: anemone.offsetTop - OVERHANG + VENT.y
-                }))
+            [...tank.querySelectorAll<HTMLElement>('.seabed .anemone, .seabed .seabed-chest')]
+                .filter((vent) => vent.offsetParent)
+                .map((vent) => {
+                    const { x, y } = vent.classList.contains('anemone') ? VENT : { x: vent.offsetWidth / 2, y: 0 };
+                    return { x: vent.offsetLeft - OVERHANG + x, y: vent.offsetTop - OVERHANG + y };
+                })
                 .filter(({ x }) => x >= 0 && x <= width)
         );
         wordsBox = {

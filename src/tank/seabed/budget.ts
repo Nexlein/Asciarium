@@ -43,6 +43,8 @@ export interface Budget {
         scallop: number;
         /** A crab that crosses the floor now and then. */
         crab: number;
+        /** A treasure chest by a wreck, rare. */
+        chest: number;
         /** Sea flowers at a garden's edge, else grass now and then; a starfish by a wreck; a hermit crab and a shrimp
          * on the open sand; an urchin by a wreck or in a meadow. */
         flowers: number;
@@ -52,6 +54,9 @@ export interface Budget {
         shrimp: number;
         urchin: number;
     };
+    /** The most things one floor draws in pixels or mixed, of those that may be drawn either way: past it, the others
+     * come in characters (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
+    pixels: number;
     /** Of the living things that may move (grass, kelp, anemones, worms, eyes, a clam, sea flowers, a garden's corals,
      * a hermit crab, a snail, a shrimp, a seahorse), the share that does, and how many at most. */
     moving: { share: number; most: number };
@@ -77,6 +82,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             clam: 0.6,
             scallop: 0.6,
             crab: 0.7,
+            chest: 0.2,
             flowers: 0.6,
             grass: 0.6,
             starfish: 0.5,
@@ -84,6 +90,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             shrimp: 0.7,
             urchin: 0.5
         },
+        pixels: 12,
         moving: { share: 0.7, most: 24 }
     },
     phone: {
@@ -105,6 +112,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             clam: 0.5,
             scallop: 0.5,
             crab: 0.5,
+            chest: 0.15,
             flowers: 0.5,
             grass: 0.5,
             starfish: 0.5,
@@ -112,6 +120,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             shrimp: 0.5,
             urchin: 0.4
         },
+        pixels: 6,
         moving: { share: 0.6, most: 10 }
     }
 };

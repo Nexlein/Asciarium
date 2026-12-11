@@ -2,18 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
 import * as pixels from './pixels.ts';
 import type { Figure } from './pixels.ts';
+import { tubeShape } from './pieces.ts';
+import { starFigure, tubeFigure } from './twins.ts';
 
-const { bottle, cellsOf, colour, dress, facesLeft, pebbles, pose } = pixels;
+const { bottle, cellsOf, chest, colour, dress, facesLeft, pebbles, pose } = pixels;
 
 /** Every figure the module draws, by name. */
 const FIGURES = Object.entries(pixels).filter(
     (entry): entry is [string, Figure] => typeof entry[1] === 'object' && 'poses' in entry[1]
 );
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
-/** Figures drawn for a floor, from a few seeds. */
+/** Figures drawn for a floor, from a few seeds: the bottle, pebbles, a chest, and the twins in pixels. */
 const DRAWN: [string, Figure][] = SEEDS.flatMap((seed) => [
     [`bottle ${seed}`, bottle(seeded(seed))],
-    [`pebbles ${seed}`, pebbles(seeded(seed))]
+    [`pebbles ${seed}`, pebbles(seeded(seed))],
+    [`chest ${seed}`, chest(seeded(seed))],
+    [`starfish ${seed}`, starFigure(seeded(seed), (seed * 37) % 360)],
+    [`tubes ${seed}`, tubeFigure(tubeShape(seeded(seed), (seed % 5) / 4), (seed * 53) % 360)]
 ]);
 
 describe('every figure', () => {
