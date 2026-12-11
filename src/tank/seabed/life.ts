@@ -108,13 +108,14 @@ function stopped(from: number, hold: number, during: boolean): Keyframe[] {
 }
 
 export interface Life {
-    /** Follows the pause and reduced motion: call it when either changes. */
+    /** Follows the pause, reduced motion and whether the seabed is in sight: call it when any changes. */
     sync(): void;
     /** Ends every motion: the seabed is drawn again, or taken out. */
     stop(): void;
 }
 
-export function startLife(drawn: DrawnSeabed): Life {
+/** Sets the seabed's living things moving, while `inSight` says it is in sight. */
+export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
     let running: Animation[] = [];
     const random = Math.random;
     // To and fro between two keyframes, from a point of its own in the swing, or `delay` in
@@ -269,7 +270,7 @@ export function startLife(drawn: DrawnSeabed): Life {
     const sync = () => {
         if (prefersReducedMotion()) return stop();
         if (running.length === 0) start();
-        const paused = motionPaused();
+        const paused = motionPaused() || !inSight();
         for (const animation of running)
             if (paused) animation.pause();
             else animation.play();

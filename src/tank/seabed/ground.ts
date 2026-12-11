@@ -122,7 +122,7 @@ export function createGround(cols: number, rows: number, random: Random): Ground
         put(line, col, sandLine(col));
         // Grains, fewer near the surface
         for (let row = 0; row < line; row++)
-            if (random() < 0.1 + 0.1 * (line - row)) put(row, col, { ch: random() < 0.75 ? '.' : ':', cls: 'grain' });
+            if (random() < 0.1 + 0.1 * (line - row)) put(row, col, { ch: random() < 0.75 ? '.' : ':', cls: '' });
     }
 
     return {

@@ -107,6 +107,31 @@ test('a floor not shown as the page loads is laid out without an error, and draw
     await expect.poll(async () => (await floor(page)).drawn).toBeGreaterThan(900);
 });
 
+test('the seabed rests while the tank is out of sight, and moves again once back', async ({ page }) => {
+    // A floor where things move
+    await seedRandom(page, 0.5);
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    const states = () =>
+        page.evaluate(() => [
+            ...new Set(
+                document
+                    .getAnimations()
+                    .filter((animation) => {
+                        const target = (animation.effect as KeyframeEffect | null)?.target;
+                        return target?.closest('.seabed, .seabed-back');
+                    })
+                    .map((animation) => animation.playState)
+            )
+        ]);
+    await expect.poll(states).toContain('running');
+    // Moved off the screen, without a new size: nothing to lay out again
+    await page.evaluate(() => (document.querySelector<HTMLElement>('.tank')!.style.translate = '0 -300vh'));
+    await expect.poll(states).toEqual(['paused']);
+    await page.evaluate(() => (document.querySelector<HTMLElement>('.tank')!.style.translate = ''));
+    await expect.poll(states).toContain('running');
+});
+
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
 

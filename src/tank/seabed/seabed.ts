@@ -14,13 +14,13 @@ import type { Life } from './life.ts';
 export interface SeabedHandle {
     /** The tank's new width: the floor is drawn again if its columns changed. */
     layout(width: number): void;
-    /** Follows the pause and reduced motion: call it when either changes. */
-    sync(): void;
+    /** Follows the pause, reduced motion and, when given, whether the seabed is in sight: call it when any changes. */
+    sync(shown?: boolean): void;
 }
 
 /** How wide a column of the grid is drawn, in pixels: read from the page, which may round the font's advance at
- * this small size (12 px of IBM Plex Mono, 7.2 px by its metrics, is drawn 7 px wide on some systems). A floor not laid
- * out, under an element not shown, takes the narrowest until its next layout. */
+ * this small size (12 px of IBM Plex Mono, 7.2 px by its metrics, is drawn 7 px wide on some systems). 0 for a floor
+ * not laid out, under an element not shown. */
 function measureCell(floor: HTMLElement): number {
     const probe = document.createElement('pre');
     probe.className = 'seabed-measure';
@@ -28,7 +28,7 @@ function measureCell(floor: HTMLElement): number {
     floor.append(probe);
     const width = probe.getBoundingClientRect().width / 100;
     probe.remove();
-    return width || GRID.narrowest;
+    return width;
 }
 
 /** The seabed from `seed`, drawn at its first layout: the same seed draws the same floor at a width. */
@@ -36,8 +36,14 @@ export function startSeabed(parts: SeabedParts, seed: number): SeabedHandle {
     let drawnFor = '';
     let drawn: DrawnSeabed | undefined;
     let life: Life | undefined;
+    let shown = true;
+    // Measured once for each pixel ratio, which may round the font another way: again if the floor was not laid out
+    let measured = { ratio: 0, cell: 0 };
     const layout = (next: number) => {
-        const cell = measureCell(parts.floor);
+        if (!measured.cell || measured.ratio !== window.devicePixelRatio)
+            measured = { ratio: window.devicePixelRatio, cell: measureCell(parts.floor) };
+        // A floor not laid out takes the narrowest until its next layout
+        const cell = measured.cell || GRID.narrowest;
         // Across the floor's plane, which overhangs the tank
         const cols = Math.ceil((next + 2 * OVERHANG) / cell);
         const kind = screen();
@@ -47,7 +53,11 @@ export function startSeabed(parts: SeabedParts, seed: number): SeabedHandle {
         life?.stop();
         drawn?.remove();
         drawn = drawSeabed(composeSeabed(cols, kind, seeded(seed), cell), parts, cell);
-        life = startLife(drawn);
+        life = startLife(drawn, () => shown);
     };
-    return { layout, sync: () => life?.sync() };
+    const sync = (next = shown) => {
+        shown = next;
+        life?.sync();
+    };
+    return { layout, sync };
 }

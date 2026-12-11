@@ -205,7 +205,8 @@ export function startTank(): void {
     if (!found) return;
     const { tank, canvas, far, mid, floor, near, words, count, described, ownLine, listing, making, bar } = found;
     const parallax = createParallax(tank);
-    // Drawn at the first layout once the mono font is in, so its columns are the font's: another font draws another floor
+    // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
+    // another floor
     const seabed = startSeabed({ floor, far, foot: document.querySelector('.foot') }, seed());
     let fontIn = false;
     const decor = startDecor(tank);
@@ -431,6 +432,14 @@ export function startTank(): void {
             lightDue = now + LIGHT_EVERY;
         }
     });
+    // The seabed rests while the tank is off screen or the page hidden, as the fish do
+    let inSight = true;
+    const followSight = () => seabed.sync(inSight && !document.hidden);
+    new IntersectionObserver((entries) => {
+        inSight = entries.at(-1)?.isIntersecting ?? inSight;
+        followSight();
+    }).observe(tank);
+    document.addEventListener('visibilitychange', followSight);
     onStillChange(() => {
         decor.sync();
         seabed.sync();

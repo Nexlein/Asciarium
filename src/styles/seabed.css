@@ -76,7 +76,9 @@
     color: light-dark(color-mix(in oklab, var(--sand) 70%, #5a4630), color-mix(in oklab, var(--sand) 85%, var(--ink)));
 }
 
-.sb-grain {
+/* Grains: the characters' own colour, unclassed, so a run of them is one text node */
+.seabed-grid,
+.seabed-sediment {
     color: light-dark(
         color-mix(in oklab, var(--sand) 55%, #fff),
         color-mix(in oklab, var(--sand) 70%, var(--water-deep))
@@ -240,6 +242,7 @@
 @media (forced-colors: active) {
     .seabed *,
     .seabed-back *,
+    .seabed-sediment,
     .seabed-sediment * {
         color: GrayText;
     }

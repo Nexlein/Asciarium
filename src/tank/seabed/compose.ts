@@ -117,8 +117,8 @@ export function composeSeabed(
     const seen = (col: number) => col - 1 >= tank.from && col + 2 <= tank.to;
     const lay: Lay = { ground, random, paint, budget, seabed, seen };
 
-    // The scenes: about one per so many columns, of kinds in a drawn order so a floor has a little of each, now and then
-    // one twice; one that would not fit beside those before it gives way to the next
+    // The scenes: about one per so many columns, of kinds in a drawn order so a floor has a little of each, now and
+    // then one twice; one that would not fit beside those before it gives way to the next
     const count = clamp(
         Math.round(cols / budget.scenes.columnsEach + between(random, -0.7, 0.7)),
         budget.scenes.least,
@@ -225,7 +225,7 @@ function sediment(cols: number, random: () => number): Sprite {
     sprite.forEach((line, row) =>
         line.forEach((_, col) => {
             if (random() < 0.08 + row * 0.05)
-                line[col] = { ch: random() < 0.6 ? '.' : random() < 0.6 ? ':' : "'", cls: 'grain' };
+                line[col] = { ch: random() < 0.6 ? '.' : random() < 0.6 ? ':' : "'", cls: '' };
         })
     );
     for (let i = 0; i < 2 + Math.floor(random() * 2); i++) {
