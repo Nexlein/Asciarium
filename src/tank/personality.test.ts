@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { personalityOf } from './personality.ts';
+import { GAITS, MOVES, PATHS, personalityOf } from './personality.ts';
 import { TURN_STYLES } from './turns.ts';
+
+/** The personalities of many fish, each from an id of its own. */
+const MANY = Array.from({ length: 6000 }, (_, at) =>
+    personalityOf(`fish-${at.toString(36)}-${(at * 7919).toString(16)}`)
+);
+
+/** How many of MANY have each value `of` gives. */
+function shares(of: (personality: (typeof MANY)[number]) => string): Map<string, number> {
+    const count = new Map<string, number>();
+    for (const personality of MANY) count.set(of(personality), (count.get(of(personality)) ?? 0) + 1);
+    return count;
+}
+
+/** Every style in `count`, each for a fair share of MANY: four fifths of an even one, at least. */
+function expectFair(count: Map<string, number>, styles: readonly string[]): void {
+    expect([...count.keys()].toSorted()).toEqual([...styles].toSorted());
+    for (const style of styles) expect(count.get(style), style).toBeGreaterThan((MANY.length / styles.length) * 0.8);
+}
 
 describe("a fish's personality", () => {
     it('is the same for the same fish, every time and on every screen', () => {
@@ -9,13 +27,65 @@ describe("a fish's personality", () => {
         );
     });
 
-    it('gives each turn to a fair share of fish', () => {
-        const count = new Map<string, number>();
-        for (let at = 0; at < 8000; at++) {
-            const { turn } = personalityOf(`fish-${at.toString(36)}-${(at * 7919).toString(16)}`);
-            count.set(turn, (count.get(turn) ?? 0) + 1);
+    it('gives each turn, gait and path to a fair share of fish', () => {
+        expectFair(
+            shares(({ turn }) => turn),
+            TURN_STYLES
+        );
+        expectFair(
+            shares(({ swim }) => swim.gait),
+            GAITS
+        );
+        expectFair(
+            shares(({ swim }) => swim.path.style),
+            PATHS
+        );
+    });
+
+    it('likes heights all over the tank, so the fish do not swim in bands', () => {
+        const tenths = Array.from({ length: 10 }, () => 0);
+        for (const { swim } of MANY) tenths[Math.floor(swim.path.height * 10)]! += 1;
+        for (const count of tenths) expect(count).toBeGreaterThan(MANY.length * 0.08);
+    });
+
+    it('goes quicker and beats faster the livelier it is', () => {
+        const byEnergy = MANY.map(({ swim }) => swim).toSorted((a, b) => a.energy - b.energy);
+        const speeds = byEnergy.map((swim) => swim.speed);
+        expect(speeds).toEqual(speeds.toSorted((a, b) => a - b));
+        expect(speeds[0]).toBeGreaterThanOrEqual(12);
+        expect(speeds.at(-1)).toBeLessThanOrEqual(44);
+        const [calm, lively] = [byEnergy.slice(0, 600), byEnergy.slice(-600)];
+        const mean = (list: typeof calm) => list.reduce((sum, swim) => sum + swim.beat, 0) / list.length;
+        expect(mean(lively)).toBeGreaterThan(mean(calm) + 3);
+    });
+
+    it('speeds up sooner and darts off harder the livelier it is', () => {
+        const byEnergy = MANY.map(({ swim }) => swim).toSorted((a, b) => a.energy - b.energy);
+        const [calm, lively] = [byEnergy[0]!, byEnergy.at(-1)!];
+        expect(lively.habits.start).toBeLessThan(calm.habits.start);
+        expect(lively.habits.dash).toBeGreaterThan(calm.habits.dash);
+    });
+
+    it('keeps every setting within what still swims well', () => {
+        for (const { swim } of MANY) {
+            expect(swim.body.sway).toBeGreaterThanOrEqual(0.04);
+            expect(swim.body.sway).toBeLessThanOrEqual(0.2);
+            expect(swim.body.head + swim.body.growth).toBeGreaterThan(0);
+            expect(swim.beat).toBeGreaterThanOrEqual(4);
+            expect(swim.beat).toBeLessThanOrEqual(11.5);
+            expect(swim.path.height).toBeGreaterThanOrEqual(0);
+            expect(swim.path.height).toBeLessThan(1);
+            expect(swim.path.reach).toBeLessThanOrEqual(swim.path.style === 'waves' ? 30 : 10);
+            expect(swim.tilt.most).toBeLessThanOrEqual(16);
+            expect(swim.mood.swing).toBeLessThanOrEqual(0.35);
+            expect(new Set(swim.moves.kinds).size).toBe(2);
+            for (const kind of swim.moves.kinds) expect(MOVES).toContain(kind);
+            expect(swim.moves.every).toBeGreaterThanOrEqual(30);
+            expect(swim.habits.wander).toBeGreaterThanOrEqual(20);
+            expect(swim.habits.wander).toBeLessThanOrEqual(90);
+            expect(swim.habits.start).toBeGreaterThanOrEqual(0.3);
+            expect(swim.habits.start).toBeLessThanOrEqual(1.1);
+            expect(swim.strides.glide).toBeLessThan(swim.strides.burst);
         }
-        expect([...count.keys()].toSorted()).toEqual([...TURN_STYLES].toSorted());
-        for (const style of TURN_STYLES) expect(count.get(style), style).toBeGreaterThan(800);
     });
 });

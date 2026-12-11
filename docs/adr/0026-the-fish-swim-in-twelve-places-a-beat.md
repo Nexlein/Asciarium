@@ -1,6 +1,6 @@
 # ADR 0026: The fish swim in twelve places a beat
 
-- Status: Accepted
+- Status: Superseded by [ADR 0031](0031-a-fish-swims-in-its-own-way.md), partly: the wave's shape and reach, now the fish's own body
 - Date: 2026-12-09
 - Links: [ADR 0018](0018-tank-engine.md), [ADR 0010](0010-accessibility-and-motion.md)
 

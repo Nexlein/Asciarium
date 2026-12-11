@@ -3,7 +3,7 @@
 // the floor's columns change: a new width or screen, or a column measured at another width.
 import { OVERHANG } from '../render.ts';
 import { screen } from '../screen.ts';
-import { seeded } from '../sim.ts';
+import { seeded } from '../chance.ts';
 import { composeSeabed } from './compose.ts';
 import { drawSeabed } from './draw.ts';
 import { GRID } from './grid.ts';

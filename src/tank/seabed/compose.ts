@@ -5,7 +5,8 @@
 // a change to the colours never moves a thing. Pure: no page; src/tank/seabed/draw.ts puts it in the page.
 import { OVERHANG } from '../render.ts';
 import type { Screen } from '../screen.ts';
-import { between, clamp, drawOne, seeded, shuffled } from '../sim.ts';
+import { clamp } from '../sim.ts';
+import { between, drawOne, seeded, shuffled } from '../chance.ts';
 import { BUDGET } from './budget.ts';
 import type { Budget } from './budget.ts';
 import { GRID, blank } from './grid.ts';

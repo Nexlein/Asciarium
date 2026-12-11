@@ -7,8 +7,11 @@ import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../shared/fish.ts';
 import type { Member } from './cast.ts';
 import { tint } from './hues.ts';
+import { PLAIN_SWIM } from './personality.ts';
+import type { Body } from './personality.ts';
 import type { FishDrawer } from './school.ts';
 import { screen } from './screen.ts';
+import { clamp } from './sim.ts';
 import type { Bubble, Depth, Swimmer } from './sim.ts';
 import { poseOf } from './turns.ts';
 import type { Turn } from './turns.ts';
@@ -76,9 +79,10 @@ export function nameShift(left: number, width: number, room: number): number {
  * then fades in as long. */
 const LAUNCH = { fly: 0.8 } as const;
 
-/** Places an element at a point of the tank, in a plane. */
-function place(element: HTMLElement, x: number, y: number): void {
-    element.style.transform = `translate(${(x + OVERHANG).toFixed(1)}px, ${(y + OVERHANG).toFixed(1)}px)`;
+/** Places an element at a point of the tank, in a plane, turned `degrees` about its middle (clockwise above 0). */
+function place(element: HTMLElement, x: number, y: number, degrees = 0): void {
+    const turned = Math.abs(degrees) < 0.05 ? '' : ` rotate(${degrees.toFixed(1)}deg)`;
+    element.style.transform = `translate(${(x + OVERHANG).toFixed(1)}px, ${(y + OVERHANG).toFixed(1)}px)${turned}`;
 }
 
 /** Draws the world's bubbles into `plane`: a span for each new one, its halo as wide as the bubble's own, gone with
@@ -137,23 +141,44 @@ export function paint(line: HTMLElement, fish: FishParts, facing: 'right' | 'lef
     );
 }
 
-/** The body's wave: the head's share of the tail's reach, how fast the share grows toward the tail (a power), and how
- * far behind the character before it each one beats, in radians (a tenth of a beat). */
-const WAVE = { head: 0.15, growth: 1.4, lag: (2 * Math.PI) / 10 } as const;
-
 /** How the character at `at` of a swimming fish's `count` moves in its body's wave (.fish-glyph in
- * src/styles/tank.css): its share of the wave's reach, from WAVE.head at the head to 1 at the tail, and how far
- * behind the head it beats, in radians. */
-export function waveOf(at: number, count: number, facing: 'right' | 'left'): { reach: number; lag: number } {
+ * src/styles/tank.css): its share of the wave's sway, from the body's `head` at the head to 1 at the tail, and how
+ * far behind the head it beats, in radians, a wave every `span` characters. */
+export function waveOf(
+    at: number,
+    count: number,
+    facing: 'right' | 'left',
+    body: Body = PLAIN_SWIM.body
+): { reach: number; lag: number } {
     const fromHead = facing === 'right' ? count - 1 - at : at;
     const share = count > 1 ? fromHead / (count - 1) : 0;
-    return { reach: WAVE.head + (1 - WAVE.head) * share ** WAVE.growth, lag: fromHead * WAVE.lag };
+    return { reach: body.head + (1 - body.head) * share ** body.growth, lag: (fromHead * 2 * Math.PI) / body.span };
 }
 
-/** Writes a swimming fish's line, as paint, with a span per character, each with its place in the body's wave. */
-export function paintSwimming(line: HTMLElement, fish: FishParts, facing: 'right' | 'left'): void {
+/** A character's advance in the mono font, in em (IBM Plex Mono's, its fallbacks' about as wide). A wave leans a
+ * character at most `most` degrees, a fish of `full` characters or more as far as its wave's slope, a shorter one
+ * less: on a few characters, leaning reads as italics. */
+const LEAN = { advance: 0.6, most: 15, full: 10 } as const;
+
+/** How far the tail's character of a fish of `count` leans with its body's wave, at the wave's steepest, in degrees:
+ * as its slope, its sway over a wave's length. Facing left, the other way. */
+export function leanOf(body: Body, count: number, facing: 'right' | 'left'): number {
+    const slope = (body.sway * 2 * Math.PI) / body.span / LEAN.advance;
+    const lean = Math.min((Math.atan(slope) * 180) / Math.PI, LEAN.most) * Math.min(count / LEAN.full, 1);
+    return facing === 'right' ? lean : -lean;
+}
+
+/** Writes a swimming fish's line, as paint, with a span per character, each with its place in its body's wave. */
+export function paintSwimming(
+    line: HTMLElement,
+    fish: FishParts,
+    facing: 'right' | 'left',
+    body: Body = PLAIN_SWIM.body
+): void {
     const segments = fishSegments(fish, facing);
     const count = segments.reduce((sum, { text }) => sum + Array.from(text).length, 0);
+    line.style.setProperty('--sway', `${body.sway.toFixed(3)}em`);
+    line.style.setProperty('--lean', `${leanOf(body, count, facing).toFixed(2)}deg`);
     let at = 0;
     line.replaceChildren(
         ...segments.map(({ text, colour }) => {
@@ -162,7 +187,7 @@ export function paintSwimming(line: HTMLElement, fish: FishParts, facing: 'right
                 const glyph = document.createElement('span');
                 glyph.className = 'fish-glyph';
                 glyph.textContent = character;
-                const { reach, lag } = waveOf(at, count, facing);
+                const { reach, lag } = waveOf(at, count, facing, body);
                 glyph.style.setProperty('--reach', reach.toFixed(3));
                 glyph.style.setProperty('--lag', lag.toFixed(3));
                 part.append(glyph);
@@ -184,11 +209,20 @@ export function beatPlace(beat: number): number {
     return (Math.floor(beat / step) % BEAT_PLACES) * step;
 }
 
+/** How much of its sway a fish's body waves at this pace: a gentle wave at rest and as it glides, more as it darts,
+ * in steps of a tenth (`swimAt`). */
+export function swingOf(pace: number): number {
+    return Math.round(clamp(0.3 + 0.7 * pace, 0.3, 1.3) * 10) / 10;
+}
+
 /** Bends a swimming fish's line where its body's wave is drawn (beatPlace), each character following (.fish-glyph
- * in src/styles/tank.css): written only when it moves to its next place. */
-export function swimAt(line: HTMLElement, beat: number): void {
+ * in src/styles/tank.css), as far as it swims now (`swingOf` its pace): written as the wave moves to its next place
+ * only, so the swing paints the line no more often than the wave does. */
+export function swimAt(line: HTMLElement, beat: number, pace = 1): void {
     const bend = beatPlace(beat).toFixed(3);
-    if (line.style.getPropertyValue('--beat') !== bend) line.style.setProperty('--beat', bend);
+    if (line.style.getPropertyValue('--beat') === bend) return;
+    line.style.setProperty('--beat', bend);
+    line.style.setProperty('--swing', swingOf(pace).toFixed(1));
 }
 
 /** A fish's characters from its head, each with its part's colour: as it faces now, and as it will face round. */
@@ -437,7 +471,9 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 const { turn, facing } = swimmer;
                 // Written again as it turns round, or ends a turn: a far fish too has a span per character as it turns
                 if (drawn.facing !== facing || drawn.turning?.turn !== turn) {
-                    (drawn.swims || turn ? paintSwimming : paint)(drawn.line, drawn.member.fish, facing);
+                    if (drawn.swims || turn)
+                        paintSwimming(drawn.line, drawn.member.fish, facing, swimmer.personality.swim.body);
+                    else paint(drawn.line, drawn.member.fish, facing);
                     drawn.element.classList.toggle('fish-turning', turn !== undefined);
                     drawn.facing = facing;
                     drawn.turning = turn && {
@@ -448,7 +484,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                         seconds: -1
                     };
                 }
-                if (drawn.swims) swimAt(drawn.line, swimmer.beat);
+                if (drawn.swims) swimAt(drawn.line, swimmer.beat, swimmer.pace);
                 // Drawn again only as the turn goes on: a held fish's waits
                 if (drawn.turning && drawn.turning.seconds !== swimmer.turning) {
                     const looks = turnLooks(drawn.turning.characters, facing, drawn.turning.turn, swimmer.turning);
@@ -463,7 +499,8 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                     drawn.element.classList.toggle('fish-fading', seen < 1);
                     drawn.opacity = seen;
                 }
-                place(drawn.element, swimmer.x, swimmer.y);
+                // Nose up as it climbs: turned the other way round facing left
+                place(drawn.element, swimmer.x, swimmer.y, swimmer.facing === 'right' ? -swimmer.pitch : swimmer.pitch);
                 if (!drawn.name) continue;
                 // Centred under its fish, the name moves along by a wall so it stays in the tank; written on a change
                 const { widths } = drawn;

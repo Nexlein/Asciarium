@@ -1,8 +1,9 @@
 // The seabed's scenes (docs/adr/0028-the-seabed-is-drawn-at-random.md): a reef, a coral garden, a wreck and a meadow,
 // each a group of pieces that belong together. A scene is measured first, then placed where the composer spreads it
 // (compose.ts); placing it lays its still pieces on the ground and lists its living things. Pure: no page.
-import { between, clamp, drawOne, seeded, shuffled } from '../sim.ts';
-import type { Random } from '../sim.ts';
+import { clamp } from '../sim.ts';
+import { between, drawOne, seeded, shuffled } from '../chance.ts';
+import type { Random } from '../chance.ts';
 import type { Budget, Range } from './budget.ts';
 import type { Creature, Seabed } from './compose.ts';
 import { tinted, widthOf } from './grid.ts';

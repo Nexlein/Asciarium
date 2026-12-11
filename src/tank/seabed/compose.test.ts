@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OVERHANG } from '../render.ts';
-import { seeded } from '../sim.ts';
+import { seeded } from '../chance.ts';
 import { BUDGET } from './budget.ts';
 import { composeSeabed, livingOf } from './compose.ts';
 import type { Seabed } from './compose.ts';

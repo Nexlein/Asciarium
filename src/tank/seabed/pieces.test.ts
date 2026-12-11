@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seeded } from '../sim.ts';
+import { seeded } from '../chance.ts';
 import { textOf, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { anemoneShape, bush, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';

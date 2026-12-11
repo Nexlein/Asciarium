@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { wave } from './decor.ts';
 import { GLYPHS } from './glyphs.ts';
-import { seeded } from './sim.ts';
+import { seeded } from './chance.ts';
 
 describe('wave', () => {
     it('is one length long, in ripples and spaces, ending in a space so its lengths run on', () => {

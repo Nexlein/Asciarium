@@ -9,7 +9,7 @@ import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import { tint } from './hues.ts';
 import { paintSwimming } from './render.ts';
-import { drawOne, drawUpTo } from './sim.ts';
+import { drawOne, drawUpTo } from './chance.ts';
 import { drawnText, hueText, nameCountText, nameErrorText } from './words.ts';
 
 /** The way the preview's fish faces: the way it swims off once let go (maker.ts). */

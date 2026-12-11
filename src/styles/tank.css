@@ -375,15 +375,18 @@
 }
 
 /* The swim (src/tank/render.ts, paintSwimming): each character of a near or middle fish, and of the maker's preview,
-   rises and falls with the body's wave, the head barely, the tail most. --beat is where the wave is, written as it
-   reaches its next place: before the first, and under the pause, the line stays straight */
+   rises and falls with its body's wave and leans with its slope, as far as its body sways (--sway, --lean, per fish:
+   src/tank/personality.ts) and as it swims now (--swing: less as it glides or rests). --beat is where the wave is,
+   written as it reaches its next place: before the first, and under the pause, the line stays straight */
 .fish-glyph {
     display: inline-block;
-    translate: 0 calc(0.07em * var(--reach) * sin(var(--beat) - var(--lag)));
+    translate: 0 calc(var(--sway) * var(--swing, 1) * var(--reach) * sin(var(--beat) - var(--lag)));
+    rotate: calc(var(--lean) * var(--swing, 1) * var(--reach) * cos(var(--beat) - var(--lag)));
 }
 
 .still .fish-glyph {
     translate: none;
+    rotate: none;
 }
 
 /* A half-turn (src/tank/render.ts, turnAt): each character of a turning fish is a part of its own, moved, scaled and
@@ -1244,6 +1247,7 @@ html:not(.js) .intro-fish {
 @media (prefers-reduced-motion: reduce) {
     .fish-glyph {
         translate: none;
+        rotate: none;
     }
 
     .card-pane {

@@ -235,6 +235,16 @@ test.describe('the fish', () => {
                     (glyph) => getComputedStyle(glyph).translate
                 )
             );
+        // What leans or tilts: a character's rotation, a fish line's rotation
+        const leans = () =>
+            page.evaluate(() => [
+                ...[...document.querySelectorAll('.tank .fish-glyph')]
+                    .map((glyph) => getComputedStyle(glyph).rotate)
+                    .filter((rotate) => rotate !== 'none'),
+                ...[...document.querySelectorAll<HTMLElement>('.tank .fish')]
+                    .map((fish) => fish.style.transform)
+                    .filter((moved) => moved.includes('rotate('))
+            ]);
         await expect(page.locator('.plane-far .fish:not(.fish-turning) .fish-glyph')).toHaveCount(0);
         const all = await bends();
         expect(all.length).toBeGreaterThan(0);
@@ -250,14 +260,17 @@ test.describe('the fish', () => {
         await expect
             .poll(async () => (await one.evaluate((fish) => fish.isConnected)) && (await itsBends()) !== before)
             .toBe(true);
-        // Paused, every line is straight; going again, they swim on
+        // Paused, every line is straight, no character leaning and no fish tilted; going again, they swim on
         const pause = page.getByRole('button', { name: en.controls.pause });
         await pause.click();
         expect(new Set(await bends())).toEqual(new Set(['none']));
+        expect(await leans()).toEqual([]);
         await pause.click();
         await expect.poll(async () => (await bends()).some((bend) => bend !== 'none')).toBe(true);
         await page.emulateMedia({ reducedMotion: 'reduce' });
         expect(new Set(await bends())).toEqual(new Set(['none']));
+        // The fish level out at the redraw the change of media brings, a moment after it
+        await expect.poll(leans).toEqual([]);
     });
 
     test('turn round each in its own way, a character at a time; a turn ends at once under the pause', async ({

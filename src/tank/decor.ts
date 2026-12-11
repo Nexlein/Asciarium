@@ -9,8 +9,8 @@ import { GLYPHS, glyph } from './glyphs.ts';
 import { OVERHANG } from './render.ts';
 import { screen } from './screen.ts';
 import { stalk, turns } from './seabed/pieces.ts';
-import { between } from './sim.ts';
-import type { Random } from './sim.ts';
+import { between } from './chance.ts';
+import type { Random } from './chance.ts';
 
 /** The surface's height, in pixels from the tank's top (.tank-surface in src/styles/tank.css): bubbles pop under it,
  * and the light keeps off it. */

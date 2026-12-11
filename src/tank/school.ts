@@ -4,7 +4,8 @@ import type { Me, OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { arrival, firstCast, nextSwap } from './cast.ts';
 import type { Member } from './cast.ts';
-import { addFish, between, removeFish } from './sim.ts';
+import { addFish, removeFish } from './sim.ts';
+import { between } from './chance.ts';
 import type { Launch, Swimmer, World } from './sim.ts';
 
 /** How many fish swim at once: on a wide screen, on a phone. */

@@ -5,7 +5,8 @@ import type { Box } from './card.ts';
 import { SURFACE } from './decor.ts';
 import { MONO } from './render.ts';
 import { screen } from './screen.ts';
-import { RIPPLE_LIFE, between } from './sim.ts';
+import { RIPPLE_LIFE } from './sim.ts';
+import { between } from './chance.ts';
 import type { World } from './sim.ts';
 
 /** A ring on the water, in character cells, and how long ago it started, in seconds. */

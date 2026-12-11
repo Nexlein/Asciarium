@@ -273,8 +273,18 @@ test.describe("a fish's card", () => {
         await page.waitForTimeout(300);
         await expect(card).toBeVisible();
         await expect(fish).toHaveClass(/fish-held/);
-        // The water, well away from the fish: the other half of the tank
-        await page.touchscreen.tap(held.x, held.y < 450 ? held.y + 250 : held.y - 250);
+        // The water, well away from the fish: open water, not the words, the card or a fish, whatever height it swims at
+        const water = await page.evaluate((fishY) => {
+            for (let down = innerHeight - 40; down > 0; down -= 20)
+                for (let across = 20; across < innerWidth; across += 40) {
+                    const hit = document.elementFromPoint(across, down);
+                    if (Math.abs(down - fishY) > 150 && hit?.closest('.tank') && !hit.closest('.intro, .card, .fish'))
+                        return { x: across, y: down };
+                }
+            return undefined;
+        }, held.y);
+        if (!water) throw new Error('no open water');
+        await page.touchscreen.tap(water.x, water.y);
         await expect(card).toBeHidden();
         await expect(fish).not.toHaveClass(/fish-held/);
     });

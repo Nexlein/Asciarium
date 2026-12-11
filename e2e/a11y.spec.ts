@@ -45,7 +45,12 @@ function smallWords(page: Page) {
                 .map((node) => node.textContent)
                 .join('')
                 .trim();
-            if (!/\p{L}{2}|\p{N}/u.test(own) || !element.checkVisibility() || element.closest('.visually-hidden'))
+            // The seabed is a drawing made of characters, hidden from assistive tech: a creature's eyes (ºº) are no word
+            if (
+                !/\p{L}{2}|\p{N}/u.test(own) ||
+                !element.checkVisibility() ||
+                element.closest('.visually-hidden, .seabed')
+            )
                 return [];
             const size = Number.parseFloat(getComputedStyle(element).fontSize);
             return size < 14 ? [`${own}: ${size}`] : [];

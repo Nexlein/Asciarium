@@ -1,8 +1,10 @@
 // The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test
 // runs it in Node. Every length is a CSS pixel of the tank; the renderer measures, the world only moves things.
+import { between, drawOne, drawUpTo, seeded } from './chance.ts';
+import type { Random } from './chance.ts';
 import { GLYPHS, glyph } from './glyphs.ts';
 import { personalityOf } from './personality.ts';
-import type { Personality } from './personality.ts';
+import type { Gait, Move, Personality } from './personality.ts';
 import { aheadOf, drawTurn, poseOf } from './turns.ts';
 import type { Turn, TurnShape, TurnStyle } from './turns.ts';
 
@@ -37,12 +39,12 @@ export interface Swimmer {
     height: number;
     /** How many characters its line has, all as wide. */
     count: number;
-    /** Its ways, read from its id: how it turns round. */
+    /** Its ways, read from its id: how it turns round and how it swims. */
     personality: Personality;
     /** How far its own turn may reach ahead of its head, in pixels (`aheadOf`, turns.ts): measured with its size. */
     reach: number;
     depth: Depth;
-    /** Pixels per second at cruise. */
+    /** Pixels per second at cruise, on its plane. */
     speed: number;
     /** The half-turn under way, as drawn when it started (turns.ts), in its personality's style; none as it cruises
      * along its line. It faces its old way until the turn ends, then swims off from rest. */
@@ -68,7 +70,30 @@ export interface Swimmer {
     rest: number;
     /** Where its body's wave is, in radians: it beats with its pace, faster as it darts off, slower as it brakes. */
     beat: number;
+    /** Its pace this step, all told: the share of its speed it swims at, which its body's wave follows (render.ts). */
+    pace: number;
+    /** Where its gait has it now: going, gliding or at rest, for this many seconds more. */
+    stride: { kind: Stride; left: number };
+    /** The share of its speed its gait and its moves ask for now, eased toward: 1 at cruise. */
+    drive: number;
+    /** Where its mood's two cycles start, in radians. */
+    moods: readonly [number, number];
+    /** A pause or a hop under way: seconds left of how many, and how high a hop goes, in pixels. Seconds to the next
+     * move. */
+    move: { kind: 'pause' | 'hop'; left: number; took: number; height: number } | undefined;
+    nextMove: number;
+    /** How far a hop lifts it now, in pixels. */
+    lift: number;
+    /** A roamer on its way to another height: from and to which lane, seconds into it and how long it takes. Seconds
+     * to the next. */
+    roam: { from: number; to: number; time: number; took: number } | undefined;
+    nextRoam: number;
+    /** How far its nose is up, in degrees: below 0, down. */
+    pitch: number;
 }
+
+/** Where a fish's gait has it: going, gliding (its body still) or at rest. */
+type Stride = 'go' | 'glide' | 'rest';
 
 /** A ring on the water where the pointer passed or tapped: the light field draws it, spreading and fading. */
 interface Ripple {
@@ -135,19 +160,14 @@ const MAX_GAP = 0.25;
 const DEPTH_SPEED = [0.55, 0.85, 1.15] as const;
 /** Seconds a fish coasts on at the start of a turn, slowing to a stop: the turn itself moves its characters. */
 const COAST = 0.35;
-/** Seconds a held fish takes to brake from its cruise to a stop, and a fish let go to speed up again. */
+/** Seconds a held fish takes to brake from its cruise to a stop; a fish let go speeds up again in its own time
+ * (`habits.start` of its swim). */
 const BRAKE_TIME = 0.4;
-const START_TIME = 0.6;
 /** How much of its bob a held fish keeps, about where it was caught: a float of a few pixels, so a mouse kept still
  * stays on it. */
 const HELD_BOB = 0.2;
-/** How often a fish turns round with no wall ahead: once in this many seconds, on average. */
-const WANDER = 40;
-/** Radians per second of the bob. */
-const BOB_RATE = 0.45;
-/** Radians per second of the body's wave at cruise: a beat in about 0.9 seconds. A held fish keeps beating gently, at
- * this share of it; one darting off beats faster, its pace counted up to this many times its cruise. */
-export const BEAT_RATE = 7;
+/** A held fish keeps its body beating gently, at this share of its beat; one darting off beats faster, its pace
+ * counted up to this many times its cruise. */
 const HELD_BEAT = 0.3;
 const MOST_BEAT = 2;
 /** Bubbles at once, at most; the ordinary ones stop short, so the newest fish's stream always finds room. */
@@ -159,53 +179,33 @@ const POP_TIME = 0.18;
 const MAX_RIPPLES = 8;
 export const RIPPLE_LIFE = 3.5;
 /** A tap startles the fish this close to it, in pixels, from the middle of its line: they dart off for DASH_TIME
- * seconds, at up to 1 + DASH_BOOST times their speed. */
+ * seconds, at up to 1 + DASH_BOOST times their speed, more or less as hard as each darts (`habits.dash`). */
 const STARTLE_RADIUS = 140;
 const DASH_TIME = 1.5;
 const DASH_BOOST = 2.5;
 /** How many places across a new fish tries, at most, to start clear of the others. */
 const PLACES = 12;
-
-/** mulberry32: a seeded generator of numbers from 0 to 1, so one seed gives one path. */
-export function seeded(seed: number): () => number {
-    let state = seed | 0;
-    return () => {
-        state = (state + 0x6d2b79f5) | 0;
-        let n = Math.imul(state ^ (state >>> 15), 1 | state);
-        n = (n + Math.imul(n ^ (n >>> 7), 61 | n)) ^ n;
-        return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
-/** A source of numbers from 0 to 1, as Math.random or a seeded sequence. */
-export type Random = () => number;
-
-/** A number from `low` to `high`, drawn. */
-export function between(random: () => number, low: number, high: number): number {
-    return low + random() * (high - low);
-}
-
-/** A whole number from 0 to `max`, drawn with `random`: an index, or a hue. */
-export function drawUpTo(random: () => number, max: number): number {
-    return Math.floor(random() * (max + 1));
-}
-
-/** One entry of a list, drawn with `random` (below 1, as `Math.random`): none from an empty one. */
-export function drawOne<T>(random: () => number, list: readonly [T, ...T[]]): T;
-export function drawOne<T>(random: () => number, list: readonly T[]): T | undefined;
-export function drawOne<T>(random: () => number, list: readonly T[]): T | undefined {
-    return list[drawUpTo(random, list.length - 1)];
-}
-
-/** The list in an order drawn with `random`, every order as likely (Fisher-Yates); the list itself unchanged. */
-export function shuffled<T>(list: readonly T[], random: () => number): T[] {
-    const out = [...list];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = drawUpTo(random, i);
-        [out[i], out[j]] = [out[j]!, out[i]!];
-    }
-    return out;
-}
+/** A fish starts in the emptiest lane this far, in the tank's heights, from the height it likes; a roamer roams as far
+ * about it, every so many seconds, taking at least a second to get there. */
+const AROUND = 0.3;
+const ROAM_WAIT = [6, 14] as const;
+/** How much of its speed a gait asks for, going and at rest (a stroke's burst and glide are the fish's own,
+ * `strides`); how many seconds each stride lasts. */
+const STRIDES = {
+    go: 1,
+    rest: 0.12,
+    strokes: { go: [0.5, 1.4], glide: [0.8, 2.2] },
+    rests: { go: [5, 12], rest: [1.5, 4] }
+} as const;
+/** The moves: how long a sprint darts, how long a pause lasts, how long a hop takes and how high it goes (in the
+ * fish's heights), how many bubbles at once and how far apart, in pixels. The next move comes in half to one and a
+ * half times its fish's wait. */
+const MOVING = {
+    sprint: [0.6, 1],
+    pause: [1, 2.5],
+    hop: { time: 1, height: [0.6, 1.2] },
+    bubbles: { count: [2, 3], apart: [8, 14] }
+} as const;
 
 /** This value kept between `low` and `high`; `low` when there is no room between them. */
 export function clamp(value: number, low: number, high: number): number {
@@ -235,28 +235,38 @@ export function createWorld(seed: number, tank: Tank): World {
 /** Where a fish is let into the water, and the way it faces there. */
 export type Launch = Pick<Swimmer, 'x' | 'y' | 'facing'>;
 
-/** A fish joins the world, cruising in the emptiest stretch of water, clear of the others; or, `from` a point it was
- * let go at (the maker's preview), there, at rest, the way it faced, on the lane nearest that height. */
+/** A fish joins the world, cruising in the emptiest stretch of water about the height it likes, clear of the others;
+ * or, `from` a point it was let go at (the maker's preview), there, at rest, the way it faced, on the lane nearest
+ * that height. Its personality is its id's, unless one is given (a test's). */
 export function addFish(
     world: World,
-    fish: { id: string; width: number; height: number; count: number; depth: Depth; marked?: boolean },
+    fish: {
+        id: string;
+        width: number;
+        height: number;
+        count: number;
+        depth: Depth;
+        marked?: boolean;
+        personality?: Personality;
+    },
     from?: Launch
 ): Swimmer {
     const { tank, random } = world;
     const marked = fish.marked ?? false;
-    const bob = between(random, 4, 14);
-    const lane = from ? laneAt(tank, from.y, bob) : emptiestLane(world);
+    const personality = fish.personality ?? personalityOf(fish.id);
+    const { swim: ways } = personality;
+    const bob = ways.path.reach;
+    const lane = from ? laneAt(tank, from.y, bob) : emptiestLane(world, ways.path.height);
     const line = lineOf(tank, lane, bob);
     const phase = between(random, 0, 2 * Math.PI);
     const going = from ? 0 : 1;
-    const y = bobbed({ line, bob, phase, going, rest: 0 }, world.t);
-    const personality = personalityOf(fish.id);
+    const y = bobbed({ line, bob, phase, going, rest: 0, lift: 0, personality }, world.t);
     const swimmer: Swimmer = {
         ...fish,
         x: from ? clamp(from.x, tank.left, tank.left + room(tank, fish.width)) : clearPlace(world, { ...fish, y }),
         y,
         facing: from?.facing ?? (random() < 0.5 ? 'right' : 'left'),
-        speed: between(random, 18, 38) * DEPTH_SPEED[fish.depth],
+        speed: ways.speed * DEPTH_SPEED[fish.depth],
         personality,
         reach: 0,
         turn: undefined,
@@ -272,7 +282,17 @@ export function addFish(
         going,
         rest: 0,
         // Out of step with the others, as its bob
-        beat: phase
+        beat: phase,
+        pace: going,
+        stride: { kind: 'go', left: strideTime(random, ways.gait, 'go') },
+        drive: 1,
+        moods: [between(random, 0, 2 * Math.PI), between(random, 0, 2 * Math.PI)],
+        move: undefined,
+        nextMove: moveWait(random, ways.moves.every),
+        lift: 0,
+        roam: undefined,
+        nextRoam: between(random, ...ROAM_WAIT),
+        pitch: 0
     };
     swimmer.reach = aheadOf(personality.turn, shapeOf(tank, swimmer));
     world.fish.push(swimmer);
@@ -299,12 +319,16 @@ function clearPlace(world: World, fish: Pick<Swimmer, 'width' | 'height' | 'y'>)
     return best;
 }
 
-/** The middle of the widest gap between the lanes taken, give or take a tenth of it, so the fish spread out. */
-function emptiestLane(world: World): number {
-    let start = 0;
+/** The middle of the widest gap between the lanes taken, `AROUND` the height a fish likes, give or take a tenth of it,
+ * so the fish spread out. */
+function emptiestLane(world: World, likes: number): number {
+    const low = Math.max(likes - AROUND, 0);
+    const high = Math.min(likes + AROUND, 1);
+    const taken = world.fish.map((fish) => fish.lane).filter((lane) => lane > low && lane < high);
+    let start = low;
     let gap = 0;
-    let previous = 0;
-    for (const lane of [...world.fish.map((fish) => fish.lane).toSorted((a, b) => a - b), 1]) {
+    let previous = low;
+    for (const lane of [...taken.toSorted((a, b) => a - b), high]) {
         if (lane - previous > gap) {
             start = previous;
             gap = lane - previous;
@@ -402,25 +426,43 @@ function moveBubble(world: World, bubble: Bubble): boolean {
     return true;
 }
 
-/** Where in its bob a fish is at `t`, from -1 (top) to 1 (bottom). */
-function sway(fish: Pick<Swimmer, 'phase'>, t: number): number {
-    return Math.sin(t * BOB_RATE + fish.phase);
+/** Where in its bob a fish is at `t`, from -1 (top) to 1 (bottom): its path's wave, and a quicker one under it. */
+function sway(fish: Pick<Swimmer, 'phase' | 'personality'>, t: number): number {
+    const { rate, wobble, kick } = fish.personality.swim.path;
+    const at = t * rate + fish.phase;
+    return (1 - wobble) * Math.sin(at) + wobble * Math.sin(kick * at + fish.phase);
 }
 
 /** Where a fish is up and down at `t`: held, its bob shrinks about where it was caught, and grows back as it swims
- * off. */
-function bobbed(fish: Pick<Swimmer, 'line' | 'bob' | 'phase' | 'going' | 'rest'>, t: number): number {
+ * off; a hop lifts it, less as it brakes, so a fish held mid-hop stays under a mouse kept still. */
+function bobbed(
+    fish: Pick<Swimmer, 'line' | 'bob' | 'phase' | 'going' | 'rest' | 'lift' | 'personality'>,
+    t: number
+): number {
     const reach = HELD_BOB + (1 - HELD_BOB) * fish.going;
-    return fish.line + fish.bob * (sway(fish, t) * reach + fish.rest * (1 - reach));
+    return fish.line + fish.bob * (sway(fish, t) * reach + fish.rest * (1 - reach)) - fish.lift * reach;
 }
 
-/** A fish's shape, for its turns: how far a U may rise or sink, its line's bob kept in the tank. */
+/** Seconds a stride of a gait lasts: drawn for strokes and rests, for good at a steady gait. */
+function strideTime(random: Random, gait: Gait, kind: Stride): number {
+    if (gait === 'steady') return Infinity;
+    const [low, high] =
+        kind === 'go' ? STRIDES[gait].go : gait === 'strokes' ? STRIDES.strokes.glide : STRIDES.rests.rest;
+    return between(random, low, high);
+}
+
+/** Seconds to a fish's next move: half to one and a half times its wait. */
+function moveWait(random: Random, every: number): number {
+    return every * between(random, 0.5, 1.5);
+}
+
+/** A fish's shape, for its turns: how far a U may rise or sink, its line's bob and a hop's lift kept in the tank. */
 function shapeOf(tank: Tank, fish: Swimmer): TurnShape {
     return {
         count: fish.count,
         advance: fish.width / fish.count,
         size: fish.height,
-        room: { up: fish.line - fish.bob - tank.top, down: tank.bottom - fish.line - fish.bob }
+        room: { up: fish.line - fish.bob - fish.lift - tank.top, down: tank.bottom - fish.line - fish.bob }
     };
 }
 
@@ -464,6 +506,7 @@ function endTurn(world: World, fish: Swimmer): void {
     fish.x = clamp(landing(fish, fish.turn), tank.left, tank.left + room(tank, fish.width));
     fish.lane = laneAt(tank, fish.line + fish.turn.end.dy, fish.bob);
     fish.line = lineOf(tank, fish.lane, fish.bob);
+    fish.roam = undefined;
     fish.facing = fish.facing === 'right' ? 'left' : 'right';
     dropTurn(fish);
     fish.going = 0;
@@ -498,30 +541,150 @@ export function lineBox(fish: Swimmer): { left: number; top: number; width: numb
     return { left, top, width: Math.max(...rights) - left, height: Math.max(...bottoms) - top };
 }
 
-/** Ends every turn under way at once: for a tank held still, where no frame would finish them. */
+/** Ends every turn under way at once, and levels every fish: for a tank held still, where no frame would finish them
+ * and every line is straight. */
 export function endTurns(world: World): void {
-    for (const fish of world.fish) endTurn(world, fish);
+    for (const fish of world.fish) {
+        endTurn(world, fish);
+        fish.pitch = 0;
+    }
+}
+
+/** Moves a fish's gait on: a stride over, the next is drawn, a burst after a glide, a rest after going, and back. */
+function stride(world: World, fish: Swimmer): void {
+    const { gait } = fish.personality.swim;
+    fish.stride.left -= STEP;
+    if (fish.stride.left > 0) return;
+    const kind: Stride = fish.stride.kind !== 'go' ? 'go' : gait === 'strokes' ? 'glide' : 'rest';
+    fish.stride = { kind, left: strideTime(world.random, gait, kind) };
+}
+
+/** A fish darting off, from a tap or a sprint, goes at once: a pause ends, its gait starts a stroke anew, at full
+ * drive, so the dash is not muted by a glide or a rest. */
+function rouse(random: Random, fish: Swimmer): void {
+    if (fish.move?.kind === 'pause') fish.move = undefined;
+    fish.stride = { kind: 'go', left: strideTime(random, fish.personality.swim.gait, 'go') };
+    fish.drive = Math.max(fish.drive, STRIDES.go);
+}
+
+/** The share of its speed a fish's gait and moves ask for now: none in a pause. */
+function driveFor(fish: Swimmer): number {
+    if (fish.move?.kind === 'pause') return 0;
+    const { gait, strides } = fish.personality.swim;
+    if (fish.stride.kind === 'go') return gait === 'strokes' ? strides.burst : STRIDES.go;
+    return fish.stride.kind === 'glide' ? strides.glide : STRIDES.rest;
+}
+
+/** How a fish's mood takes its pace now: up or down by up to its swing, over its two slow cycles. */
+function moodOf(fish: Swimmer, t: number): number {
+    const { swing, periods } = fish.personality.swim.mood;
+    const cycle = (at: 0 | 1) => Math.sin((2 * Math.PI * t) / periods[at] + fish.moods[at]);
+    return 1 + swing * (0.6 * cycle(0) + 0.4 * cycle(1));
+}
+
+/** A roamer, now and then, goes to another height about the one it likes, easing in and out, as fast as it climbs. */
+function roam(world: World, fish: Swimmer): void {
+    const { path } = fish.personality.swim;
+    if (path.style !== 'roams') return;
+    if (!fish.roam) {
+        fish.nextRoam -= STEP;
+        if (fish.nextRoam > 0) return;
+        fish.nextRoam = between(world.random, ...ROAM_WAIT);
+        const to = clamp(path.height + between(world.random, -AROUND, AROUND), 0, 1);
+        fish.roam = { from: fish.lane, to, time: 0, took: Math.max(Math.abs(to - fish.lane) / path.climb, 1) };
+    }
+    const { from, to, took } = fish.roam;
+    fish.roam.time += STEP;
+    const done = Math.min(fish.roam.time / took, 1);
+    fish.lane = from + (to - from) * done * done * (3 - 2 * done);
+    fish.line = lineOf(world.tank, fish.lane, fish.bob);
+    if (done === 1) fish.roam = undefined;
+}
+
+/** A move under way goes on to its end; a fish free to (`may`) makes its next one when its wait is out: a sprint, a
+ * pause, a hop if there is room above it, a few bubbles if it blows any. */
+function moveOn(world: World, fish: Swimmer, may: boolean): void {
+    const { random } = world;
+    if (fish.move) {
+        fish.move.left = Math.max(fish.move.left - STEP, 0);
+        if (fish.move.kind === 'hop')
+            fish.lift = fish.move.height * Math.sin(Math.PI * (1 - fish.move.left / fish.move.took));
+        if (fish.move.left === 0) {
+            fish.move = undefined;
+            fish.lift = 0;
+        }
+        return;
+    }
+    if (!may) return;
+    fish.nextMove -= STEP;
+    if (fish.nextMove > 0) return;
+    const { kinds, every } = fish.personality.swim.moves;
+    fish.nextMove = moveWait(random, every);
+    // Far fish blow none: their bubbles would cross the planes in front of them, so they make their other move
+    const kind: Move | undefined = drawOne(
+        random,
+        kinds.filter((move) => move !== 'bubbles' || fish.depth > 0)
+    );
+    if (kind === 'sprint') {
+        fish.dash = between(random, ...MOVING.sprint);
+        rouse(random, fish);
+    }
+    if (kind === 'pause') {
+        const took = between(random, ...MOVING.pause);
+        fish.move = { kind, left: took, took, height: 0 };
+    }
+    if (kind === 'hop') {
+        const height = between(random, ...MOVING.hop.height) * fish.height;
+        if (fish.line - fish.bob - height >= world.tank.top)
+            fish.move = { kind, left: MOVING.hop.time, took: MOVING.hop.time, height };
+    }
+    if (kind === 'bubbles') {
+        const head = fish.facing === 'right' ? fish.x + fish.width : fish.x - 8;
+        const count = Math.round(between(random, ...MOVING.bubbles.count));
+        for (let k = 0, y = fish.y - 2; k < count; k++, y -= between(random, ...MOVING.bubbles.apart))
+            blow(world, head, y, fish.marked);
+    }
+}
+
+/** Tilts a fish's nose up as it climbs (`rising`, pixels a second), down as it dives, as far and as quick as it does;
+ * level again while it is held or turns. */
+function pitch(fish: Swimmer, rising: number, level: boolean): void {
+    const { gain, most, ease } = fish.personality.swim.tilt;
+    const aim = level ? 0 : clamp(rising * gain, -most, most);
+    fish.pitch += (aim - fish.pitch) * Math.min(STEP * ease, 1);
 }
 
 function swim(world: World, fish: Swimmer): void {
     const { tank } = world;
     // Held, it brakes and floats where it stopped, a turn under way paused; let go, it speeds up again
     const held = fish.id === world.held;
-    fish.going = held ? Math.max(fish.going - STEP / BRAKE_TIME, 0) : Math.min(fish.going + STEP / START_TIME, 1);
+    fish.going = held
+        ? Math.max(fish.going - STEP / BRAKE_TIME, 0)
+        : Math.min(fish.going + STEP / fish.personality.swim.habits.start, 1);
     if (fish.going === 1) fish.rest = sway(fish, world.t);
-    let pace = fish.going;
+    // Free, it goes its own way: its gait, its roaming, a move now and then; a move under way ends anyhow. A roam waits
+    // for a move to end, so a hop stays below the top it was measured against
+    const loose = !held && !fish.turn;
+    if (loose) stride(world, fish);
+    if (loose && !fish.move) roam(world, fish);
+    moveOn(world, fish, loose && fish.dash === 0);
+    fish.drive += (driveFor(fish) - fish.drive) * Math.min(STEP * fish.personality.swim.strides.ease, 1);
+    let pace = fish.going * fish.drive * moodOf(fish, world.t);
     if (fish.turn) {
         if (!held) fish.turning += STEP;
         pace *= Math.max(1 - fish.turning / COAST, 0);
     }
     if (fish.dash > 0) {
-        pace *= 1 + (DASH_BOOST * fish.dash) / DASH_TIME;
+        pace *= 1 + (DASH_BOOST * fish.personality.swim.habits.dash * fish.dash) / DASH_TIME;
         fish.dash = Math.max(fish.dash - STEP, 0);
     }
-    fish.beat += BEAT_RATE * (HELD_BEAT + (1 - HELD_BEAT) * Math.min(pace, MOST_BEAT)) * STEP;
+    fish.pace = pace;
+    fish.beat += fish.personality.swim.beat * (HELD_BEAT + (1 - HELD_BEAT) * Math.min(pace, MOST_BEAT)) * STEP;
     const heading = fish.facing === 'right' ? 1 : -1;
     fish.x = clamp(fish.x + heading * fish.speed * pace * STEP, tank.left, tank.left + room(tank, fish.width));
+    const before = fish.y;
     fish.y = bobbed(fish, world.t);
+    pitch(fish, (before - fish.y) / STEP, !loose);
     // Far fish blow none: their bubbles would cross the planes in front of them
     if (fish.depth > 0) {
         fish.nextBubble -= STEP;
@@ -541,7 +704,7 @@ function swim(world: World, fish: Swimmer): void {
         // Room left once it coasted, one step's swim allowed: the zone above is entered within a step
         const free = space - coast + fish.speed * pace * STEP;
         if (space <= ahead) startTurn(world, fish, true, free);
-        else if (world.random() < STEP / WANDER) startTurn(world, fish, false, free);
+        else if (world.random() < STEP / fish.personality.swim.habits.wander) startTurn(world, fish, false, free);
     }
 }
 
@@ -598,6 +761,7 @@ export function tap(world: World, x: number, y: number): void {
         dropTurn(fish);
         fish.facing = away;
         fish.dash = DASH_TIME;
+        rouse(world.random, fish);
     }
 }
 

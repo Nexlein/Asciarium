@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { seeded } from './sim.ts';
+import { seeded } from './chance.ts';
 import { composeSeabed } from './seabed/compose.ts';
 import type { Sprite } from './seabed/grid.ts';
 import { GLYPHS, glyph, glyphs } from './glyphs.ts';

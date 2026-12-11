@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import type { Fish, FishParts } from '../shared/fish.ts';
 import { HUE_MAX } from '../shared/fish.ts';
-import { drawOne, drawUpTo, seeded } from '../src/tank/sim.ts';
+import { drawOne, drawUpTo, seeded } from '../src/tank/chance.ts';
 import type { Theme } from '../src/ui/themes.ts';
 import { latest } from '../tests/fixtures.ts';
 
