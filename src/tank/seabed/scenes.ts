@@ -8,9 +8,10 @@ import type { Creature, Seabed } from './compose.ts';
 import { tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
-import { EYES, KELP, PLUME, bush, fan, flowers, grass, rock, starfish, tubes } from './pieces.ts';
+import { GLYPHS, glyph } from '../glyphs.ts';
+import { anemoneShape, bush, eyes, fan, flowers, grass, rock, starfish, tubes, turns } from './pieces.ts';
 import type { Flowers } from './pieces.ts';
-import { ANCHOR, BOTTLE, CLAM, ROAM, SCALLOP, SEAHORSE, SNAIL, URCHIN, cellsOf, dress } from './pixels.ts';
+import { ANCHOR, CLAM, ROAM, SCALLOP, SEAHORSE, SNAIL, URCHIN, bottle, cellsOf, dress } from './pixels.ts';
 import type { Figure } from './pixels.ts';
 
 /** What a scene lays its pieces with: the ground, the floor's random and the hues' own, the budget, the floor's lists
@@ -71,7 +72,7 @@ function worms(lay: Lay, col: number, count: number): void {
         );
         lay.seabed.plumes.push({
             ...alive(lay, x, foot + tall),
-            ch: drawOne(random, PLUME.out),
+            ch: glyph(random, GLYPHS.plume),
             hue: (shade + (i - 1) * 20 + 360) % 360
         });
     }
@@ -137,12 +138,12 @@ function stamped(lay: Lay, sprite: Sprite): Part {
 
 /** A starfish, in a hue of its own. */
 export function star(lay: Lay): Part {
-    return stamped(lay, tinted(starfish(), hue(lay), lay.paint));
+    return stamped(lay, tinted(starfish(lay.random), hue(lay), lay.paint));
 }
 
 /** A few sea flowers stamped on the sand, open, in hues of their own. */
 export function posy(lay: Lay): Part {
-    return stamped(lay, tinted(flowers(lay.random, 0).open, hue(lay), lay.paint, FLOWER_SPREAD));
+    return stamped(lay, tinted(flowers(lay.random, lay.random() * 0.5).open, hue(lay), lay.paint, FLOWER_SPREAD));
 }
 
 /** A pixel thing that stands still, on sand levelled under it. */
@@ -175,7 +176,12 @@ export const ANEMONE = { foot: 1, reach: 4 } as const;
 /** An anemone on the sand at this column, in hues of its own: bubbles rise from it (src/tank/tank.ts). */
 function anemone(lay: Lay, col: number): void {
     lay.ground.settle(col - ANEMONE.foot, 2 * ANEMONE.foot + 1);
-    lay.seabed.anemones.push({ ...alive(lay, col, lay.ground.surface(col)), hue: hue(lay), tip: hue(lay) });
+    lay.seabed.anemones.push({
+        ...alive(lay, col, lay.ground.surface(col)),
+        hue: hue(lay),
+        tip: hue(lay),
+        shape: anemoneShape(lay.random)
+    });
 }
 
 /** An anemone on open sand, room for its tentacles either side: a floor without a reef takes one, for the bubbles. */
@@ -219,14 +225,14 @@ export function reef(lay: Lay): Part {
                     ...alive(lay, left + Math.round(between(random, 3, rockWidth - 3)), foot + 1),
                     height: Math.round(within(random, budget.kelp.height)),
                     far: random() < 0.4,
-                    turns: drawOne(random, KELP)
+                    turns: turns(random)
                 });
             ground.stamp(main.sprite, left, foot);
             seabed.rocks.push({ col: left, row: foot, profile: main.profile });
             if (main.cave && random() < budget.chance.eyes)
                 seabed.eyes.push({
                     ...alive(lay, left + main.cave.col + Math.floor((main.cave.width - 2) / 2), foot + 1),
-                    open: drawOne(random, EYES.open)
+                    ...eyes(random)
                 });
             if (side) {
                 const at = sideLeft ? start : left + rockWidth - 3;
@@ -292,11 +298,11 @@ export function garden(lay: Lay): Part {
     return sideBySide(lay, [...corner(left), ...middle, ...corner(right)], 1, 1);
 }
 
-/** A wreck: a bottle with a message, or an anchor; a clam or a scallop beside it, a starfish, an urchin now and
+/** A wreck: a bottle or an anchor; a clam or a scallop beside it, a starfish, an urchin now and
  * then. */
 export function wreck(lay: Lay): Part {
     const { random, budget, seabed } = lay;
-    const thing = random() < budget.chance.bottle ? BOTTLE : ANCHOR;
+    const thing = random() < budget.chance.bottle ? bottle(random) : ANCHOR;
     const shell = random() < budget.chance.clam ? CLAM : random() < budget.chance.scallop ? SCALLOP : undefined;
     const starred = random() < budget.chance.starfish;
     const spiny = random() < budget.chance.urchin;

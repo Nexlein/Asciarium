@@ -11,9 +11,10 @@ import type { Budget } from './budget.ts';
 import { GRID, blank } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { createGround, farDunes } from './ground.ts';
-import { COCKLE, CRAB, HERMIT, PEBBLES, ROAM, SHRIMP, SPIRAL, dress } from './pixels.ts';
+import { COCKLE, CRAB, HERMIT, ROAM, SHRIMP, SPIRAL, dress, pebbles } from './pixels.ts';
 import type { Look } from './pixels.ts';
 import { trinket } from './pieces.ts';
+import type { AnemoneShape } from './pieces.ts';
 import { ANEMONE, anemoneBed, creature, garden, meadow, posy, prop, reef, star, wreck } from './scenes.ts';
 import type { Lay, Part } from './scenes.ts';
 
@@ -47,15 +48,15 @@ export interface Seabed {
     rocks: { col: number; row: number; profile: number[] }[];
     /** Kelp, some of it further back and darker, and the characters it winds with. */
     kelp: (Living & { height: number; far: boolean; turns: string })[];
-    anemones: (Living & { hue: number; tip: number })[];
+    anemones: (Living & { hue: number; tip: number; shape: AnemoneShape })[];
     grass: (Living & { sprite: Sprite })[];
     plumes: (Living & { ch: string; hue: number })[];
     clams: Creature[];
     /** Pixel things that stand still: an anchor, a scallop, an urchin. */
     props: { col: number; row: number; look: Look }[];
     shrimps: Creature[];
-    /** Eyes in a cave, in the shape they open in. */
-    eyes: (Living & { open: string })[];
+    /** Eyes in a cave, open, and as they blink. */
+    eyes: (Living & { open: string; shut: string })[];
     snails: Creature[];
     hermits: Creature[];
     /** A garden's corals, whose hues drift. */
@@ -193,7 +194,7 @@ export function composeSeabed(
                 ? star(lay)
                 : kind < 0.55
                   ? posy(lay)
-                  : prop(lay, drawOne(random, [PEBBLES, COCKLE, SPIRAL] as const));
+                  : prop(lay, random() < 1 / 3 ? pebbles(random) : drawOne(random, [COCKLE, SPIRAL] as const));
         layOpen(thing);
     }
 

@@ -1,6 +1,6 @@
 # ADR 0018: The tank's engine, a world apart from the page
 
-- Status: Superseded by [ADR 0028](0028-the-seabed-is-drawn-at-random.md), partly: the floor
+- Status: Superseded by [ADR 0028](0028-the-seabed-is-drawn-at-random.md), partly: the floor; and by [ADR 0030](0030-the-decor-is-generated-from-rules.md), partly: the decor's looks
 - Date: 2026-12-06
 - Links: [#22](https://github.com/Nexlein/Asciarium/pull/22) (the engine), then the tank's look and its fish
 

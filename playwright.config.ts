@@ -6,15 +6,18 @@ const CI = !!process.env.CI;
 // Set by scripts/visual.ts (npm run test:visual) in Playwright's Docker image: pixels differ between machines, so the
 // visual tests run there only, and alone
 const VISUAL = !!process.env.VISUAL_TESTS;
+// Set by scripts/gallery.ts (npm run gallery): the gallery of floors only, for the eye
+const GALLERY = !!process.env.GALLERY;
 
 /**
  * Browser tests against the production build (`dist/`), served by `vite preview`
  * with the same security headers as Vercel (see vite.config.ts).
- * Run locally with `npm run test:e2e` (builds first); the visual tests with `npm run test:visual`.
+ * Run locally with `npm run test:e2e` (builds first); the visual tests with `npm run test:visual`; the gallery of
+ * floors with `npm run gallery`.
  */
 export default defineConfig({
     testDir: 'e2e',
-    testIgnore: 'visual.spec.ts',
+    testIgnore: ['visual.spec.ts', 'gallery.spec.ts'],
     fullyParallel: true,
     forbidOnly: CI,
     retries: 0, // a test that needs a second try is a bug to fix, not noise to hide
@@ -77,6 +80,12 @@ export default defineConfig({
                       use: { ...devices['Desktop Chrome'] }
                   }
               ]
+          }
+        : {}),
+    ...(GALLERY
+        ? {
+              testIgnore: [],
+              projects: [{ name: 'gallery', testMatch: 'gallery.spec.ts', use: { ...devices['Desktop Chrome'] } }]
           }
         : {})
 });

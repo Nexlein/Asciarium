@@ -1,5 +1,6 @@
 // The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test
 // runs it in Node. Every length is a CSS pixel of the tank; the renderer measures, the world only moves things.
+import { GLYPHS, glyph } from './glyphs.ts';
 import { personalityOf } from './personality.ts';
 import type { Personality } from './personality.ts';
 import { aheadOf, drawTurn, poseOf } from './turns.ts';
@@ -77,15 +78,17 @@ interface Ripple {
     t0: number;
 }
 
-/** A bubble's look as it rises: a dot, then bigger rings, a star when it pops at the surface. */
-type BubbleGlyph = '.' | '°' | 'o' | 'O' | '*';
-
 export interface Bubble {
     /** Unique in its world: the renderer keys its element on it. */
     id: number;
     x: number;
     y: number;
-    glyph: BubbleGlyph;
+    /** What it shows now, one of its `looks`: four round things, smallest first, as it rises, then a star as it pops
+     * at the surface. Each bubble draws its own. */
+    glyph: string;
+    looks: string;
+    /** How far its halo spreads, 0 to 1. */
+    glow: number;
     /** Blown by the newest fish. */
     marked: boolean;
     /** Where it started, how long it has risen, how fast, and its sway's phase. */
@@ -327,14 +330,30 @@ function bubbleWait(marked: boolean, random: () => number): number {
     return marked ? between(random, 0.6, 1.4) : between(random, 6, 18);
 }
 
+/** A bubble's looks: four round things, from one of the three smallest up a step or two each time, as far as the
+ * family leaves room, then a star. */
+export function bubbleLooks(random: Random): string {
+    const round = Array.from(GLYPHS.round);
+    const sizes = [Math.floor(random() * 3)];
+    while (sizes.length < 4) {
+        // Room for the steps still to come
+        const most = round.length - 1 - sizes.at(-1)! - (3 - sizes.length);
+        sizes.push(sizes.at(-1)! + Math.min(most, 1 + Math.floor(random() * 2)));
+    }
+    return sizes.map((size) => round[size]).join('') + glyph(random, GLYPHS.star);
+}
+
 /** Lets out a bubble, unless the tank holds enough already. */
 function blow(world: World, x: number, y: number, marked: boolean): void {
     if (world.bubbles.length >= (marked ? MAX_BUBBLES : ORDINARY_BUBBLES)) return;
+    const looks = bubbleLooks(world.random);
     world.bubbles.push({
         id: world.bubbleId++,
         x,
         y,
-        glyph: '.',
+        glyph: looks[0]!,
+        looks,
+        glow: world.random(),
         marked,
         from: y,
         life: 0,
@@ -344,22 +363,21 @@ function blow(world: World, x: number, y: number, marked: boolean): void {
     });
 }
 
-/** The floor's anemones: each lets out a burst of one to three bubbles now and then. */
+/** The floor's anemones: each lets out a burst of one to four bubbles now and then, the first anywhere in its first
+ * wait and a half, so the tank never opens on every anemone at once. */
 export function setVents(world: World, spots: readonly { x: number; y: number }[]): void {
-    world.vents = spots.map(({ x, y }) => ({
-        x,
-        y,
-        every: between(world.random, 2.2, 4.2),
-        next: between(world.random, 0, 2)
-    }));
+    world.vents = spots.map(({ x, y }) => {
+        const every = between(world.random, 2.2, 4.2);
+        return { x, y, every, next: between(world.random, 0, 1.5 * every) };
+    });
 }
 
-/** The glyph for how far a bubble has risen to the surface, 0 to 1. */
-function bubbleGlyph(risen: number): BubbleGlyph {
-    if (risen < 0.12) return '.';
-    if (risen < 0.4) return '°';
-    if (risen < 0.75) return 'o';
-    return 'O';
+/** Which of its looks a bubble shows, risen this far to the surface, 0 to 1: the first ends a little past a tenth. */
+function bubbleStage(risen: number): number {
+    if (risen < 0.12) return 0;
+    if (risen < 0.4) return 1;
+    if (risen < 0.75) return 2;
+    return 3;
 }
 
 /** Where a bubble at this x pops: at the surface, or at the foot of the bar's controls above it. */
@@ -378,9 +396,9 @@ function moveBubble(world: World, bubble: Bubble): boolean {
     bubble.x += Math.sin(bubble.life * 3 + bubble.phase) * 24 * STEP;
     const surface = surfaceAt(world.tank, bubble.x);
     if (bubble.y <= surface) {
-        bubble.glyph = '*';
+        bubble.glyph = bubble.looks.at(-1)!;
         bubble.popping = POP_TIME;
-    } else bubble.glyph = bubbleGlyph((bubble.from - bubble.y) / (bubble.from - surface));
+    } else bubble.glyph = bubble.looks[bubbleStage((bubble.from - bubble.y) / (bubble.from - surface))]!;
     return true;
 }
 
@@ -590,8 +608,9 @@ function step(world: World): void {
         vent.next -= STEP;
         if (vent.next > 0) continue;
         vent.next = vent.every * (0.5 + world.random());
-        const burst = 1 + drawUpTo(world.random, 2);
-        for (let k = 0; k < burst; k++) blow(world, vent.x + world.random() * 6, vent.y - k * 14, false);
+        const burst = 1 + drawUpTo(world.random, 3);
+        for (let k = 0, y = vent.y; k < burst; k++, y -= between(world.random, 10, 20))
+            blow(world, vent.x + world.random() * 6, y, false);
     }
     world.bubbles = world.bubbles.filter((bubble) => moveBubble(world, bubble));
     world.ripples = world.ripples.filter((ring) => world.t - ring.t0 < RIPPLE_LIFE);

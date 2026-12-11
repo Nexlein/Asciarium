@@ -48,7 +48,8 @@ class Part {
 
 const living = (moves: boolean): Living => ({ col: 0, row: 0, moves, tempo: 0.5 });
 
-/** A seabed of a moving stalk, a still one, an anemone of three tentacles, and a crab ten columns across. */
+/** A seabed of a moving stalk, a still one, an anemone of three tentacles, and a crab ten columns across, along the
+ * sand or two rows up over a rock. */
 function seabed() {
     const [moving, still, element, walk, halt, left, right] = Array.from({ length: 7 }, () => new Part());
     const tentacles = [new Part(), new Part(), new Part()];
@@ -68,7 +69,10 @@ function seabed() {
             walk,
             halt,
             steps: [left, right],
-            path: Array.from({ length: 10 }, (_, i) => ({ x: i * 7, y: 0 })),
+            ways: [
+                Array.from({ length: 10 }, (_, i) => ({ x: i * 7, y: 0 })),
+                Array.from({ length: 10 }, (_, i) => ({ x: i * 7, y: -24 }))
+            ],
             tempo: 0.5
         },
         remove: () => undefined
@@ -130,6 +134,24 @@ describe('startLife', () => {
         // Its stop and its time away drawn anew: another timing on the way
         expect(crab.live[0]!.keyframes.map(({ offset }) => offset)).not.toEqual(
             first!.keyframes.map(({ offset }) => offset)
+        );
+    });
+
+    it('crosses along the sand some times and over the rocks others, either way', () => {
+        const { drawn, crab } = seabed();
+        startLife(drawn, () => true);
+        const crossings = Array.from({ length: 40 }, () => {
+            const [animation] = crab.live;
+            animation!.onfinish!();
+            return String(animation!.keyframes[0]!.transform);
+        });
+        expect(new Set(crossings)).toEqual(
+            new Set([
+                'translate(0.0px, 0.0px)',
+                'translate(63.0px, 0.0px)',
+                'translate(0.0px, -24.0px)',
+                'translate(63.0px, -24.0px)'
+            ])
         );
     });
 

@@ -3,24 +3,27 @@ import { seeded } from '../sim.ts';
 import * as pixels from './pixels.ts';
 import type { Figure } from './pixels.ts';
 
-const { cellsOf, dress, facesLeft, pose } = pixels;
+const { bottle, cellsOf, colour, dress, facesLeft, pebbles, pose } = pixels;
 
 /** Every figure the module draws, by name. */
 const FIGURES = Object.entries(pixels).filter(
     (entry): entry is [string, Figure] => typeof entry[1] === 'object' && 'poses' in entry[1]
 );
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+/** Figures drawn for a floor, from a few seeds. */
+const DRAWN: [string, Figure][] = SEEDS.flatMap((seed) => [
+    [`bottle ${seed}`, bottle(seeded(seed))],
+    [`pebbles ${seed}`, pebbles(seeded(seed))]
+]);
 
 describe('every figure', () => {
     it('is there: the small creatures and things', () => {
         expect(FIGURES.map(([name]) => name).toSorted()).toEqual([
             'ANCHOR',
-            'BOTTLE',
             'CLAM',
             'COCKLE',
             'CRAB',
             'HERMIT',
-            'PEBBLES',
             'SCALLOP',
             'SEAHORSE',
             'SHRIMP',
@@ -31,7 +34,7 @@ describe('every figure', () => {
     });
 
     it('has poses of one size, each standing on its foot row, no clear column at its sides', () => {
-        for (const [name, { poses }] of FIGURES) {
+        for (const [name, { poses }] of [...FIGURES, ...DRAWN]) {
             const [first] = poses;
             for (const rows of poses) {
                 expect(rows, name).toHaveLength(first.length);
@@ -52,24 +55,63 @@ describe('every figure', () => {
         }
     });
 
-    it('has more than one palette, each colouring every letter it draws and no other', () => {
-        for (const [name, { poses, palettes }] of FIGURES) {
-            expect(palettes.length, name).toBeGreaterThan(1);
+    it('colours every letter it draws, each once, in a dye or fixed', () => {
+        for (const [name, { poses, dyes, fixed = {} }] of [...FIGURES, ...DRAWN]) {
             const letters = new Set(poses.flatMap((rows) => rows.flatMap((row) => Array.from(row))));
             letters.delete('.');
-            for (const palette of palettes) {
-                expect(Object.keys(palette).toSorted(), name).toEqual([...letters].toSorted());
-                for (const letter of letters) expect(palette[letter], `${name} ${letter}`).toMatch(/^#[0-9a-f]{6}$/);
-            }
+            const coloured = [...dyes.flatMap(({ tones }) => Object.keys(tones)), ...Object.keys(fixed)];
+            expect(new Set(coloured).size, name).toBe(coloured.length);
+            for (const letter of letters) expect(coloured, `${name} ${letter}`).toContain(letter);
+            for (const [letter, value] of Object.entries(fixed))
+                expect(value, `${name} ${letter}`).toMatch(/^#[0-9a-f]{6}$/);
+            for (const { hues } of dyes) for (const [from, to] of hues) expect(from, name).toBeLessThan(to);
+        }
+    });
+});
+
+/** A colour's lightness, chroma and hue. */
+const parts = (css: string) =>
+    css
+        .match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/)!
+        .slice(1)
+        .map(Number);
+
+describe('colour', () => {
+    const figure: Figure = {
+        poses: [['ab']],
+        dyes: [{ hues: [[350, 370]], tones: { a: { l: 0.5, c: 0.1 }, b: { l: 0.8, c: 0.05, turn: 30 } } }],
+        fixed: { w: '#ffffff' },
+        faces: 'front'
+    };
+    it('draws each dye in a hue of its own ranges, wrapping past 360, its letters at their tones and turns', () => {
+        for (const seed of SEEDS) {
+            const palette = colour(figure, seeded(seed));
+            const [l, c, hue] = parts(palette.a!);
+            expect(hue! >= 350 || hue! <= 10).toBe(true);
+            expect(l).toBeCloseTo(0.5, 1);
+            expect(c).toBeGreaterThanOrEqual(0.075);
+            expect(c).toBeLessThanOrEqual(0.12);
+            expect((parts(palette.b!)[2]! - hue! + 360) % 360).toBeCloseTo(30, 0);
+            expect(palette.w).toBe('#ffffff');
+        }
+    });
+
+    it('never draws the same colours twice from forty seeds', () => {
+        const drawn: [string, Figure][] = [
+            ['a bottle', bottle(seeded(1))],
+            ['pebbles', pebbles(seeded(1))]
+        ];
+        for (const [name, each] of [...FIGURES, ...drawn]) {
+            const palettes = SEEDS.map((seed) => JSON.stringify(colour(each, seeded(seed))));
+            expect(new Set(palettes).size, name).toBe(SEEDS.length);
         }
     });
 });
 
 describe('dress', () => {
-    it('draws a figure in each of its palettes, and either way only if it faces one', () => {
+    it('draws a figure either way only if it faces one', () => {
         for (const [name, figure] of FIGURES) {
             const looks = SEEDS.map((seed) => dress(figure, seeded(seed)));
-            expect(new Set(looks.map(({ palette }) => palette)).size, name).toBe(figure.palettes.length);
             const turned = new Set(looks.map((look) => look.turned));
             expect(turned.size, name).toBe(figure.faces === 'front' ? 1 : 2);
         }
@@ -84,6 +126,35 @@ describe('dress', () => {
             expect(figure.poses.length === 1 || most === 0, `${name} moves`).toBe(true);
             expect(most, name).toBeLessThan(figure.poses[0].length / 2);
         }
+        for (const [name, figure] of DRAWN) expect(figure.sinks ?? 0, name).toBeLessThan(figure.poses[0].length / 2);
+    });
+});
+
+describe('bottle', () => {
+    it('is drawn long or short, corked or open, empty, part full or with a message', () => {
+        const bottles = SEEDS.map((seed) => bottle(seeded(seed)).poses[0]);
+        expect(new Set(bottles.map((rows) => rows.length)).size).toBeGreaterThan(5);
+        for (const [letter, what] of [
+            ['c', 'a cork'],
+            ['r', 'a message'],
+            ['f', 'something in it']
+        ]) {
+            const holding = bottles.filter((rows) => rows.some((row) => row.includes(letter!)));
+            expect(holding.length, what).toBeGreaterThan(0);
+            expect(holding.length, what).toBeLessThan(bottles.length);
+        }
+        // A message only behind a cork
+        for (const rows of bottles) if (rows.some((row) => row.includes('r'))) expect(rows.join('')).toContain('c');
+    });
+});
+
+describe('pebbles', () => {
+    it('lays one to three, each of its own size', () => {
+        const drawn = SEEDS.map((seed) => pebbles(seeded(seed)).poses[0]);
+        // Pebbles a clear column apart: as many as the foot row has runs
+        const counts = drawn.map((rows) => rows.at(-1)!.split('.').filter(Boolean).length);
+        expect(new Set(counts)).toEqual(new Set([1, 2, 3]));
+        expect(new Set(drawn.map((rows) => rows.join('\n'))).size).toBeGreaterThan(30);
     });
 });
 
@@ -93,10 +164,10 @@ describe('pose', () => {
             ['ab.', 'cd.'],
             ['.ab', '.cd']
         ],
-        palettes: [{ a: '#000000' }],
+        dyes: [{ hues: [[0, 1]], tones: { a: { l: 0, c: 0 } } }],
         faces: 'left'
     };
-    const palette = figure.palettes[0];
+    const palette = { a: '#000000' };
 
     it('draws a pose as drawn, or mirrored when the look is turned', () => {
         expect(pose({ figure, palette, turned: false, sunk: 0 }, 1).rows).toEqual(['.ab', '.cd']);
@@ -119,7 +190,7 @@ describe('cellsOf', () => {
     it('rounds a figure up to the grid: 2 px pixels over the columns given, rows of 12 px', () => {
         const figure: Figure = {
             poses: [Array.from({ length: 13 }, () => '.'.repeat(20))],
-            palettes: [{}],
+            dyes: [{ hues: [[0, 1]], tones: {} }],
             faces: 'front'
         };
         // 40 px wide over 7 px columns, 26 px high over 12 px rows

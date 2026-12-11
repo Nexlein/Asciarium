@@ -81,7 +81,8 @@ function place(element: HTMLElement, x: number, y: number): void {
     element.style.transform = `translate(${(x + OVERHANG).toFixed(1)}px, ${(y + OVERHANG).toFixed(1)}px)`;
 }
 
-/** Draws the world's bubbles into `plane`: a span for each new one, gone with its bubble. */
+/** Draws the world's bubbles into `plane`: a span for each new one, its halo as wide as the bubble's own, gone with
+ * its bubble. */
 export function bubbleDrawer(plane: HTMLElement): (bubbles: readonly Bubble[]) => void {
     const shown = new Map<number, { element: HTMLElement; glyph: string }>();
     return (bubbles) => {
@@ -92,6 +93,7 @@ export function bubbleDrawer(plane: HTMLElement): (bubbles: readonly Bubble[]) =
             if (!drawn) {
                 const element = document.createElement('span');
                 element.className = bubble.marked ? 'bubble bubble-marked' : 'bubble';
+                element.style.setProperty('--glow', bubble.glow.toFixed(2));
                 plane.append(element);
                 drawn = { element, glyph: '' };
                 shown.set(bubble.id, drawn);

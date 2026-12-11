@@ -3,6 +3,7 @@ import {
     STEP,
     addFish,
     advance,
+    bubbleLooks,
     clamp,
     createWorld,
     drawOne,
@@ -20,6 +21,7 @@ import {
     tap
 } from './sim.ts';
 import type { Bubble, Depth, Swimmer, Tank, World } from './sim.ts';
+import { GLYPHS } from './glyphs.ts';
 import { personalityOf } from './personality.ts';
 import { TURN_STYLES, poseOf } from './turns.ts';
 import type { TurnStyle } from './turns.ts';
@@ -653,8 +655,21 @@ describe('bubbles', () => {
             first ??= world.bubbles[0];
             if (first && world.bubbles.includes(first) && glyphs.at(-1) !== first.glyph) glyphs.push(first.glyph);
         });
-        expect(glyphs).toEqual(['.', '°', 'o', 'O', '*']);
+        expect(glyphs.join('')).toBe(first!.looks);
         expect(world.bubbles).not.toContain(first);
+    });
+
+    it('each draw their looks: round things growing a step or two at a time, then a star', () => {
+        const random = seeded(3);
+        const looks = Array.from({ length: 200 }, () => bubbleLooks(random));
+        const round = Array.from(GLYPHS.round);
+        for (const look of looks) {
+            const sizes = Array.from(look.slice(0, 4), (ch) => round.indexOf(ch));
+            expect(sizes[0]).toBeLessThan(3);
+            for (let i = 1; i < 4; i++) expect(sizes[i]! - sizes[i - 1]!).toBeOneOf([1, 2]);
+            expect(GLYPHS.star).toContain(look[4]);
+        }
+        expect(new Set(looks).size).toBeGreaterThan(30);
     });
 
     it.each([
@@ -668,6 +683,8 @@ describe('bubbles', () => {
             x: 300,
             y: 480 - risen * 450,
             glyph: '.',
+            looks: '.°oO*',
+            glow: 0.5,
             marked: false,
             from: 480,
             life: 0,

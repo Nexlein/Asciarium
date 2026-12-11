@@ -205,13 +205,14 @@ describe('composeSeabed', () => {
                 ...(seabed.crab ? [seabed.crab] : [])
             ].map(({ look }) => look);
         });
-        const byFigure = Map.groupBy(looks, ({ figure }) => figure);
+        const figures = new Set(Object.values(pixels).filter((value) => typeof value === 'object' && 'poses' in value));
+        // The figures drawn for a floor, bottles and pebbles, together
+        const byFigure = Map.groupBy(looks, ({ figure }) => (figures.has(figure) ? figure : 'drawn'));
         // Every figure shows on some floor
-        expect(byFigure.size).toBe(
-            Object.values(pixels).filter((value) => typeof value === 'object' && 'poses' in value).length
-        );
-        for (const [figure, drawn] of byFigure) {
-            expect(new Set(drawn.map(({ palette }) => palette)).size).toBeGreaterThan(1);
+        expect(byFigure.size).toBe(figures.size + 1);
+        for (const drawn of byFigure.values()) {
+            const { figure } = drawn[0]!;
+            expect(new Set(drawn.map(({ palette }) => JSON.stringify(palette))).size).toBeGreaterThan(1);
             if (figure.faces !== 'front') expect(new Set(drawn.map(({ turned }) => turned)).size).toBe(2);
             if (figure.sinks) expect(new Set(drawn.map(({ sunk }) => sunk)).size).toBeGreaterThan(1);
         }

@@ -16,6 +16,7 @@
         "test:visual": "vite build && node scripts/visual.ts",
         "test:visual:update": "vite build && node scripts/visual.ts --update-snapshots=changed",
         "test:redis": "node scripts/test-redis.ts",
+        "gallery": "vite build && node scripts/gallery.ts",
         "codemap": "node scripts/codemap.ts",
         "moderate": "node scripts/moderate.ts",
         "media:brand": "vite build && node scripts/brand-images.ts",

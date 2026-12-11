@@ -151,12 +151,14 @@
     left: calc(100% - 378px);
 }
 
-/* A stalk of kelp: one column of characters, leaning from its foot */
+/* A stalk of kelp: one column of characters, leaning from its foot. A drawing: its line height holds under a visitor's
+   own text spacing, as the seabed's (src/styles/seabed.css) */
 .kelp {
     position: absolute;
     bottom: 42px;
     color: var(--kelp);
-    font: 500 16px/0.92 var(--font-mono);
+    font: 500 16px var(--font-mono);
+    line-height: 0.92 !important;
     transform-origin: 50% 100%;
     will-change: transform;
 }
@@ -446,14 +448,17 @@
     will-change: transform;
 }
 
+/* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/render.ts) */
 .bubble {
+    --halo: calc(3px + var(--glow, 0.5) * 6px);
+
     color: color-mix(in oklab, var(--ink) 60%, transparent);
-    text-shadow: 0 0 6px color-mix(in oklab, var(--cold) 60%, transparent);
+    text-shadow: 0 0 var(--halo) color-mix(in oklab, var(--cold) 60%, transparent);
 }
 
 .bubble-marked {
     color: var(--signal);
-    text-shadow: 0 0 6px color-mix(in oklab, var(--signal) 50%, transparent);
+    text-shadow: 0 0 var(--halo) color-mix(in oklab, var(--signal) 50%, transparent);
 }
 
 .snow {

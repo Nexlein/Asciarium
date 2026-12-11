@@ -4,6 +4,8 @@ node_modules/
 # testing
 /test-results
 /playwright-report
+# npm run gallery: real floors, to look at
+/gallery
 
 # production
 /dist

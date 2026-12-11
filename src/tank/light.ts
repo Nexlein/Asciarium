@@ -5,7 +5,7 @@ import type { Box } from './card.ts';
 import { SURFACE } from './decor.ts';
 import { MONO } from './render.ts';
 import { screen } from './screen.ts';
-import { RIPPLE_LIFE } from './sim.ts';
+import { RIPPLE_LIFE, between } from './sim.ts';
 import type { World } from './sim.ts';
 
 /** A ring on the water, in character cells, and how long ago it started, in seconds. */
@@ -85,6 +85,8 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
     let cellWidth = 8.4;
     let blank: Cells = { left: 0, top: 0, right: -1, bottom: -1 };
     let colour = '';
+    // Where in its slow waves the light starts, in seconds: drawn each visit, so no two pages open on the same lines
+    const since = between(Math.random, 0, 600);
 
     return {
         layout(w, h, words) {
@@ -126,7 +128,7 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
                 const under = row >= blank.top && row <= blank.bottom;
                 for (let column = 0; column < columns; column++) {
                     if (under && column >= blank.left && column <= blank.right) continue;
-                    const light = lightAt(column, row, world.t, ratio, rows, rings);
+                    const light = lightAt(column, row, world.t + since, ratio, rows, rings);
                     const glyph = glyphFor(light);
                     if (!glyph) continue;
                     ctx.globalAlpha = 0.45 + Math.min(1, light) * 0.55;

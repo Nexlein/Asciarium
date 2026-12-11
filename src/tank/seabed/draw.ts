@@ -5,7 +5,7 @@
 // (docs/architecture.md#rules); the classes are in src/styles/seabed.css.
 import type { Creature, Living, Seabed } from './compose.ts';
 import { GRID } from './grid.ts';
-import { EYES, PLUME } from './pieces.ts';
+import { PLUME_IN, stalk } from './pieces.ts';
 import type { Sprite } from './grid.ts';
 import { PIXEL, ROAM, cellsOf, facesLeft, pose } from './pixels.ts';
 import type { Look, Pixels } from './pixels.ts';
@@ -14,6 +14,9 @@ import type { Look, Pixels } from './pixels.ts';
 const LIFT = { rock: 3, ground: 4 } as const;
 /** The far dunes stand this many rows over the floor's foot. */
 const BACK_RISE = 3;
+
+/** A way across the floor: where the crab stands at each step, in pixels from the floor's foot. */
+export type Way = { x: number; y: number }[];
 
 /** Something that shows one of its poses at a time: a worm's plume out or in, a clam shut or open, eyes open or
  * blinking, sea flowers open or shut, a hermit crab out of its shell or in it. */
@@ -39,14 +42,14 @@ export interface DrawnSeabed {
     shrimps: { living: Living; element: HTMLElement; steps: [Styled, Styled]; reach: number }[];
     /** What drifts through hues: a garden's corals, sea flowers. */
     glows: { living: Living; elements: Styled[] }[];
-    /** The crab, its two steps, its stop with claws up, and its way across: a point per column, in pixels from the
-     * floor's foot. */
+    /** The crab, its two steps, its stop with claws up, and the ways it may cross: along the sand line and, if the
+     * floor has rocks, over them; a point per column, in pixels from the floor's foot. */
     crab?: {
         element: HTMLElement;
         walk: HTMLElement;
         halt: Styled;
         steps: [Styled, Styled];
-        path: { x: number; y: number }[];
+        ways: [Way, ...Way[]];
         tempo: number;
     };
     remove(): void;
@@ -196,29 +199,26 @@ function glyph(ch: string, cls: string, hue?: number): Sprite {
     return [[{ ch, cls, hue }]];
 }
 
-/** A stalk of kelp, `height` characters that wind as they rise, with its two `turns`. */
-function stalk(height: number, turns: string): string {
-    return Array.from({ length: height }, (_, i) => turns[i % 2]).join('\n');
-}
-
-/** An anemone, as the page draws its own (index.html): seven tentacles fanned out from its core, in its hues. */
-function anemone(parent: HTMLElement, cell: number, col: number, row: number, hue: number, tip: number) {
+/** An anemone, as the page draws its own (index.html) but in a shape of its own: its tentacles fanned out from its
+ * core, in its hues. */
+function anemone(parent: HTMLElement, cell: number, { col, row, hue, tip, shape }: Seabed['anemones'][number]) {
     // Its core sits on the sand line
     const element = placed('div', 'anemone', parent, cell, col, row, 2);
     element.style.setProperty('--hue', String(hue));
     element.style.setProperty('--tip', String(tip));
-    const tentacles = Array.from({ length: 7 }, () => {
+    const tentacles = Array.from({ length: shape.tentacles }, (_, i) => {
         const tentacle = document.createElement('pre');
         tentacle.className = 'tentacle';
+        tentacle.style.rotate = `${(((2 * i) / (shape.tentacles - 1) - 1) * shape.spread).toFixed(1)}deg`;
         const bead = document.createElement('span');
         bead.className = 'tentacle-tip';
-        bead.textContent = '°';
-        tentacle.append(bead, '\n|\n|\n|');
+        bead.textContent = shape.bead;
+        tentacle.append(bead, '\n|'.repeat(shape.length));
         return tentacle;
     });
     const core = document.createElement('span');
     core.className = 'anemone-core';
-    core.textContent = '@';
+    core.textContent = shape.core;
     element.append(...tentacles, core);
     return tentacles;
 }
@@ -262,7 +262,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         });
     const anemones = seabed.anemones.map((living) => ({
         living,
-        tentacles: anemone(layer, cell, living.col, living.row, living.hue, living.tip)
+        tentacles: anemone(layer, cell, living)
     }));
     const posedText = (living: Living, kind: Posed['kind'], [first, second]: [Sprite, Sprite]) =>
         ({
@@ -276,11 +276,11 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         ({ kind, living, poses: posedArt(living.look, layer, cell, living.col, living.row) }) satisfies Posed;
     const posed = [
         ...seabed.plumes.map((living) =>
-            posedText(living, 'plume', [glyph(living.ch, 'plume tint', living.hue), glyph(PLUME.in, 'worm')])
+            posedText(living, 'plume', [glyph(living.ch, 'plume tint', living.hue), glyph(PLUME_IN, 'worm')])
         ),
         ...seabed.clams.map(posedFigure('clam')),
         ...seabed.eyes.map((living) =>
-            posedText(living, 'eyes', [glyph(living.open, 'eyes'), glyph(EYES.shut, 'eyes')])
+            posedText(living, 'eyes', [glyph(living.open, 'eyes'), glyph(living.shut, 'eyes')])
         ),
         ...seabed.blooms.map((living) => posedText(living, 'bloom', [living.open, living.shut])),
         ...seabed.hermits.map(posedFigure('hermit'))
@@ -322,16 +322,25 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         const halt = pixelArt(pose(look, 2));
         halt.style.opacity = '0';
         element.append(walk, halt);
-        // From just off one side to just off the other, a column a step, its middle on the sand line: as high over the
-        // solid sand as what stands on level sand
+        // From just off one side to just off the other, a column a step, as high over the solid sand as what stands
+        // on level sand
         const { cols: wide } = cellsOf(look.figure, seabed.column);
         const cols = Array.from({ length: seabed.cols + 4 * wide + 1 }, (_, i) => i - 2 * wide);
         if (leftward) cols.reverse();
-        const path = cols.map((col) => {
-            const under = Math.min(seabed.cols - 1, Math.max(0, col + Math.floor(wide / 2)));
-            return { x: col * cell, y: -seabed.level[under]! * GRID.line };
-        });
-        walker = { element, walk, halt, steps, path, tempo };
+        // Its middle on the sand line; or on the higher of the sand and a rock's top
+        const way = (heights: number[]) =>
+            cols.map((col) => {
+                const under = Math.min(seabed.cols - 1, Math.max(0, col + Math.floor(wide / 2)));
+                return { x: col * cell, y: -heights[under]! * GRID.line };
+            });
+        const ways: [Way, ...Way[]] = [way(seabed.level)];
+        if (seabed.rocks.length) {
+            const tops = [...seabed.level];
+            for (const { col, row, profile } of seabed.rocks)
+                profile.forEach((rows, i) => (tops[col + i] = Math.max(tops[col + i]!, row + rows)));
+            ways.push(way(tops));
+        }
+        walker = { element, walk, halt, steps, ways, tempo };
     }
 
     let sediment: HTMLElement | undefined;
