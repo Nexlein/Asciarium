@@ -651,13 +651,16 @@ describe('a half-turn', () => {
 });
 
 describe('bubbles', () => {
-    it('sets vents without changing the fish the world draws next, whenever the page lays them out', () => {
+    it('sets vents and lets their bubbles out without changing the fish the world draws next', () => {
         const calm = createWorld(7, TANK);
         const vented = createWorld(7, TANK);
         setVents(vented, [
             { x: 100, y: 650 },
             { x: 300, y: 650 }
         ]);
+        // Long enough for every vent to blow, as it may before the fish list arrives
+        run(vented, 8);
+        expect(vented.bubbles.length).toBeGreaterThan(0);
         expect(Array.from({ length: 5 }, () => vented.random())).toEqual(
             Array.from({ length: 5 }, () => calm.random())
         );
