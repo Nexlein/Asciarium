@@ -211,6 +211,11 @@
     text-decoration: none;
 }
 
+/* The signal's ring is faint on the sand: the links' own ink, which reads on it in both themes */
+.foot a:focus-visible {
+    outline-color: currentColor;
+}
+
 /* Brackets round each link, as the tank's buttons: seen, not read out */
 .foot a::before {
     content: '[ ' / '';
@@ -249,5 +254,26 @@
 
     .seabed-pixels path {
         fill: GrayText;
+    }
+
+    /* Its sand and rock shapes, and the footer's, on the page's own ground, whatever a browser keeps of gradients */
+    :root:not(.js) .plane-floor,
+    .seabed-ground,
+    .seabed-rock,
+    .seabed-dunes,
+    .foot {
+        background: Canvas;
+    }
+}
+
+/* On paper, without its sand: the footer's links in ink, its grains left out */
+@media print {
+    .foot {
+        background: none;
+        color: #000;
+    }
+
+    .seabed-sediment {
+        display: none;
     }
 }

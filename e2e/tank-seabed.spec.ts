@@ -132,6 +132,40 @@ test('the seabed rests while the tank is out of sight, and moves again once back
     await expect.poll(states).toContain('running');
 });
 
+test('the seabed is hidden from assistive tech, and a footer link’s ring is in its own ink', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    const hidden = await page.evaluate(() =>
+        [...document.querySelectorAll('.seabed, .seabed-back, .seabed-sediment, .seabed-pixels')].every((part) =>
+            part.closest('[aria-hidden="true"]')
+        )
+    );
+    expect(hidden).toBe(true);
+    const link = page.locator('.foot a').first();
+    await link.focus();
+    const ring = await link.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { outline: style.outlineColor, ink: style.color };
+    });
+    expect(ring.outline).toBe(ring.ink);
+});
+
+test('in forced colours, the sand and the footer lie on the page’s own ground', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    // The rocks only on a floor with a reef
+    const grounds = await page.evaluate(() =>
+        [...document.querySelectorAll('.seabed-ground, .seabed-rock, .seabed-dunes, .foot')].map((part) => {
+            const style = getComputedStyle(part);
+            return `${style.backgroundImage} ${style.backgroundColor}`;
+        })
+    );
+    expect(grounds.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(grounds).size).toBe(1);
+    expect(grounds[0]).toMatch(/^none rgb\(/);
+});
+
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
 

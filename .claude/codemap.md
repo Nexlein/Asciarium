@@ -205,7 +205,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **base.css** (269) — Page base: tokens, type, the bar at the top, and the 404's frame.
   - → styles/tokens.css
   - ← 404.html, index.html
-- **seabed.css** (253) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid of 12 px characters on 12 px rows (GR...
+- **seabed.css** (279) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid of 12 px characters on 12 px rows (GR...
   - ← index.html
 - **tank.css** (1329) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
