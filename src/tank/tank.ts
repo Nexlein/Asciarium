@@ -27,6 +27,7 @@ import { OVERHANG, bubbleDrawer, fishDrawer, swimAt } from './render.ts';
 import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
 import type { School } from './school.ts';
+import { startSeabed } from './seabed/seabed.ts';
 import { BEAT_RATE, advance, createWorld, endTurns, hold, lineBox, release, resize, setVents } from './sim.ts';
 import type { Launch, Tank } from './sim.ts';
 import { screen } from './screen.ts';
@@ -90,14 +91,15 @@ function seed(): number {
     return Math.floor(Math.random() * 2 ** 32);
 }
 
-/** The tank's parts in the page (index.html): the tank, its light's canvas, its three planes, the words with the
- * count, the line that names the fish and the line about the visitor's own, the list's and the maker's parts under
- * the words, and the bar that floats on the water, if any. */
+/** The tank's parts in the page (index.html): the tank, its light's canvas, its far, mid, floor and near planes, the
+ * words with the count, the line that names the fish and the line about the visitor's own, the list's and the maker's
+ * parts under the words, and the bar that floats on the water, if any. */
 interface TankParts {
     tank: HTMLElement;
     canvas: HTMLCanvasElement;
     far: HTMLElement;
     mid: HTMLElement;
+    floor: HTMLElement;
     near: HTMLElement;
     words: HTMLElement;
     count: HTMLElement;
@@ -114,6 +116,7 @@ function tankParts(): TankParts | undefined {
     const canvas = tank?.querySelector<HTMLCanvasElement>('.tank-light');
     const far = tank?.querySelector<HTMLElement>('.plane-far');
     const mid = tank?.querySelector<HTMLElement>('.plane-mid');
+    const floor = tank?.querySelector<HTMLElement>('.plane-floor');
     const near = tank?.querySelector<HTMLElement>('.plane-near');
     const words = tank?.querySelector<HTMLElement>('.intro');
     const count = words?.querySelector<HTMLElement>('.intro-count');
@@ -121,10 +124,23 @@ function tankParts(): TankParts | undefined {
     const ownLine = words?.querySelector<HTMLElement>('.intro-own');
     const listing = words && listParts(words);
     const making = words && makerParts(words);
-    if (!tank || !canvas || !far || !mid || !near || !words || !count || !described || !ownLine || !listing || !making)
+    if (
+        !tank ||
+        !canvas ||
+        !far ||
+        !mid ||
+        !floor ||
+        !near ||
+        !words ||
+        !count ||
+        !described ||
+        !ownLine ||
+        !listing ||
+        !making
+    )
         return undefined;
     const bar = document.querySelector<HTMLElement>('.bar');
-    return { tank, canvas, far, mid, near, words, count, described, ownLine, listing, making, bar };
+    return { tank, canvas, far, mid, floor, near, words, count, described, ownLine, listing, making, bar };
 }
 
 /** Runs `frame` from requestAnimationFrame, with the seconds since the last frame and the frame's time, only while
@@ -187,8 +203,12 @@ function relayoutOn(tank: HTMLElement, layout: () => void): void {
 export function startTank(): void {
     const found = tankParts();
     if (!found) return;
-    const { tank, canvas, far, mid, near, words, count, described, ownLine, listing, making, bar } = found;
+    const { tank, canvas, far, mid, floor, near, words, count, described, ownLine, listing, making, bar } = found;
     const parallax = createParallax(tank);
+    // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
+    // another floor
+    const seabed = startSeabed({ floor, far, foot: document.querySelector('.foot') }, seed());
+    let fontIn = false;
     const decor = startDecor(tank);
     const light = createLight(canvas);
     const world = createWorld(seed(), bounds(tank.clientWidth, tank.clientHeight));
@@ -245,15 +265,18 @@ export function startTank(): void {
         school?.refit();
         // Bubbles rising under the bar's controls pop at their foot, never behind their words (sim.ts)
         resize(world, bounds(width, height, barOver(bar, tank)));
-        // The anemones let bubbles out from just above their core (offsets in their plane, which overhangs the tank)
+        if (fontIn) seabed.layout(width);
+        // The seabed's anemones in sight let bubbles out from just above their core (offsets in their plane, which
+        // overhangs the tank); the page's own, hidden until the seabed is drawn, let none
         setVents(
             world,
-            [...tank.querySelectorAll<HTMLElement>('.anemone')]
+            [...tank.querySelectorAll<HTMLElement>('.seabed .anemone')]
                 .filter((anemone) => anemone.offsetParent)
                 .map((anemone) => ({
                     x: anemone.offsetLeft - OVERHANG + VENT.x,
                     y: anemone.offsetTop - OVERHANG + VENT.y
                 }))
+                .filter(({ x }) => x >= 0 && x <= width)
         );
         wordsBox = {
             left: words.offsetLeft,
@@ -409,8 +432,17 @@ export function startTank(): void {
             lightDue = now + LIGHT_EVERY;
         }
     });
+    // The seabed rests while the tank is off screen or the page hidden, as the fish do
+    let inSight = true;
+    const followSight = () => seabed.sync(inSight && !document.hidden);
+    new IntersectionObserver((entries) => {
+        inSight = entries.at(-1)?.isIntersecting ?? inSight;
+        followSight();
+    }).observe(tank);
+    document.addEventListener('visibilitychange', followSight);
     onStillChange(() => {
         decor.sync();
+        seabed.sync();
         // Held still: no frame would finish a swap or a turn, so they end at once, and the tank shows the fish it
         // counts; a fish let go lands
         if (holdStill()) {
@@ -478,6 +510,7 @@ export function startTank(): void {
         })
         .catch(() => [])
         .then(() => {
+            fontIn = true;
             layout();
             wake();
         });

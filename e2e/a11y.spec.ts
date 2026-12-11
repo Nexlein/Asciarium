@@ -162,7 +162,7 @@ test('in forced colours, the list of fish has an edge and the fish stand out fro
             edge: pane.borderTopStyle,
             glass: pane.backgroundColor,
             fish: [...document.querySelectorAll('.fish-part')].map((part) => getComputedStyle(part).color),
-            floor: getComputedStyle(document.querySelector('.dunes') as Element).color
+            floor: getComputedStyle(document.querySelector('.sb-sand') as Element).color
         };
     });
     expect(look.edge).toBe('solid');

@@ -107,6 +107,21 @@
     --rock: light-dark(#7a6550, color-mix(in oklab, var(--ink) 52%, var(--bg)));
     --rock-fill: light-dark(#dccbab, color-mix(in oklab, var(--ink) 22%, var(--bg)));
 
+    /* The seabed's solid sand and rock under their characters, and the sand deeper down, under the footer
+       (src/styles/seabed.css): the floor's colours sunk into the deep water */
+    --ground: light-dark(
+        color-mix(in oklab, var(--sand) 62%, var(--water-deep)),
+        color-mix(in oklab, var(--sand) 26%, var(--water-deep))
+    );
+    --ground-deep: light-dark(
+        color-mix(in oklab, var(--sand) 80%, var(--water-deep)),
+        color-mix(in oklab, var(--sand) 14%, #000)
+    );
+    --rock-mass: light-dark(
+        color-mix(in oklab, color-mix(in oklab, var(--rock) 42%, var(--rock-fill)) 82%, var(--water-deep)),
+        color-mix(in oklab, var(--rock) 38%, var(--water-deep))
+    );
+
     /* The shadow a near or middle fish casts on the water (src/styles/tank.css): the deep water, faint, in a light
        theme; none in a dark one, where it would not show */
     --fish-shadow: light-dark(color-mix(in oklab, var(--water-deep) 45%, transparent), transparent);

@@ -1,0 +1,264 @@
+// The seabed (src/tank/seabed/), as the production build serves it: drawn in place of the page's own floor, from the
+// visit's seed, across the window and again when its width changes, its sand running on under the footer, and still
+// under reduced motion.
+import type { Page } from '@playwright/test';
+import { latest } from '../tests/fixtures.ts';
+import { answer } from './answers.ts';
+import { expect, test } from './fixtures.ts';
+import { TEXT_SPACING, addRules, seedRandom } from './tank.ts';
+
+/** The seabed's characters, as text; how many columns its rows hold, how wide they are drawn, and how wide the floor's
+ * plane is. */
+const floor = (page: Page) =>
+    page.locator('.seabed-grid').evaluate((grid) => {
+        const text = grid.textContent ?? '';
+        return {
+            text,
+            cols: text.split('\n')[0]?.length ?? 0,
+            drawn: grid.getBoundingClientRect().width,
+            plane: grid.closest('.plane')?.getBoundingClientRect().width ?? 0
+        };
+    });
+
+test("the seabed takes the page's own floor's place, and its sand runs on under the footer", async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.plane-floor .seabed-grid')).toBeAttached();
+    // The page's own floor, for a visit without JavaScript, is gone
+    await expect(page.locator('.plane-floor .dunes, .plane-floor .rock, .plane-floor .kelp')).toHaveCount(0);
+    expect((await floor(page)).text).toMatch(/[_.'-]/);
+    await expect(page.locator('.seabed-ground')).toBeAttached();
+    await expect(page.locator('.plane-far .seabed-dunes')).toBeAttached();
+    await expect(page.locator('.foot .seabed-sediment')).toBeAttached();
+    // The footer's links still read as links, and are still reached
+    await expect(page.locator('.foot a').first()).toBeVisible();
+});
+
+test('one seed draws one floor; another seed, another', async ({ page }) => {
+    await seedRandom(page, 0.5);
+    await page.goto('/');
+    const first = await floor(page);
+    await page.reload();
+    expect(await floor(page)).toEqual(first);
+
+    const other = await page.context().newPage();
+    await seedRandom(other, 0.25);
+    await other.goto('/');
+    expect((await floor(other)).text).not.toBe(first.text);
+    await other.close();
+});
+
+test('the floor is drawn once as the page loads, in the mono font’s columns', async ({ page }) => {
+    // Drawn before the font came in, it would be drawn again in other columns: another floor
+    await page.addInitScript(() => {
+        const w = window as unknown as { drawn: number };
+        w.drawn = 0;
+        new MutationObserver((changes) => {
+            for (const change of changes)
+                for (const node of change.addedNodes)
+                    if (node instanceof Element && node.classList.contains('seabed')) w.drawn++;
+        }).observe(document, { childList: true, subtree: true });
+    });
+    // The font late, as on a slow network
+    await page.route(/\.woff2$/, async (route) => {
+        await new Promise((done) => setTimeout(done, 800));
+        await route.continue();
+    });
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => (window as unknown as { drawn: number }).drawn)).toBe(1);
+});
+
+test('no bubble rises before the seabed is drawn: the page’s own anemones, hidden, let none out', async ({ page }) => {
+    await page.addInitScript(() => {
+        const w = window as unknown as { early: number };
+        w.early = 0;
+        new MutationObserver((changes) => {
+            for (const change of changes)
+                for (const node of change.addedNodes)
+                    if (node instanceof Element && node.matches('.bubble') && !document.querySelector('.seabed'))
+                        w.early++;
+        }).observe(document, { childList: true, subtree: true });
+    });
+    // The font late: the seabed waits for it
+    await page.route(/\.woff2$/, async (route) => {
+        await new Promise((done) => setTimeout(done, 3000));
+        await route.continue();
+    });
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached({ timeout: 10_000 });
+    expect(await page.evaluate(() => (window as unknown as { early: number }).early)).toBe(0);
+});
+
+test('the floor spans the window, and is drawn again across a new width', async ({ page }) => {
+    // Its rows reach across the floor's plane, and no further than one more character
+    const spans = ({ cols, drawn, plane }: Awaited<ReturnType<typeof floor>>) =>
+        drawn >= plane && drawn < plane + drawn / cols;
+    await answer(page, { fish: latest(24) });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    const wide = await floor(page);
+    expect(spans(wide)).toBe(true);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect.poll(async () => (await floor(page)).cols).toBeLessThan(wide.cols);
+    expect(spans(await floor(page))).toBe(true);
+    // The far dunes drawn again stay under the far fish: some of the 24 swim there
+    await expect(page.locator('.plane-far .fish').first()).toBeAttached();
+    expect(
+        await page.evaluate(() => {
+            const far = [...document.querySelectorAll('.plane-far > *')];
+            return (
+                far.indexOf(document.querySelector('.seabed-back')!) < far.findIndex((part) => part.matches('.fish'))
+            );
+        })
+    ).toBe(true);
+});
+
+test('a floor not shown as the page loads is laid out without an error, and drawn on its next layout', async ({
+    page
+}) => {
+    // Its columns cannot be measured meanwhile; a new width lays it out again
+    await page.addInitScript(addRules, '.plane-floor { display: none !important }');
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    await page.evaluate(() => {
+        document.adoptedStyleSheets = [];
+    });
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await expect.poll(async () => (await floor(page)).drawn).toBeGreaterThan(900);
+});
+
+test('the seabed rests while the tank is out of sight, and moves again once back', async ({ page }) => {
+    // A floor where things move
+    await seedRandom(page, 0.5);
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    const states = () =>
+        page.evaluate(() => [
+            ...new Set(
+                document
+                    .getAnimations()
+                    .filter((animation) => {
+                        const target = (animation.effect as KeyframeEffect | null)?.target;
+                        return target?.closest('.seabed, .seabed-back');
+                    })
+                    .map((animation) => animation.playState)
+            )
+        ]);
+    await expect.poll(states).toContain('running');
+    // Moved off the screen, without a new size: nothing to lay out again
+    await page.evaluate(() => (document.querySelector<HTMLElement>('.tank')!.style.translate = '0 -300vh'));
+    await expect.poll(states).toEqual(['paused']);
+    await page.evaluate(() => (document.querySelector<HTMLElement>('.tank')!.style.translate = ''));
+    await expect.poll(states).toContain('running');
+});
+
+test('the seabed is hidden from assistive tech, and a footer link’s ring is in its own ink', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    const hidden = await page.evaluate(() =>
+        [...document.querySelectorAll('.seabed, .seabed-back, .seabed-sediment, .seabed-pixels')].every((part) =>
+            part.closest('[aria-hidden="true"]')
+        )
+    );
+    expect(hidden).toBe(true);
+    const link = page.locator('.foot a').first();
+    await link.focus();
+    const ring = await link.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { shown: element.matches(':focus-visible'), style: style.outlineStyle, outline: style.outlineColor };
+    });
+    const ink = await link.evaluate((element) => getComputedStyle(element).color);
+    // The site's ring, in the link's colour rather than the signal's
+    expect(ring).toEqual({ shown: true, style: 'solid', outline: ink });
+});
+
+test('in forced colours, the sand and the footer lie on the page’s own ground', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    // The rocks only on a floor with a reef
+    const grounds = await page.evaluate(() =>
+        [...document.querySelectorAll('.seabed-ground, .seabed-rock, .seabed-dunes, .foot')].map((part) => {
+            const style = getComputedStyle(part);
+            return `${style.backgroundImage} ${style.backgroundColor}`;
+        })
+    );
+    expect(grounds.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(grounds).size).toBe(1);
+    expect(grounds[0]).toMatch(/^none rgb\(/);
+});
+
+test('the seabed keeps its own spacing under the visitor’s text spacing, its characters on their columns', async ({
+    page
+}) => {
+    await page.goto('/');
+    await expect(page.locator('.seabed-grid')).toBeAttached();
+    await page.evaluate(addRules, TEXT_SPACING);
+    // A new width lays it out again, measured under the new rules
+    await page.setViewportSize({ width: 1100, height: 800 });
+    const fit = async () =>
+        page.evaluate(() => {
+            const grid = document.querySelector('.seabed-grid')!;
+            const lines = grid.textContent.split('\n');
+            const box = grid.getBoundingClientRect();
+            const layer = document.querySelector('.seabed')!.getBoundingClientRect();
+            return {
+                rows: Math.round(box.height / lines.length),
+                // Every floor has an anemone: a tentacle's beads 0.8 of its 15 px apart
+                tentacle: getComputedStyle(document.querySelector('.seabed .tentacle')!).lineHeight,
+                width: Math.abs(box.width - layer.width) < box.width / lines[0]!.length
+            };
+        });
+    await expect.poll(fit).toEqual({ rows: 12, tentacle: '12px', width: true });
+});
+
+test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('every small creature stands on the sand: solid sand just under its foot, none over it', async ({ page }) => {
+        let checked = 0;
+        // Floors from a few seeds, still, so each creature is where it was laid; a seahorse swims in the kelp
+        for (const value of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+            await seedRandom(page, value);
+            await page.goto('/');
+            await expect(page.locator('.seabed-grid')).toBeAttached();
+            const feet = await page.evaluate(() => {
+                // Hit-tests the floor's shapes, which the page leaves to the pointer's way otherwise
+                for (const element of document.querySelectorAll<HTMLElement>('.seabed *'))
+                    element.style.pointerEvents = 'auto';
+                const shapes = '.seabed-ground, .seabed-rock';
+                const solid = (x: number, y: number) =>
+                    document.elementsFromPoint(x, y).some((element) => element.matches(shapes));
+                const width = document.documentElement.clientWidth;
+                return [
+                    ...document.querySelectorAll(
+                        '.seabed > .seabed-pixels:not(.seabed-seahorse), .seabed-shrimp > :first-child'
+                    )
+                ]
+                    .map((element) => element.getBoundingClientRect())
+                    .filter(({ left, right }) => left >= 0 && right <= width)
+                    .map(({ left, right, bottom }) => {
+                        const xs = [left + 4, (left + right) / 2, right - 4];
+                        return {
+                            under: xs.every((x) => solid(x, bottom + 6)),
+                            over: xs.some((x) => solid(x, bottom - 2))
+                        };
+                    });
+            });
+            for (const foot of feet) expect(foot).toEqual({ under: true, over: false });
+            checked += feet.length;
+        }
+        expect(checked).toBeGreaterThan(3);
+    });
+
+    test('the seabed is drawn, still, and no crab crosses it', async ({ page }) => {
+        // A floor with a crab, at both sizes
+        await seedRandom(page, 0.5);
+        await page.goto('/');
+        await expect(page.locator('.seabed-grid')).toBeAttached();
+        expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+        await expect(page.locator('.seabed-crab')).toHaveCount(1);
+        await expect(page.locator('.seabed-crab')).toBeHidden();
+    });
+});

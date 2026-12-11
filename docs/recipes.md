@@ -45,6 +45,27 @@ A part (a fin) with its own list. A stored fish and the backups (`server/store/b
 
 Fails until done: a unit test that pins the number (`server/limits.test.ts` counts `LIMITS.tankPerDay` out); `npm run test:redis` when a window changes.
 
+## Add a piece to the seabed
+
+A piece of the floor, still or alive ([The seabed](design.md#the-seabed)).
+
+1. In characters, for the landscape: `src/tank/seabed/pieces.ts`, a function that draws it from `random` and a `size` from 0 to 1 (the characters of its poses, if it has some, beside it), each cell with its classes; `tint` on the cells that take the piece's own hue. More than one shape, colour or set of characters.
+   A small creature, in pixels ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md)): a `Figure` in `src/tank/seabed/pixels.ts`, its poses the same size and standing on their foot row, two palettes at least, the way it faces, and how deep it may sink if it lies still (`sinks`, less than half).
+2. `src/styles/seabed.css`: a rule for each new class, `sb-` before its name, in both themes (`light-dark()`). A figure needs none.
+3. `src/tank/seabed/scenes.ts`: where it stands, in a scene (a `Part` of a row laid side by side, which measures the scene); or a new scene, in the kinds `composeSeabed` draws from (`compose.ts`). Its chance in `budget.ts`, for both screens.
+4. Alive: its poses in `draw.ts` (`Posed`), its pace in `life.ts` (`PACE`, `FIRST_POSE`), and its list in `Seabed` and `livingOf` (`compose.ts`), so the budget counts it among what moves: `compose.test.ts` fails until it is there.
+5. `src/tank/seabed/pieces.test.ts`: the piece among every piece, and its bounds if it takes a size; a figure in the list of `pixels.test.ts`, and in what stands on the sand in `compose.test.ts` (`footed`).
+
+| Fails until done                         | Why                                                                                                        |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`                      | a chance missing on one screen, a pose kind without its pace                                               |
+| `src/tank/seabed/pieces.test.ts`         | the piece not a rectangle, past its bounds, or the same from every seed                                    |
+| `src/tank/seabed/pixels.test.ts`         | a figure not in the list, poses of other sizes, a pose over the sand, a letter uncoloured, sunk too deeply |
+| `src/tank/seabed/compose.test.ts`        | the floor past its budget, a piece on sloping sand, scenes that overlap, a figure in one palette           |
+| `npm run test:visual` (the home's shots) | the floor at the visual tests' seed, if the piece shows there: look, then update                           |
+
+A new kind of sand: a `Shape` in `src/tank/seabed/ground.ts`, added to `SHAPES`; `ground.test.ts` fails if it leaves its rows.
+
 ## Add a page or a language string
 
 | Change | Files                                                                                                                                                                              | Fails until done                                                                                                                                                         |

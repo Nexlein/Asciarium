@@ -1,7 +1,8 @@
-// The decor's motion (docs/adr/0018-tank-engine.md): the stalks, tentacles, rays and surface are HTML in index.html,
-// still without JavaScript; this sets them moving by Web Animations with concrete keyframes, which the compositor runs
-// (CSS keyframes that read var() ran on the main thread). The marine snow is made here: it is motion only. Reduced
-// motion leaves the decor as the HTML draws it; the pause holds every animation where it is.
+// The decor's motion (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in
+// index.html, still without JavaScript; this sets them moving by Web Animations with concrete keyframes, which the
+// compositor runs (CSS keyframes that read var() ran on the main thread). The floor is the seabed's, which moves its
+// own (src/tank/seabed/). The marine snow is made here: it is motion only. Reduced motion leaves the decor as the HTML
+// draws it; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../ui/motion.ts';
 import { OVERHANG } from './render.ts';
 import { screen } from './screen.ts';
@@ -13,8 +14,9 @@ export const SURFACE = 26;
 /** Snow specks on a wide screen and on a phone; a third of them in front, big and out of focus. */
 const SNOW = { wide: 26, phone: 12 } as const;
 
-/** An endless animation, started paused while the visitor holds animations paused. */
-function endless(element: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Animation {
+/** An endless animation, started paused while the visitor holds animations paused: the seabed's life runs on it too
+ * (src/tank/seabed/life.ts). */
+export function endless(element: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Animation {
     const animation = element.animate(keyframes, { iterations: Infinity, ...options });
     if (motionPaused()) animation.pause();
     return animation;
@@ -45,20 +47,6 @@ export function startDecor(tank: HTMLElement): Decor {
                     easing: 'ease-in-out'
                 })
             );
-        }
-        // Tentacles sway from their foot, a wave running along each anemone
-        for (const anemone of tank.querySelectorAll('.anemone')) {
-            const phase = between(Math.random, 0, 7000);
-            anemone.querySelectorAll('.tentacle').forEach((tentacle, i) => {
-                still.push(
-                    endless(tentacle, [{ transform: 'rotate(-9deg)' }, { transform: 'rotate(9deg)' }], {
-                        duration: 3500,
-                        delay: -(phase + i * 670),
-                        direction: 'alternate',
-                        easing: 'ease-in-out'
-                    })
-                );
-            });
         }
         for (const ray of tank.querySelectorAll('.ray')) {
             still.push(

@@ -174,6 +174,9 @@ export function seeded(seed: number): () => number {
     };
 }
 
+/** A source of numbers from 0 to 1, as Math.random or a seeded sequence. */
+export type Random = () => number;
+
 /** A number from `low` to `high`, drawn. */
 export function between(random: () => number, low: number, high: number): number {
     return low + random() * (high - low);
@@ -189,6 +192,16 @@ export function drawOne<T>(random: () => number, list: readonly [T, ...T[]]): T;
 export function drawOne<T>(random: () => number, list: readonly T[]): T | undefined;
 export function drawOne<T>(random: () => number, list: readonly T[]): T | undefined {
     return list[drawUpTo(random, list.length - 1)];
+}
+
+/** The list in an order drawn with `random`, every order as likely (Fisher-Yates); the list itself unchanged. */
+export function shuffled<T>(list: readonly T[], random: () => number): T[] {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = drawUpTo(random, i);
+        [out[i], out[j]] = [out[j]!, out[i]!];
+    }
+    return out;
 }
 
 /** This value kept between `low` and `high`; `low` when there is no room between them. */
