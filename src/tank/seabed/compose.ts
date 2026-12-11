@@ -253,7 +253,7 @@ function spread(scenes: Part[], cols: number, edge: number, random: () => number
 }
 
 /** The footer's sand: grains thickening downwards, and a shell or two buried in it, in characters or a motif in
- * pixels. */
+ * pixels; one that would lie on another is left out, before its style is drawn. */
 function sediment(cols: number, { random, twin, style }: Lay): Sprite {
     const sprite = blank(SEDIMENT, cols);
     sprite.forEach((line, row) =>
@@ -266,6 +266,7 @@ function sediment(cols: number, { random, twin, style }: Lay): Sprite {
         const [cells] = trinket(random);
         const line = sprite[1 + Math.floor(random() * (SEDIMENT - 1))]!;
         const col = Math.floor(random() * (cols - cells!.length + 1));
+        if (line.slice(col, col + cells!.length).some(({ cls }) => cls === 'fossil')) continue;
         if (style(['ascii', 'pixel']) === 'pixel') {
             const motif = cells![0]!.cls === 'shell' ? motifs.shell(twin) : motifs.bead(twin);
             line[col] = { ch: cells![0]!.ch, cls: 'fossil', motif };
