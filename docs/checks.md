@@ -137,6 +137,7 @@ One row per test file, by area; the test names say the rest.
 | `e2e/not-found.spec.ts`            | the 404 in each language                                                                                                                                                                          |
 | `e2e/api.spec.ts`                  | each engine: a fish made, the cookie hidden from scripts                                                                                                                                          |
 | `e2e/visual.spec.ts`               | screenshots against baselines ([Visual tests](#visual-tests))                                                                                                                                     |
+| `e2e/gallery.spec.ts`              | not a test: floors from a few seeds into `gallery/`, to look at (`npm run gallery`)                                                                                                               |
 
 Browser test helpers: `desktopOnly` and `mobileOnly` (`e2e/fixtures.ts`); `useFixedDay`, `seedRandom`, `countFrames` (`e2e/tank.ts`): a pause is proved by no frame, not by a position.
 
