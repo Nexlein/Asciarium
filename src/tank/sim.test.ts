@@ -651,6 +651,18 @@ describe('a half-turn', () => {
 });
 
 describe('bubbles', () => {
+    it('sets vents without changing the fish the world draws next, whenever the page lays them out', () => {
+        const calm = createWorld(7, TANK);
+        const vented = createWorld(7, TANK);
+        setVents(vented, [
+            { x: 100, y: 650 },
+            { x: 300, y: 650 }
+        ]);
+        expect(Array.from({ length: 5 }, () => vented.random())).toEqual(
+            Array.from({ length: 5 }, () => calm.random())
+        );
+    });
+
     it('grow as they rise, and pop at the surface', () => {
         const world = createWorld(1, TANK);
         setVents(world, [{ x: 300, y: 650 }]);

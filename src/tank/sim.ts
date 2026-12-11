@@ -148,6 +148,9 @@ export interface World {
     /** The id the next bubble takes. */
     bubbleId: number;
     random: () => number;
+    /** The vents' own sequence: they are set at each layout, whose time is the page's, so drawing them from `random`
+     * would change the fish the world draws after them. */
+    ventRandom: Random;
     /** Time received but not simulated yet: less than one step. */
     pending: number;
 }
@@ -217,6 +220,9 @@ function room(tank: Tank, width: number): number {
     return Math.max(tank.right - width - tank.left, 0);
 }
 
+/** Sets the vents' sequence apart from the world's. */
+const VENT_SALT = 0x5e_a7_e5_75;
+
 export function createWorld(seed: number, tank: Tank): World {
     return {
         tank,
@@ -228,6 +234,7 @@ export function createWorld(seed: number, tank: Tank): World {
         ripples: [],
         bubbleId: 0,
         random: seeded(seed),
+        ventRandom: seeded(seed ^ VENT_SALT),
         pending: 0
     };
 }
@@ -387,12 +394,12 @@ function blow(world: World, x: number, y: number, marked: boolean): void {
     });
 }
 
-/** The floor's anemones: each lets out a burst of one to four bubbles now and then, the first anywhere in its first
+/** The floor's anemones and chests: each lets out a burst of one to four bubbles now and then, the first anywhere in its first
  * wait and a half, so the tank never opens on every anemone at once. */
 export function setVents(world: World, spots: readonly { x: number; y: number }[]): void {
     world.vents = spots.map(({ x, y }) => {
-        const every = between(world.random, 2.2, 4.2);
-        return { x, y, every, next: between(world.random, 0, 1.5 * every) };
+        const every = between(world.ventRandom, 2.2, 4.2);
+        return { x, y, every, next: between(world.ventRandom, 0, 1.5 * every) };
     });
 }
 
@@ -771,10 +778,10 @@ function step(world: World): void {
     for (const vent of world.vents) {
         vent.next -= STEP;
         if (vent.next > 0) continue;
-        vent.next = vent.every * (0.5 + world.random());
-        const burst = 1 + drawUpTo(world.random, 3);
-        for (let k = 0, y = vent.y; k < burst; k++, y -= between(world.random, 10, 20))
-            blow(world, vent.x + world.random() * 6, y, false);
+        vent.next = vent.every * (0.5 + world.ventRandom());
+        const burst = 1 + drawUpTo(world.ventRandom, 3);
+        for (let k = 0, y = vent.y; k < burst; k++, y -= between(world.ventRandom, 10, 20))
+            blow(world, vent.x + world.ventRandom() * 6, y, false);
     }
     world.bubbles = world.bubbles.filter((bubble) => moveBubble(world, bubble));
     world.ripples = world.ripples.filter((ring) => world.t - ring.t0 < RIPPLE_LIFE);
