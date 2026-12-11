@@ -7,7 +7,7 @@ import type { Seabed } from './compose.ts';
 import { tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
-import { brain, bush, fan, flowers, grass, rock, starfish, tubes } from './pieces.ts';
+import { bush, fan, flowers, grass, rock, starfish, tubes } from './pieces.ts';
 import type { Flowers } from './pieces.ts';
 import { EYES, PLUME } from './creatures.ts';
 import { ANCHOR, BOTTLE, CLAM, ROAM, SCALLOP, SEAHORSE, SNAIL, URCHIN, cellsOf, dress } from './pixels.ts';
@@ -34,7 +34,7 @@ export interface Scene {
 }
 
 /** The corals a garden draws from, each at most once; a new one joins the list here. */
-const CORALS = [brain, bush, fan, tubes] as const;
+const CORALS = [bush, fan, tubes] as const;
 /** How far a coral's polyps stray from its hue, in degrees either side. */
 const POLYP_SPREAD = 25;
 

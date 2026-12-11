@@ -166,7 +166,7 @@ describe('composeSeabed', () => {
             }
     });
 
-    it('draws every pixel figure, in more than one palette, either way if it faces one, sunk more or less if it may', () => {
+    it('draws every pixel figure in several palettes, either way if it faces one, sunk or not if it may', () => {
         // The rarer ones need more floors to show their palettes
         const looks = Array.from({ length: 200 }, (_, i) => i + 1).flatMap((seed) => {
             const seabed = composeSeabed(WIDE, 'wide', seeded(seed));

@@ -78,20 +78,6 @@ function carve(sprite: Sprite, random: Random): Rock['cave'] {
     return { col: col + 1, width: width - 2 };
 }
 
-/** Brain coral: a low dome, its outline one unbroken line, its grooves winding inside. */
-export function brain(random: Random, size: number): Sprite {
-    const rows = 2 + Math.round(size);
-    const top = 2 + Math.round(size * 2 + random());
-    const grooves = drawOne(random, ['∽', '≋', '~'] as const);
-    const lines = Array.from({ length: rows }, (_, row) => {
-        const inner = top + 2 * row;
-        const fill = Array.from({ length: inner }, () => (random() < 0.85 ? grooves : ' ')).join('');
-        const inset = ' '.repeat(rows - 1 - row);
-        return row === 0 ? `${inset}╭${fill}╮` : `${inset}╭╯${fill.slice(2)}╰╮`;
-    });
-    return art(lines.join('\n'), (ch) => ('╭╮╯╰'.includes(ch) ? 'brain-edge tint' : 'brain tint'));
-}
-
 /** A branching coral: a trunk that forks, and forks again, each branch rising its own height to a polyp. */
 export function bush(random: Random, size: number): Sprite {
     const spans =

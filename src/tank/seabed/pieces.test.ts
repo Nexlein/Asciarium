@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../sim.ts';
 import { textOf, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
-import { brain, bush, edge, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
+import { bush, edge, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
 
 /** Each piece that takes a size, by name. */
 const SIZED = {
-    brain,
     bush,
     fan,
     tubes,
@@ -51,7 +50,6 @@ describe('every piece', () => {
     it('draws the same for the same seed, and grows with its size within its bounds', () => {
         // The largest a piece may be, rows by columns: the floor stays low and light
         const MOST: Record<string, readonly [rows: number, cols: number]> = {
-            brain: [3, 11],
             bush: [8, 15],
             fan: [5, 15],
             tubes: [6, 15],
@@ -81,7 +79,7 @@ describe('every piece', () => {
     });
 
     it('marks the living ones to take a hue, and leaves the rest in the theme', () => {
-        for (const make of [brain, bush, fan, tubes, SIZED.flowers]) expect(tinted(make(seeded(1), 1))).toBe(true);
+        for (const make of [bush, fan, tubes, SIZED.flowers]) expect(tinted(make(seeded(1), 1))).toBe(true);
         expect(tinted(starfish())).toBe(true);
         for (const sprite of [rock(seeded(1), 1, false).sprite, grass(seeded(1), 1)])
             expect(tinted(sprite)).toBe(false);

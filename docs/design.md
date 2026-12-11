@@ -136,7 +136,7 @@ flowchart LR
 | Scene        | Holds                                                                                                       | By chance                                                                                       |
 | ------------ | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Reef         | a rock, kelp behind it, an anemone and grass at its feet                                                    | a smaller rock against it, a cave with eyes, worms or a small coral on top, a snail, a seahorse |
-| Coral garden | two or three corals of different kinds (brain, bush, fan, sponge tubes), the tallest in the middle          | grass or sea flowers at its edges                                                               |
+| Coral garden | two or three corals of different kinds (branching, fan, sponge tubes), the tallest in the middle            | grass or sea flowers at its edges                                                               |
 | Wreck        | a bottle with a message, or an anchor                                                                       | a clam or a scallop, a starfish, an urchin                                                      |
 | Meadow       | beds of sea flowers between tufts of grass                                                                  | an urchin                                                                                       |
 | Open sand    | pebbles, shells, starfish, a few flowers; an anemone between the scenes if no reef has one, for the bubbles | a shrimp, a hermit crab, a crab crossing now and then                                           |
@@ -145,7 +145,7 @@ flowchart LR
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Which scenes    | in a drawn order, as many as fit the width; one that does not fit gives way to the next                                                                                               |
 | Size            | each piece within its screen's range                                                                                                                                                  |
-| Characters      | a coral's polyps, ridges and rims, a fan's lattice, a flower's stem and bloom, the eyes in a cave                                                                                     |
+| Characters      | a coral's polyps and rims, a fan's lattice, a flower's stem and bloom, the eyes in a cave                                                                                             |
 | Pixel creatures | a palette of each figure's, either way if it faces one, and how deep a still thing is sunk ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md))                                    |
 | Colour          | each living piece a hue of its own at the fish's lightness and chroma (the `sb-tint` class in `src/styles/seabed.css`); sand, rock, shells and what sank in the theme's floor colours |
 | Motion          | whether each living thing moves, and its tempo, up to the budget's cap                                                                                                                |

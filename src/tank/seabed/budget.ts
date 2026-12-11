@@ -10,8 +10,8 @@ export interface Range {
 }
 
 export interface Budget {
-    /** How many scenes (a reef, a garden, a wreck) are drawn for the floor: one per this many columns, within the
-     * range. Those that would not fit are left out. */
+    /** How many scenes (a reef, a garden, a wreck, a meadow) are drawn for the floor: one per this many columns,
+     * within the range. Those that would not fit are left out. */
     scenes: Range & { columnsEach: number };
     /** How far a scene may stand past each side of the floor, in columns: a phone's floor is cut at its edges. */
     overhang: number;

@@ -205,7 +205,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **base.css** (269) — Page base: tokens, type, the bar at the top, and the 404's frame.
   - → styles/tokens.css
   - ← 404.html, index.html
-- **seabed.css** (254) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid of 12 px characters on 12 px rows (GR...
+- **seabed.css** (250) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid of 12 px characters on 12 px rows (GR...
   - ← index.html
 - **tank.css** (1329) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
@@ -336,8 +336,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Life, startLife
   - → ui/motion, tank/decor, tank/sim, tank/seabed/compose, tank/seabed/draw
   - ← tank/seabed/seabed
-- **pieces.ts** (277) — The seabed's still pieces (docs/adr/0028-the-seabed-is-drawn-at-random.md): each a recognisable shape whose size, details and characters ...
-  - exports: edge, Rock, rock, brain, bush, fan, tubes, Flowers, flowers, grass, starfish, trinket
+- **pieces.ts** (263) — The seabed's still pieces (docs/adr/0028-the-seabed-is-drawn-at-random.md): each a recognisable shape whose size, details and characters ...
+  - exports: edge, Rock, rock, bush, fan, tubes, Flowers, flowers, grass, starfish, trinket
   - → tank/sim, tank/seabed/grid
   - ← tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes
 - **pixels.ts** (480) — The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a figure of square pixels in ...
