@@ -179,34 +179,44 @@ export function leanOf(body: Body, count: number, facing: 'right' | 'left'): num
     return facing === 'right' ? lean : -lean;
 }
 
-/** Writes a swimming fish's line, as paint, with a span per character, each with its place in its body's wave. */
-export function paintSwimming(
+/** A swimming fish's runs of one colour (fishSegments), a span each, with a span per character, each with its place in
+ * its body's wave; `line`, which is to hold them, takes the wave's sway and lean. The maker puts each run in a control
+ * of its own (maker-stage.ts). */
+export function swimmingSegments(
     line: HTMLElement,
     fish: FishParts,
     facing: 'right' | 'left',
     body: Body = PLAIN_SWIM.body
-): void {
+): HTMLElement[] {
     const segments = fishSegments(fish, facing);
     const count = segments.reduce((sum, { text }) => sum + Array.from(text).length, 0);
     line.style.setProperty('--sway', `${body.sway.toFixed(3)}em`);
     line.style.setProperty('--lean', `${leanOf(body, count, facing).toFixed(2)}deg`);
     let at = 0;
-    line.replaceChildren(
-        ...segments.map(({ text, colour }) => {
-            const part = partIn(colour);
-            for (const character of text) {
-                const glyph = document.createElement('span');
-                glyph.className = 'fish-glyph';
-                glyph.textContent = character;
-                const { reach, lag } = waveOf(at, count, facing, body);
-                glyph.style.setProperty('--reach', reach.toFixed(3));
-                glyph.style.setProperty('--lag', lag.toFixed(3));
-                part.append(glyph);
-                at += 1;
-            }
-            return part;
-        })
-    );
+    return segments.map(({ text, colour }) => {
+        const part = partIn(colour);
+        for (const character of text) {
+            const glyph = document.createElement('span');
+            glyph.className = 'fish-glyph';
+            glyph.textContent = character;
+            const { reach, lag } = waveOf(at, count, facing, body);
+            glyph.style.setProperty('--reach', reach.toFixed(3));
+            glyph.style.setProperty('--lag', lag.toFixed(3));
+            part.append(glyph);
+            at += 1;
+        }
+        return part;
+    });
+}
+
+/** Writes a swimming fish's line, as paint, with a span per character, each with its place in its body's wave. */
+function paintSwimming(
+    line: HTMLElement,
+    fish: FishParts,
+    facing: 'right' | 'left',
+    body: Body = PLAIN_SWIM.body
+): void {
+    line.replaceChildren(...swimmingSegments(line, fish, facing, body));
 }
 
 /** How many places a beat of the wave is drawn at: a line bent anew is painted again, so it bends at each place,

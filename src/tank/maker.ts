@@ -7,8 +7,9 @@ import type { Fish } from '../../shared/fish.ts';
 import type { Lang } from '../core/lang.ts';
 import { createFishSender } from './data.ts';
 import type { MakeOutcome } from './data.ts';
-import { PREVIEW_FACING, makerFields } from './maker-fields.ts';
+import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
+import { PREVIEW_FACING } from './maker-stage.ts';
 import { createPane, focusFree } from './pane.ts';
 import { linkErrorText, makeFailedText, nameErrorText, notAddedText } from './words.ts';
 
@@ -58,14 +59,18 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
         opened() {
             sender.prepare();
             fields?.focus();
+            fields?.swim(true);
+        },
+        closed() {
+            fields?.swim(false);
         }
     });
     // What became of the fish sent: the tank takes it, or the one another tab made, and ends the maker; or the maker
     // says what stopped it: under the name or in its foot, and under the count too when the pane was closed while the
     // fish went; there, a name's or a link's refusal says which fish it is about. A name or a link refused takes the
-    // focus to its field, its tab shown, unless the visitor put it elsewhere meanwhile; then, its field in the tab not
-    // shown, the foot says to check it. Any other refusal dropped the token, spent or not worth keeping (data.ts): a
-    // new one comes ahead, so the next try waits for nothing
+    // focus to its field, a link's tab shown, unless the visitor put it elsewhere meanwhile; then, a link's field in a
+    // tab not shown, the foot says to check the links. The name is always in sight. Any other refusal dropped the
+    // token, spent or not worth keeping (data.ts): a new one comes ahead, so the next try waits for nothing
     const afterSend = (made: MakeOutcome, from: MakerFields) => {
         if (made.outcome === 'made') to.made(made.fish);
         else if (made.outcome === 'has-fish') to.found(made.mine);
@@ -74,12 +79,11 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
             if (!pane.hidden && focusFree(pane, button)) from.focus('name');
             from.refuse(nameErrorText(made.reason, lang));
             if (pane.hidden) to.stopped(notAddedText('name', lang));
-            else if (!from.inSight('name')) said.textContent = notAddedText('name', lang);
         } else if (made.outcome === 'bad-link') {
             if (!pane.hidden && focusFree(pane, button)) from.focus(made.kind);
             from.refuseLink(made.kind, linkErrorText(made.kind, made.reason, lang));
             if (pane.hidden) to.stopped(notAddedText('link', lang));
-            else if (!from.inSight(made.kind)) said.textContent = notAddedText('link', lang);
+            else if (!from.linksShown()) said.textContent = notAddedText('link', lang);
         } else {
             const why = makeFailedText(made.outcome, lang);
             said.textContent = why;

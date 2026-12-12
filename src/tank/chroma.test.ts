@@ -40,14 +40,7 @@ describe('hueSheet', () => {
         }
     });
 
-    it("paints the maker's hue track round from 0 to 0 again, each stop at its own chroma", () => {
-        const track = /\.maker-hue \{ --track: linear-gradient\(to right, (.+)\); \}/.exec(sheet);
-        expect(track).not.toBeNull();
-        const stops = [...(track?.[1] ?? '').matchAll(/oklch\(var\(--fish-l\) ([\d.]+) (\d+)deg\)/g)];
-        expect(stops.map(([, , hue]) => Number(hue))).toEqual(
-            Array.from({ length: 13 }, (_, run) => (run * (HUE_MAX + 1)) / 12)
-        );
-        for (const [, chroma = '', hue = ''] of stops)
-            expect(Number(chroma)).toBe(vividChroma(0.74, 0.17, Number(hue) % (HUE_MAX + 1)));
+    it('gives nothing else', () => {
+        expect(sheet.split('\n')).toHaveLength(HUE_MAX + 1);
     });
 });

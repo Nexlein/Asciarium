@@ -10,8 +10,8 @@ import { NAME_MAX } from '../../shared/name.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
-import type { Dictionary } from '../i18n/en.ts';
 import type { Member } from './cast.ts';
+import { colourOf } from './colours.ts';
 import type { LinksOutcome, MakeOutcome, ReportResult } from './data.ts';
 
 /** How many names the described image gives: past this, "including" the first ones. */
@@ -148,33 +148,10 @@ export function spokenText(member: Member, now: number, lang: Lang): string {
     ].join(', ');
 }
 
-// Where each colour's name starts on the oklch hue circle, in degrees: the hues of plain red, orange, yellow, green,
-// cyan, blue and purple fall inside their own (tests). Pink runs over 0 up to red
-const HUE_NAMES = [
-    [10, 'red'],
-    [45, 'orange'],
-    [80, 'yellow'],
-    [120, 'green'],
-    [170, 'cyan'],
-    [220, 'blue'],
-    [285, 'purple'],
-    [335, 'pink']
-] as const;
-
-/** A hue's colour name among these names: "red". */
-function colourText(hue: number, names: Dictionary['maker']['colours']): string {
-    const colour = HUE_NAMES.findLast(([start]) => hue >= start)?.[1] ?? 'pink';
-    return names[colour];
-}
-
-/** The names of the colours of this part: French agrees the tail's with "queue". */
-const coloursOf = (part: ColouredPart, words: Dictionary['maker']) =>
-    part === 'tail' ? words.tailColours : words.colours;
-
-/** A part's hue as its slider reads it aloud: its colour's name, agreed with the part, then its number, "red, 25". */
-export function hueText(hue: number, part: ColouredPart, lang: Lang): string {
+/** A hue's colour name for this part: "red"; French agrees the tail's with "queue". */
+export function colourText(hue: number, part: ColouredPart, lang: Lang): string {
     const words = DICTIONARIES[lang].maker;
-    return words.hue.replace('{colour}', colourText(hue, coloursOf(part, words))).replace('{hue}', String(hue));
+    return (part === 'tail' ? words.tailColours : words.colours)[colourOf(hue)];
 }
 
 /** A fish drawn at random, part by part, as the maker says it to screen readers: "Tail: curly, blue. Body: scaly, no
@@ -185,7 +162,7 @@ export function drawnText(fish: FishParts, lang: Lang): string {
     const lower = (text: string) => text.toLocaleLowerCase(lang);
     const colour = (part: ColouredPart) => {
         const hue = fish.colours[part];
-        return hue === 'ink' ? lower(words.ink) : colourText(hue, coloursOf(part, words));
+        return hue === 'ink' ? lower(words.ink) : colourText(hue, part, lang);
     };
     // Each part in its own words: a part missing here fails the typecheck
     const said: Record<ShapedPart, string> = {

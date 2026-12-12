@@ -42,21 +42,10 @@ export function vividChroma(lightness: number, most: number, hue: number): numbe
     return Math.floor(shown * 1000) / 1000;
 }
 
-/** How many runs the maker's hue track is painted in: a stop every 30 degrees today. */
-const TRACK_RUNS = 12;
-
-/** The style sheet for a theme's lightness and most chroma: each hue's rule, for what carries its
- * data-hue, and the maker's hue track (tank.css, `--track`), every hue round to 0 again in explicit stops (a gradient
- * interpolates hues in oklch only from Firefox 127). */
+/** The style sheet for a theme's lightness and most chroma: each hue's rule, for what carries its data-hue. */
 export function hueSheet(lightness: number, most: number): string {
-    const chroma = (hue: number) => vividChroma(lightness, most, hue % (HUE_MAX + 1));
-    const rules = Array.from(
+    return Array.from(
         { length: HUE_MAX + 1 },
-        (_, hue) => `[data-hue='${hue}'] { --hue: ${hue}; --chroma: ${chroma(hue)}; }`
-    );
-    const stops = Array.from({ length: TRACK_RUNS + 1 }, (_, run) => {
-        const hue = (run * (HUE_MAX + 1)) / TRACK_RUNS;
-        return `oklch(var(--fish-l) ${chroma(hue)} ${hue}deg)`;
-    });
-    return [...rules, `.maker-hue { --track: linear-gradient(to right, ${stops.join(', ')}); }`].join('\n');
+        (_, hue) => `[data-hue='${hue}'] { --hue: ${hue}; --chroma: ${vividChroma(lightness, most, hue)}; }`
+    ).join('\n');
 }
