@@ -63,6 +63,8 @@ export const fr: Dictionary = {
         hue: '{colour}, {hue}',
         ink: 'Sans couleur',
         random: 'Surprenez-moi',
+        tabs: 'Votre poisson, puis ses liens',
+        fish: 'Poisson',
         drawn: '{part}\u00a0: {value}.',
         send: "Ajouter à l'aquarium",
         cancel: 'Annuler',
@@ -102,6 +104,39 @@ export const fr: Dictionary = {
             purple: 'violette',
             pink: 'rose'
         }
+    },
+    links: {
+        kinds: { linkedin: 'LinkedIn', github: 'GitHub', site: 'Site' },
+        placeholders: {
+            linkedin: 'linkedin.com/in/votre-nom',
+            github: 'github.com/votre-nom',
+            site: 'votre-site.fr'
+        },
+        notA: {
+            linkedin: "Ce n'est pas un profil LinkedIn\u00a0: collez son adresse ou votre identifiant.",
+            github: "Ce n'est pas un compte GitHub\u00a0: collez son adresse ou votre identifiant.",
+            site: "Ce n'est pas une adresse web."
+        },
+        legend: 'Liens, si vous le souhaitez',
+        hint: "Visibles par tous sur la carte de votre poisson. N'ajoutez que les vôtres\u00a0: personne ne les vérifie.",
+        edit: 'Vos liens',
+        save: 'Enregistrer les liens',
+        close: 'Fermer',
+        saved: "Liens enregistrés. Les autres les verront d'ici une minute.",
+        noFish: 'Votre poisson ne nage plus\u00a0: ses liens ne peuvent plus changer.',
+        tooMany: "Trop de changements aujourd'hui. Réessayez demain.",
+        failed: "Les liens n'ont pas pu être enregistrés. Réessayez.",
+        tooLong: 'Trop long.',
+        notHttps: 'Adresses https uniquement.',
+        refused: 'Ce lien ne peut pas être affiché. Choisissez-en un autre.',
+        notAdded: "Votre poisson n'a pas été ajouté. Vérifiez ses liens.",
+        notSaved: "Vos liens n'ont pas été enregistrés\u00a0: l'un d'eux a été refusé.",
+        of: 'Liens de {name}',
+        newTab: '(nouvel onglet)',
+        has: 'liens en dessous',
+        tab: 'Liens',
+        tabCount: 'Liens ({count})',
+        locked: "Les liens de votre poisson ont été retirés par le responsable de l'aquarium\u00a0: ils ne peuvent plus changer."
     },
     controls: {
         label: 'Affichage',

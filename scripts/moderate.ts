@@ -7,6 +7,7 @@
 //   npm run moderate -- hide <id>...        takes fish out of the tank until you decide
 //   npm run moderate -- delete <id>...      deletes them for good; their numbers stay taken
 //   npm run moderate -- restore <id>...     puts them back in the tank; hiding one again takes new reporters
+//   npm run moderate -- unlink <id>...      takes their links off for good, and leaves them as they are (ADR 0033)
 //   npm run moderate -- swap <id> <id>      gives two fish each other's number (your fish takes #0, ADR 0012)
 //   npm run moderate -- export <file>       writes every fish to the file, replacing it: the backup (ADR 0017)
 //   npm run moderate -- import <file>       loads that file into an empty database, after asking
@@ -17,6 +18,7 @@ import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { inspect, parseEnv } from 'node:util';
 import { drawFish, isFishId } from '../shared/fish.ts';
+import { LINK_KINDS, LINKS } from '../shared/links.ts';
 import { REPORTS } from '../server/rules.ts';
 import { readBackup, summary } from '../server/store/backup.ts';
 import { RedisStore } from '../server/store/redis.ts';
@@ -24,7 +26,7 @@ import type { Backup, FishState, OwnerOutcome, OwnerStore } from '../server/stor
 
 const USAGE =
     'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | ' +
-    'swap <id> <id> | export <file> | import <file>';
+    'unlink <id>... | swap <id> <id> | export <file> | import <file>';
 
 const OUTCOMES: Readonly<Record<OwnerOutcome, string>> = {
     done: 'Done.',
@@ -54,6 +56,7 @@ const CHANGES = new Map<string, Change>([
         'restore',
         { question: (what) => `Put ${what} back in the tank?`, run: each((store, id, now) => store.restore(id, now)) }
     ],
+    ['unlink', { question: (what) => `Take the links off ${what}?`, run: each((store, id) => store.unlink(id)) }],
     [
         'swap',
         {
@@ -73,11 +76,15 @@ export interface Io {
     write: (file: string, text: string) => Promise<void>;
 }
 
-/** One line per fish: its number, name, drawing, state and id. */
+/** One line per fish: its number, name, drawing, state and id; under it, the addresses of its links, one a line. */
 function line(state: FishState): string {
     if (state.status === 'removed') return `#${state.number}  (deleted)  ${state.id}`;
     const { fish } = state;
-    return `#${fish.number}  ${fish.name}  ${drawFish(fish)}  ${state.status}  ${fish.id}`;
+    const links = LINK_KINDS.flatMap((kind) => {
+        const value = fish.links?.[kind];
+        return value === undefined ? [] : [LINKS[kind].href(value)];
+    });
+    return [`#${fish.number}  ${fish.name}  ${drawFish(fish)}  ${state.status}  ${fish.id}`, ...links].join('\n    ');
 }
 
 async function list(store: OwnerStore, io: Io): Promise<number> {

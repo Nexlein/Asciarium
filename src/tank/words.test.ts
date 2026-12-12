@@ -9,11 +9,16 @@ import {
     describedText,
     drawnText,
     hueText,
+    linkErrorText,
+    linksOfText,
+    linksTabText,
+    linksText,
     madeText,
     makeFailedText,
     marksText,
     nameCountText,
     nameErrorText,
+    notAddedText,
     ownText,
     reportText,
     spokenText,
@@ -153,6 +158,12 @@ describe('a fish read aloud from the list', () => {
         );
     });
 
+    it('says last that its links are under the rows, when it has any', () => {
+        const linked = member({ ...fish, links: { github: 'Nexlein' } });
+        expect(spokenText(linked, day(6), 'en')).toBe('Nemo, #12, 3 December 2026, 3 days in the tank, links below');
+        expect(spokenText(member({ ...fish, links: {} }), day(6), 'en')).not.toContain('links');
+    });
+
     it('says "day" for one, and "arrived today" on the day it was made', () => {
         expect(spokenText(mine, day(4), 'en')).toContain(', 1 day in the tank,');
         expect(spokenText(mine, day(3), 'en')).toContain(', arrived today,');
@@ -270,5 +281,47 @@ describe('making a fish, in words', () => {
     it('says the new fish swims, its name as it is', () => {
         expect(madeText('Bulle', 'en')).toBe('Your fish Bulle swims in the tank.');
         expect(madeText('$&', 'fr')).toBe("Votre poisson $& nage dans l'aquarium.");
+    });
+});
+
+describe("a fish's links, in words", () => {
+    it('says why a link is refused, naming its kind when it is no address of that kind', () => {
+        expect(linkErrorText('linkedin', 'not-a-link', 'en')).toBe(
+            'Not a LinkedIn profile: paste its address, or just the name in it.'
+        );
+        expect(linkErrorText('github', 'not-a-link', 'fr')).toBe(
+            "Ce n'est pas un compte GitHub\u00a0: collez son adresse ou votre identifiant."
+        );
+        expect(linkErrorText('site', 'not-a-link', 'en')).toBe('Not a web address.');
+        expect(linkErrorText('site', 'not-https', 'fr')).toBe('Adresses https uniquement.');
+        expect(linkErrorText('site', 'too-long', 'en')).toBe('Too long.');
+        expect(linkErrorText('github', 'refused', 'en')).toBe('This link cannot be shown. Choose another.');
+    });
+
+    it('says what became of the links sent', () => {
+        expect(linksText('saved', 'en')).toBe('Links saved. Others see them within a minute.');
+        expect(linksText('bad-link', 'fr')).toBe("Vos liens n'ont pas été enregistrés\u00a0: l'un d'eux a été refusé.");
+        expect(linksText('no-fish', 'en')).toBe('Your fish no longer swims: its links cannot change.');
+        expect(linksText('too-many', 'fr')).toBe("Trop de changements aujourd'hui. Réessayez demain.");
+        expect(linksText('links-locked', 'en')).toBe(
+            "Your fish's links were taken off by the tank's owner: they no longer change."
+        );
+        expect(linksText('failed', 'en')).toBe('The links could not be saved. Try again.');
+    });
+
+    it("names the maker's tab for the links, with how many are typed", () => {
+        expect(linksTabText(0, 'en')).toBe('Links');
+        expect(linksTabText(2, 'en')).toBe('Links (2)');
+        expect(linksTabText(3, 'fr')).toBe('Liens (3)');
+    });
+
+    it("names a fish's links, its name as it is", () => {
+        expect(linksOfText('Nemo', 'en')).toBe("Nemo's links");
+        expect(linksOfText('$&', 'fr')).toBe('Liens de $&');
+    });
+
+    it('says a fish was not added, after its name or a link was refused', () => {
+        expect(notAddedText('name', 'en')).toBe('Your fish was not added. Choose another name.');
+        expect(notAddedText('link', 'en')).toBe('Your fish was not added. Check its links.');
     });
 });

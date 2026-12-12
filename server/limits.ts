@@ -53,6 +53,30 @@ export function limitFish(
     );
 }
 
+/** Counts a change of links against its fish's day, its address's and its block's, all or none: the 429 to answer, or
+ * undefined when it may be made. */
+export function limitLinks(
+    store: Store,
+    ipKey: Uint8Array,
+    network: Network,
+    fish: string,
+    now: number
+): Promise<Response | undefined> {
+    const day = utcDay(now);
+    const address = hashNetwork(ipKey, network.address, now);
+    const block = hashNetwork(ipKey, network.block, now);
+    const { linksPerFish, linksPerAddress, linksPerBlock } = LIMITS;
+    return take(
+        store,
+        [
+            { key: `limit:links:fish:${day}:${fish}`, ttl: DAY_S, max: linksPerFish, error: 'too-many' },
+            { key: `limit:links:address:${day}:${address}`, ttl: DAY_S, max: linksPerAddress, error: 'too-many' },
+            { key: `limit:links:block:${day}:${block}`, ttl: DAY_S, max: linksPerBlock, error: 'too-many' }
+        ],
+        now
+    );
+}
+
 /** Counts a report against its address's limit and its block's, both or neither: the 429 to answer, or undefined when
  * it may be taken. */
 export function limitReports(

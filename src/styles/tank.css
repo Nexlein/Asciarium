@@ -643,10 +643,12 @@
     }
 }
 
+/* The sheen lies over the card: the pointer passes through it to the links */
 .card-pane::after {
     content: '';
     position: absolute;
     inset: 0;
+    pointer-events: none;
     border-radius: inherit;
     background: linear-gradient(115deg, transparent 35%, var(--sheen) 48%, transparent 60%) var(--sheen-at, 50%) 0 /
         250% 100%;
@@ -826,11 +828,13 @@ html:not(.js) .intro-fish {
 }
 
 .pill:hover:not([aria-disabled='true']),
-.intro-list[aria-expanded='true'] {
+.intro-list[aria-expanded='true'],
+.intro-links[aria-expanded='true'] {
     color: var(--ink);
 }
 
-.intro-list[aria-expanded='true'] {
+.intro-list[aria-expanded='true'],
+.intro-links[aria-expanded='true'] {
     --open: '>';
     --close: '<';
 }
@@ -866,11 +870,13 @@ html:not(.js) .intro-fish {
     rotate: 225deg;
 }
 
-/* The list of fish and the maker (src/tank/list.ts, src/tank/maker.ts): a pane of glass under the words, one at a
-   time, what it holds scrolling inside, kept within the room the tank leaves under them (--room, src/tank/pane.ts)
-   less a gap above the floor, though never shorter than a few rows. It slides in, unless motion is reduced */
+/* The list of fish, the maker and the visitor's own links (src/tank/list.ts, src/tank/maker.ts, src/tank/my-links.ts):
+   a pane of glass under the words, one at a time, what it holds scrolling inside, kept within the room the tank leaves
+   under them (--room, src/tank/pane.ts) less a gap above the floor, though never shorter than a few rows. It slides in,
+   unless motion is reduced */
 .fish-list,
-.fish-maker {
+.fish-maker,
+.links-pane {
     display: flex;
     position: absolute;
     top: calc(100% + var(--pane-top));
@@ -885,7 +891,8 @@ html:not(.js) .intro-fish {
 
 @starting-style {
     .fish-list,
-    .fish-maker {
+    .fish-maker,
+    .links-pane {
         opacity: 0;
         translate: 0 -8px;
     }
@@ -893,7 +900,8 @@ html:not(.js) .intro-fish {
 
 /* What a pane holds, between its top and its foot: it scrolls inside */
 .fish-list-rows,
-.maker-fields {
+.maker-fields,
+.links-fields {
     display: grid;
     min-height: 0;
     overflow-y: auto;
@@ -902,8 +910,10 @@ html:not(.js) .intro-fish {
     scrollbar-width: thin;
 }
 
+/* The links and the foot under the rows leave them room for two rows at least, on a short tank too */
 .fish-list-rows {
     grid-template-columns: auto 1fr auto;
+    min-height: min(7rem, 30svh);
     max-height: min(26rem, 52svh);
     margin: 0;
     padding: 8px;
@@ -974,9 +984,11 @@ html:not(.js) .intro-fish {
     font: 400 13px/1.3 var(--font-mono);
 }
 
-/* A pane's foot, under a hairline: the list's reports the fish chosen, the maker's sends the fish */
+/* A pane's foot, under a hairline: the list's reports the fish chosen, the maker's sends the fish, the links' pane
+   saves them */
 .fish-list-foot,
-.maker-foot {
+.maker-foot,
+.links-foot {
     display: grid;
     padding: 12px 16px 16px;
     border-top: 1px solid var(--hair);
@@ -991,11 +1003,14 @@ html:not(.js) .intro-fish {
     gap: 10px;
 }
 
-/* A pane's lines of words: the report's question and outcome, the name's error, what stopped a fish */
+/* A pane's lines of words: the report's question and outcome, the name's and the links' errors, what stopped a fish or
+   became of the links */
 .report-question,
 .report-said,
 .maker-error,
-.maker-said {
+.maker-said,
+.link-error,
+.links-said {
     margin: 0;
     font: 400 14px/1.4 var(--font-sans);
 }
@@ -1006,7 +1021,8 @@ html:not(.js) .intro-fish {
 
 /* A pane's buttons, side by side as long as they fit */
 .report-answers,
-.maker-actions {
+.maker-actions,
+.links-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -1043,8 +1059,7 @@ html:not(.js) .intro-fish {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 16px 16px 12px;
-    border-bottom: 1px solid var(--hair);
+    padding: 16px 16px 6px;
 }
 
 .maker-preview {
@@ -1086,8 +1101,37 @@ html:not(.js) .intro-fish {
 }
 
 .maker-fields {
-    gap: 18px;
     padding: 14px 16px 16px;
+}
+
+/* The maker's tabs (src/tank/tabs.ts), under the fish and over the hairline that closes the pane's top: its name and
+   parts, or its links. The tab shown reads as the bar's theme chosen, in ink between > < */
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 10px 6px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.tab[aria-selected='true'] {
+    --open: '>';
+    --close: '<';
+
+    color: var(--ink);
+
+    /* Forced colours keep one border colour for all: the tab shown takes the system's highlight, as the theme on */
+    @media (forced-colors: active) {
+        border-color: Highlight;
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+    }
+}
+
+.maker-panel {
+    display: grid;
+    gap: 18px;
 }
 
 .maker-name-row {
@@ -1174,12 +1218,14 @@ html:not(.js) .intro-fish {
     font: 500 14px/1 var(--font-sans);
 }
 
-/* A fish drawn in a line of characters, in its pane (the card, the list, the maker): mono, one line, spaces kept; each
-   sets its own size. After .maker-face, which shares the glyph's element and sets a font of its own */
+/* A fish drawn in a line of characters, in its pane (the card, the list, the maker, the links' pane): mono, one line,
+   spaces kept; each sets its own size. After .maker-face, which shares the glyph's element and sets a font of its
+   own */
 .card-specimen,
 .fish-row-fish,
 .maker-fish,
-.maker-glyph {
+.maker-glyph,
+.links-fish {
     font-family: var(--font-mono);
     font-weight: 500;
     line-height: 1;
@@ -1294,13 +1340,186 @@ html:not(.js) .intro-fish {
     accent-color: var(--ink);
 }
 
-.maker-said {
+.maker-said,
+.links-said {
     color: var(--ink);
 }
 
 /* Always in the page, so screen readers hear it when it speaks, as .report-said */
-.maker-said:not(:empty) {
+.maker-said:not(:empty),
+.links-said:not(:empty) {
     margin-bottom: 12px;
+}
+
+/* A fish's links (src/tank/links.ts), on its card and under the list's rows: a row each, the whole row the link, its
+   kind dim in a column of its own, its address between brackets as the footer's links (seabed.css); hovered, between
+   > < as a button. The brackets are seen, not read out */
+.fish-links {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.card .fish-links {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--hair);
+}
+
+/* Under the list's rows: the links of the fish chosen, each row taller than a mouse's target needs (WCAG 2.5.8) */
+.fish-list-links {
+    padding: 6px 16px 10px;
+    border-top: 1px solid var(--hair);
+}
+
+.fish-link {
+    display: grid;
+    grid-template-columns: 8ch minmax(0, 1fr);
+    align-items: baseline;
+    align-content: center;
+    gap: 10px;
+    min-height: 30px;
+    color: var(--ink);
+    font: 400 13px/1.35 var(--font-mono);
+    text-decoration: none;
+}
+
+.fish-list-links .fish-link {
+    min-height: 32px;
+}
+
+.fish-link-kind {
+    color: var(--muted);
+}
+
+/* One line: an address too long for the card ends in an ellipsis inside its brackets, which stay seen */
+.fish-link-shown {
+    display: flex;
+    min-width: 0;
+    white-space: pre;
+}
+
+.fish-link-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fish-link-shown::before {
+    content: var(--open, '[') ' ' / '';
+    flex: none;
+    color: var(--muted);
+}
+
+.fish-link-shown::after {
+    content: ' ' var(--close, ']') / '';
+    flex: none;
+    color: var(--muted);
+}
+
+@media (hover: hover) {
+    .fish-link:hover {
+        --open: '>';
+        --close: '<';
+    }
+
+    .fish-link:hover .fish-link-shown::before,
+    .fish-link:hover .fish-link-shown::after {
+        color: var(--ink);
+    }
+}
+
+/* The links' fields (src/tank/links.ts), last in the maker and alone in the links' pane: a group, the line that says
+   who sees them, then a field per kind, its label over it, as the name's */
+.link-group {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.link-group legend {
+    padding: 0;
+    color: var(--ink);
+    font: 600 14px/1.2 var(--font-sans);
+}
+
+.link-hint {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font: 400 13px/1.4 var(--font-sans);
+}
+
+.link-rows {
+    display: grid;
+    gap: 12px;
+}
+
+.link-row {
+    display: grid;
+    gap: 6px;
+}
+
+.link-row label {
+    color: var(--ink);
+    font: 600 14px/1.2 var(--font-sans);
+}
+
+/* An address typed: in mono, as the card shows it; its border in --muted as the name's field (.maker-name-field) */
+.link-field {
+    min-width: 0;
+    min-height: var(--target);
+    padding: 0 14px;
+    border: 1px solid var(--muted);
+    border-radius: 12px;
+    background: var(--glass);
+    color: var(--ink);
+    font: 400 1rem/1 var(--font-mono);
+}
+
+.link-field::placeholder {
+    color: var(--muted);
+}
+
+.link-field[aria-invalid='true'] {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.link-error {
+    color: var(--ink);
+}
+
+.link-error:empty {
+    display: none;
+}
+
+/* The links' pane: the fish whose links they are at the top, its name beside it, the fields between, the button that
+   saves them at the foot */
+.links-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 12px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.links-fish {
+    font-size: 18px;
+}
+
+.links-name {
+    min-width: 0;
+    color: var(--signal);
+    font: 600 13px/1.2 var(--font-sans);
+    overflow-wrap: anywhere;
+}
+
+.links-fields {
+    padding: 14px 16px 16px;
 }
 
 /* Reduced motion, after the rules it overrides: the fish swim straight, the card stands straight and comes in at once, also one the mouse
@@ -1325,6 +1544,7 @@ html:not(.js) .intro-fish {
     .fish-list,
     .fish-maker,
     .fish-maker.maker-let-go,
+    .links-pane,
     .maker-face {
         transition: none;
     }
@@ -1360,7 +1580,10 @@ html:not(.js) .intro-fish {
     .fish-row-number,
     .fish-row-meta,
     .maker-name,
-    .maker-count {
+    .maker-count,
+    .fish-link,
+    .link-hint,
+    .links-name {
         font-size: 14px;
     }
 

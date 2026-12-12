@@ -1,8 +1,10 @@
 // The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from
-// `GET /api/me`, asked together, a fish reported with `POST /api/report`, and a new fish sent with `POST /api/fish`
-// and its form token. The answers are read as untrusted: a fish whose shape is off is left out, never drawn.
+// `GET /api/me`, asked together, a fish reported with `POST /api/report`, a new fish sent with `POST /api/fish` and
+// its form token, and the visitor's links changed with `PATCH /api/me`. The answers are read as untrusted: a fish
+// whose shape is off is left out, never drawn.
 import {
     ERRORS,
+    LINKS_STORE_CALLS,
     MAKE_STORE_CALLS,
     REPORT_STORE_CALLS,
     STORE_WAIT_MS,
@@ -11,10 +13,21 @@ import {
     readFishList,
     readMe
 } from '../../shared/api.ts';
-import type { Me, NameRefusal, NewFish, OwnFish, Report } from '../../shared/api.ts';
+import type {
+    LinkRefusal,
+    LinksChange,
+    Me,
+    NameRefusal,
+    NewFish,
+    OwnFish,
+    Report,
+    SentLinks
+} from '../../shared/api.ts';
 import { readFish } from '../../shared/fish.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { fieldsOf, isOneOf } from '../../shared/json.ts';
+import { LINK_ERRORS, LINK_KINDS } from '../../shared/links.ts';
+import type { LinkKind } from '../../shared/links.ts';
 import { NAME_ERRORS } from '../../shared/name.ts';
 import { MINUTE_MS } from '../../shared/time.ts';
 
@@ -29,6 +42,8 @@ const MAKE_WAIT = API_WAIT + MAKE_STORE_CALLS * STORE_WAIT_MS;
 /** How long the page waits for a report: the server may wait `STORE_WAIT_MS` on each of its `REPORT_STORE_CALLS`
  * store calls, and take the report in the last. */
 const REPORT_WAIT = API_WAIT + REPORT_STORE_CALLS * STORE_WAIT_MS;
+/** How long the page waits for its links to change: as for a report, over `LINKS_STORE_CALLS` store calls. */
+const LINKS_WAIT = API_WAIT + LINKS_STORE_CALLS * STORE_WAIT_MS;
 
 export interface Catch {
     /** The latest fish, the highest number first. */
@@ -60,10 +75,10 @@ async function getJson(path: string): Promise<unknown> {
     return response.json();
 }
 
-/** Sends this body as JSON, and gives up after `wait` milliseconds. */
-function postJson(path: string, body: unknown, wait = API_WAIT): Promise<Response> {
+/** Sends this body as JSON with this method, and gives up after `wait` milliseconds. */
+function sendJson(method: 'POST' | 'PATCH', path: string, body: unknown, wait: number): Promise<Response> {
     return fetch(path, {
-        method: 'POST',
+        method,
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(wait)
@@ -88,7 +103,7 @@ export async function loadFish(): Promise<Catch> {
  * "failed". */
 export async function sendReport(id: string): Promise<ReportResult> {
     try {
-        const response = await postJson('/api/report', { id } satisfies Report, REPORT_WAIT);
+        const response = await sendJson('POST', '/api/report', { id } satisfies Report, REPORT_WAIT);
         if (response.status === 204) return 'reported';
         if (response.status === 429) return 'too-many';
         if (response.status === 404) return 'gone';
@@ -107,14 +122,23 @@ export type Draft = Omit<NewFish, 'token'>;
 
 // The refusals the visitor is told of as they are, and every error the page acts on: any other answer is "failed"
 const TOLD_REFUSALS = ['fish-removed', 'too-many', 'tank-full'] as const;
-const HANDLED_ERRORS = ['bad-name', 'bad-token', 'has-fish', ...TOLD_REFUSALS] as const;
+const HANDLED_ERRORS = ['bad-name', 'bad-link', 'bad-token', 'has-fish', ...TOLD_REFUSALS] as const;
 
-/** What became of a new fish: made, as the API keeps it; its name refused, and why ("refused": a word the server
- * keeps to itself); this browser has a fish already, which the answer names, or had one the owner removed; too many
- * new fish from this network, or the tank full for the day; or no answer to read. */
+/** A link refused, as an error answer says it: its kind and why, or undefined when the answer names no kind. A reason
+ * the page does not know reads "refused". */
+function refusedLink(answer: Record<string, unknown> | undefined): { kind: LinkKind; reason: LinkRefusal } | undefined {
+    const kind = answer?.kind;
+    if (!isOneOf(LINK_KINDS, kind)) return undefined;
+    return { kind, reason: isOneOf(LINK_ERRORS, answer?.reason) ? answer.reason : 'refused' };
+}
+
+/** What became of a new fish: made, as the API keeps it; its name or a link refused, and why ("refused": a word the
+ * server keeps to itself); this browser has a fish already, which the answer names, or had one the owner removed; too
+ * many new fish from this network, or the tank full for the day; or no answer to read. */
 export type MakeOutcome =
     | { outcome: 'made'; fish: Fish }
     | { outcome: 'bad-name'; reason: NameRefusal }
+    | { outcome: 'bad-link'; kind: LinkKind; reason: LinkRefusal }
     | { outcome: 'has-fish'; mine: OwnFish }
     | { outcome: (typeof TOLD_REFUSALS)[number] | 'failed' };
 
@@ -125,7 +149,7 @@ const TOO_MANY = { outcome: 'too-many' } as const satisfies MakeOutcome;
  * old. */
 async function postFish(fish: NewFish): Promise<MakeOutcome | 'bad-token'> {
     try {
-        const response = await postJson('/api/fish', fish, MAKE_WAIT);
+        const response = await sendJson('POST', '/api/fish', fish, MAKE_WAIT);
         const answer = fieldsOf(await response.json());
         if (response.status === 201) {
             const made = readFish(answer?.fish);
@@ -138,6 +162,10 @@ async function postFish(fish: NewFish): Promise<MakeOutcome | 'bad-token'> {
         if (error === 'has-fish') {
             const mine = readMe(answer);
             return mine && 'fish' in mine ? { outcome: error, mine } : FAILED;
+        }
+        if (error === 'bad-link') {
+            const link = refusedLink(answer);
+            return link ? { outcome: error, ...link } : FAILED;
         }
         if (error !== 'bad-name') return { outcome: error };
         const reason = answer?.reason;
@@ -190,13 +218,15 @@ export function createFishSender(): FishSender {
         if (wait > 0) await new Promise((done) => setTimeout(done, wait));
         return token.value;
     };
-    // The server checks the name before it spends the token (server/routes/fish.ts): a refused name keeps it for the
-    // next try. Any other answer drops it: spent, or not worth keeping (the form refused, or a fish there already)
+    // The server checks the name and the links before it spends the token (server/routes/fish.ts): a refused one keeps
+    // it for the next try. Any other answer drops it: spent, or not worth keeping (the form refused, or a fish there
+    // already)
     const sendOnce = async (draft: Draft) => {
         const token = await take();
         if (typeof token !== 'string') return token;
         const answer = await postFish({ ...draft, token });
-        if (answer === 'bad-token' || answer.outcome !== 'bad-name') kept = undefined;
+        if (answer === 'bad-token' || (answer.outcome !== 'bad-name' && answer.outcome !== 'bad-link'))
+            kept = undefined;
         return answer;
     };
     return {
@@ -209,4 +239,35 @@ export function createFishSender(): FishSender {
             return again === 'bad-token' ? FAILED : again;
         }
     };
+}
+
+/** What became of the links sent: saved, the fish as the API now keeps it; a link refused, and why; the visitor's
+ * fish swims no more; too many changes today; or no answer to read. */
+// Every error the links' pane acts on: any other answer is "failed"
+const LINKS_ERRORS = ['bad-link', 'no-fish', 'too-many', 'links-locked'] as const;
+
+export type LinksOutcome =
+    | { outcome: 'saved'; fish: Fish }
+    | { outcome: 'bad-link'; kind: LinkKind; reason: LinkRefusal }
+    | { outcome: 'no-fish' | 'too-many' | 'links-locked' | 'failed' };
+
+/** Gives the visitor's own fish these links in place of its own. Never rejects: a request that fails, or takes too
+ * long, is "failed". */
+export async function saveLinks(links: SentLinks): Promise<LinksOutcome> {
+    try {
+        const response = await sendJson('PATCH', '/api/me', { links } satisfies LinksChange, LINKS_WAIT);
+        const answer = fieldsOf(await response.json());
+        if (response.status === 200) {
+            const me = readMe(answer);
+            return me?.status === 'swimming' ? { outcome: 'saved', fish: me.fish } : FAILED;
+        }
+        // An error counts only with its own status: a proxy or a page from another origin answers too
+        const error = answer?.error;
+        if (!isOneOf(LINKS_ERRORS, error) || ERRORS[error] !== response.status) return FAILED;
+        if (error !== 'bad-link') return { outcome: error };
+        const link = refusedLink(answer);
+        return link ? { outcome: error, ...link } : FAILED;
+    } catch {
+        return FAILED;
+    }
 }

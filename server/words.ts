@@ -72,19 +72,6 @@ function finder(word: string): RegExp {
 
 const listed = unique([...ENGLISH, ...FRENCH, ...OWNER_WORDS].map(letters));
 const strong = unique(ANYWHERE_EVEN_SHORT.map(letters));
-const long = unique([...listed.filter((word) => word.length > SHORT), ...RESERVED_ANYWHERE.map(letters)]);
-const whole = unique([
-    ...listed.filter((word) => word.length <= SHORT),
-    ...strong,
-    ...[...RESERVED_WORDS, ...WHOLE_WORDS].map(letters)
-]);
-
-// One regex per kind tells fast whether anything matches; the finders, one per word, say where
-const ANY_LONG = new RegExp(long.map(pattern).join('|'));
-const ANY_STRONG = new RegExp(strong.map(pattern).join('|'));
-const LONG = long.map(finder);
-const STRONG = strong.map(finder);
-const WHOLE = new RegExp(`^\\d*(?:${whole.map(pattern).join('|')})\\d*$`);
 /** Each allowed entry as its folded words. */
 const ALLOWED_ENTRIES = unique(ALLOWED.map((entry) => entry.split(/\s+/).map(letters).filter(Boolean).join(' '))).map(
     (entry) => entry.split(' ')
@@ -138,18 +125,45 @@ function matches(text: string, regex: RegExp, offset: number): Span[] {
     }));
 }
 
-/** Whether a name (already accepted by `checkName`) holds a listed or reserved word. */
-export function isRefusedName(name: string): boolean {
-    const { compact, words } = cut(name);
-    const allowed = ALLOWED_ENTRIES.flatMap((entry) => places(entry, words));
-    const counts = ({ start, end }: Span) => !allowed.some((range) => range.start <= start && end <= range.end);
-    const found = (text: string, finders: readonly RegExp[], offset: number) =>
-        finders.some((regex) => matches(text, regex, offset).some(counts));
+/** The check of a text against the listed words, and against the reserved names when `reserved`: whether it holds one.
+ * Each kind of word gets one regex that tells fast whether anything matches, and finders, one per word, that say
+ * where. */
+function refuser(reserved: boolean): (text: string) => boolean {
+    const long = unique([
+        ...listed.filter((word) => word.length > SHORT),
+        ...(reserved ? RESERVED_ANYWHERE.map(letters) : [])
+    ]);
+    const whole = unique([
+        ...listed.filter((word) => word.length <= SHORT),
+        ...strong,
+        ...[...(reserved ? RESERVED_WORDS : []), ...WHOLE_WORDS].map(letters)
+    ]);
+    const anyLong = new RegExp(long.map(pattern).join('|'));
+    const anyStrong = new RegExp(strong.map(pattern).join('|'));
+    const longFinders = long.map(finder);
+    const strongFinders = strong.map(finder);
+    const wholeWord = new RegExp(`^\\d*(?:${whole.map(pattern).join('|')})\\d*$`);
 
-    if (ANY_LONG.test(compact) && found(compact, LONG, 0)) return true;
-    if (words.some(({ text, start }) => ANY_STRONG.test(text) && found(text, STRONG, start))) return true;
-    return runs(words).some((run) => {
-        const text = compact.slice(run.start, run.end);
-        return /[a-z]/.test(text) && WHOLE.test(text) && counts(run);
-    });
+    return (text) => {
+        const { compact, words } = cut(text);
+        const allowed = ALLOWED_ENTRIES.flatMap((entry) => places(entry, words));
+        const counts = ({ start, end }: Span) => !allowed.some((range) => range.start <= start && end <= range.end);
+        const found = (part: string, finders: readonly RegExp[], offset: number) =>
+            finders.some((regex) => matches(part, regex, offset).some(counts));
+
+        if (anyLong.test(compact) && found(compact, longFinders, 0)) return true;
+        if (words.some(({ text: word, start }) => anyStrong.test(word) && found(word, strongFinders, start)))
+            return true;
+        return runs(words).some((run) => {
+            const part = compact.slice(run.start, run.end);
+            return /[a-z]/.test(part) && wholeWord.test(part) && counts(run);
+        });
+    };
 }
+
+/** Whether a name (already accepted by `checkName`) holds a listed or reserved word. */
+export const isRefusedName = refuser(true);
+
+/** Whether a link's words hold a listed word (server/links.ts). The reserved names stay out: they guard names that
+ * pass for the site's, and the owner's own site is nexlein.dev. */
+export const isRefusedLinkText = refuser(false);

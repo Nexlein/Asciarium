@@ -42,7 +42,7 @@ describe('the router', () => {
         ['/api/report', 'GET', 'POST'],
         ['/api/fish', 'PUT', 'GET, POST'],
         ['/api/health', 'POST', 'GET'],
-        ['/api/me', 'constructor', 'GET']
+        ['/api/me', 'constructor', 'GET, PATCH']
     ])('answers 405 to %s %s, with the methods it takes', async (path, method, allowed) => {
         const response = await call(path, method);
         expect(response.status).toBe(405);

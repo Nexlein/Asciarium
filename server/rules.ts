@@ -28,7 +28,13 @@ export const LIMITS = {
     reportsPerAddress: 10,
     /** Reports a UTC day from an IPv4 /24, an IPv6 /48: one block cannot pass its 1500 requests a day as reports, each
      * up to 24 commands ([ADR 0021](../docs/adr/0021-reports-per-block.md)). */
-    reportsPerBlock: 30
+    reportsPerBlock: 30,
+    /** Changes of links a UTC day ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): a fish's, enough to fix a typo
+     * many times over and too few for a link that changes all day; an IPv4 address's or IPv6 /64's, and an IPv4
+     * /24's or IPv6 /48's, so a block's fish cannot spend the command budget on them. */
+    linksPerFish: 10,
+    linksPerAddress: 20,
+    linksPerBlock: 60
 } as const;
 
 /** Requests that one network sends to one function instance in a UTC day, before any Redis call, and how many

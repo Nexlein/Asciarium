@@ -7,7 +7,7 @@ import type { InstanceLimit } from './instance-limit.ts';
 import { createFish, listFish } from './routes/fish.ts';
 import { formToken } from './routes/form-token.ts';
 import { health, misconfigured } from './routes/health.ts';
-import { me } from './routes/me.ts';
+import { changeLinks, me } from './routes/me.ts';
 import { report } from './routes/report.ts';
 import type { Route } from './serve.ts';
 import { serve } from './serve.ts';
@@ -29,7 +29,7 @@ export const ROUTES: ReadonlyMap<string, Readonly<Record<string, Handler>>> = ne
     Readonly<Record<string, Handler>>
 >([
     ['/api/fish', { GET: run(listFish), POST: run(createFish) }],
-    ['/api/me', { GET: run(me) }],
+    ['/api/me', { GET: run(me), PATCH: run(changeLinks) }],
     ['/api/report', { POST: run(report) }],
     ['/api/form-token', { GET: run(formToken) }],
     ['/api/health', { GET: run(health, misconfigured) }]

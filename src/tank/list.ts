@@ -3,15 +3,17 @@
 // shows its card, as one looked at, and a mouse over a row looks at that row's fish. One Tab stop: the arrows, Home,
 // End and a name's first letters move the choice; Escape closes the list. Each row is read aloud as one line (words.ts:
 // spokenText), as docs/adr/0010-accessibility-and-motion.md asks, in the words it shows
-// (docs/adr/0019-list-in-words.md). Its foot reports the fish chosen (report.ts). Built with textContent.
+// (docs/adr/0019-list-in-words.md). Under the rows, the links of the fish chosen (links.ts); its foot reports that fish
+// (report.ts). Built with textContent.
 import type { Lang } from '../core/lang.ts';
 import type { Member } from './cast.ts';
 import type { ReportResult } from './data.ts';
 import { facts, piece } from './facts.ts';
+import { linkList } from './links.ts';
 import { createPane } from './pane.ts';
 import { createReporting, reportParts } from './report.ts';
 import type { ReportParts } from './report.ts';
-import { spokenText } from './words.ts';
+import { linksOfText, spokenText } from './words.ts';
 
 /** Letters typed less than this apart, in milliseconds, make one search. */
 export const TYPED_WAIT = 700;
@@ -38,12 +40,13 @@ export function typedRow(names: readonly string[], from: number, typed: string, 
     return -1;
 }
 
-/** The list's parts in the page (index.html): the button, the pane, the list of rows in it, and its foot, which
- * reports. */
+/** The list's parts in the page (index.html): the button, the pane, the list of rows in it, the place for the links of
+ * the fish chosen, and its foot, which reports. */
 export interface ListParts {
     button: HTMLButtonElement;
     pane: HTMLElement;
     rows: HTMLElement;
+    links: HTMLElement;
     foot: ReportParts;
 }
 
@@ -52,10 +55,11 @@ export function listParts(words: HTMLElement): ListParts | undefined {
     const button = words.querySelector<HTMLButtonElement>('.intro-list');
     const pane = words.querySelector<HTMLElement>('.fish-list');
     const rows = pane?.querySelector<HTMLElement>('.fish-list-rows');
+    const links = pane?.querySelector<HTMLElement>('.fish-list-links');
     const foot = pane?.querySelector<HTMLElement>('.fish-list-foot');
     const footParts = foot && reportParts(foot);
-    if (!button || !pane || !rows || !footParts) return undefined;
-    return { button, pane, rows, foot: footParts };
+    if (!button || !pane || !rows || !links || !footParts) return undefined;
+    return { button, pane, rows, links, foot: footParts };
 }
 
 /** What the list asks of the page. */
@@ -84,7 +88,7 @@ export interface ListPane {
 }
 
 export function createList(parts: ListParts, lang: Lang, to: ListHandlers): ListPane {
-    const { button, pane, rows } = parts;
+    const { button, pane, rows, links } = parts;
     let shown: { option: HTMLElement; member: Member }[] = [];
     // The chosen row, and the letters typed lately
     let at = -1;
@@ -108,6 +112,13 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         option.append(...spaced([line, name, number, meta]));
         return option;
     };
+    // The links of the fish chosen, named after it; none, and the place goes
+    const showLinks = (member: Member | undefined) => {
+        const list = member && linkList(member.fish.links, lang, true);
+        if (list) list.setAttribute('aria-label', linksOfText(member.fish.name, lang));
+        links.replaceChildren(...(list ? [list] : []));
+        links.hidden = !list;
+    };
     // Who swims now, their days counted to now
     const build = () => {
         const now = Date.now();
@@ -128,6 +139,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         next.option.tabIndex = 0;
         if (focus) next.option.focus();
         to.look(next.member);
+        showLinks(next.member);
         reporting.follow();
     };
     // Built afresh on each opening, within the room under the words (pane.ts): its rows give way, its foot stays whole
@@ -144,6 +156,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
             shown = [];
             at = -1;
             rows.replaceChildren();
+            showLinks(undefined);
             to.look(undefined);
         }
     });

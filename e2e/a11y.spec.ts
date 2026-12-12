@@ -1,11 +1,12 @@
 // What axe-core finds against WCAG 2.2 AA on each home and every other page, in each theme, on a computer and a phone:
-// as it loads, then on the home with the list of fish open on a fish and its card, and asked to report it, then with
-// the maker open and a name it refuses. axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it);
-// motion is reduced, so it reads each piece where it rests, not halfway in. Then what forced colours keep of the glass,
-// the fish and the maker's sliders, and on a phone, the size of every word in the tank. Keyboard and screen reader
-// flows: tank-*.spec.ts.
+// as it loads, then on the home with the list of fish open on a fish, its card and its links, and asked to report it,
+// then with the maker open and a name and a link it refuses, then with the visitor's own links open and one refused.
+// axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it); motion is reduced, so it reads each
+// piece where it rests, not halfway in. Then what forced colours keep of the glass, the fish and the maker's sliders,
+// and on a phone, the size of every word in the tank. Keyboard and screen reader flows: tank-*.spec.ts.
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
+import type { Fish } from '../shared/fish.ts';
 import { LANGS, localizedPath } from '../src/core/lang.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { en } from '../src/i18n/en.ts';
@@ -19,13 +20,15 @@ import { openMaker, reachedMiddle } from './tank.ts';
 /** axe's tags for the WCAG 2.2 AA success criteria: those of 2.0, 2.1 and 2.2, levels A and AA. */
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-/** Each WCAG 2.2 AA rule the page breaks as it is now, with the elements that break it. The dunes left out: dots and
- * commas of sand, hidden from screen readers, pure decoration, which WCAG 1.4.3 does not ask to contrast; axe reads
- * them as text once the tank clips its overflow (overflow: clip, which it does not take as clipping). */
+/** Each WCAG 2.2 AA rule the page breaks as it is now, with the elements that break it. The dunes and the seabed left
+ * out: dots, commas and lines drawn with characters, hidden from screen readers, pure decoration, which WCAG 1.4.3
+ * does not ask to contrast. axe reads the dunes as text once the tank clips its overflow (overflow: clip, which it
+ * does not take as clipping), and the seabed's pieces under a pane's glass, where the floor drawn at random may put
+ * them. */
 function violations(page: Page) {
     return page.evaluate(async (tags) => {
         const found = await (window as unknown as { axe: typeof axe }).axe.run(
-            { include: [document], exclude: [['.dunes']] },
+            { include: [document], exclude: [['.dunes'], ['.seabed']] },
             { runOnly: { type: 'tag', values: tags } }
         );
         return found.violations.map(({ id, nodes }) => ({
@@ -66,6 +69,14 @@ function chooseTheme(theme: Theme): void {
     localStorage.setItem('theme', theme);
 }
 
+/** named()'s four, Nemo, the second in the list, with every kind of link. */
+function linked(): Fish[] {
+    const fish = named();
+    const nemo = fish[0];
+    if (nemo) nemo.links = { linkedin: 'nielsen-cb', github: 'Nexlein', site: 'https://nexlein.dev/projects' };
+    return fish;
+}
+
 /** The home, the one page with a tank; every other page (vite-plugins/pages.ts) gets the check as it loads. */
 const HOME = '/';
 
@@ -76,7 +87,7 @@ for (const lang of LANGS) {
         test(`${path} in ${theme}: nothing against WCAG 2.2 AA, as it loads, with the list open and asked to report`, async ({
             page
         }) => {
-            const fish = named();
+            const fish = linked();
             await answer(page, { fish }, fish[2]);
             await page.addInitScript(chooseTheme, theme);
             await page.goto(path);
@@ -91,9 +102,11 @@ for (const lang of LANGS) {
                 page.getByRole('listbox', { name: words.tank.list }).getByRole('option').first()
             ).toBeFocused();
             expect(await violations(page)).toEqual([]);
-            // The next fish, not the visitor's own: its report asked again
+            // The next fish, not the visitor's own, with its links: its report asked again
             await page.keyboard.press('ArrowDown');
-            await page.keyboard.press('Tab');
+            await expect(page.locator('.fish-list-links .fish-link')).toHaveCount(3);
+            expect(await violations(page)).toEqual([]);
+            await page.locator('.report').focus();
             await page.keyboard.press('Enter');
             await expect(page.getByRole('button', { name: words.tank.reportYes, exact: true })).toBeVisible();
             expect(await violations(page)).toEqual([]);
@@ -110,20 +123,50 @@ for (const lang of LANGS) {
             const { pane, name } = await openMaker(page, words);
             await page.evaluate(axe.source);
             expect(await violations(page)).toEqual([]);
+            await pane.getByRole('tab', { name: words.links.tab }).click();
+            await pane.getByRole('textbox', { name: words.links.kinds.site }).fill('http://bulle.example');
+            expect(await violations(page)).toEqual([]);
             await pane.getByRole('button', { name: words.maker.send }).click();
+            // The name refused first: its tab shows; then the link refused, in its own
             await expect(name).toHaveAttribute('aria-invalid', 'true');
+            expect(await violations(page)).toEqual([]);
+            await pane.getByRole('tab', { name: words.links.tab }).click();
+            await expect(pane.getByRole('textbox', { name: words.links.kinds.site })).toHaveAttribute(
+                'aria-invalid',
+                'true'
+            );
+            expect(await violations(page)).toEqual([]);
+        });
+
+        test(`${path} in ${theme}: nothing against WCAG 2.2 AA with the visitor's own links open, and one refused`, async ({
+            page
+        }) => {
+            const fish = linked();
+            await answer(page, { fish }, fish[0]);
+            await page.addInitScript(chooseTheme, theme);
+            await page.goto(path);
+            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await page.getByRole('button', { name: words.links.edit }).click();
+            const pane = page.getByRole('form', { name: words.links.edit });
+            const github = pane.getByRole('textbox', { name: words.links.kinds.github });
+            await expect(github).toHaveValue('Nexlein');
+            await page.evaluate(axe.source);
+            expect(await violations(page)).toEqual([]);
+            await github.fill('not a name');
+            await pane.getByRole('button', { name: words.links.save }).click();
+            await expect(github).toHaveAttribute('aria-invalid', 'true');
             expect(await violations(page)).toEqual([]);
         });
     }
 }
 
 // ADR 0010: on a phone, text reads at 14 px at least
-test('on a phone, every word in the tank is 14 px at least: with the list open, a card, then the maker', async ({
+test('on a phone, every word in the tank is 14 px at least: with the list open, a card, your links, then the maker', async ({
     page,
     mobileOnly
 }) => {
     mobileOnly('a phone');
-    const fish = named();
+    const fish = linked();
     await answer(page, { fish }, fish[2]);
     await page.goto('/');
     await expect(page.locator('.tank .fish')).toHaveCount(fish.length);
@@ -132,16 +175,28 @@ test('on a phone, every word in the tank is 14 px at least: with the list open, 
     await page.getByRole('option').nth(1).click();
     expect(await smallWords(page)).toEqual([]);
     // No card beside the list on a phone: closed, a tap on a fish a finger reaches shows its card, held still (reduced
-    // motion). A tap on the words or the water would put the card away
+    // motion). A tap on the words or the water would put the card away. A fish beside the words may leave its card no
+    // clear place: a second tap lets it go, and the next fish is tried
     await list.click();
-    let middle: { x: number; y: number } | undefined;
+    const card = page.locator('.card');
+    let shown = false;
     for (const one of await page.locator('.tank .fish').all()) {
-        middle = await one.evaluate(reachedMiddle);
-        if (middle) break;
+        const middle = await one.evaluate(reachedMiddle);
+        if (!middle) continue;
+        await page.touchscreen.tap(middle.x, middle.y);
+        shown = await expect(card)
+            .toBeVisible({ timeout: 1000 })
+            .then(
+                () => true,
+                () => false
+            );
+        if (shown) break;
+        await page.touchscreen.tap(middle.x, middle.y);
     }
-    if (!middle) throw new Error('no fish a finger reaches');
-    await page.touchscreen.tap(middle.x, middle.y);
-    await expect(page.locator('.card')).toBeVisible();
+    expect(shown, 'a fish a finger reaches, its card shown').toBe(true);
+    expect(await smallWords(page)).toEqual([]);
+    await page.getByRole('button', { name: en.links.edit }).click();
+    await expect(page.getByRole('form', { name: en.links.edit })).toBeVisible();
     expect(await smallWords(page)).toEqual([]);
     await answer(page, { fish });
     await answerMaking(page);

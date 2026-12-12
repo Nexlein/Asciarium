@@ -1,6 +1,7 @@
 // The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's
 // memory. Preview fish live as long as the function instance ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)).
 import type { Fish } from '../../shared/fish.ts';
+import type { Links } from '../../shared/links.ts';
 import { utcDay } from '../network.ts';
 import type {
     Backup,
@@ -23,6 +24,8 @@ interface Expiring<T> {
 export class MemoryStore implements OwnerStore {
     readonly #now: () => number;
     readonly #fish = new Map<string, FishState>();
+    /** The fish whose links the owner took off: their visitors' links no longer change. */
+    readonly #unlinked = new Set<string>();
     #made = 0;
     readonly #expiring = new Map<string, Expiring<number>>();
     readonly #reports = new Map<string, { by: Map<string, number>; blocks: Map<string, number> }>();
@@ -50,7 +53,10 @@ export class MemoryStore implements OwnerStore {
     }
 
     find(id: string): Promise<FishState | undefined> {
-        return Promise.resolve(this.#fish.get(id));
+        const state = this.#fish.get(id);
+        return Promise.resolve(
+            state && state.status !== 'removed' && this.#unlinked.has(id) ? { ...state, unlinked: true } : state
+        );
     }
 
     create(fish: Omit<Fish, 'number'>): Promise<Fish> {
@@ -60,6 +66,16 @@ export class MemoryStore implements OwnerStore {
         this.#made += 1;
         this.#fish.set(made.id, { status: 'swimming', fish: made });
         return Promise.resolve(made);
+    }
+
+    setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed' | 'locked'> {
+        const state = this.#fish.get(fish.id);
+        if (state?.status !== 'swimming') return Promise.resolve('gone');
+        if (state.fish.number !== fish.number) return Promise.resolve('changed');
+        if (this.#unlinked.has(fish.id)) return Promise.resolve('locked');
+        const changed = cleanFish({ ...state.fish, links }, fish.number);
+        this.#fish.set(fish.id, { status: 'swimming', fish: changed });
+        return Promise.resolve(changed);
     }
 
     spendNonce(nonce: string, ttl: number): Promise<boolean> {
@@ -164,6 +180,15 @@ export class MemoryStore implements OwnerStore {
         this.#fish.set(id, { status: 'swimming', fish });
         this.#moderation.delete(id);
         this.#restored.set(id, now);
+        return Promise.resolve('done');
+    }
+
+    unlink(id: string): Promise<OwnerOutcome> {
+        const state = this.#fish.get(id);
+        if (!state) return Promise.resolve('unknown');
+        if (state.status === 'removed') return Promise.resolve('removed');
+        this.#fish.set(id, { status: state.status, fish: cleanFish({ ...state.fish, links: {} }, state.fish.number) });
+        this.#unlinked.add(id);
         return Promise.resolve('done');
     }
 

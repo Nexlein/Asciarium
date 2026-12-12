@@ -1,7 +1,7 @@
 // The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and
 // draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at, the list
-// of fish and the maker. The loop runs only while the tank is on screen, the page visible, and nothing holds it still
-// (the pause, reduced motion); otherwise everything stays where it is.
+// of fish, the maker and the pane for the visitor's own links. The loop runs only while the tank is on screen, the page
+// visible, and nothing holds it still (the pause, reduced motion); otherwise everything stays where it is.
 import type { Me } from '../../shared/api.ts';
 import type { Lang } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
@@ -20,6 +20,8 @@ import { createMaker } from './maker.ts';
 import type { LetGo } from './maker.ts';
 import { makerParts } from './maker-fields.ts';
 import type { MakerParts } from './maker-fields.ts';
+import { createMyLinks, myLinksParts } from './my-links.ts';
+import type { MyLinksParts } from './my-links.ts';
 import { composing, focusFree, shownPane } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
@@ -109,6 +111,7 @@ interface TankParts {
     ownLine: HTMLElement;
     listing: ListParts;
     making: MakerParts;
+    linking: MyLinksParts;
     bar: HTMLElement | null;
 }
 
@@ -126,6 +129,7 @@ function tankParts(): TankParts | undefined {
     const ownLine = words?.querySelector<HTMLElement>('.intro-own');
     const listing = words && listParts(words);
     const making = words && makerParts(words);
+    const linking = words && myLinksParts(words);
     if (
         !tank ||
         !canvas ||
@@ -138,11 +142,12 @@ function tankParts(): TankParts | undefined {
         !described ||
         !ownLine ||
         !listing ||
-        !making
+        !making ||
+        !linking
     )
         return undefined;
     const bar = document.querySelector<HTMLElement>('.bar');
-    return { tank, canvas, far, mid, floor, near, words, count, described, ownLine, listing, making, bar };
+    return { tank, canvas, far, mid, floor, near, words, count, described, ownLine, listing, making, linking, bar };
 }
 
 /** Runs `frame` from requestAnimationFrame, with the seconds since the last frame and the frame's time, only while
@@ -205,7 +210,8 @@ function relayoutOn(tank: HTMLElement, layout: () => void): void {
 export function startTank(): void {
     const found = tankParts();
     if (!found) return;
-    const { tank, canvas, far, mid, floor, near, words, count, described, ownLine, listing, making, bar } = found;
+    const { tank, canvas, far, mid, floor, near, words, count, described, ownLine, listing, making, linking, bar } =
+        found;
     const parallax = createParallax(tank);
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
     // another floor. The visit's mix of ASCII and pixel art comes from the floor's seed, so it holds as the floor does
@@ -342,12 +348,8 @@ export function startTank(): void {
                 if (school?.leave(id)) sayCast(school);
                 return outcome;
             } else if (outcome === 'no-fish') {
-                // The visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say where
-                // it stands. Neither, or no answer: nothing sure to say, so the report failed
-                const me = await loadMe();
-                if (me?.status !== 'hidden' && me?.status !== 'removed') return 'failed';
-                if (school?.ownStands(me.status)) sayCast(school);
-                showOwn(me);
+                // Neither hidden nor removed, or no answer: nothing sure to say, so the report failed
+                if (!(await ownGone())) return 'failed';
             } else return outcome;
             // The card shown takes the change
             if (held) {
@@ -378,14 +380,50 @@ export function startTank(): void {
         stopped: sayOwn
     });
 
+    // The visitor's own links, while their fish swims: the pane changes them, and the fish as the API now keeps it
+    // takes the place of the one swimming, in its card and the list
+    const ownMember = () => school?.cast.find((member) => member.own);
+    const myLinks = createMyLinks(linking, lang, {
+        own: () => ownMember()?.fish,
+        saved(fish) {
+            const own = ownMember();
+            if (!own) return;
+            // Another fish than the one swimming here (another tab made one since): it comes in as theirs
+            if (own.fish.id !== fish.id) return joinOwn({ status: 'swimming', fish });
+            own.fish = fish;
+            list.refresh();
+            if (held === own) {
+                card.show(own, Date.now());
+                placeCard();
+            }
+        },
+        async gone() {
+            const ours = focusFree(linking.pane, linking.button);
+            const stands = await ownGone();
+            if (stands && ours) ownLine.focus();
+            return stands;
+        },
+        stopped: sayOwn
+    });
+
     // What the page shows for the visitor's own fish, from where it stands as the API says; undefined: not known yet,
     // so it swims as anyone's and nothing is said. The line under the count (`line`, else where the fish stands), the
-    // list's reports, which take a fish of one's own that swims, and the maker, for a browser without one, in an empty
-    // tank too
+    // list's reports and the links' button, which take a fish of one's own that swims, and the maker, for a browser
+    // without one, in an empty tank too
     const showOwn = (me: Me | undefined, line = me && ownText(me.status, lang)) => {
         if (line !== undefined) sayOwn(line);
         if (school?.cast.length) list.enable(me?.status === 'swimming');
+        myLinks.enable(me?.status === 'swimming');
         if (me?.status === 'none') maker.enable();
+    };
+    // An answer said the visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say
+    // where it stands. Whether it was either: no answer, or one that says it swims, leaves nothing sure to say
+    const ownGone = async () => {
+        const me = await loadMe();
+        if (me?.status !== 'hidden' && me?.status !== 'removed') return false;
+        if (school?.ownStands(me.status)) sayCast(school);
+        showOwn(me);
+        return true;
     };
     // Where the fish let go starts in the water: under the preview, the drift of its plane aside (its flight takes up
     // those few pixels); and below the calm pool behind the words (.intro::before), which veils what swims under it:
@@ -410,6 +448,7 @@ export function startTank(): void {
         if (holdStill()) school.settle();
         sayCast(school);
         list.enable(me.status === 'swimming');
+        myLinks.enable(me.status === 'swimming');
         list.refresh();
         if (!letGo) return sayOwn(said);
         // Said already: the words are laid out again all the same, the count and the list's button changed since; then

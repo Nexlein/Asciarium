@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAKE_STORE_CALLS, REPORT_STORE_CALLS, STORE_WAIT_MS, TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
+import {
+    LINKS_STORE_CALLS,
+    MAKE_STORE_CALLS,
+    REPORT_STORE_CALLS,
+    STORE_WAIT_MS,
+    TOKEN_MIN_AGE_MS
+} from '../../shared/api.ts';
 import type { NewFish } from '../../shared/api.ts';
-import { TOKEN_KEEP_MS, createFishSender, loadFish, loadMe, sendReport } from './data.ts';
+import { TOKEN_KEEP_MS, createFishSender, loadFish, loadMe, saveLinks, sendReport } from './data.ts';
 import type { Draft, FishSender } from './data.ts';
 import { NEMO, numbered } from '../../tests/fixtures.ts';
 
@@ -233,9 +239,10 @@ describe('making a fish', () => {
         expect(asked.map(({ path }) => path)).toEqual(['/api/form-token']);
     });
 
-    it('keeps the token after a refused name, which the server checks before it spends one; a new one after any other answer', async () => {
+    it('keeps the token after a refused name or link, which the server checks before it spends one; a new one after any other answer', async () => {
         const asked = api(
             [400, { error: 'bad-name', reason: 'no-letter' }],
+            [400, { error: 'bad-link', kind: 'site', reason: 'not-https' }],
             [429, { error: 'too-many' }],
             [201, { fish: numbered(7) }]
         );
@@ -243,8 +250,40 @@ describe('making a fish', () => {
         await sendSoon(sender);
         await sendSoon(sender);
         await sendSoon(sender);
-        expect(tokensSent(asked)).toEqual(['token-1', 'token-1', 'token-2']);
+        await sendSoon(sender);
+        expect(tokensSent(asked)).toEqual(['token-1', 'token-1', 'token-1', 'token-2']);
     });
+
+    it.each([
+        [
+            { error: 'bad-link', kind: 'github', reason: 'not-a-link' },
+            { kind: 'github', reason: 'not-a-link' }
+        ],
+        // A word the server keeps to itself, or a reason the page does not know yet
+        [
+            { error: 'bad-link', kind: 'site', reason: 'refused' },
+            { kind: 'site', reason: 'refused' }
+        ],
+        [
+            { error: 'bad-link', kind: 'site', reason: 'too-new' },
+            { kind: 'site', reason: 'refused' }
+        ]
+    ])('says which link was refused, and why: %o', async (body, refusal) => {
+        api([400, body]);
+        expect(await sendSoon(createFishSender())).toEqual({ outcome: 'bad-link', ...refusal });
+    });
+
+    it.each([
+        [400, { error: 'bad-link', kind: 'mastodon', reason: 'refused' }],
+        [400, { error: 'bad-link', reason: 'refused' }],
+        [403, { error: 'bad-link', kind: 'site', reason: 'refused' }]
+    ])(
+        'failed when a refused link names no kind it knows, or comes with another status: %i %o',
+        async (status, body) => {
+            api([status, body]);
+            expect(await sendSoon(createFishSender())).toEqual({ outcome: 'failed' });
+        }
+    );
 
     it('sends once more with a new token, unseen, when the token is refused; refused again, it failed', async () => {
         const asked = api([403, { error: 'bad-token' }], [201, { fish: numbered(7) }]);
@@ -323,5 +362,76 @@ describe('making a fish', () => {
         const asked = serve({ '/api/form-token': [429, { error: 'too-many' }] });
         expect(await createFishSender().send(draft)).toEqual({ outcome: 'too-many' });
         expect(asked.map(({ path }) => path)).toEqual(['/api/form-token']);
+    });
+});
+
+describe("changing the visitor's links", () => {
+    const own = { ...numbered(2), links: { github: 'Nexlein' } };
+
+    it('sends every link as JSON with PATCH, with a time limit, and gives the fish as the API keeps it', async () => {
+        const asked = serve({ '/api/me': [200, { status: 'swimming', fish: own }] });
+        expect(await saveLinks({ github: '@Nexlein' })).toEqual({ outcome: 'saved', fish: own });
+        expect(asked).toHaveLength(1);
+        const { init } = asked[0] ?? {};
+        expect(init?.method).toBe('PATCH');
+        expect(new Headers(init?.headers).get('content-type')).toBe('application/json');
+        expect(sent(init)).toEqual({ links: { github: '@Nexlein' } });
+        expect(init?.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it.each([
+        [
+            400,
+            { error: 'bad-link', kind: 'linkedin', reason: 'too-long' },
+            { outcome: 'bad-link', kind: 'linkedin', reason: 'too-long' }
+        ],
+        [
+            400,
+            { error: 'bad-link', kind: 'site', reason: 'refused' },
+            { outcome: 'bad-link', kind: 'site', reason: 'refused' }
+        ],
+        [
+            400,
+            { error: 'bad-link', kind: 'site', reason: 'too-new' },
+            { outcome: 'bad-link', kind: 'site', reason: 'refused' }
+        ],
+        [403, { error: 'no-fish' }, { outcome: 'no-fish' }],
+        [429, { error: 'too-many' }, { outcome: 'too-many' }],
+        [403, { error: 'links-locked' }, { outcome: 'links-locked' }],
+        // An error counts only with its own status: a proxy or a page from another origin answers too
+        [400, { error: 'bad-link', kind: 'bluesky', reason: 'refused' }, { outcome: 'failed' }],
+        [500, { error: 'bad-link', kind: 'site', reason: 'refused' }, { outcome: 'failed' }],
+        [500, { error: 'no-fish' }, { outcome: 'failed' }],
+        [400, { error: 'too-many' }, { outcome: 'failed' }],
+        [429, { error: 'links-locked' }, { outcome: 'failed' }],
+        [403, { error: 'bad-origin' }, { outcome: 'failed' }],
+        [503, { error: 'unavailable' }, { outcome: 'failed' }],
+        // A success that does not give the fish swimming
+        [200, { status: 'hidden', fish: own }, { outcome: 'failed' }],
+        [200, { status: 'swimming' }, { outcome: 'failed' }]
+    ])('answered %i %o, says %o', async (status, body, outcome) => {
+        serve({ '/api/me': [status, body] });
+        expect(await saveLinks({})).toEqual(outcome);
+    });
+
+    it('says it failed when no answer comes, or one that is not JSON', async () => {
+        serve({ '/api/me': [200, new Error('offline')] });
+        expect(await saveLinks({})).toEqual({ outcome: 'failed' });
+        vi.stubGlobal('fetch', async () => new Response('<html>', { status: 200 }));
+        expect(await saveLinks({})).toEqual({ outcome: 'failed' });
+    });
+
+    it('says it failed when the answer does not come in time', async () => {
+        const { late } = hang();
+        const saving = saveLinks({});
+        late();
+        expect(await saving).toEqual({ outcome: 'failed' });
+    });
+
+    it("waits out the server's slowest change, longer than the other questions", async () => {
+        const timeout = vi.spyOn(AbortSignal, 'timeout');
+        serve({ '/api/me': [200, { status: 'swimming', fish: own }] });
+        await saveLinks({});
+        expect(timeout).toHaveBeenCalledWith(10_000 + LINKS_STORE_CALLS * STORE_WAIT_MS);
     });
 });

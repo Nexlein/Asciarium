@@ -116,6 +116,7 @@ test.describe('making a fish', () => {
                     eye: '°',
                     size: 2,
                     colours: { tail: 'ink', body: 0, eye: 0 },
+                    links: {},
                     website: '',
                     token: 'token-1'
                 }

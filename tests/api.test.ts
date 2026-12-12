@@ -6,7 +6,7 @@ import { SITE } from '../shared/site.ts';
 const doc = readFileSync(new URL('../docs/api.md', import.meta.url), 'utf8');
 /** The methods of each route in the table of docs/api.md: `/api/fish` → GET, POST. */
 const documented = new Map<string, string[]>();
-for (const [, method = '', path = ''] of doc.matchAll(/^\| `(GET|POST) (\/api\/[\w-]+)`/gm)) {
+for (const [, method = '', path = ''] of doc.matchAll(/^\| `(GET|POST|PATCH) (\/api\/[\w-]+)`/gm)) {
     documented.set(path, [...(documented.get(path) ?? []), method]);
 }
 
@@ -51,6 +51,7 @@ describe('api/', () => {
         // No preview address is set here, so no Origin is allowed
         expect((await call('/api/fish', 'POST')).status).toBe(403);
         expect((await call('/api/report', 'POST')).status).toBe(403);
+        expect((await call('/api/me', 'PATCH')).status).toBe(403);
         expect((await call('/api/nope')).status).toBe(404);
     });
 });

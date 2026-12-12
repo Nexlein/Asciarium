@@ -10,7 +10,7 @@ import type { MakeOutcome } from './data.ts';
 import { PREVIEW_FACING, makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
 import { createPane, focusFree } from './pane.ts';
-import { makeFailedText, nameErrorText, notAddedText } from './words.ts';
+import { linkErrorText, makeFailedText, nameErrorText, notAddedText } from './words.ts';
 
 /** What the maker asks of the page. */
 interface MakerHandlers {
@@ -53,6 +53,7 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
         opening() {
             to.opens();
             fields ??= makerFields(parts, lang);
+            fields.restart();
         },
         opened() {
             sender.prepare();
@@ -61,17 +62,24 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     });
     // What became of the fish sent: the tank takes it, or the one another tab made, and ends the maker; or the maker
     // says what stopped it: under the name or in its foot, and under the count too when the pane was closed while the
-    // fish went; there, a name's refusal says which fish it is about. A name refused takes the focus to the field,
-    // unless the visitor put it elsewhere meanwhile. Any other refusal dropped the token, spent or not worth keeping
-    // (data.ts): a new one comes ahead, so the next try waits for nothing
+    // fish went; there, a name's or a link's refusal says which fish it is about. A name or a link refused takes the
+    // focus to its field, its tab shown, unless the visitor put it elsewhere meanwhile; then, its field in the tab not
+    // shown, the foot says to check it. Any other refusal dropped the token, spent or not worth keeping (data.ts): a
+    // new one comes ahead, so the next try waits for nothing
     const afterSend = (made: MakeOutcome, from: MakerFields) => {
         if (made.outcome === 'made') to.made(made.fish);
         else if (made.outcome === 'has-fish') to.found(made.mine);
         else if (made.outcome === 'fish-removed') to.removed();
         else if (made.outcome === 'bad-name') {
-            if (!pane.hidden && focusFree(pane, button)) from.focus();
+            if (!pane.hidden && focusFree(pane, button)) from.focus('name');
             from.refuse(nameErrorText(made.reason, lang));
-            if (pane.hidden) to.stopped(notAddedText(lang));
+            if (pane.hidden) to.stopped(notAddedText('name', lang));
+            else if (!from.inSight('name')) said.textContent = notAddedText('name', lang);
+        } else if (made.outcome === 'bad-link') {
+            if (!pane.hidden && focusFree(pane, button)) from.focus(made.kind);
+            from.refuseLink(made.kind, linkErrorText(made.kind, made.reason, lang));
+            if (pane.hidden) to.stopped(notAddedText('link', lang));
+            else if (!from.inSight(made.kind)) said.textContent = notAddedText('link', lang);
         } else {
             const why = makeFailedText(made.outcome, lang);
             said.textContent = why;
@@ -85,7 +93,7 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
         event.preventDefault();
         if (sending || !fields) return;
         const from = fields;
-        if (from.check() === undefined) return;
+        if (!from.check()) return;
         sending = true;
         send.setAttribute('aria-disabled', 'true');
         said.textContent = '';

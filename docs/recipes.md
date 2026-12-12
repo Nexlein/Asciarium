@@ -37,6 +37,24 @@ A part (a fin) with its own list. A stored fish and the backups (`server/store/b
 | `server/store/backup.test.ts`       | the frozen backup lacks the part: read only with its default           |
 | `npm run test:visual` (maker shots) | the pane shows one more group; the tank's fish stay (`e2e/picture.ts`) |
 
+## Add a kind of link
+
+A kind of link a fish may carry: Bluesky, Mastodon ([ADR 0033](adr/0033-links-on-a-fish.md)). Its order in `LINKS` is the order the card, the list and the fields show.
+
+1. `shared/links.ts`: an entry in `LINKS`: `read` (what a visitor types, to the value kept or why not; a value kept reads back to itself), `href` (the https address, built from the value) and `shown` (what the card shows beside the kind's name, which `read` takes back).
+2. `src/i18n/en.ts` and `fr.ts`: in `links`, its name (`kinds`), a placeholder and the sentence when it is no address of that kind (`notA`).
+3. `shared/links.test.ts`: what it takes and refuses, and its entry in the tests that go over every kind.
+4. A kind that takes a free address, as a site does: the server's list of link shorteners (`isRefusedLink` in `server/links.ts`) and the field's `autocomplete` (`linkField` in `src/tank/links.ts`) treat the site alone.
+5. `docs/adr/0033-links-on-a-fish.md` and `docs/api.md`: the kinds named; the legal notice, if it names them (the owner signs it off).
+
+To drop a kind, take its entry and words out: a stored fish's link of that kind is skipped as it is read (`readLinks`), so no fish breaks.
+
+| Fails until done                    | Why                                                             |
+| ----------------------------------- | --------------------------------------------------------------- |
+| `npm run typecheck`                 | the words lack the kind, or the tests' records of every kind do |
+| `shared/links.test.ts`              | its reads, address and what it shows                            |
+| `npm run test:visual` (maker shots) | the maker shows one more field                                  |
+
 ## Retune a limit
 
 1. Change the constant: `server/rules.ts` (limits, reports, caches), `shared/api.ts` (waits the page and the server share), `src/tank/*.ts` (the page's own).

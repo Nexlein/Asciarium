@@ -1,9 +1,9 @@
-// Visual tests: a full-page screenshot of each page, of the list at work and of the maker open, per theme, wide and on
-// a phone, compared with the baselines in visual.spec.ts-snapshots/. Pixels differ between machines, so they run only
-// in Playwright's Docker image, through npm run test:visual (scripts/visual.ts); npm run test:e2e leaves them out. The
-// tank is held still (picture.ts) and the clock fixed, so nothing moves or ages between runs. README.md and
-// docs/design.md show some of the shots: a renamed one needs its link moved (tests/docs.test.ts fails on a dead one).
-// The portfolio's own (e2e/visual.spec.ts there).
+// Visual tests: a full-page screenshot of each page, of the list at work, of the maker open and of the visitor's own
+// links open, per theme, wide and on a phone, compared with the baselines in visual.spec.ts-snapshots/. Pixels differ
+// between machines, so they run only in Playwright's Docker image, through npm run test:visual (scripts/visual.ts); npm
+// run test:e2e leaves them out. The tank is held still (picture.ts) and the clock fixed, so nothing moves or ages
+// between runs. README.md and docs/design.md show some of the shots: a renamed one needs its link moved
+// (tests/docs.test.ts fails on a dead one). The portfolio's own (e2e/visual.spec.ts there).
 import type { Page, Route } from '@playwright/test';
 import type { Lang } from '../src/core/lang.ts';
 import { localizedPath } from '../src/core/lang.ts';
@@ -23,7 +23,11 @@ const ORIGIN = 'http://localhost';
  * (e2e/tank.ts): the baselines were taken on it. */
 const TODAY = new Date('2026-12-07T12:00:00Z');
 
+/** The fish, the newest (chosen in the list) and the visitor's (FISH[5]) with links: they show in the list, on the
+ * card and in the pane of the visitor's own links. */
 const FISH = varied(24);
+Object.assign(FISH[0] ?? {}, { links: { linkedin: 'fish-23', github: 'fish23', site: 'https://fish23.example/tank' } });
+Object.assign(FISH[5] ?? {}, { links: { github: 'fish18', site: 'https://fish18.example' } });
 
 const VIEWPORTS = {
     wide: { viewport: { width: 1280, height: 800 } },
@@ -59,13 +63,30 @@ async function nameFish(page: Page, lang: Lang): Promise<void> {
     await (await openMaker(page, DICTIONARIES[lang])).name.fill('Bulle');
 }
 
-/** What each shot shows, past the tank drawn: the home as a first visit finds it, the list at work for a visitor
- * whose fish swims, or a first visit making its fish. French for these only: the other pages share their layout with
- * English. */
+/** The maker named, on its links' tab, one typed: the field keeps the focus. */
+async function typeLink(page: Page, lang: Lang): Promise<void> {
+    const words = DICTIONARIES[lang];
+    await nameFish(page, lang);
+    await page.getByRole('tab', { name: words.links.tab }).click();
+    await page.getByRole('textbox', { name: words.links.kinds.github }).fill('bulle');
+}
+
+/** The pane of the visitor's own links open, from its button: the first field keeps the focus. */
+async function openLinks(page: Page, lang: Lang): Promise<void> {
+    const words = DICTIONARIES[lang].links;
+    await page.getByRole('button', { name: words.edit }).click();
+    await expect(page.getByRole('textbox', { name: words.kinds.linkedin })).toBeFocused();
+}
+
+/** What each shot shows, past the tank drawn: the home as a first visit finds it, the list at work for a visitor whose
+ * fish swims, a first visit making its fish, then on the maker's links, or a visitor whose fish swims changing its
+ * links. French for each but the maker's links (the maker's layout) and the other pages (English's layout). */
 const SCENES = [
     { name: 'home', langs: ['en', 'fr'], own: undefined, act: undefined },
     { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport },
-    { name: 'maker', langs: ['en', 'fr'], own: undefined, act: nameFish }
+    { name: 'maker', langs: ['en', 'fr'], own: undefined, act: nameFish },
+    { name: 'maker-links', langs: ['en'], own: undefined, act: typeLink },
+    { name: 'links', langs: ['en', 'fr'], own: FISH[5], act: openLinks }
 ] as const;
 
 const SHOT = {

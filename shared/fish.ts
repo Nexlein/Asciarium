@@ -5,6 +5,8 @@
 // lack it (server/store/backup-v1.json); any other change bumps the backup's version
 // (docs/adr/0017-backup-the-fish-only.md).
 import { fieldsOf, isOneOf } from './json.ts';
+import { readLinks } from './links.ts';
+import type { Links } from './links.ts';
 
 export const TAILS = ['><', '}<', ']<', '>=', '>-', '>>'] as const;
 export const BODIES = ['(', '{', '[', '#', '=', '~'] as const;
@@ -60,6 +62,9 @@ export interface Fish extends FishParts {
     name: string;
     /** When it was made: ISO 8601, UTC. */
     createdAt: string;
+    /** Where its maker may be found, as they left it: absent when they left none
+     * ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)). */
+    links?: Links;
 }
 
 /** A run of characters drawn in one colour. */
@@ -139,7 +144,14 @@ export function readFish(value: unknown): Fish | undefined {
     if (typeof name !== 'string' || typeof createdAt !== 'string') return undefined;
     const made = Date.parse(createdAt);
     if (Number.isNaN(made) || new Date(made).toISOString() !== createdAt) return undefined;
-    return { id, number, name, ...parts, createdAt };
+    return { id, number, name, ...parts, createdAt, ...linksOf((value as Record<string, unknown>).links) };
+}
+
+/** A fish's `links` field from an untrusted value: the links it holds (readLinks), or no field when it holds none,
+ * so a fish without links reads and stores as it did before links were. */
+export function linksOf(value: unknown): { links?: Links } {
+    const links = readLinks(value);
+    return Object.keys(links).length > 0 ? { links } : {};
 }
 
 const FISH_ID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
