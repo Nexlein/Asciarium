@@ -70,6 +70,16 @@ describe('POST /api/fish', () => {
         expect(fish.createdAt).toBe('2026-12-05T12:30:00.000Z');
     });
 
+    it('makes a fish with its links as kept, the empty ones left out; a reserved name may stand in a link', async () => {
+        const { settings } = watched();
+        const links = { linkedin: 'linkedin.com/in/Nielsen-CB', github: '', site: 'https://nexlein.dev/' };
+        const response = await make(settings, { body: newFishBody(settings, { links }) });
+        expect(response.status).toBe(201);
+        const { fish } = (await response.json()) as Created;
+        expect(fish.links).toEqual({ linkedin: 'nielsen-cb', site: 'https://nexlein.dev' });
+        expect(await (await listFish(request('/api/fish'), settings)).json()).toEqual({ fish: [fish] });
+    });
+
     const refusals: [string, (settings: Settings) => Parameters<typeof request>[1], number, ApiError][] = [
         [
             'a body over 2 KB',
@@ -144,6 +154,36 @@ describe('POST /api/fish', () => {
             { error: 'bad-name', reason: 'refused' }
         ],
         ['an unknown part', (s) => ({ body: newFishBody(s, { tail: '<>' }) }), 400, { error: 'bad-request' }],
+        [
+            'links that are not an object',
+            (s) => ({ body: newFishBody(s, { links: 'x' }) }),
+            400,
+            { error: 'bad-request' }
+        ],
+        [
+            'a kind of link it does not know',
+            (s) => ({ body: newFishBody(s, { links: { twitter: 'x' } }) }),
+            400,
+            { error: 'bad-request' }
+        ],
+        [
+            'a site without https',
+            (s) => ({ body: newFishBody(s, { links: { site: 'http://nexlein.dev' } }) }),
+            400,
+            { error: 'bad-link', kind: 'site', reason: 'not-https' }
+        ],
+        [
+            'a link shortener',
+            (s) => ({ body: newFishBody(s, { links: { site: 'https://bit.ly/abc' } }) }),
+            400,
+            { error: 'bad-link', kind: 'site', reason: 'refused' }
+        ],
+        [
+            'a listed word in a link',
+            (s) => ({ body: newFishBody(s, { links: { github: 'b4stard' } }) }),
+            400,
+            { error: 'bad-link', kind: 'github', reason: 'refused' }
+        ],
         [
             'a colour out of range',
             (s) => ({ body: newFishBody(s, { colours: { tail: HUE_MAX + 1, body: 0, eye: 'ink' } }) }),

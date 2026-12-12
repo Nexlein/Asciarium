@@ -9,6 +9,7 @@ import { readCookie, setCookie } from '../cookie.ts';
 import { checkToken } from '../form-token.ts';
 import { fail, json, readWrite, refuseUncached } from '../http.ts';
 import { limitFish } from '../limits.ts';
+import { sentLinks } from '../links.ts';
 import { clientNetworks } from '../network.ts';
 import { LIST_CACHE, LIST_SIZE } from '../rules.ts';
 import type { Settings } from '../settings.ts';
@@ -34,6 +35,8 @@ export async function createFish(request: Request, settings: Settings, now: numb
     if (isRefusedName(name.name)) return fail({ error: 'bad-name', reason: 'refused' });
     const parts = readParts(body);
     if (!parts) return fail({ error: 'bad-request' });
+    const links = body.links === undefined ? {} : sentLinks(body.links);
+    if (links instanceof Response) return links;
 
     // Redis from here on. A cookie whose fish the store no longer holds makes no difference: a new fish replaces it
     const { store } = settings;
@@ -50,7 +53,8 @@ export async function createFish(request: Request, settings: Settings, now: numb
     const id = randomUUID();
     const cookie = { 'Set-Cookie': setCookie(id, settings.cookie) };
     try {
-        const fish = await store.create({ id, name: name.name, ...parts, createdAt: new Date(now).toISOString() });
+        const createdAt = new Date(now).toISOString();
+        const fish = await store.create({ id, name: name.name, ...parts, createdAt, links });
         return json({ fish } satisfies Created, 201, cookie);
     } catch (error) {
         if (!(error instanceof StoreUnavailable)) throw error;

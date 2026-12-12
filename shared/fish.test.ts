@@ -121,6 +121,18 @@ describe('readFish', () => {
         expect(readFish({ ...fish, owner: 'x', colours: { ...NEMO.colours, mouth: 90 } })).toEqual(fish);
     });
 
+    it('takes its links, the ones it reads back, and no field when none is left', () => {
+        const links = { github: 'Nexlein', site: 'https://nexlein.dev' };
+        expect(readFish({ ...fish, links })).toEqual({ ...fish, links });
+        expect(readFish({ ...fish, links: { github: 'Nexlein', twitter: 'x', site: 'http://x.dev' } })).toEqual({
+            ...fish,
+            links: { github: 'Nexlein' }
+        });
+        for (const odd of [{}, { site: 'javascript:alert(1)' }, 'x', null]) {
+            expect(readFish({ ...fish, links: odd })).not.toHaveProperty('links');
+        }
+    });
+
     it('takes the number 0, the first fish', () => {
         expect(readFish({ ...fish, number: 0 })).toEqual({ ...fish, number: 0 });
     });

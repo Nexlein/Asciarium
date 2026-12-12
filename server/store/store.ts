@@ -1,7 +1,8 @@
 // What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else
 // ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)). Both pass the same contract tests (contract.ts).
 import type { Fish } from '../../shared/fish.ts';
-import { partsOf } from '../../shared/fish.ts';
+import type { Links } from '../../shared/links.ts';
+import { linksOf, partsOf } from '../../shared/fish.ts';
 import { DAY_S } from '../../shared/time.ts';
 
 /** A fish as the store knows it. A removed fish keeps only its id and number: the owner deleted the rest. */
@@ -48,6 +49,9 @@ export interface Store {
     find(id: string): Promise<FishState | undefined>;
     /** Takes the next number (the first fish is #0) and puts the fish in the tank, in one step. */
     create(fish: Omit<Fish, 'number'>): Promise<Fish>;
+    /** Gives a swimming fish, as it was read, these links in place of its own (none takes them all off): the fish as it
+     * now is; `gone` when it swims no more; `changed` when its number changed since it was read (the owner's swap). */
+    setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed'>;
     /** True the first time a form token's nonce is seen; it is kept `ttl` seconds. */
     spendNonce(nonce: string, ttl: number): Promise<boolean>;
     /** Adds one to every counter, or to none: when one is already at its max, nothing moves and the answer is its
@@ -103,6 +107,9 @@ export interface OwnerStore extends Store {
      * hiding it again takes new reporters from three blocks that had not reported it. A removed fish has nothing left
      * to restore. */
     restore(id: string, now: number): Promise<OwnerOutcome>;
+    /** Takes a swimming or hidden fish's links off, and leaves it as it is otherwise
+     * ([ADR 0033](../../docs/adr/0033-links-on-a-fish.md)). */
+    unlink(id: string): Promise<OwnerOutcome>;
     /** Gives two fish each other's number (the owner's fish takes #0, [ADR 0012](../../docs/adr/0012-fish-numbers.md)). */
     swap(first: string, second: string): Promise<OwnerOutcome>;
     /** Every fish and what waits for the owner, for `npm run moderate -- export`. */
@@ -125,7 +132,7 @@ export function byNumber(a: FishState, b: FishState): number {
  * tank. Both stores build what they keep with it. */
 export function cleanFish(fish: Omit<Fish, 'number'>, number: number): Fish {
     const { id, name, createdAt } = fish;
-    return { id, number, name, ...partsOf(fish), createdAt };
+    return { id, number, name, ...partsOf(fish), createdAt, ...linksOf(fish.links) };
 }
 
 /** How long a loaded backup is remembered: the same backup loaded again within it says done (a cut or unanswered

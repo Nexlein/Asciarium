@@ -3,6 +3,7 @@
 import type { Fish, FishParts } from './fish.ts';
 import { readFish } from './fish.ts';
 import { fieldsOf } from './json.ts';
+import type { LinkError, LinkKind } from './links.ts';
 import type { NameError } from './name.ts';
 import { MINUTE_MS } from './time.ts';
 
@@ -32,6 +33,17 @@ export interface NewFish extends FishParts {
     name: string;
     token: string;
     website: string;
+    /** Its links as the visitor typed them, an empty text for none; the whole field may be left out. */
+    links?: SentLinks;
+}
+
+/** Links as a visitor types them: one text per kind, an empty one for none ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)). */
+export type SentLinks = Partial<Record<LinkKind, string>>;
+
+/** `PATCH /api/me`: the visitor's own fish takes these links in place of its own, while it swims. 200 with the fish
+ * as `Me` has it. */
+export interface LinksChange {
+    links: SentLinks;
 }
 
 /** `POST /api/fish`, 201: the new fish. The answer also sets the "my fish" cookie. */
@@ -57,6 +69,10 @@ export type OwnFish = Extract<Me, { fish: Fish }>;
 export interface Report {
     id: string;
 }
+
+/** The most store calls a change of links takes one after another (`changeLinks` in server/routes/me.ts): the fish,
+ * the day's count of changes, then the change itself. */
+export const LINKS_STORE_CALLS = 3;
 
 /** `GET /api/form-token`. */
 export interface FormToken {
@@ -95,18 +111,20 @@ export const ERRORS = {
     'bad-request': 400,
     /** The name is refused: `reason` says why. */
     'bad-name': 400,
-    /** On a POST: no Origin, or not one of this environment's. */
+    /** A link is refused: `kind` says which, `reason` why. */
+    'bad-link': 400,
+    /** On a write: no Origin, or not one of this environment's. */
     'bad-origin': 403,
     /** The form token is missing, forged, too fresh, too old or already used. */
     'bad-token': 403,
-    /** Reporting takes a fish of your own that swims: not a hidden or a removed one. */
+    /** Reporting, and changing links, take a fish of your own that swims: not a hidden or a removed one. */
     'no-fish': 403,
     'not-found': 404,
     /** This browser already made a fish: `fish` is that one, and `status` says whether it swims or is hidden. */
     'has-fish': 409,
     /** This browser's fish was removed by the owner: no new fish. */
     'fish-removed': 409,
-    /** Too many fish or reports from this network: wait for Retry-After. */
+    /** Too many fish or reports from this network, or too many changes of a fish's links today: wait for Retry-After. */
     'too-many': 429,
     /** The tank took all its new fish of the day: wait for Retry-After. */
     'tank-full': 429,
@@ -121,8 +139,13 @@ type ApiErrorCode = keyof typeof ERRORS;
 /** Why the server refuses a name: one of the page's own checks, or "refused", a word it keeps to itself. */
 export type NameRefusal = NameError | 'refused';
 
-/** An error answer. Only "bad-name" and "has-fish" carry more than the code: "has-fish", the fish as `Me` has it. */
+/** Why the server refuses a link: one of the page's own checks, or "refused", a word or an address it keeps to itself. */
+export type LinkRefusal = LinkError | 'refused';
+
+/** An error answer. Only "bad-name", "bad-link" and "has-fish" carry more than the code: "has-fish", the fish as `Me`
+ * has it. */
 export type ApiError =
-    | { error: Exclude<ApiErrorCode, 'bad-name' | 'has-fish'> }
+    | { error: Exclude<ApiErrorCode, 'bad-name' | 'bad-link' | 'has-fish'> }
     | { error: 'bad-name'; reason: NameRefusal }
+    | { error: 'bad-link'; kind: LinkKind; reason: LinkRefusal }
     | ({ error: 'has-fish' } & OwnFish);

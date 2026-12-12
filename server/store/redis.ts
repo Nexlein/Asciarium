@@ -11,6 +11,7 @@
 import { createHash } from 'node:crypto';
 import { STORE_WAIT_MS } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
+import type { Links } from '../../shared/links.ts';
 import { fieldsOf, parseJson } from '../../shared/json.ts';
 import { windowEnd } from '../../shared/time.ts';
 import { utcDay } from '../network.ts';
@@ -112,6 +113,21 @@ if status == 'removed' then return 'removed' end
 redis.call('HSET', KEYS[1], 'status', 'swimming', 'restored', ARGV[2])
 redis.call('ZADD', KEYS[2], redis.call('HGET', KEYS[1], 'number'), redis.call('HGET', KEYS[1], 'json'))
 redis.call('SREM', KEYS[3], ARGV[1])
+return 'done'`;
+
+// A fish's links changed (docs/adr/0033-links-on-a-fish.md). KEYS: the fish, the tank; ARGV: its number as read, its
+// JSON as it becomes, and "owner" when the owner takes them off, which a hidden fish allows too. Only the links and the
+// number ever change in a fish's JSON: the same number means the rest is as read
+const SET_LINKS = `
+local status = redis.call('HGET', KEYS[1], 'status')
+if status ~= 'swimming' and (ARGV[3] ~= 'owner' or status ~= 'hidden') then return 'gone' end
+if redis.call('HGET', KEYS[1], 'number') ~= ARGV[1] then return 'changed' end
+local before = redis.call('HGET', KEYS[1], 'json')
+redis.call('HSET', KEYS[1], 'json', ARGV[2])
+if status == 'swimming' then
+    redis.call('ZREM', KEYS[2], before)
+    redis.call('ZADD', KEYS[2], ARGV[1], ARGV[2])
+end
 return 'done'`;
 
 // KEYS: both fish, the tank; ARGV: each fish's JSON as read, then as it becomes, then its new number. A fish changed
@@ -258,6 +274,19 @@ export class RedisStore implements OwnerStore {
         return cleanFish(fish, Number(number));
     }
 
+    async setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed'> {
+        const changed = cleanFish({ ...fish, links }, fish.number);
+        const outcome = await this.#setLinks(changed, 'visitor');
+        return outcome === 'done' ? changed : outcome;
+    }
+
+    /** Writes a fish's JSON with its new links, as SET_LINKS checks it. */
+    async #setLinks(fish: Fish, by: 'visitor' | 'owner'): Promise<'done' | 'gone' | 'changed'> {
+        const keys = [`fish:${fish.id}`, 'tank'];
+        const args = [fish.number, JSON.stringify(fish), by];
+        return (await this.#one(evalCommand(SET_LINKS, keys, args))) as 'done' | 'gone' | 'changed';
+    }
+
     async spendNonce(nonce: string, ttl: number): Promise<boolean> {
         return (await this.#one(['SET', `nonce:${nonce}`, 1, 'EX', ttl, 'NX'])) === 'OK';
     }
@@ -349,6 +378,15 @@ export class RedisStore implements OwnerStore {
 
     restore(id: string, now: number): Promise<OwnerOutcome> {
         return this.#change(RESTORE, id, now);
+    }
+
+    async unlink(id: string): Promise<OwnerOutcome> {
+        const state = await this.find(id);
+        if (!state) return 'unknown';
+        if (state.status === 'removed') return 'removed';
+        const outcome = await this.#setLinks(cleanFish({ ...state.fish, links: {} }, state.fish.number), 'owner');
+        // Gone between the two calls: deleted meanwhile, as `remove` leaves it
+        return outcome === 'gone' ? 'removed' : outcome;
     }
 
     async swap(first: string, second: string): Promise<OwnerOutcome> {

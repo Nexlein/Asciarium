@@ -11,6 +11,8 @@ import { newFish } from '../../tests/fixtures.ts';
 
 const noon = Date.UTC(2026, 11, 5, 12);
 
+const LINKED = { linkedin: 'nielsen-cb', github: 'Nexlein', site: 'https://nexlein.dev' };
+
 function report(target: string, block: string, more: Partial<ReportInput> = {}): ReportInput {
     return {
         target,
@@ -355,6 +357,76 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
         });
     });
 
+    describe(`${name}: links`, () => {
+        it('keeps the links a fish is made with, in the kinds’ order, and none it would not read back', async () => {
+            const store = await fresh();
+            const fish = newFish();
+            const made = await store.create({ ...fish, links: { site: 'https://nexlein.dev', github: 'Nexlein' } });
+            expect(made.links).toEqual({ github: 'Nexlein', site: 'https://nexlein.dev' });
+            expect(Object.keys(made.links ?? {})).toEqual(['github', 'site']);
+            const odd = await store.create({ ...newFish('Odd'), links: { site: 'http://nexlein.dev' } });
+            expect(odd).not.toHaveProperty('links');
+            expect(await store.list(2)).toEqual([odd, made]);
+        });
+
+        it('changes a swimming fish’s links in the tank too, and takes them all off', async () => {
+            const store = await fresh();
+            const fish = await store.create(newFish());
+            const other = await store.create(newFish('Other'));
+            const changed = await store.setLinks(fish, LINKED);
+            expect(changed).toEqual({ ...fish, links: LINKED });
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: changed });
+            expect(await store.list(60)).toEqual([other, changed]);
+            const bare = await store.setLinks(fish, {});
+            expect(bare).toEqual(fish);
+            expect(await store.list(60)).toEqual([other, fish]);
+        });
+
+        it('changes no links of a fish hidden, deleted or unknown, nor of one renumbered since it was read', async () => {
+            const store = await fresh();
+            const hiddenFish = await hidden(store);
+            expect(await store.setLinks(hiddenFish, LINKED)).toBe('gone');
+            const removed = await store.create(newFish('Removed'));
+            await store.remove(removed.id);
+            expect(await store.setLinks(removed, LINKED)).toBe('gone');
+            expect(await store.setLinks({ ...newFish('Unknown'), number: 9 }, LINKED)).toBe('gone');
+            const fish = await store.create(newFish());
+            const other = await store.create(newFish('Other'));
+            await store.swap(fish.id, other.id);
+            expect(await store.setLinks(fish, LINKED)).toBe('changed');
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: { ...fish, number: other.number } });
+        });
+
+        it('swaps two fish with links, as the owner may', async () => {
+            const store = await fresh();
+            const fish = await store.create({ ...newFish(), links: LINKED });
+            const other = await store.create(newFish('Other'));
+            expect(await store.swap(fish.id, other.id)).toBe('done');
+            expect(await store.list(60)).toEqual([
+                { ...fish, number: 1 },
+                { ...other, number: 0 }
+            ]);
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: { ...fish, number: 1 } });
+        });
+
+        it('lets the owner take the links off a swimming or a hidden fish, and leaves it as it is', async () => {
+            const store = await fresh();
+            const fish = await store.create({ ...newFish(), links: LINKED });
+            expect(await store.unlink(fish.id)).toBe('done');
+            const { links: _, ...bare } = fish;
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: bare });
+            expect(await store.list(1)).toEqual([bare]);
+            const hiddenFish = await store.create({ ...newFish('Hid'), links: LINKED });
+            await store.hide(hiddenFish.id);
+            expect(await store.unlink(hiddenFish.id)).toBe('done');
+            const { links: __, ...hiddenBare } = hiddenFish;
+            expect(await store.find(hiddenFish.id)).toEqual({ status: 'hidden', fish: hiddenBare });
+            expect(await store.unlink(randomUUID())).toBe('unknown');
+            await store.remove(fish.id);
+            expect(await store.unlink(fish.id)).toBe('removed');
+        });
+    });
+
     describe(`${name}: backup`, () => {
         it('backs up an empty store as no number taken', async () => {
             const store = await fresh();
@@ -365,7 +437,8 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const store = await fresh();
             const made: Fish[] = [];
             for (const fishName of ['A', 'B', 'C', 'D']) {
-                made.push(await store.create(newFish(fishName)));
+                // A's links go into the backup and come back with it
+                made.push(await store.create({ ...newFish(fishName), ...(fishName === 'A' ? { links: LINKED } : {}) }));
             }
             const [a, b, c, d] = made.map(({ id }) => id) as [string, string, string, string];
             await store.hide(b);

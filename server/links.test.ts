@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { isRefusedLink, sentLinks } from './links.ts';
+
+describe('isRefusedLink', () => {
+    it.each(['https://bit.ly', 'https://bit.ly/abc', 'https://www.tinyurl.com/x', 'https://lnkd.in/abc'])(
+        'refuses a link shortener: %s',
+        (site) => expect(isRefusedLink('site', site)).toBe(true)
+    );
+
+    it('refuses a listed word in what the page shows, whatever the kind', () => {
+        expect(isRefusedLink('github', 'B4stard')).toBe(true);
+        expect(isRefusedLink('linkedin', 'big-bastard-99')).toBe(true);
+        expect(isRefusedLink('site', 'https://nexlein.dev/fuck')).toBe(true);
+        expect(isRefusedLink('site', 'https://shit.example.com')).toBe(true);
+    });
+
+    it('takes a reserved name, the owner’s own site, and words that only hold a listed one', () => {
+        expect(isRefusedLink('site', 'https://nexlein.dev')).toBe(false);
+        expect(isRefusedLink('github', 'Nexlein')).toBe(false);
+        expect(isRefusedLink('site', 'https://notbit.ly.example.com')).toBe(false);
+        expect(isRefusedLink('site', 'https://scunthorpe-united.co.uk')).toBe(false);
+    });
+});
+
+describe('sentLinks', () => {
+    it('gives the links kept, or the answer that refuses them', async () => {
+        expect(sentLinks({ github: '@Nexlein', site: '' })).toEqual({ github: 'Nexlein' });
+        const refused = sentLinks({ site: 'https://t.co/x' });
+        if (!(refused instanceof Response)) throw new Error('taken');
+        expect(refused.status).toBe(400);
+        expect(await refused.json()).toEqual({ error: 'bad-link', kind: 'site', reason: 'refused' });
+        const odd = sentLinks(['x']);
+        if (!(odd instanceof Response)) throw new Error('taken');
+        expect(await odd.json()).toEqual({ error: 'bad-request' });
+    });
+});

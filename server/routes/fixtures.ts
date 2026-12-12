@@ -8,6 +8,7 @@ import { MemoryStore } from '../store/memory.ts';
 import type { Counter, FishState, ReportInput, ReportOutcome, Store } from '../store/store.ts';
 import { StoreUnavailable } from '../store/store.ts';
 import type { Fish } from '../../shared/fish.ts';
+import type { Links } from '../../shared/links.ts';
 import { SITE } from '../../shared/site.ts';
 import { NEMO } from '../../tests/fixtures.ts';
 
@@ -40,6 +41,11 @@ export class WatchedStore implements Store {
     create(fish: Omit<Fish, 'number'>): Promise<Fish> {
         this.calls.push('create');
         return this.inner.create(fish);
+    }
+
+    setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed'> {
+        this.calls.push('setLinks');
+        return this.inner.setLinks(fish, links);
     }
 
     spendNonce(nonce: string, ttl: number): Promise<boolean> {
@@ -108,7 +114,8 @@ export function cookieFor(id: string, settings: Settings): string {
     return setCookie(id, settings.cookie).split(';')[0] ?? '';
 }
 
-/** A request as the page sends it, from 203.0.113.7; `null` in `changes` drops a header. */
+/** A request as the page sends it, from 203.0.113.7, a write with its Origin and JSON type; `null` in `changes` drops
+ * a header. */
 export function request(
     path: string,
     {
@@ -122,7 +129,7 @@ export function request(
     } = {}
 ): Request {
     const headers = new Headers({ 'x-vercel-forwarded-for': '203.0.113.7' });
-    if (method === 'POST') {
+    if (method !== 'GET') {
         headers.set('origin', SITE);
         headers.set('content-type', 'application/json');
     }

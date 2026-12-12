@@ -4,35 +4,38 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 
 ## Routes
 
-| Route                 | Takes                                                                         | Answers                                                        | Cache                                                                                                              | Redis  |
-| --------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------ |
-| `GET /api/fish`       | nothing ([cache guard](#routes))                                              | 200 `FishList`: the latest fish, the highest number first      | edge ([ADR 0002](adr/0002-upstash-redis-over-rest.md), [ADR 0024](adr/0024-keep-the-list-when-the-store-fails.md)) | reads  |
-| `POST /api/fish`      | the parts, `name`, `token` and `website` (the honeypot, always empty) as JSON | 201 `Created`, and sets the cookie                             | none                                                                                                               | writes |
-| `GET /api/me`         | the cookie                                                                    | 200 `Me`, and renews the cookie while the store holds its fish | `private, no-store`                                                                                                | reads  |
-| `POST /api/report`    | `Report` as JSON, and the cookie                                              | 204, also when this visitor had already reported that fish     | none                                                                                                               | writes |
-| `GET /api/form-token` | nothing                                                                       | 200 `FormToken`                                                | `private, no-store`                                                                                                | none   |
-| `GET /api/health`     | nothing ([cache guard](#routes))                                              | 200, 500 or 503 `Health`                                       | edge, the 200 only ([ADR 0002](adr/0002-upstash-redis-over-rest.md))                                               | reads  |
+| Route                 | Takes                                                                                             | Answers                                                        | Cache                                                                                                              | Redis  |
+| --------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------ |
+| `GET /api/fish`       | nothing ([cache guard](#routes))                                                                  | 200 `FishList`: the latest fish, the highest number first      | edge ([ADR 0002](adr/0002-upstash-redis-over-rest.md), [ADR 0024](adr/0024-keep-the-list-when-the-store-fails.md)) | reads  |
+| `POST /api/fish`      | the parts, `name`, `token`, `website` (the honeypot, always empty) and `links` (optional) as JSON | 201 `Created`, and sets the cookie                             | none                                                                                                               | writes |
+| `GET /api/me`         | the cookie                                                                                        | 200 `Me`, and renews the cookie while the store holds its fish | `private, no-store`                                                                                                | reads  |
+| `PATCH /api/me`       | `LinksChange` as JSON, and the cookie                                                             | 200 `Me`: the fish with its new links                          | `private, no-store`                                                                                                | writes |
+| `POST /api/report`    | `Report` as JSON, and the cookie                                                                  | 204, also when this visitor had already reported that fish     | none                                                                                                               | writes |
+| `GET /api/form-token` | nothing                                                                                           | 200 `FormToken`                                                | `private, no-store`                                                                                                | none   |
+| `GET /api/health`     | nothing ([cache guard](#routes))                                                                  | 200, 500 or 503 `Health`                                       | edge, the 200 only ([ADR 0002](adr/0002-upstash-redis-over-rest.md))                                               | reads  |
 
 - Every route first counts the client's network in its function instance, health too: past the day's count, 429 `too-many` until the day ends ([ADR 0020](adr/0020-command-budget-per-network.md)).
 - Cache guard: the list and health refuse a query string, an `Authorization` header, and an `Accept` other than none, `*/*` or `application/json` (400 `bad-request`): Vercel's edge would keep each apart, and the store would answer it. A browser that opens them as a page sends its own `Accept`, and gets 400.
-- The two POST routes check the Origin; a GET from the page carries none, and reads only. No route sends CORS headers ([ADR 0007](adr/0007-no-captcha.md)).
+- The writes, the two POST routes and `PATCH /api/me`, check the Origin; a GET from the page carries none, and reads only. No route sends CORS headers ([ADR 0007](adr/0007-no-captcha.md)).
 - How many fish the list holds, the body size cap and the caches, with their reasons: [ADR 0002](adr/0002-upstash-redis-over-rest.md) and [ADR 0007](adr/0007-no-captcha.md).
 - One function, `api/index.ts` (a rewrite in `vercel.json`), answers every address through `server/router.ts`: 405 with `Allow` and an empty body for a method a route does not take, 404 `not-found` for an address no route has (`/api/fish/` too).
 
 ## Shapes
 
-| Type        | File             | Fields                                                                                                                                                         |
-| ----------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FishParts` | `shared/fish.ts` | `tail`, `body`, `eye`, `size`: ids from the lists of the [Design](design.md) page; `colours`: `tail`, `body`, `eye`, each a hue from 0 to `HUE_MAX` or `"ink"` |
-| `Fish`      | `shared/fish.ts` | the parts, `id` (a UUID), `number`, `name`, `createdAt` (ISO 8601, UTC)                                                                                        |
-| `Created`   | `shared/api.ts`  | `fish`                                                                                                                                                         |
-| `FishList`  | `shared/api.ts`  | `fish`: a list                                                                                                                                                 |
-| `Me`        | `shared/api.ts`  | `status`, and `fish` when the status is `swimming` or `hidden`                                                                                                 |
-| `NewFish`   | `shared/api.ts`  | the parts, `name`, `token`, `website`                                                                                                                          |
-| `Report`    | `shared/api.ts`  | `id`                                                                                                                                                           |
-| `FormToken` | `shared/api.ts`  | `token`                                                                                                                                                        |
-| `Health`    | `shared/api.ts`  | `status`                                                                                                                                                       |
-| `ApiError`  | `shared/api.ts`  | `error`, and `reason` for `bad-name`, `fish` and `status` for `has-fish` ([Errors](#errors))                                                                   |
+| Type          | File             | Fields                                                                                                                                                                                   |
+| ------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FishParts`   | `shared/fish.ts` | `tail`, `body`, `eye`, `size`: ids from the lists of the [Design](design.md) page; `colours`: `tail`, `body`, `eye`, each a hue from 0 to `HUE_MAX` or `"ink"`                           |
+| `Fish`        | `shared/fish.ts` | the parts, `id` (a UUID), `number`, `name`, `createdAt` (ISO 8601, UTC), and `links` when its maker left some: one value per kind, as kept ([Changing your links](#changing-your-links)) |
+| `Created`     | `shared/api.ts`  | `fish`                                                                                                                                                                                   |
+| `FishList`    | `shared/api.ts`  | `fish`: a list                                                                                                                                                                           |
+| `Me`          | `shared/api.ts`  | `status`, and `fish` when the status is `swimming` or `hidden`                                                                                                                           |
+| `NewFish`     | `shared/api.ts`  | the parts, `name`, `token`, `website`, and `links` if any: `SentLinks`                                                                                                                   |
+| `SentLinks`   | `shared/api.ts`  | one text per kind of link (`LINKS` in `shared/links.ts`), as typed; an empty one for none                                                                                                |
+| `LinksChange` | `shared/api.ts`  | `links`: `SentLinks`                                                                                                                                                                     |
+| `Report`      | `shared/api.ts`  | `id`                                                                                                                                                                                     |
+| `FormToken`   | `shared/api.ts`  | `token`                                                                                                                                                                                  |
+| `Health`      | `shared/api.ts`  | `status`                                                                                                                                                                                 |
+| `ApiError`    | `shared/api.ts`  | `error`, and `reason` for `bad-name`, `kind` and `reason` for `bad-link`, `fish` and `status` for `has-fish` ([Errors](#errors))                                                         |
 
 ## Making a fish
 
@@ -106,6 +109,25 @@ sequenceDiagram
 | `hidden`    | reports hid it until the owner looks ([ADR 0004](adr/0004-moderation.md))            | shows it to its maker only, and says so           |
 | `removed`   | the owner deleted it: the store keeps a removal record, so this is not `none`        | says so; making a fish answers 409 `fish-removed` |
 
+## Changing your links
+
+A fish's maker may leave a LinkedIn profile, a GitHub account and a site, one of each at most, when making it (`links` in `NewFish`, checked after the parts and before any Redis call) and change them later, while it swims ([ADR 0033](adr/0033-links-on-a-fish.md)). Each kind reads its text in `shared/links.ts`: the value kept, the address it leads to (always https, built by the server but for a site) and what the page shows.
+
+| Step | Checks                                                                                              | Refused                             |
+| ---- | --------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 1    | the count per instance, as on every route ([ADR 0020](adr/0020-command-budget-per-network.md))      | 429 `too-many`                      |
+| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish                  | 400 `bad-request`, 403 `bad-origin` |
+| 3    | `links` is an object of known kinds and texts                                                       | 400 `bad-request`                   |
+| 4    | each text its kind reads; then the word list in what the page would show, and no link shortener     | 400 `bad-link`, with the kind       |
+| 5    | the cookie's signature                                                                              | 403 `no-fish`                       |
+| 6    | Redis: the visitor's fish swims                                                                     | 403 `no-fish`                       |
+| 7    | the changes of the day of the fish, of the address and of its block (`LIMITS` in `server/rules.ts`) | 429 `too-many`                      |
+| 8    | the store: it still swims, with the number it was read with                                         | 403 `no-fish`; 503 `unavailable`    |
+
+- The links sent take the place of the fish's own: an empty text takes its link off, and nothing else of the fish changes, its name included. Nothing else of the body is read.
+- No form token: the cookie names one fish, which made the guards of a new fish already; the limits per fish, address and block guard the commands.
+- Other visitors see the change as the list's cache renews (`LIST_CACHE`); the answer gives it to the page at once. The owner may take a fish's links off with `npm run moderate`.
+
 ## Reporting
 
 ```mermaid
@@ -172,6 +194,10 @@ Upstash bills a script as one command plus one for each command it runs, and eac
 | A new fish, `POST /api/fish`                         | a token already spent                                                                                                             | 1                              |
 | A new fish, `POST /api/fish`                         | refused by a limit the instance holds full / the first time                                                                       | 1 / 3                          |
 | A new fish, `POST /api/fish`                         | made                                                                                                                              | 13 to 18                       |
+| Your links, `PATCH /api/me`                          | without a fish's cookie, refused links                                                                                            | 0                              |
+| Your links, `PATCH /api/me`                          | the fish not swimming                                                                                                             | 1                              |
+| Your links, `PATCH /api/me`                          | refused by a limit the instance holds full / the first time                                                                       | 1 / 3                          |
+| Your links, `PATCH /api/me`                          | changed                                                                                                                           | 13 to 16                       |
 | A report, `POST /api/report`                         | without a fish's cookie, on the reporter's own fish, a bad id                                                                     | 0                              |
 | A report, `POST /api/report`                         | the reporter's fish not swimming, or under a day old                                                                              | 1                              |
 | A report, `POST /api/report`                         | refused by a limit the instance holds full / the first time                                                                       | 1 / 3                          |
@@ -182,13 +208,13 @@ A cookie whose fish the store no longer holds adds one command to a new fish. Re
 
 The worst cases, at today's values in `server/rules.ts`:
 
-| Who                                   | Commands a day | How                                                                                                                                                      |
-| ------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| one address, in one function instance | about 1,330    | `LIMITS.fishPerAddress.day` fish at 19, `LIMITS.reportsPerAddress` reports at 24, the rest of `INSTANCE_LIMITS.perAddressDay` at 2; 760 without the fish |
-| one block, in one function instance   | about 5,360    | the same with `fishPerBlock.day`, `reportsPerBlock` and `perBlockDay`; 3,460 without the fish                                                            |
-| the tank at its cap                   | 9,500          | `LIMITS.tankPerDay` fish at 19                                                                                                                           |
-| the Free plan                         | about 16,700   | 500K a month over 30 days                                                                                                                                |
-| everything but new fish               | about 7,200    | what the cap leaves: some 3,600 visits with a fish (the list and `/api/me`), twice that without; the edge answers most lists (`LIST_CACHE`)              |
+| Who                                   | Commands a day | How                                                                                                                                                                                                         |
+| ------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| one address, in one function instance | about 1,610    | `LIMITS.fishPerAddress.day` fish at 19, `LIMITS.reportsPerAddress` reports at 24, `LIMITS.linksPerAddress` changes of links at 16, the rest of `INSTANCE_LIMITS.perAddressDay` at 2; 1,040 without the fish |
+| one block, in one function instance   | about 6,200    | the same with `fishPerBlock.day`, `reportsPerBlock`, `linksPerBlock` and `perBlockDay`; 4,300 without the fish                                                                                              |
+| the tank at its cap                   | 9,500          | `LIMITS.tankPerDay` fish at 19                                                                                                                                                                              |
+| the Free plan                         | about 16,700   | 500K a month over 30 days                                                                                                                                                                                   |
+| everything but new fish               | about 7,200    | what the cap leaves: some 3,600 visits with a fish (the list and `/api/me`), twice that without; the edge answers most lists (`LIST_CACHE`)                                                                 |
 
 ## Errors
 
@@ -198,13 +224,14 @@ Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one 
 | -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bad-request`  | 400    | a body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, the [cache guard](#routes) on the list or health |
 | `bad-name`     | 400    | the name is refused                                                                                                                                     |
-| `bad-origin`   | 403    | on a POST: no Origin, or not one of this environment's                                                                                                  |
+| `bad-link`     | 400    | a link is refused: `kind` says which, `reason` why (`too-long`, `not-a-link`, `not-https`, or `refused`: a listed word or a link shortener)             |
+| `bad-origin`   | 403    | on a write: no Origin, or not one of this environment's                                                                                                 |
 | `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                                                   |
-| `no-fish`      | 403    | reporting without a fish of your own that swims (a hidden or removed fish cannot report)                                                                |
+| `no-fish`      | 403    | reporting, or changing links, without a fish of your own that swims (a hidden or removed fish can do neither)                                           |
 | `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed; or no route has that address under `/api`                                                       |
 | `has-fish`     | 409    | this browser already made a fish, which swims or is hidden                                                                                              |
 | `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                                                               |
-| `too-many`     | 429    | too many fish, reports or requests from this network; `Retry-After` says when to try again                                                              |
+| `too-many`     | 429    | too many fish, reports, changes of links or requests from this network, or changes of this fish's links today; `Retry-After` says when to try again     |
 | `tank-full`    | 429    | the tank took all its new fish of the day; `Retry-After` says when                                                                                      |
 | `server-error` | 500    | a required setting is missing in production, or something broke                                                                                         |
 | `unavailable`  | 503    | the store does not answer                                                                                                                               |

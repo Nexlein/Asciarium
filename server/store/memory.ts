@@ -1,6 +1,7 @@
 // The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's
 // memory. Preview fish live as long as the function instance ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)).
 import type { Fish } from '../../shared/fish.ts';
+import type { Links } from '../../shared/links.ts';
 import { utcDay } from '../network.ts';
 import type {
     Backup,
@@ -60,6 +61,15 @@ export class MemoryStore implements OwnerStore {
         this.#made += 1;
         this.#fish.set(made.id, { status: 'swimming', fish: made });
         return Promise.resolve(made);
+    }
+
+    setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed'> {
+        const state = this.#fish.get(fish.id);
+        if (state?.status !== 'swimming') return Promise.resolve('gone');
+        if (state.fish.number !== fish.number) return Promise.resolve('changed');
+        const changed = cleanFish({ ...state.fish, links }, fish.number);
+        this.#fish.set(fish.id, { status: 'swimming', fish: changed });
+        return Promise.resolve(changed);
     }
 
     spendNonce(nonce: string, ttl: number): Promise<boolean> {
@@ -164,6 +174,14 @@ export class MemoryStore implements OwnerStore {
         this.#fish.set(id, { status: 'swimming', fish });
         this.#moderation.delete(id);
         this.#restored.set(id, now);
+        return Promise.resolve('done');
+    }
+
+    unlink(id: string): Promise<OwnerOutcome> {
+        const state = this.#fish.get(id);
+        if (!state) return Promise.resolve('unknown');
+        if (state.status === 'removed') return Promise.resolve('removed');
+        this.#fish.set(id, { status: state.status, fish: cleanFish({ ...state.fish, links: {} }, state.fish.number) });
         return Promise.resolve('done');
     }
 

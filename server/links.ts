@@ -1,0 +1,47 @@
+// The links a visitor sends, as the server takes them ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): each kind's
+// own rules (shared/links.ts), then what the page cannot be trusted with, the word list and the link shorteners.
+import type { LinkKind, Links } from '../shared/links.ts';
+import { LINKS, checkLinks } from '../shared/links.ts';
+import { fail } from './http.ts';
+import { isRefusedLinkText } from './words.ts';
+
+/** Hosts that only send a visitor on elsewhere: a site link must say where it leads. */
+const SHORTENERS = [
+    'bit.ly',
+    'buff.ly',
+    'cutt.ly',
+    'goo.gl',
+    'is.gd',
+    'lnkd.in',
+    'ow.ly',
+    'rb.gy',
+    'rebrand.ly',
+    's.id',
+    'shorturl.at',
+    't.co',
+    't.ly',
+    'tiny.cc',
+    'tinyurl.com',
+    'v.gd'
+];
+
+/** Whether a link the kind keeps is still refused: a shortener's address, or a listed word in what the card shows. */
+export function isRefusedLink(kind: LinkKind, value: string): boolean {
+    if (kind === 'site') {
+        const host = new URL(value).hostname;
+        if (SHORTENERS.some((shortener) => host === shortener || host.endsWith(`.${shortener}`))) return true;
+    }
+    return isRefusedLinkText(LINKS[kind].shown(value));
+}
+
+/** The links of a request's body, `{ kind: text }` with an empty text for none: the links to keep, or the answer that
+ * refuses them (400 `bad-request` for a body that is not one, `bad-link` with the kind and why). */
+export function sentLinks(value: unknown): Links | Response {
+    const checked = checkLinks(value);
+    if (!checked) return fail({ error: 'bad-request' });
+    if (!checked.ok) return fail({ error: 'bad-link', kind: checked.kind, reason: checked.error });
+    for (const [kind, link] of Object.entries(checked.links) as [LinkKind, string][]) {
+        if (isRefusedLink(kind, link)) return fail({ error: 'bad-link', kind, reason: 'refused' });
+    }
+    return checked.links;
+}
