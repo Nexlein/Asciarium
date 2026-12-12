@@ -161,13 +161,18 @@ function placedArt(pixels: Pixels, parent: HTMLElement, cell: number, col: numbe
 /** A pixel creature's first two poses, one over the other at `col`, its foot on `row`. */
 function posedArt(look: Look, parent: HTMLElement, cell: number, col: number, row: number): [Styled, Styled] {
     const place = (index: number) => placedArt(pose(look, index), parent, cell, col, row);
-    return [place(0), place(1)];
+    return firstShown([place(0), place(1)]);
+}
+
+/** Two poses, one over the other, the first shown till the creature moves. */
+function firstShown<T extends Styled>(poses: [T, T]): [T, T] {
+    poses[1].style.opacity = '0';
+    return poses;
 }
 
 /** A creature's two steps, one over the other in `parent`, the first shown. */
 function stepsOf(look: Look, parent: HTMLElement): [Styled, Styled] {
-    const steps: [Styled, Styled] = [pixelArt(pose(look, 0)), pixelArt(pose(look, 1))];
-    steps[1].style.opacity = '0';
+    const steps = firstShown([pixelArt(pose(look, 0)), pixelArt(pose(look, 1))]);
     parent.append(...steps);
     return steps;
 }
@@ -261,9 +266,11 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         ({
             kind,
             living,
-            poses: [first, second].map((sprite) =>
-                fill(placed('pre', 'seabed-pose', layer, cell, living.col, living.row), sprite)
-            ) as [HTMLElement, HTMLElement]
+            poses: firstShown(
+                [first, second].map((sprite) =>
+                    fill(placed('pre', 'seabed-pose', layer, cell, living.col, living.row), sprite)
+                ) as [HTMLElement, HTMLElement]
+            )
         }) satisfies Posed;
     // A chest's poses in a box of their size, which the tank finds to let bubbles out from (src/tank/tank.ts)
     const chestOf = (living: Creature): Posed => {
@@ -310,8 +317,6 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         })),
         ...posed.filter(({ kind }) => kind === 'bloom').map(({ living, poses }) => ({ living, elements: poses }))
     ];
-    // Each shows its first pose until it moves
-    for (const { poses } of posed) poses[1].style.opacity = '0';
 
     const snails = seabed.snails.map((living) => ({
         living,
