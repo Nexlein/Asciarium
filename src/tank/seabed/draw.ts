@@ -192,10 +192,9 @@ function anemone(parent: HTMLElement, cell: number, living: Seabed['anemones'][n
     const tentacles = Array.from({ length: shape.tentacles }, (_, i): Styled => {
         const angle = ((2 * i) / (shape.tentacles - 1) - 1) * shape.spread;
         if (style === 'pixel') {
-            // Drawn at its angle: no turn, the page's own anemones' (src/styles/tank.css) included
+            // Drawn at its angle: the page's own anemones' turns leave it (.tentacle.motif in src/styles/tank.css)
             const drawn = motifArt(tentacle(angle, shape.length));
             drawn.classList.add('tentacle');
-            drawn.style.rotate = '0deg';
             return drawn;
         }
         const pre = document.createElement('pre');
@@ -268,10 +267,9 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
     // A chest's poses in a box of their size, which the tank finds to let bubbles out from (src/tank/tank.ts)
     const chestOf = (living: Creature): Posed => {
         const box = placed('div', 'seabed-chest', layer, cell, living.col, living.row);
-        const poses: [Styled, Styled] = [pixelArt(pose(living.look, 0)), pixelArt(pose(living.look, 1))];
+        const poses = stepsOf(living.look, box);
         box.style.width = `${poses[0].getAttribute('width')}px`;
         box.style.height = `${poses[0].getAttribute('height')}px`;
-        box.append(...poses);
         return { kind: 'chest', living, poses };
     };
     const posedFigure = (kind: 'clam' | 'hermit') => (living: Creature) =>
@@ -280,7 +278,8 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         ...seabed.plumes.map((living) =>
             posedText(living, 'plume', [
                 glyph(living.ch, 'plume tint', living.hue, living.motif),
-                glyph(PLUME_IN, 'worm')
+                // Drawn in, in pixels too: its stem's foot
+                glyph(PLUME_IN, 'worm', undefined, living.motif && living.motif.slice(-1))
             ])
         ),
         ...seabed.clams.map(posedFigure('clam')),

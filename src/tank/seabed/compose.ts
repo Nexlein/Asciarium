@@ -8,7 +8,7 @@ import { OVERHANG } from '../render.ts';
 import type { Screen } from '../screen.ts';
 import { clamp } from '../sim.ts';
 import { between, drawOne, seeded, shuffled } from '../chance.ts';
-import { ASCII_ONLY, styler } from '../mix.ts';
+import { styler } from '../mix.ts';
 import type { Mix, Style } from '../mix.ts';
 import * as motifs from '../motifs.ts';
 import { BUDGET } from './budget.ts';
@@ -101,13 +101,7 @@ const TWIN_SALT = 0x51ed_270b;
 
 /** The floor of a tank `cols` characters wide, on this screen, drawn with `random`, its columns `cell` pixels wide,
  * what may be drawn in characters or pixels drawn by the visit's `mix`. */
-export function composeSeabed(
-    cols: number,
-    screen: Screen,
-    random: () => number,
-    cell: number = GRID.narrowest,
-    mix: Mix = ASCII_ONLY
-): Seabed {
+export function composeSeabed(cols: number, screen: Screen, random: () => number, cell: number, mix: Mix): Seabed {
     const budget = BUDGET[screen];
     // Drawn first, so the shapes after it are the same whatever the hues draw
     const seed = Math.floor(random() * 2 ** 31);
@@ -116,11 +110,11 @@ export function composeSeabed(
     const twin = seeded(seed ^ TWIN_SALT);
     const styles = styler(mix, twin, budget.pixels);
     const { style } = styles;
-    // A part measured, and the room its styles took, given back if it is never laid
+    // A part measured, and the room its styles spent, given back if it is never laid
     const measured = (make: () => Part) => {
         const before = styles.spent();
         const part = make();
-        return { ...part, slots: styles.spent() - before };
+        return { ...part, spent: styles.spent() - before };
     };
     const ground = createGround(cols, ROWS, random);
     const seabed: Seabed = {
@@ -162,7 +156,7 @@ export function composeSeabed(
     );
     const edge = SIDE - budget.overhang;
     const inside = cols - 2 * edge;
-    const kept: (Part & { slots: number })[] = [];
+    const kept: (Part & { spent: number })[] = [];
     let used = 0;
     let hasReef = false;
     const kinds = shuffled([reef, garden, wreck, meadow, drawOne(random, [garden, wreck, meadow] as const)], random);
@@ -171,7 +165,7 @@ export function composeSeabed(
         const scene = measured(() => make(lay));
         // A reef as wide as a narrow phone's floor would have its anemone out of sight on both sides
         if (used + scene.width + GAP * kept.length > inside || (make === reef && scene.width > cols - 2 * SIDE - 2)) {
-            styles.refund(scene.slots);
+            styles.refund(scene.spent);
             continue;
         }
         kept.push(scene);
@@ -181,13 +175,13 @@ export function composeSeabed(
     const scenes = shuffled(kept, random);
     // Without a reef, an anemone of its own between the first scene and the next, all of them in sight so it is: the
     // widest scenes give way to it if it does not fit
-    const bed = hasReef ? undefined : { ...anemoneBed(lay), slots: 0 };
+    const bed = hasReef ? undefined : { ...anemoneBed(lay), spent: 0 };
     if (bed) {
         while (scenes.length > 0 && used + bed.width + GAP * scenes.length > cols - 2 * SIDE) {
             const widest = scenes.reduce((most, scene) => (scene.width > most.width ? scene : most));
             scenes.splice(scenes.indexOf(widest), 1);
             used -= widest.width;
-            styles.refund(widest.slots);
+            styles.refund(widest.spent);
         }
         scenes.splice(1, 0, bed);
     }
@@ -207,12 +201,12 @@ export function composeSeabed(
         taken.every((span) => col + width + 1 < span.col || col > span.col + span.width + 1) &&
         seabed.anemones.every((spot) => col + width - 1 < spot.col - ANEMONE.reach || col > spot.col + ANEMONE.reach);
     // Laid where it fits, a column drawn among those open, if any; else its styles' room given back
-    const layOpen = (thing: Part & { slots: number }) => {
+    const layOpen = (thing: Part & { spent: number }) => {
         const col = drawOne(
             random,
             Array.from({ length: cols }, (_, at) => at).filter((at) => open(at, thing.width))
         );
-        if (col === undefined) return styles.refund(thing.slots);
+        if (col === undefined) return styles.refund(thing.spent);
         ground.settle(col, thing.width);
         taken.push({ col, width: thing.width });
         thing.put(col);

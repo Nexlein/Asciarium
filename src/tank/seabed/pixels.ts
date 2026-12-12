@@ -1,7 +1,7 @@
 // The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a
 // figure of square pixels in its poses, coloured in hues drawn for it
 // (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if it faces a way, either way. Rows of palette letters, top
-// first, '.' clear; src/tank/seabed/draw.ts draws them as SVG. Pure: no page.
+// first, '.' clear; src/tank/pixel-svg.ts draws them as SVG. Pure: no page.
 import { between, drawOne } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import { GRID } from './grid.ts';
@@ -10,6 +10,16 @@ import { GRID } from './grid.ts';
 export type Palette = Readonly<Record<string, string>>;
 /** A drawing: rows of palette letters, top first, '.' clear. */
 export type Rows = readonly string[];
+
+/** Rows `wide` pixels by `high`, each pixel's letter from `at`. */
+export function drawn(wide: number, high: number, at: (x: number, y: number) => string): Rows {
+    return Array.from({ length: high }, (_row, y) => Array.from({ length: wide }, (_column, x) => at(x, y)).join(''));
+}
+
+/** A clear drawing `wide` pixels by `high` to paint pixel by pixel, then join into rows. */
+export function clear(wide: number, high: number): string[][] {
+    return Array.from({ length: high }, () => Array.from({ length: wide }, () => '.'));
+}
 
 /** A letter's tone: its lightness and chroma (oklch), and how many degrees it turns off its dye's hue. */
 export interface Tone {
@@ -480,9 +490,9 @@ export function bottle(random: Random): Figure {
     const inside = Array.from({ length: body }, (_, i) => 'ol' + (i >= body - filled ? 'fffff' : 'ggggg') + 'o');
     if (message) {
         const top = Math.floor(random() * (body - MESSAGE.length + 1));
-        MESSAGE.forEach((drawn, i) => {
+        MESSAGE.forEach((line, i) => {
             const row = Array.from(inside[top + i]!);
-            Array.from(drawn).forEach((ch, j) => {
+            Array.from(line).forEach((ch, j) => {
                 if (ch !== '.') row[2 + j] = ch;
             });
             inside[top + i] = row.join('');

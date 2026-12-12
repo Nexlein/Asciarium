@@ -8,12 +8,12 @@ import { between, drawOne, seeded, shuffled } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import type { Budget, Range } from './budget.ts';
 import type { Creature, Seabed } from './compose.ts';
-import { tinted, widthOf } from './grid.ts';
+import { hasClass, tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
 import { GLYPHS, glyph } from '../glyphs.ts';
-import { pixelParts } from '../mix.ts';
-import type { Style } from '../mix.ts';
+import { partsOf, pixelParts } from '../mix.ts';
+import type { Styler } from '../mix.ts';
 import * as motifs from '../motifs.ts';
 import {
     anemoneShape,
@@ -47,7 +47,7 @@ import {
     pebbles
 } from './pixels.ts';
 import type { Figure } from './pixels.ts';
-import { countOf, mixedWith, starFigure, tubeFigure, withMotifs } from './twins.ts';
+import { core, countOf, mixedWith, starFigure, tubeFigure, withMotifs } from './twins.ts';
 
 /** What a scene lays its pieces with: the ground, the floor's random, the hues' own and the twins' own, the budget,
  * the floor's lists of living things, whether a column is in sight (a phone's floor is cut at its edges), and a piece's
@@ -58,7 +58,7 @@ export interface Lay {
     paint: Random;
     /** What the twins draw their motifs, figures and mixed parts from, apart from the shapes and hues. */
     twin: Random;
-    style: (styles: readonly Style[]) => Style;
+    style: Styler['style'];
     budget: Budget;
     seabed: Seabed;
     /** Whether a column, and one either side, lie in the tank, not on the floor past its sides. */
@@ -101,8 +101,7 @@ function worms(lay: Lay, col: number, count: number): void {
     const shade = hue(lay);
     // Their plumes in characters, in pixels, or some of each
     const style = lay.style(['ascii', 'pixel', 'mixed']);
-    const parts =
-        style === 'mixed' ? pixelParts(lay.twin, count) : Array.from({ length: count }, () => style === 'pixel');
+    const parts = partsOf(style, lay.twin, count);
     const plume = motifs.plume(lay.twin);
     for (let i = 0; i < count; i++) {
         const x = col + 2 * i;
@@ -128,7 +127,7 @@ function worms(lay: Lay, col: number, count: number): void {
 function coral(lay: Lay, make: (random: Random, size: number) => Sprite, size: number): Sprite {
     const sprite = tinted(make(lay.random, size), hue(lay), lay.paint, POLYP_SPREAD);
     if (make !== bush || lay.style(['ascii', 'mixed']) === 'ascii') return sprite;
-    const tip = sprite.flat().find((cell) => cell.cls.startsWith('polyp'))!.ch;
+    const tip = sprite.flat().find((cell) => hasClass(cell, 'polyp'))!.ch;
     return mixedWith(
         sprite,
         'polyp',
@@ -262,12 +261,9 @@ function anemone(lay: Lay, col: number): void {
         tip: hue(lay),
         shape,
         style,
-        beads:
-            style === 'mixed'
-                ? pixelParts(lay.twin, shape.tentacles)
-                : Array.from({ length: shape.tentacles }, () => style === 'pixel'),
+        beads: partsOf(style, lay.twin, shape.tentacles),
         bead: motifs.bead(lay.twin),
-        core: motifs.core(lay.twin)
+        core: core(lay.twin)
     });
 }
 

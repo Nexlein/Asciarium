@@ -5,7 +5,9 @@ import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
+import { ASCII_ONLY } from './mix.ts';
 import { composeSeabed } from './seabed/compose.ts';
+import { GRID } from './seabed/grid.ts';
 import type { Sprite } from './seabed/grid.ts';
 import { GLYPHS, glyph, glyphs } from './glyphs.ts';
 
@@ -76,7 +78,13 @@ describe('GLYPHS', () => {
     it('draws every floor in characters the mono font draws, on both screens', () => {
         for (let seed = 1; seed <= 60; seed++)
             for (const screen of ['wide', 'phone'] as const) {
-                const seabed = composeSeabed(screen === 'wide' ? 213 : 66, screen, seeded(seed));
+                const seabed = composeSeabed(
+                    screen === 'wide' ? 213 : 66,
+                    screen,
+                    seeded(seed),
+                    GRID.narrowest,
+                    ASCII_ONLY
+                );
                 const living = [
                     ...seabed.grass.map(({ sprite }) => sprite),
                     ...seabed.corals.flatMap((coral) => ('sprite' in coral ? [coral.sprite] : [])),

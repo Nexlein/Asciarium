@@ -1,18 +1,33 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { OVERHANG } from '../render.ts';
 import { seeded } from '../chance.ts';
+import type { Random } from '../chance.ts';
 import { ASCII_ONLY } from '../mix.ts';
 import type { Mix } from '../mix.ts';
 import { BUDGET } from './budget.ts';
 import { composeSeabed, livingOf } from './compose.ts';
 import type { Seabed } from './compose.ts';
-import { widthOf } from './grid.ts';
+import { GRID, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import * as pixels from './pixels.ts';
 import type { Look, Rows } from './pixels.ts';
 import { ANEMONE } from './scenes.ts';
 
 const { ROAM, cellsOf } = pixels;
+
+// Every bottle the wrecks draw, to tell it from the things that are twins
+const { bottles } = vi.hoisted(() => ({ bottles: new WeakSet<object>() }));
+vi.mock('./pixels.ts', async (original) => {
+    const real = await original<typeof import('./pixels.ts')>();
+    return {
+        ...real,
+        bottle(random: Random) {
+            const figure = real.bottle(random);
+            bottles.add(figure);
+            return figure;
+        }
+    };
+});
 
 /** A wide screen's floor and a phone's, in columns: 1440 and 390 pixels, and the overhang either side, over columns of
  * 7 pixels. */
@@ -23,7 +38,7 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const MIX: Mix = { pixel: 0.6, mixed: 0.3 };
 
 /** A floor drawn from `seed` in that mix. */
-function floor(cols: number, screen: 'wide' | 'phone', seed: number, cell?: number, mix = MIX): Seabed {
+function floor(cols: number, screen: 'wide' | 'phone', seed: number, cell: number = GRID.narrowest, mix = MIX): Seabed {
     return composeSeabed(cols, screen, seeded(seed), cell, mix);
 }
 
@@ -55,7 +70,6 @@ const textFoot =
         width: widthOf(thing.sprite)
     });
 
-/** Whether any of these drawings holds a motif in pixels. */
 /** The motifs a drawing's cells carry, one for each such cell. */
 function motifsOf(sprite: Sprite): Rows[] {
     return sprite.flat().flatMap(({ motif }) => (motif ? [motif] : []));
@@ -64,22 +78,32 @@ function motifsOf(sprite: Sprite): Rows[] {
 /** The twins a floor shows in pixels or mixed, each once: a piece of the grid or a worm's group by the motif its parts
  * share, a fossil by its cell, the rest by what they are. */
 function twinsOf(seabed: Seabed): number {
+    // The wrecks' own things, which are never twins
     const still = new Set<unknown>([pixels.ANCHOR, pixels.SCALLOP, pixels.URCHIN]);
     return (
         seabed.anemones.filter(({ style }) => style !== 'ascii').length +
         seabed.eyes.filter(({ motifs }) => motifs).length +
         seabed.corals.filter((coral) => 'look' in coral || motifsIn([coral.sprite])).length +
         seabed.blooms.filter(({ open }) => motifsIn([open])).length +
-        // A bottle is the wrecks' own, its neck of glass
-        seabed.props.filter(
-            ({ look }) => !still.has(look.figure) && !look.figure.poses[0].some((row) => row.includes('olg'))
-        ).length +
+        seabed.props.filter(({ look }) => !still.has(look.figure) && !bottles.has(look.figure)).length +
         new Set(seabed.plumes.flatMap(({ motif }) => (motif ? [motif] : []))).size +
         new Set(motifsOf(seabed.grid)).size +
         motifsOf(seabed.sediment).length
     );
 }
 
+/** The twins a floor shows in characters that, with every twin drawn in pixels or mixed, only its budget can have
+ * left so: anemones, eyes, beds of flowers and buried fossils. */
+function heldBack(seabed: Seabed): number {
+    return (
+        seabed.anemones.filter(({ style }) => style === 'ascii').length +
+        seabed.eyes.filter(({ motifs }) => !motifs).length +
+        seabed.blooms.filter(({ open }) => !motifsIn([open])).length +
+        seabed.sediment.flat().filter(({ cls, motif }) => cls === 'fossil' && !motif).length
+    );
+}
+
+/** Whether any of these drawings holds a motif in pixels. */
 function motifsIn(sprites: Sprite[]): boolean {
     return sprites.flat(2).some(({ motif }) => motif);
 }
@@ -304,15 +328,27 @@ describe('composeSeabed', () => {
                 );
     });
 
-    it('shows no more twins in pixels or mixed than its budget, and as many when it has room for more', () => {
+    it('shows no more twins in pixels or mixed than its budget, and its whole budget before any comes in characters', () => {
+        // Every twin drawn in pixels or mixed: only the budget leaves one in characters, and then it is all shown, none
+        // of its room spent on a part never laid or a fossil buried under another
+        const all: Mix = { pixel: 1, mixed: 1 };
         for (const [cols, screen] of [
             [WIDE, 'wide'],
             [PHONE, 'phone']
         ] as const) {
-            const twins = SEEDS.map((seed) => twinsOf(floor(cols, screen, seed, undefined, { pixel: 1, mixed: 1 })));
-            for (const count of twins) expect(count, screen).toBeLessThanOrEqual(BUDGET[screen].pixels);
-            // Every piece twinned, so a floor that draws more than its budget shows its budget exactly
-            expect(twins, screen).toContain(BUDGET[screen].pixels);
+            const { pixels: most } = BUDGET[screen];
+            let full = 0;
+            for (let seed = 1; seed <= 400; seed++) {
+                const seabed = floor(cols, screen, seed, undefined, all);
+                const twins = twinsOf(seabed);
+                expect(twins, `${screen} ${seed}`).toBeLessThanOrEqual(most);
+                if (heldBack(seabed) > 0) {
+                    expect(twins, `${screen} ${seed}`).toBe(most);
+                    full++;
+                }
+            }
+            // Floors the budget held back: the check above ran
+            expect(full, screen).toBeGreaterThan(20);
         }
     });
 

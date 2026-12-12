@@ -89,7 +89,7 @@ export interface Decor {
     sync(): void;
 }
 
-export function startDecor(tank: HTMLElement, pixel: number): Decor {
+export function startDecor(tank: HTMLElement, pixelShare: number): Decor {
     let width = tank.clientWidth;
     let height = tank.clientHeight;
     let still: Animation[] = [];
@@ -153,7 +153,7 @@ export function startDecor(tank: HTMLElement, pixel: number): Decor {
             const element = document.createElement('span');
             element.className = 'snow';
             // Near, a round speck; further, any speck, in characters or now and then in pixels, by the visit's share
-            if (!near && Math.random() < pixel) element.append(motifArt(motifs.speck(Math.random)));
+            if (!near && Math.random() < pixelShare) element.append(motifArt(motifs.speck(Math.random)));
             else element.textContent = glyph(Math.random, near ? GLYPHS.bead : GLYPHS.speck);
             (near ? front : mid).append(element);
             // Across the tank's width, in its plane, which overhangs the tank

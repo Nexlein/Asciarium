@@ -4,20 +4,16 @@
 // Its letters name tones, not colours: the page draws them in the colour the character would take, lighter or
 // darker, so a motif follows the theme, a hue's drift and forced colours as the characters do. Pure: no page.
 import type { Random } from './chance.ts';
+import { GRID } from './seabed/grid.ts';
+import { PIXEL, drawn } from './seabed/pixels.ts';
 import type { Rows } from './seabed/pixels.ts';
 
-/** How many pixels a character's place holds: across a column, and up a row (src/tank/seabed/grid.ts: 7 px or more
- * a column, 12 px a row, 2 px a pixel). */
-export const FITS = { across: 3, up: 6 } as const;
+/** How many whole pixels a character's place holds: across the narrowest column, and up a row. */
+export const FITS = { across: Math.floor(GRID.narrowest / PIXEL), up: GRID.line / PIXEL } as const;
 
 /** The tones a motif's letters name: in the character's colour, lighter, darker, or an anemone's tip colour; '.'
  * clear. */
 export const TONES = { o: 'colour', l: 'light', d: 'dark', t: 'tip' } as const;
-
-/** Rows `wide` pixels by `high`, each pixel's letter from `at`. */
-function drawn(wide: number, high: number, at: (x: number, y: number) => string): Rows {
-    return Array.from({ length: high }, (_row, y) => Array.from({ length: wide }, (_column, x) => at(x, y)).join(''));
-}
 
 /** A round blob two or three pixels across, lit at its top left now and then: a bead, a polyp, a core, a grain. */
 export function bead(random: Random): Rows {
@@ -29,21 +25,6 @@ export function bead(random: Random): Rows {
         const corner = x !== 1 && y !== 1;
         if (corner && (!full || random() < 0.5)) return '.';
         return lit && x + y === (corner ? 0 : 1) ? 'l' : 'o';
-    });
-}
-
-/** An anemone core's height in pixels: a core character's ink, from its tentacles' feet to the sand. */
-const CORE_HIGH = 6;
-
-/** An anemone's core: a column four or five pixels across and as tall as a core character, from its tentacles' feet
- * to the sand, its top rounded, lit down its left, shaded down its right. Not in a character's place. */
-export function core(random: Random): Rows {
-    const wide = random() < 0.5 ? 4 : 5;
-    return drawn(wide, CORE_HIGH, (x, y) => {
-        const end = x === 0 || x === wide - 1;
-        if (y === 0 && end) return '.';
-        if (x === 1) return 'l';
-        return x === wide - 1 ? 'd' : 'o';
     });
 }
 

@@ -270,7 +270,7 @@ export function startTank(): void {
         // Bubbles rising under the bar's controls pop at their foot, never behind their words (sim.ts)
         resize(world, bounds(width, height, barOver(bar, tank)));
         if (fontIn) seabed.layout(width);
-        // The seabed's anemones in sight let bubbles out from just above their core, a chest from under its lid
+        // The seabed's anemones in sight let bubbles out from just above their core, a chest from the middle of its top
         // (offsets in their plane, which overhangs the tank); the page's own anemones, hidden until the seabed is
         // drawn, let none
         setVents(

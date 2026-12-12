@@ -145,14 +145,16 @@ export function fan(random: Random, size: number): Sprite {
     return trimmed(sprite);
 }
 
-/** Sponge tubes: open pipes of their own heights and widths, side by side, the tallest in the middle; their rims
- * round or square, their walls thin or thick. Drawn in characters, or in pixels (src/tank/seabed/twins.ts). */
+/** Sponge tubes' shape: open pipes of their own heights and widths, side by side, the tallest in the middle; their
+ * rims round or square, their walls thin or thick. Drawn in characters (tubeArt), or in pixels
+ * (src/tank/seabed/twins.ts). */
 export interface TubeShape {
     pipes: { inside: number; height: number }[];
     round: boolean;
     thick: boolean;
 }
 
+/** Sponge tubes' shape, drawn with `random`, more pipes for a larger `size` (0 to 1). */
 export function tubeShape(random: Random, size: number): TubeShape {
     const count = 2 + Math.round(size * 2);
     const round = random() < 0.5;
@@ -169,6 +171,7 @@ export function tubes(random: Random, size: number): Sprite {
     return tubeArt(tubeShape(random, size));
 }
 
+/** Sponge tubes in characters, from their shape: each pipe its walls and its rim, its mouth open. */
 function tubeArt({ pipes, round, thick }: TubeShape): Sprite {
     const line = thick
         ? { left: '┏', right: '┓', wall: '┃', across: '━' }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
+import { GLYPHS } from '../glyphs.ts';
 import { textOf, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { anemoneShape, bush, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
@@ -84,7 +85,7 @@ describe('every piece', () => {
 
     it('draws a starfish as one star character, any of them: its arms only in pixels', () => {
         const drawn = new Set(Array.from({ length: 40 }, (_, i) => textOf(starfish(seeded(i + 1)))));
-        expect([...drawn].toSorted()).toEqual(['*', '+', 'x', '×', '¤'].toSorted());
+        expect([...drawn].toSorted()).toEqual(Array.from(GLYPHS.star).toSorted());
     });
 
     it('marks the living ones to take a hue, and leaves the rest in the theme', () => {

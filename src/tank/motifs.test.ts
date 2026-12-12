@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
-import { FITS, bead, bubble, bud, core, eyes, flower, plume, pop, shell, speck, star } from './motifs.ts';
+import { FITS, bead, bubble, bud, eyes, flower, plume, pop, shell, speck, star } from './motifs.ts';
 import type { Rows } from './seabed/pixels.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -33,16 +33,6 @@ describe('pixel motifs', () => {
             expect(new Set(SEEDS.map((seed) => make(seeded(seed)).join('/'))).size, name).toBeGreaterThanOrEqual(2);
         for (const make of [bead, star, flower, plume])
             expect(new Set(SEEDS.map((seed) => make(seeded(seed)).join('/'))).size).toBeGreaterThanOrEqual(4);
-    });
-
-    it('draws an anemone’s core wider than a bead, to cover its tentacles’ feet', () => {
-        for (const seed of SEEDS) {
-            const rows = core(seeded(seed));
-            expect(wellDrawn(rows)).toBe(true);
-            expect(rows[0]!.length).toBeGreaterThanOrEqual(4);
-            // As tall as the core character's ink, 12 of the anemone's 15 pixels, from its tentacles' feet to the sand
-            expect(rows).toHaveLength(6);
-        }
     });
 
     it('draws eyes across the characters they take, open lit, shut a dark line at their foot', () => {

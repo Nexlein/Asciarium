@@ -66,6 +66,11 @@ export function styler(mix: Mix, random: Random, most: number): Styler {
     };
 }
 
+/** Which of a thing's `count` parts come in pixels, by its style: all of them, none, or, mixed, a share it draws. */
+export function partsOf(style: Style, random: Random, count: number): boolean[] {
+    return style === 'mixed' ? pixelParts(random, count) : Array.from({ length: count }, () => style === 'pixel');
+}
+
 /** Which of a mixed thing's `count` parts come in pixels: each by a share the thing draws, one at least. */
 export function pixelParts(random: Random, count: number): boolean[] {
     const share = between(random, ...DRAWN.parts);

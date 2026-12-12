@@ -4,21 +4,25 @@
 // (src/tank/motifs.ts). Pure: no page.
 import type { Random } from '../chance.ts';
 import { pixelParts } from '../mix.ts';
+import { FITS } from '../motifs.ts';
+import { GRID, hasClass } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { TubeShape } from './pieces.ts';
+import { PIXEL, clear, drawn } from './pixels.ts';
 import type { Figure, Rows } from './pixels.ts';
+
+/** How many pixels a column of characters spans, at its narrowest. */
+const COLUMN = GRID.narrowest / PIXEL;
 
 /** How many cells of a drawing are of this class. */
 export function countOf(sprite: Sprite, cls: string): number {
-    return sprite.flat().filter((cell) => cell.cls.split(' ').includes(cls)).length;
+    return sprite.flat().filter((cell) => hasClass(cell, cls)).length;
 }
 
 /** The drawing with its cells of this class, in reading order, drawn as `motif` where `parts` says so. */
 export function withMotifs(sprite: Sprite, cls: string, motif: Rows, parts: readonly boolean[]): Sprite {
     let at = 0;
-    return sprite.map((line) =>
-        line.map((cell) => (cell.cls.split(' ').includes(cls) && parts[at++] ? { ...cell, motif } : cell))
-    );
+    return sprite.map((line) => line.map((cell) => (hasClass(cell, cls) && parts[at++] ? { ...cell, motif } : cell)));
 }
 
 /** The drawing mixed: its cells of this class drawn as `motif`, each by a share the drawing draws, one at least. */
@@ -38,14 +42,12 @@ function key(x: number, y: number): string {
 
 /** Rows from a set of lit pixels: `body` filled, an outline round it, `light` lit over the body. */
 function outlined(wide: number, high: number, body: Set<string>, light: Set<string> = new Set()): Rows {
-    return Array.from({ length: high }, (_row, y) =>
-        Array.from({ length: wide }, (_column, x) => {
-            if (light.has(key(x, y))) return 'l';
-            if (body.has(key(x, y))) return 's';
-            const near = [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => body.has(key(x + dx, y + dy))));
-            return near ? 'o' : '.';
-        }).join('')
-    );
+    return drawn(wide, high, (x, y) => {
+        if (light.has(key(x, y))) return 'l';
+        if (body.has(key(x, y))) return 's';
+        const near = [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => body.has(key(x + dx, y + dy))));
+        return near ? 'o' : '.';
+    });
 }
 
 /** The rows without clear rows or columns round them. */
@@ -81,28 +83,29 @@ export function starFigure(random: Random, hue: number): Figure {
     return {
         poses: [cropped(outlined(wide, wide, body, light))],
         dyes: [dyed(hue, { o: { l: 0.42, c: 0.1 }, s: { l: 0.7, c: 0.15 }, l: { l: 0.88, c: 0.09 } })],
-        faces: 'front',
-        sinks: 0
+        faces: 'front'
     };
 }
 
 /** Sponge tubes in pixels, from the shape their characters draw: each pipe as many columns wide and rows high, its
  * walls, its open mouth darker, its rim lit, in the piece's hue. */
 export function tubeFigure({ pipes, round, thick }: TubeShape, hue: number): Figure {
-    // A column is 3.5 pixels or more, a row 6: each pipe the columns its characters take, less a pixel to stand apart
-    const tall = Math.max(...pipes.map(({ height }) => height)) * 6 + 3;
+    // Each pipe the columns its characters take, less a pixel to stand apart, and its rows; its rim half a row over
+    // them, where its characters' rim line is drawn
+    const over = FITS.up / 2;
+    const tall = Math.max(...pipes.map(({ height }) => height)) * FITS.up + over;
     let col = 0;
     const laid = pipes.map(({ inside, height }) => {
         const pipe = {
-            from: Math.round(col * 3.5),
-            span: Math.floor((inside + 2) * 3.5) - 1,
-            top: tall - height * 6 - 3
+            from: Math.round(col * COLUMN),
+            span: Math.floor((inside + 2) * COLUMN) - 1,
+            top: tall - height * FITS.up - over
         };
         col += inside + 3;
         return pipe;
     });
     const wide = Math.max(...laid.map(({ from, span }) => from + span));
-    const rows = Array.from({ length: tall }, () => Array.from({ length: wide }, () => '.'));
+    const rows = clear(wide, tall);
     const wall = thick ? 2 : 1;
     for (const { from, span, top } of laid)
         for (let y = top; y < tall; y++)
@@ -122,21 +125,24 @@ export function tubeFigure({ pipes, round, thick }: TubeShape, hue: number): Fig
                 d: { l: 0.28, c: 0.06 }
             })
         ],
-        faces: 'front',
-        sinks: 0
+        faces: 'front'
     };
 }
 
-/** An anemone's tentacle in pixels: a stem `length` rows of characters long, drawn at `angle` degrees from upright,
- * its bead at the tip; its foot the middle of its bottom row, which the page turns it round. Its letters are tones of
- * the tentacle's colour, the bead's the tip's (src/tank/motifs.ts). */
+/** How many rows of pixels a tentacle's bead takes over its stem's end. */
+const BEAD_ROWS = 2;
+
+/** An anemone's tentacle in pixels, as long as its characters: a stem of `length` rows and its bead's, drawn at `angle`
+ * degrees from upright, its bead at the tip; its foot the middle of its bottom row, which the page turns it round.
+ * Its letters are tones of the tentacle's colour, the bead's the tip's (src/tank/motifs.ts). */
 export function tentacle(angle: number, length: number): Rows {
-    const steps = (length + 1) * 5;
+    // Upright, the stem and the two rows of its bead over it span the rows its characters take
+    const steps = (length + 1) * FITS.up - BEAD_ROWS - 1;
     const rad = (angle * Math.PI) / 180;
     const reach = Math.ceil(Math.abs(Math.sin(rad)) * steps) + 1;
     const wide = 2 * reach + 1;
-    const high = Math.ceil(Math.cos(rad) * steps) + 3;
-    const rows = Array.from({ length: high }, () => Array.from({ length: wide }, () => '.'));
+    const high = Math.ceil(Math.cos(rad) * steps) + BEAD_ROWS + 1;
+    const rows = clear(wide, high);
     let tip = { x: reach, y: high - 1 };
     for (let step = 0; step <= steps; step++) {
         tip = { x: reach + Math.round(Math.sin(rad) * step), y: high - 1 - Math.round(Math.cos(rad) * step) };
@@ -154,4 +160,17 @@ export function tentacle(angle: number, length: number): Rows {
         if (y >= 0) rows[y]![x] = 't';
     }
     return rows.map((row) => row.join(''));
+}
+
+/** An anemone's core: a column four or five pixels across and a row of characters high, from its tentacles' feet to
+ * the sand, as its character's ink is; its top rounded, lit down its left, shaded down its right. In tones of the
+ * anemone's colour, as a motif's (src/tank/motifs.ts). */
+export function core(random: Random): Rows {
+    const wide = random() < 0.5 ? 4 : 5;
+    return drawn(wide, FITS.up, (x, y) => {
+        const end = x === 0 || x === wide - 1;
+        if (y === 0 && end) return '.';
+        if (x === 1) return 'l';
+        return x === wide - 1 ? 'd' : 'o';
+    });
 }

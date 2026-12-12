@@ -163,6 +163,20 @@ describe('pebbles', () => {
     });
 });
 
+describe('chest', () => {
+    it('is drawn shut, then its lid lifted on its gold, of a drawn size, sunk as it may be', () => {
+        const chests = SEEDS.map((seed) => chest(seeded(seed)));
+        for (const figure of chests) {
+            expect(figure.poses).toHaveLength(2);
+            const [shut, open] = figure.poses;
+            expect(shut[0]).toMatch(/^\.+$/);
+            expect(open!.join('')).toContain('i');
+            expect(figure.sinks).toBeGreaterThan(0);
+        }
+        expect(new Set(chests.map(({ poses }) => poses[0].join('/'))).size).toBeGreaterThanOrEqual(8);
+    });
+});
+
 describe('pose', () => {
     const figure: Figure = {
         poses: [

@@ -56,12 +56,17 @@ export function textOf(sprite: Sprite): string {
     return sprite.map((line) => line.map((cell) => cell.ch).join('')).join('\n');
 }
 
+/** Whether a cell is of this class, among the classes it lists. */
+export function hasClass(cell: Cell, cls: string): boolean {
+    return cell.cls.split(' ').includes(cls);
+}
+
 /** The drawing with every `tint` cell in `hue`; `spread` gives each of them its own hue, up to that many degrees
  * either side, drawn with `random`. */
 export function tinted(sprite: Sprite, hue: number, random: () => number, spread = 0): Sprite {
     return sprite.map((line) =>
         line.map((cell) => {
-            if (!cell.cls.split(' ').includes('tint')) return cell;
+            if (!hasClass(cell, 'tint')) return cell;
             const own = hue + (random() * 2 - 1) * spread;
             return { ...cell, hue: (Math.round(own) + 360) % 360 };
         })

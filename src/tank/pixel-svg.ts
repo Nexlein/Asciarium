@@ -1,5 +1,5 @@
-// Pixel drawings in the page (docs/adr/0029-small-creatures-are-pixel-art.md, docs/adr/0032-ascii-and-pixel-art-mixed.md):
-// rows of letters as an SVG of square pixels, a path per letter, built through the DOM (docs/architecture.md#rules).
+// Pixel drawings in the page (docs/adr/0029-small-creatures-are-pixel-art.md,
+// docs/adr/0032-ascii-and-pixel-art-mixed.md): rows of letters as an SVG of square pixels, a path per letter, built through the DOM (docs/architecture.md#rules).
 // A figure's letters name its palette's colours; a motif's name tones of the colour around it (src/tank/motifs.ts),
 // drawn by the classes in src/styles/tank.css.
 import { TONES } from './motifs.ts';
