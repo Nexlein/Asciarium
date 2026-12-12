@@ -286,8 +286,8 @@
     rotate: 66deg;
 }
 
-/* A tentacle in pixels is drawn at its angle: it takes none of the turns above */
-.tentacle.motif {
+/* A tentacle in pixels is drawn at its angle: it takes none of the turns above, whatever their order */
+.anemone > .tentacle.motif {
     rotate: none;
 }
 
