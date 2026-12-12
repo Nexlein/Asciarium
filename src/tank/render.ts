@@ -88,16 +88,20 @@ function place(element: HTMLElement, x: number, y: number, degrees = 0): void {
     element.style.transform = `translate(${(x + OVERHANG).toFixed(1)}px, ${(y + OVERHANG).toFixed(1)}px)${turned}`;
 }
 
-/** A bubble's look in pixels: a rim as wide as its character is round (GLYPHS.round, two characters a pixel more), or
- * sparks once it pops (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
+/** How many pixels round a bubble in pixels grows at most: about as tall as its character, so it keeps as clear of
+ * the bar's controls as the character does (src/tank/tank.ts). */
+const BUBBLE_MOST = 3;
+
+/** A bubble's look in pixels: a rim as wide as its character is round (GLYPHS.round, two characters a pixel more, up
+ * to BUBBLE_MOST), or sparks once it pops (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
 function bubbleMotif(glyph: string): SVGSVGElement {
     const size = GLYPHS.round.indexOf(glyph);
-    return motifArt(size < 0 ? motifs.pop(Math.random) : motifs.bubble(Math.floor(size / 2)));
+    return motifArt(size < 0 ? motifs.pop(Math.random) : motifs.bubble(Math.min(Math.floor(size / 2), BUBBLE_MOST)));
 }
 
 /** Draws the world's bubbles into `plane`: a span for each new one, its halo as wide as the bubble's own, gone with
  * its bubble. Each draws whether it shows in characters or in pixels, by the visit's share of pixels. */
-export function bubbleDrawer(plane: HTMLElement, pixel: number): (bubbles: readonly Bubble[]) => void {
+export function bubbleDrawer(plane: HTMLElement, pixelShare: number): (bubbles: readonly Bubble[]) => void {
     const shown = new Map<number, { element: HTMLElement; glyph: string; pixels: boolean }>();
     return (bubbles) => {
         const live = new Set<number>();
@@ -109,7 +113,7 @@ export function bubbleDrawer(plane: HTMLElement, pixel: number): (bubbles: reado
                 element.className = bubble.marked ? 'bubble bubble-marked' : 'bubble';
                 element.style.setProperty('--glow', bubble.glow.toFixed(2));
                 plane.append(element);
-                drawn = { element, glyph: '', pixels: Math.random() < pixel };
+                drawn = { element, glyph: '', pixels: Math.random() < pixelShare };
                 shown.set(bubble.id, drawn);
             }
             if (drawn.glyph !== bubble.glyph) {
