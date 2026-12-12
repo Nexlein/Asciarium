@@ -7,7 +7,7 @@ import type { Mix } from '../mix.ts';
 import { BUDGET } from './budget.ts';
 import { composeSeabed, livingOf } from './compose.ts';
 import type { Seabed } from './compose.ts';
-import { GRID, widthOf } from './grid.ts';
+import { GRID, hasClass, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import * as pixels from './pixels.ts';
 import type { Rows } from '../pixel-rows.ts';
@@ -100,7 +100,7 @@ function heldBack(seabed: Seabed): number {
         seabed.anemones.filter(({ style }) => style === 'ascii').length +
         seabed.eyes.filter(({ motifs }) => !motifs).length +
         seabed.blooms.filter(({ open }) => !motifsIn([open])).length +
-        seabed.sediment.flat().filter(({ cls, motif }) => cls === 'fossil' && !motif).length
+        seabed.sediment.flat().filter((cell) => hasClass(cell, 'fossil') && !cell.motif).length
     );
 }
 
@@ -411,7 +411,7 @@ describe('composeSeabed', () => {
         for (const seed of SEEDS.slice(0, 10)) {
             const seabed = floor(WIDE, 'wide', seed);
             for (const cell of seabed.grid.flat())
-                if (cell.cls.split(' ').includes('tint')) {
+                if (hasClass(cell, 'tint')) {
                     expect(cell.hue).toBeGreaterThanOrEqual(0);
                     expect(cell.hue).toBeLessThan(360);
                 }

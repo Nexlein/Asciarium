@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
 import { GLYPHS } from '../glyphs.ts';
-import { textOf, widthOf } from './grid.ts';
+import { hasClass, textOf, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { anemoneShape, bush, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
 
@@ -23,7 +23,7 @@ function rectangular(sprite: Sprite): boolean {
 
 /** Whether a drawing has cells that take a hue. */
 function tinted(sprite: Sprite): boolean {
-    return sprite.flat().some((cell) => cell.cls.split(' ').includes('tint'));
+    return sprite.flat().some((cell) => hasClass(cell, 'tint'));
 }
 
 describe('every piece', () => {
