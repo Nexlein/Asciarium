@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
-import { art, widthOf } from './grid.ts';
+import { GRID, art, widthOf } from './grid.ts';
 import { tubeShape, tubes } from './pieces.ts';
 import { cellsOf, dress } from './pixels.ts';
-import type { Rows } from '../pixel-rows.ts';
 import type { Figure } from './pixels.ts';
-import { core, countOf, mixedWith, starFigure, tentacle, tubeFigure, withMotifs } from './twins.ts';
+import { core, countOf, mixedWith, starFigure, starShape, tentacle, tubeFigure, withMotifs } from './twins.ts';
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const DOT = ['o'];
@@ -17,21 +16,10 @@ function huesOf(figure: Figure, times: number): number[] {
     ).flat();
 }
 
-/** A starfish's arms: the pixels of its body near its furthest from its lit heart, in clusters 25 degrees apart or
- * more; and how far that furthest is. */
-function armsOf(rows: Rows): { arms: number; reach: number } {
-    const y0 = rows.findIndex((row) => row.includes('l'));
-    const x0 = rows[y0]!.indexOf('l');
-    const body = rows.flatMap((row, y) =>
-        Array.from(row).flatMap((letter, x) => (letter === 's' ? [{ x: x - x0, y: y - y0 }] : []))
-    );
-    const reach = Math.max(...body.map(({ x, y }) => Math.hypot(x, y)));
-    const angles = body
-        .filter(({ x, y }) => Math.hypot(x, y) >= reach - Math.SQRT2)
-        .map(({ x, y }) => ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360)
-        .toSorted((a, b) => a - b);
-    const gaps = angles.map((angle, i) => (i === 0 ? angle + 360 - angles.at(-1)! : angle - angles[i - 1]!));
-    return { arms: gaps.filter((gap) => gap >= 25).length, reach };
+/** How far a point lies from the segment from the heart to an arm's end. */
+function offSegment(x: number, y: number, end: { x: number; y: number }): number {
+    const along = Math.max(0, Math.min(1, (x * end.x + y * end.y) / (end.x * end.x + end.y * end.y)));
+    return Math.hypot(x - along * end.x, y - along * end.y);
 }
 
 describe('the seabed’s twins', () => {
@@ -54,16 +42,37 @@ describe('the seabed’s twins', () => {
             ).toBe(true);
     });
 
-    it('draws a starfish in pixels: five arms round its heart, of drawn lengths and turns, in its hue', () => {
-        const stars = SEEDS.map((seed) => starFigure(seeded(seed), 200));
-        for (const figure of stars) {
-            // Five; on arms three pixels long, the thick foot of one may reach as far as a tip
-            const { arms, reach } = armsOf(figure.poses[0]);
-            if (reach >= 4) expect(arms).toBe(5);
-            else expect(arms === 5 || arms === 6).toBe(true);
-            for (const hue of huesOf(figure, 10)) expect(Math.abs(hue - 200)).toBeLessThanOrEqual(10);
-        }
-        expect(new Set(stars.map(({ poses }) => poses[0].join('/'))).size).toBeGreaterThanOrEqual(20);
+    it('draws a starfish in pixels: five arms of its length round its lit heart, its body on them, in its hue', () => {
+        const ARMS = 5;
+        for (const arm of [3, 4, 5])
+            for (let t = 0; t < 12; t++) {
+                const turn = (t / 12) * ((2 * Math.PI) / ARMS);
+                const rows = starFigure({ arm, turn }, 200).poses[0];
+                const heart = rows.findIndex((row) => row.includes('l'));
+                const at = { x: rows[heart]!.indexOf('l'), y: heart };
+                const ends = Array.from({ length: ARMS }, (_, k) => turn + (k * 2 * Math.PI) / ARMS).map((angle) => ({
+                    x: Math.cos(angle) * arm,
+                    y: Math.sin(angle) * arm
+                }));
+                // Each arm reaches its tip, the pixel its end rounds to either way
+                const body = rows.flatMap((row, y) =>
+                    Array.from(row).flatMap((letter, x) => (letter === 's' ? [{ x: x - at.x, y: y - at.y }] : []))
+                );
+                for (const end of ends)
+                    expect(
+                        body.some(({ x, y }) => Math.abs(x - end.x) <= 0.5 + 1e-9 && Math.abs(y - end.y) <= 0.5 + 1e-9),
+                        `${arm} ${t}`
+                    ).toBe(true);
+                // And nothing else is drawn: its body lies on the arms, thick by a pixel at the heart
+                for (const { x, y } of body)
+                    expect(Math.min(...ends.map((end) => offSegment(x, y, end))), `${arm} ${t}`).toBeLessThanOrEqual(
+                        1.75
+                    );
+            }
+        const stars = SEEDS.map((seed) => starShape(seeded(seed)));
+        expect(new Set(stars.map(({ arm }) => arm))).toEqual(new Set([3, 4, 5]));
+        for (const shape of stars)
+            for (const hue of huesOf(starFigure(shape, 200), 10)) expect(Math.abs(hue - 200)).toBeLessThanOrEqual(10);
     });
 
     it('draws sponge tubes in pixels from their shape, in no more columns than their characters take', () => {
@@ -72,9 +81,9 @@ describe('the seabed’s twins', () => {
                 const shape = tubeShape(seeded(seed), size);
                 const figure = tubeFigure(shape, 120);
                 const chars = tubes(seeded(seed), size);
-                expect(cellsOf(figure, 7).cols).toBeLessThanOrEqual(widthOf(chars));
-                expect(cellsOf(figure, 7).cols).toBeGreaterThanOrEqual(widthOf(chars) - 1);
-                expect(cellsOf(figure, 7).rows).toBeLessThanOrEqual(chars.length + 1);
+                expect(cellsOf(figure, GRID.narrowest).cols).toBeLessThanOrEqual(widthOf(chars));
+                expect(cellsOf(figure, GRID.narrowest).cols).toBeGreaterThanOrEqual(widthOf(chars) - 1);
+                expect(cellsOf(figure, GRID.narrowest).rows).toBeLessThanOrEqual(chars.length + 1);
                 // Their mouths dark, their rims lit, their walls; in the piece's hue
                 const drawing = figure.poses[0].join('');
                 for (const letter of ['d', 'l', 's', 'o']) expect(drawing).toContain(letter);

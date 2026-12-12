@@ -47,7 +47,7 @@ import {
     pebbles
 } from './pixels.ts';
 import type { Figure } from './pixels.ts';
-import { core, countOf, mixedWith, starFigure, tubeFigure, withMotifs } from './twins.ts';
+import { core, countOf, mixedWith, starFigure, starShape, tubeFigure, withMotifs } from './twins.ts';
 
 /** What a scene lays its pieces with: the ground, the floor's random, the hues' own and the twins' own, the budget,
  * the floor's lists of living things, whether a column is in sight (a phone's floor is cut at its edges), and a piece's
@@ -205,7 +205,7 @@ function stamped(lay: Lay, sprite: Sprite): Part {
 /** A starfish, in a hue of its own: a character, or its arms in pixels. */
 export function star(lay: Lay): Part {
     const shade = hue(lay);
-    if (lay.style(['ascii', 'pixel']) === 'pixel') return prop(lay, starFigure(lay.twin, shade));
+    if (lay.style(['ascii', 'pixel']) === 'pixel') return prop(lay, starFigure(starShape(lay.twin), shade));
     return stamped(lay, tinted(starfish(lay.random), shade, lay.paint));
 }
 

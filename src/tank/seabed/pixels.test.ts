@@ -3,7 +3,7 @@ import { seeded } from '../chance.ts';
 import * as pixels from './pixels.ts';
 import type { Figure } from './pixels.ts';
 import { tubeShape } from './pieces.ts';
-import { starFigure, tubeFigure } from './twins.ts';
+import { starFigure, starShape, tubeFigure } from './twins.ts';
 
 const { bottle, cellsOf, chest, colour, dress, facesLeft, pebbles, pose } = pixels;
 
@@ -17,7 +17,7 @@ const DRAWN: [string, Figure][] = SEEDS.flatMap((seed) => [
     [`bottle ${seed}`, bottle(seeded(seed))],
     [`pebbles ${seed}`, pebbles(seeded(seed))],
     [`chest ${seed}`, chest(seeded(seed))],
-    [`starfish ${seed}`, starFigure(seeded(seed), (seed * 37) % 360)],
+    [`starfish ${seed}`, starFigure(starShape(seeded(seed)), (seed * 37) % 360)],
     [`tubes ${seed}`, tubeFigure(tubeShape(seeded(seed), (seed % 5) / 4), (seed * 53) % 360)]
 ]);
 

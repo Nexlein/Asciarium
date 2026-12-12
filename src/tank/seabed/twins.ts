@@ -59,11 +59,20 @@ function cropped(rows: Rows): Rows {
     return kept.map((row) => row.slice(first, last + 1));
 }
 
-/** A starfish in pixels, seen from above: five arms of a drawn length round a lit heart, turned a drawn way, in its
+/** A starfish's shape: how many pixels its arms reach from its heart, and how far round it they are turned. */
+export interface StarShape {
+    arm: number;
+    turn: number;
+}
+
+/** A starfish's shape: arms three to five pixels long, turned any way. */
+export function starShape(random: Random): StarShape {
+    return { arm: 3 + Math.floor(random() * 3), turn: random() * ((2 * Math.PI) / 5) };
+}
+
+/** A starfish in pixels, seen from above: five arms of its shape's length round a lit heart, turned its way, in its
  * piece's hue. */
-export function starFigure(random: Random, hue: number): Figure {
-    const arm = 3 + Math.floor(random() * 3);
-    const turn = random() * ((2 * Math.PI) / 5);
+export function starFigure({ arm, turn }: StarShape, hue: number): Figure {
     const wide = 2 * arm + 5;
     const mid = Math.floor(wide / 2);
     const body = new Set<string>();
