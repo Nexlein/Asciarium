@@ -152,6 +152,7 @@ test.describe('links in the maker', () => {
         await page.goto('/');
         const { pane, name } = await openMaker(page);
         await name.fill('Bulle');
+        await pane.getByRole('tab', { name: en.links.tab }).click();
         const group = pane.getByRole('group', { name: en.links.legend });
         await expect(group).toHaveAccessibleDescription(en.links.hint);
         const site = group.getByRole('textbox', { name: en.links.kinds.site });
@@ -183,10 +184,14 @@ test.describe('links in the maker', () => {
         await page.goto('/');
         const { pane, name } = await openMaker(page);
         await name.fill('Bulle');
+        await pane.getByRole('tab', { name: en.links.tab }).click();
         const site = pane.getByRole('textbox', { name: en.links.kinds.site });
         await site.fill('bulle.example');
+        // Sent from the fish's tab: the refused link's tab shows, and its field takes the focus
+        await pane.getByRole('tab', { name: en.maker.fish }).click();
         const send = pane.getByRole('button', { name: en.maker.send });
         await send.click();
+        await expect(pane.getByRole('tab', { name: /^Links/ })).toHaveAttribute('aria-selected', 'true');
         await expect(site).toBeFocused();
         await expect(site).toHaveAccessibleDescription(en.links.refused);
         // Sent again without it, with the same token: the server spends none on a refused link
@@ -194,6 +199,139 @@ test.describe('links in the maker', () => {
         await send.click();
         await expect(page.locator('.intro-own')).toHaveText(en.maker.made.replace('{name}', 'Bulle'));
         expect(sent.map((body) => (body as { token: string }).token)).toEqual(['token-1', 'token-1']);
+    });
+});
+
+test.describe("the maker's tabs", () => {
+    test.beforeEach(({ page }) => seedRandom(page));
+
+    test('one Tab stop, the arrows moving and showing each; the links counted; a refused field shows its tab, opened again too', async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a keyboard');
+        await answer(page, { fish: named() });
+        const sent = await answerMaking(page);
+        await page.goto('/');
+        const { button, pane, name } = await openMaker(page);
+        const tabs = pane.getByRole('tablist', { name: en.maker.tabs });
+        const fishTab = tabs.getByRole('tab', { name: en.maker.fish });
+        const linksTab = tabs.getByRole('tab', { name: /^Links/ });
+        await expect(fishTab).toHaveAttribute('aria-selected', 'true');
+        await expect(pane.getByRole('tabpanel', { name: en.maker.fish })).toContainText(en.maker.name);
+        // Scrolled down the fish's parts: another tab starts at the top
+        const scroll = pane.locator('.maker-fields');
+        await scroll.evaluate((element) => (element.scrollTop = element.scrollHeight));
+        await expect.poll(() => scroll.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+        // Tab from Surprise me reaches the tab shown, and only it: the next goes on into the fields
+        await pane.getByRole('button', { name: en.maker.random }).focus();
+        await page.keyboard.press('Tab');
+        await expect(fishTab).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(linksTab).not.toBeFocused();
+        await expect(fishTab).not.toBeFocused();
+        await fishTab.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(linksTab).toBeFocused();
+        expect(await scroll.evaluate((element) => element.scrollTop)).toBe(0);
+        await expect(linksTab).toHaveAttribute('aria-selected', 'true');
+        await expect(name).toBeHidden();
+        await expect(pane.getByRole('tabpanel', { name: /^Links/ })).toContainText(en.links.legend);
+        const github = pane.getByRole('textbox', { name: en.links.kinds.github });
+        await github.fill('bulle');
+        await expect(linksTab).toHaveText('Links (1)');
+        await github.fill('not a name');
+        // Home goes back to the fish; sent with no name: the name refused shows its tab first
+        await linksTab.focus();
+        await page.keyboard.press('Home');
+        await expect(fishTab).toHaveAttribute('aria-selected', 'true');
+        await pane.getByRole('button', { name: en.maker.send }).click();
+        await expect(name).toBeFocused();
+        await expect(name).toHaveAttribute('aria-invalid', 'true');
+        // Named, the refused link shows its tab, and its field takes the focus
+        await name.fill('Bulle');
+        await pane.getByRole('button', { name: en.maker.send }).click();
+        await expect(linksTab).toHaveAttribute('aria-selected', 'true');
+        await expect(github).toBeFocused();
+        await expect(github).toHaveAccessibleDescription(en.links.notA.github);
+        expect(sent).toEqual([]);
+        // Closed and opened again: back in the link refused; once it reads, the fish first, what was typed kept
+        await page.keyboard.press('Escape');
+        await button.click();
+        await expect(linksTab).toHaveAttribute('aria-selected', 'true');
+        await expect(github).toBeFocused();
+        await github.fill('bulle');
+        await page.keyboard.press('Escape');
+        await button.click();
+        await expect(fishTab).toHaveAttribute('aria-selected', 'true');
+        await expect(name).toBeFocused();
+        await expect(name).toHaveValue('Bulle');
+        await expect(linksTab).toHaveText('Links (1)');
+    });
+
+    test('a link the server refuses while the focus is out of the pane: its tab stays, and the foot says to check the links', async ({
+        page,
+        allowedErrors
+    }) => {
+        allowedErrors.push(statusOf(400));
+        await answer(page, { fish: named() });
+        const held = Promise.withResolvers<void>();
+        const sent = await answerMaking(page, {
+            status: 400,
+            json: { error: 'bad-link', kind: 'site', reason: 'refused' },
+            after: held.promise
+        });
+        await page.goto('/');
+        const { pane, name } = await openMaker(page);
+        await name.fill('Bulle');
+        await pane.getByRole('tab', { name: en.links.tab }).click();
+        await pane.getByRole('textbox', { name: en.links.kinds.site }).fill('bulle.example');
+        await pane.getByRole('tab', { name: en.maker.fish }).click();
+        await pane.getByRole('button', { name: en.maker.send }).click();
+        await expect.poll(() => sent.length).toBe(1);
+        const elsewhere = page.getByRole('button', { name: en.tank.list });
+        await elsewhere.focus();
+        held.resolve();
+        await expect(pane.getByRole('status')).toHaveText(en.links.notAdded);
+        await expect(pane.getByRole('tab', { name: en.maker.fish })).toHaveAttribute('aria-selected', 'true');
+        await expect(elsewhere).toBeFocused();
+    });
+
+    test('a link refused once the pane is closed: opened again, the pane shows the links, the focus in that one', async ({
+        page,
+        allowedErrors,
+        desktopOnly
+    }) => {
+        desktopOnly('a keyboard');
+        allowedErrors.push(statusOf(400));
+        await answer(page, { fish: named() });
+        const held = Promise.withResolvers<void>();
+        const sent = await answerMaking(page, {
+            status: 400,
+            json: { error: 'bad-link', kind: 'site', reason: 'refused' },
+            after: held.promise
+        });
+        await page.goto('/');
+        const { button, pane, name } = await openMaker(page);
+        await name.fill('Bulle');
+        const linksTab = pane.getByRole('tab', { name: /^Links/ });
+        await linksTab.click();
+        const site = pane.getByRole('textbox', { name: en.links.kinds.site });
+        await site.fill('bulle.example');
+        await site.press('Enter');
+        await expect.poll(() => sent.length).toBe(1);
+        await page.keyboard.press('Escape');
+        await expect(pane).toBeHidden();
+        await expect(button).toBeFocused();
+        held.resolve();
+        await expect(page.locator('.intro-own')).toHaveText(en.links.notAdded);
+        await page.keyboard.press('Enter');
+        await expect(linksTab).toHaveAttribute('aria-selected', 'true');
+        await expect(site).toBeFocused();
+        await expect(site).toHaveAccessibleDescription(en.links.refused);
+        // Emptied, the tab counts none
+        await site.fill('');
+        await expect(linksTab).toHaveText(en.links.tab);
     });
 });
 

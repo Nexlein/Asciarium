@@ -1,8 +1,8 @@
 // The maker's form (maker.ts; docs/design.md, "Making a fish"): its parts in the page, and the fields built into the
 // pane, which start from a fish drawn at random. The name is checked with the server's rules (shared/name.ts) once the
 // field is left or the fish sent; the parts are native radio groups, a shape read by its name in words; a hue per part
-// is a slider read as a colour's name, or the theme's ink; the links, none needed, come last (links.ts). Built with
-// textContent, styled through the CSSOM.
+// is a slider read as a colour's name, or the theme's ink; the links, none needed, have a tab of their own (tabs.ts,
+// links.ts). Built with textContent, styled through the CSSOM.
 import { BODIES, COLOURED, EYES, HUE_MAX, SHAPED, SHAPES, SIZES, TAILS } from '../../shared/fish.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
 import type { SentLinks } from '../../shared/api.ts';
@@ -15,7 +15,8 @@ import { paintSwimming } from './render.ts';
 import { drawOne, drawUpTo } from './chance.ts';
 import { fieldError } from './field-error.ts';
 import { linkFields } from './links.ts';
-import { drawnText, hueText, nameCountText, nameErrorText } from './words.ts';
+import { createTabs } from './tabs.ts';
+import { drawnText, hueText, linksTabText, nameCountText, nameErrorText } from './words.ts';
 
 /** The way the preview's fish faces: the way it swims off once let go (maker.ts). */
 export const PREVIEW_FACING = 'right';
@@ -76,6 +77,15 @@ export function makerParts(words: HTMLElement): MakerParts | undefined {
     return { button, pane, preview, previewName, surprise, surpriseSaid, fields, trap, said, send, cancel };
 }
 
+/** A tab's panel in the pane, with this id. */
+function panel(id: string, ...children: HTMLElement[]): HTMLElement {
+    const element = document.createElement('div');
+    element.id = id;
+    element.className = 'maker-panel';
+    element.append(...children);
+    return element;
+}
+
 /** A fieldset with its legend. */
 function fieldset(legend: string, ...children: HTMLElement[]): HTMLFieldSetElement {
     const set = document.createElement('fieldset');
@@ -125,6 +135,8 @@ function choices<T extends string | number>(
 interface NameField extends Pick<MakerFields, 'refuse'> {
     row: HTMLElement;
     input: HTMLInputElement;
+    /** Whether the rules refuse the name: nothing is said. */
+    fails(): boolean;
     /** The name the server will keep, or undefined when the rules refuse it: the field takes the focus, then the error
      * is said under it. */
     check(): string | undefined;
@@ -174,6 +186,7 @@ function nameField(previewName: HTMLElement, lang: Lang): NameField {
     return {
         row,
         input,
+        fails: () => error.fails(),
         check: () => {
             const result = checkName(input.value);
             if (!result.ok) input.focus();
@@ -189,7 +202,7 @@ export interface MakerFields {
     /** The fish as chosen, and the name and links as typed: the server reads them again. */
     chosen(): FishParts & { name: string; links: SentLinks };
     /** Whether the rules take the name and every link typed: if not, the name refused, else the first link refused,
-     * takes the focus before each error is said under its field. */
+     * takes the focus, its tab shown, before each error is said under its field. */
     check(): boolean;
     /** The server refused the name: why, said under the field. */
     refuse(why: string): void;
@@ -197,12 +210,21 @@ export interface MakerFields {
     refuseLink(kind: LinkKind, why: string): void;
     /** Another fish drawn at random, its name kept, and said to screen readers. */
     surprise(): void;
-    /** The focus in the name, or in this kind's link. */
-    focus(kind?: LinkKind): void;
+    /** The focus in the name, or in this kind's link, its tab shown; by default in the tab shown: the name, or the
+     * first link refused, else the first link. */
+    focus(field?: MakerField): void;
+    /** Whether the name, or this kind's link, is in the tab shown. */
+    inSight(field: MakerField): boolean;
+    /** Shows the tab to start on, at each opening: the links' when a link's error shows and the name's does not, else
+     * the fish's. What was typed stays. */
+    restart(): void;
 }
 
-/** Builds the fields into the pane (name, a group per part, the size, the links) and keeps the preview to what they
- * choose. */
+/** A field typed in: the name, or a kind of link. */
+type MakerField = 'name' | LinkKind;
+
+/** Builds the fields into the pane, in two tabs: the fish (name, a group per part, the size), then its links; and keeps
+ * the preview to what they choose. */
 export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     const { preview, previewName, fields } = parts;
     const words = DICTIONARIES[lang].maker;
@@ -302,7 +324,24 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         size: fieldset(words.size, sizes.row)
     };
     const links = linkFields('maker-link', lang);
-    fields.replaceChildren(name.row, ...SHAPED.map((part) => groups[part]), links.group);
+    const fishPanel = panel('maker-panel-fish', name.row, ...SHAPED.map((part) => groups[part]));
+    const linksPanel = panel('maker-panel-links', links.group);
+    // Another tab shown starts at the top of the fields
+    const tabs = createTabs(
+        'maker',
+        words.tabs,
+        [
+            { id: 'fish', words: words.fish, panel: fishPanel },
+            { id: 'links', words: linksTabText(0, lang), panel: linksPanel }
+        ],
+        () => (fields.scrollTop = 0)
+    );
+    fields.replaceChildren(fishPanel, linksPanel);
+    fields.before(tabs.list);
+    // The links' tab counts the links typed
+    links.group.addEventListener('input', () =>
+        tabs.name('links', linksTabText(Object.keys(links.sent()).length, lang))
+    );
     // Enter sends only from a field typed in, the name or a link: on a shape, a hue or a box, the browser would send
     // the fish half chosen
     fields.addEventListener('keydown', (event) => {
@@ -313,8 +352,11 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
 
     return {
         chosen: () => ({ ...current(), name: name.input.value, links: links.sent() }),
-        // The name first: refused, it takes the focus, and the links' errors are said without it
+        // The name first: refused, it takes the focus, and the links' errors are said without it. The tab of the field
+        // that takes the focus shows first: a hidden field takes none
         check() {
+            if (name.fails()) tabs.show('fish');
+            else if (links.fails()) tabs.show('links');
             const named = name.check() !== undefined;
             return links.check(named) && named;
         },
@@ -326,6 +368,16 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
             sync();
             parts.surpriseSaid.textContent = drawnText(current(), lang);
         },
-        focus: (kind) => (kind ? links.focus(kind) : name.input.focus())
+        focus(field = tabs.shown() === 'fish' ? 'name' : links.refused()) {
+            if (field === 'name') {
+                tabs.show('fish');
+                name.input.focus();
+            } else {
+                tabs.show('links');
+                links.focus(field);
+            }
+        },
+        inSight: (field) => tabs.shown() === (field === 'name' ? 'fish' : 'links'),
+        restart: () => tabs.show(!name.input.hasAttribute('aria-invalid') && links.refused() ? 'links' : 'fish')
     };
 }

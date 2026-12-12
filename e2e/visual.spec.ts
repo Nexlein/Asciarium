@@ -63,6 +63,14 @@ async function nameFish(page: Page, lang: Lang): Promise<void> {
     await (await openMaker(page, DICTIONARIES[lang])).name.fill('Bulle');
 }
 
+/** The maker named, on its links' tab, one typed: the field keeps the focus. */
+async function typeLink(page: Page, lang: Lang): Promise<void> {
+    const words = DICTIONARIES[lang];
+    await nameFish(page, lang);
+    await page.getByRole('tab', { name: words.links.tab }).click();
+    await page.getByRole('textbox', { name: words.links.kinds.github }).fill('bulle');
+}
+
 /** The pane of the visitor's own links open, from its button: the first field keeps the focus. */
 async function openLinks(page: Page, lang: Lang): Promise<void> {
     const words = DICTIONARIES[lang].links;
@@ -71,12 +79,13 @@ async function openLinks(page: Page, lang: Lang): Promise<void> {
 }
 
 /** What each shot shows, past the tank drawn: the home as a first visit finds it, the list at work for a visitor whose
- * fish swims, a first visit making its fish, or a visitor whose fish swims changing its links. French for these only:
- * the other pages share their layout with English. */
+ * fish swims, a first visit making its fish, then on the maker's links, or a visitor whose fish swims changing its
+ * links. French for each but the maker's links (the maker's layout) and the other pages (English's layout). */
 const SCENES = [
     { name: 'home', langs: ['en', 'fr'], own: undefined, act: undefined },
     { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport },
     { name: 'maker', langs: ['en', 'fr'], own: undefined, act: nameFish },
+    { name: 'maker-links', langs: ['en'], own: undefined, act: typeLink },
     { name: 'links', langs: ['en', 'fr'], own: FISH[5], act: openLinks }
 ] as const;
 

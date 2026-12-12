@@ -123,9 +123,14 @@ for (const lang of LANGS) {
             const { pane, name } = await openMaker(page, words);
             await page.evaluate(axe.source);
             expect(await violations(page)).toEqual([]);
+            await pane.getByRole('tab', { name: words.links.tab }).click();
             await pane.getByRole('textbox', { name: words.links.kinds.site }).fill('http://bulle.example');
+            expect(await violations(page)).toEqual([]);
             await pane.getByRole('button', { name: words.maker.send }).click();
+            // The name refused first: its tab shows; then the link refused, in its own
             await expect(name).toHaveAttribute('aria-invalid', 'true');
+            expect(await violations(page)).toEqual([]);
+            await pane.getByRole('tab', { name: words.links.tab }).click();
             await expect(pane.getByRole('textbox', { name: words.links.kinds.site })).toHaveAttribute(
                 'aria-invalid',
                 'true'

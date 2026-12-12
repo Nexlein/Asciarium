@@ -63,6 +63,8 @@ export const fr: Dictionary = {
         hue: '{colour}, {hue}',
         ink: 'Sans couleur',
         random: 'Surprenez-moi',
+        tabs: 'Votre poisson, puis ses liens',
+        fish: 'Poisson',
         drawn: '{part}\u00a0: {value}.',
         send: "Ajouter à l'aquarium",
         cancel: 'Annuler',
@@ -132,6 +134,8 @@ export const fr: Dictionary = {
         of: 'Liens de {name}',
         newTab: '(nouvel onglet)',
         has: 'liens en dessous',
+        tab: 'Liens',
+        tabCount: 'Liens ({count})',
         locked: "Les liens de votre poisson ont été retirés par le responsable de l'aquarium\u00a0: ils ne peuvent plus changer."
     },
     controls: {

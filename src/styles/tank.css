@@ -1059,8 +1059,7 @@ html:not(.js) .intro-fish {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 16px 16px 12px;
-    border-bottom: 1px solid var(--hair);
+    padding: 16px 16px 6px;
 }
 
 .maker-preview {
@@ -1102,8 +1101,37 @@ html:not(.js) .intro-fish {
 }
 
 .maker-fields {
-    gap: 18px;
     padding: 14px 16px 16px;
+}
+
+/* The maker's tabs (src/tank/tabs.ts), under the fish and over the hairline that closes the pane's top: its name and
+   parts, or its links. The tab shown reads as the bar's theme chosen, in ink between > < */
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 10px 6px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.tab[aria-selected='true'] {
+    --open: '>';
+    --close: '<';
+
+    color: var(--ink);
+
+    /* Forced colours keep one border colour for all: the tab shown takes the system's highlight, as the theme on */
+    @media (forced-colors: active) {
+        border-color: Highlight;
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+    }
+}
+
+.maker-panel {
+    display: grid;
+    gap: 18px;
 }
 
 .maker-name-row {

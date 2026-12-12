@@ -11,6 +11,7 @@ import {
     hueText,
     linkErrorText,
     linksOfText,
+    linksTabText,
     linksText,
     madeText,
     makeFailedText,
@@ -306,6 +307,12 @@ describe("a fish's links, in words", () => {
             "Your fish's links were taken off by the tank's owner: they no longer change."
         );
         expect(linksText('failed', 'en')).toBe('The links could not be saved. Try again.');
+    });
+
+    it("names the maker's tab for the links, with how many are typed", () => {
+        expect(linksTabText(0, 'en')).toBe('Links');
+        expect(linksTabText(2, 'en')).toBe('Links (2)');
+        expect(linksTabText(3, 'fr')).toBe('Liens (3)');
     });
 
     it("names a fish's links, its name as it is", () => {

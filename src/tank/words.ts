@@ -263,6 +263,12 @@ export function linksText(outcome: LinksOutcome['outcome'], lang: Lang): string 
     return said[outcome];
 }
 
+/** The maker's tab for the links, with how many are typed: "Links", "Links (2)". */
+export function linksTabText(count: number, lang: Lang): string {
+    const words = DICTIONARIES[lang].links;
+    return count === 0 ? words.tab : words.tabCount.replace('{count}', String(count));
+}
+
 /** How a fish's links are named for screen readers, in the list: "Nemo's links". */
 export function linksOfText(name: string, lang: Lang): string {
     return named(DICTIONARIES[lang].links.of, name);

@@ -79,6 +79,8 @@ export const en = {
         hue: '{colour}, {hue}',
         ink: 'No colour',
         random: 'Surprise me',
+        tabs: 'Your fish, then its links',
+        fish: 'Fish',
         drawn: '{part}: {value}.',
         send: 'Add to the tank',
         cancel: 'Cancel',
@@ -152,6 +154,8 @@ export const en = {
         of: "{name}'s links",
         newTab: '(opens in a new tab)',
         has: 'links below',
+        tab: 'Links',
+        tabCount: 'Links ({count})',
         locked: "Your fish's links were taken off by the tank's owner: they no longer change."
     },
     controls: {
