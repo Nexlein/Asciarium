@@ -113,16 +113,16 @@ sequenceDiagram
 
 A fish's maker may leave a LinkedIn profile, a GitHub account and a site, one of each at most, when making it (`links` in `NewFish`, checked after the parts and before any Redis call) and change them later, while it swims ([ADR 0033](adr/0033-links-on-a-fish.md)). Each kind reads its text in `shared/links.ts`: the value kept, the address it leads to (always https, built by the server but for a site) and what the page shows.
 
-| Step | Checks                                                                                                | Refused                                              |
-| ---- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 1    | the count per instance, as on every route ([ADR 0020](adr/0020-command-budget-per-network.md))        | 429 `too-many`                                       |
-| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish                    | 400 `bad-request`, 403 `bad-origin`                  |
-| 3    | `links` is an object of known kinds and texts                                                         | 400 `bad-request`                                    |
-| 4    | each text its kind reads; then the word list in what the page would show, and no link shortener       | 400 `bad-link`, with the kind                        |
-| 5    | the cookie's signature                                                                                | 403 `no-fish`                                        |
-| 6    | Redis: the visitor's fish swims                                                                       | 403 `no-fish`                                        |
-| 7    | the changes of the day of the fish, of the address and of its block (`LIMITS` in `server/rules.ts`)   | 429 `too-many`                                       |
-| 8    | the store: it still swims, with the number it was read with, and the owner did not take its links off | 403 `no-fish`; 503 `unavailable`; 403 `links-locked` |
+| Step | Checks                                                                                                          | Refused                                              |
+| ---- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 1    | the count per instance, as on every route ([ADR 0020](adr/0020-command-budget-per-network.md))                  | 429 `too-many`                                       |
+| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish                              | 400 `bad-request`, 403 `bad-origin`                  |
+| 3    | `links` is an object of known kinds and texts                                                                   | 400 `bad-request`                                    |
+| 4    | each text its kind reads; then the word list in what the page would show, and no link shortener                 | 400 `bad-link`, with the kind                        |
+| 5    | the cookie's signature                                                                                          | 403 `no-fish`                                        |
+| 6    | Redis: the visitor's fish swims, and the owner did not take its links off                                       | 403 `no-fish`; 403 `links-locked`                    |
+| 7    | the changes of the day of the fish, of the address and of its block (`LIMITS` in `server/rules.ts`)             | 429 `too-many`                                       |
+| 8    | the store, in one step: it still swims, with the number it was read with, and its links not taken off meanwhile | 403 `no-fish`; 503 `unavailable`; 403 `links-locked` |
 
 - The links sent take the place of the fish's own: an empty text takes its link off, and nothing else of the fish changes, its name included. Nothing else of the body is read.
 - No form token: the cookie names one fish, which made the guards of a new fish already; the limits per fish, address and block guard the commands.
@@ -195,9 +195,9 @@ Upstash bills a script as one command plus one for each command it runs, and eac
 | A new fish, `POST /api/fish`                         | refused by a limit the instance holds full / the first time                                                                       | 1 / 3                          |
 | A new fish, `POST /api/fish`                         | made                                                                                                                              | 13 to 18                       |
 | Your links, `PATCH /api/me`                          | without a fish's cookie, refused links                                                                                            | 0                              |
-| Your links, `PATCH /api/me`                          | the fish not swimming                                                                                                             | 1                              |
+| Your links, `PATCH /api/me`                          | the fish not swimming, or its links taken off by the owner                                                                        | 1                              |
 | Your links, `PATCH /api/me`                          | refused by a limit the instance holds full / the first time                                                                       | 1 / 3                          |
-| Your links, `PATCH /api/me`                          | changed                                                                                                                           | 13 to 16                       |
+| Your links, `PATCH /api/me`                          | changed / renumbered by the owner meanwhile                                                                                       | 14 to 17 / 9 to 12             |
 | A report, `POST /api/report`                         | without a fish's cookie, on the reporter's own fish, a bad id                                                                     | 0                              |
 | A report, `POST /api/report`                         | the reporter's fish not swimming, or under a day old                                                                              | 1                              |
 | A report, `POST /api/report`                         | refused by a limit the instance holds full / the first time                                                                       | 1 / 3                          |

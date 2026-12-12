@@ -53,7 +53,10 @@ export class MemoryStore implements OwnerStore {
     }
 
     find(id: string): Promise<FishState | undefined> {
-        return Promise.resolve(this.#fish.get(id));
+        const state = this.#fish.get(id);
+        return Promise.resolve(
+            state && state.status !== 'removed' && this.#unlinked.has(id) ? { ...state, unlinked: true } : state
+        );
     }
 
     create(fish: Omit<Fish, 'number'>): Promise<Fish> {

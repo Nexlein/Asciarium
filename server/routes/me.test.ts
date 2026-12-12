@@ -79,12 +79,15 @@ describe('GET /api/me', () => {
 describe('PATCH /api/me', () => {
     const LINKS = { linkedin: 'in/nielsen-cb', github: '@Nexlein', site: 'nexlein.dev' };
     const KEPT = { linkedin: 'nielsen-cb', github: 'Nexlein', site: 'https://nexlein.dev' };
-    const change = (settings: Settings, id: string | undefined, body: unknown = { links: LINKS }) =>
+    const change = (settings: Settings, id: string | undefined, body: unknown = { links: LINKS }, from?: string) =>
         changeLinks(
             request('/api/me', {
                 method: 'PATCH',
                 body,
-                changes: id === undefined ? {} : { cookie: cookieFor(id, settings) }
+                changes: {
+                    ...(id === undefined ? {} : { cookie: cookieFor(id, settings) }),
+                    ...(from === undefined ? {} : { 'x-vercel-forwarded-for': from })
+                }
             }),
             settings,
             NOW
@@ -174,7 +177,9 @@ describe('PATCH /api/me', () => {
         const response = await change(settings, fish.id);
         expect(response.status).toBe(403);
         expect(await response.json()).toEqual({ error: 'links-locked' });
-        expect(await store.inner.find(fish.id)).toEqual({ status: 'swimming', fish });
+        // Refused before the day's count
+        expect(store.calls).toEqual(['find']);
+        expect(await store.inner.find(fish.id)).toEqual({ status: 'swimming', fish, unlinked: true });
     });
 
     it(`takes ${LIMITS.linksPerFish} changes a fish a day, then says when to come back`, async () => {
@@ -200,5 +205,21 @@ describe('PATCH /api/me', () => {
         }
         const last = await store.inner.create(newFish('Last'));
         expect((await change(settings, last.id)).status).toBe(429);
+    });
+
+    it(`takes ${LIMITS.linksPerBlock} changes a day from one block, whatever the address`, async () => {
+        const { settings, store } = watched();
+        // Each address of the block up to its own limit, the next one past the block's
+        const addresses = LIMITS.linksPerBlock / LIMITS.linksPerAddress;
+        for (let at = 0; at < LIMITS.linksPerBlock; at++) {
+            const from = `203.0.113.${1 + Math.floor(at / LIMITS.linksPerAddress)}`;
+            // oxlint-disable-next-line no-await-in-loop -- one change after another, from one block
+            const fish = await store.inner.create(newFish(`Fish ${'a'.repeat(at % 10)}`));
+            // oxlint-disable-next-line no-await-in-loop -- as above
+            expect((await change(settings, fish.id, undefined, from)).status).toBe(200);
+        }
+        const last = await store.inner.create(newFish('Last'));
+        expect((await change(settings, last.id, undefined, `203.0.113.${1 + addresses}`)).status).toBe(429);
+        expect((await change(settings, last.id, undefined, '198.51.100.1')).status).toBe(200);
     });
 });

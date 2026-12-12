@@ -264,7 +264,9 @@ export class RedisStore implements OwnerStore {
     }
 
     async find(id: string): Promise<FishState | undefined> {
-        return stateOf(id, await this.#one(['HMGET', `fish:${id}`, 'status', 'json', 'number']));
+        const fields = (await this.#one(['HMGET', `fish:${id}`, 'status', 'json', 'number', 'unlinked'])) as unknown[];
+        const state = stateOf(id, fields);
+        return state && state.status !== 'removed' && fields[3] ? { ...state, unlinked: true } : state;
     }
 
     async create(fish: Omit<Fish, 'number'>): Promise<Fish> {
@@ -285,13 +287,10 @@ export class RedisStore implements OwnerStore {
     }
 
     /** Writes a fish's JSON with its new links, as SET_LINKS checks it: only a visitor's change is ever `locked`. */
-    async #setLinks<By extends 'visitor' | 'owner'>(
-        fish: Fish,
-        by: By
-    ): Promise<'done' | 'gone' | 'changed' | (By extends 'visitor' ? 'locked' : never)> {
+    async #setLinks(fish: Fish, by: 'visitor' | 'owner'): Promise<'done' | 'gone' | 'changed' | 'locked'> {
         const keys = [`fish:${fish.id}`, 'tank'];
         const args = [fish.number, JSON.stringify(fish), by];
-        return (await this.#one(evalCommand(SET_LINKS, keys, args))) as 'done' | 'gone' | 'changed';
+        return (await this.#one(evalCommand(SET_LINKS, keys, args))) as 'done' | 'gone' | 'changed' | 'locked';
     }
 
     async spendNonce(nonce: string, ttl: number): Promise<boolean> {
@@ -392,8 +391,8 @@ export class RedisStore implements OwnerStore {
         if (!state) return 'unknown';
         if (state.status === 'removed') return 'removed';
         const outcome = await this.#setLinks(cleanFish({ ...state.fish, links: {} }, state.fish.number), 'owner');
-        // Gone between the two calls: deleted meanwhile, as `remove` leaves it
-        return outcome === 'gone' ? 'removed' : outcome;
+        // Gone between the two calls: deleted meanwhile, as `remove` leaves it (the owner's change is never locked)
+        return outcome === 'done' || outcome === 'changed' ? outcome : 'removed';
     }
 
     async swap(first: string, second: string): Promise<OwnerOutcome> {

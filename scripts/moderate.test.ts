@@ -102,7 +102,7 @@ describe('npm run moderate', () => {
         expect(io.printed.join('\n')).toContain('\n    https://github.com/Nexlein\n    https://nexlein.dev');
         expect(io.asked).toEqual(['Take the links off it?']);
         const { links: _, ...bare } = fish;
-        expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: bare });
+        expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: bare, unlinked: true });
     });
 
     it('deletes several fish with one answer, and says what became of each', async () => {

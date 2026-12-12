@@ -7,7 +7,7 @@ import { DAY_S } from '../../shared/time.ts';
 
 /** A fish as the store knows it. A removed fish keeps only its id and number: the owner deleted the rest. */
 export type FishState =
-    { status: 'swimming' | 'hidden'; fish: Fish } | { status: 'removed'; id: string; number: number };
+    { status: 'swimming' | 'hidden'; fish: Fish; unlinked?: true } | { status: 'removed'; id: string; number: number };
 
 /** A fixed-window counter: its key names the window, so a new window starts from zero. */
 export interface Counter {
@@ -108,8 +108,8 @@ export interface OwnerStore extends Store {
      * hiding it again takes new reporters from three blocks that had not reported it. A removed fish has nothing left
      * to restore. */
     restore(id: string, now: number): Promise<OwnerOutcome>;
-    /** Takes a swimming or hidden fish's links off for good, and leaves it as it is otherwise: its visitor can no longer
-     * put links back ([ADR 0033](../../docs/adr/0033-links-on-a-fish.md)). */
+    /** Takes a swimming or hidden fish's links off for good, and leaves it as it is otherwise: its visitor can no
+     * longer put links back ([ADR 0033](../../docs/adr/0033-links-on-a-fish.md)). */
     unlink(id: string): Promise<OwnerOutcome>;
     /** Gives two fish each other's number (the owner's fish takes #0, [ADR 0012](../../docs/adr/0012-fish-numbers.md)). */
     swap(first: string, second: string): Promise<OwnerOutcome>;

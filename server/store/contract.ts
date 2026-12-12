@@ -414,17 +414,18 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const fish = await store.create({ ...newFish(), links: LINKED });
             expect(await store.unlink(fish.id)).toBe('done');
             const { links: _, ...bare } = fish;
-            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: bare });
+            // Marked, for the visitor's change to be refused before it is counted
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: bare, unlinked: true });
             expect(await store.list(1)).toEqual([bare]);
             const hiddenFish = await store.create({ ...newFish('Hid'), links: LINKED });
             await store.hide(hiddenFish.id);
             expect(await store.unlink(hiddenFish.id)).toBe('done');
             const { links: __, ...hiddenBare } = hiddenFish;
-            expect(await store.find(hiddenFish.id)).toEqual({ status: 'hidden', fish: hiddenBare });
+            expect(await store.find(hiddenFish.id)).toEqual({ status: 'hidden', fish: hiddenBare, unlinked: true });
             expect(await store.unlink(randomUUID())).toBe('unknown');
             // Taken off for good: the visitor cannot put links back
             expect(await store.setLinks(bare, LINKED)).toBe('locked');
-            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: bare });
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: bare, unlinked: true });
             await store.remove(fish.id);
             expect(await store.unlink(fish.id)).toBe('removed');
         });

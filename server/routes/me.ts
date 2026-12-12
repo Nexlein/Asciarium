@@ -31,6 +31,8 @@ export async function changeLinks(request: Request, settings: Settings, now: num
     const { store } = settings;
     const state = await store.find(mine.id);
     if (state?.status !== 'swimming') return fail({ error: 'no-fish' });
+    // Locked by the owner: refused before the day's count, which a change refused anyway would spend
+    if (state.unlinked) return fail({ error: 'links-locked' });
     const limited = await limitLinks(store, settings.ipKey, clientNetworks(request), mine.id, now);
     if (limited) return limited;
     const fish = await store.setLinks(state.fish, links);
