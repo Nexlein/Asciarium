@@ -6,8 +6,8 @@
 // still as drawn; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../ui/motion.ts';
 import { GLYPHS, glyph } from './glyphs.ts';
-import * as motifs from './motifs.ts';
-import { motifArt } from './pixel-svg.ts';
+import * as motifs from './pixel-art/motifs.ts';
+import { motifArt } from './pixel-art/svg.ts';
 import { OVERHANG } from './render.ts';
 import { screen } from './screen.ts';
 import { stalk, turns } from './seabed/pieces.ts';

@@ -9,18 +9,19 @@ import type { Screen } from '../screen.ts';
 import { clamp } from '../sim.ts';
 import { between, drawOne, seeded, shuffled } from '../chance.ts';
 import { styler } from '../mix.ts';
-import type { Mix, Style } from '../mix.ts';
-import * as motifs from '../motifs.ts';
+import type { Mix } from '../mix.ts';
+import * as motifs from './motifs.ts';
 import { BUDGET } from './budget.ts';
 import type { Budget } from './budget.ts';
 import { GRID, blank } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { createGround, farDunes } from './ground.ts';
 import { CRAB, HERMIT, ROAM, SHRIMP, dress } from './pixels.ts';
-import type { Rows } from '../pixel-rows.ts';
+import type { Rows } from '../pixel-art/rows.ts';
 import type { Look } from './pixels.ts';
 import { trinket } from './pieces.ts';
 import type { AnemoneShape } from './pieces.ts';
+import type { AnemoneDrawing } from './twins.ts';
 import { ANEMONE, anemoneBed, creature, garden, meadow, posy, reef, star, trinketPart, wreck } from './scenes.ts';
 import type { Lay, Part } from './scenes.ts';
 
@@ -54,20 +55,11 @@ export interface Seabed {
     rocks: { col: number; row: number; profile: number[] }[];
     /** Kelp, some of it further back and darker, and the characters it winds with. */
     kelp: (Living & { height: number; far: boolean; turns: string })[];
-    /** Anemones, in characters, in pixels or mixed: which tentacles' beads are in pixels, and the motifs of a bead and
-     * of the core, in pixels. */
-    anemones: (Living & {
-        hue: number;
-        tip: number;
-        shape: AnemoneShape;
-        style: Style;
-        beads: boolean[];
-        bead: Rows;
-        core: Rows;
-    })[];
+    /** Anemones, each in its hues and shape, drawn in characters, in pixels or mixed. */
+    anemones: (Living & { hue: number; tip: number; shape: AnemoneShape; drawing: AnemoneDrawing })[];
     grass: (Living & { sprite: Sprite })[];
-    /** Worms' plumes, each a character or a motif in pixels. */
-    plumes: (Living & { ch: string; hue: number; motif?: Rows })[];
+    /** Worms' plumes, each a character or, out and drawn in, motifs in pixels. */
+    plumes: (Living & { ch: string; hue: number; motifs?: { open: Rows; shut: Rows } })[];
     clams: Creature[];
     /** Pixel things that stand still: an anchor, a scallop, an urchin. */
     props: { col: number; row: number; look: Look }[];
@@ -176,7 +168,8 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     const scenes = shuffled(kept, random);
     // Without a reef, an anemone of its own between the first scene and the next, all of them in sight so it is: the
     // widest scenes give way to it if it does not fit
-    const bed = hasReef ? undefined : { ...anemoneBed(lay), spent: 0 };
+    // Measured as the scenes are, though it draws its style only once laid, and is never given back
+    const bed = hasReef ? undefined : measured(() => anemoneBed(lay));
     if (bed) {
         while (scenes.length > 0 && used + bed.width + GAP * scenes.length > cols - 2 * SIDE) {
             const widest = scenes.reduce((most, scene) => (scene.width > most.width ? scene : most));

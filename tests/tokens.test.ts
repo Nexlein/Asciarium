@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HUE_MAX } from '../shared/fish.ts';
 import { vividChroma } from '../src/tank/chroma.ts';
+import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { THEMES } from '../src/ui/themes.ts';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
@@ -340,5 +341,10 @@ describe('fonts', () => {
         const [, token = ''] = /--font-mono:\s*([^;]+);/.exec(css) ?? [];
         expect(mono).toMatch(/monospace$/);
         expect(token.replaceAll("'", '"')).toBe(mono);
+    });
+
+    it('draw a bubble on the line its pixel twin is measured against: BUBBLE_LINE is .bubble’s font', () => {
+        const [, size = ''] = /\.bubble,\s*\.snow\s*\{[^}]*font:\s*\d+\s+(\d+)px\/1\b/.exec(tankCss) ?? [];
+        expect(Number(size)).toBe(BUBBLE_LINE);
     });
 });

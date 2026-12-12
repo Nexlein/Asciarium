@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
-import { GRID, art, widthOf } from './grid.ts';
-import { tubeShape, tubes } from './pieces.ts';
+import { FITS, GRID, art, widthOf } from './grid.ts';
+import { anemoneShape, anglesOf, tubeShape, tubes } from './pieces.ts';
 import { cellsOf, dress } from './pixels.ts';
 import type { Figure } from './pixels.ts';
 import { core, countOf, mixedWith, starFigure, starShape, tentacle, tubeFigure, withMotifs } from './twins.ts';
@@ -54,6 +54,12 @@ describe('the seabed’s twins', () => {
                     x: Math.cos(angle) * arm,
                     y: Math.sin(angle) * arm
                 }));
+                // Thick at the heart: the pixels round it nearly all its body
+                const round = rows
+                    .slice(at.y - 1, at.y + 2)
+                    .flatMap((row) => Array.from(row.slice(at.x - 1, at.x + 2)))
+                    .filter((letter) => letter === 's');
+                expect(round.length, `${arm} ${t}`).toBeGreaterThanOrEqual(7);
                 // Each arm reaches its tip, the pixel its end rounds to either way
                 const body = rows.flatMap((row, y) =>
                     Array.from(row).flatMap((letter, x) => (letter === 's' ? [{ x: x - at.x, y: y - at.y }] : []))
@@ -106,19 +112,35 @@ describe('the seabed’s twins', () => {
             if (angle > 0) expect(middle).toBeGreaterThan(0);
             expect(rows.join('')).toMatch(/^[ot.]+$/);
         }
-        // Upright, as tall as its characters: its stem's rows and its bead's, 12 pixels of the page a row, 2 a pixel
-        for (const length of [2, 3, 5]) expect(tentacle(0, length)).toHaveLength((length + 1) * 6);
+        // Upright, as tall as its characters: its stem's rows and its bead's
+        for (const length of [2, 3, 5]) expect(tentacle(0, length)).toHaveLength((length + 1) * FITS.up);
+    });
+
+    it('draws a tentacle and its twin across the anemone as each other’s mirror', () => {
+        // The angles real anemones fan their tentacles to, each paired with its twin across
+        for (const seed of SEEDS) {
+            const shape = anemoneShape(seeded(seed));
+            const angles = anglesOf(shape);
+            angles.forEach((angle, i) => {
+                // Upright, a bead two pixels wide has no middle to stand on
+                if (angle === 0) return;
+                const mirrored = tentacle(angle, shape.length).map((row) => Array.from(row).toReversed().join(''));
+                expect(tentacle(angles.at(-1 - i)!, shape.length), `${seed} ${i}`).toEqual(mirrored);
+            });
+        }
     });
 
     it('draws an anemone’s core a row of characters high and wider than a bead, to stand from the sand to its tentacles’ feet', () => {
         for (const seed of SEEDS) {
             const rows = core(seeded(seed));
-            // 12 pixels of the page high, as the core character's ink, 2 a pixel
-            expect(rows).toHaveLength(6);
+            // A row of characters high, as the core character's ink
+            expect(rows).toHaveLength(FITS.up);
             expect(rows[0]!.length).toBeGreaterThanOrEqual(4);
             expect(rows.every((row) => row.length === rows[0]!.length)).toBe(true);
             expect(rows.join('')).toMatch(/^[old.]+$/);
             expect(rows.at(-1)).not.toContain('.');
+            // Its top rounded: its corners clear, the rest of its top drawn
+            expect(rows[0]).toMatch(/^\.[old]+\.$/);
         }
     });
 });

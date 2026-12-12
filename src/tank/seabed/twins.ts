@@ -1,15 +1,17 @@
 // The seabed's twins (docs/adr/0032-ascii-and-pixel-art-mixed.md): what may be drawn in characters or in pixels, or in
 // characters with some of its parts in pixels. A twin in pixels comes from the same shape its characters would draw,
 // in the same hues, and takes the same columns; a mixed one keeps its characters and draws some of them as motifs
-// (src/tank/motifs.ts). Pure: no page.
+// (src/tank/seabed/motifs.ts). Pure: no page.
 import type { Random } from '../chance.ts';
 import { pixelParts } from '../mix.ts';
-import { COLUMN, FITS } from '../motifs.ts';
-import { clear, drawn } from '../pixel-rows.ts';
-import type { Rows } from '../pixel-rows.ts';
-import { hasClass } from './grid.ts';
+import type { Style } from '../mix.ts';
+import { clear, drawn } from '../pixel-art/rows.ts';
+import type { Rows } from '../pixel-art/rows.ts';
+import { COLUMN, FITS, hasClass } from './grid.ts';
 import type { Sprite } from './grid.ts';
-import type { TubeShape } from './pieces.ts';
+import * as motifs from './motifs.ts';
+import { anglesOf } from './pieces.ts';
+import type { AnemoneShape, TubeShape } from './pieces.ts';
 import type { Figure } from './pixels.ts';
 
 /** How many cells of a drawing are of this class. */
@@ -136,42 +138,35 @@ export function tubeFigure({ pipes, round, thick }: TubeShape, hue: number): Fig
     };
 }
 
-/** How many rows of pixels a tentacle's bead takes over its stem's end. */
-const BEAD_ROWS = 2;
+/** A tentacle's bead, in pixels each way. */
+const BEAD = 2;
 
 /** An anemone's tentacle in pixels, as long as its characters: a stem of `length` rows and its bead's, drawn at `angle`
- * degrees from upright, its bead at the tip; its foot the middle of its bottom row, which the page turns it round.
- * Its letters are tones of the tentacle's colour, the bead's the tip's (src/tank/motifs.ts). */
+ * degrees from upright, its bead at the tip, leaning in towards the middle as the stem leans out, so a tentacle and
+ * its twin across the anemone mirror each other; its foot the middle of its bottom row, which the page turns it round.
+ * Its letters are tones of the tentacle's colour, the bead's the tip's (TONES in src/tank/pixel-art/rows.ts). */
 export function tentacle(angle: number, length: number): Rows {
-    // Upright, the stem and the two rows of its bead over it span the rows its characters take
-    const steps = (length + 1) * FITS.up - BEAD_ROWS - 1;
+    // Upright, the stem and the rows of its bead over it span the rows its characters take
+    const steps = (length + 1) * FITS.up - BEAD - 1;
     const rad = (angle * Math.PI) / 180;
     const reach = Math.ceil(Math.abs(Math.sin(rad)) * steps) + 1;
     const wide = 2 * reach + 1;
-    const high = Math.ceil(Math.cos(rad) * steps) + BEAD_ROWS + 1;
+    const high = Math.ceil(Math.cos(rad) * steps) + BEAD + 1;
     const rows = clear(wide, high);
     let tip = { x: reach, y: high - 1 };
     for (let step = 0; step <= steps; step++) {
         tip = { x: reach + Math.round(Math.sin(rad) * step), y: high - 1 - Math.round(Math.cos(rad) * step) };
         rows[tip.y]![tip.x] = 'o';
     }
-    // The bead: two pixels by two over the tip, the stem's end under it
-    for (const [dx, dy] of [
-        [0, -1],
-        [1, -1],
-        [0, -2],
-        [1, -2]
-    ] as const) {
-        const x = Math.min(wide - 1, Math.max(0, tip.x + dx - (tip.x > reach ? 1 : 0)));
-        const y = tip.y + dy;
-        if (y >= 0) rows[y]![x] = 't';
-    }
+    // The bead over the tip, the stem's end under it: the drawing leaves it room either way
+    const from = tip.x > reach ? tip.x - BEAD + 1 : tip.x;
+    for (let dy = 1; dy <= BEAD; dy++) for (let dx = 0; dx < BEAD; dx++) rows[tip.y - dy]![from + dx] = 't';
     return rows.map((row) => row.join(''));
 }
 
 /** An anemone's core: a column four or five pixels across and a row of characters high, from its tentacles' feet to
  * the sand, as its character's ink is; its top rounded, lit down its left, shaded down its right. In tones of the
- * anemone's colour, as a motif's (src/tank/motifs.ts). */
+ * anemone's colour, as a motif's (TONES in src/tank/pixel-art/rows.ts). */
 export function core(random: Random): Rows {
     const wide = random() < 0.5 ? 4 : 5;
     return drawn(wide, FITS.up, (x, y) => {
@@ -180,4 +175,19 @@ export function core(random: Random): Rows {
         if (x === 1) return 'l';
         return x === wide - 1 ? 'd' : 'o';
     });
+}
+
+/** How an anemone is drawn: in characters; in pixels, each tentacle at its angle over its core; or in characters, the
+ * beads of some of its tentacles in pixels. */
+export type AnemoneDrawing =
+    | { style: 'ascii' }
+    | { style: 'pixel'; tentacles: Rows[]; core: Rows }
+    | { style: 'mixed'; beads: boolean[]; bead: Rows };
+
+/** An anemone of this shape, drawn in this style, its pixels drawn with `random`. */
+export function anemoneDrawing(style: Style, shape: AnemoneShape, random: Random): AnemoneDrawing {
+    if (style === 'pixel')
+        return { style, tentacles: anglesOf(shape).map((angle) => tentacle(angle, shape.length)), core: core(random) };
+    if (style === 'mixed') return { style, beads: pixelParts(random, shape.tentacles), bead: motifs.bead(random) };
+    return { style };
 }

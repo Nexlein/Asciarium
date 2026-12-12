@@ -315,6 +315,11 @@ export function anemoneShape(random: Random): AnemoneShape {
     };
 }
 
+/** Each tentacle's angle from upright, in degrees, left to right: fanned out evenly to the shape's spread. */
+export function anglesOf({ tentacles, spread }: AnemoneShape): number[] {
+    return Array.from({ length: tentacles }, (_, i) => ((2 * i) / (tentacles - 1) - 1) * spread);
+}
+
 /** A worm's plume, pulled into its tube. */
 export const PLUME_IN = '·';
 

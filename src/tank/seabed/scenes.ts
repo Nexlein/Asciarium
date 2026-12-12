@@ -14,7 +14,7 @@ import type { Ground } from './ground.ts';
 import { GLYPHS, glyph } from '../glyphs.ts';
 import { partsOf, pixelParts } from '../mix.ts';
 import type { Styler } from '../mix.ts';
-import * as motifs from '../motifs.ts';
+import * as motifs from './motifs.ts';
 import {
     anemoneShape,
     bush,
@@ -47,7 +47,7 @@ import {
     pebbles
 } from './pixels.ts';
 import type { Figure } from './pixels.ts';
-import { core, countOf, mixedWith, starFigure, starShape, tubeFigure, withMotifs } from './twins.ts';
+import { anemoneDrawing, countOf, mixedWith, starFigure, starShape, tubeFigure, withMotifs } from './twins.ts';
 
 /** What a scene lays its pieces with: the ground, the floor's random, the hues' own and the twins' own, the budget,
  * the floor's lists of living things, whether a column is in sight (a phone's floor is cut at its edges), and a piece's
@@ -72,8 +72,20 @@ export interface Part {
     put(col: number): void;
 }
 
+/** A kind of coral: its characters, and how else it may come: some of its polyps in pixels, or wholly in pixels, a
+ * figure from the shape and hue its characters would take. */
+interface Coral {
+    make: (random: Random, size: number) => Sprite;
+    mixes?: boolean;
+    figure?: (random: Random, size: number, hue: number) => Figure;
+}
+
+const BUSH: Coral = { make: bush, mixes: true };
+const FAN: Coral = { make: fan };
+const TUBES: Coral = { make: tubes, figure: (random, size, shade) => tubeFigure(tubeShape(random, size), shade) };
+
 /** The corals a garden draws from, each at most once; a new one joins the list here. */
-const CORALS = [bush, fan, tubes] as const;
+const CORALS = [BUSH, FAN, TUBES] as const;
 /** How far a coral's polyps stray from its hue, in degrees either side. */
 const POLYP_SPREAD = 25;
 
@@ -102,7 +114,7 @@ function worms(lay: Lay, col: number, count: number): void {
     // Their plumes in characters, in pixels, or some of each
     const style = lay.style(['ascii', 'pixel', 'mixed']);
     const parts = partsOf(style, lay.twin, count);
-    const plume = motifs.plume(lay.twin);
+    const plume = style === 'ascii' ? undefined : motifs.plume(lay.twin);
     for (let i = 0; i < count; i++) {
         const x = col + 2 * i;
         const foot = ground.highest(x, 1);
@@ -117,16 +129,16 @@ function worms(lay: Lay, col: number, count: number): void {
             ...alive(lay, x, foot + tall),
             ch: glyph(random, GLYPHS.plume),
             hue: (shade + (i - 1) * 20 + 360) % 360,
-            ...(parts[i] ? { motif: plume } : {})
+            ...(parts[i] && plume ? { motifs: plume } : {})
         });
     }
 }
 
-/** A coral of the garden's list, in a hue of its own: a branching one's polyps now and then some in pixels, a round
+/** A coral in characters, in a hue of its own: one that mixes, now and then some of its polyps in pixels, a round
  * head's or a star's, as its characters are. */
-function coral(lay: Lay, make: (random: Random, size: number) => Sprite, size: number): Sprite {
+function coral(lay: Lay, { make, mixes }: Coral, size: number): Sprite {
     const sprite = tinted(make(lay.random, size), hue(lay), lay.paint, POLYP_SPREAD);
-    if (make !== bush || lay.style(['ascii', 'mixed']) === 'ascii') return sprite;
+    if (!mixes || lay.style(['ascii', 'mixed']) === 'ascii') return sprite;
     const tip = sprite.flat().find((cell) => hasClass(cell, 'polyp'))!.ch;
     return mixedWith(
         sprite,
@@ -254,16 +266,12 @@ export const ANEMONE = { foot: 1, reach: 4 } as const;
 function anemone(lay: Lay, col: number): void {
     lay.ground.settle(col - ANEMONE.foot, 2 * ANEMONE.foot + 1);
     const shape = anemoneShape(lay.random);
-    const style = lay.style(['ascii', 'pixel', 'mixed']);
     lay.seabed.anemones.push({
         ...alive(lay, col, lay.ground.surface(col)),
         hue: hue(lay),
         tip: hue(lay),
         shape,
-        style,
-        beads: partsOf(style, lay.twin, shape.tentacles),
-        bead: motifs.bead(lay.twin),
-        core: core(lay.twin)
+        drawing: anemoneDrawing(lay.style(['ascii', 'pixel', 'mixed']), shape, lay.twin)
     });
 }
 
@@ -316,7 +324,7 @@ export function reef(lay: Lay): Part {
                 seabed.eyes.push({
                     ...alive(lay, left + main.cave.col + Math.floor((main.cave.width - 2) / 2), foot + 1),
                     ...eyes(random),
-                    ...(lay.style(['ascii', 'pixel']) === 'pixel' ? { motifs: motifs.eyes(lay.twin, 2) } : {})
+                    ...(lay.style(['ascii', 'pixel']) === 'pixel' ? { motifs: motifs.eyes(lay.twin) } : {})
                 });
             if (side) {
                 const at = sideLeft ? start : left + rockWidth - 3;
@@ -330,7 +338,7 @@ export function reef(lay: Lay): Part {
                 const from = peak - count + Math.round(between(random, -2, 2));
                 worms(lay, clamp(from, left + 1, left + rockWidth - 2 - 2 * (count - 1)), count);
             } else {
-                const small = coral(lay, drawOne(random, [bush, fan] as const), 0);
+                const small = coral(lay, drawOne(random, [BUSH, FAN] as const), 0);
                 const smallWidth = widthOf(small);
                 const at = peak - Math.floor(smallWidth / 2);
                 ground.stamp(small, at, ground.highest(at + 1, smallWidth - 2), true);
@@ -355,17 +363,17 @@ export function reef(lay: Lay): Part {
     };
 }
 
-/** A garden's coral, a living thing, and how many rows it stands: sponge tubes now and then in pixels, the others in
+/** A garden's coral, a living thing, and how many rows it stands: one with a figure now and then in pixels, else in
  * characters. */
-function grown(lay: Lay, make: (typeof CORALS)[number], size: number): { rows: number; part: Part } {
+function grown(lay: Lay, kind: Coral, size: number): { rows: number; part: Part } {
     const at = (col: number) => alive(lay, col, lay.ground.surface(col));
-    if (make === tubes && lay.style(['ascii', 'pixel']) === 'pixel') {
-        const figure = tubeFigure(tubeShape(lay.random, size), hue(lay));
+    if (kind.figure && lay.style(['ascii', 'pixel']) === 'pixel') {
+        const figure = kind.figure(lay.random, size, hue(lay));
         const { cols, rows } = cellsOf(figure, lay.seabed.column);
         const put = (col: number) => lay.seabed.corals.push({ ...at(col), look: dress(figure, lay.paint) });
         return { rows, part: { width: cols, put } };
     }
-    const sprite = coral(lay, make, size);
+    const sprite = coral(lay, kind, size);
     return {
         rows: sprite.length,
         part: { width: widthOf(sprite), put: (col) => lay.seabed.corals.push({ ...at(col), sprite }) }
@@ -378,7 +386,7 @@ export function garden(lay: Lay): Part {
     const count = Math.round(within(random, budget.garden));
     const corals = shuffled(CORALS, random)
         .slice(0, count)
-        .map((make) => grown(lay, make, within(random, budget.garden.size)))
+        .map((kind) => grown(lay, kind, within(random, budget.garden.size)))
         .toSorted((a, b) => a.rows - b.rows);
     // Tallest in the middle: the others alternately to its left and right
     const ordered: Part[] = [];

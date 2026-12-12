@@ -1,11 +1,9 @@
-// Pixel drawings in the page (docs/adr/0029-small-creatures-are-pixel-art.md,
+// Pixel art in the page (docs/adr/0029-small-creatures-are-pixel-art.md,
 // docs/adr/0032-ascii-and-pixel-art-mixed.md): rows of letters as an SVG of square pixels, a path per letter, built
-// through the DOM (docs/architecture.md#rules). A figure's letters name its palette's colours; a motif's name tones of
-// the colour around it (src/tank/motifs.ts), drawn by the classes in src/styles/tank.css.
-import { TONES } from './motifs.ts';
-import { PIXEL } from './pixel-rows.ts';
-import type { Rows } from './pixel-rows.ts';
-import type { Pixels } from './seabed/pixels.ts';
+// through the DOM (docs/architecture.md#rules). A figure's letters name its palette's colours; a motif's name tones
+// of the colour around it (TONES in rows.ts), drawn by the classes in src/styles/tank.css.
+import { PIXEL, TONES } from './rows.ts';
+import type { Pixels, Rows } from './rows.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 

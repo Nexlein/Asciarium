@@ -10,8 +10,8 @@ import { GLYPHS } from './glyphs.ts';
 import { tint } from './hues.ts';
 import { PLAIN_SWIM } from './personality.ts';
 import type { Body } from './personality.ts';
-import * as motifs from './motifs.ts';
-import { motifArt } from './pixel-svg.ts';
+import * as motifs from './pixel-art/motifs.ts';
+import { motifArt } from './pixel-art/svg.ts';
 import type { FishDrawer } from './school.ts';
 import { screen } from './screen.ts';
 import { clamp } from './sim.ts';
@@ -89,7 +89,7 @@ function place(element: HTMLElement, x: number, y: number, degrees = 0): void {
 }
 
 /** A bubble's look in pixels: a rim as wide as its character is round (GLYPHS.round, two characters a pixel more, up
- * to a most, src/tank/motifs.ts), or sparks once it pops (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
+ * to a most, src/tank/pixel-art/motifs.ts), or sparks once it pops (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
 function bubbleMotif(glyph: string): SVGSVGElement {
     const size = GLYPHS.round.indexOf(glyph);
     return motifArt(size < 0 ? motifs.pop(Math.random) : motifs.bubble(Math.floor(size / 2)));

@@ -5,13 +5,12 @@
 // (docs/architecture.md#rules); the classes are in src/styles/seabed.css.
 import type { Creature, Living, Seabed } from './compose.ts';
 import { GRID } from './grid.ts';
-import { PLUME_IN, stalk } from './pieces.ts';
+import { PLUME_IN, anglesOf, stalk } from './pieces.ts';
 import type { Sprite } from './grid.ts';
 import { ROAM, cellsOf, facesLeft, pose } from './pixels.ts';
-import type { Rows } from '../pixel-rows.ts';
-import type { Look, Pixels } from './pixels.ts';
-import { tentacle } from './twins.ts';
-import { motifArt, pixelArt } from '../pixel-svg.ts';
+import type { Pixels, Rows } from '../pixel-art/rows.ts';
+import type { Look } from './pixels.ts';
+import { motifArt, pixelArt } from '../pixel-art/svg.ts';
 
 /** How far a solid mass keeps under its characters' outline, in pixels: the outline stays drawn over it. */
 const LIFT = { rock: 3, ground: 4 } as const;
@@ -183,40 +182,43 @@ function reach(look: Look, cell: number): number {
 }
 
 /** One character, as a drawing, or a motif in its place. */
-function glyph(ch: string, cls: string, hue?: number, motif?: Rows): Sprite {
+function glyph(ch: string, cls: string, { hue, motif }: { hue?: number; motif?: Rows } = {}): Sprite {
     return [[{ ch, cls, hue, motif }]];
 }
 
 /** An anemone, as the page draws its own (index.html) but in a shape of its own: its tentacles fanned out from its
- * core, in its hues. In pixels, each tentacle drawn at its angle and the core a motif; mixed, some beads motifs. */
+ * core, in its hues. In pixels, each tentacle drawn at its angle over its core; mixed, some beads in pixels. */
 function anemone(parent: HTMLElement, cell: number, living: Seabed['anemones'][number]): Styled[] {
-    const { col, row, hue, tip, shape, style, beads, bead, core } = living;
+    const { col, row, hue, tip, shape, drawing } = living;
     // Its core sits on the sand line
     const element = placed('div', 'anemone', parent, cell, col, row, 2);
     element.style.setProperty('--hue', String(hue));
     element.style.setProperty('--tip', String(tip));
-    const tentacles = Array.from({ length: shape.tentacles }, (_, i): Styled => {
-        const angle = ((2 * i) / (shape.tentacles - 1) - 1) * shape.spread;
-        if (style === 'pixel') {
-            // Drawn at its angle: the page's own anemones' turns leave it (.tentacle.motif in src/styles/tank.css)
-            const drawn = motifArt(tentacle(angle, shape.length));
+    const middle = document.createElement('span');
+    middle.className = 'anemone-core';
+    if (drawing.style === 'pixel') {
+        // Each drawn at its angle: the page's own anemones' turns leave it (.tentacle.motif in src/styles/tank.css)
+        const tentacles = drawing.tentacles.map((rows) => {
+            const drawn = motifArt(rows);
             drawn.classList.add('tentacle');
             return drawn;
-        }
+        });
+        middle.append(motifArt(drawing.core));
+        element.append(...tentacles, middle);
+        return tentacles;
+    }
+    const tentacles = anglesOf(shape).map((angle, i) => {
         const pre = document.createElement('pre');
         pre.className = 'tentacle';
         pre.style.rotate = `${angle.toFixed(1)}deg`;
         const tipped = document.createElement('span');
         tipped.className = 'tentacle-tip';
-        if (beads[i]) tipped.append(motifArt(bead));
+        if (drawing.style === 'mixed' && drawing.beads[i]) tipped.append(motifArt(drawing.bead));
         else tipped.textContent = shape.bead;
         pre.append(tipped, '\n|'.repeat(shape.length));
         return pre;
     });
-    const middle = document.createElement('span');
-    middle.className = 'anemone-core';
-    if (style === 'pixel') middle.append(motifArt(core));
-    else middle.textContent = shape.core;
+    middle.textContent = shape.core;
     element.append(...tentacles, middle);
     return tentacles;
 }
@@ -285,21 +287,16 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
     const posed = [
         ...seabed.plumes.map((living) =>
             posedText(living, 'plume', [
-                glyph(living.ch, 'plume tint', living.hue, living.motif),
+                glyph(living.ch, 'plume tint', { hue: living.hue, motif: living.motifs?.open }),
                 // Drawn in, in pixels too: its stem's foot, where it stood
-                glyph(
-                    PLUME_IN,
-                    'worm',
-                    undefined,
-                    living.motif?.map((row, y, rows) => (y < rows.length - 1 ? '.'.repeat(row.length) : row))
-                )
+                glyph(PLUME_IN, 'worm', { motif: living.motifs?.shut })
             ])
         ),
         ...seabed.clams.map(posedFigure('clam')),
         ...seabed.eyes.map((living) =>
             posedText(living, 'eyes', [
-                glyph(living.open, 'eyes', undefined, living.motifs?.open),
-                glyph(living.shut, 'eyes', undefined, living.motifs?.shut)
+                glyph(living.open, 'eyes', { motif: living.motifs?.open }),
+                glyph(living.shut, 'eyes', { motif: living.motifs?.shut })
             ])
         ),
         ...seabed.blooms.map((living) => posedText(living, 'bloom', [living.open, living.shut])),

@@ -1,15 +1,12 @@
 // The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a
 // figure of square pixels in its poses, coloured in hues drawn for it
 // (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if it faces a way, either way. Rows of palette letters, top
-// first, '.' clear (src/tank/pixel-rows.ts); src/tank/pixel-svg.ts draws them as SVG. Pure: no page.
+// first, '.' clear (src/tank/pixel-art/rows.ts); src/tank/pixel-art/svg.ts draws them as SVG. Pure: no page.
 import { between, drawOne } from '../chance.ts';
 import type { Random } from '../chance.ts';
-import { PIXEL } from '../pixel-rows.ts';
-import type { Rows } from '../pixel-rows.ts';
+import { PIXEL } from '../pixel-art/rows.ts';
+import type { Palette, Pixels, Rows } from '../pixel-art/rows.ts';
 import { GRID } from './grid.ts';
-
-/** Colours by palette letter, as CSS colours. */
-export type Palette = Readonly<Record<string, string>>;
 /** A letter's tone: its lightness and chroma (oklch), and how many degrees it turns off its dye's hue. */
 export interface Tone {
     l: number;
@@ -62,12 +59,6 @@ export interface Look {
     palette: Palette;
     turned: boolean;
     sunk: number;
-}
-
-/** One pose of a look, ready to draw. */
-export interface Pixels {
-    rows: Rows;
-    palette: Palette;
 }
 
 /** How far a creature that roams, a snail or a shrimp, goes the way it faces and back, in columns: the sand is

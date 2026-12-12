@@ -10,7 +10,7 @@ import type { Seabed } from './compose.ts';
 import { GRID, hasClass, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import * as pixels from './pixels.ts';
-import type { Rows } from '../pixel-rows.ts';
+import type { Rows } from '../pixel-art/rows.ts';
 import type { Look } from './pixels.ts';
 import { ANEMONE } from './scenes.ts';
 
@@ -82,12 +82,12 @@ function twinsOf(seabed: Seabed): number {
     // The wrecks' own things, which are never twins
     const still = new Set<unknown>([pixels.ANCHOR, pixels.SCALLOP, pixels.URCHIN]);
     return (
-        seabed.anemones.filter(({ style }) => style !== 'ascii').length +
+        seabed.anemones.filter(({ drawing }) => drawing.style !== 'ascii').length +
         seabed.eyes.filter(({ motifs }) => motifs).length +
         seabed.corals.filter((coral) => 'look' in coral || motifsIn([coral.sprite])).length +
         seabed.blooms.filter(({ open }) => motifsIn([open])).length +
         seabed.props.filter(({ look }) => !still.has(look.figure) && !bottles.has(look.figure)).length +
-        new Set(seabed.plumes.flatMap(({ motif }) => (motif ? [motif] : []))).size +
+        new Set(seabed.plumes.flatMap(({ motifs }) => (motifs ? [motifs] : []))).size +
         new Set(motifsOf(seabed.grid)).size +
         motifsOf(seabed.sediment).length
     );
@@ -97,7 +97,7 @@ function twinsOf(seabed: Seabed): number {
  * left so: anemones, eyes, beds of flowers and buried fossils. */
 function heldBack(seabed: Seabed): number {
     return (
-        seabed.anemones.filter(({ style }) => style === 'ascii').length +
+        seabed.anemones.filter(({ drawing }) => drawing.style === 'ascii').length +
         seabed.eyes.filter(({ motifs }) => !motifs).length +
         seabed.blooms.filter(({ open }) => !motifsIn([open])).length +
         seabed.sediment.flat().filter((cell) => hasClass(cell, 'fossil') && !cell.motif).length
@@ -297,8 +297,8 @@ describe('composeSeabed', () => {
             ];
             expect(sprites.flat(2).some(({ motif }) => motif)).toBe(false);
             expect(seabed.corals.every((coral) => 'sprite' in coral)).toBe(true);
-            expect(seabed.anemones.every(({ style, beads }) => style === 'ascii' && !beads.includes(true))).toBe(true);
-            expect(seabed.plumes.some(({ motif }) => motif)).toBe(false);
+            expect(seabed.anemones.every(({ drawing }) => drawing.style === 'ascii')).toBe(true);
+            expect(seabed.plumes.some(({ motifs }) => motifs)).toBe(false);
             expect(seabed.eyes.some(({ motifs }) => motifs)).toBe(false);
             // Shells, pebbles and starfish on the sand in characters: the props left are the wrecks' pixel things
             for (const { look } of seabed.props) expect([pixels.COCKLE, pixels.SPIRAL]).not.toContain(look.figure);
@@ -307,13 +307,13 @@ describe('composeSeabed', () => {
 
     it('draws each twin in each of its styles, from floor to floor', () => {
         const floors = Array.from({ length: 120 }, (_, i) => floor(WIDE, 'wide', i + 1));
-        const anemones = new Set(floors.flatMap(({ anemones: all }) => all.map(({ style }) => style)));
+        const anemones = new Set(floors.flatMap(({ anemones: all }) => all.map(({ drawing }) => drawing.style)));
         expect([...anemones].toSorted()).toEqual(['ascii', 'mixed', 'pixel']);
         // Mixed: some beads in pixels, never none
         for (const { anemones: all } of floors)
-            for (const { style, beads } of all) if (style === 'mixed') expect(beads).toContain(true);
+            for (const { drawing } of all) if (drawing.style === 'mixed') expect(drawing.beads).toContain(true);
         const some = (test: (seabed: Seabed) => boolean) => floors.some(test) && !floors.every(test);
-        expect(some(({ plumes }) => plumes.some(({ motif }) => motif))).toBe(true);
+        expect(some(({ plumes }) => plumes.some(({ motifs }) => motifs))).toBe(true);
         expect(some(({ eyes }) => eyes.some(({ motifs }) => motifs))).toBe(true);
         expect(some(({ corals }) => corals.some((coral) => 'look' in coral))).toBe(true);
         expect(some(({ corals }) => corals.some((coral) => 'sprite' in coral && motifsIn([coral.sprite])))).toBe(true);
