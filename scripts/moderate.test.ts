@@ -10,7 +10,7 @@ import { newFish } from '../tests/fixtures.ts';
 
 const USAGE =
     'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | ' +
-    'swap <id> <id> | export <file> | import <file>';
+    'unlink <id>... | swap <id> <id> | export <file> | import <file>';
 
 /** A terminal that answers every question with `yes`, and keeps what was printed and asked, and the files written. */
 function terminal(yes = true): Io & { printed: string[]; asked: string[]; files: Map<string, string> } {
@@ -92,6 +92,17 @@ describe('npm run moderate', () => {
         expect(await store.find(fish.id)).toEqual({ status: 'removed', id: fish.id, number: 0 });
         expect(io.asked).toEqual(['Hide it?', 'Put it back in the tank?', 'Delete it for good?']);
         expect(io.printed.filter((text) => text === 'Done.')).toHaveLength(3);
+    });
+
+    it('shows a fish’s links, the addresses they lead to, and takes them off after asking', async () => {
+        const store = new MemoryStore();
+        const fish = await store.create({ ...newFish(), links: { github: 'Nexlein', site: 'https://nexlein.dev' } });
+        const io = terminal();
+        expect(await moderate(['unlink', fish.id], store, io)).toBe(0);
+        expect(io.printed.join('\n')).toContain('\n    https://github.com/Nexlein\n    https://nexlein.dev');
+        expect(io.asked).toEqual(['Take the links off it?']);
+        const { links: _, ...bare } = fish;
+        expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: bare });
     });
 
     it('deletes several fish with one answer, and says what became of each', async () => {
