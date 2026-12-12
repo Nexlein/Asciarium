@@ -1,15 +1,20 @@
 // The maker's form (maker.ts; docs/design.md, "Making a fish"): its parts in the page, and the fields built into the
 // pane, which start from a fish drawn at random. The name is checked with the server's rules (shared/name.ts) once the
 // field is left or the fish sent; the parts are native radio groups, a shape read by its name in words; a hue per part
-// is a slider read as a colour's name, or the theme's ink. Built with textContent, styled through the CSSOM.
+// is a slider read as a colour's name, or the theme's ink; the links, none needed, come last (links.ts). Built with
+// textContent, styled through the CSSOM.
 import { BODIES, COLOURED, EYES, HUE_MAX, SHAPED, SHAPES, SIZES, TAILS } from '../../shared/fish.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
+import type { SentLinks } from '../../shared/api.ts';
+import type { LinkKind } from '../../shared/links.ts';
 import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../shared/name.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import { tint } from './hues.ts';
 import { paintSwimming } from './render.ts';
 import { drawOne, drawUpTo } from './chance.ts';
+import { fieldError } from './field-error.ts';
+import { linkFields } from './links.ts';
 import { drawnText, hueText, nameCountText, nameErrorText } from './words.ts';
 
 /** The way the preview's fish faces: the way it swims off once let go (maker.ts). */
@@ -117,7 +122,13 @@ function choices<T extends string | number>(
 }
 
 /** The name's row in the pane: the field, its count and its error, and the pane's checks of the name. */
-type NameField = Pick<MakerFields, 'check' | 'refuse'> & { row: HTMLElement; input: HTMLInputElement };
+interface NameField extends Pick<MakerFields, 'refuse'> {
+    row: HTMLElement;
+    input: HTMLInputElement;
+    /** The name the server will keep, or undefined when the rules refuse it: the field takes the focus, then the error
+     * is said under it. */
+    check(): string | undefined;
+}
 
 /** The name, shown in the preview as the server will keep it, and counted. Its error shows once the field is left with
  * words in it or the fish sent, then follows the typing. The error is a polite live region, written only when it
@@ -126,18 +137,10 @@ function nameField(previewName: HTMLElement, lang: Lang): NameField {
     const words = DICTIONARIES[lang].maker;
     const input = document.createElement('input');
     const count = document.createElement('span');
-    const error = document.createElement('p');
-    let checking = false;
-    const showError = (message: string) => {
-        if (error.textContent !== message) error.textContent = message;
-        if (message) input.setAttribute('aria-invalid', 'true');
-        else input.removeAttribute('aria-invalid');
-    };
-    const check = (result = checkName(input.value)) => {
-        checking = true;
-        showError(result.ok ? '' : nameErrorText(result.error, lang));
-        return result.ok ? result.name : undefined;
-    };
+    const error = fieldError(input, 'maker-error', () => {
+        const result = checkName(input.value);
+        return result.ok ? '' : nameErrorText(result.error, lang);
+    });
     const showName = () => {
         const name = normalName(input.value);
         const length = nameLength(name);
@@ -161,17 +164,9 @@ function nameField(previewName: HTMLElement, lang: Lang): NameField {
     label.textContent = words.name;
     count.id = 'maker-count';
     count.className = 'maker-count';
-    error.id = 'maker-error';
-    error.className = 'maker-error';
-    error.setAttribute('aria-live', 'polite');
-    row.append(label, count, input, error);
-    input.addEventListener('input', () => {
-        showName();
-        if (checking) check();
-    });
-    input.addEventListener('blur', () => {
-        if (input.value.trim()) check();
-    });
+    error.line.className = 'maker-error';
+    row.append(label, count, input, error.line);
+    input.addEventListener('input', showName);
     showName();
 
     // A screen reader hears an error once: written after the field takes the focus, it comes from the live region
@@ -182,31 +177,32 @@ function nameField(previewName: HTMLElement, lang: Lang): NameField {
         check: () => {
             const result = checkName(input.value);
             if (!result.ok) input.focus();
-            return check(result);
+            error.check();
+            return result.ok ? result.name : undefined;
         },
-        refuse: (why) => {
-            checking = true;
-            showError(why);
-        }
+        refuse: (why) => error.refuse(why)
     };
 }
 
 /** The pane's fields and the fish they make. */
 export interface MakerFields {
-    /** The fish as chosen, and the name as typed: the server reads it again. */
-    chosen(): FishParts & { name: string };
-    /** The name the server will keep, or undefined when the rules refuse it: the field takes the focus, then the error
-     * is said under it. */
-    check(): string | undefined;
+    /** The fish as chosen, and the name and links as typed: the server reads them again. */
+    chosen(): FishParts & { name: string; links: SentLinks };
+    /** Whether the rules take the name and every link typed: if not, the name refused, else the first link refused,
+     * takes the focus before each error is said under its field. */
+    check(): boolean;
     /** The server refused the name: why, said under the field. */
     refuse(why: string): void;
+    /** The server refused this link: why, said under its field. */
+    refuseLink(kind: LinkKind, why: string): void;
     /** Another fish drawn at random, its name kept, and said to screen readers. */
     surprise(): void;
-    /** The focus in the name. */
-    focus(): void;
+    /** The focus in the name, or in this kind's link. */
+    focus(kind?: LinkKind): void;
 }
 
-/** Builds the fields into the pane (name, a group per part, the size) and keeps the preview to what they choose. */
+/** Builds the fields into the pane (name, a group per part, the size, the links) and keeps the preview to what they
+ * choose. */
 export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     const { preview, previewName, fields } = parts;
     const words = DICTIONARIES[lang].maker;
@@ -305,24 +301,31 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         eye: partGroup('eye', words.eye, EYES, words.eyes, (eye) => (drawn = { ...drawn, eye })),
         size: fieldset(words.size, sizes.row)
     };
-    fields.replaceChildren(name.row, ...SHAPED.map((part) => groups[part]));
-    // Enter sends only from the name: on a shape, a hue or a box, the browser would send the fish half chosen
+    const links = linkFields('maker-link', lang);
+    fields.replaceChildren(name.row, ...SHAPED.map((part) => groups[part]), links.group);
+    // Enter sends only from a field typed in, the name or a link: on a shape, a hue or a box, the browser would send
+    // the fish half chosen
     fields.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target !== name.input)
+        if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.type !== 'text')
             event.preventDefault();
     });
     sync();
 
     return {
-        chosen: () => ({ ...current(), name: name.input.value }),
-        check: () => name.check(),
+        chosen: () => ({ ...current(), name: name.input.value, links: links.sent() }),
+        // The name first: refused, it takes the focus, and the links' errors are said without it
+        check() {
+            const named = name.check() !== undefined;
+            return links.check(named) && named;
+        },
         refuse: (why) => name.refuse(why),
+        refuseLink: (kind, why) => links.refuse(kind, why),
         surprise() {
             drawn = randomParts(Math.random);
             for (const part of COLOURED) inks[part] = false;
             sync();
             parts.surpriseSaid.textContent = drawnText(current(), lang);
         },
-        focus: () => name.input.focus()
+        focus: (kind) => (kind ? links.focus(kind) : name.input.focus())
     };
 }

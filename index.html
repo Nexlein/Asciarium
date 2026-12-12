@@ -364,8 +364,9 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <h1 class="intro-title">Asciarium</h1>
                 <p class="intro-text">{{page.intro}}</p>
                 <p class="no-js">{{page.noScript}}</p>
-                <!-- The count, the button to make a fish and the one to the list of fish: shown once the fish are in,
-                     the first only while this browser has none (src/tank/maker.ts, src/tank/list.ts). The count is a
+                <!-- The count, the button to make a fish or the one to change its links, and the one to the list of fish:
+                     shown once the fish are in, the first only while this browser has none, the second while its fish
+                     swims (src/tank/maker.ts, src/tank/my-links.ts, src/tank/list.ts). The count is a
                      status line, so screen readers hear the fish come in, or the line that says they could not -->
                 <div class="intro-fish">
                     <p class="intro-count" role="status"></p>
@@ -378,6 +379,17 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                     >
                         <span class="bracket" aria-hidden="true"></span>
                         {{maker.make}}
+                        <span class="bracket" aria-hidden="true"></span>
+                    </button>
+                    <button
+                        type="button"
+                        class="pill intro-links"
+                        aria-expanded="false"
+                        aria-controls="my-links"
+                        hidden
+                    >
+                        <span class="bracket" aria-hidden="true"></span>
+                        {{links.edit}}
                         <span class="bracket" aria-hidden="true"></span>
                     </button>
                     <button
@@ -406,6 +418,8 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                         aria-label="{{tank.list}}"
                         tabindex="-1"
                     ></ul>
+                    <!-- The links of the fish chosen, when it has any (src/tank/links.ts) -->
+                    <div class="fish-list-links" hidden></div>
                     <!-- Reporting the fish chosen, while the visitor's own fish swims: asked again first -->
                     <div class="fish-list-foot" hidden>
                         <button type="button" class="pill report">
@@ -463,6 +477,31 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                             <button type="button" class="pill maker-cancel">
                                 <span class="bracket" aria-hidden="true"></span>
                                 {{maker.cancel}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                <!-- The links of the visitor's own fish, while it swims: the fields are built from the kinds of links
+                     (src/tank/my-links.ts) -->
+                <form class="links-pane glass" id="my-links" aria-label="{{links.edit}}" novalidate hidden>
+                    <!-- The fish whose links they are: a picture, its words are the pane's -->
+                    <div class="links-top" aria-hidden="true">
+                        <span class="links-fish"></span>
+                        <span class="links-name"></span>
+                    </div>
+                    <div class="links-fields"></div>
+                    <div class="links-foot">
+                        <p class="links-said" role="status"></p>
+                        <div class="links-actions">
+                            <button type="submit" class="pill pill-strong links-save">
+                                <span class="bracket" aria-hidden="true"></span>
+                                {{links.save}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" class="pill links-close">
+                                <span class="bracket" aria-hidden="true"></span>
+                                {{links.close}}
                                 <span class="bracket" aria-hidden="true"></span>
                             </button>
                         </div>

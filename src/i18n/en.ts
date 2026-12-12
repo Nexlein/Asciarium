@@ -3,6 +3,7 @@
 // once he sees the page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the sizes, the
 // missing page): awaits the owner's sign-off.
 import type { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
+import type { LinkKind } from '../../shared/links.ts';
 
 // The colours' names: English keeps the same words whatever part they colour (maker: colours, tailColours)
 const COLOURS = {
@@ -119,6 +120,39 @@ export const en = {
         sizes: { 2: 'Small', 3: 'Medium', 4: 'Large' } satisfies Record<(typeof SIZES)[number], string>,
         colours: COLOURS,
         tailColours: COLOURS
+    },
+    /** A fish's links (docs/adr/0033-links-on-a-fish.md), filled in by src/tank/words.ts: {name} a fish's name. One
+     * word per kind of link (`LINKS` in shared/links.ts): a kind missing here fails the typecheck. */
+    links: {
+        kinds: { linkedin: 'LinkedIn', github: 'GitHub', site: 'Website' } satisfies Record<LinkKind, string>,
+        placeholders: {
+            linkedin: 'linkedin.com/in/your-name',
+            github: 'github.com/your-name',
+            site: 'your-site.com'
+        } satisfies Record<LinkKind, string>,
+        notA: {
+            linkedin: 'Not a LinkedIn profile: paste its address, or just the name in it.',
+            github: 'Not a GitHub account: paste its address, or just the name in it.',
+            site: 'Not a web address.'
+        } satisfies Record<LinkKind, string>,
+        legend: 'Links, if you like',
+        hint: "Shown on your fish's card, to everyone. Add only your own: no one checks them.",
+        edit: 'Your links',
+        save: 'Save links',
+        close: 'Close',
+        saved: 'Links saved. Others see them within a minute.',
+        noFish: 'Your fish no longer swims: its links cannot change.',
+        tooMany: 'Too many changes today. Try again tomorrow.',
+        failed: 'The links could not be saved. Try again.',
+        tooLong: 'Too long.',
+        notHttps: 'Only https addresses.',
+        refused: 'This link cannot be shown. Choose another.',
+        notAdded: 'Your fish was not added. Check its links.',
+        notSaved: 'Your links were not saved: one was refused.',
+        of: "{name}'s links",
+        newTab: '(opens in a new tab)',
+        has: 'links below',
+        locked: "Your fish's links were taken off by the tank's owner: they no longer change."
     },
     controls: {
         label: 'Display',

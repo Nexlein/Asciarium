@@ -93,7 +93,7 @@ export function createMyLinks(parts: MyLinksParts, lang: Lang, to: MyLinksHandle
         const text = linksText(outcome.outcome, lang);
         said.textContent = text;
         // Kept, or the fish gone (the tank says where it stands): nothing more to say under the count
-        if (pane.hidden && (outcome.outcome === 'too-many' || outcome.outcome === 'failed')) to.stopped(text);
+        if (pane.hidden && outcome.outcome !== 'saved' && outcome.outcome !== 'no-fish') to.stopped(text);
     };
     // One at a time: the button keeps the focus while the links go (aria-disabled), and a second press does nothing
     let sending = false;

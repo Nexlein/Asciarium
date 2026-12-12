@@ -60,7 +60,7 @@ test.describe("a fish's links", () => {
         const names = [
             'LinkedIn nielsen-cb (opens in a new tab)',
             'GitHub Nexlein (opens in a new tab)',
-            'Site nexlein.dev/projects (opens in a new tab)'
+            'Website nexlein.dev/projects (opens in a new tab)'
         ];
         const addresses = [
             'https://www.linkedin.com/in/nielsen-cb',
@@ -104,18 +104,22 @@ test.describe("a fish's links", () => {
         page,
         isMobile
     }) => {
-        // One fish, below the words on every screen (seedRandom), with its links
-        await seedRandom(page);
+        // One fish, with its links, out in the water (seedRandom), a seed per screen: on a narrow phone, a fish beside
+        // the words leaves a card this tall no clear place, and the card stays out of sight while the fish is held
+        await seedRandom(page, isMobile ? 0.3 : 0.5);
         const [nemo] = linked();
         await answer(page, { fish: [nemo!] });
         await page.goto('/');
         const fish = page.locator('.tank .fish');
-        let middle: { x: number; y: number } | undefined;
-        await expect.poll(async () => (middle = await fish.evaluate(reachedMiddle)), { timeout: 15_000 }).toBeTruthy();
-        const { x, y } = middle ?? { x: 0, y: 0 };
-        await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
         const link = page.locator('.card .fish-link').nth(1);
-        await expect(link).toBeVisible();
+        // A swimming fish may slip from under the finger between aiming and the tap (WebKit): aim again until it holds
+        await expect(async () => {
+            const middle = await fish.evaluate(reachedMiddle);
+            expect(middle).toBeDefined();
+            const { x, y } = middle ?? { x: 0, y: 0 };
+            await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
+            await expect(link).toBeVisible({ timeout: 1000 });
+        }).toPass({ timeout: 15_000 });
         // The address itself is not fetched: the new tab is enough
         await page.context().route('https://github.com/**', (route) => route.fulfill({ body: 'GitHub' }));
         const [opened] = await Promise.all([page.context().waitForEvent('page'), isMobile ? link.tap() : link.click()]);

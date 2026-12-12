@@ -6,6 +6,8 @@
 export interface FieldError {
     /** The error's line, for the field's row: its id is the field's description. */
     line: HTMLElement;
+    /** Whether the rules refuse the field's words now: nothing is said. */
+    fails(): boolean;
     /** Checks the field now, and as it is typed from now on. True when the rules take it. */
     check(): boolean;
     /** Says this, and follows the typing from now on: the server refused what the rules took. */
@@ -39,6 +41,7 @@ export function fieldError(input: HTMLInputElement, id: string, why: () => strin
     });
     return {
         line,
+        fails: () => why() !== '',
         check,
         refuse(message) {
             checking = true;

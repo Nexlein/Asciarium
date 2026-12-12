@@ -1,12 +1,14 @@
 // A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the
-// fish drawn big, its name and number, the day it was made and its days in the tank, and the marks of the visitor's
-// own fish and the newest. Built with textContent and placed by its transform: the only layout it reads is its own
-// size, when it shows and when the tank is laid out again (a font come in). Hidden from screen readers: the list of
-// fish (list.ts) gives them the same words (docs/adr/0010-accessibility-and-motion.md).
+// fish drawn big, its name and number, the day it was made and its days in the tank, and the marks of the visitor's own
+// fish and the newest, and its links (links.ts). Built with textContent and placed by its transform: the only layout it
+// reads is its own size, when it shows and when the tank is laid out again (a font come in). Hidden from screen
+// readers, its links out of the Tab order: the list of fish (list.ts) gives them the same words and links
+// (docs/adr/0010-accessibility-and-motion.md).
 import type { Lang } from '../core/lang.ts';
 import { prefersReducedMotion } from '../ui/motion.ts';
 import type { Member } from './cast.ts';
 import { facts, piece } from './facts.ts';
+import { linkList } from './links.ts';
 import { glowLike } from './render.ts';
 import type { NameBox } from './render.ts';
 import { clamp } from './sim.ts';
@@ -141,7 +143,9 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             meta.append(date, days);
             const box = piece('card-marks');
             box.append(...marks);
-            pane.replaceChildren(specimen, title, meta, ...(marks.length ? [box] : []));
+            // Its links, for a mouse or a finger: the keyboard and screen readers have them in the list
+            const links = linkList(member.fish.links, lang, false);
+            pane.replaceChildren(specimen, title, meta, ...(marks.length ? [box] : []), ...(links ? [links] : []));
             for (const property of TILT_PROPERTIES) pane.style.removeProperty(property);
             // Shown from hidden, so it comes in again from one fish to the next (@starting-style in tank.css)
             if (!card.hidden) {

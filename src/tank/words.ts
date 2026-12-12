@@ -2,16 +2,17 @@
 // fish swim, the sentence a screen reader reads for the whole tank, one described image
 // (docs/adr/0010-accessibility-and-motion.md), a fish's date and marks on its card, a fish read aloud from the list, a
 // report asked for and what became of it, where the visitor's own fish stands, and the words of making one.
-import type { Me, NameRefusal } from '../../shared/api.ts';
+import type { LinkRefusal, Me, NameRefusal } from '../../shared/api.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
 import { SHAPED } from '../../shared/fish.ts';
+import type { LinkKind } from '../../shared/links.ts';
 import { NAME_MAX } from '../../shared/name.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import type { Dictionary } from '../i18n/en.ts';
 import type { Member } from './cast.ts';
-import type { MakeOutcome, ReportResult } from './data.ts';
+import type { LinksOutcome, MakeOutcome, ReportResult } from './data.ts';
 
 /** How many names the described image gives: past this, "including" the first ones. */
 const NAMED = 3;
@@ -142,7 +143,8 @@ export function spokenText(member: Member, now: number, lang: Lang): string {
         longDateText(createdAt, lang),
         longDaysText(createdAt, now, lang),
         ...marksText(member, lang),
-        ...statesText(member, lang)
+        ...statesText(member, lang),
+        ...(Object.keys(member.fish.links ?? {}).length > 0 ? [DICTIONARIES[lang].links.has] : [])
     ].join(', ');
 }
 
@@ -213,9 +215,9 @@ export function nameErrorText(reason: NameRefusal, lang: Lang): string {
     return said[reason];
 }
 
-/** The line under the count when a name was refused once the maker was closed: the fish was not added. */
-export function notAddedText(lang: Lang): string {
-    return DICTIONARIES[lang].maker.notAdded;
+/** The line under the count when a name or a link was refused once the maker was closed: the fish was not added. */
+export function notAddedText(refused: 'name' | 'link', lang: Lang): string {
+    return refused === 'name' ? DICTIONARIES[lang].maker.notAdded : DICTIONARIES[lang].links.notAdded;
 }
 
 /** What stopped a new fish, said in the maker: too many from this network, the tank full for the day, or no answer. */
@@ -231,4 +233,37 @@ export function makeFailedText(
 /** The line under the count once the visitor's new fish swims: "Your fish Bulle swims in the tank." */
 export function madeText(name: string, lang: Lang): string {
     return named(DICTIONARIES[lang].maker.made, name);
+}
+
+/** Why a link was refused, said under its field: too long, no address of its kind, not https, or a word or an address
+ * the server keeps to itself. */
+export function linkErrorText(kind: LinkKind, reason: LinkRefusal, lang: Lang): string {
+    const words = DICTIONARIES[lang].links;
+    const said = {
+        'too-long': words.tooLong,
+        'not-a-link': words.notA[kind],
+        'not-https': words.notHttps,
+        refused: words.refused
+    };
+    return said[reason];
+}
+
+/** What became of the links sent, said in their pane's foot; a refused one is said under its field (linkErrorText),
+ * and this only under the count, once the pane was closed. */
+export function linksText(outcome: LinksOutcome['outcome'], lang: Lang): string {
+    const words = DICTIONARIES[lang].links;
+    const said = {
+        saved: words.saved,
+        'bad-link': words.notSaved,
+        'no-fish': words.noFish,
+        'too-many': words.tooMany,
+        'links-locked': words.locked,
+        failed: words.failed
+    };
+    return said[outcome];
+}
+
+/** How a fish's links are named for screen readers, in the list: "Nemo's links". */
+export function linksOfText(name: string, lang: Lang): string {
+    return named(DICTIONARIES[lang].links.of, name);
 }
