@@ -375,28 +375,32 @@ export function bubbleLooks(random: Random): string {
     return sizes.map((size) => round[size]).join('') + glyph(random, GLYPHS.star);
 }
 
-/** Lets out a bubble, unless the tank holds enough already, its looks drawn from `random`: the fish's or the vents'. */
+/** Lets out a bubble, unless the tank holds enough already, its looks drawn from `random`: the fish's or the vents'.
+ * Drawn either way, so how many bubbles the vents have out never changes what the fish draw next. */
 function blow(world: World, x: number, y: number, marked: boolean, random: Random): void {
-    if (world.bubbles.length >= (marked ? MAX_BUBBLES : ORDINARY_BUBBLES)) return;
     const looks = bubbleLooks(random);
+    const glow = random();
+    const rise = between(random, 34, 52);
+    const phase = between(random, 0, 2 * Math.PI);
+    if (world.bubbles.length >= (marked ? MAX_BUBBLES : ORDINARY_BUBBLES)) return;
     world.bubbles.push({
         id: world.bubbleId++,
         x,
         y,
         glyph: looks[0]!,
         looks,
-        glow: random(),
+        glow,
         marked,
         from: y,
         life: 0,
-        rise: between(random, 34, 52),
-        phase: between(random, 0, 2 * Math.PI),
+        rise,
+        phase,
         popping: undefined
     });
 }
 
 /** The floor's anemones and chests: each lets out a burst of one to four bubbles now and then, the first anywhere in
- * its first wait and a half, so the tank never opens on every anemone at once. */
+ * its first wait and a half, so the tank never opens on every one at once. */
 export function setVents(world: World, spots: readonly { x: number; y: number }[]): void {
     world.vents = spots.map(({ x, y }) => {
         const every = between(world.ventRandom, 2.2, 4.2);

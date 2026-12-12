@@ -666,6 +666,22 @@ describe('bubbles', () => {
         );
     });
 
+    it('lets the fish swim the same whenever the page lays the vents out, however many bubbles they have out', () => {
+        const vents = Array.from({ length: 6 }, (_, i) => ({ x: 100 + 150 * i, y: 650 }));
+        // A minute of steps, the vents laid out again at one of them, as a font come in or a resize does
+        const swum = (relaidAt?: number) => {
+            const world = createWorld(7, TANK);
+            for (let i = 0; i < 8; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, count: 8, depth: 1 });
+            setVents(world, vents);
+            for (let step = 0; step < 60 / STEP; step++) {
+                if (step === relaidAt) setVents(world, vents);
+                advance(world, STEP);
+            }
+            return { fish: world.fish.map(({ x, y }) => [x, y]), next: world.random() };
+        };
+        expect(swum(12)).toEqual(swum());
+    });
+
     it('grow as they rise, and pop at the surface', () => {
         const world = createWorld(1, TANK);
         setVents(world, [{ x: 300, y: 650 }]);
