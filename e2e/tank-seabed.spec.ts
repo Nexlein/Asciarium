@@ -189,6 +189,27 @@ test('in forced colours, the sand and the footer lie on the page’s own ground'
     expect(grounds[0]).toMatch(/^none rgb\(/);
 });
 
+test('a motif in pixels draws its tones lighter and darker, and in forced colours all in its character’s one colour', async ({
+    page
+}) => {
+    // The floor of one seed on a wide screen, which draws it with motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md);
+    // a phone's narrower floor may hold none
+    await seedRandom(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const fills = () =>
+        page.evaluate(() =>
+            [...document.querySelectorAll<SVGSVGElement>('.seabed svg.motif')].map((motif) => ({
+                colour: getComputedStyle(motif).color,
+                fills: [...new Set([...motif.querySelectorAll('path')].map((path) => getComputedStyle(path).fill))]
+            }))
+        );
+    await page.goto('/');
+    await expect(page.locator('.seabed svg.motif').first()).toBeAttached();
+    expect((await fills()).some(({ fills: tones }) => tones.length > 1)).toBe(true);
+    await page.emulateMedia({ forcedColors: 'active' });
+    for (const { colour, fills: tones } of await fills()) expect(tones).toEqual([colour]);
+});
+
 test('the seabed keeps its own spacing under the visitor’s text spacing, its characters on their columns', async ({
     page
 }) => {
