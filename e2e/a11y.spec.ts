@@ -20,13 +20,15 @@ import { openMaker, reachedMiddle } from './tank.ts';
 /** axe's tags for the WCAG 2.2 AA success criteria: those of 2.0, 2.1 and 2.2, levels A and AA. */
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-/** Each WCAG 2.2 AA rule the page breaks as it is now, with the elements that break it. The dunes left out: dots and
- * commas of sand, hidden from screen readers, pure decoration, which WCAG 1.4.3 does not ask to contrast; axe reads
- * them as text once the tank clips its overflow (overflow: clip, which it does not take as clipping). */
+/** Each WCAG 2.2 AA rule the page breaks as it is now, with the elements that break it. The dunes and the seabed left
+ * out: dots, commas and lines drawn with characters, hidden from screen readers, pure decoration, which WCAG 1.4.3
+ * does not ask to contrast. axe reads the dunes as text once the tank clips its overflow (overflow: clip, which it
+ * does not take as clipping), and the seabed's pieces under a pane's glass, where the floor drawn at random may put
+ * them. */
 function violations(page: Page) {
     return page.evaluate(async (tags) => {
         const found = await (window as unknown as { axe: typeof axe }).axe.run(
-            { include: [document], exclude: [['.dunes']] },
+            { include: [document], exclude: [['.dunes'], ['.seabed']] },
             { runOnly: { type: 'tag', values: tags } }
         );
         return found.violations.map(({ id, nodes }) => ({
@@ -168,16 +170,25 @@ test('on a phone, every word in the tank is 14 px at least: with the list open, 
     await page.getByRole('option').nth(1).click();
     expect(await smallWords(page)).toEqual([]);
     // No card beside the list on a phone: closed, a tap on a fish a finger reaches shows its card, held still (reduced
-    // motion). A tap on the words or the water would put the card away
+    // motion). A tap on the words or the water would put the card away. A fish beside the words may leave its card no
+    // clear place: a second tap lets it go, and the next fish is tried
     await list.click();
-    let middle: { x: number; y: number } | undefined;
+    const card = page.locator('.card');
+    let shown = false;
     for (const one of await page.locator('.tank .fish').all()) {
-        middle = await one.evaluate(reachedMiddle);
-        if (middle) break;
+        const middle = await one.evaluate(reachedMiddle);
+        if (!middle) continue;
+        await page.touchscreen.tap(middle.x, middle.y);
+        shown = await expect(card)
+            .toBeVisible({ timeout: 1000 })
+            .then(
+                () => true,
+                () => false
+            );
+        if (shown) break;
+        await page.touchscreen.tap(middle.x, middle.y);
     }
-    if (!middle) throw new Error('no fish a finger reaches');
-    await page.touchscreen.tap(middle.x, middle.y);
-    await expect(page.locator('.card')).toBeVisible();
+    expect(shown, 'a fish a finger reaches, its card shown').toBe(true);
     expect(await smallWords(page)).toEqual([]);
     await page.getByRole('button', { name: en.links.edit }).click();
     await expect(page.getByRole('form', { name: en.links.edit })).toBeVisible();
