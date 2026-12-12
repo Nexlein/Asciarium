@@ -246,18 +246,19 @@ test.describe("the visitor's own links", () => {
         ]);
     });
 
-    test('a link the server refuses is said under its field; too many changes, in the foot; Escape closes it', async ({
+    test('a link the server refuses is said under its field; too many changes, or links the owner took off, in the foot; Escape closes it', async ({
         page,
         allowedErrors
     }) => {
-        allowedErrors.push(statusOf(400, 429));
+        allowedErrors.push(statusOf(400, 429, 403));
         const fish = named();
         await answer(page, { fish }, fish[2]);
         const tooMany: Refusal = { status: 429, json: { error: 'too-many' } satisfies ApiError };
         const sent = await answerLinks(
             page,
             { status: 400, json: { error: 'bad-link', kind: 'github', reason: 'refused' } },
-            tooMany
+            tooMany,
+            { status: 403, json: { error: 'links-locked' } satisfies ApiError }
         );
         await page.goto('/');
         await page.getByRole('button', { name: en.links.edit }).click();
@@ -270,7 +271,11 @@ test.describe("the visitor's own links", () => {
         await github.fill('bubbles');
         await pane.getByRole('button', { name: en.links.save }).click();
         await expect(pane.getByRole('status')).toHaveText(en.links.tooMany);
-        expect(sent).toHaveLength(2);
+        await pane.getByRole('button', { name: en.links.save }).click();
+        await expect(pane.getByRole('status')).toHaveText(en.links.locked);
+        // Taken off for good: gone from the fields too
+        await expect(github).toHaveValue('');
+        expect(sent).toHaveLength(3);
         await page.keyboard.press('Escape');
         await expect(pane).toBeHidden();
         await expect(page.getByRole('button', { name: en.links.edit })).toBeFocused();
@@ -300,5 +305,67 @@ test.describe("the visitor's own links", () => {
         await expect(page.locator('.intro-own')).toBeFocused();
         await expect(pane).toBeHidden();
         await expect(page.getByRole('button', { name: en.links.edit })).toBeHidden();
+    });
+
+    test('"no fish" while /api/me still says it swims: nothing sure to say, so the links failed, and the pane stays', async ({
+        page,
+        allowedErrors
+    }) => {
+        allowedErrors.push(statusOf(403));
+        const fish = named();
+        await answer(page, { fish }, fish[2]);
+        await answerLinks(page, { status: 403, json: { error: 'no-fish' } });
+        await page.goto('/');
+        await page.getByRole('button', { name: en.links.edit }).click();
+        const pane = page.getByRole('form', { name: en.links.edit });
+        await pane.getByRole('textbox', { name: en.links.kinds.github }).fill('bubbles');
+        await pane.getByRole('button', { name: en.links.save }).click();
+        await expect(pane.getByRole('status')).toHaveText(en.links.failed);
+        await expect(pane).toBeVisible();
+        await expect(page.getByRole('button', { name: en.links.edit })).toBeVisible();
+    });
+
+    test('closed while the links go: what stopped them is said under the count; what was typed meanwhile stays', async ({
+        page,
+        allowedErrors
+    }) => {
+        allowedErrors.push(statusOf(429));
+        const fish = named();
+        const own = fish[2]!;
+        await answer(page, { fish }, own);
+        // Each answer waits for its turn
+        const turns: (() => void)[] = [];
+        const answers: { status: number; json: unknown }[] = [
+            { status: 429, json: { error: 'too-many' } satisfies ApiError },
+            { status: 200, json: { status: 'swimming', fish: { ...own, links: { github: 'bubbles' } } } satisfies Me }
+        ];
+        await page.route('**/api/me', async (route) => {
+            if (route.request().method() !== 'PATCH') return route.fallback();
+            const next = answers.shift();
+            await new Promise<void>((go) => turns.push(go));
+            return next ? route.fulfill(next) : route.abort();
+        });
+        await page.goto('/');
+        const button = page.getByRole('button', { name: en.links.edit });
+        await button.click();
+        const pane = page.getByRole('form', { name: en.links.edit });
+        const github = pane.getByRole('textbox', { name: en.links.kinds.github });
+        const linkedin = pane.getByRole('textbox', { name: en.links.kinds.linkedin });
+        await github.fill('bubbles');
+        await pane.getByRole('button', { name: en.links.save }).click();
+        await expect.poll(() => turns.length).toBe(1);
+        await page.keyboard.press('Escape');
+        await expect(pane).toBeHidden();
+        turns.shift()?.();
+        await expect(page.locator('.intro-own')).toHaveText(en.links.tooMany);
+        // Opened again: saved, while the visitor types in another field
+        await button.click();
+        await pane.getByRole('button', { name: en.links.save }).click();
+        await expect.poll(() => turns.length).toBe(1);
+        await linkedin.fill('bubbles-b');
+        turns.shift()?.();
+        await expect(pane.getByRole('status')).toHaveText(en.links.saved);
+        await expect(linkedin).toHaveValue('bubbles-b');
+        await expect(github).toHaveValue('bubbles');
     });
 });

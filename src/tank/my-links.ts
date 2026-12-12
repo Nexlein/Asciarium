@@ -46,9 +46,10 @@ interface MyLinksHandlers {
     own(): Fish | undefined;
     /** The links changed: the fish as the API now keeps them. */
     saved(fish: Fish): void;
-    /** The API says the visitor's fish swims no more: the tank asks where it stands, and says so. */
-    gone(): void;
-    /** Links sent were refused once the pane was closed: the tank says so under the count. */
+    /** The API says the visitor's fish swims no more: the tank asks where it stands, and says so. False when it cannot
+     * tell: no answer, or the fish swims after all. */
+    gone(): Promise<boolean>;
+    /** The links sent did not go through, and the pane was closed meanwhile: the tank says why under the count. */
     stopped(why: string): void;
 }
 
@@ -77,23 +78,30 @@ export function createMyLinks(parts: MyLinksParts, lang: Lang, to: MyLinksHandle
             fields?.focus();
         }
     });
-    // What became of the links sent: kept, the fields then holding them as the fish now shows them; one refused, said
-    // under its field, which takes the focus unless the visitor put it elsewhere meanwhile; or what stopped them, in
-    // the foot, and under the count too when the pane was closed meanwhile
-    const afterSave = (outcome: LinksOutcome, from: LinkFields) => {
-        if (outcome.outcome === 'saved') {
-            to.saved(outcome.fish);
-            from.fill(outcome.fish.links);
-        } else if (outcome.outcome === 'bad-link') {
+    // What became of the links sent: kept, the fields then holding them as the fish now shows them, unless the visitor
+    // typed meanwhile; one refused, said under its field, which takes the focus unless the visitor put it elsewhere
+    // meanwhile; taken off by the owner, gone from the fish and the fields; or what stopped them, in the foot, and
+    // under the count too when the pane was closed meanwhile
+    const afterSave = async (outcome: LinksOutcome, from: LinkFields, sent: string) => {
+        if (outcome.outcome === 'bad-link') {
             if (!pane.hidden && focusFree(pane, button)) from.focus(outcome.kind);
             from.refuse(outcome.kind, linkErrorText(outcome.kind, outcome.reason, lang));
             if (pane.hidden) to.stopped(linksText(outcome.outcome, lang));
             return;
-        } else if (outcome.outcome === 'no-fish') to.gone();
-        const text = linksText(outcome.outcome, lang);
+        }
+        if (outcome.outcome === 'saved') {
+            to.saved(outcome.fish);
+            if (JSON.stringify(from.sent()) === sent) from.fill(outcome.fish.links);
+        } else if (outcome.outcome === 'links-locked') {
+            const own = to.own();
+            if (own) to.saved({ ...own, links: undefined });
+            from.fill(undefined);
+        }
+        const result = outcome.outcome === 'no-fish' && !(await to.gone()) ? 'failed' : outcome.outcome;
+        const text = linksText(result, lang);
         said.textContent = text;
         // Kept, or the fish gone (the tank says where it stands): nothing more to say under the count
-        if (pane.hidden && outcome.outcome !== 'saved' && outcome.outcome !== 'no-fish') to.stopped(text);
+        if (pane.hidden && result !== 'saved' && result !== 'no-fish') to.stopped(text);
     };
     // One at a time: the button keeps the focus while the links go (aria-disabled), and a second press does nothing
     let sending = false;
@@ -105,8 +113,9 @@ export function createMyLinks(parts: MyLinksParts, lang: Lang, to: MyLinksHandle
         sending = true;
         save.setAttribute('aria-disabled', 'true');
         said.textContent = '';
-        void saveLinks(from.sent())
-            .then((outcome) => afterSave(outcome, from))
+        const sent = from.sent();
+        void saveLinks(sent)
+            .then((outcome) => afterSave(outcome, from, JSON.stringify(sent)))
             .finally(() => {
                 sending = false;
                 save.removeAttribute('aria-disabled');

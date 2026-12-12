@@ -871,8 +871,9 @@ html:not(.js) .intro-fish {
 }
 
 /* The list of fish, the maker and the visitor's own links (src/tank/list.ts, src/tank/maker.ts, src/tank/my-links.ts):
-   a pane of glass under the words, one at a time, what it holds scrolling inside, kept within the room the tank leaves under them (--room, src/tank/pane.ts)
-   less a gap above the floor, though never shorter than a few rows. It slides in, unless motion is reduced */
+   a pane of glass under the words, one at a time, what it holds scrolling inside, kept within the room the tank leaves
+   under them (--room, src/tank/pane.ts) less a gap above the floor, though never shorter than a few rows. It slides in,
+   unless motion is reduced */
 .fish-list,
 .fish-maker,
 .links-pane {
@@ -1190,7 +1191,8 @@ html:not(.js) .intro-fish {
 }
 
 /* A fish drawn in a line of characters, in its pane (the card, the list, the maker, the links' pane): mono, one line,
-   spaces kept; each sets its own size. After .maker-face, which shares the glyph's element and sets a font of its own */
+   spaces kept; each sets its own size. After .maker-face, which shares the glyph's element and sets a font of its
+   own */
 .card-specimen,
 .fish-row-fish,
 .maker-fish,
@@ -1466,8 +1468,8 @@ html:not(.js) .intro-fish {
     display: none;
 }
 
-/* The links' pane: the fish whose links they are at the top, its name under it as in the maker, the fields between,
-   the button that saves them at the foot */
+/* The links' pane: the fish whose links they are at the top, its name beside it, the fields between, the button that
+   saves them at the foot */
 .links-top {
     display: flex;
     align-items: baseline;

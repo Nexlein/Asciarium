@@ -243,6 +243,9 @@ export function createFishSender(): FishSender {
 
 /** What became of the links sent: saved, the fish as the API now keeps it; a link refused, and why; the visitor's
  * fish swims no more; too many changes today; or no answer to read. */
+// Every error the links' pane acts on: any other answer is "failed"
+const LINKS_ERRORS = ['bad-link', 'no-fish', 'too-many', 'links-locked'] as const;
+
 export type LinksOutcome =
     | { outcome: 'saved'; fish: Fish }
     | { outcome: 'bad-link'; kind: LinkKind; reason: LinkRefusal }
@@ -260,11 +263,10 @@ export async function saveLinks(links: SentLinks): Promise<LinksOutcome> {
         }
         // An error counts only with its own status: a proxy or a page from another origin answers too
         const error = answer?.error;
-        if (error === 'no-fish' || error === 'too-many' || error === 'links-locked') {
-            return ERRORS[error] === response.status ? { outcome: error } : FAILED;
-        }
-        const link = error === 'bad-link' && response.status === ERRORS[error] ? refusedLink(answer) : undefined;
-        return link ? { outcome: 'bad-link', ...link } : FAILED;
+        if (!isOneOf(LINKS_ERRORS, error) || ERRORS[error] !== response.status) return FAILED;
+        if (error !== 'bad-link') return { outcome: error };
+        const link = refusedLink(answer);
+        return link ? { outcome: error, ...link } : FAILED;
     } catch {
         return FAILED;
     }

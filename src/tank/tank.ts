@@ -388,6 +388,8 @@ export function startTank(): void {
         saved(fish) {
             const own = ownMember();
             if (!own) return;
+            // Another fish than the one swimming here (another tab made one since): it comes in as theirs
+            if (own.fish.id !== fish.id) return joinOwn({ status: 'swimming', fish });
             own.fish = fish;
             list.refresh();
             if (held === own) {
@@ -395,11 +397,11 @@ export function startTank(): void {
                 placeCard();
             }
         },
-        gone() {
+        async gone() {
             const ours = focusFree(linking.pane, linking.button);
-            void ownGone().then((stands) => {
-                if (stands && ours) ownLine.focus();
-            });
+            const stands = await ownGone();
+            if (stands && ours) ownLine.focus();
+            return stands;
         },
         stopped: sayOwn
     });
