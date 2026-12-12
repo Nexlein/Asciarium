@@ -448,17 +448,27 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <!-- Making the visitor's fish: the fields are built from the lists of parts (src/tank/maker-fields.ts) -->
                 <form class="fish-maker glass" id="fish-maker" aria-label="{{maker.title}}" novalidate hidden>
                     <div class="maker-top">
-                        <!-- The fish as it is made, its name under it: a picture, its words are the fields' -->
-                        <div class="maker-preview" aria-hidden="true">
-                            <span class="maker-fish"></span>
-                            <span class="maker-name"></span>
-                        </div>
-                        <button type="button" class="pill maker-surprise">
+                        <!-- Pixel icons (src/tank/pixel-art/icons.ts) either side of the name: the links' tab, first
+                             so the focus meets it before the name, as the eye does; and the die -->
+                        <button type="button" class="pill maker-links" title="{{links.tab}}">
                             <span class="bracket" aria-hidden="true"></span>
-                            {{maker.random}}
+                            <span class="maker-icon"></span>
                             <span class="bracket" aria-hidden="true"></span>
                         </button>
-                        <!-- The fish drawn, part by part: the preview is a picture -->
+                        <!-- The fish as it is made, a tab per part (src/tank/maker-stage.ts), its name under it -->
+                        <span class="maker-fish"></span>
+                        <div class="maker-naming"></div>
+                        <button
+                            type="button"
+                            class="pill maker-surprise"
+                            aria-label="{{maker.random}}"
+                            title="{{maker.random}}"
+                        >
+                            <span class="bracket" aria-hidden="true"></span>
+                            <span class="maker-icon"></span>
+                            <span class="bracket" aria-hidden="true"></span>
+                        </button>
+                        <!-- The fish drawn, part by part: its characters are hidden, its tabs say only the parts -->
                         <p class="visually-hidden maker-surprise-said" aria-live="polite"></p>
                     </div>
                     <div class="maker-fields"></div>

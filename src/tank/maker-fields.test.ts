@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODIES, EYES, HUE_MAX, SIZES, TAILS } from '../../shared/fish.ts';
+import { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
 import { randomParts } from './maker-fields.ts';
 
 /** A random source that gives these draws in turn. */
@@ -9,33 +9,33 @@ const draws =
         values.shift() ?? 0;
 
 describe('the fish the maker starts from', () => {
-    it('takes the first shapes and hue 0 from the lowest draws', () => {
+    it("takes the first shapes and the first swatch's hue, red's, from the lowest draws", () => {
         expect(randomParts(() => 0)).toEqual({
             tail: '><',
             body: '(',
             eye: '°',
             size: 2,
-            colours: { tail: 0, body: 0, eye: 0 }
+            colours: { tail: 28, body: 28, eye: 28 }
         });
     });
 
-    it('reaches the last shapes and HUE_MAX from the highest draws', () => {
+    it("reaches the last shapes and the last swatch's hue, pink's, from the highest draws", () => {
         expect(randomParts(() => 0.9999)).toEqual({
             tail: TAILS.at(-1),
             body: BODIES.at(-1),
             eye: EYES.at(-1),
             size: SIZES.at(-1),
-            colours: { tail: HUE_MAX, body: HUE_MAX, eye: HUE_MAX }
+            colours: { tail: 353, body: 353, eye: 353 }
         });
     });
 
-    it('draws the shapes, then the size, then a hue for each coloured part, never the ink', () => {
+    it("draws the shapes, then the size, then a swatch's hue for each coloured part, never the ink", () => {
         expect(randomParts(draws(0.2, 0.5, 0.7, 0.4, 0.1, 0.5, 0.75))).toEqual({
             tail: '}<',
             body: '#',
             eye: '@',
             size: 3,
-            colours: { tail: 36, body: 180, eye: 270 }
+            colours: { tail: 28, body: 195, eye: 310 }
         });
     });
 });

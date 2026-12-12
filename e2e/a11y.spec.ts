@@ -2,7 +2,7 @@
 // as it loads, then on the home with the list of fish open on a fish, its card and its links, and asked to report it,
 // then with the maker open and a name and a link it refuses, then with the visitor's own links open and one refused.
 // axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it); motion is reduced, so it reads each
-// piece where it rests, not halfway in. Then what forced colours keep of the glass, the fish and the maker's sliders,
+// piece where it rests, not halfway in. Then what forced colours keep of the glass, the fish and the maker's swatches,
 // and on a phone, the size of every word in the tank. Keyboard and screen reader flows: tank-*.spec.ts.
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
@@ -122,15 +122,18 @@ for (const lang of LANGS) {
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
             const { pane, name } = await openMaker(page, words);
             await page.evaluate(axe.source);
-            expect(await violations(page)).toEqual([]);
+            // Each part's panel, then the links'
+            for (const part of [words.maker.tail, words.maker.body, words.maker.eye]) {
+                await pane.getByRole('tab', { name: part }).click();
+                expect(await violations(page)).toEqual([]);
+            }
             await pane.getByRole('tab', { name: words.links.tab }).click();
             await pane.getByRole('textbox', { name: words.links.kinds.site }).fill('http://bulle.example');
             expect(await violations(page)).toEqual([]);
             await pane.getByRole('button', { name: words.maker.send }).click();
-            // The name refused first: its tab shows; then the link refused, in its own
+            // The name refused first, the focus in it; then the link refused, its tab still shown
             await expect(name).toHaveAttribute('aria-invalid', 'true');
             expect(await violations(page)).toEqual([]);
-            await pane.getByRole('tab', { name: words.links.tab }).click();
             await expect(pane.getByRole('textbox', { name: words.links.kinds.site })).toHaveAttribute(
                 'aria-invalid',
                 'true'
@@ -202,7 +205,7 @@ test('on a phone, every word in the tank is 14 px at least: with the list open, 
     await answerMaking(page);
     await page.goto('/');
     await (await openMaker(page)).name.fill('Bulle');
-    await expect(page.locator('.maker-name')).toHaveText('Bulle');
+    await expect(page.locator('.maker-tag').first()).toBeVisible();
     expect(await smallWords(page)).toEqual([]);
 });
 
@@ -230,19 +233,27 @@ test('in forced colours, the list of fish has an edge and the fish stand out fro
     expect(look.fish).not.toContain(look.floor);
 });
 
-// The hue's track is a gradient, which forced colours drop: the sliders go back to the system's own
-test("in forced colours, the maker has an edge and its sliders are the system's own", async ({ page }) => {
+// Forced colours would paint every swatch the system's one colour: they keep their own, and the one chosen is
+// ringed in the system's highlight
+test('in forced colours, the maker has an edge and its swatches keep their colours', async ({ page }) => {
     await answer(page, { fish: named() });
     await answerMaking(page);
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/');
     await openMaker(page);
-    const look = await page.evaluate(() => ({
-        edge: getComputedStyle(document.querySelector('.fish-maker') as Element).borderTopStyle,
-        sliders: [...document.querySelectorAll('.maker-hue')].map((slider) => getComputedStyle(slider).appearance)
-    }));
+    const look = await page.evaluate(() => {
+        const swatches = [...document.querySelectorAll('#maker-panel-tail .maker-swatch')];
+        const chosen = document.querySelector('#maker-panel-tail input:checked + .maker-swatch');
+        return {
+            edge: getComputedStyle(document.querySelector('.fish-maker') as Element).borderTopStyle,
+            colours: new Set(swatches.map((swatch) => getComputedStyle(swatch).backgroundColor)).size,
+            swatches: swatches.length,
+            ring: chosen ? getComputedStyle(chosen).outlineStyle : 'none'
+        };
+    });
     expect(look.edge).toBe('solid');
-    expect(look.sliders).toEqual(['auto', 'auto', 'auto']);
+    expect(look.colours).toBe(look.swatches);
+    expect(look.ring).toBe('solid');
 });
 
 /** Every other page in each language: the 404 today. */
