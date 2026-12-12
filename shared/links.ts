@@ -1,8 +1,8 @@
-// A fish's links (docs/adr/0033-links-on-a-fish.md): the one list of the kinds a visitor may leave, for the page and the
-// server alike. Each kind reads what a visitor types to the value kept, or says why not; builds the address the value
-// leads to; and says what the card and the list show. Everything else goes through `LINKS`: a new kind is one entry
-// here and its words (src/i18n), a dropped one is skipped as a stored fish is read (`readLinks`). The server's word
-// check and its list of link shorteners come on top (server/links.ts).
+// A fish's links (docs/adr/0033-links-on-a-fish.md): the one list of the kinds a visitor may leave, for the page and
+// the server alike. Each kind reads what a visitor types to the value kept, or says why not; builds the address the
+// value leads to; and says what the card and the list show. Everything else goes through `LINKS`: a new kind is one
+// entry here and its words (src/i18n), a dropped one is skipped as a stored fish is read (`readLinks`). The server's
+// word check and its list of link shorteners come on top (server/links.ts).
 import { fieldsOf } from './json.ts';
 
 /** Longest raw input, in UTF-16 code units: refused before anything else runs on it. */
@@ -11,7 +11,7 @@ export const LINK_INPUT_MAX = 200;
 const SITE_MAX = 100;
 
 /** Why a link is refused: the API answers with it, and the page says it in words. */
-const LINK_ERRORS = ['too-long', 'not-a-link', 'not-https'] as const;
+export const LINK_ERRORS = ['too-long', 'not-a-link', 'not-https'] as const;
 export type LinkError = (typeof LINK_ERRORS)[number];
 export type LinkResult = { ok: true; value: string } | { ok: false; error: LinkError };
 
@@ -20,7 +20,7 @@ interface LinkRule {
     read(input: string): LinkResult;
     /** The address the value leads to: always https, built here, never taken as typed but for a site. */
     href(value: string): string;
-    /** What the card and the list show. */
+    /** What the card and the list show, beside the kind's name: no more than tells it from another of its kind. */
     shown(value: string): string;
 }
 
@@ -53,7 +53,8 @@ const GITHUB_HOSTS = /^(?:www\.)?github\.com$/;
 // A host name: labels of letters, digits and inner hyphens, then a top-level domain of letters. No IP address, no
 // single name such as localhost; `xn--` (look-alike letters, as names refuse them) is checked apart
 const HOST = /^(?=.{4,253}$)(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z]{2,24}$/;
-const SCHEME = /^([a-z][a-z\d+.-]*):/i;
+// A scheme before its colon; none with a dot, so a host with its port ("example.com:443") reads as an address
+const SCHEME = /^([a-z][a-z\d+-]*):/i;
 
 function readSite(input: string): LinkResult {
     const scheme = SCHEME.exec(input)?.[1]?.toLowerCase();
@@ -83,7 +84,7 @@ export const LINKS = {
             return name !== undefined && LINKEDIN_NAME.test(name) ? kept(name) : NOT_A_LINK;
         },
         href: (name) => `https://www.linkedin.com/in/${name}`,
-        shown: (name) => `in/${name}`
+        shown: (name) => name
     },
     github: {
         read(input) {
@@ -94,7 +95,7 @@ export const LINKS = {
             return name !== undefined && GITHUB_NAME.test(name) ? kept(name) : NOT_A_LINK;
         },
         href: (name) => `https://github.com/${name}`,
-        shown: (name) => `@${name}`
+        shown: (name) => name
     },
     site: {
         read: readSite,

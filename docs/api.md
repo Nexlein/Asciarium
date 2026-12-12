@@ -113,16 +113,16 @@ sequenceDiagram
 
 A fish's maker may leave a LinkedIn profile, a GitHub account and a site, one of each at most, when making it (`links` in `NewFish`, checked after the parts and before any Redis call) and change them later, while it swims ([ADR 0033](adr/0033-links-on-a-fish.md)). Each kind reads its text in `shared/links.ts`: the value kept, the address it leads to (always https, built by the server but for a site) and what the page shows.
 
-| Step | Checks                                                                                              | Refused                             |
-| ---- | --------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 1    | the count per instance, as on every route ([ADR 0020](adr/0020-command-budget-per-network.md))      | 429 `too-many`                      |
-| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish                  | 400 `bad-request`, 403 `bad-origin` |
-| 3    | `links` is an object of known kinds and texts                                                       | 400 `bad-request`                   |
-| 4    | each text its kind reads; then the word list in what the page would show, and no link shortener     | 400 `bad-link`, with the kind       |
-| 5    | the cookie's signature                                                                              | 403 `no-fish`                       |
-| 6    | Redis: the visitor's fish swims                                                                     | 403 `no-fish`                       |
-| 7    | the changes of the day of the fish, of the address and of its block (`LIMITS` in `server/rules.ts`) | 429 `too-many`                      |
-| 8    | the store: it still swims, with the number it was read with                                         | 403 `no-fish`; 503 `unavailable`    |
+| Step | Checks                                                                                                | Refused                                              |
+| ---- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 1    | the count per instance, as on every route ([ADR 0020](adr/0020-command-budget-per-network.md))        | 429 `too-many`                                       |
+| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish                    | 400 `bad-request`, 403 `bad-origin`                  |
+| 3    | `links` is an object of known kinds and texts                                                         | 400 `bad-request`                                    |
+| 4    | each text its kind reads; then the word list in what the page would show, and no link shortener       | 400 `bad-link`, with the kind                        |
+| 5    | the cookie's signature                                                                                | 403 `no-fish`                                        |
+| 6    | Redis: the visitor's fish swims                                                                       | 403 `no-fish`                                        |
+| 7    | the changes of the day of the fish, of the address and of its block (`LIMITS` in `server/rules.ts`)   | 429 `too-many`                                       |
+| 8    | the store: it still swims, with the number it was read with, and the owner did not take its links off | 403 `no-fish`; 503 `unavailable`; 403 `links-locked` |
 
 - The links sent take the place of the fish's own: an empty text takes its link off, and nothing else of the fish changes, its name included. Nothing else of the body is read.
 - No form token: the cookie names one fish, which made the guards of a new fish already; the limits per fish, address and block guard the commands.
@@ -228,6 +228,7 @@ Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one 
 | `bad-origin`   | 403    | on a write: no Origin, or not one of this environment's                                                                                                 |
 | `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                                                   |
 | `no-fish`      | 403    | reporting, or changing links, without a fish of your own that swims (a hidden or removed fish can do neither)                                           |
+| `links-locked` | 403    | the owner took this fish's links off (`npm run moderate -- unlink`): they no longer change                                                              |
 | `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed; or no route has that address under `/api`                                                       |
 | `has-fish`     | 409    | this browser already made a fish, which swims or is hidden                                                                                              |
 | `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                                                               |

@@ -116,12 +116,16 @@ redis.call('SREM', KEYS[3], ARGV[1])
 return 'done'`;
 
 // A fish's links changed (docs/adr/0033-links-on-a-fish.md). KEYS: the fish, the tank; ARGV: its number as read, its
-// JSON as it becomes, and "owner" when the owner takes them off, which a hidden fish allows too. Only the links and the
-// number ever change in a fish's JSON: the same number means the rest is as read
+// JSON as it becomes, and "owner" when the owner takes them off, which a hidden fish allows too, and which marks the
+// fish `unlinked`: its visitor's changes are refused from then on. Only the links and the number ever change in a
+// fish's JSON: the same number means the rest is as read
 const SET_LINKS = `
 local status = redis.call('HGET', KEYS[1], 'status')
-if status ~= 'swimming' and (ARGV[3] ~= 'owner' or status ~= 'hidden') then return 'gone' end
+local owner = ARGV[3] == 'owner'
+if status ~= 'swimming' and (not owner or status ~= 'hidden') then return 'gone' end
 if redis.call('HGET', KEYS[1], 'number') ~= ARGV[1] then return 'changed' end
+if owner then redis.call('HSET', KEYS[1], 'unlinked', 1)
+elseif redis.call('HEXISTS', KEYS[1], 'unlinked') == 1 then return 'locked' end
 local before = redis.call('HGET', KEYS[1], 'json')
 redis.call('HSET', KEYS[1], 'json', ARGV[2])
 if status == 'swimming' then
@@ -274,14 +278,17 @@ export class RedisStore implements OwnerStore {
         return cleanFish(fish, Number(number));
     }
 
-    async setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed'> {
+    async setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed' | 'locked'> {
         const changed = cleanFish({ ...fish, links }, fish.number);
         const outcome = await this.#setLinks(changed, 'visitor');
         return outcome === 'done' ? changed : outcome;
     }
 
-    /** Writes a fish's JSON with its new links, as SET_LINKS checks it. */
-    async #setLinks(fish: Fish, by: 'visitor' | 'owner'): Promise<'done' | 'gone' | 'changed'> {
+    /** Writes a fish's JSON with its new links, as SET_LINKS checks it: only a visitor's change is ever `locked`. */
+    async #setLinks<By extends 'visitor' | 'owner'>(
+        fish: Fish,
+        by: By
+    ): Promise<'done' | 'gone' | 'changed' | (By extends 'visitor' ? 'locked' : never)> {
         const keys = [`fish:${fish.id}`, 'tank'];
         const args = [fish.number, JSON.stringify(fish), by];
         return (await this.#one(evalCommand(SET_LINKS, keys, args))) as 'done' | 'gone' | 'changed';

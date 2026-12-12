@@ -1,0 +1,300 @@
+// A fish's links (src/tank/links.ts, docs/adr/0033-links-on-a-fish.md), as the production build serves it: on its card
+// for a mouse, under the list's rows for the keyboard and screen readers, typed in the maker, and changed in the pane
+// of the visitor's own links while their fish swims. Each opens in a new tab, and says so.
+import type { Page, Route } from '@playwright/test';
+import type { ApiError, Me } from '../shared/api.ts';
+import type { Fish } from '../shared/fish.ts';
+import { en } from '../src/i18n/en.ts';
+import { fr } from '../src/i18n/fr.ts';
+import { latest } from '../tests/fixtures.ts';
+import type { Refusal } from './answers.ts';
+import { answer, answerMaking, named } from './answers.ts';
+import { expect, statusOf, test } from './fixtures.ts';
+import { openMaker, reachedMiddle, seedRandom } from './tank.ts';
+
+/** named()'s four, Nemo with every kind of link and Ada with one: Bubbles, the visitor's, with none. */
+function linked(): Fish[] {
+    const [nemo, ada, ...rest] = named();
+    if (!nemo || !ada) throw new Error('named() gives four fish');
+    return [
+        { ...nemo, links: { linkedin: 'nielsen-cb', github: 'Nexlein', site: 'https://nexlein.dev/projects' } },
+        { ...ada, links: { github: 'ada-l' } },
+        ...rest
+    ];
+}
+
+/** The rel every link to a visitor's address carries. */
+const REL = 'nofollow ugc noopener noreferrer';
+
+/** Answers `PATCH /api/me` with these answers in turn, the last one again; the bodies sent, in order. Other methods
+ * fall back to `answer`'s: register this after it. */
+async function answerLinks(page: Page, ...answers: (Me | Refusal)[]): Promise<unknown[]> {
+    const sent: unknown[] = [];
+    await page.route('**/api/me', async (route: Route) => {
+        if (route.request().method() !== 'PATCH') return route.fallback();
+        sent.push(route.request().postDataJSON());
+        const next = answers[Math.min(sent.length, answers.length) - 1];
+        if (!next) return route.abort();
+        return route.fulfill('status' in next && typeof next.status === 'number' ? next : { json: next });
+    });
+    return sent;
+}
+
+test.describe("a fish's links", () => {
+    test('the list gives the chosen fish its links, each one Tab stop that opens a new tab; the card shows them too', async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a keyboard');
+        const fish = linked();
+        await answer(page, { fish }, fish[2]);
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        const listbox = page.getByRole('listbox', { name: en.tank.list });
+        // Bubbles, the visitor's, first: no links, so no place for them
+        const place = page.locator('.fish-list-links');
+        await expect(place).toBeHidden();
+        await page.keyboard.press('ArrowDown');
+        const links = page.getByRole('list', { name: "Nemo's links" }).getByRole('link');
+        await expect(links).toHaveCount(3);
+        const names = [
+            'LinkedIn nielsen-cb (opens in a new tab)',
+            'GitHub Nexlein (opens in a new tab)',
+            'Site nexlein.dev/projects (opens in a new tab)'
+        ];
+        const addresses = [
+            'https://www.linkedin.com/in/nielsen-cb',
+            'https://github.com/Nexlein',
+            'https://nexlein.dev/projects'
+        ];
+        for (const [at, name] of names.entries()) {
+            await expect(links.nth(at)).toHaveAccessibleName(name);
+            await expect(links.nth(at)).toHaveAttribute('href', addresses[at] ?? '');
+            await expect(links.nth(at)).toHaveAttribute('target', '_blank');
+            await expect(links.nth(at)).toHaveAttribute('rel', REL);
+        }
+        // The card shows the same links, out of the Tab order and hidden from screen readers
+        const cardLinks = page.locator('.card .fish-link');
+        await expect(cardLinks).toHaveCount(3);
+        for (const [at, address] of addresses.entries())
+            await expect(cardLinks.nth(at)).toHaveAttribute('href', address);
+        await expect(cardLinks.first()).toHaveAttribute('tabindex', '-1');
+        // Tab leaves the rows for the links, then the links for the foot
+        await page.keyboard.press('Tab');
+        await expect(links.first()).toBeFocused();
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await expect(links.last()).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Shift+Tab');
+        await expect(listbox.getByRole('option', { selected: true })).toBeFocused();
+        // Another fish: its links in their place; one with none, and the place goes
+        await page.keyboard.press('ArrowDown');
+        await expect(page.getByRole('list', { name: "Ada's links" }).getByRole('link')).toHaveAccessibleName(
+            'GitHub ada-l (opens in a new tab)'
+        );
+        await expect(page.locator('.card .fish-link')).toHaveCount(1);
+        await page.keyboard.press('ArrowDown');
+        await expect(place).toBeHidden();
+        await expect(page.locator('.card .fish-link')).toHaveCount(0);
+    });
+
+    test('a link on the card opens a new tab from a mouse or a finger, and the card stays', async ({
+        page,
+        isMobile
+    }) => {
+        // One fish, below the words on every screen (seedRandom), with its links
+        await seedRandom(page);
+        const [nemo] = linked();
+        await answer(page, { fish: [nemo!] });
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        let middle: { x: number; y: number } | undefined;
+        await expect.poll(async () => (middle = await fish.evaluate(reachedMiddle)), { timeout: 15_000 }).toBeTruthy();
+        const { x, y } = middle ?? { x: 0, y: 0 };
+        await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
+        const link = page.locator('.card .fish-link').nth(1);
+        await expect(link).toBeVisible();
+        // The address itself is not fetched: the new tab is enough
+        await page.context().route('https://github.com/**', (route) => route.fulfill({ body: 'GitHub' }));
+        const [opened] = await Promise.all([page.context().waitForEvent('page'), isMobile ? link.tap() : link.click()]);
+        expect(opened.url()).toBe('https://github.com/Nexlein');
+        await opened.close();
+        await expect(page.locator('.card .card-name')).toHaveText('Nemo');
+    });
+
+    test('in French, the kinds, the place and the new tab in its words', async ({ page }) => {
+        const fish = linked();
+        await answer(page, { fish }, fish[2]);
+        await page.goto('/fr/');
+        await page.getByRole('button', { name: fr.tank.list }).click();
+        await page.getByRole('option').nth(1).click();
+        await expect(
+            page.getByRole('list', { name: 'Liens de Nemo' }).getByRole('link', { name: /^GitHub/ })
+        ).toHaveAccessibleName('GitHub Nexlein (nouvel onglet)');
+    });
+});
+
+test.describe('links in the maker', () => {
+    test.beforeEach(({ page }) => seedRandom(page));
+
+    test('go with the fish as typed, the empty ones left out; one the rules refuse is said, and the fish waits', async ({
+        page
+    }) => {
+        await answer(page, { fish: named() });
+        const made: Fish = { ...latest(5)[0]!, name: 'Bulle', links: { github: 'bulle' } };
+        const sent = await answerMaking(page, { fish: made });
+        await page.goto('/');
+        const { pane, name } = await openMaker(page);
+        await name.fill('Bulle');
+        const group = pane.getByRole('group', { name: en.links.legend });
+        await expect(group).toHaveAccessibleDescription(en.links.hint);
+        const site = group.getByRole('textbox', { name: en.links.kinds.site });
+        const github = group.getByRole('textbox', { name: en.links.kinds.github });
+        await site.fill('http://bulle.example');
+        await github.fill('@bulle');
+        await pane.getByRole('button', { name: en.maker.send }).click();
+        // Refused before it goes: said under the field, which takes the focus
+        await expect(site).toBeFocused();
+        await expect(site).toHaveAttribute('aria-invalid', 'true');
+        await expect(site).toHaveAccessibleDescription(en.links.notHttps);
+        expect(sent).toEqual([]);
+        // The error follows the typing
+        await site.fill('');
+        await expect(site).not.toHaveAttribute('aria-invalid');
+        await pane.getByRole('button', { name: en.maker.send }).click();
+        await expect(page.locator('.intro-own')).toHaveText(en.maker.made.replace('{name}', 'Bulle'));
+        expect(sent).toEqual([expect.objectContaining({ name: 'Bulle', links: { github: '@bulle' } })]);
+    });
+
+    test('one the server refuses is said under its field, which takes the focus; the token is kept', async ({
+        page,
+        allowedErrors
+    }) => {
+        allowedErrors.push(statusOf(400));
+        await answer(page, { fish: named() });
+        const refused: Refusal = { status: 400, json: { error: 'bad-link', kind: 'site', reason: 'refused' } };
+        const sent = await answerMaking(page, refused, { fish: { ...latest(5)[0]!, name: 'Bulle' } });
+        await page.goto('/');
+        const { pane, name } = await openMaker(page);
+        await name.fill('Bulle');
+        const site = pane.getByRole('textbox', { name: en.links.kinds.site });
+        await site.fill('bulle.example');
+        const send = pane.getByRole('button', { name: en.maker.send });
+        await send.click();
+        await expect(site).toBeFocused();
+        await expect(site).toHaveAccessibleDescription(en.links.refused);
+        // Sent again without it, with the same token: the server spends none on a refused link
+        await site.fill('');
+        await send.click();
+        await expect(page.locator('.intro-own')).toHaveText(en.maker.made.replace('{name}', 'Bulle'));
+        expect(sent.map((body) => (body as { token: string }).token)).toEqual(['token-1', 'token-1']);
+    });
+});
+
+test.describe("the visitor's own links", () => {
+    test('the button shows only while their fish swims', async ({ page }) => {
+        const fish = named();
+        await answer(page, { fish }, fish[2], 'hidden');
+        await page.goto('/');
+        await expect(page.getByRole('button', { name: en.tank.list })).toBeVisible();
+        await expect(page.getByRole('button', { name: en.links.edit })).toBeHidden();
+    });
+
+    test('the pane starts from the fish links, saves them all, an empty field taking its link off, and the tank shows them', async ({
+        page
+    }) => {
+        const fish = linked();
+        const own = { ...fish[2]!, links: { github: 'bubbles', site: 'https://bubbles.example' } };
+        fish[2] = own;
+        await answer(page, { fish }, own);
+        const kept = { ...own, links: { linkedin: 'bubbles-b', github: 'bubbles' } };
+        const sent = await answerLinks(page, { status: 'swimming', fish: kept });
+        await page.goto('/');
+        const button = page.getByRole('button', { name: en.links.edit });
+        await button.click();
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        const pane = page.getByRole('form', { name: en.links.edit });
+        const linkedin = pane.getByRole('textbox', { name: en.links.kinds.linkedin });
+        const github = pane.getByRole('textbox', { name: en.links.kinds.github });
+        const site = pane.getByRole('textbox', { name: en.links.kinds.site });
+        await expect(linkedin).toBeFocused();
+        await expect(linkedin).toHaveValue('');
+        await expect(github).toHaveValue('bubbles');
+        await expect(site).toHaveValue('bubbles.example');
+        await linkedin.fill('https://www.linkedin.com/in/bubbles-b/');
+        await site.fill('');
+        await pane.getByRole('button', { name: en.links.save }).click();
+        await expect(pane.getByRole('status')).toHaveText(en.links.saved);
+        expect(sent).toEqual([{ links: { linkedin: 'https://www.linkedin.com/in/bubbles-b/', github: 'bubbles' } }]);
+        // The fields hold the links as the fish now shows them
+        await expect(linkedin).toHaveValue('bubbles-b');
+        await expect(site).toHaveValue('');
+        // Closed, and the list shows the fish's new links
+        await pane.getByRole('button', { name: en.links.close }).click();
+        await expect(button).toBeFocused();
+        await expect(pane).toBeHidden();
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await expect(page.getByRole('list', { name: "Bubbles's links" }).getByRole('link')).toHaveText([
+            /^LinkedIn bubbles-b/,
+            /^GitHub bubbles/
+        ]);
+    });
+
+    test('a link the server refuses is said under its field; too many changes, in the foot; Escape closes it', async ({
+        page,
+        allowedErrors
+    }) => {
+        allowedErrors.push(statusOf(400, 429));
+        const fish = named();
+        await answer(page, { fish }, fish[2]);
+        const tooMany: Refusal = { status: 429, json: { error: 'too-many' } satisfies ApiError };
+        const sent = await answerLinks(
+            page,
+            { status: 400, json: { error: 'bad-link', kind: 'github', reason: 'refused' } },
+            tooMany
+        );
+        await page.goto('/');
+        await page.getByRole('button', { name: en.links.edit }).click();
+        const pane = page.getByRole('form', { name: en.links.edit });
+        const github = pane.getByRole('textbox', { name: en.links.kinds.github });
+        await github.fill('spammy');
+        await github.press('Enter');
+        await expect(github).toHaveAccessibleDescription(en.links.refused);
+        await expect(github).toBeFocused();
+        await github.fill('bubbles');
+        await pane.getByRole('button', { name: en.links.save }).click();
+        await expect(pane.getByRole('status')).toHaveText(en.links.tooMany);
+        expect(sent).toHaveLength(2);
+        await page.keyboard.press('Escape');
+        await expect(pane).toBeHidden();
+        await expect(page.getByRole('button', { name: en.links.edit })).toBeFocused();
+    });
+
+    test('a fish hidden meanwhile: the button goes, and the line under the count says where it stands', async ({
+        page,
+        allowedErrors
+    }) => {
+        allowedErrors.push(statusOf(403));
+        const fish = named();
+        const own = fish[2]!;
+        await answer(page, { fish }, own);
+        await answerLinks(page, { status: 403, json: { error: 'no-fish' } });
+        await page.goto('/');
+        await page.getByRole('button', { name: en.links.edit }).click();
+        // Asked again, /api/me now says the fish is hidden
+        await page.route('**/api/me', (route) =>
+            route.request().method() === 'GET'
+                ? route.fulfill({ json: { status: 'hidden', fish: own } satisfies Me })
+                : route.fallback()
+        );
+        const pane = page.getByRole('form', { name: en.links.edit });
+        await pane.getByRole('textbox', { name: en.links.kinds.github }).fill('bubbles');
+        await pane.getByRole('button', { name: en.links.save }).click();
+        await expect(page.locator('.intro-own')).toHaveText(en.tank.ownHidden);
+        await expect(page.locator('.intro-own')).toBeFocused();
+        await expect(pane).toBeHidden();
+        await expect(page.getByRole('button', { name: en.links.edit })).toBeHidden();
+    });
+});

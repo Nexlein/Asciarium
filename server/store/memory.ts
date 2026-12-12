@@ -24,6 +24,8 @@ interface Expiring<T> {
 export class MemoryStore implements OwnerStore {
     readonly #now: () => number;
     readonly #fish = new Map<string, FishState>();
+    /** The fish whose links the owner took off: their visitors' links no longer change. */
+    readonly #unlinked = new Set<string>();
     #made = 0;
     readonly #expiring = new Map<string, Expiring<number>>();
     readonly #reports = new Map<string, { by: Map<string, number>; blocks: Map<string, number> }>();
@@ -63,10 +65,11 @@ export class MemoryStore implements OwnerStore {
         return Promise.resolve(made);
     }
 
-    setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed'> {
+    setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed' | 'locked'> {
         const state = this.#fish.get(fish.id);
         if (state?.status !== 'swimming') return Promise.resolve('gone');
         if (state.fish.number !== fish.number) return Promise.resolve('changed');
+        if (this.#unlinked.has(fish.id)) return Promise.resolve('locked');
         const changed = cleanFish({ ...state.fish, links }, fish.number);
         this.#fish.set(fish.id, { status: 'swimming', fish: changed });
         return Promise.resolve(changed);
@@ -182,6 +185,7 @@ export class MemoryStore implements OwnerStore {
         if (!state) return Promise.resolve('unknown');
         if (state.status === 'removed') return Promise.resolve('removed');
         this.#fish.set(id, { status: state.status, fish: cleanFish({ ...state.fish, links: {} }, state.fish.number) });
+        this.#unlinked.add(id);
         return Promise.resolve('done');
     }
 

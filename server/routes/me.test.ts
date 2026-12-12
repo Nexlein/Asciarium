@@ -167,6 +167,16 @@ describe('PATCH /api/me', () => {
         expect(await store.inner.find(hidden.id)).toEqual({ status: 'hidden', fish: hidden });
     });
 
+    it('takes no change once the owner took the links off', async () => {
+        const { settings, store } = watched();
+        const fish = await store.inner.create(newFish());
+        await store.inner.unlink(fish.id);
+        const response = await change(settings, fish.id);
+        expect(response.status).toBe(403);
+        expect(await response.json()).toEqual({ error: 'links-locked' });
+        expect(await store.inner.find(fish.id)).toEqual({ status: 'swimming', fish });
+    });
+
     it(`takes ${LIMITS.linksPerFish} changes a fish a day, then says when to come back`, async () => {
         const { settings, store } = watched();
         const fish = await store.inner.create(newFish());

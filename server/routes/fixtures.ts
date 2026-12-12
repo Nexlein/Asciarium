@@ -43,7 +43,7 @@ export class WatchedStore implements Store {
         return this.inner.create(fish);
     }
 
-    setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed'> {
+    setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed' | 'locked'> {
         this.calls.push('setLinks');
         return this.inner.setLinks(fish, links);
     }

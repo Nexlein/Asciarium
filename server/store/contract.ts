@@ -422,6 +422,9 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const { links: __, ...hiddenBare } = hiddenFish;
             expect(await store.find(hiddenFish.id)).toEqual({ status: 'hidden', fish: hiddenBare });
             expect(await store.unlink(randomUUID())).toBe('unknown');
+            // Taken off for good: the visitor cannot put links back
+            expect(await store.setLinks(bare, LINKED)).toBe('locked');
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: bare });
             await store.remove(fish.id);
             expect(await store.unlink(fish.id)).toBe('removed');
         });

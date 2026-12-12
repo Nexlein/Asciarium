@@ -30,7 +30,7 @@ describe('a LinkedIn link', () => {
 
     it('leads to the profile, and shows its short form', () => {
         expect(LINKS.linkedin.href('nielsen-cb')).toBe('https://www.linkedin.com/in/nielsen-cb');
-        expect(LINKS.linkedin.shown('nielsen-cb')).toBe('in/nielsen-cb');
+        expect(LINKS.linkedin.shown('nielsen-cb')).toBe('nielsen-cb');
     });
 });
 
@@ -57,7 +57,7 @@ describe('a GitHub link', () => {
 
     it('leads to the account, and shows its handle', () => {
         expect(LINKS.github.href('Nexlein')).toBe('https://github.com/Nexlein');
-        expect(LINKS.github.shown('Nexlein')).toBe('@Nexlein');
+        expect(LINKS.github.shown('Nexlein')).toBe('Nexlein');
     });
 });
 
@@ -67,7 +67,9 @@ describe('a site link', () => {
         ['https://nexlein.dev/', 'https://nexlein.dev'],
         ['HTTPS://Nexlein.DEV/Projects/', 'https://nexlein.dev/Projects/'],
         ['https://nexlein.dev/projects?utm_source=x#top', 'https://nexlein.dev/projects'],
-        ['https://my-site.co.uk/a/b', 'https://my-site.co.uk/a/b']
+        ['https://my-site.co.uk/a/b', 'https://my-site.co.uk/a/b'],
+        // https's own port, typed with no scheme: not taken for one
+        ['nexlein.dev:443/projects', 'https://nexlein.dev/projects']
     ])('keeps %j as %j', (input, address) => expect(kept('site', input)).toBe(address));
 
     it.each([
@@ -77,6 +79,7 @@ describe('a site link', () => {
         ['data:text/html,hi', 'not-a-link'],
         ['https://user:pass@nexlein.dev', 'not-a-link'],
         ['https://nexlein.dev:8443', 'not-a-link'],
+        ['nexlein.dev:8443', 'not-a-link'],
         ['https://192.168.0.1', 'not-a-link'],
         ['https://[::1]/', 'not-a-link'],
         ['https://localhost', 'not-a-link'],
@@ -111,6 +114,16 @@ describe('every kind', () => {
             if (!first.ok) throw new Error(kind);
             expect(readLink(kind, first.value)).toEqual(first);
         }
+    });
+
+    it('reads what it shows back to the same value: the page fills its fields with it', () => {
+        const values: Record<LinkKind, string> = {
+            linkedin: 'nielsen-cb',
+            github: 'Nexlein',
+            site: 'https://nexlein.dev/projects'
+        };
+        for (const kind of LINK_KINDS)
+            expect(readLink(kind, LINKS[kind].shown(values[kind]))).toEqual({ ok: true, value: values[kind] });
     });
 
     it('leads only to https', () => {

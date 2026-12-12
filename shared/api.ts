@@ -37,7 +37,8 @@ export interface NewFish extends FishParts {
     links?: SentLinks;
 }
 
-/** Links as a visitor types them: one text per kind, an empty one for none ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)). */
+/** Links as a visitor types them: one text per kind, an empty one for none ([ADR
+ * 0033](../docs/adr/0033-links-on-a-fish.md)). */
 export type SentLinks = Partial<Record<LinkKind, string>>;
 
 /** `PATCH /api/me`: the visitor's own fish takes these links in place of its own, while it swims. 200 with the fish
@@ -119,12 +120,15 @@ export const ERRORS = {
     'bad-token': 403,
     /** Reporting, and changing links, take a fish of your own that swims: not a hidden or a removed one. */
     'no-fish': 403,
+    /** The owner took this fish's links off: they no longer change. */
+    'links-locked': 403,
     'not-found': 404,
     /** This browser already made a fish: `fish` is that one, and `status` says whether it swims or is hidden. */
     'has-fish': 409,
     /** This browser's fish was removed by the owner: no new fish. */
     'fish-removed': 409,
-    /** Too many fish or reports from this network, or too many changes of a fish's links today: wait for Retry-After. */
+    /** Too many fish or reports from this network, or too many changes of a fish's links today: wait for Retry-After.
+     */
     'too-many': 429,
     /** The tank took all its new fish of the day: wait for Retry-After. */
     'tank-full': 429,
@@ -139,7 +143,8 @@ type ApiErrorCode = keyof typeof ERRORS;
 /** Why the server refuses a name: one of the page's own checks, or "refused", a word it keeps to itself. */
 export type NameRefusal = NameError | 'refused';
 
-/** Why the server refuses a link: one of the page's own checks, or "refused", a word or an address it keeps to itself. */
+/** Why the server refuses a link: one of the page's own checks, or "refused", a word or an address it keeps to itself.
+ */
 export type LinkRefusal = LinkError | 'refused';
 
 /** An error answer. Only "bad-name", "bad-link" and "has-fish" carry more than the code: "has-fish", the fish as `Me`

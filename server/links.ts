@@ -25,13 +25,25 @@ const SHORTENERS = [
     'v.gd'
 ];
 
-/** Whether a link the kind keeps is still refused: a shortener's address, or a listed word in what the card shows. */
+/** A path as the browser's address bar shows it: its percent codes read, when they make text. */
+function decoded(text: string): string {
+    try {
+        return decodeURIComponent(text);
+    } catch {
+        return text;
+    }
+}
+
+/** Whether a link the kind keeps is still refused: a shortener's address, or a listed word in what the card shows.
+ * A site's path keeps letters percent-encoded: its words are checked as the address bar shows them ("f%75ck"), and
+ * with each code a gap, so an encoded space joins no words ("a%20b"). */
 export function isRefusedLink(kind: LinkKind, value: string): boolean {
     if (kind === 'site') {
         const host = new URL(value).hostname;
         if (SHORTENERS.some((shortener) => host === shortener || host.endsWith(`.${shortener}`))) return true;
     }
-    return isRefusedLinkText(LINKS[kind].shown(value));
+    const shown = LINKS[kind].shown(value);
+    return [decoded(shown), shown.replaceAll(/%[\da-f]{2}/gi, ' ')].some((text) => isRefusedLinkText(text));
 }
 
 /** The links of a request's body, `{ kind: text }` with an empty text for none: the links to keep, or the answer that

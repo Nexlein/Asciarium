@@ -14,6 +14,13 @@ describe('isRefusedLink', () => {
         expect(isRefusedLink('site', 'https://shit.example.com')).toBe(true);
     });
 
+    it('reads a percent-encoded path as the address bar shows it, each code a gap', () => {
+        expect(isRefusedLink('site', 'https://example.com/f%75ck')).toBe(true);
+        expect(isRefusedLink('site', 'https://example.com/%66uck')).toBe(true);
+        expect(isRefusedLink('site', 'https://example.com/a%20b')).toBe(false);
+        expect(isRefusedLink('site', 'https://example.com/%E0%A4%A')).toBe(false);
+    });
+
     it('takes a reserved name, the owner’s own site, and words that only hold a listed one', () => {
         expect(isRefusedLink('site', 'https://nexlein.dev')).toBe(false);
         expect(isRefusedLink('github', 'Nexlein')).toBe(false);

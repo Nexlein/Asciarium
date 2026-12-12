@@ -50,8 +50,9 @@ export interface Store {
     /** Takes the next number (the first fish is #0) and puts the fish in the tank, in one step. */
     create(fish: Omit<Fish, 'number'>): Promise<Fish>;
     /** Gives a swimming fish, as it was read, these links in place of its own (none takes them all off): the fish as it
-     * now is; `gone` when it swims no more; `changed` when its number changed since it was read (the owner's swap). */
-    setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed'>;
+     * now is; `gone` when it swims no more; `changed` when its number changed since it was read (the owner's swap);
+     * `locked` once the owner took its links off (`unlink`). */
+    setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed' | 'locked'>;
     /** True the first time a form token's nonce is seen; it is kept `ttl` seconds. */
     spendNonce(nonce: string, ttl: number): Promise<boolean>;
     /** Adds one to every counter, or to none: when one is already at its max, nothing moves and the answer is its
@@ -107,8 +108,8 @@ export interface OwnerStore extends Store {
      * hiding it again takes new reporters from three blocks that had not reported it. A removed fish has nothing left
      * to restore. */
     restore(id: string, now: number): Promise<OwnerOutcome>;
-    /** Takes a swimming or hidden fish's links off, and leaves it as it is otherwise
-     * ([ADR 0033](../../docs/adr/0033-links-on-a-fish.md)). */
+    /** Takes a swimming or hidden fish's links off for good, and leaves it as it is otherwise: its visitor can no longer
+     * put links back ([ADR 0033](../../docs/adr/0033-links-on-a-fish.md)). */
     unlink(id: string): Promise<OwnerOutcome>;
     /** Gives two fish each other's number (the owner's fish takes #0, [ADR 0012](../../docs/adr/0012-fish-numbers.md)). */
     swap(first: string, second: string): Promise<OwnerOutcome>;

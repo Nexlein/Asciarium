@@ -7,7 +7,7 @@
 //   npm run moderate -- hide <id>...        takes fish out of the tank until you decide
 //   npm run moderate -- delete <id>...      deletes them for good; their numbers stay taken
 //   npm run moderate -- restore <id>...     puts them back in the tank; hiding one again takes new reporters
-//   npm run moderate -- unlink <id>...      takes their links off, and leaves them as they are (ADR 0033)
+//   npm run moderate -- unlink <id>...      takes their links off for good, and leaves them as they are (ADR 0033)
 //   npm run moderate -- swap <id> <id>      gives two fish each other's number (your fish takes #0, ADR 0012)
 //   npm run moderate -- export <file>       writes every fish to the file, replacing it: the backup (ADR 0017)
 //   npm run moderate -- import <file>       loads that file into an empty database, after asking
