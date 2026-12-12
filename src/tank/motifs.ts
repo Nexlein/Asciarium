@@ -97,8 +97,14 @@ export function speck(random: Random): Rows {
     return kind < 0.7 ? ['o'] : kind < 0.85 ? ['oo'] : ['o', 'o'];
 }
 
-/** A bubble `radius` pixels round its middle: its rim, lit at the top left; at none, one pixel. */
+/** How many pixels round a bubble grows at most: about as tall as its character, so it keeps as clear of the bar's
+ * controls as the character does (src/tank/tank.ts). */
+const BUBBLE_MOST = 3;
+
+/** A bubble `radius` pixels round its middle, BUBBLE_MOST at most: its rim, lit at the top left; at none, one
+ * pixel. */
 export function bubble(radius: number): Rows {
+    if (radius > BUBBLE_MOST) return bubble(BUBBLE_MOST);
     if (radius < 1) return ['o'];
     const wide = 2 * radius + 1;
     return drawn(wide, wide, (x, y) => {

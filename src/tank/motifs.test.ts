@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
+import { GLYPHS } from './glyphs.ts';
 import { FITS, bead, bubble, bud, eyes, flower, plume, pop, shell, speck, star } from './motifs.ts';
 import type { Rows } from './pixel-rows.ts';
 
@@ -65,6 +66,12 @@ describe('pixel motifs', () => {
                 })
             );
         }
+    });
+
+    it('grows a bubble no taller than a character, so it keeps clear of the bar as its character does', () => {
+        // The biggest round character's twin, @
+        expect(bubble(Math.floor((GLYPHS.round.length - 1) / 2)).length).toBeLessThanOrEqual(FITS.up + 1);
+        expect(bubble(9)).toEqual(bubble(3));
     });
 
     it('pops into sparks round where the bubble was, straight or slanted', () => {

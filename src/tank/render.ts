@@ -88,15 +88,11 @@ function place(element: HTMLElement, x: number, y: number, degrees = 0): void {
     element.style.transform = `translate(${(x + OVERHANG).toFixed(1)}px, ${(y + OVERHANG).toFixed(1)}px)${turned}`;
 }
 
-/** How many pixels round a bubble in pixels grows at most: about as tall as its character, so it keeps as clear of
- * the bar's controls as the character does (src/tank/tank.ts). */
-const BUBBLE_MOST = 3;
-
 /** A bubble's look in pixels: a rim as wide as its character is round (GLYPHS.round, two characters a pixel more, up
- * to BUBBLE_MOST), or sparks once it pops (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
+ * to a most, src/tank/motifs.ts), or sparks once it pops (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
 function bubbleMotif(glyph: string): SVGSVGElement {
     const size = GLYPHS.round.indexOf(glyph);
-    return motifArt(size < 0 ? motifs.pop(Math.random) : motifs.bubble(Math.min(Math.floor(size / 2), BUBBLE_MOST)));
+    return motifArt(size < 0 ? motifs.pop(Math.random) : motifs.bubble(Math.floor(size / 2)));
 }
 
 /** Draws the world's bubbles into `plane`: a span for each new one, its halo as wide as the bubble's own, gone with
