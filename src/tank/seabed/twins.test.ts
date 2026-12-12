@@ -3,7 +3,8 @@ import { seeded } from '../chance.ts';
 import { art, widthOf } from './grid.ts';
 import { tubeShape, tubes } from './pieces.ts';
 import { cellsOf, dress } from './pixels.ts';
-import type { Figure, Rows } from './pixels.ts';
+import type { Rows } from '../pixel-rows.ts';
+import type { Figure } from './pixels.ts';
 import { core, countOf, mixedWith, starFigure, tentacle, tubeFigure, withMotifs } from './twins.ts';
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);

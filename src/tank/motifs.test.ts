@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
 import { FITS, bead, bubble, bud, eyes, flower, plume, pop, shell, speck, star } from './motifs.ts';
-import type { Rows } from './seabed/pixels.ts';
+import type { Rows } from './pixel-rows.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
 

@@ -8,7 +8,8 @@ import { GRID } from './grid.ts';
 import { PLUME_IN, stalk } from './pieces.ts';
 import type { Sprite } from './grid.ts';
 import { ROAM, cellsOf, facesLeft, pose } from './pixels.ts';
-import type { Look, Pixels, Rows } from './pixels.ts';
+import type { Rows } from '../pixel-rows.ts';
+import type { Look, Pixels } from './pixels.ts';
 import { tentacle } from './twins.ts';
 import { motifArt, pixelArt } from '../pixel-svg.ts';
 

@@ -272,9 +272,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Style, Mix, ASCII_ONLY, mixOf, styleOf, Styler, styler, partsOf, pixelParts
   - → tank/chance
   - ← tank/seabed/compose, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/tank
-- **motifs.ts** (117) — Pixel motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md): the pixel twins of single characters, a bead, a star, a flower, a speck of sno...
-  - exports: FITS, TONES, bead, star, flower, bud, shell, plume, eyes, speck, bubble, pop
-  - → tank/chance, tank/seabed/grid, tank/seabed/pixels
+- **motifs.ts** (127) — Pixel motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md): the pixel twins of single characters, a bead, a star, a flower, a speck of sno...
+  - exports: FITS, COLUMN, TONES, bead, star, flower, bud, shell, plume, eyes, speck, bubble, pop
+  - → tank/chance, tank/pixel-rows, tank/seabed/grid
   - ← tank/decor, tank/pixel-svg, tank/render, tank/seabed/compose, tank/seabed/scenes, tank/seabed/twins
 - **pane.ts** (133) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts) and the maker (maker.ts), one open...
   - exports: focusFree, composing, PaneHandlers, Pane, shownPane, createPane
@@ -288,15 +288,18 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Body, GAITS, Gait, PATHS, MOVES, Move, Swim, Personality, PLAIN_SWIM, personalityOf
   - → tank/chance, tank/turns
   - ← tank/render, tank/sim, tank/tank
-- **pixel-svg.ts** (48) — Pixel drawings in the page (docs/adr/0029-small-creatures-are-pixel-art.md, docs/adr/0032-ascii-and-pixel-art-mixed.md): rows of letters ...
+- **pixel-rows.ts** (19) — Pixel drawings as rows of letters, top first, '.' clear: the shape the seabed's figures (src/tank/seabed/pixels.ts) and the motifs (src/t...
+  - exports: Rows, PIXEL, drawn, clear
+  - ← tank/motifs, tank/pixel-svg, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/pixels, tank/seabed/twins
+- **pixel-svg.ts** (49) — Pixel drawings in the page (docs/adr/0029-small-creatures-are-pixel-art.md, docs/adr/0032-ascii-and-pixel-art-mixed.md): rows of letters ...
   - exports: pixelArt, motifArt
-  - → tank/motifs, tank/seabed/pixels
+  - → tank/motifs, tank/pixel-rows, tank/seabed/pixels
   - ← tank/decor, tank/render, tank/seabed/draw
 - **pointer.ts** (126) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/cast, tank/sim
   - ← tank/tank
-- **render.ts** (553) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
+- **render.ts** (549) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
   - exports: OVERHANG, MONO, NAME, nameShift, bubbleDrawer, paint, waveOf, leanOf, paintSwimming, beatPlace, swingOf, swimAt, TurnCharacters, turnCharacters, GlyphLook, turnLooks, glowLike, NameBox, ShownFish, fishDrawer
   - → shared/fish, tank/cast, tank/glyphs, tank/hues, tank/personality, tank/motifs, tank/pixel-svg, tank/school, tank/screen, tank/sim, tank/turns
   - ← tank/card, tank/decor, tank/facts, tank/light, tank/maker-fields, tank/seabed/compose, tank/seabed/seabed, tank/tank
@@ -334,17 +337,17 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Range, Budget, BUDGET
   - → tank/screen
   - ← tank/seabed/compose, tank/seabed/scenes
-- **compose.ts** (305) — The seabed, drawn at random for each visit (docs/adr/0028-the-seabed-is-drawn-at-random.md): sand of a drawn kind, a few scenes spread al...
+- **compose.ts** (306) — The seabed, drawn at random for each visit (docs/adr/0028-the-seabed-is-drawn-at-random.md): sand of a drawn kind, a few scenes spread al...
   - exports: Living, Creature, Seabed, composeSeabed, livingOf
-  - → tank/render, tank/screen, tank/sim, tank/chance, tank/mix, tank/motifs, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/pixels, tank/seabed/pieces, tank/seabed/scenes
+  - → tank/render, tank/screen, tank/sim, tank/chance, tank/mix, tank/motifs, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/pixels, tank/pixel-rows, tank/seabed/pieces, tank/seabed/scenes
   - ← tank/seabed/draw, tank/seabed/life, tank/seabed/scenes, tank/seabed/seabed
-- **draw.ts** (381) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
+- **draw.ts** (392) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
   - exports: Way, Posed, DrawnSeabed, SeabedParts, drawSeabed
-  - → tank/seabed/compose, tank/seabed/grid, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/twins, tank/pixel-svg
+  - → tank/seabed/compose, tank/seabed/grid, tank/seabed/pieces, tank/seabed/pixels, tank/pixel-rows, tank/seabed/twins, tank/pixel-svg
   - ← tank/seabed/life, tank/seabed/seabed
 - **grid.ts** (101) — The seabed's drawings: characters on a grid, each with the classes that colour it (src/styles/seabed.css) and, for a living thing, a hue ...
   - exports: GRID, Cell, Sprite, space, blank, art, widthOf, textOf, hasClass, tinted, edge, trimmed, narrowed
-  - → tank/seabed/pixels
+  - → tank/pixel-rows
   - ← tank/motifs, tank/seabed/compose, tank/seabed/draw, tank/seabed/ground, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins
 - **ground.ts** (176) — The sand the seabed's pieces lie on (docs/adr/0028-the-seabed-is-drawn-at-random.md): a grid of characters with the sand's surface line a...
   - exports: Ground, createGround, farDunes
@@ -358,10 +361,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Rock, rock, bush, fan, TubeShape, tubeShape, tubes, Flowers, flowers, grass, starfish, trinket, turns, stalk, AnemoneShape, anemoneShape, PLUME_IN, eyes
   - → tank/chance, tank/glyphs, tank/seabed/grid
   - ← tank/decor, tank/seabed/compose, tank/seabed/draw, tank/seabed/scenes, tank/seabed/twins
-- **pixels.ts** (632) — The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a figure of square pixels in ...
-  - exports: Palette, Rows, drawn, clear, Tone, Dye, Figure, colour, Look, Pixels, PIXEL, ROAM, dress, facesLeft, pose, cellsOf, CLAM, SCALLOP, SEAHORSE, SHRIMP, ANCHOR, URCHIN, CRAB, HERMIT, SNAIL, bottle, chest, pebbles, COCKLE, SPIRAL
-  - → tank/chance, tank/seabed/grid
-  - ← tank/motifs, tank/pixel-svg, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/scenes, tank/seabed/twins
+- **pixels.ts** (618) — The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a figure of square pixels in ...
+  - exports: Palette, Tone, Dye, Figure, colour, Look, Pixels, ROAM, dress, facesLeft, pose, cellsOf, CLAM, SCALLOP, SEAHORSE, SHRIMP, ANCHOR, URCHIN, CRAB, HERMIT, SNAIL, bottle, chest, pebbles, COCKLE, SPIRAL
+  - → tank/chance, tank/pixel-rows, tank/seabed/grid
+  - ← tank/pixel-svg, tank/seabed/compose, tank/seabed/draw, tank/seabed/scenes, tank/seabed/twins
 - **scenes.ts** (429) — The seabed's scenes (docs/adr/0028-the-seabed-is-drawn-at-random.md): a reef, a coral garden, a wreck and a meadow, each a group of piece...
   - exports: Lay, Part, star, posy, trinketPart, creature, ANEMONE, anemoneBed, reef, garden, wreck, meadow
   - → tank/sim, tank/chance, tank/seabed/budget, tank/seabed/compose, tank/seabed/grid, tank/seabed/ground, tank/glyphs, tank/mix, tank/motifs, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/twins
@@ -370,9 +373,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: SeabedHandle, startSeabed
   - → tank/render, tank/screen, tank/chance, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/life, tank/mix
   - ← tank/tank
-- **twins.ts** (176) — The seabed's twins (docs/adr/0032-ascii-and-pixel-art-mixed.md): what may be drawn in characters or in pixels, or in characters with some...
-  - exports: countOf, withMotifs, mixedWith, starFigure, tubeFigure, tentacle, core
-  - → tank/chance, tank/mix, tank/motifs, tank/seabed/grid, tank/seabed/pieces, tank/seabed/pixels
+- **twins.ts** (183) — The seabed's twins (docs/adr/0032-ascii-and-pixel-art-mixed.md): what may be drawn in characters or in pixels, or in characters with some...
+  - exports: countOf, withMotifs, mixedWith, StarShape, starShape, starFigure, tubeFigure, tentacle, core
+  - → tank/chance, tank/mix, tank/motifs, tank/pixel-rows, tank/seabed/grid, tank/seabed/pieces, tank/seabed/pixels
   - ← tank/seabed/draw, tank/seabed/scenes
 - tests: compose.test.ts, grid.test.ts, ground.test.ts, life.test.ts, pieces.test.ts, pixels.test.ts, twins.test.ts
 

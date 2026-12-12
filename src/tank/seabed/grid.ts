@@ -1,7 +1,7 @@
 // The seabed's drawings: characters on a grid, each with the classes that colour it (src/styles/seabed.css) and, for a
 // living thing, a hue of its own (docs/adr/0028-the-seabed-is-drawn-at-random.md); now and then a pixel motif in a
 // character's place (docs/adr/0032-ascii-and-pixel-art-mixed.md). Pure: no page, no randomness.
-import type { Rows } from './pixels.ts';
+import type { Rows } from '../pixel-rows.ts';
 
 /** The grid's type: 12 px characters on 12 px rows, so box lines join, its foot this far over its plane's. A column
  * is the mono font's advance wide, 7.2 px by its metrics, which some systems round down to 7 px: the page measures it

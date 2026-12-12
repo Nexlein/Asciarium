@@ -10,7 +10,8 @@ import type { Seabed } from './compose.ts';
 import { GRID, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import * as pixels from './pixels.ts';
-import type { Look, Rows } from './pixels.ts';
+import type { Rows } from '../pixel-rows.ts';
+import type { Look } from './pixels.ts';
 import { ANEMONE } from './scenes.ts';
 
 const { ROAM, cellsOf } = pixels;

@@ -4,12 +4,16 @@
 // Its letters name tones, not colours: the page draws them in the colour the character would take, lighter or
 // darker, so a motif follows the theme, a hue's drift and forced colours as the characters do. Pure: no page.
 import type { Random } from './chance.ts';
+import { PIXEL, drawn } from './pixel-rows.ts';
+import type { Rows } from './pixel-rows.ts';
 import { GRID } from './seabed/grid.ts';
-import { PIXEL, drawn } from './seabed/pixels.ts';
-import type { Rows } from './seabed/pixels.ts';
 
 /** How many whole pixels a character's place holds: across the narrowest column, and up a row. */
 export const FITS = { across: Math.floor(GRID.narrowest / PIXEL), up: GRID.line / PIXEL } as const;
+
+/** How many pixels the narrowest column spans, a part of one included: where a drawing many columns wide lays its
+ * columns' edges. */
+export const COLUMN = GRID.narrowest / PIXEL;
 
 /** The tones a motif's letters name: in the character's colour, lighter, darker, or an anemone's tip colour; '.'
  * clear. */

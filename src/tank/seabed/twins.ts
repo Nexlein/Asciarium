@@ -4,15 +4,13 @@
 // (src/tank/motifs.ts). Pure: no page.
 import type { Random } from '../chance.ts';
 import { pixelParts } from '../mix.ts';
-import { FITS } from '../motifs.ts';
-import { GRID, hasClass } from './grid.ts';
+import { COLUMN, FITS } from '../motifs.ts';
+import { clear, drawn } from '../pixel-rows.ts';
+import type { Rows } from '../pixel-rows.ts';
+import { hasClass } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { TubeShape } from './pieces.ts';
-import { PIXEL, clear, drawn } from './pixels.ts';
-import type { Figure, Rows } from './pixels.ts';
-
-/** How many pixels a column of characters spans, at its narrowest. */
-const COLUMN = GRID.narrowest / PIXEL;
+import type { Figure } from './pixels.ts';
 
 /** How many cells of a drawing are of this class. */
 export function countOf(sprite: Sprite, cls: string): number {
