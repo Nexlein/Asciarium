@@ -20,20 +20,22 @@ const PACE = {
     eyes: 5000,
     bloom: 9000,
     hermit: 11_000,
+    chest: 14_000,
     glow: 9000,
     crabStep: 130,
     shrimp: 2600,
     shrimpStep: 180
 } as const;
 
-/** The share of its time a posed thing shows its first pose: a plume out, a clam shut, eyes open; each strays from it
- * by up to half what is left, so no two keep time. */
+/** The share of its time a posed thing shows its first pose: a plume out, a clam or a chest shut, eyes open; each
+ * strays from it by up to half what is left, so no two keep time. */
 const FIRST_POSE: Readonly<Record<Posed['kind'], number>> = {
     plume: 0.7,
     clam: 0.55,
     eyes: 0.94,
     bloom: 0.7,
-    hermit: 0.75
+    hermit: 0.75,
+    chest: 0.8
 };
 
 /** How far a drifting hue strays either side, in degrees. */

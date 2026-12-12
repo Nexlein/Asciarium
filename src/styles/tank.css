@@ -286,6 +286,11 @@
     rotate: 66deg;
 }
 
+/* A tentacle in pixels is drawn at its angle: it takes none of the turns above, whatever their order */
+.anemone > .tentacle.motif {
+    rotate: none;
+}
+
 .anemone-1 {
     --hue: 340;
     --tip: 20;
@@ -475,6 +480,53 @@
     text-shadow: 0 0 5px var(--snow);
 }
 
+/* Pixel motifs (src/tank/pixel-art/motifs.ts, src/tank/seabed/motifs.ts), in a character's place: square pixels,
+   kept sharp, in the colour the character would take, lighter or darker, or an anemone's tip colour
+   (docs/adr/0032-ascii-and-pixel-art-mixed.md) */
+.motif {
+    overflow: visible;
+    shape-rendering: crispEdges;
+}
+
+.motif-light {
+    fill: color-mix(in oklab, currentColor 50%, #fff);
+}
+
+.motif-dark {
+    fill: color-mix(in oklab, currentColor 60%, #000);
+}
+
+.motif-tip {
+    fill: oklch(var(--fish-l) var(--fish-c) var(--tip));
+}
+
+.snow > .motif {
+    display: block;
+}
+
+/* A bubble in pixels: its middle where its character's would be, its halo as the character's */
+.bubble > .motif {
+    display: block;
+    translate: calc(0.5ch - 50%) calc(0.5lh - 50%);
+    filter: drop-shadow(0 0 calc(var(--halo) / 2) color-mix(in oklab, var(--cold) 60%, transparent));
+}
+
+.bubble-marked > .motif {
+    filter: drop-shadow(0 0 calc(var(--halo) / 2) color-mix(in oklab, var(--signal) 50%, transparent));
+}
+
+.tentacle-tip > .motif {
+    vertical-align: middle;
+}
+
+/* An anemone's core in pixels, on the sand line as its character is, up to its tentacles' feet */
+.anemone-core > .motif {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    translate: -50% 0;
+}
+
 /* Forced colours paint every character in the text's colour: what is not a fish takes the grey of quiet text, so the
    fish stand out from the floor and what drifts. The fish's rule outranks the far plane's haze, which Firefox drops,
    leaving its fish the grey they inherit */
@@ -487,6 +539,15 @@
     .plane .fish-part,
     .plane .fish-own {
         color: CanvasText;
+    }
+
+    /* A motif in one colour, its character's, without a halo */
+    .motif path {
+        fill: currentColor;
+    }
+
+    .bubble > .motif {
+        filter: none;
     }
 
     /* Text as it is: no blur, no shadow (Chromium and Firefox drop the shadow themselves; WebKit keeps it) */

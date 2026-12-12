@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { isDrawing } from '../../../tests/fixtures.ts';
+import { seeded } from '../chance.ts';
+import { GLYPHS } from '../glyphs.ts';
+import { BUBBLE_LINE, bubble, pop, speck } from './motifs.ts';
+import { PIXEL } from './rows.ts';
+
+const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
+
+describe('the tank’s pixel motifs', () => {
+    it('draws a speck of snow in its character’s place, a pixel or two', () => {
+        const specks = new Set(SEEDS.map((seed) => speck(seeded(seed)).join('/')));
+        expect(specks).toEqual(new Set(['o', 'oo', 'o/o']));
+    });
+
+    it('draws a bubble round, a pixel at first, its rim wider as it grows, lit at its top left', () => {
+        expect(bubble(0)).toEqual(['o']);
+        for (const radius of [1, 2, 3]) {
+            const rows = bubble(radius);
+            expect(isDrawing(rows)).toBe(true);
+            expect(rows).toHaveLength(2 * radius + 1);
+            // Round: the same turned a quarter, light aside
+            const plain = rows.map((row) => row.replaceAll('l', 'o'));
+            const turned = plain.map((_, x) => plain.map((row) => row[x]).join(''));
+            expect(turned).toEqual(plain);
+            // Open in its middle, lit only above and left of it
+            expect(rows[radius]![radius]).toBe('.');
+            rows.forEach((row, y) =>
+                Array.from(row).forEach((ch, x) => {
+                    if (ch === 'l') expect(x < radius && y < radius).toBe(true);
+                })
+            );
+        }
+    });
+
+    it('grows a bubble as tall as its character at most, to a pixel, so it keeps clear of the bar as its character does', () => {
+        // The biggest round character's twin, @, two characters a pixel more (src/tank/render.ts)
+        const biggest = bubble(Math.floor((GLYPHS.round.length - 1) / 2));
+        expect(Math.abs(biggest.length * PIXEL - BUBBLE_LINE)).toBeLessThanOrEqual(PIXEL / 2);
+        expect(bubble(20)).toEqual(biggest);
+    });
+
+    it('pops into sparks round where the bubble was, straight or slanted', () => {
+        const pops = new Set(SEEDS.map((seed) => pop(seeded(seed)).join('/')));
+        expect(pops.size).toBe(2);
+        for (const drawn of pops) {
+            const rows = drawn.split('/');
+            expect(isDrawing(rows)).toBe(true);
+            expect(rows[2]![2]).toBe('.');
+        }
+    });
+});

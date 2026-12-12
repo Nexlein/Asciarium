@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
-import { textOf, widthOf } from './grid.ts';
+import { GLYPHS } from '../glyphs.ts';
+import { hasClass, textOf, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { anemoneShape, bush, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
 
@@ -22,7 +23,7 @@ function rectangular(sprite: Sprite): boolean {
 
 /** Whether a drawing has cells that take a hue. */
 function tinted(sprite: Sprite): boolean {
-    return sprite.flat().some((cell) => cell.cls.split(' ').includes('tint'));
+    return sprite.flat().some((cell) => hasClass(cell, 'tint'));
 }
 
 describe('every piece', () => {
@@ -31,7 +32,11 @@ describe('every piece', () => {
             ...Object.values(SIZED).flatMap((make) =>
                 SEEDS.flatMap((seed) => [0, 0.5, 1].map((size) => make(seeded(seed), size)))
             ),
-            ...SEEDS.flatMap((seed) => [trinket(seeded(seed)), flowers(seeded(seed), 1).shut, starfish(seeded(seed))])
+            ...SEEDS.flatMap((seed) => [
+                trinket(seeded(seed), seed % 2 === 0),
+                flowers(seeded(seed), 1).shut,
+                starfish(seeded(seed))
+            ])
         ];
         for (const sprite of all) {
             expect(rectangular(sprite), textOf(sprite)).toBe(true);
@@ -79,8 +84,13 @@ describe('every piece', () => {
                 name
             ).toBeGreaterThanOrEqual(30);
         // One or a few characters: fewer shapes to take, still never one of a few
-        expect(shapes(starfish)).toBeGreaterThanOrEqual(15);
-        expect(shapes(trinket)).toBeGreaterThanOrEqual(12);
+        expect(shapes((random) => trinket(random, true))).toBeGreaterThanOrEqual(5);
+        expect(shapes((random) => trinket(random, false))).toBeGreaterThanOrEqual(15);
+    });
+
+    it('draws a starfish as one star character, any of them: its arms only in pixels', () => {
+        const drawn = new Set(Array.from({ length: 40 }, (_, i) => textOf(starfish(seeded(i + 1)))));
+        expect([...drawn].toSorted()).toEqual(Array.from(GLYPHS.star).toSorted());
     });
 
     it('marks the living ones to take a hue, and leaves the rest in the theme', () => {

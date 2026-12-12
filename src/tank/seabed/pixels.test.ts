@@ -2,18 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
 import * as pixels from './pixels.ts';
 import type { Figure } from './pixels.ts';
+import { tubeShape } from './pieces.ts';
+import { starFigure, starShape, tubeFigure } from './twins.ts';
 
-const { bottle, cellsOf, colour, dress, facesLeft, pebbles, pose } = pixels;
+const { bottle, cellsOf, chest, colour, dress, facesLeft, pebbles, pose } = pixels;
 
 /** Every figure the module draws, by name. */
 const FIGURES = Object.entries(pixels).filter(
     (entry): entry is [string, Figure] => typeof entry[1] === 'object' && 'poses' in entry[1]
 );
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
-/** Figures drawn for a floor, from a few seeds. */
+/** Figures drawn for a floor, from a few seeds: the bottle, pebbles, a chest, and the twins in pixels. */
 const DRAWN: [string, Figure][] = SEEDS.flatMap((seed) => [
     [`bottle ${seed}`, bottle(seeded(seed))],
-    [`pebbles ${seed}`, pebbles(seeded(seed))]
+    [`pebbles ${seed}`, pebbles(seeded(seed))],
+    [`chest ${seed}`, chest(seeded(seed))],
+    [`starfish ${seed}`, starFigure(starShape(seeded(seed)), (seed * 37) % 360)],
+    [`tubes ${seed}`, tubeFigure(tubeShape(seeded(seed), (seed % 5) / 4), (seed * 53) % 360)]
 ]);
 
 describe('every figure', () => {
@@ -155,6 +160,20 @@ describe('pebbles', () => {
         const counts = drawn.map((rows) => rows.at(-1)!.split('.').filter(Boolean).length);
         expect(new Set(counts)).toEqual(new Set([1, 2, 3]));
         expect(new Set(drawn.map((rows) => rows.join('\n'))).size).toBeGreaterThan(30);
+    });
+});
+
+describe('chest', () => {
+    it('is drawn shut, then its lid lifted on its gold, of a drawn size, sunk as it may be', () => {
+        const chests = SEEDS.map((seed) => chest(seeded(seed)));
+        for (const figure of chests) {
+            expect(figure.poses).toHaveLength(2);
+            const [shut, open] = figure.poses;
+            expect(shut[0]).toMatch(/^\.+$/);
+            expect(open!.join('')).toContain('i');
+            expect(figure.sinks).toBeGreaterThan(0);
+        }
+        expect(new Set(chests.map(({ poses }) => poses[0].join('/'))).size).toBeGreaterThanOrEqual(8);
     });
 });
 

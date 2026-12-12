@@ -189,7 +189,13 @@ test('the first frame after the pause moves nothing: the time it was held does n
     await pause.click();
     await expect.poll(async () => (await animations(page)).running).toBe(0);
     await page.waitForTimeout(200);
-    await page.evaluate(() => ((window as unknown as { skew: number }).skew = 60_000));
+    // The fish as the pause left them, drawn level outside any frame (school.settle): the frame before the first skewed
+    await page.evaluate(() => {
+        const w = window as unknown as { skew: number; shots: { skewed: boolean; fish: string }[] };
+        const fish = [...document.querySelectorAll<HTMLElement>('.tank .fish')].map((f) => f.style.transform);
+        w.shots.push({ skewed: false, fish: fish.join() });
+        w.skew = 60_000;
+    });
     await pause.click();
     const shots = () =>
         page.evaluate(() => (window as unknown as { shots: { skewed: boolean; fish: string }[] }).shots);

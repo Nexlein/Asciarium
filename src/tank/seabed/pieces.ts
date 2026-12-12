@@ -145,19 +145,37 @@ export function fan(random: Random, size: number): Sprite {
     return trimmed(sprite);
 }
 
-/** Sponge tubes: open pipes of their own heights and widths, side by side, the tallest in the middle; their rims
- * round or square, their walls thin or thick. */
-export function tubes(random: Random, size: number): Sprite {
+/** Sponge tubes' shape: open pipes of their own heights and widths, side by side, the tallest in the middle; their
+ * rims round or square, their walls thin or thick. Drawn in characters (tubeArt), or in pixels
+ * (src/tank/seabed/twins.ts). */
+export interface TubeShape {
+    pipes: { inside: number; height: number }[];
+    round: boolean;
+    thick: boolean;
+}
+
+/** Sponge tubes' shape, drawn with `random`, more pipes for a larger `size` (0 to 1). */
+export function tubeShape(random: Random, size: number): TubeShape {
     const count = 2 + Math.round(size * 2);
     const round = random() < 0.5;
-    const line =
-        random() < 0.3
-            ? { left: '┏', right: '┓', wall: '┃', across: '━' }
-            : { left: round ? '╭' : '┌', right: round ? '╮' : '┐', wall: '│', across: '─' };
+    const thick = random() < 0.3;
     const pipes = Array.from({ length: count }, (_, i) => ({
         inside: Math.floor(random() * 2),
         height: Math.round((2 + size * 2 + random() * 1.5) * (i === Math.floor(count / 2) ? 1 : 0.7))
     }));
+    return { pipes, round, thick };
+}
+
+/** Sponge tubes in characters. */
+export function tubes(random: Random, size: number): Sprite {
+    return tubeArt(tubeShape(random, size));
+}
+
+/** Sponge tubes in characters, from their shape: each pipe its walls and its rim, its mouth open. */
+function tubeArt({ pipes, round, thick }: TubeShape): Sprite {
+    const line = thick
+        ? { left: '┏', right: '┓', wall: '┃', across: '━' }
+        : { left: round ? '╭' : '┌', right: round ? '╮' : '┐', wall: '│', across: '─' };
     const rows = Math.max(...pipes.map(({ height }) => height)) + 1;
     const sprite = blank(
         rows,
@@ -246,22 +264,19 @@ export function grass(random: Random, size: number): Sprite {
     return narrowed(trimmed(sprite));
 }
 
-/** A starfish, seen from above, in its piece's hue: a star's character, or now and then a larger one, its arms
- * drawn out round it, some of them. */
+/** A starfish, seen from above, in its piece's hue: a star's character. Its pixel twin draws its arms
+ * (src/tank/seabed/twins.ts). */
 export function starfish(random: Random): Sprite {
-    const heart = glyph(random, GLYPHS.star);
-    if (random() < 0.6) return art(heart, () => 'star tint');
-    const arms = ['\\|/', '- -', '/|\\'].map((line) =>
-        Array.from(line, (ch) => (ch !== ' ' && random() < 0.75 ? ch : ' '))
-    );
-    arms[1]![1] = heart;
-    return narrowed(trimmed(art(arms.map((line) => line.join('')).join('\n'), () => 'star tint')));
+    return art(glyph(random, GLYPHS.star), () => 'star tint');
 }
+
+/** How often a small thing on the sand or in the sediment is a shell, not pebbles, whichever way it is drawn. */
+export const SHELL_SHARE = 0.4;
 
 /** Something small on the sand or buried in the sediment: a shell, or a pebble or two. A shell is one character, or
  * a rim open up or down, closed or a column across. */
-export function trinket(random: Random): Sprite {
-    if (random() < 0.4) {
+export function trinket(random: Random, shell: boolean): Sprite {
+    if (shell) {
         const [left, right] = random() < 0.5 ? ['╭', '╮'] : ['╰', '╯'];
         const rim = left + '─'.repeat(Math.floor(random() * 2)) + right;
         return art(random() < 0.3 ? rim : glyph(random, GLYPHS.shell), () => 'shell');
@@ -301,6 +316,11 @@ export function anemoneShape(random: Random): AnemoneShape {
         bead: glyph(random, GLYPHS.bead),
         core: glyph(random, GLYPHS.core)
     };
+}
+
+/** Each tentacle's angle from upright, in degrees, left to right: fanned out evenly to the shape's spread. */
+export function anglesOf({ tentacles, spread }: AnemoneShape): number[] {
+    return Array.from({ length: tentacles }, (_, i) => ((2 * i) / (tentacles - 1) - 1) * spread);
 }
 
 /** A worm's plume, pulled into its tube. */

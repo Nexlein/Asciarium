@@ -38,3 +38,15 @@ export function latest(count: number, top = count - 1): Fish[] {
 export function member(fish: Fish, changes: Partial<Omit<Member, 'fish'>> = {}): Member {
     return { fish, depth: 1, own: false, newest: false, hidden: false, reported: false, ...changes };
 }
+
+/** Whether rows are pixel art (src/tank/pixel-art/rows.ts): all one width, of these letters and clear pixels,
+ * something drawn. */
+export function isDrawing(rows: readonly string[], letters = 'old'): boolean {
+    const allowed = new RegExp(`^[${letters}.]+$`);
+    const width = rows[0]?.length;
+    return (
+        width !== undefined &&
+        rows.every((row) => row.length === width && allowed.test(row)) &&
+        rows.some((row) => row.replaceAll('.', '') !== '')
+    );
+}

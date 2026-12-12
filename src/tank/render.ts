@@ -6,9 +6,12 @@
 import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../shared/fish.ts';
 import type { Member } from './cast.ts';
+import { GLYPHS } from './glyphs.ts';
 import { tint } from './hues.ts';
 import { PLAIN_SWIM } from './personality.ts';
 import type { Body } from './personality.ts';
+import * as motifs from './pixel-art/motifs.ts';
+import { motifArt } from './pixel-art/svg.ts';
 import type { FishDrawer } from './school.ts';
 import { screen } from './screen.ts';
 import { clamp } from './sim.ts';
@@ -85,10 +88,17 @@ function place(element: HTMLElement, x: number, y: number, degrees = 0): void {
     element.style.transform = `translate(${(x + OVERHANG).toFixed(1)}px, ${(y + OVERHANG).toFixed(1)}px)${turned}`;
 }
 
+/** A bubble's look in pixels: a rim as wide as its character is round (GLYPHS.round, two characters a pixel more, up
+ * to a most, src/tank/pixel-art/motifs.ts), or sparks once it pops (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
+function bubbleMotif(glyph: string): SVGSVGElement {
+    const size = GLYPHS.round.indexOf(glyph);
+    return motifArt(size < 0 ? motifs.pop(Math.random) : motifs.bubble(Math.floor(size / 2)));
+}
+
 /** Draws the world's bubbles into `plane`: a span for each new one, its halo as wide as the bubble's own, gone with
- * its bubble. */
-export function bubbleDrawer(plane: HTMLElement): (bubbles: readonly Bubble[]) => void {
-    const shown = new Map<number, { element: HTMLElement; glyph: string }>();
+ * its bubble. Each draws whether it shows in characters or in pixels, by the visit's share of pixels. */
+export function bubbleDrawer(plane: HTMLElement, pixelShare: number): (bubbles: readonly Bubble[]) => void {
+    const shown = new Map<number, { element: HTMLElement; glyph: string; pixels: boolean }>();
     return (bubbles) => {
         const live = new Set<number>();
         for (const bubble of bubbles) {
@@ -99,11 +109,12 @@ export function bubbleDrawer(plane: HTMLElement): (bubbles: readonly Bubble[]) =
                 element.className = bubble.marked ? 'bubble bubble-marked' : 'bubble';
                 element.style.setProperty('--glow', bubble.glow.toFixed(2));
                 plane.append(element);
-                drawn = { element, glyph: '' };
+                drawn = { element, glyph: '', pixels: Math.random() < pixelShare };
                 shown.set(bubble.id, drawn);
             }
             if (drawn.glyph !== bubble.glyph) {
-                drawn.element.textContent = bubble.glyph;
+                if (drawn.pixels) drawn.element.replaceChildren(bubbleMotif(bubble.glyph));
+                else drawn.element.textContent = bubble.glyph;
                 drawn.glyph = bubble.glyph;
             }
             place(drawn.element, bubble.x, bubble.y);

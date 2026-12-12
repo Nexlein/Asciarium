@@ -1,16 +1,12 @@
 // The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a
 // figure of square pixels in its poses, coloured in hues drawn for it
 // (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if it faces a way, either way. Rows of palette letters, top
-// first, '.' clear; src/tank/seabed/draw.ts draws them as SVG. Pure: no page.
+// first, '.' clear (src/tank/pixel-art/rows.ts); src/tank/pixel-art/svg.ts draws them as SVG. Pure: no page.
 import { between, drawOne } from '../chance.ts';
 import type { Random } from '../chance.ts';
+import { PIXEL } from '../pixel-art/rows.ts';
+import type { Palette, Pixels, Rows } from '../pixel-art/rows.ts';
 import { GRID } from './grid.ts';
-
-/** Colours by palette letter, as CSS colours. */
-export type Palette = Readonly<Record<string, string>>;
-/** A drawing: rows of palette letters, top first, '.' clear. */
-export type Rows = readonly string[];
-
 /** A letter's tone: its lightness and chroma (oklch), and how many degrees it turns off its dye's hue. */
 export interface Tone {
     l: number;
@@ -64,15 +60,6 @@ export interface Look {
     turned: boolean;
     sunk: number;
 }
-
-/** One pose of a look, ready to draw. */
-export interface Pixels {
-    rows: Rows;
-    palette: Palette;
-}
-
-/** A pixel's side, in CSS pixels. */
-export const PIXEL = 2;
 
 /** How far a creature that roams, a snail or a shrimp, goes the way it faces and back, in columns: the sand is
  * levelled under it that far. */
@@ -480,9 +467,9 @@ export function bottle(random: Random): Figure {
     const inside = Array.from({ length: body }, (_, i) => 'ol' + (i >= body - filled ? 'fffff' : 'ggggg') + 'o');
     if (message) {
         const top = Math.floor(random() * (body - MESSAGE.length + 1));
-        MESSAGE.forEach((drawn, i) => {
+        MESSAGE.forEach((line, i) => {
             const row = Array.from(inside[top + i]!);
-            Array.from(drawn).forEach((ch, j) => {
+            Array.from(line).forEach((ch, j) => {
                 if (ch !== '.') row[2 + j] = ch;
             });
             inside[top + i] = row.join('');
@@ -510,6 +497,45 @@ export function bottle(random: Random): Figure {
         faces: 'front',
         // Up to a third of it under the sand
         sinks: Math.floor(rows.length / 3)
+    };
+}
+
+/** A chest's gold: its bands, their shade, its lock, and the glints inside it open. */
+const GOLD = { g: '#e2b84a', G: '#9a7426', k: '#f6e08a', i: '#2a1a10' } as const;
+
+/** A treasure chest, shut, then its lid lifted on the gold inside: its width, its planks, its bands where they fall
+ * and its lock all drawn. Rare, by a wreck (src/tank/seabed/scenes.ts). */
+export function chest(random: Random): Figure {
+    const wide = 14 + 2 * Math.floor(random() * 3);
+    const body = 5 + Math.floor(random() * 3);
+    const band = 2 + Math.floor(random() * 2);
+    const mid = wide / 2;
+    // A plank's seam every second or third row
+    const seam = 2 + Math.floor(random() * 2);
+    const across = (y: number, fill: string, lock: string) =>
+        Array.from({ length: wide }, (_, x) => {
+            if (x === 0 || x === wide - 1) return 'o';
+            if (x === band || x === wide - 1 - band) return 'g';
+            if (lock && (x === mid - 1 || x === mid)) return lock;
+            return y % seam === 0 ? 'W' : fill;
+        }).join('');
+    const lid = ['.' + 'o'.repeat(wide - 2) + '.', across(1, 'w', ''), across(2, 'w', ''), 'o'.repeat(wide)];
+    const box = Array.from({ length: body }, (_, y) => across(y, 'w', y === 0 ? 'k' : y === 1 ? 'G' : ''));
+    const foot = 'o'.repeat(wide);
+    const inside = (y: number) =>
+        'o' + Array.from({ length: wide - 2 }, (_, x) => ((x + y) % 3 === 0 ? 'k' : 'i')).join('') + 'o';
+    return {
+        poses: [
+            ['.'.repeat(wide), '.'.repeat(wide), ...lid, ...box, foot],
+            [...lid, inside(0), inside(1), ...box, foot]
+        ],
+        dyes: [
+            { hues: [[18, 42]], tones: { o: { l: 0.25, c: 0.05 }, w: { l: 0.5, c: 0.09 }, W: { l: 0.38, c: 0.07 } } }
+        ],
+        fixed: GOLD,
+        faces: 'front',
+        // Up to half its box under the sand
+        sinks: Math.floor(body / 2)
     };
 }
 

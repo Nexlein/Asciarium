@@ -6,6 +6,8 @@
 // still as drawn; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../ui/motion.ts';
 import { GLYPHS, glyph } from './glyphs.ts';
+import * as motifs from './pixel-art/motifs.ts';
+import { motifArt } from './pixel-art/svg.ts';
 import { OVERHANG } from './render.ts';
 import { screen } from './screen.ts';
 import { stalk, turns } from './seabed/pieces.ts';
@@ -87,7 +89,7 @@ export interface Decor {
     sync(): void;
 }
 
-export function startDecor(tank: HTMLElement): Decor {
+export function startDecor(tank: HTMLElement, pixelShare: number): Decor {
     let width = tank.clientWidth;
     let height = tank.clientHeight;
     let still: Animation[] = [];
@@ -150,8 +152,9 @@ export function startDecor(tank: HTMLElement): Decor {
             const near = i % 3 === 0;
             const element = document.createElement('span');
             element.className = 'snow';
-            // Near, a round speck; further, any speck
-            element.textContent = glyph(Math.random, near ? GLYPHS.bead : GLYPHS.speck);
+            // Near, a round speck; further, any speck, in characters or now and then in pixels, by the visit's share
+            if (!near && Math.random() < pixelShare) element.append(motifArt(motifs.speck(Math.random)));
+            else element.textContent = glyph(Math.random, near ? GLYPHS.bead : GLYPHS.speck);
             (near ? front : mid).append(element);
             // Across the tank's width, in its plane, which overhangs the tank
             const x = OVERHANG + between(Math.random, 0, width);

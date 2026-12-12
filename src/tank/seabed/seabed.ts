@@ -10,6 +10,7 @@ import { GRID } from './grid.ts';
 import type { DrawnSeabed, SeabedParts } from './draw.ts';
 import { startLife } from './life.ts';
 import type { Life } from './life.ts';
+import type { Mix } from '../mix.ts';
 
 export interface SeabedHandle {
     /** The tank's new width: the floor is drawn again if its columns changed. */
@@ -31,8 +32,9 @@ function measureCell(floor: HTMLElement): number {
     return width;
 }
 
-/** The seabed from `seed`, drawn at its first layout: the same seed draws the same floor at a width. */
-export function startSeabed(parts: SeabedParts, seed: number): SeabedHandle {
+/** The seabed from `seed`, drawn at its first layout in the visit's `mix`: the same seed draws the same floor at a
+ * width. */
+export function startSeabed(parts: SeabedParts, seed: number, mix: Mix): SeabedHandle {
     let drawnFor = '';
     let drawn: DrawnSeabed | undefined;
     let life: Life | undefined;
@@ -49,7 +51,7 @@ export function startSeabed(parts: SeabedParts, seed: number): SeabedHandle {
         drawnFor = key;
         life?.stop();
         drawn?.remove();
-        drawn = drawSeabed(composeSeabed(cols, kind, seeded(seed), cell), parts, cell);
+        drawn = drawSeabed(composeSeabed(cols, kind, seeded(seed), cell, mix), parts, cell);
         life = startLife(drawn, () => shown);
     };
     const sync = (next = shown) => {

@@ -254,7 +254,17 @@
     shape-rendering: crispEdges;
 }
 
+/* A motif in a character's place: as many columns wide as the character, a row high, its pixels in the middle */
+.sb-motif {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1lh;
+    vertical-align: top;
+}
+
 .seabed-shrimp > .seabed-pixels,
+.seabed-chest > .seabed-pixels,
 .seabed-crab > .seabed-pixels,
 .seabed-walk,
 .seabed-walk > .seabed-pixels {
