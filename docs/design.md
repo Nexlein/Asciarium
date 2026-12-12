@@ -155,7 +155,7 @@ flowchart LR
 | Colour          | each living piece a hue of its own at the fish's lightness and chroma (the `sb-tint` class in `src/styles/seabed.css`); sand, rock, shells and what sank in the theme's floor colours             |
 | Motion          | whether each living thing moves, its tempo, how far it swings, rests or bobs, how long a pose shows; each crab's crossing, its way (along the sand or over the rocks), its stop and its time away |
 
-The landscape is thin lines of characters (`GRID` in `src/tank/seabed/grid.ts`), a column as wide as the page draws the font (`seabed.ts`); the small creatures are pixel art ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md)); bubbles, snow, anemones, starfish, flowers, corals, shells, plumes and eyes come in either style or both, by chance ([ADR 0032](adr/0032-ascii-and-pixel-art-mixed.md)). The footer lies in the same sand, deeper (`.foot` in `src/styles/seabed.css`).
+The landscape is thin lines of characters (`GRID` in `src/tank/seabed/grid.ts`), a column as wide as the page draws the font (`seabed.ts`); the small creatures are pixel art ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md)); some things come in either style or both, by chance (the table in [ADR 0032](adr/0032-ascii-and-pixel-art-mixed.md)). The footer lies in the same sand, deeper (`.foot` in `src/styles/seabed.css`).
 
 ## Fish on the page
 
