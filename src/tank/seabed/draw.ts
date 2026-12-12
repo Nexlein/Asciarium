@@ -279,8 +279,13 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         ...seabed.plumes.map((living) =>
             posedText(living, 'plume', [
                 glyph(living.ch, 'plume tint', living.hue, living.motif),
-                // Drawn in, in pixels too: its stem's foot
-                glyph(PLUME_IN, 'worm', undefined, living.motif && living.motif.slice(-1))
+                // Drawn in, in pixels too: its stem's foot, where it stood
+                glyph(
+                    PLUME_IN,
+                    'worm',
+                    undefined,
+                    living.motif?.map((row, y, rows) => (y < rows.length - 1 ? '.'.repeat(row.length) : row))
+                )
             ])
         ),
         ...seabed.clams.map(posedFigure('clam')),
