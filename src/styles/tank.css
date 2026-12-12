@@ -480,8 +480,9 @@
     text-shadow: 0 0 5px var(--snow);
 }
 
-/* Pixel motifs (src/tank/motifs.ts), in a character's place: square pixels, kept sharp, in the colour the character
-   would take, lighter or darker, or an anemone's tip colour (docs/adr/0032-ascii-and-pixel-art-mixed.md) */
+/* Pixel motifs (src/tank/pixel-art/motifs.ts, src/tank/seabed/motifs.ts), in a character's place: square pixels,
+   kept sharp, in the colour the character would take, lighter or darker, or an anemone's tip colour
+   (docs/adr/0032-ascii-and-pixel-art-mixed.md) */
 .motif {
     overflow: visible;
     shape-rendering: crispEdges;
@@ -506,7 +507,7 @@
 /* A bubble in pixels: its middle where its character's would be, its halo as the character's */
 .bubble > .motif {
     display: block;
-    translate: calc(4px - 50%) calc(6.5px - 50%);
+    translate: calc(0.5ch - 50%) calc(0.5lh - 50%);
     filter: drop-shadow(0 0 calc(var(--halo) / 2) color-mix(in oklab, var(--cold) 60%, transparent));
 }
 
