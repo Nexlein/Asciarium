@@ -270,10 +270,13 @@ export function starfish(random: Random): Sprite {
     return art(glyph(random, GLYPHS.star), () => 'star tint');
 }
 
+/** How often a small thing on the sand or in the sediment is a shell, not pebbles, whichever way it is drawn. */
+export const SHELL_SHARE = 0.4;
+
 /** Something small on the sand or buried in the sediment: a shell, or a pebble or two. A shell is one character, or
  * a rim open up or down, closed or a column across. */
-export function trinket(random: Random): Sprite {
-    if (random() < 0.4) {
+export function trinket(random: Random, shell: boolean): Sprite {
+    if (shell) {
         const [left, right] = random() < 0.5 ? ['╭', '╮'] : ['╰', '╯'];
         const rim = left + '─'.repeat(Math.floor(random() * 2)) + right;
         return art(random() < 0.3 ? rim : glyph(random, GLYPHS.shell), () => 'shell');

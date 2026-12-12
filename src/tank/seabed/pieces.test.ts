@@ -32,7 +32,11 @@ describe('every piece', () => {
             ...Object.values(SIZED).flatMap((make) =>
                 SEEDS.flatMap((seed) => [0, 0.5, 1].map((size) => make(seeded(seed), size)))
             ),
-            ...SEEDS.flatMap((seed) => [trinket(seeded(seed)), flowers(seeded(seed), 1).shut, starfish(seeded(seed))])
+            ...SEEDS.flatMap((seed) => [
+                trinket(seeded(seed), seed % 2 === 0),
+                flowers(seeded(seed), 1).shut,
+                starfish(seeded(seed))
+            ])
         ];
         for (const sprite of all) {
             expect(rectangular(sprite), textOf(sprite)).toBe(true);
@@ -80,7 +84,8 @@ describe('every piece', () => {
                 name
             ).toBeGreaterThanOrEqual(30);
         // One or a few characters: fewer shapes to take, still never one of a few
-        expect(shapes(trinket)).toBeGreaterThanOrEqual(12);
+        expect(shapes((random) => trinket(random, true))).toBeGreaterThanOrEqual(5);
+        expect(shapes((random) => trinket(random, false))).toBeGreaterThanOrEqual(15);
     });
 
     it('draws a starfish as one star character, any of them: its arms only in pixels', () => {

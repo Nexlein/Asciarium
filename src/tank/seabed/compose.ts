@@ -19,7 +19,7 @@ import { createGround, farDunes } from './ground.ts';
 import { CRAB, HERMIT, ROAM, SHRIMP, dress } from './pixels.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 import type { Look } from './pixels.ts';
-import { trinket } from './pieces.ts';
+import { SHELL_SHARE, trinket } from './pieces.ts';
 import type { AnemoneShape } from './pieces.ts';
 import type { AnemoneDrawing } from './twins.ts';
 import { ANEMONE, anemoneBed, creature, garden, meadow, posy, reef, star, trinketPart, wreck } from './scenes.ts';
@@ -254,7 +254,7 @@ function sediment(cols: number, { random, twin, style }: Lay): Sprite {
         })
     );
     for (let i = 0; i < 2 + Math.floor(random() * 2); i++) {
-        const [cells] = trinket(random);
+        const [cells] = trinket(random, random() < SHELL_SHARE);
         const line = sprite[1 + Math.floor(random() * (SEDIMENT - 1))]!;
         const col = Math.floor(random() * (cols - cells!.length + 1));
         if (line.slice(col, col + cells!.length).some(({ cls }) => cls === 'fossil')) continue;

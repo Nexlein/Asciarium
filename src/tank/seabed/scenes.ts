@@ -16,6 +16,7 @@ import { partsOf, pixelParts } from '../mix.ts';
 import type { Styler } from '../mix.ts';
 import * as motifs from './motifs.ts';
 import {
+    SHELL_SHARE,
     anemoneShape,
     bush,
     eyes,
@@ -230,8 +231,10 @@ export function posy(lay: Lay): Part {
 /** A shell or pebbles on the sand: in characters, or in pixels. */
 export function trinketPart(lay: Lay): Part {
     const { random } = lay;
-    if (lay.style(['ascii', 'pixel']) === 'ascii') return stamped(lay, trinket(random));
-    return prop(lay, random() < 1 / 3 ? pebbles(random) : drawOne(random, [COCKLE, SPIRAL] as const));
+    const style = lay.style(['ascii', 'pixel']);
+    const shell = random() < SHELL_SHARE;
+    if (style === 'ascii') return stamped(lay, trinket(random, shell));
+    return prop(lay, shell ? drawOne(random, [COCKLE, SPIRAL] as const) : pebbles(random));
 }
 
 /** A pixel thing that stands still, on sand levelled under it. */
