@@ -186,12 +186,15 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
         if (scene !== bed) seabed.scenes.push({ col, width: scene.width });
     });
 
-    // The open sand: clear of the scenes, of the anemones' tentacles and of what was laid on it before. Each thing laid
-    // there stands on sand levelled under it.
+    // The open sand: in sight, at least in part, so nothing is drawn, nor any of the budget spent, where none can see
+    // it; clear of the scenes, of the anemones' tentacles and of what was laid on it before. Each thing laid there
+    // stands on sand levelled under it.
     const taken = [...seabed.scenes];
     const open = (col: number, width: number) =>
         col >= 1 &&
         col + width < cols &&
+        col + width - 1 >= tank.from &&
+        col <= tank.to &&
         taken.every((span) => col + width + 1 < span.col || col > span.col + span.width + 1) &&
         seabed.anemones.every((spot) => col + width - 1 < spot.col - ANEMONE.reach || col > spot.col + ANEMONE.reach);
     // Laid where it fits, a column drawn among those open, if any; else its styles' room given back

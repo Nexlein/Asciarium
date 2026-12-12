@@ -397,6 +397,26 @@ describe('composeSeabed', () => {
                 }
     });
 
+    it('lays the open sand’s things where they can be seen, so none spends the budget out of sight', () => {
+        for (const seed of SEEDS)
+            for (const cell of [6, 7.2]) {
+                const cols = Math.ceil((360 + 2 * OVERHANG) / cell);
+                const seabed = floor(cols, 'phone', seed, cell, { pixel: 1, mixed: 1 });
+                const seen = (col: number, width: number) =>
+                    (col + width) * cell > OVERHANG && col * cell < cols * cell - OVERHANG;
+                const width = (look: Look) => pixels.cellsOf(look.figure, seabed.column).cols;
+                // Shrimps, with room to roam, and hermit crabs only ever stand on the open sand
+                for (const { col, look } of seabed.shrimps)
+                    expect(seen(col - pixels.ROAM, width(look) + 2 * pixels.ROAM), `${seed}`).toBe(true);
+                for (const { col, look } of seabed.hermits) expect(seen(col, width(look)), `${seed}`).toBe(true);
+                // As do the props outside every scene
+                const outside = seabed.props.filter(({ col }) =>
+                    seabed.scenes.every((scene) => col < scene.col || col >= scene.col + scene.width)
+                );
+                for (const { col, look } of outside) expect(seen(col, width(look)), `${seed}`).toBe(true);
+            }
+    });
+
     it('puts each worm’s plume on top of its tube', () => {
         for (const seed of SEEDS) {
             const seabed = floor(WIDE, 'wide', seed);
