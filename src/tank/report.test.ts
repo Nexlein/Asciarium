@@ -1,6 +1,6 @@
 // Reporting a fish from the list's foot (src/tank/report.ts), on a made-up foot: Report asks again, then sends the fish
-// chosen, one report at a time, and a line says what became of it; the foot goes once the visitor's own fish swims no
-// more. The browser tests (e2e/tank-report.spec.ts) run it in the page, with the keyboard.
+// chosen, one report at a time, and a line says what became of it; Report goes once the visitor's own fish swims no
+// more, and the foot stays, for the download. The browser tests (e2e/tank-report.spec.ts) run it in the page, with the keyboard.
 import { describe, expect, it } from 'vitest';
 import { member, numbered } from '../../tests/fixtures.ts';
 import type { Member } from './cast.ts';
@@ -112,18 +112,30 @@ describe('reporting a fish', () => {
         click(foot.report);
         click(foot.yes);
         await answered();
-        expect(foot.foot.hidden).toBe(true);
+        expect([foot.report.hidden, foot.ask.hidden, foot.foot.hidden]).toEqual([true, true, false]);
         expect(foot.said.textContent).toBe('');
         foot.reporting.open();
-        expect(foot.foot.hidden).toBe(true);
+        foot.reporting.follow();
+        expect([foot.report.hidden, foot.ask.hidden]).toEqual([true, true]);
+    });
+
+    it('takes the question and the last report away with it', async () => {
+        const foot = start(nemo());
+        click(foot.report);
+        click(foot.yes);
+        await answered();
+        expect(foot.said.textContent).not.toBe('');
+        click(foot.report);
+        foot.reporting.enable(false);
+        expect([foot.report.hidden, foot.ask.hidden, foot.said.textContent]).toEqual([true, true, '']);
     });
 
     it('shows at once once the visitor may report, the list open already: their fish came meanwhile', () => {
         const foot = start(nemo());
         foot.reporting.enable(false);
-        expect(foot.foot.hidden).toBe(true);
+        expect(foot.report.hidden).toBe(true);
         foot.reporting.enable(true);
-        expect(foot.foot.hidden).toBe(false);
+        expect(foot.report.hidden).toBe(false);
     });
 
     it('says nothing when the list closed while the report was out', async () => {

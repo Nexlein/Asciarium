@@ -123,15 +123,19 @@ test.describe('reporting a fish', () => {
         // Bubbles, the visitor's own, comes first: it cannot be reported
         await expect(options.nth(0)).toBeFocused();
         await expect(report).toBeDisabled();
-        // Off, it keeps its place in the Tab order, and Enter asks nothing
+        // Off, it keeps its place in the Tab order, after Download, and Enter asks nothing
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('button', { name: en.tank.download, exact: true })).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(report).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(ask).toBeHidden();
         await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Shift+Tab');
         await expect(options.nth(0)).toBeFocused();
         await page.keyboard.press('ArrowDown');
         await expect(report).toBeEnabled();
+        await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
         await expect(report).toBeFocused();
         await page.keyboard.press('Enter');
@@ -202,7 +206,7 @@ test.describe('reporting a fish', () => {
         await page.goto('/');
         await page.getByRole('button', { name: en.tank.list }).click();
         await expect(page.getByRole('option')).toHaveCount(4);
-        await expect(page.locator('.fish-list-foot')).toBeHidden();
+        await expect(page.locator('.fish-list .report')).toBeHidden();
         await expect(page.locator('.intro-own')).toBeHidden();
     });
 
@@ -224,17 +228,17 @@ test.describe('reporting a fish', () => {
                 await expect(make).toBeHidden();
                 await list.click();
                 await expect(page.getByRole('option')).toHaveCount(4);
-                await expect(page.locator('.fish-list-foot')).toBeHidden();
+                await expect(page.locator('.fish-list .report')).toBeHidden();
                 // Asked again: the network comes back sooner than the next try
                 await page.evaluate(() => window.dispatchEvent(new Event('online')));
                 await expect.poll(() => asked.times).toBe(2);
                 if (later === 'none') {
                     await expect(make).toBeVisible();
-                    await expect(page.locator('.fish-list-foot')).toBeHidden();
+                    await expect(page.locator('.fish-list .report')).toBeHidden();
                 } else {
                     await expect(page.locator('.tank .fish-own')).toHaveText('Bubbles');
                     await expect(page.getByRole('option').nth(0)).toHaveAccessibleName(/^Bubbles, .*, Your fish$/);
-                    await expect(page.locator('.fish-list-foot')).toBeVisible();
+                    await expect(page.locator('.fish-list .report')).toBeVisible();
                     await expect(make).toBeHidden();
                 }
             });
@@ -251,7 +255,7 @@ test.describe('reporting a fish', () => {
         await page.getByRole('button', { name: en.tank.list }).click();
         await expect(page.getByRole('option').nth(0)).toHaveAccessibleName(/^Bubbles, .*, Your fish, Hidden$/);
         await expect(page.locator('.card .mark-quiet')).toHaveText(en.tank.hidden);
-        await expect(page.locator('.fish-list-foot')).toBeHidden();
+        await expect(page.locator('.fish-list .report')).toBeHidden();
     });
 
     test("the visitor's fish removed is said so, in French, and swims no more", async ({ page }) => {
@@ -261,7 +265,7 @@ test.describe('reporting a fish', () => {
         await expect(page.locator('.tank .fish')).toHaveCount(3);
         await expect(page.locator('.tank .fish-own')).toHaveCount(0);
         await page.getByRole('button', { name: fr.tank.list }).click();
-        await expect(page.locator('.fish-list-foot')).toBeHidden();
+        await expect(page.locator('.fish-list .report')).toBeHidden();
     });
 
     test.describe("when the visitor's fish is hidden or removed during the visit", () => {
@@ -278,7 +282,8 @@ test.describe('reporting a fish', () => {
             await page.getByRole('button', { name: en.tank.report }).click();
             await page.getByRole('button', { name: en.tank.reportYes, exact: true }).click();
             await expect(page.getByRole('status').filter({ hasText: en.tank.ownHidden })).toBeVisible();
-            await expect(page.locator('.fish-list-foot')).toBeHidden();
+            await expect(page.locator('.fish-list .report')).toBeHidden();
+            await expect(page.locator('.report-ask')).toBeHidden();
             await expect(options.nth(0)).toHaveAccessibleName(/^Bubbles, .*, Your fish, Hidden$/);
             await expect(options.nth(1)).toBeFocused();
             await expect(page.locator('.tank .fish-own')).toHaveText('Bubbles');
@@ -337,6 +342,8 @@ test.describe('reporting a fish', () => {
             const button = page.getByRole('button', { name: en.tank.list });
             await button.click();
             await page.keyboard.press('ArrowDown');
+            // Past Download, to Report
+            await page.keyboard.press('Tab');
             await page.keyboard.press('Tab');
             await page.keyboard.press('Enter');
             const yes = page.getByRole('button', { name: en.tank.reportYes, exact: true });
@@ -351,7 +358,7 @@ test.describe('reporting a fish', () => {
             await expect(page.locator('.intro-own')).toHaveText(en.tank.ownHidden);
             await button.click();
             await expect(page.getByRole('option')).toHaveCount(4);
-            await expect(page.locator('.fish-list-foot')).toBeHidden();
+            await expect(page.locator('.fish-list .report')).toBeHidden();
         });
     });
 

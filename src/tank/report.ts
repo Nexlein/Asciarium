@@ -46,20 +46,22 @@ export interface Reporting {
     /** A new choice: Report says whether it reports that fish, and the question, which named the fish chosen
      * before, goes. */
     follow(): void;
-    /** Whether the visitor may report: the fish are in, and their own swims. The foot shows or goes at once. */
+    /** Whether the visitor may report: the fish are in, and their own swims. Report shows or goes at once, the
+     * question and the line about the last report with it; the foot stays, for the download. */
     enable(reports: boolean): void;
 }
 
 export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandlers): Reporting {
     const { foot, report, ask, question, yes, no, said } = parts;
-    // A report on its way
+    // A report on its way; whether the visitor may report
     let sending = false;
+    let allowed = false;
 
     // The foot: the button, or the question in its place; the pane measures its new height itself (pane.ts)
     const asking = (on: boolean) => {
         if (ask.hidden === !on) return;
         ask.hidden = !on;
-        report.hidden = on;
+        report.hidden = on || !allowed;
     };
     // The button reports the fish chosen: never the visitor's own, nor one already reported. Off, it keeps its place
     // in the Tab order (aria-disabled) and asks nothing
@@ -116,7 +118,11 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
             asking(false);
         },
         enable(reports) {
-            foot.hidden = !reports;
+            allowed = reports;
+            report.hidden = !reports || !ask.hidden;
+            if (reports) return;
+            ask.hidden = true;
+            said.textContent = '';
         }
     };
 }
