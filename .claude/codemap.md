@@ -6,7 +6,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## (root)
 - **404.html** (33) — The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html for every address that ma...
   - → styles/base.css, pages/not-found
-- **index.html** (553) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
+- **index.html** (554) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
   - → styles/base.css, styles/tank.css, styles/seabed.css, styles/descent.css, pages/home
 
 ## api
@@ -192,11 +192,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DICTIONARIES, lookup
   - → core/lang, i18n/en, i18n/fr
   - ← tank/card, tank/links, tank/maker-fields, tank/words, vite-plugins/pages
-- **en.ts** (187) — The page's words in English.
+- **en.ts** (188) — The page's words in English.
   - exports: en, Dictionary
   - → shared/fish, shared/links
   - ← e2e/tank, i18n/dictionaries, i18n/fr
-- **fr.ts** (165) — The page's words in French: the same keys as src/i18n/en.ts.
+- **fr.ts** (166) — The page's words in French: the same keys as src/i18n/en.ts.
   - exports: fr
   - → i18n/en
   - ← i18n/dictionaries
@@ -267,11 +267,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: piece, Form, Facts, facts
   - → core/lang, tank/cast, tank/render, tank/words
   - ← tank/card, tank/links, tank/list
-- **feed.ts** (86) — Feeding the fish, the page's side (docs/adr/0038-feeding-the-fish.md): the Feed button.
+- **feed.ts** (109) — Feeding the fish, the page's side (docs/adr/0038-feeding-the-fish.md): the Feed button.
   - exports: FeedParts, feedParts, FeedHandlers, Feeder, createFeeder
   - → core/lang, ui/motion, tank/pixel-art/icons, tank/pill, tank/words
   - ← tank/tank
-- **feeding.ts** (198) — Feeding the fish (docs/adr/0038-feeding-the-fish.md): a pinch of crumbs, drawn from ranges, each sinking in its own way to the sand, wher...
+- **feeding.ts** (207) — Feeding the fish (docs/adr/0038-feeding-the-fish.md): a pinch of crumbs, drawn from ranges, each sinking in its own way to the sand, wher...
   - exports: Crumb, Pinch, MAX_CRUMBS, PINCH, GULP_TIME, CHASERS, drawPinch, moveCrumb, inWater, Eater, mealFor, Head, atMouth, reaches, mouthOpen
   - → tank/chance, tank/glyphs
   - ← tank/render, tank/sim
@@ -364,8 +364,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
   - exports: PHONE, Screen, screen
   - ← tank/decor, tank/descent-view, tank/descent, tank/light, tank/render, tank/seabed/budget, tank/seabed/compose, tank/seabed/seabed, tank/sky, tank/tank
-- **sim.ts** (1137) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
-  - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, clamp, cruiseOf, createWorld, Launch, addFish, bubbleLooks, setVents, lineBox, settleWorld, removeFish, resize, hold, release, ripple, tap, scatter, pinchNews, advance
+- **sim.ts** (1145) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
+  - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, clamp, cruiseOf, createWorld, Launch, addFish, bubbleLooks, setVents, lineBox, settleWorld, removeFish, resize, hold, release, ripple, tap, full, scatter, pinchNews, advance
   - → tank/chance, tank/feeding, tank/glyphs, tank/personality, tank/launch, tank/turns
   - ← tank/card, tank/cast, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes, tank/seabed/seabed, tank/tank
 - **sky.ts** (198) — The sky over the water as the page arrives (docs/adr/0036-the-page-arrives-from-above-the-water.md): the visitor's own hour sets the ligh...
@@ -375,7 +375,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **tabs.ts** (75) — Tabs over a pane's fields (the maker's: maker-fields.ts), as the ARIA pattern has them: tabs that take one Tab stop, the arrows, Home and...
   - exports: tabAfter, Tabs, createTabs
   - ← tank/maker-fields
-- **tank.ts** (781) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+- **tank.ts** (783) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
   - → shared/api, shared/fish, core/lang, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/descent, tank/descent-view, tank/hues, tank/keep-loading, tank/feed, tank/launch, tank/light, tank/list, tank/maker, tank/maker-fields, tank/my-links, tank/pane, tank/parallax, tank/pointer, tank/personality, tank/render, tank/school, tank/seabed/seabed, tank/mix, tank/sim, tank/screen, tank/sky, tank/words
   - ← pages/home
@@ -383,8 +383,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TURN_STYLES, TurnStyle, TurnShape, Turn, Pose, drawTurn, aheadOf, poseOf
   - → shared/fish
   - ← tank/personality, tank/render, tank/sim
-- **words.ts** (265) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
-  - exports: countText, fedText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, madeText, linkErrorText, linksText, linksTabText, linksOfText
+- **words.ts** (270) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
+  - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, madeText, linkErrorText, linksText, linksTabText, linksOfText
   - → shared/api, shared/fish, shared/links, shared/name, shared/time, core/lang, i18n/dictionaries, tank/cast, tank/colours, tank/data
   - ← tank/download, tank/facts, tank/feed, tank/links, tank/list, tank/maker-fields, tank/maker, tank/my-links, tank/report, tank/tank
 - tests: card.test.ts, cast.test.ts, chroma.test.ts, colours.test.ts, data.test.ts, decor.test.ts, descent.test.ts, feeding.test.ts, glyphs.test.ts, keep-loading.test.ts, launch.test.ts, light.test.ts, list.test.ts, maker-fields.test.ts, mix.test.ts, pane.test.ts, personality.test.ts, pointer.test.ts, postcard.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, sky.test.ts, tabs.test.ts, turns.test.ts, words.test.ts
