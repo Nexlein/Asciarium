@@ -1,6 +1,7 @@
 // A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks
 // that nothing broke silently; `allowedErrors` lets a test expect a message. The portfolio's own (e2e/fixtures.ts
-// there).
+// there). The page's arrival from above the water (src/tank/descent-view.ts) is landed at once, as a key pressed as the
+// page loads lands it, unless a test asks for `descent`: every other test starts with the tank as it always was.
 import { test as base, expect } from '@playwright/test';
 
 /** Firefox reports a font download cut short by a redirect (status NS_BINDING_ABORTED) as an error: it is not one. */
@@ -14,6 +15,8 @@ export const statusOf = (...codes: number[]): RegExp => new RegExp(`status of ($
 export const test = base.extend<{
     allowedErrors: RegExp[];
     consoleErrors: string[];
+    descent: boolean;
+    landed: void;
     desktopOnly: (needs: string) => void;
     mobileOnly: (needs: string) => void;
 }>({
@@ -26,6 +29,19 @@ export const test = base.extend<{
         await use((needs) => testInfo.skip(!isMobile, needs));
     },
     allowedErrors: [[], { option: true }],
+    descent: [false, { option: true }],
+    landed: [
+        async ({ page, descent }, use) => {
+            if (!descent)
+                await page.addInitScript(() => {
+                    window.addEventListener('load', () =>
+                        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }))
+                    );
+                });
+            await use();
+        },
+        { auto: true }
+    ],
     consoleErrors: [
         async ({ page, allowedErrors }, use) => {
             const errors: string[] = [];

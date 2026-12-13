@@ -15,6 +15,7 @@
         <link rel="stylesheet" href="/src/styles/base.css" />
         <link rel="stylesheet" href="/src/styles/tank.css" />
         <link rel="stylesheet" href="/src/styles/seabed.css" />
+        <link rel="stylesheet" href="/src/styles/descent.css" />
         <script type="module" src="/src/pages/home.ts"></script>
     </head>
 
@@ -24,6 +25,8 @@
 
         <main class="tank" id="tank">
             <!-- The decor: still without JavaScript; src/tank/decor.ts sets it moving. Planes back to front -->
+            <!-- The sky the page arrives from, out of sight above the water (src/tank/descent-view.ts) -->
+            <div class="descent-sky" aria-hidden="true"></div>
             <div class="tank-rays" aria-hidden="true">
                 <div class="ray"></div>
                 <div class="ray"></div>
@@ -352,7 +355,10 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <pre class="tank-wave">
 ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ </pre>
             </div>
+            <div class="descent-sea" aria-hidden="true"></div>
             <div class="tank-vignette" aria-hidden="true"></div>
+            <div class="descent-rush" aria-hidden="true"></div>
+            <div class="descent-splash" aria-hidden="true"></div>
             <div class="intro">
                 <!-- The name, drawn: shown wider than a phone, where the h1 under it is read but not seen (tank.css) -->
                 <pre class="intro-art" aria-hidden="true">
