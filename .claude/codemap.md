@@ -259,7 +259,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DESCENT, DescentPlan, ENTRY, Entry, unsetCamera, planDescent, planEntries
   - → tank/chance, tank/glyphs, tank/launch, tank/screen
   - ← tank/descent-view, tank/tank
-- **download.ts** (226) — Downloading a fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the picture laid out ...
+- **download.ts** (235) — Downloading a fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the picture laid out ...
   - exports: downloadFish
   - → shared/fish, shared/site, core/lang, tank/cast, tank/hues, tank/postcard, tank/words
   - ← tank/card, tank/list

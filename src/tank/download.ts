@@ -32,6 +32,10 @@ const WATER = [
 ] as const;
 const WATER_STEPS = 4;
 
+/** How long a picture's address is kept: Safari fetches it only once the visitor allows the download, and a second
+ * picture asked meanwhile has its own. */
+const ADDRESS_KEPT_MS = 60_000;
+
 interface Palette {
     /** The mono font's family, as the page names it. */
     mono: string;
@@ -55,6 +59,15 @@ function readPalette(parts: FishParts): Palette {
     probe.style.setProperty('forced-color-adjust', 'none');
     probe.style.fontFamily = 'var(--font-mono)';
     document.body.append(probe);
+    try {
+        return readFrom(probe, parts);
+    } finally {
+        probe.remove();
+    }
+}
+
+/** The palette, read on this element out of sight. */
+function readFrom(probe: HTMLElement, parts: FishParts): Palette {
     const read = (css: string) => {
         probe.style.color = css;
         return getComputedStyle(probe).color;
@@ -76,7 +89,7 @@ function readPalette(parts: FishParts): Palette {
             };
         });
     });
-    const palette = {
+    return {
         mono: getComputedStyle(probe).fontFamily,
         water,
         ink: read('var(--ink)'),
@@ -86,8 +99,6 @@ function readPalette(parts: FishParts): Palette {
         fishGlow: part(parts.colours.body, GLOW.fish.share),
         fish: fishSegments(parts, 'right').map(({ text, colour }) => ({ text, colour: part(colour) }))
     };
-    probe.remove();
-    return palette;
 }
 
 /** The canvas's font: this weight and size of the mono font. */
@@ -142,14 +153,15 @@ function drawWords(
 ): void {
     const { mono } = palette;
     const named = `${words.name} `;
-    context.font = fontOf(mono, WEIGHT.medium, LAYOUT.name.size);
+    const nameFont = fontOf(mono, WEIGHT.medium, LAYOUT.name.size);
+    context.font = nameFont;
     const nameWidth = context.measureText(named).width;
     context.font = fontOf(mono, WEIGHT.regular, LAYOUT.name.size);
     const left = (POSTCARD.width - nameWidth - context.measureText(words.number).width) / 2;
     context.textAlign = 'left';
     context.fillStyle = palette.onWater;
     context.fillText(words.number, left + nameWidth, LAYOUT.name.baseline);
-    context.font = fontOf(mono, WEIGHT.medium, LAYOUT.name.size);
+    context.font = nameFont;
     context.fillStyle = palette.ink;
     context.fillText(named, left, LAYOUT.name.baseline);
 
@@ -199,9 +211,6 @@ async function paint({ fish }: Member, lang: Lang): Promise<HTMLCanvasElement | 
 
 /** A picture on its way: a second press waits for none. */
 let painting = false;
-/** How long a picture's address is kept: Safari fetches it only once the visitor allows the download, and a second
- * picture asked meanwhile has its own. */
-const ADDRESS_KEPT_MS = 60_000;
 
 /** Saves this fish's picture as a PNG, named after it, in the theme and the language of the page. A browser that gives
  * no canvas, or no picture out of it, or fails to paint it, saves nothing: none the site supports. Never rejects. */
