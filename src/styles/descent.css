@@ -1,0 +1,312 @@
+/*
+ * The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts
+ * --dive above the surface and sinks into the tank in --sink, after --sink-from (src/tank/descent-view.ts draws them).
+ * Each layer starts lower by its share of the way (--k), the near ones most, so the depth shows; the light, the words
+ * and the controls come in once under. Only with JavaScript on, motion allowed and the visitor's pause off: otherwise,
+ * once it has arrived (.arrived), and for a link to the tank itself (:target, the skip link's), the page is as it
+ * always was. The sky's colours follow the visitor's hour (the tank's data-phase), drowned in grey under a wet sky
+ * (data-weather), and the theme's colour scheme, in light-dark(), as the water's do (tokens.css); the sea under it
+ * takes the sky's colours.
+ */
+
+.tank {
+    /* The camera's numbers until the script draws its own: DESCENT.unset (src/tank/descent.ts), kept by a script late
+       to run */
+    --dive: 50svh;
+    --sink: 1.9s;
+    --sink-from: 1.2s;
+    --sky-top: light-dark(#7fbdf2, #0f2a4d);
+    --sky-low: light-dark(#eaf5ff, #2b5d8f);
+    --sky-ink: light-dark(#fff, #a9c0dc);
+    --sky-sun: light-dark(rgb(255 246 214 / 70%), rgb(255 230 180 / 35%));
+    --sky-grey: 0%;
+
+    /* The top of the sky as it shows, greyed or not: the sea under it takes its colour */
+    --sky-high: color-mix(in oklab, light-dark(#8d99a8, #1b222c) var(--sky-grey), var(--sky-top));
+}
+
+.tank[data-phase='dawn'] {
+    --sky-top: light-dark(#9fb4e8, #1a1f3d);
+    --sky-low: light-dark(#ffd9c2, #6b4a5e);
+    --sky-ink: light-dark(#fff3ec, #c9a3a8);
+    --sky-sun: light-dark(rgb(255 200 150 / 75%), rgb(255 170 120 / 40%));
+}
+
+.tank[data-phase='dusk'] {
+    --sky-top: light-dark(#7d8fd6, #151a38);
+    --sky-low: light-dark(#ffc59e, #7a4a4a);
+    --sky-ink: light-dark(#fff1e6, #c99a92);
+    --sky-sun: light-dark(rgb(255 170 110 / 80%), rgb(255 140 90 / 45%));
+}
+
+.tank[data-phase='night'] {
+    --sky-top: light-dark(#2a3a6a, #020409);
+    --sky-low: light-dark(#6d82b5, #0e1b2e);
+    --sky-ink: light-dark(#c8d3ee, #33445e);
+}
+
+/* A grey sky: the colours of the hour, drowned in cloud */
+.tank:is([data-weather='overcast'], [data-weather='rain']) {
+    --sky-grey: 70%;
+}
+
+/* Above the tank, out of sight but while the camera is up there */
+.descent-sky {
+    position: absolute;
+    inset: auto 0 100%;
+    height: var(--dive);
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--sky-ink);
+    font: 400 15px / 1.05 var(--font-mono);
+    background: linear-gradient(
+        to bottom,
+        var(--sky-high),
+        color-mix(in oklab, light-dark(#c5ccd5, #2e3844) var(--sky-grey), var(--sky-low))
+    );
+}
+
+.descent-sky > *,
+.descent-sea > *,
+.descent-rush > * {
+    position: absolute;
+    margin: 0;
+    white-space: pre;
+}
+
+.sky-cloud {
+    font-size: 17px;
+    text-shadow:
+        0 1px 0 light-dark(rgb(90 140 190 / 45%), transparent),
+        0 0 8px light-dark(rgb(255 255 255 / 90%), transparent);
+}
+
+.tank:is([data-weather='overcast'], [data-weather='rain']) .sky-cloud {
+    color: light-dark(#eef1f5, #3c4756);
+}
+
+.sky-star {
+    color: light-dark(#fff, #dfe8ff);
+    font-size: 11px;
+}
+
+.sky-bird {
+    color: light-dark(#5b7088, #8a9bb4);
+}
+
+.sky-drop {
+    color: light-dark(rgb(70 90 120 / 55%), rgb(160 185 220 / 45%));
+    font-size: 13px;
+}
+
+/* The sun, or the moon, its glow round it; behind a grey sky, a pale patch */
+.sky-body {
+    width: 9rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: -50% -50%;
+}
+
+.sky-sun {
+    background: radial-gradient(closest-side, #fff 0 30%, var(--sky-sun) 42%, transparent);
+}
+
+/* The moon's dark side cut out of it: a disc as large, --shade of its radius aside (none at the full moon) */
+.sky-moon {
+    width: 2.4rem;
+    background: radial-gradient(closest-side, #f4f6fc 0 92%, transparent);
+    box-shadow: 0 0 2.5rem 0.6rem rgb(200 215 245 / 18%);
+    mask-image: radial-gradient(circle 1.2rem at calc(50% + var(--shade, -2) * 1.2rem) 50%, transparent 99%, #000 100%);
+}
+
+.sky-body.veiled {
+    opacity: 0.35;
+    filter: blur(6px);
+}
+
+/* A rainbow on the horizon, its colours faint over the sky */
+.sky-rainbow {
+    width: 44%;
+    aspect-ratio: 2;
+    translate: -50% -50%;
+    border-radius: 50% 50% 0 0;
+    opacity: 0.25;
+    background: radial-gradient(
+        circle at 50% 100%,
+        transparent 62%,
+        #9b6bff 63%,
+        #5b8cff 65%,
+        #4fd1a5 67%,
+        #f5e35b 69%,
+        #ff9f43 71%,
+        #ff5e5e 73%,
+        transparent 74%
+    );
+}
+
+.sky-meteor {
+    color: #fff;
+    rotate: 16deg;
+    mask-image: linear-gradient(to right, transparent, #000);
+}
+
+/* The sea seen from above, at the top of the tank while the camera is up: rows of waves, and the glint under the sun
+   or the moon */
+.descent-sea {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 38svh;
+    overflow: hidden;
+    pointer-events: none;
+    display: none;
+    color: light-dark(rgb(255 255 255 / 85%), #5f7fae);
+    font-family: var(--font-mono);
+    background: linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--sky-high) 55%, light-dark(#4f9fe0, #0c1d33)),
+        transparent
+    );
+}
+
+.sea-row {
+    line-height: 1;
+}
+
+.sea-glint {
+    --glint: light-dark(#fff, #eef3ff);
+
+    line-height: 1;
+    color: var(--glint);
+    text-shadow: 0 0 6px var(--glint);
+    translate: -50% 0;
+}
+
+/* The flash as the camera breaks the surface, and the bubbles rushing up past it */
+.descent-splash,
+.descent-rush {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.descent-splash {
+    z-index: 2;
+    opacity: 0;
+    background: linear-gradient(to bottom, light-dark(rgb(255 255 255 / 60%), rgb(150 180 230 / 30%)), transparent 70%);
+}
+
+.descent-rush {
+    overflow: hidden;
+    color: var(--water-light);
+    font-family: var(--font-mono);
+}
+
+.rush-bubble {
+    text-shadow: 0 0 3px color-mix(in oklab, var(--cold) 60%, transparent);
+}
+
+/* Under the water, the weather above dims the light coming down: a grey sky by half, rain more */
+.tank[data-weather='overcast'] .tank-rays {
+    opacity: 0.55;
+}
+
+.tank[data-weather='rain'] .tank-rays {
+    opacity: 0.45;
+}
+
+@keyframes descent-sink {
+    from {
+        translate: 0 calc(var(--k) * var(--dive));
+    }
+
+    to {
+        translate: 0 0;
+    }
+}
+
+@keyframes descent-near {
+    to {
+        scale: 1 1.7;
+    }
+}
+
+@keyframes descent-gone {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes descent-light {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes descent-rise {
+    from {
+        opacity: 0;
+        translate: 0 0.6rem;
+    }
+}
+
+/* The camera's way down: the far planes start least far below, the front one most */
+@media (prefers-reduced-motion: no-preference) {
+    html.js:not(.still) .tank:not(.arrived, :target) :is(.descent-sky, .tank-surface, .tank-light, .plane-near) {
+        --k: 1;
+    }
+
+    html.js:not(.still) .tank:not(.arrived, :target) .plane-far {
+        --k: 0.55;
+    }
+
+    html.js:not(.still) .tank:not(.arrived, :target) .plane-floor {
+        --k: 0.7;
+    }
+
+    html.js:not(.still) .tank:not(.arrived, :target) .plane-mid {
+        --k: 0.8;
+    }
+
+    html.js:not(.still) .tank:not(.arrived, :target) .intro {
+        --k: 0.85;
+    }
+
+    html.js:not(.still) .tank:not(.arrived, :target) .plane-front {
+        --k: 1.35;
+    }
+
+    html.js:not(.still) .tank:not(.arrived, :target) :is(.descent-sky, .tank-surface, .tank-light, .plane, .intro) {
+        animation: descent-sink var(--sink) var(--sink-from) cubic-bezier(0.5, 0, 0.2, 1) both;
+    }
+
+    /* The sea comes up to the camera and swells under it, gone before it goes under */
+    html.js:not(.still) .tank:not(.arrived, :target) .descent-sea {
+        --k: 1;
+
+        display: block;
+        transform-origin: 50% 0;
+        animation:
+            descent-sink var(--sink) var(--sink-from) cubic-bezier(0.5, 0, 0.2, 1) both,
+            descent-near var(--sink) var(--sink-from) cubic-bezier(0.6, 0, 0.9, 0.6) both,
+            descent-gone calc(var(--sink) * 0.25) calc(var(--sink-from) + var(--sink) * 0.45) ease-in both;
+    }
+
+    /* The light comes in as the camera goes under, then the words */
+    html.js:not(.still) .tank:not(.arrived, :target) :is(.tank-rays, .tank-vignette),
+    html.js:not(.still) .tank:not(.arrived, :target) .intro::before {
+        animation: descent-light 1.1s calc(var(--sink-from) + var(--sink) * 0.55) ease-out both;
+    }
+
+    html.js:not(.still) .tank:not(.arrived, :target) :is(.intro-text, .intro-fish, .intro-own) {
+        animation: descent-rise 0.7s calc(var(--sink-from) + var(--sink) * 0.8) var(--ease-out) both;
+    }
+
+    /* Alone: a browser without :has() drops the whole rule, and only the bar then shows at once */
+    html.js:not(.still) .home:has(> .tank:not(.arrived, :target)) > .bar {
+        animation: descent-rise 0.7s calc(var(--sink-from) + var(--sink) * 0.8) var(--ease-out) both;
+    }
+
+    html.js:not(.still) .tank:not(.arrived, :target) .intro-fish {
+        animation-delay: calc(var(--sink-from) + var(--sink) * 0.8 + 0.15s);
+    }
+}

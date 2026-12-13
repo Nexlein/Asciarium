@@ -320,6 +320,78 @@ describe('a fish let in from the surface', () => {
     });
 });
 
+/** A fall from the sky, 200 pixels above where a dive starts, splashing in after 0.8 seconds, then diving as DIVE. */
+const FALL = { ...DIVE, way: 'fall', height: 200, fell: 0.8 } as const;
+
+describe('a fish let in from the sky', () => {
+    it('starts as high above where a dive starts, nose down, no ring on the water yet', () => {
+        const { world, fish } = letIn(FALL);
+        expect(fish.x).toBe(letIn(DIVE).fish.x);
+        expect(fish.y).toBeCloseTo(TANK.surface + 18 * 0.25 - 200, 9);
+        expect(fish.pitch).toBe(-30);
+        expect([world.ripples, world.bubbles]).toEqual([[], []]);
+    });
+
+    it('falls faster and faster, splashes in on time, a ring and bubbles where it went in, then dives', () => {
+        const { world, fish } = letIn(FALL);
+        const heights = [fish.y];
+        while (world.ripples.length === 0) {
+            advance(world, STEP);
+            heights.push(fish.y);
+        }
+        // Splashed in on the step its 0.8 seconds ran out, give or take the steps' rounding
+        expect(Math.abs(world.t - 0.8)).toBeLessThanOrEqual(STEP * 1.01);
+        const drops = heights.slice(1, -1).map((y, i) => y - heights[i]!);
+        for (let i = 1; i < drops.length; i++) expect(drops[i]).toBeGreaterThan(drops[i - 1]!);
+        expect(world.ripples).toEqual([{ x: fish.x + 40, y: TANK.surface, t0: world.t }]);
+        expect(world.bubbles).toHaveLength(4);
+        expect(fish.dive?.fall).toBeUndefined();
+        // Just under the surface, where a dive starts, its bob aside
+        expect(Math.abs(fish.y - (TANK.surface + 18 * 0.25))).toBeLessThanOrEqual(2 * fish.bob);
+        run(world, 1.5);
+        expect(fish.dive).toBeUndefined();
+        expect(Math.abs(fish.y + fish.height / 2 - 400)).toBeLessThanOrEqual(2 * fish.bob);
+    });
+
+    it('held, waits in the air, and falls on once let go', () => {
+        const { world, fish } = letIn(FALL);
+        run(world, 0.3);
+        hold(world, 'a');
+        const { time } = fish.dive!.fall!;
+        run(world, 1);
+        expect(fish.dive?.fall?.time).toBe(time);
+        release(world, 'a');
+        run(world, 2.5);
+        expect(fish.dive).toBeUndefined();
+    });
+
+    it('held still, is on its line at once, level', () => {
+        const { world, fish } = letIn(FALL);
+        settleWorld(world);
+        expect([fish.dive, fish.pitch]).toEqual([undefined, 0]);
+        expect(fish.y + fish.height / 2).toBeCloseTo(400, 6);
+    });
+});
+
+/** A rise from the floor, as across the tank as DIVE, in 2 seconds, its nose up as far as 20 degrees. */
+const RISE = { way: 'rise', middle: 400, facing: 'right', across: 0.2, took: 2, nose: 20 } as const;
+
+describe('a fish let in from the floor', () => {
+    it('starts with its line on the bottom of the water, nose up, rising slower and slower up to its line', () => {
+        const { world, fish } = letIn(RISE);
+        expect(fish.x).toBe(letIn(DIVE).fish.x);
+        expect(fish.y).toBeCloseTo(TANK.bottom, 9);
+        expect(fish.pitch).toBe(20);
+        const heights: number[] = [];
+        run(world, 2, () => heights.push(fish.y));
+        const rises = heights.slice(1).map((y, i) => heights[i]! - y);
+        expect(rises[0]).toBeGreaterThan(rises.at(-10)!);
+        expect(fish.dive).toBeUndefined();
+        expect(Math.abs(fish.y + fish.height / 2 - 400)).toBeLessThanOrEqual(2 * fish.bob);
+        expect(world.ripples).toEqual([]);
+    });
+});
+
 describe('a fish taken out', () => {
     it('leaves the world, and its hold with it', () => {
         const world = createWorld(1, TANK);

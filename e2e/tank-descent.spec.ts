@@ -1,0 +1,159 @@
+// The page arriving from above the water (src/tank/descent-view.ts, src/styles/descent.css), as the production build
+// serves it: the camera sinks from a sky of the visitor's hour, the first fish come in one by one, anything the
+// visitor does lands it at once, and nothing of it plays with motion reduced or the pause on. Every other spec lands
+// it as the page loads (e2e/fixtures.ts). The draws: src/tank/sky.test.ts, src/tank/descent.test.ts.
+import type { Page } from '@playwright/test';
+import { CAST_SIZE } from '../src/tank/school.ts';
+import { PHONE } from '../src/tank/screen.ts';
+import { latest } from '../tests/fixtures.ts';
+import { answer } from './answers.ts';
+import { expect, test } from './fixtures.ts';
+import { seedRandom } from './tank.ts';
+
+/** The words' translate, as the camera's animation sets it: "none" once arrived. */
+const wordsTranslate = (page: Page) => page.locator('.intro').evaluate((words) => getComputedStyle(words).translate);
+
+test.describe('as the page arrives', () => {
+    test.use({ descent: true });
+
+    test('the camera starts above the water and sinks into the tank, then the sky is gone', async ({ page }) => {
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        expect(await wordsTranslate(page)).not.toBe('none');
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
+        expect(await wordsTranslate(page)).toBe('none');
+        await expect(page.locator('.descent-sky > *, .descent-sea > *, .descent-rush > *')).toHaveCount(0);
+    });
+
+    test('shows the sun by day and the moon and stars at night, by the visitor’s own hour', async ({ page }) => {
+        await page.clock.setFixedTime(new Date(2026, 11, 13, 12, 30));
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.tank')).toHaveAttribute('data-phase', 'day');
+        await expect(page.locator('.descent-sky .sky-sun')).toBeAttached();
+        await expect(page.locator('.descent-sky .sky-moon')).toHaveCount(0);
+
+        await page.clock.setFixedTime(new Date(2026, 11, 13, 23, 30));
+        // A clear sky, so the stars are out
+        await seedRandom(page, 0.1);
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.tank')).toHaveAttribute('data-phase', 'night');
+        await expect(page.locator('.tank')).toHaveAttribute('data-weather', 'clear');
+        await expect(page.locator('.descent-sky .sky-moon')).toBeAttached();
+        expect(await page.locator('.descent-sky .sky-star').count()).toBeGreaterThan(0);
+    });
+
+    test('lets the first fish in one by one, each its own way, until all of them swim', async ({ page }) => {
+        await answer(page, { fish: latest(30) });
+        // Draws from a few values only, none low enough for a fish past a wall or in a school, which joins the tank at
+        // once, out of sight: the fish come in at their times, each in sight as it does
+        await page.addInitScript(() => {
+            const draws = [0.6, 0.4, 0.95, 0.45];
+            let next = 0;
+            Math.random = () => draws[next++ % draws.length]!;
+        });
+        // How many fish the page shows each time some come in: the first cast's first fish, then more and more
+        await page.addInitScript(() => {
+            const seen: number[] = [];
+            Object.assign(window, { seen });
+            new MutationObserver(() => {
+                const fish = document.querySelectorAll('.tank .fish').length;
+                if (fish > 0 && fish !== seen.at(-1)) seen.push(fish);
+            }).observe(document, { childList: true, subtree: true });
+        });
+        await page.goto('/');
+        const phone = await page.evaluate((query) => matchMedia(query).matches, PHONE);
+        const size = CAST_SIZE[phone ? 'phone' : 'wide'];
+        // The world's time, which the entries keep, runs slower than the clock where frames are few (WebKit under load)
+        await expect(page.locator('.tank .fish')).toHaveCount(size, { timeout: 15_000 });
+        const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+        expect(seen[0]).toBeLessThan(size);
+        expect(seen.at(-1)).toBe(size);
+    });
+
+    test('lands at once on a key: every fish in, under the water', async ({ page }) => {
+        await answer(page, { fish: latest(30) });
+        await page.goto('/');
+        const phone = await page.evaluate((query) => matchMedia(query).matches, PHONE);
+        const size = CAST_SIZE[phone ? 'phone' : 'wide'];
+        await expect(page.locator('.tank .fish')).not.toHaveCount(0);
+        await expect(page.locator('.tank')).not.toHaveClass(/\barrived\b/);
+        await page.keyboard.press('Shift');
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        // At once: sooner than the first cast's last fish would come in on its own
+        await expect(page.locator('.tank .fish')).toHaveCount(size, { timeout: 1000 });
+        expect(await wordsTranslate(page)).toBe('none');
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+
+    test('lands at once on the wheel', async ({ page, desktopOnly }) => {
+        desktopOnly('a mouse wheel');
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        await page.mouse.wheel(0, 40);
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+
+    test('lands at once when the tab is put away, which stops the fish but not the camera', async ({ page }) => {
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        await page.evaluate(() => {
+            Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+
+    test('lands at once when motion is reduced on the way down', async ({ page }) => {
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        expect(await wordsTranslate(page)).toBe('none');
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+
+    test('plays none of it for a link to a part of the page, not even for a moment', async ({ page }) => {
+        await page.goto('/#tank', { waitUntil: 'commit' });
+        // The camera's rules never match the tank linked to, from the first paint on (descent.css)
+        await expect(page.locator('.intro')).toBeAttached();
+        expect(await wordsTranslate(page)).toBe('none');
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+});
+
+test.describe('held still', () => {
+    test.use({ descent: true });
+
+    test('with motion reduced, nothing plays: the tank is there at once', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        expect(await wordsTranslate(page)).toBe('none');
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+
+    test("with the visitor's pause on, nothing plays either", async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('motion-paused', '1'));
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        expect(await wordsTranslate(page)).toBe('none');
+    });
+
+    for (const [draw, weather, opacity] of [
+        [0.9, 'rain', '0.45'],
+        [0.8, 'overcast', '0.55'],
+        [0.5, 'clouds', '1']
+    ] as const)
+        test(`under a sky of ${weather}, the light under the water is at ${opacity} for the visit`, async ({
+            page
+        }) => {
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await seedRandom(page, draw);
+            await page.goto('/');
+            await expect(page.locator('.tank')).toHaveAttribute('data-weather', weather);
+            await expect(page.locator('.tank-rays')).toHaveCSS('opacity', opacity);
+        });
+});

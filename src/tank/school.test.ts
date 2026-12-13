@@ -324,6 +324,75 @@ function swamIn(
     return found;
 }
 
+describe('the first cast coming in as the page arrives', () => {
+    /** Each fish of a cast of 10 its own way and time: the first past a wall at once, the second falling from the sky
+     * at 1 s, the third up from the floor at 2 s, the fourth out of the water at 3 s; the rest there at once. */
+    const WAYS = [
+        { at: 0, from: { way: 'in', middle: 400, facing: 'right', beyond: 30, after: 1 } },
+        {
+            at: 1,
+            from: {
+                way: 'fall',
+                middle: 400,
+                facing: 'left',
+                across: 0.5,
+                took: 1,
+                nose: 30,
+                bubbles: 3,
+                height: 100,
+                fell: 0.8
+            }
+        },
+        { at: 2, from: { way: 'rise', middle: 400, facing: 'right', across: 0.3, took: 2, nose: 20 } },
+        { at: 3 }
+    ] as const;
+    const entrance = (_member: unknown, index: number) => WAYS[index];
+    const start = () => {
+        const world = createWorld(1, TANK);
+        const fake = fakeDrawer();
+        const school = startSchool(world, fake.drawer, pool, NONE, 10, entrance);
+        const ids = school.cast.map((member) => member.fish.id);
+        const inWorld = () => world.fish.map((fish) => fish.id);
+        return { world, school, ids, inWorld, ...fake };
+    };
+
+    it('lets each fish in at its time, past a wall at once, the rest there from the start', () => {
+        const { world, school, ids, inWorld } = start();
+        expect(new Set(inWorld())).toEqual(new Set([ids[0], ...ids.slice(4)]));
+        run(world, school, 1.05);
+        expect(inWorld()).toContain(ids[1]);
+        expect(inWorld()).not.toContain(ids[2]);
+        run(world, school, 2.05);
+        expect(inWorld()).toEqual(expect.arrayContaining(ids));
+    });
+
+    it('brings a fish falling from the sky whole, and fades in one rising from the floor or out of the water', () => {
+        const { world, school, ids, opacity } = start();
+        run(world, school, 3.05);
+        expect(opacity.get(ids[1]!)).toBe(1);
+        expect(opacity.get(ids[2]!)).toBeLessThan(1);
+        expect(opacity.get(ids[3]!)).toBeLessThan(0.1);
+        run(world, school, FADE);
+        expect(opacity.get(ids[3]!)).toBe(1);
+    });
+
+    it('held still, has every fish in at once, whole', () => {
+        const { school, ids, inWorld, opacity } = start();
+        school.settle();
+        expect(inWorld()).toEqual(expect.arrayContaining(ids));
+        for (const id of ids) expect(opacity.get(id)).toBe(1);
+    });
+
+    it('never lets in a fish that left the cast before its time', () => {
+        const { world, school, ids, inWorld, built } = start();
+        expect(school.leave(ids[3]!)).toBe(true);
+        run(world, school, 3.5);
+        expect(inWorld()).not.toContain(ids[3]);
+        expect(built.has(ids[3]!)).toBe(false);
+        expect(school.cast).toHaveLength(9);
+    });
+});
+
 describe('fish that must not come back this visit', () => {
     it('a fish gone leaves at once, from the cast, the world and the drawer, and no swap brings it back', () => {
         const { world, built, school } = crowded();

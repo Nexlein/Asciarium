@@ -20,6 +20,21 @@ export function between(random: () => number, low: number, high: number): number
     return low + random() * (high - low);
 }
 
+/** Draws numbers with `random`, each from a range given by its low and high ends. */
+export function rangeDrawer(random: () => number): (range: readonly [number, number]) => number {
+    return (range) => between(random, ...range);
+}
+
+/** One entry of a list that is not empty, each as likely as its `weight`, drawn with `random`. */
+export function drawWeighted<T extends { weight: number }>(random: () => number, list: readonly T[]): T {
+    let left = random() * list.reduce((sum, { weight }) => sum + weight, 0);
+    for (const entry of list) {
+        if (left < entry.weight) return entry;
+        left -= entry.weight;
+    }
+    return list.at(-1)!;
+}
+
 /** A whole number from 0 to `max`, drawn with `random`: an index, or a hue. */
 export function drawUpTo(random: () => number, max: number): number {
     return Math.floor(random() * (max + 1));
