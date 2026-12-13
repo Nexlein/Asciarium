@@ -44,6 +44,13 @@ test.describe('as the page arrives', () => {
 
     test('lets the first fish in one by one, each its own way, until all of them swim', async ({ page }) => {
         await answer(page, { fish: latest(30) });
+        // Draws from a few values only, none low enough for a fish past a wall or in a school, which joins the tank at
+        // once, out of sight: the fish come in at their times, each in sight as it does
+        await page.addInitScript(() => {
+            const draws = [0.6, 0.4, 0.95, 0.45];
+            let next = 0;
+            Math.random = () => draws[next++ % draws.length]!;
+        });
         // How many fish the page shows each time some come in: the first cast's first fish, then more and more
         await page.addInitScript(() => {
             const seen: number[] = [];
@@ -69,6 +76,7 @@ test.describe('as the page arrives', () => {
         const phone = await page.evaluate((query) => matchMedia(query).matches, PHONE);
         const size = CAST_SIZE[phone ? 'phone' : 'wide'];
         await expect(page.locator('.tank .fish')).not.toHaveCount(0);
+        await expect(page.locator('.tank')).not.toHaveClass(/\barrived\b/);
         await page.keyboard.press('Shift');
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
         // At once: sooner than the first cast's last fish would come in on its own
@@ -82,6 +90,17 @@ test.describe('as the page arrives', () => {
         await page.goto('/', { waitUntil: 'domcontentloaded' });
         await expect(page.locator('.descent-sky > *').first()).toBeAttached();
         await page.mouse.wheel(0, 40);
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+
+    test('lands at once when the tab is put away, which stops the fish but not the camera', async ({ page }) => {
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        await page.evaluate(() => {
+            Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
         await expect(page.locator('.descent-sky > *')).toHaveCount(0);
     });

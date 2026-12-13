@@ -121,6 +121,14 @@ describe('planEntries', () => {
         expect(looks.size).toBe(flat.length);
     });
 
+    it('starts every fall while the sky still shows, before the camera comes to rest under the water', () => {
+        // The least time from the plunge to the camera at rest
+        const rest = DESCENT.sink[0] * (1 - DESCENT.plunge);
+        const falls = [...many(false), ...many(true)].flat().filter((entry) => entry.way === 'fall');
+        expect(falls.length).toBeGreaterThan(0);
+        for (const fall of falls) expect(fall.after - fall.fell).toBeLessThan(rest);
+    });
+
     it('gives no more entries than fish, a school cut short at the end of the cast', () => {
         const random = seeded(2);
         for (let count = 0; count < 8; count++)

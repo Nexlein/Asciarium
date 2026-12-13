@@ -639,6 +639,8 @@ export function startTank(): void {
             layout();
             wake();
         });
+    // The bar and the words come in with the camera, measured on their way: measured again once under the water
+    if (descent) void Promise.all([ready, descent.arrived]).then(() => layout());
     // The visitor's own fish, not known as the tank loads: asked again quietly, it joins as theirs once known
     const askOwn = () =>
         keepLoading(
@@ -663,12 +665,14 @@ export function startTank(): void {
         const { facing, across, took, nose } = entry;
         if (entry.way === 'rise') return { at, from: { way: 'rise', middle, facing, across, took, nose } };
         const { bubbles, fell } = entry;
-        // Under for good already, the sky out of sight: a dive from the surface, splashing in on time
-        const skyLeft = descent?.sky() ?? 0;
+        // The camera at rest under the water by the time it would start falling, the sky out of sight: a dive from
+        // the surface, splashing in on time
+        const falling = plunge + entry.after - fell;
+        const skyLeft = descent?.sky(falling) ?? 0;
         if (skyLeft === 0) return { at, from: { way: 'dive', middle, facing, across, took, nose, bubbles } };
         const height = entry.above * skyLeft;
         return {
-            at: Math.max(at - fell, world.t),
+            at: world.t + Math.max(falling, 0),
             from: { way: 'fall', middle, facing, across, took, nose, bubbles, height, fell }
         };
     };

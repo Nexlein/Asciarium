@@ -39,7 +39,8 @@ export type LaunchPlan =
       };
 
 const WAYS = ['in', 'swim', 'dive'] as const;
-const SIDES = ['left', 'right'] as const;
+/** The walls a fish may come in past. */
+export const SIDES = ['left', 'right'] as const;
 const FACINGS = ['right', 'left'] as const;
 
 /** A way into the water, each as likely, and how it goes: drawn with `random`. */
