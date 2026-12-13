@@ -48,16 +48,34 @@ export interface School {
      * fades in first, on the middle plane, as a full cast's fish fades out (`arrival`, cast.ts). Swimming already as
      * anyone's, it leaves at once to come back as theirs: the own fish never swaps out, so leaving costs it nothing.
      * Let into the water `from` the maker (sim.ts), it comes in its way, whole at once; but for a dive, which fades in
-     * from the glare of the surface as it goes down. */
+     * from the glare of the surface as it goes down (comesWhole). */
     arrive(mine: OwnFish, from?: Launch): void;
     /** This fish swims on, but never comes back once a swap takes it out: the visitor reported it. */
     keepOut(id: string): void;
-    /** Every fade done at once: the leaving fish gone, the coming ones whole. For a tank held still, whose frames
-     * would never finish them. */
+    /** Every fade done at once: the leaving fish gone, the coming ones whole, and those of the first cast still to
+     * come in there at once, where they swim. For a tank held still, whose frames would never finish them. */
     settle(): void;
 }
 
-export function startSchool(world: World, drawer: FishDrawer, latest: readonly Fish[], me: Me, size: number): School {
+/** How the fish of the first cast come in as the page arrives (descent.ts): the `index`th of the cast joins the world
+ * `at` this time of the world's, `from` its way (sim.ts), or fading in where it swims; undefined, it is there at once.
+ */
+export type Entrance = (member: Member, index: number) => { at: number; from?: Launch } | undefined;
+
+/** Whether a fish let in this way comes whole: past a wall, from a point or from the sky, it is seen coming; out of
+ * the water where it swims, from the glare of the surface or up from the floor, it fades in. */
+function comesWhole(from: Launch | undefined): boolean {
+    return from !== undefined && from.way !== 'dive' && from.way !== 'rise';
+}
+
+export function startSchool(
+    world: World,
+    drawer: FishDrawer,
+    latest: readonly Fish[],
+    me: Me,
+    size: number,
+    entrance?: Entrance
+): School {
     // The fish a swap may bring in: the latest, less those that must not come back
     const pool = [...latest];
     const cast = firstCast(pool, me, size, world.random);
@@ -65,12 +83,29 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
     const fades = new Map<string, { since: number; leaving: boolean }>();
     const join = (member: Member, from?: Launch) =>
         addFish(world, { id: member.fish.id, ...drawer.add(member), depth: member.depth, marked: member.newest }, from);
-    for (const member of cast) join(member);
     // A fish fading in joins the world at once; one fading out leaves it once faded (frame, settle)
     const fadeIn = (member: Member, from?: Launch) => {
         join(member, from);
         fades.set(member.fish.id, { since: world.t, leaving: false });
     };
+    const comeIn = (member: Member, from?: Launch) => (comesWhole(from) ? join(member, from) : fadeIn(member, from));
+    // The first cast's fish still to come in, and when; one that left the cast before its time never does
+    const entering = cast.flatMap((member, index) => {
+        const comes = entrance?.(member, index);
+        if (comes) return [{ member, ...comes }];
+        join(member);
+        return [];
+    });
+    const comeDue = (all: boolean) => {
+        for (const due of entering.filter(({ at }) => all || world.t >= at)) {
+            entering.splice(entering.indexOf(due), 1);
+            if (!cast.includes(due.member)) continue;
+            // All at once for a tank held still: whole, where it swims, its way in moot
+            if (all) join(due.member);
+            else comeIn(due.member, due.from);
+        }
+    };
+    comeDue(false);
     const fadeOut = (member: Member) => fades.set(member.fish.id, { since: world.t, leaving: true });
     // Out of the world and the page
     const drop = (id: string) => {
@@ -105,6 +140,7 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
     return {
         cast,
         frame(swapping) {
+            comeDue(false);
             let changed = false;
             for (const [id, fade] of fades) {
                 if (world.t - fade.since < FADE) continue;
@@ -152,11 +188,11 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
                 fadeOut(leaving);
             }
             cast.unshift(coming);
-            if (from && from.way !== 'dive') join(coming, from);
-            else fadeIn(coming, from);
+            comeIn(coming, from);
         },
         keepOut,
         settle() {
+            comeDue(true);
             for (const [id, fade] of fades) if (fade.leaving) drop(id);
             fades.clear();
             draw();
