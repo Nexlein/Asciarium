@@ -6,6 +6,7 @@ import type { Fish } from '../shared/fish.ts';
 import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
+import { LAUNCH } from '../src/tank/launch.ts';
 import { latest } from '../tests/fixtures.ts';
 import type { Refusal } from './answers.ts';
 import { answer, answerMaking, named } from './answers.ts';
@@ -40,6 +41,11 @@ async function errorAtFocus(page: Page): Promise<() => Promise<string[]>> {
  * draws each, in from a side (the left, under one half), swum off from the preview, dived from the surface (facing
  * left, over one half). */
 const WAY = { in: 0.2, swim: 0.5, dive: 0.8 } as const;
+
+/** How long to wait for the pane to close after a fish goes its way drawn at random: the usual five seconds, and the
+ * slowest way's time on top, swum off from the preview and coasting out (src/tank/launch.ts), as a browser short of
+ * frames runs it late. */
+const GONE = { timeout: 5000 + (LAUNCH.swim.took[1] + LAUNCH.coast) * 1000 };
 
 /** A fish's characters at rest, out of their wave and tilt, in the tank's pixels, which the page's scrolling leaves
  * alone: their ends, their middle's height and their width. */
@@ -262,7 +268,7 @@ test.describe('making a fish', () => {
         await expect(name).not.toHaveAttribute('aria-invalid');
         expect(sent).toEqual([]);
         await add.click();
-        await expect(pane).toBeHidden();
+        await expect(pane).toBeHidden(GONE);
         expect(sent).toHaveLength(1);
         await expect(page.locator('.intro-own')).toHaveText('Your fish Bulle swims in the tank.');
     });
