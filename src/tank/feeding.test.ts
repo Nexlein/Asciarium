@@ -5,7 +5,7 @@ import type { Crumb } from './feeding.ts';
 import { GLYPHS } from './glyphs.ts';
 import { PLAIN_APPETITE, PLAIN_SWIM } from './personality.ts';
 import type { Appetite } from './personality.ts';
-import { STEP, addFish, advance, createWorld, hold, pinchNews, resize, scatter } from './sim.ts';
+import { STEP, addFish, advance, createWorld, full, hold, pinchNews, resize, scatter } from './sim.ts';
 import type { Depth, Swimmer, Tank, World } from './sim.ts';
 
 /** A wide tank: fish swim between 40 and 1400 px across, 120 and 700 px down; the surface at 30 px. */
@@ -13,7 +13,7 @@ const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 }
 
 /** A crumb drawn for a test, sinking from `y`. */
 function crumbAt(x: number, y: number): Crumb {
-    const [crumb] = drawPinch(seeded(3), { x, top: y }, 0, 0);
+    const [crumb] = drawPinch(seeded(3), { x, top: y }, 0, 0, Infinity);
     return { ...crumb!, x, y, centre: x, wait: 0 };
 }
 
@@ -67,7 +67,7 @@ function runUntil(world: World, seconds: number, done: () => boolean): boolean {
 describe('a pinch', () => {
     it('holds a few crumbs, none round as a bubble, scattered about where it fell, at the surface, trickling in', () => {
         for (let seed = 1; seed <= 40; seed++) {
-            const crumbs = drawPinch(seeded(seed), { x: 500, top: 30 }, 7, 100);
+            const crumbs = drawPinch(seeded(seed), { x: 500, top: 30 }, 7, 100, Infinity);
             expect(crumbs.length).toBeGreaterThanOrEqual(PINCH.count[0]);
             expect(crumbs.length).toBeLessThanOrEqual(PINCH.count[1]);
             crumbs.forEach((crumb, at) => {
@@ -83,8 +83,8 @@ describe('a pinch', () => {
     });
 
     it('draws its crumbs in their own ways: two seeds give two pinches', () => {
-        const one = drawPinch(seeded(1), { x: 500, top: 30 }, 0, 0);
-        const two = drawPinch(seeded(2), { x: 500, top: 30 }, 0, 0);
+        const one = drawPinch(seeded(1), { x: 500, top: 30 }, 0, 0, Infinity);
+        const two = drawPinch(seeded(2), { x: 500, top: 30 }, 0, 0, Infinity);
         expect(one).not.toEqual(two);
     });
 });
@@ -154,11 +154,28 @@ describe('feeding the fish', () => {
         expect(world.ripples.at(-1)).toMatchObject({ x: TANK.right, y: TANK.surface });
     });
 
-    it('keeps MAX_CRUMBS crumbs at most, the oldest gone first', () => {
+    it('holds MAX_CRUMBS crumbs at most: a pinch drops what there is room for, then none, and no crumb goes', () => {
         const world = createWorld(1, TANK);
-        for (let k = 0; k < 10; k++) scatter(world, 300 + k * 50);
+        let dropped = 0;
+        while (world.crumbs.length < MAX_CRUMBS - PINCH.count[1]) dropped += scatter(world, 300 + world.pinchId * 50);
+        const before = world.crumbs.map(({ id }) => id);
+        dropped += scatter(world, 900);
+        dropped += scatter(world, 950);
         expect(world.crumbs.length).toBe(MAX_CRUMBS);
-        expect(world.crumbs.at(-1)!.id).toBe(world.crumbId - 1);
+        expect(dropped).toBe(MAX_CRUMBS);
+        expect(world.crumbs.slice(0, before.length).map(({ id }) => id)).toEqual(before);
+        expect(full(world)).toBe(true);
+        const ripples = world.ripples.length;
+        expect(scatter(world, 1000)).toBe(0);
+        expect(world.crumbs.length).toBe(MAX_CRUMBS);
+        expect(world.ripples).toHaveLength(ripples);
+    });
+
+    it('has room again once crumbs are eaten or have faded on the sand', () => {
+        const world = createWorld(11, TANK);
+        while (!full(world)) scatter(world, 300 + world.pinchId * 60);
+        runUntil(world, 40, () => !full(world));
+        expect(full(world)).toBe(false);
     });
 
     it('a hungry fish goes for a crumb it sees, takes it at its mouth, gulps, and is less hungry', () => {
@@ -186,11 +203,11 @@ describe('feeding the fish', () => {
         const world = createWorld(4, TANK);
         const far = fishIn(world, { id: 'far', depth: 0 });
         const held = fishIn(world, { id: 'held', line: 300 });
-        const full = fishIn(world, { id: 'full', line: 500, appetite: { start: 0.2, want: 0.8 } });
+        const fed = fishIn(world, { id: 'full', line: 500, appetite: { start: 0.2, want: 0.8 } });
         hold(world, 'held');
         scatter(world, 700);
         runUntil(world, 20, () => false);
-        for (const fish of [far, held, full]) {
+        for (const fish of [far, held, fed]) {
             expect(fish.meal).toBeUndefined();
             expect(fish.gulp).toBe(0);
         }

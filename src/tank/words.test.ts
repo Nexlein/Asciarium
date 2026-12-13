@@ -10,6 +10,7 @@ import {
     colourText,
     drawnText,
     fedText,
+    fullText,
     linkErrorText,
     linksOfText,
     linksTabText,
@@ -336,12 +337,14 @@ describe("a fish's links, in words", () => {
 });
 
 describe('the line said once a pinch has fallen in', () => {
-    it('says how many fish came to eat, or that none was hungry', () => {
+    it('says how many fish came to eat, that none was hungry, or that the water has enough', () => {
         expect(fedText(3, 'en')).toBe('3 fish come to eat.');
         expect(fedText(1, 'en')).toBe('1 fish comes to eat.');
         expect(fedText(0, 'en')).toBe('No fish is hungry.');
         expect(fedText(3, 'fr')).toBe('3\u00a0poissons viennent manger.');
         expect(fedText(1, 'fr')).toBe('1\u00a0poisson vient manger.');
         expect(fedText(0, 'fr')).toBe("Aucun poisson n'a faim.");
+        expect(fullText('en')).toBe('Enough food in the water for now.');
+        expect(fullText('fr')).toBe("Assez de nourriture dans l'eau pour l'instant.");
     });
 });

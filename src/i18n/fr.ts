@@ -55,7 +55,8 @@ export const fr: Dictionary = {
         feed: 'Nourrir',
         fedOne: '1\u00a0poisson vient manger.',
         fedOther: '{count}\u00a0poissons viennent manger.',
-        fedNone: "Aucun poisson n'a faim."
+        fedNone: "Aucun poisson n'a faim.",
+        fedFull: "Assez de nourriture dans l'eau pour l'instant."
     },
     maker: {
         make: 'Créer votre poisson',

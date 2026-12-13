@@ -46,6 +46,7 @@ import {
     clamp,
     createWorld,
     cruiseOf,
+    full,
     hold,
     lineBox,
     pinchNews,
@@ -618,6 +619,7 @@ export function startTank(): void {
         drawBubbles(world.bubbles);
         drawCrumbs(world.crumbs);
         feeder.tell(pinchNews(world));
+        feeder.fill(full(world));
         // The planes ease toward the pointer, the near ones furthest
         parallax.ease(seconds);
         placeCard();
@@ -694,7 +696,7 @@ export function startTank(): void {
         press: (member) => lookAt(member === held ? undefined : member),
         feeding: () => feeder.feeding(),
         // Above the point on the near plane, where the crumbs are drawn, as it drifts
-        feed: (x) => scatter(world, x - parallax.shift(NEAR).x)
+        feed: (x) => feeder.drop(x - parallax.shift(NEAR).x)
     });
 
     // The light's glyphs need the font's width: measure once it is in, or with the fallback's if it fails. The styles

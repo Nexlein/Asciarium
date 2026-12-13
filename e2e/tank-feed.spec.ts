@@ -4,6 +4,7 @@
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
+import { MAX_CRUMBS } from '../src/tank/feeding.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
@@ -48,6 +49,30 @@ test('a mouse turns it on: each press on the water drops crumbs, until the butto
     await page.mouse.click(x, y);
     await page.waitForTimeout(300);
     expect(await crumbs(page).count()).toBeLessThanOrEqual(before);
+});
+
+test('pinches given faster than the fish eat fill the water: then none drops, and the button is unavailable and says why', async ({
+    page,
+    desktopOnly
+}) => {
+    desktopOnly('a mouse');
+    // No fish: nothing eats the crumbs meanwhile
+    await answer(page, { fish: [] });
+    await page.goto('/');
+    const feed = page.getByRole('button', { name: en.tank.feed });
+    await feed.click();
+    const { x, y } = await water(page);
+    for (let pinch = 0; pinch < 12; pinch++) await page.mouse.click(x - pinch * 10, y);
+    await expect(crumbs(page)).toHaveCount(MAX_CRUMBS);
+    await expect(feed).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('.intro-fed')).toHaveText(en.tank.fedFull);
+    // Still on: a click on it turns it off; a key then says the water is full
+    await feed.click();
+    await expect(feed).not.toHaveAttribute('aria-pressed');
+    await feed.focus();
+    await page.keyboard.press('Enter');
+    await expect(crumbs(page)).toHaveCount(MAX_CRUMBS);
+    await expect(feed).not.toHaveAttribute('aria-pressed');
 });
 
 test('a finger turns it on, and a tap on the water drops crumbs', async ({ page, mobileOnly }) => {

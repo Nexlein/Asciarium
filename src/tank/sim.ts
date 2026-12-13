@@ -1082,18 +1082,26 @@ function feed(world: World): void {
     }
 }
 
+/** Whether the water holds MAX_CRUMBS crumbs: a pinch drops none till some are eaten or fade. */
+export function full(world: World): boolean {
+    return world.crumbs.length >= MAX_CRUMBS;
+}
+
 /** The visitor drops a pinch of crumbs at `x` across: they fall in at the surface there, a ring on the water, and
- * trickle down. The oldest crumbs go past MAX_CRUMBS. */
-export function scatter(world: World, x: number): void {
+ * trickle down; as many as there is room for under MAX_CRUMBS. Returns how many fell: none in a full tank. */
+export function scatter(world: World, x: number): number {
+    if (full(world)) return 0;
     const { tank } = world;
     const across = clamp(x, tank.left, tank.right);
     const top = surfaceAt(tank, across);
     ripple(world, across, top);
     const pinch = world.pinchId++;
-    const crumbs = drawPinch(world.random, { x: across, top }, pinch, world.crumbId);
+    const space = MAX_CRUMBS - world.crumbs.length;
+    const crumbs = drawPinch(world.random, { x: across, top }, pinch, world.crumbId, space);
     world.crumbId += crumbs.length;
-    world.crumbs = [...world.crumbs, ...crumbs].slice(-MAX_CRUMBS);
+    world.crumbs = [...world.crumbs, ...crumbs];
     world.pinches.push({ id: pinch, t0: world.t, sought: new Set() });
+    return crumbs.length;
 }
 
 /** The pinches fallen in NEWS_AFTER seconds ago or more, each with how many fish went for its crumbs; told once. */

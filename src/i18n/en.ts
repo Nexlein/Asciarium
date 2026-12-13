@@ -65,7 +65,8 @@ export const en = {
         feed: 'Feed',
         fedOne: '1 fish comes to eat.',
         fedOther: '{count} fish come to eat.',
-        fedNone: 'No fish is hungry.'
+        fedNone: 'No fish is hungry.',
+        fedFull: 'Enough food in the water for now.'
     },
     /** Making the visitor's fish, filled in by src/tank/words.ts: {count} and {max} numbers, {name} the fish's name.
      * The parts' names are read aloud in place of their characters, and the colours' names in place of their swatches.

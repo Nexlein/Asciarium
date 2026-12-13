@@ -40,8 +40,9 @@ export interface Pinch {
     sought: Set<string>;
 }
 
-/** Crumbs at once, at most, in the water or on the sand: the oldest go first. */
-export const MAX_CRUMBS = 20;
+/** Crumbs at once, at most, in the water or on the sand: about four pinches. Past it a pinch drops only what there is
+ * room for, then none, till the fish eat some or the crumbs on the sand fade; no crumb ever goes to make room. */
+export const MAX_CRUMBS = 24;
 
 /** A range a setting is drawn within. */
 type Range = readonly [number, number];
@@ -78,10 +79,17 @@ export const GULP_TIME = 0.3;
 /** How many fish may go for the same crumb: the first there eats it, the other turns to another. */
 export const CHASERS = 2;
 
-/** A pinch of crumbs, `pinch` its number, falling in at `x` across, at `top` down, their ids from `firstId`. */
-export function drawPinch(random: Random, at: { x: number; top: number }, pinch: number, firstId: number): Crumb[] {
+/** A pinch of crumbs, `pinch` its number, falling in at `x` across, at `top` down, their ids from `firstId`; `room`
+ * of them at most. */
+export function drawPinch(
+    random: Random,
+    at: { x: number; top: number },
+    pinch: number,
+    firstId: number,
+    room: number
+): Crumb[] {
     const kind = drawOne(random, KINDS);
-    const count = PINCH.count[0] + drawUpTo(random, PINCH.count[1] - PINCH.count[0]);
+    const count = Math.min(PINCH.count[0] + drawUpTo(random, PINCH.count[1] - PINCH.count[0]), room);
     return Array.from({ length: count }, (_, k) => {
         const centre = at.x + between(random, -1, 1) * between(random, ...PINCH.scatter);
         return {
@@ -181,8 +189,9 @@ export interface Head {
 /** How far up or down from a fish's mouth it takes a crumb, against the fish's height. */
 const MOUTH_REACH = 0.6;
 
-/** Whether a crumb is at a fish's mouth: across its head, as wide as `head` says, and within MOUTH_REACH of the fish's
- * height up or down. A crumb by its front half is taken as well as one ahead: once past it, the fish would turn round. */
+/** Whether a crumb is at a fish's mouth: across its head, as wide as `head` says, and within MOUTH_REACH of the
+ * fish's height up or down. A crumb by its front half is taken as well as one ahead: once past it, the fish would turn
+ * round. */
 export function atMouth(head: Head, crumb: Crumb): boolean {
     return crumb.x >= head.left && crumb.x <= head.right && Math.abs(crumb.y - head.y) <= head.height * MOUTH_REACH;
 }
