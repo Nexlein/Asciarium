@@ -1,5 +1,6 @@
 // The page's arrival from above the water: the camera's way down, the rush of bubbles and how each fish of the first
 // cast comes in (src/tank/descent.ts). Played: e2e/tank-descent.spec.ts; the new ways swum: src/tank/sim.test.ts.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
 import { DESCENT, ENTRY, planDescent, planEntries, unsetCamera } from './descent.ts';
@@ -17,7 +18,8 @@ describe('planDescent', () => {
                 expect(within(plan.above, DESCENT.above[screen])).toBe(true);
                 expect(within(plan.start, DESCENT.start)).toBe(true);
                 expect(within(plan.sink, DESCENT.sink)).toBe(true);
-                expect(plan.plunge).toBeCloseTo(plan.start + plan.sink * DESCENT.plunge, 9);
+                expect(plan.plunge).toBeGreaterThan(plan.start);
+                expect(plan.plunge).toBeLessThan(plan.start + plan.sink);
                 expect(within(plan.rush.length, DESCENT.rush.count[screen])).toBe(true);
                 for (const bubble of plan.rush) {
                     expect(bubble.glyph).toHaveLength(1);
@@ -37,21 +39,30 @@ describe('planDescent', () => {
     });
 });
 
-/** The entries of a full cast on many visits. */
-function many(ownFirst: boolean): Entry[][] {
-    const random = seeded(21);
-    return Array.from({ length: 400 }, () => planEntries(random, 24, ownFirst));
-}
-
 describe('unsetCamera', () => {
     it("keeps the camera's numbers the page started with, its plunge with them, and the rush as drawn", () => {
         const plan = planDescent(seeded(1), 'wide');
         const kept = unsetCamera(plan);
         expect(kept).toMatchObject(DESCENT.unset);
-        expect(kept.plunge).toBeCloseTo(DESCENT.unset.start + DESCENT.unset.sink * DESCENT.plunge, 9);
+        expect(kept.plunge).toBeGreaterThan(DESCENT.unset.start);
+        expect(kept.plunge).toBeLessThan(DESCENT.unset.start + DESCENT.unset.sink);
         expect(kept.rush).toBe(plan.rush);
     });
+
+    it('are the numbers descent.css gives the camera before the script runs', () => {
+        const css = readFileSync(new URL('../styles/descent.css', import.meta.url), 'utf8');
+        const value = (name: string) => Number(new RegExp(`${name}:\\s*([\\d.]+)`).exec(css)?.[1]);
+        expect(value('--dive') / 100).toBe(DESCENT.unset.above);
+        expect(value('--sink')).toBe(DESCENT.unset.sink);
+        expect(value('--sink-from')).toBe(DESCENT.unset.start);
+    });
 });
+
+/** The entries of a full cast on many visits. */
+function many(ownFirst: boolean): Entry[][] {
+    const random = seeded(21);
+    return Array.from({ length: 400 }, () => planEntries(random, 24, ownFirst));
+}
 
 describe('planEntries', () => {
     it('gives every fish of the cast a way in, each way about as often as its weight', () => {

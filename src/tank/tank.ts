@@ -647,8 +647,9 @@ export function startTank(): void {
             { failedOnce: true }
         );
     // How a fish of the first cast comes in, its entry drawn (descent.ts), as the world has it: its time from now, as
-    // long after the camera breaks the surface; a fall from as high in the sky as it shows
-    const entering = (member: Member, entry: Entry, plunge: number): ReturnType<Entrance> => {
+    // long after the camera breaks the surface; a fall from as high in the sky as it shows. Measured as the school
+    // starts: a resize in the seconds before it comes in moves its lane, as for any fish
+    const entryFor = (member: Member, entry: Entry, plunge: number): ReturnType<Entrance> => {
         const at = world.t + plunge + entry.after;
         if (entry.way === 'appear') return { at };
         const { fish, depth } = member;
@@ -680,7 +681,7 @@ export function startTank(): void {
         const entries = planEntries(Math.random, CAST_SIZE[screen()], own);
         return (member, index) => {
             const entry = entries[index];
-            return entry && entering(member, entry, plunge);
+            return entry && entryFor(member, entry, plunge);
         };
     };
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had

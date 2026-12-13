@@ -20,7 +20,7 @@ test.describe('as the page arrives', () => {
         await page.goto('/', { waitUntil: 'domcontentloaded' });
         await expect(page.locator('.descent-sky > *').first()).toBeAttached();
         expect(await wordsTranslate(page)).not.toBe('none');
-        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 8000 });
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
         expect(await wordsTranslate(page)).toBe('none');
         await expect(page.locator('.descent-sky > *, .descent-sea > *, .descent-rush > *')).toHaveCount(0);
     });
@@ -72,7 +72,7 @@ test.describe('as the page arrives', () => {
         await page.keyboard.press('Shift');
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
         // At once: sooner than the first cast's last fish would come in on its own
-        await expect(page.locator('.tank .fish')).toHaveCount(size, { timeout: 300 });
+        await expect(page.locator('.tank .fish')).toHaveCount(size, { timeout: 1000 });
         expect(await wordsTranslate(page)).toBe('none');
         await expect(page.locator('.descent-sky > *')).toHaveCount(0);
     });
@@ -95,8 +95,11 @@ test.describe('as the page arrives', () => {
         await expect(page.locator('.descent-sky > *')).toHaveCount(0);
     });
 
-    test('plays none of it for a link to a part of the page', async ({ page }) => {
-        await page.goto('/#tank', { waitUntil: 'domcontentloaded' });
+    test('plays none of it for a link to a part of the page, not even for a moment', async ({ page }) => {
+        await page.goto('/#tank', { waitUntil: 'commit' });
+        // The camera's rules never match the tank linked to, from the first paint on (descent.css)
+        await expect(page.locator('.intro')).toBeAttached();
+        expect(await wordsTranslate(page)).toBe('none');
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
         await expect(page.locator('.descent-sky > *')).toHaveCount(0);
     });

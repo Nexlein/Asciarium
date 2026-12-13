@@ -3,7 +3,7 @@
 // in one by one, each its own way: past a wall, alone or in a small school, out of the water where it swims, falling
 // from the sky, or up from the floor. Every number is drawn within a range, so no two arrivals are alike. Pure:
 // descent-view.ts plays it, tank.ts lets the fish in (sim.ts swims them).
-import { between, drawOne } from './chance.ts';
+import { between, drawOne, drawWeighted, rangeDrawer } from './chance.ts';
 import type { Random } from './chance.ts';
 import { GLYPHS } from './glyphs.ts';
 import { LAUNCH } from './launch.ts';
@@ -13,14 +13,15 @@ import type { Screen } from './screen.ts';
 export const DESCENT = {
     /** How far above the surface the camera starts, a share of the screen's height. */
     above: { wide: [0.42, 0.58], phone: [0.36, 0.48] },
-    /** Seconds before the camera starts down, and seconds it takes to come to rest under the surface. */
-    start: [0.3, 0.45],
-    sink: [1.35, 1.75],
+    /** Seconds the camera holds above the water before it starts down, long enough to take in the sky, and seconds it
+     * takes to come to rest under the surface. */
+    start: [1, 1.4],
+    sink: [1.7, 2.1],
     /** When it breaks the surface, a share of its time down. */
     plunge: 0.86,
-    /** The camera's numbers before the script draws its own: descent.css's fallbacks. A script late to run keeps them,
+    /** The camera's numbers before the script draws its own: descent.css's on .tank. A script late to run keeps them,
      * as the camera is on its way already. */
-    unset: { above: 0.5, start: 0.4, sink: 1.5 },
+    unset: { above: 0.5, start: 1.2, sink: 1.9 },
     rush: {
         count: { wide: [60, 90], phone: [30, 45] },
         /** In pixels. */
@@ -74,7 +75,7 @@ export const ENTRY = {
      * falling from the sky may splash in a little before, seen from above. */
     after: [0, 1.9],
     own: [0, 0.25],
-    fallAfter: [-0.6, 1.6],
+    fallAfter: [-1.4, 1.6],
     /** How high it swims in the water under the words, a share of it, kept off its edges (launch.ts). */
     height: LAUNCH.height,
     school: { size: [2, 4], apart: [0.15, 0.5], spread: 0.08 },
@@ -110,15 +111,15 @@ export type Entry =
 
 const SIDES = ['left', 'right'] as const;
 
-/** The camera's way down and its rush of bubbles, for this screen, drawn with `random`. */
 /** The plan with the camera's numbers its CSS had before the script ran (DESCENT.unset), the rush as drawn. */
 export function unsetCamera(plan: DescentPlan): DescentPlan {
     const { above, start, sink } = DESCENT.unset;
     return { ...plan, above, start, sink, plunge: start + sink * DESCENT.plunge };
 }
 
+/** The camera's way down and its rush of bubbles, for this screen, drawn with `random`. */
 export function planDescent(random: Random, screen: Screen): DescentPlan {
-    const draw = (range: readonly [number, number]) => between(random, ...range);
+    const draw = rangeDrawer(random);
     const start = draw(DESCENT.start);
     const sink = draw(DESCENT.sink);
     const { rush } = DESCENT;
@@ -143,19 +144,16 @@ export function planDescent(random: Random, screen: Screen): DescentPlan {
 
 /** A way, drawn by ENTRY's weights; `alone` leaves out the school. */
 function drawWay(random: Random, alone: boolean): Way {
-    const ways = ENTRY.ways.filter(({ way }) => !alone || way !== 'school');
-    let left = random() * ways.reduce((sum, { weight }) => sum + weight, 0);
-    for (const { way, weight } of ways) {
-        if (left < weight) return way;
-        left -= weight;
-    }
-    return ways.at(-1)!.way;
+    return drawWeighted(
+        random,
+        ENTRY.ways.filter(({ way }) => !alone || way !== 'school')
+    ).way;
 }
 
 /** How each of `count` fish comes in, in the cast's order, drawn with `random`: the first is the visitor's own when
  * `ownFirst`, coming alone and before the others. */
 export function planEntries(random: Random, count: number, ownFirst: boolean): Entry[] {
-    const draw = (range: readonly [number, number]) => between(random, ...range);
+    const draw = rangeDrawer(random);
     const entries: Entry[] = [];
     while (entries.length < count) {
         const own = ownFirst && entries.length === 0;
@@ -177,11 +175,11 @@ export function planEntries(random: Random, count: number, ownFirst: boolean): E
         } else if (way === 'side') entries.push({ way, side: drawOne(random, SIDES), height, after });
         else if (way === 'appear') entries.push({ way, after });
         else if (way === 'fall') {
-            const { across, took, nose, bubbles } = LAUNCH.dive;
+            const { took, nose, bubbles } = LAUNCH.dive;
             entries.push({
                 way,
                 facing: drawOne(random, SIDES),
-                across: draw(across),
+                across: draw(LAUNCH.dive.across),
                 height,
                 after: own ? after : draw(ENTRY.fallAfter),
                 above: draw(ENTRY.fall.above),
@@ -194,7 +192,7 @@ export function planEntries(random: Random, count: number, ownFirst: boolean): E
             entries.push({
                 way,
                 facing: drawOne(random, SIDES),
-                across: random(),
+                across: draw(LAUNCH.dive.across),
                 height,
                 after,
                 took: draw(ENTRY.rise.took),
