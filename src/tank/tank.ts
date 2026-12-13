@@ -2,17 +2,21 @@
 // draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at, the list
 // of fish, the maker and the pane for the visitor's own links. The loop runs only while the tank is on screen, the page
 // visible, and nothing holds it still (the pause, reduced motion); otherwise everything stays where it is.
-import type { Me } from '../../shared/api.ts';
+import type { Me, OwnFish } from '../../shared/api.ts';
+import type { Fish } from '../../shared/fish.ts';
 import type { Lang } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createCard, withName } from './card.ts';
 import type { Box } from './card.ts';
+import { OWN_DEPTH } from './cast.ts';
 import type { Member } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
 import { SURFACE, startDecor } from './decor.ts';
 import { showHues } from './hues.ts';
 import { keepLoading } from './keep-loading.ts';
+import { endSpeed, planLaunch, swimFrames } from './launch.ts';
+import type { Flight } from './launch.ts';
 import { FONT, createLight } from './light.ts';
 import { createList, listParts } from './list.ts';
 import type { ListParts } from './list.ts';
@@ -25,14 +29,14 @@ import type { MyLinksParts } from './my-links.ts';
 import { composing, focusFree, shownPane } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
-import { PLAIN_SWIM } from './personality.ts';
-import { OVERHANG, bubbleDrawer, fishDrawer, swimAt } from './render.ts';
+import { personalityOf } from './personality.ts';
+import { OVERHANG, bubbleDrawer, fishDrawer, fishSize, lineWidth, nameOverhang } from './render.ts';
 import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
 import type { School } from './school.ts';
 import { startSeabed } from './seabed/seabed.ts';
 import { mixOf } from './mix.ts';
-import { advance, createWorld, endTurns, hold, lineBox, release, resize, setVents } from './sim.ts';
+import { advance, clamp, createWorld, cruiseOf, hold, lineBox, release, resize, setVents, settleWorld } from './sim.ts';
 import type { Launch, Tank } from './sim.ts';
 import { screen } from './screen.ts';
 import { countText, describedText, loadErrorText, madeText, ownText } from './words.ts';
@@ -425,39 +429,99 @@ export function startTank(): void {
         showOwn(me);
         return true;
     };
-    // Where the fish let go starts in the water: under the preview, the drift of its plane aside (its flight takes up
-    // those few pixels); and below the calm pool behind the words (.intro::before), which veils what swims under it:
-    // the visitor's own fish must be seen
-    const intoWater = ({ box, facing }: LetGo): Launch => {
+    // The visitor's fish let go from the maker goes into the water its way, drawn (launch.ts), in the open water under the
+    // calm pool behind the words (.intro::before), which veils what swims under it: the visitor's own fish must be seen.
+    // Past a wall, it comes in at once, as the pane fades; diving, once it has faded; swimming off, where the preview
+    // swam to once there, as fast, its plane's drift aside. Reads the page as the fish is let go
+    const launch = (fish: Fish, letGo: LetGo): Promise<Launch> => {
+        const plan = planLaunch(Math.random);
+        const { left, right, top, bottom } = world.tank;
+        const tall = fishSize(OWN_DEPTH);
+        const personality = personalityOf(fish.id);
+        const bob = personality.swim.path.reach;
         const pool =
-            words.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(words, '::before').bottom);
-        return { x: box.x, y: Math.max(box.y, pool - tank.getBoundingClientRect().y), facing };
+            words.getBoundingClientRect().bottom -
+            Number.parseFloat(getComputedStyle(words, '::before').bottom) -
+            tank.getBoundingClientRect().y;
+        // The highest and the lowest middle of the fish's line in that water, its bob kept out of the pool and in the
+        // tank (sim.ts), and one in between; the lowest of all where the words leave none
+        const low = bottom - bob + tall / 2;
+        const high = Math.min(Math.max(pool, top) + bob + tall / 2, low);
+        const at = (height: number) => high + height * (low - high);
+        if (plan.way === 'in') {
+            void letGo.fade();
+            const facing = plan.side === 'left' ? 'right' : 'left';
+            return Promise.resolve({
+                way: 'in',
+                middle: at(plan.height),
+                facing,
+                beyond: SIDE_MARGIN + OVERHANG + nameOverhang(fish, OWN_DEPTH),
+                after: plan.after
+            });
+        }
+        if (plan.way === 'dive') {
+            const { way, facing, across, took, nose, bubbles } = plan;
+            return letGo.fade().then(() => ({ way, middle: at(plan.height), facing, across, took, nose, bubbles }));
+        }
+        // From the preview's nose as far as the fish's cruise takes it from rest in the swim's time, the wall allowing;
+        // down by its drift, in the water still; to the fish's size. The walls and the water are the world's, the
+        // preview where it shows, the fish's plane drifted with the pointer
+        const { box, facing } = letGo;
+        const way = facing === 'right' ? 1 : -1;
+        const drifted = parallax.shift(OWN_DEPTH);
+        const nose = facing === 'right' ? box.right : box.left;
+        const middle = box.y + box.height / 2;
+        const inWorld = { nose: nose - drifted.x, middle: middle - drifted.y };
+        const room = Math.max(facing === 'right' ? right - inWorld.nose : inWorld.nose - left, 0);
+        const flight: Flight = {
+            along: Math.min((cruiseOf(personality, OWN_DEPTH) * plan.took) / 2, room),
+            drop: clamp(inWorld.middle + plan.drift * tall, high, low) - inWorld.middle,
+            scale: lineWidth(fish, OWN_DEPTH) / letGo.width,
+            took: plan.took,
+            tilt: personality.swim.tilt
+        };
+        // Where the preview is by then, coasting on as fast as it ended
+        return letGo.swimOff(swimFrames(flight, facing), plan.took, plan.took * plan.wait).then((coasted) => {
+            const moved = parallax.shift(OWN_DEPTH);
+            return {
+                way: 'at',
+                middle: middle + flight.drop - moved.y,
+                facing,
+                nose: nose + way * (flight.along + endSpeed(flight) * coasted) - moved.x,
+                speed: endSpeed(flight)
+            };
+        });
     };
     // The visitor's own fish, known during the visit: made here, or found once another tab made it. One that swims or
     // is hidden comes in as theirs: its card goes, if it was held as anyone's; held still, no frame would fade it in,
-    // so it shows at once; one let go from the maker's open pane swims off from there, its line flying from the
-    // preview to the water, once the line under the count is said, so it starts clear of the words as they will be;
-    // the list takes it before the words are laid out again, its rows too if open. Any other, or one known before the
-    // fish are in: shown where it stands
+    // so it shows at once; the list takes it before the words are laid out again, its rows too if open. One let go from
+    // the maker's open pane goes into the water its way (launch), the line under the count said first, so the words
+    // are as they will be. Any other, or one known before the fish are in: shown where it stands
     const joinOwn = (me: Me, line?: string, letGo?: LetGo) => {
-        if ((me.status !== 'swimming' && me.status !== 'hidden') || !school) return showOwn(me, line);
-        if (held?.fish.id === me.fish.id) pick(undefined);
+        const swimming = school;
+        if ((me.status !== 'swimming' && me.status !== 'hidden') || !swimming) return showOwn(me, line);
         const said = line ?? ownText(me.status, lang);
-        if (letGo) sayOwn(said);
-        school.arrive(me, letGo && intoWater(letGo));
-        if (holdStill()) school.settle();
-        sayCast(school);
+        if (!letGo) return comeIn(swimming, me, said);
+        sayOwn(said);
+        void launch(me.fish, letGo).then((from) => comeIn(swimming, me, said, from));
+    };
+    const comeIn = (into: School, me: OwnFish, said: string, from?: Launch) => {
+        if (held?.fish.id === me.fish.id) pick(undefined);
+        into.arrive(me, from);
+        if (holdStill()) {
+            settleWorld(world);
+            into.settle();
+        }
+        sayCast(into);
         list.enable(me.status === 'swimming');
         myLinks.enable(me.status === 'swimming');
         list.refresh();
-        if (!letGo) return sayOwn(said);
-        // Said already: the words are laid out again all the same, the count and the list's button changed since; then
-        // the fish flies from where the preview was to where it swims, as laid out
+        if (!from) return sayOwn(said);
+        // Said already: the words are laid out again all the same, the count and the list's button changed since; the
+        // name under a fish swum off from the preview shows once the preview has
         layout();
-        school.draw();
-        const origin = tank.getBoundingClientRect();
-        const { x, y, width, height } = letGo.box;
-        drawer.launch(me.fish.id, new DOMRect(x + origin.x, y + origin.y, width, height));
+        into.draw();
+        if (from.way === 'at' && !holdStill()) drawer.showName(me.fish.id);
     };
 
     let lightDue = 0;
@@ -466,8 +530,6 @@ export function startTank(): void {
         // No swap while the list is open: it shows every fish swimming
         if (school?.frame(!list.isOpen())) sayCast(school);
         drawBubbles(world.bubbles);
-        // The maker's preview swims along, at a cruise
-        if (!making.pane.hidden) swimAt(making.preview, world.t * PLAIN_SWIM.beat);
         // The planes ease toward the pointer, the near ones furthest
         parallax.ease(seconds);
         placeCard();
@@ -490,7 +552,8 @@ export function startTank(): void {
         // Held still: no frame would finish a swap or a turn, so they end at once, and the tank shows the fish it
         // counts; a fish let go lands
         if (holdStill()) {
-            endTurns(world);
+            maker.land();
+            settleWorld(world);
             school?.settle();
             drawer.land();
         }

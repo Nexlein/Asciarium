@@ -8,6 +8,7 @@ import { COLOURED } from '../../shared/fish.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
 import { holdStill, prefersReducedMotion } from '../ui/motion.ts';
 import { drawOne } from './chance.ts';
+import { LAUNCH } from './launch.ts';
 import { PLAIN_SWIM } from './personality.ts';
 import { DIE_FACES, die } from './pixel-art/icons.ts';
 import type { DieFace } from './pixel-art/icons.ts';
@@ -48,6 +49,35 @@ function settle(part: Element): void {
     );
 }
 
+/** Where a fish's characters are drawn, every part's together, in the window's pixels: empty when not laid out. */
+function charactersBox(boxes: DOMRect[]): DOMRect {
+    if (!boxes.length) return new DOMRect();
+    const left = Math.min(...boxes.map((box) => box.left));
+    const top = Math.min(...boxes.map((box) => box.top));
+    return new DOMRect(
+        left,
+        top,
+        Math.max(...boxes.map((box) => box.right)) - left,
+        Math.max(...boxes.map((box) => box.bottom)) - top
+    );
+}
+
+/** The boxes of the fish's characters out of its wave, at rest, as the tank sizes a fish (render.ts). */
+function restingBoxes(line: HTMLElement): DOMRect[] {
+    const wave = line.style.getPropertyValue('--beat');
+    line.style.removeProperty('--beat');
+    const boxes = [...line.querySelectorAll('.fish-part')].map((part) => part.getBoundingClientRect());
+    if (wave) line.style.setProperty('--beat', wave);
+    return boxes;
+}
+
+/** Where the preview's fish is, as a fish let go starts from it: its characters' box, in the pixels of the frame asked
+ * for, and how wide its characters are end to end, without the room between its parts, tabs apart. */
+export interface PreviewBox {
+    box: DOMRect;
+    width: number;
+}
+
 /** A pixel icon in this holder, in place of the one before. */
 export function showIcon(holder: Element, rows: Rows): void {
     holder.replaceChildren(motifArt(rows));
@@ -62,6 +92,12 @@ export interface Stage {
     roll(): void;
     /** The fish swims on the spot and blinks (true), its parts lit in turn first; or it stops. */
     swim(on: boolean): void;
+    /** Where the fish's characters are at rest, in `origin`'s pixels (the tank), which the page's scrolling leaves
+     * alone: once every part has come to its look, its pop or its change of look ended at once. Reads the page. */
+    where(origin: Element): PreviewBox;
+    /** The fish swims off: `swim`, for `seconds`, then `coast`, as it fades out over the fish let go (launch.ts), turned
+     * and scaled about its nose. Gives the two, the swim first, for the maker to follow and to end at once. */
+    swimOff(swim: Keyframe[], coast: Keyframe[], seconds: number): [Animation, Animation];
 }
 
 /** The stage in `line`, the fish's place, which becomes the tab list named `label`, and in the die's `dieIcon`; the
@@ -159,10 +195,36 @@ export function createStage(
             });
             for (let at = 0; at < MOTION.roll.faces; at += 1) setTimeout(turn, at * MOTION.roll.each);
         },
+        where(origin) {
+            for (const change of line.getAnimations({ subtree: true })) change.finish();
+            const parts = restingBoxes(line);
+            const box = charactersBox(parts);
+            const from = origin.getBoundingClientRect();
+            return {
+                box: new DOMRect(box.x - from.x, box.y - from.y, box.width, box.height),
+                width: parts.reduce((sum, part) => sum + part.width, 0)
+            };
+        },
+        swimOff(swim, coast, seconds) {
+            // Its nose, the right of its characters, as it faces (PREVIEW_FACING): where it turns and shrinks about
+            const box = charactersBox(restingBoxes(line));
+            const at = line.getBoundingClientRect();
+            const middle = box.y + box.height / 2 - at.top;
+            line.style.transformOrigin = `${(box.right - at.left).toFixed(1)}px ${middle.toFixed(1)}px`;
+            const took = seconds * 1000;
+            return [
+                line.animate(swim, { duration: took, fill: 'forwards' }),
+                line.animate(coast, { duration: LAUNCH.coast * 1000, delay: took, fill: 'forwards' })
+            ];
+        },
         swim(on) {
             cancelAnimationFrame(frame);
             last = undefined;
-            if (!on) return;
+            if (!on) {
+                // Stopped, straight, as before the first beat
+                line.style.removeProperty('--beat');
+                return;
+            }
             blinkAt = performance.now() + MOTION.blink.open[0];
             frame = requestAnimationFrame(tick);
             if (holdStill()) return;

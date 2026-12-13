@@ -6,7 +6,7 @@ import {
     bubbleLooks,
     clamp,
     createWorld,
-    endTurns,
+    settleWorld,
     hold,
     lineBox,
     release,
@@ -17,7 +17,7 @@ import {
     tap
 } from './sim.ts';
 import { drawOne, drawUpTo, seeded, shuffled } from './chance.ts';
-import type { Bubble, Depth, Swimmer, Tank, World } from './sim.ts';
+import type { Bubble, Depth, Launch, Swimmer, Tank, World } from './sim.ts';
 import { GLYPHS } from './glyphs.ts';
 import { PLAIN_SWIM } from './personality.ts';
 import type { Personality, Swim } from './personality.ts';
@@ -166,43 +166,157 @@ describe('a fish', () => {
     });
 });
 
-/** A fish let into a world of its own at this point, facing right. */
-function letGo(at: { x: number; y: number }): ReturnType<typeof addFish> {
-    return addFish(
-        createWorld(1, TANK),
-        { id: 'a', personality: plain(), width: 80, height: 18, count: 8, depth: 1 },
-        { ...at, facing: 'right' }
-    );
+/** A plain fish let into a world of its own, `from` the maker; the world too. */
+function letIn(from: Launch): { world: World; fish: Swimmer } {
+    const world = createWorld(1, TANK);
+    const fish = addFish(world, { id: 'a', personality: plain(), width: 80, height: 18, count: 8, depth: 1 }, from);
+    return { world, fish };
 }
 
-describe('a fish let into the water', () => {
-    it('starts where it was let go, about that high, facing the way it was told', () => {
-        const fish = letGo({ x: 300, y: 400 });
-        expect(fish.x).toBe(300);
-        expect(Math.abs(fish.y - 400)).toBeLessThanOrEqual(fish.bob);
+/** A point the maker's preview swam to, its nose at 300 and its middle at 400, facing right; at rest. */
+const AT = { way: 'at', nose: 300, middle: 400, facing: 'right', speed: 0 } as const;
+
+describe('a fish let in where the preview swam it', () => {
+    it('starts with its nose there, its middle at that height, where its bob has it now, facing that way', () => {
+        const { fish } = letIn(AT);
+        expect(fish.x).toBe(300 - 80);
+        expect(fish.y + fish.height / 2).toBeCloseTo(400, 9);
         expect(fish.facing).toBe('right');
+        // Facing left, its nose is its left edge
+        expect(letIn({ ...AT, facing: 'left' }).fish.x).toBe(300);
     });
 
     it('let go outside the water, starts at its nearest edge, whole', () => {
-        const fish = letGo({ x: 5000, y: 10 });
+        const { fish } = letIn({ ...AT, nose: 5000, middle: 10 });
         expect(fish.x).toBe(TANK.right - fish.width);
         expect(fish.y).toBeGreaterThanOrEqual(TANK.top);
         expect(fish.y).toBeLessThanOrEqual(TANK.top + 2 * fish.bob);
     });
 
     it('starts at rest and speeds up step by step to its cruise in under a second, with no jump', () => {
-        const world = createWorld(1, TANK);
-        const fish = addFish(
-            world,
-            { id: 'a', personality: plain(), width: 80, height: 18, count: 8, depth: 1 },
-            { x: 300, y: 400, facing: 'right' }
-        );
+        const { world, fish } = letIn(AT);
         const starting = strokes(world, fish, 0.7);
         expect(starting[0]?.across).toBeLessThan(fish.speed * STEP * 0.1);
         for (let i = 1; i < starting.length; i++)
             expect(starting[i]?.across).toBeGreaterThanOrEqual(starting[i - 1]?.across ?? 0);
         expect(starting.at(-1)?.across).toBeCloseTo(fish.speed * STEP, 9);
         for (const { down } of starting) expect(down).toBeLessThanOrEqual(1);
+    });
+
+    it('swims on as fast as the preview swam there, its cruise at most', () => {
+        // A plain fish on the middle plane cruises at 28 × 0.85 pixels a second
+        expect(letIn({ ...AT, speed: 11.9 }).fish.going).toBeCloseTo(0.5, 9);
+        expect(letIn({ ...AT, speed: 500 }).fish.going).toBe(1);
+    });
+});
+
+/** Coming in past the left wall, so facing right, at 400 down: 30 pixels and a second of its swim beyond the wall. */
+const IN = { way: 'in', middle: 400, facing: 'right', beyond: 30, after: 1 } as const;
+
+describe('a fish let in past a wall', () => {
+    it('starts out of sight beyond the wall behind it, cruising, its middle at the height asked for', () => {
+        const { fish } = letIn(IN);
+        expect(fish.x + fish.width).toBeCloseTo(TANK.left - 30 - fish.speed, 9);
+        expect(fish.y + fish.height / 2).toBeCloseTo(400, 9);
+        expect(fish.going).toBe(1);
+        const right = letIn({ ...IN, facing: 'left' }).fish;
+        expect(right.x).toBeCloseTo(TANK.right + 30 + right.speed, 9);
+    });
+
+    it('comes in at its cruise and swims on, the wall behind it, turning round nowhere on its way in', () => {
+        const { world, fish } = letIn(IN);
+        const path: number[] = [];
+        run(world, 7, () => path.push(fish.x));
+        expect(fish.facing).toBe('right');
+        expect(fish.turn).toBeUndefined();
+        for (let i = 1; i < path.length; i++) expect(path[i]).toBeGreaterThan(path[i - 1]!);
+        // Its right edge reaches the wall after the second asked for and the 30 pixels, at cruise
+        const reached = path.findIndex((x) => x + fish.width >= TANK.left);
+        expect(reached * STEP).toBeCloseTo(1 + 30 / fish.speed, 1);
+        expect(fish.x).toBeGreaterThan(TANK.left);
+    });
+
+    it('is not startled by a tap it cannot see', () => {
+        const { world, fish } = letIn(IN);
+        tap(world, TANK.left, fish.y);
+        expect([fish.facing, fish.dash]).toEqual(['right', 0]);
+    });
+
+    it('stays as far out when the tank is resized meanwhile', () => {
+        const { world, fish } = letIn(IN);
+        const out = TANK.left - fish.x;
+        resize(world, { ...TANK, right: 900 });
+        expect(TANK.left - fish.x).toBeCloseTo(out, 9);
+        const right = letIn({ ...IN, facing: 'left' });
+        const beyond = right.fish.x - (TANK.right - 80);
+        resize(right.world, { ...TANK, right: 900 });
+        expect(right.fish.x - (900 - 80)).toBeCloseTo(beyond, 9);
+    });
+
+    it('held still, comes in at once, at the wall', () => {
+        const { world, fish } = letIn(IN);
+        settleWorld(world);
+        expect(fish.x).toBe(TANK.left);
+    });
+});
+
+/** Diving in a fifth of the way across from the left wall, facing right, down to 400, in 1.5 seconds, its nose down 30
+ * degrees, 4 bubbles rising. */
+const DIVE = { way: 'dive', middle: 400, facing: 'right', across: 0.2, took: 1.5, nose: 30, bubbles: 4 } as const;
+
+describe('a fish let in from the surface', () => {
+    it('starts just under the surface, nose down, a ring on the water above it and bubbles where it went in', () => {
+        const { world, fish } = letIn(DIVE);
+        expect(fish.x).toBeCloseTo(TANK.left + 0.2 * (TANK.right - 80 - TANK.left), 9);
+        // A quarter of its line's height under the surface
+        expect(fish.y).toBeCloseTo(TANK.surface + 18 * 0.25, 9);
+        expect(fish.pitch).toBe(-30);
+        expect(world.ripples).toEqual([{ x: fish.x + 40, y: TANK.surface, t0: 0 }]);
+        expect(world.bubbles).toHaveLength(4);
+        for (const bubble of world.bubbles) expect(bubble.x).toBe(fish.x + 40);
+        // Facing left, as far from the right wall
+        expect(letIn({ ...DIVE, facing: 'left' }).fish.x).toBeCloseTo(
+            TANK.right - 80 - 0.2 * (TANK.right - 80 - TANK.left),
+            9
+        );
+    });
+
+    it('goes down fast, then levels out on its line in the time asked for, its nose coming up level as it does', () => {
+        const { world, fish } = letIn(DIVE);
+        const depths: number[] = [];
+        const noses: number[] = [];
+        run(world, 1.5, () => {
+            depths.push(fish.y);
+            noses.push(fish.pitch);
+        });
+        expect(fish.dive).toBeUndefined();
+        // On its line, bobbing about it
+        expect(Math.abs(fish.y + fish.height / 2 - 400)).toBeLessThanOrEqual(2 * fish.bob);
+        // Over half its fall by a third of the dive (launch.ts), its bob aside
+        const fall = 400 - 9 - (TANK.surface + 18 * 0.25);
+        expect(depths[Math.floor(0.5 / STEP)]! - depths[0]!).toBeGreaterThan(fall / 2);
+        for (let i = 1; i < noses.length; i++) expect(noses[i]).toBeGreaterThanOrEqual(noses[i - 1]!);
+        expect(noses.at(-1)).toBeCloseTo(0, 6);
+        expect(fish.turn).toBeUndefined();
+    });
+
+    it('held, waits where it is in its dive, and goes on once let go', () => {
+        const { world, fish } = letIn(DIVE);
+        run(world, 0.3);
+        hold(world, 'a');
+        const { time } = fish.dive!;
+        run(world, 1);
+        expect(fish.dive?.time).toBe(time);
+        release(world, 'a');
+        run(world, 1.5);
+        expect(fish.dive).toBeUndefined();
+    });
+
+    it('held still, is on its line at once, level', () => {
+        const { world, fish } = letIn(DIVE);
+        settleWorld(world);
+        expect([fish.dive, fish.pitch]).toEqual([undefined, 0]);
+        expect(fish.y + fish.height / 2).toBeCloseTo(400, 6);
     });
 });
 
@@ -552,7 +666,7 @@ describe('a half-turn', () => {
         intoTurn(world, fish, 0.3);
         const turn = fish.turn!;
         const ending = placesOf({ ...fish, turning: turn.seconds });
-        endTurns(world);
+        settleWorld(world);
         expect([fish.turn, fish.facing]).toEqual([undefined, 'left']);
         expect(
             placesOf(fish)
@@ -1078,7 +1192,7 @@ describe("a fish's own swim", () => {
         const path = { ...PLAIN_SWIM.path, style: 'waves' as const, reach: 30, rate: 1 };
         const { world, fish } = swimmer({ path, tilt: { gain: 0.5, most: 12, ease: 4 } });
         while (Math.abs(fish.pitch) < 3) run(world, STEP);
-        endTurns(world);
+        settleWorld(world);
         expect(fish.pitch).toBe(0);
     });
 

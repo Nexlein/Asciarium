@@ -18,6 +18,9 @@ export interface Member {
     reported: boolean;
 }
 
+/** The visitor's own fish's plane: the middle one, where it is seen best. */
+export const OWN_DEPTH: Depth = 1;
+
 /** A drawn fish's plane: the middle one half the time, the far and the near one a quarter each. */
 function drawDepth(random: () => number): Depth {
     const roll = random();
@@ -40,7 +43,8 @@ export function firstCast(pool: readonly Fish[], me: Me, size: number, random: (
     // hidden by reports: the list leaves it out, newer or not
     const newest = mine && !hidden && mine.number > (pool[0]?.number ?? -1) ? mine : pool.at(0);
     const cast: Member[] = [];
-    if (mine) cast.push({ fish: mine, depth: 1, own: true, newest: mine.id === newest?.id, hidden, reported: false });
+    if (mine)
+        cast.push({ fish: mine, depth: OWN_DEPTH, own: true, newest: mine.id === newest?.id, hidden, reported: false });
     if (newest && newest.id !== mine?.id) cast.push({ ...drawn(newest, 1), newest: true });
     // The rest drawn one by one, each taken out of `rest`, until the cast is full or nobody is left
     const rest = pool.filter((fish) => fish.id !== mine?.id && fish.id !== newest?.id);
@@ -66,7 +70,7 @@ export function arrival(
     const hidden = me.status === 'hidden';
     const before = cast.find((member) => member.newest);
     const newest = !hidden && me.fish.number > (before?.fish.number ?? -1);
-    const coming: Member = { fish: me.fish, depth: 1, own: true, newest, hidden, reported: false };
+    const coming: Member = { fish: me.fish, depth: OWN_DEPTH, own: true, newest, hidden, reported: false };
     const former = newest ? before : undefined;
     if (cast.length < size) return { coming, leaving: undefined, former };
     const free = cast.filter((member) => !member.own && (newest || !member.newest) && member.fish.id !== held);

@@ -1,6 +1,6 @@
 # ADR 0022: A fish is made in a pane under the words, and joins the tank at once
 
-- Status: Superseded by [ADR 0034](0034-make-a-fish-on-the-fish.md), partly: the colours
+- Status: Superseded by [ADR 0034](0034-make-a-fish-on-the-fish.md), partly: the colours; and by [ADR 0035](0035-three-ways-into-the-water.md), partly: how the fish made joins the tank
 - Date: 2026-12-08
 - Links: [#52](https://github.com/Nexlein/Asciarium/pull/52) (the data), [#53](https://github.com/Nexlein/Asciarium/pull/53) (the pane), [ADR 0003](0003-one-fish-per-browser-signed-cookie.md), [ADR 0007](0007-no-captcha.md), [ADR 0014](0014-a-free-hue-per-part.md), [ADR 0018](0018-tank-engine.md)
 
