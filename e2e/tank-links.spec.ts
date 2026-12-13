@@ -187,8 +187,8 @@ test.describe('links in the maker', () => {
         await pane.getByRole('tab', { name: en.links.tab }).click();
         const site = pane.getByRole('textbox', { name: en.links.kinds.site });
         await site.fill('bulle.example');
-        // Sent from the fish's tab: the refused link's tab shows, and its field takes the focus
-        await pane.getByRole('tab', { name: en.maker.fish }).click();
+        // Sent from the tail's tab: the refused link's tab shows, and its field takes the focus
+        await pane.getByRole('tab', { name: en.maker.tail }).click();
         const send = pane.getByRole('button', { name: en.maker.send });
         await send.click();
         await expect(pane.getByRole('tab', { name: /^Links/ })).toHaveAttribute('aria-selected', 'true');
@@ -205,46 +205,54 @@ test.describe('links in the maker', () => {
 test.describe("the maker's tabs", () => {
     test.beforeEach(({ page }) => seedRandom(page));
 
-    test('one Tab stop, the arrows moving and showing each; the links counted; a refused field shows its tab, opened again too', async ({
+    test("one Tab stop, the arrows moving along the fish's parts to the links and showing each; the links counted; a refused field shows its tab, opened again too", async ({
         page,
         desktopOnly
     }) => {
         desktopOnly('a keyboard');
+        // A short window, so the bench scrolls under the fish
+        await page.setViewportSize({ width: 1280, height: 560 });
         await answer(page, { fish: named() });
         const sent = await answerMaking(page);
         await page.goto('/');
         const { button, pane, name } = await openMaker(page);
-        const tabs = pane.getByRole('tablist', { name: en.maker.tabs });
-        const fishTab = tabs.getByRole('tab', { name: en.maker.fish });
-        const linksTab = tabs.getByRole('tab', { name: /^Links/ });
-        await expect(fishTab).toHaveAttribute('aria-selected', 'true');
-        await expect(pane.getByRole('tabpanel', { name: en.maker.fish })).toContainText(en.maker.name);
-        // Scrolled down the fish's parts: another tab starts at the top
+        const tabs = pane.getByRole('tablist', { name: en.maker.parts });
+        const tailTab = tabs.getByRole('tab', { name: en.maker.tail });
+        const eyeTab = tabs.getByRole('tab', { name: en.maker.eye });
+        // The links' tab is the fish's last, though it sits apart, by the name
+        const linksTab = pane.getByRole('tab', { name: /^Links/ });
+        await expect(tabs).toHaveAttribute('aria-owns', (await linksTab.getAttribute('id')) ?? '');
+        await expect(pane.getByRole('tab')).toHaveCount(4);
+        await expect(tailTab).toHaveAttribute('aria-selected', 'true');
+        await expect(pane.getByRole('tabpanel', { name: en.maker.tail })).toContainText(en.maker.colour);
+        // Scrolled down the tail's panel: another tab starts at the top
         const scroll = pane.locator('.maker-fields');
         await scroll.evaluate((element) => (element.scrollTop = element.scrollHeight));
         await expect.poll(() => scroll.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-        // Tab from Surprise me reaches the tab shown, and only it: the next goes on into the fields
-        await pane.getByRole('button', { name: en.maker.random }).focus();
-        await page.keyboard.press('Tab');
-        await expect(fishTab).toBeFocused();
-        await page.keyboard.press('Tab');
-        await expect(linksTab).not.toBeFocused();
-        await expect(fishTab).not.toBeFocused();
-        await fishTab.focus();
-        await page.keyboard.press('ArrowRight');
+        // Shift+Tab from the name reaches the tab shown, and only it: the one before is out of the pane
+        await name.focus();
+        await page.keyboard.press('Shift+Tab');
+        await expect(tailTab).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(pane.locator('[role="tab"]:focus')).toHaveCount(0);
+        await tailTab.focus();
+        await page.keyboard.press('ArrowLeft');
         await expect(linksTab).toBeFocused();
         expect(await scroll.evaluate((element) => element.scrollTop)).toBe(0);
         await expect(linksTab).toHaveAttribute('aria-selected', 'true');
-        await expect(name).toBeHidden();
+        // The name stays in sight, over every tab
+        await expect(name).toBeVisible();
         await expect(pane.getByRole('tabpanel', { name: /^Links/ })).toContainText(en.links.legend);
         const github = pane.getByRole('textbox', { name: en.links.kinds.github });
         await github.fill('bulle');
-        await expect(linksTab).toHaveText('Links (1)');
+        await expect(linksTab).toHaveAccessibleName('Links (1)');
         await github.fill('not a name');
-        // Home goes back to the fish; sent with no name: the name refused shows its tab first
+        // Back along the fish; sent with no name: the name refused takes the focus, the links' tab still shown
         await linksTab.focus();
+        await page.keyboard.press('ArrowLeft');
+        await expect(eyeTab).toHaveAttribute('aria-selected', 'true');
         await page.keyboard.press('Home');
-        await expect(fishTab).toHaveAttribute('aria-selected', 'true');
+        await expect(tailTab).toHaveAttribute('aria-selected', 'true');
         await pane.getByRole('button', { name: en.maker.send }).click();
         await expect(name).toBeFocused();
         await expect(name).toHaveAttribute('aria-invalid', 'true');
@@ -255,7 +263,7 @@ test.describe("the maker's tabs", () => {
         await expect(github).toBeFocused();
         await expect(github).toHaveAccessibleDescription(en.links.notA.github);
         expect(sent).toEqual([]);
-        // Closed and opened again: back in the link refused; once it reads, the fish first, what was typed kept
+        // Closed and opened again: back in the link refused; once it reads, the tail first, what was typed kept
         await page.keyboard.press('Escape');
         await button.click();
         await expect(linksTab).toHaveAttribute('aria-selected', 'true');
@@ -263,10 +271,10 @@ test.describe("the maker's tabs", () => {
         await github.fill('bulle');
         await page.keyboard.press('Escape');
         await button.click();
-        await expect(fishTab).toHaveAttribute('aria-selected', 'true');
+        await expect(tailTab).toHaveAttribute('aria-selected', 'true');
         await expect(name).toBeFocused();
         await expect(name).toHaveValue('Bulle');
-        await expect(linksTab).toHaveText('Links (1)');
+        await expect(linksTab).toHaveAccessibleName('Links (1)');
     });
 
     test('a link the server refuses while the focus is out of the pane: its tab stays, and the foot says to check the links', async ({
@@ -286,14 +294,14 @@ test.describe("the maker's tabs", () => {
         await name.fill('Bulle');
         await pane.getByRole('tab', { name: en.links.tab }).click();
         await pane.getByRole('textbox', { name: en.links.kinds.site }).fill('bulle.example');
-        await pane.getByRole('tab', { name: en.maker.fish }).click();
+        await pane.getByRole('tab', { name: en.maker.tail }).click();
         await pane.getByRole('button', { name: en.maker.send }).click();
         await expect.poll(() => sent.length).toBe(1);
         const elsewhere = page.getByRole('button', { name: en.tank.list });
         await elsewhere.focus();
         held.resolve();
         await expect(pane.getByRole('status')).toHaveText(en.links.notAdded);
-        await expect(pane.getByRole('tab', { name: en.maker.fish })).toHaveAttribute('aria-selected', 'true');
+        await expect(pane.getByRole('tab', { name: en.maker.tail })).toHaveAttribute('aria-selected', 'true');
         await expect(elsewhere).toBeFocused();
     });
 
@@ -331,7 +339,7 @@ test.describe("the maker's tabs", () => {
         await expect(site).toHaveAccessibleDescription(en.links.refused);
         // Emptied, the tab counts none
         await site.fill('');
-        await expect(linksTab).toHaveText(en.links.tab);
+        await expect(linksTab).toHaveAccessibleName(en.links.tab);
     });
 });
 

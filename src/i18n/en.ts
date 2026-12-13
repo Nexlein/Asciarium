@@ -61,26 +61,27 @@ export const en = {
         reportGone: 'This fish has already left the tank.',
         reportFailed: 'The report could not be sent. Try again later.'
     },
-    /** Making the visitor's fish, filled in by src/tank/words.ts: {count} and {max} numbers, {name} the fish's name,
-     * {colour} a colour's name and {hue} its number. The parts' names are read aloud in place of their characters; the
-     * colours' names, with the number, are the slider's value as read. `drawn` says each part of a fish drawn at random
-     * to screen readers, {part} a part's name and {value} its shape, colour or size; `tailColours` are the colours' names
-     * for the tail, there and on its slider, which French agrees with "queue". */
+    /** Making the visitor's fish, filled in by src/tank/words.ts: {count} and {max} numbers, {name} the fish's name.
+     * The parts' names are read aloud in place of their characters, and the colours' names in place of their swatches.
+     * `drawn` says each part of a fish drawn at random to screen readers, {part} a part's name and {value} its shape,
+     * colour or size; `tailColours` are the colours' names for the tail, there and on its swatches, which French agrees
+     * with "queue". */
     maker: {
         make: 'Make your fish',
         title: 'Your fish',
         name: 'Name',
+        prompt: 'Name it',
         count: '{count}/{max}',
         tail: 'Tail',
         body: 'Body',
         eye: 'Eye',
+        parts: 'Your fish, part by part, then its links',
+        shape: 'Shape',
         size: 'Size',
         colour: 'Colour',
-        hue: '{colour}, {hue}',
         ink: 'No colour',
+        same: 'Same colour everywhere',
         random: 'Surprise me',
-        tabs: 'Your fish, then its links',
-        fish: 'Fish',
         drawn: '{part}: {value}.',
         send: 'Add to the tank',
         cancel: 'Cancel',

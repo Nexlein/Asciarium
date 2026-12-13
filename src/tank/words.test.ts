@@ -7,8 +7,8 @@ import {
     dateText,
     daysText,
     describedText,
+    colourText,
     drawnText,
-    hueText,
     linkErrorText,
     linksOfText,
     linksTabText,
@@ -192,10 +192,10 @@ describe('a fish read aloud from the list', () => {
     });
 });
 
-describe('a hue, as the slider reads it', () => {
-    it('names the colour on the oklch circle, and gives the number', () => {
-        expect(hueText(25, 'body', 'en')).toBe('red, 25');
-        expect(hueText(25, 'body', 'fr')).toBe('rouge, 25');
+describe("a hue's colour, as a swatch reads it", () => {
+    it('names the colour on the oklch circle', () => {
+        expect(colourText(25, 'body', 'en')).toBe('red');
+        expect(colourText(25, 'body', 'fr')).toBe('rouge');
     });
 
     // The hues of the plain colours on the oklch circle, and the edges between names
@@ -215,7 +215,7 @@ describe('a hue, as the slider reads it', () => {
         [335, 'pink'],
         [359, 'pink']
     ])('%i is %s', (hue, colour) => {
-        expect(hueText(hue, 'eye', 'en')).toBe(`${colour}, ${hue}`);
+        expect(colourText(hue, 'eye', 'en')).toBe(colour);
     });
 });
 
@@ -245,10 +245,10 @@ describe('making a fish, in words', () => {
         expect(drawnText(green, 'fr')).toBe(
             'Queue\u00a0: striée, verte. Corps\u00a0: rayé, vert. Œil\u00a0: rond, vert. Taille\u00a0: petite.'
         );
-        // The sliders agree with their part too
-        expect(hueText(130, 'tail', 'fr')).toBe('verte, 130');
-        expect(hueText(130, 'body', 'fr')).toBe('vert, 130');
-        expect(hueText(130, 'eye', 'fr')).toBe('vert, 130');
+        // The swatches agree with their part too
+        expect(colourText(130, 'tail', 'fr')).toBe('verte');
+        expect(colourText(130, 'body', 'fr')).toBe('vert');
+        expect(colourText(130, 'eye', 'fr')).toBe('vert');
     });
 
     it('counts the name against its longest', () => {
