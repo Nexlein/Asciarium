@@ -310,7 +310,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **personality.ts** (204) — A fish's personality: the ways of its own it keeps all its life, read from its id, so it is the same on every screen and after every visi...
   - exports: Body, GAITS, Gait, PATHS, MOVES, Move, Swim, Personality, PLAIN_SWIM, personalityOf
   - → tank/chance, tank/turns
-  - ← tank/maker-stage, tank/render, tank/sim, tank/tank
+  - ← tank/maker-stage, tank/render, tank/sim
 - **pointer.ts** (126) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/cast, tank/sim
@@ -337,9 +337,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **tabs.ts** (75) — Tabs over a pane's fields (the maker's: maker-fields.ts), as the ARIA pattern has them: tabs that take one Tab stop, the arrows, Home and...
   - exports: tabAfter, Tabs, createTabs
   - ← tank/maker-fields
-- **tank.ts** (581) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+- **tank.ts** (578) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
-  - → shared/api, core/lang, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/hues, tank/keep-loading, tank/light, tank/list, tank/maker, tank/maker-fields, tank/my-links, tank/pane, tank/parallax, tank/pointer, tank/personality, tank/render, tank/school, tank/seabed/seabed, tank/mix, tank/sim, tank/screen, tank/words
+  - → shared/api, core/lang, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/hues, tank/keep-loading, tank/light, tank/list, tank/maker, tank/maker-fields, tank/my-links, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/seabed, tank/mix, tank/sim, tank/screen, tank/words
   - ← pages/home
 - **turns.ts** (395) — A fish's half-turn: how each of its characters is drawn on the way from the straight fish to the fish turned round, in each style a fish'...
   - exports: TURN_STYLES, TurnStyle, TurnShape, Turn, Pose, drawTurn, aheadOf, poseOf

@@ -25,8 +25,7 @@ import type { MyLinksParts } from './my-links.ts';
 import { composing, focusFree, shownPane } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
-import { PLAIN_SWIM } from './personality.ts';
-import { OVERHANG, bubbleDrawer, fishDrawer, swimAt } from './render.ts';
+import { OVERHANG, bubbleDrawer, fishDrawer } from './render.ts';
 import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
 import type { School } from './school.ts';
@@ -466,8 +465,6 @@ export function startTank(): void {
         // No swap while the list is open: it shows every fish swimming
         if (school?.frame(!list.isOpen())) sayCast(school);
         drawBubbles(world.bubbles);
-        // The maker's preview swims along, at a cruise
-        if (!making.pane.hidden) swimAt(making.preview, world.t * PLAIN_SWIM.beat);
         // The planes ease toward the pointer, the near ones furthest
         parallax.ease(seconds);
         placeCard();
