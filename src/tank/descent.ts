@@ -1,0 +1,205 @@
+// The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts
+// over the sea and sinks into the tank, a rush of bubbles rises past as it breaks the surface, and the first fish come
+// in one by one, each its own way: past a wall, alone or in a small school, out of the water where it swims, falling
+// from the sky, or up from the floor. Every number is drawn within a range, so no two arrivals are alike. Pure:
+// descent-view.ts plays it, tank.ts lets the fish in (sim.ts swims them).
+import { between, drawOne } from './chance.ts';
+import type { Random } from './chance.ts';
+import { GLYPHS } from './glyphs.ts';
+import { LAUNCH } from './launch.ts';
+import type { Screen } from './screen.ts';
+
+/** The camera's way down and the rush of bubbles, as ranges. */
+export const DESCENT = {
+    /** How far above the surface the camera starts, a share of the screen's height. */
+    above: { wide: [0.42, 0.58], phone: [0.36, 0.48] },
+    /** Seconds before the camera starts down, and seconds it takes to come to rest under the surface. */
+    start: [0.3, 0.45],
+    sink: [1.35, 1.75],
+    /** When it breaks the surface, a share of its time down. */
+    plunge: 0.86,
+    /** The camera's numbers before the script draws its own: descent.css's fallbacks. A script late to run keeps them,
+     * as the camera is on its way already. */
+    unset: { above: 0.5, start: 0.4, sink: 1.5 },
+    rush: {
+        count: { wide: [60, 90], phone: [30, 45] },
+        /** In pixels. */
+        size: [10, 30],
+        /** Where a bubble starts, and how far it rises: shares of the screen's height, from the top. */
+        from: [0.45, 1.2],
+        rise: [0.6, 1.4],
+        /** How far it sways either way, in pixels; seconds it rises for; seconds after the plunge it shows. */
+        sway: [4, 18],
+        took: [1.1, 2.3],
+        after: [0, 0.35]
+    }
+} as const;
+
+/** One bubble of the rush: its character, where it starts (`across` and `from`, shares of the screen), its size in
+ * pixels, how far it rises (a share of the screen's height), its sway in pixels, its seconds, and when it shows,
+ * seconds after the plunge. */
+interface RushBubble {
+    glyph: string;
+    across: number;
+    from: number;
+    size: number;
+    rise: number;
+    sway: number;
+    took: number;
+    after: number;
+}
+
+export interface DescentPlan {
+    /** How far above the surface the camera starts, a share of the screen's height. */
+    above: number;
+    /** Seconds before it starts down; seconds it takes; seconds from the start of the page to when it breaks the
+     * surface. */
+    start: number;
+    sink: number;
+    plunge: number;
+    rush: RushBubble[];
+}
+
+/** The ways a fish of the first cast comes in, each as likely as its weight. A school is two to four fish past one
+ * wall together; one appearing fades in where it swims. */
+export const ENTRY = {
+    ways: [
+        { way: 'side', weight: 0.3 },
+        { way: 'appear', weight: 0.2 },
+        { way: 'fall', weight: 0.2 },
+        { way: 'school', weight: 0.15 },
+        { way: 'rise', weight: 0.15 }
+    ],
+    /** Seconds after the camera breaks the surface a fish shows in the water; the visitor's own, first of all. A fish
+     * falling from the sky may splash in a little before, seen from above. */
+    after: [0, 1.9],
+    own: [0, 0.25],
+    fallAfter: [-0.6, 1.6],
+    /** How high it swims in the water under the words, a share of it, kept off its edges (launch.ts). */
+    height: LAUNCH.height,
+    school: { size: [2, 4], apart: [0.15, 0.5], spread: 0.08 },
+    /** How high in the sky a fish starts falling, a share of the sky the camera shows, and seconds until it splashes;
+     * then it dives as the maker's fish does (LAUNCH.dive). */
+    fall: { above: [0.35, 0.9], fell: [0.7, 1.1] },
+    /** Seconds a fish takes to rise from the floor to its height, and how far its nose points up, in degrees. */
+    rise: { took: [1.6, 2.6], nose: [10, 24] }
+} as const;
+
+type Way = (typeof ENTRY.ways)[number]['way'];
+type Side = 'left' | 'right';
+
+/** How one fish of the first cast comes in: its way, and `after`, seconds after the camera breaks the surface it shows
+ * in the water: at the wall, fading in, splashing in, or starting up from the floor. Heights are shares of the water
+ * under the words; `across`, where it goes in, a share of the room from the wall behind it. */
+export type Entry =
+    | { way: 'side'; side: Side; height: number; after: number }
+    | { way: 'appear'; after: number }
+    | {
+          way: 'fall';
+          facing: Side;
+          across: number;
+          height: number;
+          after: number;
+          above: number;
+          fell: number;
+          took: number;
+          nose: number;
+          bubbles: number;
+      }
+    | { way: 'rise'; facing: Side; across: number; height: number; after: number; took: number; nose: number };
+
+const SIDES = ['left', 'right'] as const;
+
+/** The camera's way down and its rush of bubbles, for this screen, drawn with `random`. */
+/** The plan with the camera's numbers its CSS had before the script ran (DESCENT.unset), the rush as drawn. */
+export function unsetCamera(plan: DescentPlan): DescentPlan {
+    const { above, start, sink } = DESCENT.unset;
+    return { ...plan, above, start, sink, plunge: start + sink * DESCENT.plunge };
+}
+
+export function planDescent(random: Random, screen: Screen): DescentPlan {
+    const draw = (range: readonly [number, number]) => between(random, ...range);
+    const start = draw(DESCENT.start);
+    const sink = draw(DESCENT.sink);
+    const { rush } = DESCENT;
+    const glyphs = Array.from(GLYPHS.round);
+    return {
+        above: draw(DESCENT.above[screen]),
+        start,
+        sink,
+        plunge: start + sink * DESCENT.plunge,
+        rush: Array.from({ length: Math.round(draw(rush.count[screen])) }, () => ({
+            glyph: drawOne(random, glyphs) ?? 'o',
+            across: random(),
+            from: draw(rush.from),
+            size: draw(rush.size),
+            rise: draw(rush.rise),
+            sway: draw(rush.sway) * (random() < 0.5 ? -1 : 1),
+            took: draw(rush.took),
+            after: draw(rush.after)
+        }))
+    };
+}
+
+/** A way, drawn by ENTRY's weights; `alone` leaves out the school. */
+function drawWay(random: Random, alone: boolean): Way {
+    const ways = ENTRY.ways.filter(({ way }) => !alone || way !== 'school');
+    let left = random() * ways.reduce((sum, { weight }) => sum + weight, 0);
+    for (const { way, weight } of ways) {
+        if (left < weight) return way;
+        left -= weight;
+    }
+    return ways.at(-1)!.way;
+}
+
+/** How each of `count` fish comes in, in the cast's order, drawn with `random`: the first is the visitor's own when
+ * `ownFirst`, coming alone and before the others. */
+export function planEntries(random: Random, count: number, ownFirst: boolean): Entry[] {
+    const draw = (range: readonly [number, number]) => between(random, ...range);
+    const entries: Entry[] = [];
+    while (entries.length < count) {
+        const own = ownFirst && entries.length === 0;
+        const way = drawWay(random, own);
+        const after = draw(own ? ENTRY.own : ENTRY.after);
+        const height = draw(ENTRY.height);
+        if (way === 'school') {
+            const { size, apart, spread } = ENTRY.school;
+            const side = drawOne(random, SIDES);
+            const members = Math.min(Math.round(draw(size)), count - entries.length);
+            // One after another, each a gap drawn behind the one before
+            for (let member = 0, at = after; member < members; member++, at += draw(apart))
+                entries.push({
+                    way: 'side',
+                    side,
+                    height: Math.min(Math.max(height + between(random, -spread, spread), 0), 1),
+                    after: at
+                });
+        } else if (way === 'side') entries.push({ way, side: drawOne(random, SIDES), height, after });
+        else if (way === 'appear') entries.push({ way, after });
+        else if (way === 'fall') {
+            const { across, took, nose, bubbles } = LAUNCH.dive;
+            entries.push({
+                way,
+                facing: drawOne(random, SIDES),
+                across: draw(across),
+                height,
+                after: own ? after : draw(ENTRY.fallAfter),
+                above: draw(ENTRY.fall.above),
+                fell: draw(ENTRY.fall.fell),
+                took: draw(took),
+                nose: draw(nose),
+                bubbles: Math.round(draw(bubbles))
+            });
+        } else
+            entries.push({
+                way,
+                facing: drawOne(random, SIDES),
+                across: random(),
+                height,
+                after,
+                took: draw(ENTRY.rise.took),
+                nose: draw(ENTRY.rise.nose)
+            });
+    }
+    return entries;
+}

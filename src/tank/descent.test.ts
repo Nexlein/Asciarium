@@ -1,0 +1,118 @@
+// The page's arrival from above the water: the camera's way down, the rush of bubbles and how each fish of the first
+// cast comes in (src/tank/descent.ts). Played: e2e/tank-descent.spec.ts; the new ways swum: src/tank/sim.test.ts.
+import { describe, expect, it } from 'vitest';
+import { seeded } from './chance.ts';
+import { DESCENT, ENTRY, planDescent, planEntries, unsetCamera } from './descent.ts';
+import type { Entry } from './descent.ts';
+
+/** Whether `value` is within `range`, its ends in. */
+const within = (value: number, [low, high]: readonly [number, number]) => value >= low && value <= high;
+
+describe('planDescent', () => {
+    it('starts the camera above the surface and sinks it, every number within its range', () => {
+        const random = seeded(4);
+        for (const screen of ['wide', 'phone'] as const)
+            for (let visit = 0; visit < 200; visit++) {
+                const plan = planDescent(random, screen);
+                expect(within(plan.above, DESCENT.above[screen])).toBe(true);
+                expect(within(plan.start, DESCENT.start)).toBe(true);
+                expect(within(plan.sink, DESCENT.sink)).toBe(true);
+                expect(plan.plunge).toBeCloseTo(plan.start + plan.sink * DESCENT.plunge, 9);
+                expect(within(plan.rush.length, DESCENT.rush.count[screen])).toBe(true);
+                for (const bubble of plan.rush) {
+                    expect(bubble.glyph).toHaveLength(1);
+                    expect(within(bubble.size, DESCENT.rush.size)).toBe(true);
+                    expect(within(Math.abs(bubble.sway), DESCENT.rush.sway)).toBe(true);
+                    expect(within(bubble.after, DESCENT.rush.after)).toBe(true);
+                }
+            }
+    });
+
+    it("rushes fewer bubbles past a phone's camera, each another way", () => {
+        const random = seeded(9);
+        expect(planDescent(random, 'phone').rush.length).toBeLessThan(planDescent(random, 'wide').rush.length);
+        const { rush } = planDescent(random, 'wide');
+        expect(new Set(rush.map((bubble) => bubble.across)).size).toBe(rush.length);
+        expect(new Set(rush.map((bubble) => bubble.sway > 0)).size).toBe(2);
+    });
+});
+
+/** The entries of a full cast on many visits. */
+function many(ownFirst: boolean): Entry[][] {
+    const random = seeded(21);
+    return Array.from({ length: 400 }, () => planEntries(random, 24, ownFirst));
+}
+
+describe('unsetCamera', () => {
+    it("keeps the camera's numbers the page started with, its plunge with them, and the rush as drawn", () => {
+        const plan = planDescent(seeded(1), 'wide');
+        const kept = unsetCamera(plan);
+        expect(kept).toMatchObject(DESCENT.unset);
+        expect(kept.plunge).toBeCloseTo(DESCENT.unset.start + DESCENT.unset.sink * DESCENT.plunge, 9);
+        expect(kept.rush).toBe(plan.rush);
+    });
+});
+
+describe('planEntries', () => {
+    it('gives every fish of the cast a way in, each way about as often as its weight', () => {
+        const all = many(false);
+        expect(all.every((entries) => entries.length === 24)).toBe(true);
+        const flat = all.flat();
+        const share = (test: (entry: Entry) => boolean) => flat.filter(test).length / flat.length;
+        // Counted by fish: a school brings three on average for its one draw, past a wall as a fish alone does
+        expect(share((entry) => entry.way === 'side')).toBeGreaterThan(0.5);
+        expect(share((entry) => entry.way === 'appear')).toBeGreaterThan(0.12);
+        expect(share((entry) => entry.way === 'fall')).toBeGreaterThan(0.12);
+        expect(share((entry) => entry.way === 'rise')).toBeGreaterThan(0.08);
+    });
+
+    it("lets the visitor's own fish in first, before the others", () => {
+        for (const [own] of many(true)) {
+            expect(own).toBeDefined();
+            expect(within(own!.after, ENTRY.own)).toBe(true);
+        }
+    });
+
+    // Every draw at 0.75 draws a school of four (ENTRY.ways), each fish 0.4125 seconds after the one before (apart),
+    // past the right wall
+    it("brings a school in past one wall, one fish after another, about level; never the visitor's own", () => {
+        const entries = planEntries(() => 0.75, 24, false);
+        const first = entries[0]!;
+        expect(first.way).toBe('side');
+        for (const [index, entry] of entries.entries()) {
+            expect(entry).toMatchObject({ way: 'side', side: 'right' });
+            if (entry.way !== 'side' || first.way !== 'side') continue;
+            expect(entry.after).toBeCloseTo(first.after + (index % 4) * 0.4125, 9);
+            expect(Math.abs(entry.height - first.height)).toBeLessThanOrEqual(ENTRY.school.spread * 2);
+        }
+        // The visitor's own fish comes alone: the same draw takes it another way
+        const [own, next] = planEntries(() => 0.75, 24, true);
+        expect(own!.way).not.toBe('side');
+        expect(next!.way).toBe('side');
+    });
+
+    it('draws every number of every way within its range, so no two fish come in alike', () => {
+        const flat = many(false).flat();
+        for (const entry of flat) {
+            if (entry.way === 'appear') expect(within(entry.after, ENTRY.after)).toBe(true);
+            else expect(within(entry.height, [0, 1])).toBe(true);
+            if (entry.way === 'fall') {
+                expect(within(entry.after, ENTRY.fallAfter)).toBe(true);
+                expect(within(entry.above, ENTRY.fall.above)).toBe(true);
+                expect(within(entry.fell, ENTRY.fall.fell)).toBe(true);
+            }
+            if (entry.way === 'rise') {
+                expect(within(entry.took, ENTRY.rise.took)).toBe(true);
+                expect(within(entry.nose, ENTRY.rise.nose)).toBe(true);
+            }
+        }
+        const looks = new Set(flat.map((entry) => JSON.stringify(entry)));
+        expect(looks.size).toBe(flat.length);
+    });
+
+    it('gives no more entries than fish, a school cut short at the end of the cast', () => {
+        const random = seeded(2);
+        for (let count = 0; count < 8; count++)
+            for (let visit = 0; visit < 50; visit++) expect(planEntries(random, count, true)).toHaveLength(count);
+    });
+});
