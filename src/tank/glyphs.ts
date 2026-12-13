@@ -22,6 +22,8 @@ export const GLYPHS = {
     star: '*+×x¤',
     /** Letters: now and then a flower's head. */
     letter: 'abcdefghijklmnopqrstuvwxyz',
+    /** Crumbs of food: none round, so none passes for a bubble. */
+    crumb: ",:;'`",
     /** Specks: a bud, a grain, snow. */
     speck: ".·,:'`°",
     /** A stem's line, plain or broken. */

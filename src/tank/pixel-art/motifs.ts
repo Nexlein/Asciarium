@@ -1,9 +1,10 @@
-// The tank's own pixel motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md): the pixel twins of a bubble, of its pop
-// and of a speck of snow, each standing in its character's place. Their letters name tones (TONES in rows.ts), so
-// they take the colour their character would. The seabed's motifs are its own: src/tank/seabed/motifs.ts. Pure: no
-// page.
+// The tank's own pixel motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md): the pixel twins of a bubble, of its pop,
+// of a speck of snow and of a crumb of food, each standing in its character's place. Their letters name tones (TONES
+// in rows.ts), so they take the colour their character would. The seabed's motifs are its own:
+// src/tank/seabed/motifs.ts. Pure: no page.
+import { drawOne, drawUpTo } from '../chance.ts';
 import type { Random } from '../chance.ts';
-import { PIXEL, drawn } from './rows.ts';
+import { PIXEL, clear, drawn } from './rows.ts';
 import type { Rows } from './rows.ts';
 
 /** A bubble's line, in CSS pixels: the height of its character (.bubble in src/styles/tank.css). */
@@ -42,4 +43,32 @@ export function pop(random: Random): Rows {
         const ray = slanted ? dx === dy : dx === 0 || dy === 0;
         return ray ? (dx + dy > 2 || (!slanted && dx + dy === 2) ? 'l' : 'o') : '.';
     });
+}
+
+/** The four sides a crumb's pixel grows on. */
+const SIDES = [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1]
+] as const;
+
+/** A crumb of food (docs/adr/0038-feeding-the-fish.md): one to four pixels, three across at most, each grown beside
+ * one already there, now and then one darker; its empty rows and columns cut. */
+export function crumb(random: Random): Rows {
+    const grid = clear(3, 3);
+    const lit: (readonly [number, number])[] = [[1, 1]];
+    grid[1]![1] = 'o';
+    for (let more = drawUpTo(random, 3); more > 0; more--) {
+        const [x, y] = drawOne(random, lit)!;
+        const beside = SIDES.map(([dx, dy]) => [x + dx, y + dy] as const).filter(([u, v]) => grid[v]?.[u] === '.');
+        const next = drawOne(random, beside);
+        if (!next) continue;
+        grid[next[1]]![next[0]] = 'o';
+        lit.push(next);
+    }
+    for (const [x, y] of lit) if (random() < 0.25) grid[y]![x] = 'd';
+    const rows = grid.filter((row) => row.includes('o') || row.includes('d'));
+    const columns = [0, 1, 2].filter((x) => rows.some((row) => row[x] !== '.'));
+    return rows.map((row) => columns.map((x) => row[x]).join(''));
 }

@@ -51,7 +51,11 @@ export const fr: Dictionary = {
         reportGone: "Ce poisson a déjà quitté l'aquarium.",
         reportFailed: "Impossible d'envoyer le signalement. Réessayez plus tard.",
         download: 'Télécharger',
-        since: "Dans l'aquarium depuis le {date}"
+        since: "Dans l'aquarium depuis le {date}",
+        feed: 'Nourrir',
+        fedOne: '1\u00a0poisson vient manger.',
+        fedOther: '{count}\u00a0poissons viennent manger.',
+        fedNone: "Aucun poisson n'a faim."
     },
     maker: {
         make: 'Créer votre poisson',

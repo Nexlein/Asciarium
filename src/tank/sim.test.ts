@@ -19,7 +19,7 @@ import {
 import { drawOne, drawUpTo, seeded, shuffled } from './chance.ts';
 import type { Bubble, Depth, Launch, Swimmer, Tank, World } from './sim.ts';
 import { GLYPHS } from './glyphs.ts';
-import { PLAIN_SWIM } from './personality.ts';
+import { PLAIN_APPETITE, PLAIN_SWIM } from './personality.ts';
 import type { Personality, Swim } from './personality.ts';
 import { TURN_STYLES, poseOf } from './turns.ts';
 import type { TurnStyle } from './turns.ts';
@@ -30,7 +30,7 @@ const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 }
 /** The personality of a fish that swims the plain way, at an even pace, along its line, and turns round in `turn`:
  * for the tests of the world's own ways. */
 function plain(turn: TurnStyle = 'u'): Personality {
-    return { turn, swim: PLAIN_SWIM };
+    return { turn, swim: PLAIN_SWIM, appetite: PLAIN_APPETITE };
 }
 
 describe('time', () => {
@@ -1058,7 +1058,7 @@ function swimmer(
     tank: Tank = { ...TANK, left: -1e7, right: 1e7 }
 ): { world: World; fish: Swimmer } {
     const world = createWorld(5, tank);
-    const personality = { turn: 'u' as const, swim: { ...PLAIN_SWIM, ...ways } };
+    const personality = { turn: 'u' as const, swim: { ...PLAIN_SWIM, ...ways }, appetite: PLAIN_APPETITE };
     const fish = addFish(world, { id: 'a', personality, width: 80, height: 18, count: 8, depth });
     fish.x = (tank.left + tank.right) / 2;
     fish.facing = 'right';

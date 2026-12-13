@@ -3,6 +3,8 @@
 // docs/adr/0031-a-fish-swims-in-its-own-way.md). How it turns round (turns.ts) and how it swims: a style from a few
 // for each, its settings drawn within that style's ranges, so no two fish swim quite alike. How long each stroke,
 // rest or move lasts, which move comes next and where its mood's cycles start, the world draws as they come (sim.ts).
+// How it eats: how hungry it starts, how hungry it must be to go for a crumb, how quick it is to see one and get
+// there, and how soon it is full and hungry again (feeding.ts; docs/adr/0038-feeding-the-fish.md).
 import { between, drawOne, seeded, shuffled } from './chance.ts';
 import type { Random } from './chance.ts';
 import { TURN_STYLES } from './turns.ts';
@@ -69,9 +71,26 @@ export interface Swim {
     strides: { burst: number; glide: number; ease: number };
 }
 
+/** How a fish eats, as hunger goes from 0 (full) to 1 (starving). */
+export interface Appetite {
+    /** Its hunger as it comes into the water. */
+    start: number;
+    /** How hungry it must be to go for a crumb: low, a glutton; high, it lets most go by. */
+    want: number;
+    /** Seconds a crumb must be in the water before it sees it, and how far it sees one, in pixels. */
+    notice: number;
+    sight: number;
+    /** How much faster than its cruise it swims to a crumb. */
+    rush: number;
+    /** How many crumbs fill it, and seconds from full to starving again. */
+    bites: number;
+    regrow: number;
+}
+
 export interface Personality {
     turn: TurnStyle;
     swim: Swim;
+    appetite: Appetite;
 }
 
 /** A setting's range, drawn within. */
@@ -131,6 +150,28 @@ export const PLAIN_SWIM: Swim = {
     moves: { kinds: [], every: Infinity },
     habits: { wander: 40, start: 0.6, dash: 1 },
     strides: { burst: 1.3, glide: 0.3, ease: 1.6 }
+};
+
+/** What sets the appetite, the ranges each draw is taken in; a fish is full after `bites` crumbs, one of these. */
+const APPETITE = {
+    start: [0.35, 1],
+    want: [0.15, 0.85],
+    notice: [0.2, 1.4],
+    sight: [180, 420],
+    rush: [1.3, 2.2],
+    bites: [2, 3],
+    regrow: [70, 160]
+} as const;
+
+/** The appetite of the tests' fish: hungry, quick to see a crumb, full after two. */
+export const PLAIN_APPETITE: Appetite = {
+    start: 1,
+    want: 0.5,
+    notice: 0,
+    sight: 400,
+    rush: 1.5,
+    bites: 2,
+    regrow: 100
 };
 
 /** A whole number from a text, spread evenly (32-bit FNV-1a). */
@@ -198,7 +239,23 @@ function drawSwim(random: Random): Swim {
     };
 }
 
+/** Draws an appetite, each setting within its range. */
+function drawAppetite(random: Random): Appetite {
+    return {
+        start: within(random, APPETITE.start),
+        want: within(random, APPETITE.want),
+        notice: within(random, APPETITE.notice),
+        sight: within(random, APPETITE.sight),
+        rush: within(random, APPETITE.rush),
+        bites: drawOne(random, APPETITE.bites),
+        regrow: within(random, APPETITE.regrow)
+    };
+}
+
 export function personalityOf(id: string): Personality {
     const random = seeded(hashOf(id));
-    return { turn: drawOne(random, TURN_STYLES), swim: drawSwim(random) };
+    const turn = drawOne(random, TURN_STYLES);
+    const swim = drawSwim(random);
+    // Drawn last, so the ways drawn before keep each fish as it was
+    return { turn, swim, appetite: drawAppetite(random) };
 }

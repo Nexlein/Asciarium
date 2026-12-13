@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
 import { seeded } from '../chance.ts';
 import { GLYPHS } from '../glyphs.ts';
-import { BUBBLE_LINE, bubble, pop, speck } from './motifs.ts';
+import { BUBBLE_LINE, bubble, crumb, pop, speck } from './motifs.ts';
 import { PIXEL } from './rows.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -48,5 +48,32 @@ describe('the tank’s pixel motifs', () => {
             expect(isDrawing(rows)).toBe(true);
             expect(rows[2]![2]).toBe('.');
         }
+    });
+
+    it('draws a crumb of food as one to four pixels held together, three across at most, in its own shapes', () => {
+        const shapes = new Set<string>();
+        for (const seed of SEEDS) {
+            const rows = crumb(seeded(seed));
+            expect(isDrawing(rows)).toBe(true);
+            expect(rows.length).toBeLessThanOrEqual(3);
+            expect(rows[0]!.length).toBeLessThanOrEqual(3);
+            const lit = rows.flatMap((row, y) =>
+                Array.from(row).flatMap((pixel, x) => (pixel === '.' ? [] : [[x, y]]))
+            );
+            expect(lit.length).toBeGreaterThanOrEqual(1);
+            expect(lit.length).toBeLessThanOrEqual(4);
+            // Held together: each lit pixel touches another, side by side or corner to corner
+            if (lit.length > 1)
+                for (const [x, y] of lit)
+                    expect(
+                        lit.some(([u, v]) => (u !== x || v !== y) && Math.abs(u! - x!) <= 1 && Math.abs(v! - y!) <= 1)
+                    ).toBe(true);
+            // No empty row or column round it: it stands in its character's place
+            expect(rows.some((row) => row[0] !== '.')).toBe(true);
+            expect(rows[0]).not.toMatch(/^\.+$/);
+            expect(rows.at(-1)).not.toMatch(/^\.+$/);
+            shapes.add(rows.join('/'));
+        }
+        expect(shapes.size).toBeGreaterThan(6);
     });
 });

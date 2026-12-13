@@ -6,6 +6,8 @@
 import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../shared/fish.ts';
 import type { Member } from './cast.ts';
+import { mouthOpen } from './feeding.ts';
+import type { Crumb } from './feeding.ts';
 import { GLYPHS } from './glyphs.ts';
 import { tint } from './hues.ts';
 import { LAUNCH } from './launch.ts';
@@ -99,29 +101,26 @@ function bubbleMotif(glyph: string): SVGSVGElement {
     return motifArt(size < 0 ? motifs.pop(Math.random) : motifs.bubble(Math.floor(size / 2)));
 }
 
-/** Draws the world's bubbles into `plane`: a span for each new one, its halo as wide as the bubble's own, gone with
- * its bubble. Each draws whether it shows in characters or in pixels, by the visit's share of pixels. */
-export function bubbleDrawer(plane: HTMLElement, pixelShare: number): (bubbles: readonly Bubble[]) => void {
-    const shown = new Map<number, { element: HTMLElement; glyph: string; pixels: boolean }>();
-    return (bubbles) => {
+/** Draws things of the world that come and go into `plane`, by id: a span for each new one (`make`), brought up to
+ * date (`update`) and moved to its point each frame, gone with its thing. */
+function keyedDrawer<Thing extends { id: number; x: number; y: number }, Shown extends { element: HTMLElement }>(
+    plane: HTMLElement,
+    make: (thing: Thing) => Shown,
+    update: (drawn: Shown, thing: Thing) => void
+): (things: readonly Thing[]) => void {
+    const shown = new Map<number, Shown>();
+    return (things) => {
         const live = new Set<number>();
-        for (const bubble of bubbles) {
-            live.add(bubble.id);
-            let drawn = shown.get(bubble.id);
+        for (const thing of things) {
+            live.add(thing.id);
+            let drawn = shown.get(thing.id);
             if (!drawn) {
-                const element = document.createElement('span');
-                element.className = bubble.marked ? 'bubble bubble-marked' : 'bubble';
-                element.style.setProperty('--glow', bubble.glow.toFixed(2));
-                plane.append(element);
-                drawn = { element, glyph: '', pixels: Math.random() < pixelShare };
-                shown.set(bubble.id, drawn);
+                drawn = make(thing);
+                plane.append(drawn.element);
+                shown.set(thing.id, drawn);
             }
-            if (drawn.glyph !== bubble.glyph) {
-                if (drawn.pixels) drawn.element.replaceChildren(bubbleMotif(bubble.glyph));
-                else drawn.element.textContent = bubble.glyph;
-                drawn.glyph = bubble.glyph;
-            }
-            place(drawn.element, bubble.x, bubble.y);
+            update(drawn, thing);
+            place(drawn.element, thing.x, thing.y);
         }
         for (const [id, { element }] of shown) {
             if (live.has(id)) continue;
@@ -129,6 +128,51 @@ export function bubbleDrawer(plane: HTMLElement, pixelShare: number): (bubbles: 
             shown.delete(id);
         }
     };
+}
+
+/** Draws the world's bubbles into `plane`: a span for each, its halo as wide as the bubble's own, its character or
+ * motif written as it changes. Each draws whether it shows in characters or in pixels, by the visit's share of
+ * pixels. */
+export function bubbleDrawer(plane: HTMLElement, pixelShare: number): (bubbles: readonly Bubble[]) => void {
+    return keyedDrawer<Bubble, { element: HTMLElement; glyph: string; pixels: boolean }>(
+        plane,
+        (bubble) => {
+            const element = document.createElement('span');
+            element.className = bubble.marked ? 'bubble bubble-marked' : 'bubble';
+            element.style.setProperty('--glow', bubble.glow.toFixed(2));
+            return { element, glyph: '', pixels: Math.random() < pixelShare };
+        },
+        (drawn, bubble) => {
+            if (drawn.glyph === bubble.glyph) return;
+            if (drawn.pixels) drawn.element.replaceChildren(bubbleMotif(bubble.glyph));
+            else drawn.element.textContent = bubble.glyph;
+            drawn.glyph = bubble.glyph;
+        }
+    );
+}
+
+/** Draws the world's crumbs into `plane` (docs/adr/0038-feeding-the-fish.md): a span for each, its middle on the
+ * crumb's point, faded as it fades on the sand. Each draws whether it shows in characters, as big as its crumb, or in
+ * pixels, by the visit's share of pixels. */
+export function crumbDrawer(plane: HTMLElement, pixelShare: number): (crumbs: readonly Crumb[]) => void {
+    return keyedDrawer<Crumb, { element: HTMLElement; opacity: number }>(
+        plane,
+        (crumb) => {
+            const element = document.createElement('span');
+            element.className = 'crumb';
+            if (Math.random() < pixelShare) element.replaceChildren(motifArt(motifs.crumb(Math.random)));
+            else {
+                element.textContent = crumb.glyph;
+                element.style.setProperty('--size', crumb.size.toFixed(2));
+            }
+            return { element, opacity: 1 };
+        },
+        (drawn, crumb) => {
+            if (drawn.opacity === crumb.opacity) return;
+            drawn.element.style.opacity = crumb.opacity.toFixed(2);
+            drawn.opacity = crumb.opacity;
+        }
+    );
 }
 
 /** A fish's font size on this screen, on its plane: its height too (line-height 1). */
@@ -372,6 +416,8 @@ interface Drawn {
     turning:
         | { turn: Turn; characters: TurnCharacters; glyphs: HTMLElement[]; looks: GlyphLook[]; seconds: number }
         | undefined;
+    /** Whether its mouth is drawn open, on a crumb: the other way's character (docs/adr/0038-feeding-the-fish.md). */
+    open: boolean;
     opacity: number;
     /** The widths of its line and of the name under it (the visitor's own fish), and how far the name was last moved
      * along to stay in the tank, in pixels. */
@@ -444,6 +490,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 swims: member.depth > 0,
                 facing: undefined,
                 turning: undefined,
+                open: false,
                 opacity: 1,
                 widths: { line: 0, name: 0 },
                 shift: 0
@@ -512,6 +559,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                     else paint(drawn.line, drawn.member.fish, facing);
                     drawn.element.classList.toggle('fish-turning', turn !== undefined);
                     drawn.facing = facing;
+                    drawn.open = false;
                     drawn.turning = turn && {
                         turn,
                         characters: turnCharacters(drawn.member.fish, facing),
@@ -521,6 +569,14 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                     };
                 }
                 if (drawn.swims) swimAt(drawn.line, swimmer.beat, swimmer.pace);
+                // Its mouth, the head's last character, opens on a crumb and shuts: the other way's character a moment
+                const open = drawn.swims && !turn && mouthOpen(swimmer.gulp);
+                if (open !== drawn.open) {
+                    const glyphs = drawn.line.querySelectorAll<HTMLElement>('.fish-glyph');
+                    const mouth = facing === 'right' ? glyphs[glyphs.length - 1] : glyphs[0];
+                    if (mouth) mouth.textContent = mouth.textContent === '>' ? '<' : '>';
+                    drawn.open = open;
+                }
                 // Drawn again only as the turn goes on: a held fish's waits
                 if (drawn.turning && drawn.turning.seconds !== swimmer.turning) {
                     const looks = turnLooks(drawn.turning.characters, facing, drawn.turning.turn, swimmer.turning);
