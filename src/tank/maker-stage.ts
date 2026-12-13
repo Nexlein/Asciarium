@@ -12,8 +12,7 @@ import { LAUNCH } from './launch.ts';
 import { PLAIN_SWIM } from './personality.ts';
 import { DIE_FACES, die } from './pixel-art/icons.ts';
 import type { DieFace } from './pixel-art/icons.ts';
-import { motifArt } from './pixel-art/svg.ts';
-import type { Rows } from './pixel-art/rows.ts';
+import { showIcon } from './pill.ts';
 import { swimAt, swimmingSegments } from './render.ts';
 
 /** The way the preview's fish faces: the way it swims off once let go (maker.ts). */
@@ -76,11 +75,6 @@ function restingBoxes(line: HTMLElement): DOMRect[] {
 export interface PreviewBox {
     box: DOMRect;
     width: number;
-}
-
-/** A pixel icon in this holder, in place of the one before. */
-export function showIcon(holder: Element, rows: Rows): void {
-    holder.replaceChildren(motifArt(rows));
 }
 
 export interface Stage {

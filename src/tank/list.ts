@@ -12,7 +12,7 @@ import { downloadFish } from './download.ts';
 import { facts, piece } from './facts.ts';
 import { linkList } from './links.ts';
 import { createPane } from './pane.ts';
-import { pillIcon } from './pill.ts';
+import { showIcon } from './pill.ts';
 import { DOWNLOAD } from './pixel-art/icons.ts';
 import { createReporting, reportParts } from './report.ts';
 import type { ReportParts } from './report.ts';
@@ -51,6 +51,8 @@ export interface ListParts {
     rows: HTMLElement;
     links: HTMLElement;
     download: HTMLButtonElement;
+    /** Download's icon, filled here. */
+    downloadIcon: HTMLElement;
     foot: ReportParts;
 }
 
@@ -62,9 +64,10 @@ export function listParts(words: HTMLElement): ListParts | undefined {
     const links = pane?.querySelector<HTMLElement>('.fish-list-links');
     const foot = pane?.querySelector<HTMLElement>('.fish-list-foot');
     const download = foot?.querySelector<HTMLButtonElement>('.fish-download');
+    const downloadIcon = download?.querySelector<HTMLElement>('.pill-icon');
     const footParts = foot && reportParts(foot);
-    if (!button || !pane || !rows || !links || !download || !footParts) return undefined;
-    return { button, pane, rows, links, download, foot: footParts };
+    if (!button || !pane || !rows || !links || !download || !downloadIcon || !footParts) return undefined;
+    return { button, pane, rows, links, download, downloadIcon, foot: footParts };
 }
 
 /** What the list asks of the page. */
@@ -93,7 +96,7 @@ export interface ListPane {
 }
 
 export function createList(parts: ListParts, lang: Lang, to: ListHandlers): ListPane {
-    const { button, pane, rows, links, download } = parts;
+    const { button, pane, rows, links, download, downloadIcon } = parts;
     let shown: { option: HTMLElement; member: Member }[] = [];
     // The chosen row, and the letters typed lately
     let at = -1;
@@ -147,6 +150,8 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         showLinks(next.member);
         reporting.follow();
     };
+    // Download is off with no fish chosen: the last one gone while the list was open
+    const offer = () => download.setAttribute('aria-disabled', String(!shown[at]));
     // Built afresh on each opening, within the room under the words (pane.ts): its rows give way, its foot stays whole
     const glass = createPane(button, pane, {
         opening() {
@@ -156,6 +161,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         opened() {
             at = -1;
             choose(0);
+            offer();
         },
         closed() {
             shown = [];
@@ -178,6 +184,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         at = -1;
         const index = shown.findIndex((entry) => entry.member === chosen);
         choose(Math.max(0, index), inside);
+        offer();
         return true;
     };
     const reporting = createReporting(parts.foot, lang, {
@@ -189,7 +196,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         refresh
     });
 
-    download.querySelector('.pill-icon')?.replaceWith(pillIcon(DOWNLOAD));
+    showIcon(downloadIcon, DOWNLOAD);
     download.addEventListener('click', () => {
         const member = shown[at]?.member;
         if (member) void downloadFish(member, lang);

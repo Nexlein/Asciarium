@@ -11,10 +11,15 @@ export function bracket(): HTMLElement {
     return span;
 }
 
+/** A pixel icon in this holder, in place of the one before. */
+export function showIcon(holder: Element, rows: Rows): void {
+    holder.replaceChildren(motifArt(rows));
+}
+
 /** An icon in pixels in a button's brackets, in the colour of its words. */
 export function pillIcon(rows: Rows): HTMLElement {
     const span = document.createElement('span');
     span.className = 'pill-icon';
-    span.append(motifArt(rows));
+    showIcon(span, rows);
     return span;
 }

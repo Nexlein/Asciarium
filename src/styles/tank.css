@@ -659,6 +659,7 @@
     --glow: oklch(var(--fish-l) var(--chroma) var(--hue) / 28%);
 
     display: flex;
+    position: relative;
     align-items: center;
     justify-content: center;
     height: 92px;
@@ -1562,9 +1563,15 @@ html:not(.js) .intro-fish {
     border-top: 1px solid var(--hair);
 }
 
-/* Last on the card, its picture to download, its brackets in line with the words above (.pill's padding) */
+/* In the fish's top right corner, its picture to download: the icon alone, its brackets tight as the bar's, so the
+   card is no taller and the longest fish, centred, keeps clear of it; as tall as the card's links */
 .card-download {
-    margin: 12px 0 0 -6px;
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    gap: 0;
+    min-height: 30px;
+    padding: 0;
 }
 
 /* Under the list's rows: the links of the fish chosen, each row taller than a mouse's target needs (WCAG 2.5.8) */

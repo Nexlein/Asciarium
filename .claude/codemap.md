@@ -218,13 +218,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← index.html
 - **seabed.css** (310) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (1836) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (1843) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
 - **tokens.css** (152) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
 
 ## src/tank
-- **card.ts** (200) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
+- **card.ts** (195) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
   - exports: Water, Box, withName, cardSpot, Card, createCard
   - → core/lang, i18n/dictionaries, ui/motion, tank/cast, tank/download, tank/facts, tank/links, tank/pill, tank/pixel-art/icons, tank/render, tank/sim
   - ← tank/light, tank/pane, tank/tank
@@ -259,7 +259,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DESCENT, DescentPlan, ENTRY, Entry, unsetCamera, planDescent, planEntries
   - → tank/chance, tank/glyphs, tank/launch, tank/screen
   - ← tank/descent-view, tank/tank
-- **download.ts** (222) — Downloading a fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the picture laid out ...
+- **download.ts** (226) — Downloading a fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the picture laid out ...
   - exports: downloadFish
   - → shared/fish, shared/site, core/lang, tank/cast, tank/hues, tank/postcard, tank/words
   - ← tank/card, tank/list
@@ -293,7 +293,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: linkList, LinkFields, linkFields
   - → shared/api, shared/links, core/lang, i18n/dictionaries, tank/facts, tank/field-error, tank/words
   - ← tank/card, tank/list, tank/maker-fields, tank/my-links
-- **list.ts** (242) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (249) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, ListPane, createList
   - → core/lang, tank/cast, tank/data, tank/download, tank/facts, tank/links, tank/pane, tank/pill, tank/pixel-art/icons, tank/report, tank/words
   - ← tank/tank
@@ -301,9 +301,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: randomParts, MakerParts, makerParts, MakerFields, makerFields
   - → shared/fish, shared/api, shared/links, shared/name, core/lang, i18n/dictionaries, tank/chance, tank/colours, tank/field-error, tank/hues, tank/links, tank/maker-stage, tank/pill, tank/pixel-art/icons, tank/tabs, tank/words
   - ← tank/maker, tank/tank
-- **maker-stage.ts** (247) — The top of the maker (docs/design.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): the fish as it is made, large, each par...
-  - exports: PREVIEW_FACING, PreviewBox, showIcon, Stage, createStage
-  - → shared/fish, ui/motion, tank/chance, tank/launch, tank/personality, tank/pixel-art/icons, tank/pixel-art/svg, tank/pixel-art/rows, tank/render
+- **maker-stage.ts** (241) — The top of the maker (docs/design.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): the fish as it is made, large, each par...
+  - exports: PREVIEW_FACING, PreviewBox, Stage, createStage
+  - → shared/fish, ui/motion, tank/chance, tank/launch, tank/personality, tank/pixel-art/icons, tank/pill, tank/render
   - ← tank/maker-fields, tank/maker
 - **maker.ts** (204) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
   - exports: LetGo, FishMaker, createMaker
@@ -329,10 +329,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Body, GAITS, Gait, PATHS, MOVES, Move, Swim, Personality, PLAIN_SWIM, personalityOf
   - → tank/chance, tank/turns
   - ← tank/maker-stage, tank/render, tank/sim, tank/tank
-- **pill.ts** (20) — A button built in the page, as every button reads (docs/design.md, "Buttons"): its words between brackets, an icon in pixels before them ...
-  - exports: bracket, pillIcon
+- **pill.ts** (25) — A button built in the page, as every button reads (docs/design.md, "Buttons"): its words between brackets, an icon in pixels before them ...
+  - exports: bracket, showIcon, pillIcon
   - → tank/pixel-art/rows, tank/pixel-art/svg
-  - ← tank/card, tank/list, tank/maker-fields
+  - ← tank/card, tank/list, tank/maker-fields, tank/maker-stage
 - **pointer.ts** (126) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/cast, tank/sim
@@ -392,11 +392,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/decor, tank/render
 - **rows.ts** (32) — Pixel art as rows of letters, top first, '.' clear: what the seabed's figures (src/tank/seabed/pixels.ts), its motifs (src/tank/seabed/mo...
   - exports: Rows, Palette, Pixels, TONES, PIXEL, drawn, clear
-  - ← tank/maker-stage, tank/pill, tank/pixel-art/icons, tank/pixel-art/motifs, tank/pixel-art/svg, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/motifs, tank/seabed/pixels, tank/seabed/twins
+  - ← tank/pill, tank/pixel-art/icons, tank/pixel-art/motifs, tank/pixel-art/svg, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/motifs, tank/seabed/pixels, tank/seabed/twins
 - **svg.ts** (47) — Pixel art in the page (docs/adr/0029-small-creatures-are-pixel-art.md, docs/adr/0032-ascii-and-pixel-art-mixed.md): rows of letters as an...
   - exports: pixelArt, motifArt
   - → tank/pixel-art/rows
-  - ← tank/decor, tank/maker-stage, tank/pill, tank/render, tank/seabed/draw
+  - ← tank/decor, tank/pill, tank/render, tank/seabed/draw
 - tests: icons.test.ts, motifs.test.ts
 
 ## src/tank/seabed

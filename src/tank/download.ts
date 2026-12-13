@@ -15,8 +15,9 @@ import { numberText, sinceText } from './words.ts';
 /** The mono font's weights the picture takes: the words' and the fish's, and its name's. */
 const WEIGHT = { regular: 400, medium: 500 } as const;
 
-/** The glows, as the page draws them: a fish's of its body's colour (.card-specimen), a bubble's of --cold (.bubble),
- * their blur in CSS pixels and how much of the colour they take. */
+/** The glows: a fish's of its body's colour, as on its card (.card-specimen), a bubble's of --cold (.bubble); their
+ * blur in CSS pixels and how much of the colour they take, a fish's more than the card's gradient as a blur spreads
+ * it thinner. */
 const GLOW = { fish: { blur: 36, share: 35 }, bubble: { blur: 8, share: 60 } } as const;
 
 /** How much of the ink a bubble takes, as on the tank (.bubble in src/styles/tank.css). */
@@ -198,11 +199,12 @@ async function paint({ fish }: Member, lang: Lang): Promise<HTMLCanvasElement | 
 
 /** A picture on its way: a second press waits for none. */
 let painting = false;
-/** The last picture's address, kept until the next: Safari fetches it only once the visitor allows the download. */
-let address: string | undefined;
+/** How long a picture's address is kept: Safari fetches it only once the visitor allows the download, and a second
+ * picture asked meanwhile has its own. */
+const ADDRESS_KEPT_MS = 60_000;
 
 /** Saves this fish's picture as a PNG, named after it, in the theme and the language of the page. A browser that gives
- * no canvas, or no picture out of it, saves nothing: none the site supports. */
+ * no canvas, or no picture out of it, or fails to paint it, saves nothing: none the site supports. Never rejects. */
 export async function downloadFish(member: Member, lang: Lang): Promise<void> {
     if (painting) return;
     painting = true;
@@ -210,12 +212,14 @@ export async function downloadFish(member: Member, lang: Lang): Promise<void> {
         const canvas = await paint(member, lang);
         const blob = canvas && (await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png')));
         if (!blob) return;
-        if (address) URL.revokeObjectURL(address);
-        address = URL.createObjectURL(blob);
+        const address = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = address;
         link.download = fileName(member.fish.name, member.fish.number);
         link.click();
+        setTimeout(() => URL.revokeObjectURL(address), ADDRESS_KEPT_MS);
+    } catch {
+        // Not painted: nothing is saved, as in a browser with no canvas
     } finally {
         painting = false;
     }

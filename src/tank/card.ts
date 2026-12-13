@@ -1,6 +1,6 @@
 // A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the
 // fish drawn big, its name and number, the day it was made and its days in the tank, and the marks of the visitor's own
-// fish and the newest, its links (links.ts), and a button to download its picture (download.ts). Built with
+// fish and the newest, its links (links.ts), and a button by the fish to download its picture (download.ts). Built with
 // textContent and placed by its transform: the only layout it reads is its own size, when it shows and when the tank is
 // laid out again (a font come in). Hidden from screen readers, its links and its button out of the Tab order: the list
 // of fish (list.ts) gives them the same words, links and button (docs/adr/0010-accessibility-and-motion.md).
@@ -107,13 +107,15 @@ function turn(away: number): number {
 }
 
 /** The button that downloads this fish's picture, for a mouse or a finger, as its links: a click leaves the focus where
- * it was. The keyboard and screen readers have the same in the list's foot. */
+ * it was. Its icon alone, in the corner by the fish, its word in its tooltip: the card keeps its height, which a phone
+ * has little room for. The keyboard and screen readers have it with its word in the list's foot. */
 function downloadButton(member: Member, lang: Lang): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'pill card-download';
     button.tabIndex = -1;
-    button.append(bracket(), pillIcon(DOWNLOAD), DICTIONARIES[lang].tank.download, bracket());
+    button.title = DICTIONARIES[lang].tank.download;
+    button.append(bracket(), pillIcon(DOWNLOAD), bracket());
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', () => void downloadFish(member, lang));
     return button;
@@ -152,7 +154,7 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
         show(member, now) {
             const { line, name, number, date, days, marks } = facts(member, now, lang, 'card', 'short');
             const specimen = piece('card-specimen');
-            specimen.append(line);
+            specimen.append(line, downloadButton(member, lang));
             glowLike(specimen, member.fish);
             const title = piece('card-row');
             title.append(name, number);
@@ -162,14 +164,7 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             box.append(...marks);
             // Its links, for a mouse or a finger: the keyboard and screen readers have them in the list
             const links = linkList(member.fish.links, lang, false);
-            pane.replaceChildren(
-                specimen,
-                title,
-                meta,
-                ...(marks.length ? [box] : []),
-                ...(links ? [links] : []),
-                downloadButton(member, lang)
-            );
+            pane.replaceChildren(specimen, title, meta, ...(marks.length ? [box] : []), ...(links ? [links] : []));
             for (const property of TILT_PROPERTIES) pane.style.removeProperty(property);
             // Shown from hidden, so it comes in again from one fish to the next (@starting-style in tank.css)
             if (!card.hidden) {

@@ -131,7 +131,8 @@ test.describe("a fish's picture", () => {
             await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
             await expect(button).toBeVisible({ timeout: 1000 });
         }).toPass({ timeout: 15_000 });
-        await expect(button).toHaveText(en.tank.download);
+        // The icon alone, its word in its tooltip
+        await expect(button).toHaveAttribute('title', en.tank.download);
         await expect(button).toHaveAttribute('tabindex', '-1');
         const [saved] = await Promise.all([page.waitForEvent('download'), isMobile ? button.tap() : button.click()]);
         expect(saved.suggestedFilename()).toBe('asciarium-fish-0-0.png');

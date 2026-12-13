@@ -1,6 +1,7 @@
 // Reporting a fish from the list's foot (src/tank/report.ts), on a made-up foot: Report asks again, then sends the fish
 // chosen, one report at a time, and a line says what became of it; Report goes once the visitor's own fish swims no
-// more, and the foot stays, for the download. The browser tests (e2e/tank-report.spec.ts) run it in the page, with the keyboard.
+// more, and the foot stays, for the download. The browser tests (e2e/tank-report.spec.ts) run it in the page, with the
+// keyboard.
 import { describe, expect, it } from 'vitest';
 import { member, numbered } from '../../tests/fixtures.ts';
 import type { Member } from './cast.ts';

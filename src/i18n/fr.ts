@@ -1,8 +1,8 @@
 // The page's words in French: the same keys as src/i18n/en.ts. Texts signed off by the owner on 2026-12-05 (the tank's
 // on 2026-12-06, the share picture's description and the number "n° 12" on 2026-12-07), to revisit once he sees the
-// page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the maker's buttons and the agreement
-// of its parts, the missing page), on 2026-12-12 (the maker's prompt, its parts' tabs, Forme, Même couleur partout) and
-// on 2026-12-13 (Télécharger, the date on a fish's picture): awaits the owner's sign-off.
+// page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the maker's buttons and the
+// agreement of its parts, the missing page), on 2026-12-12 (the maker's prompt, its parts' tabs, Forme, Même couleur
+// partout) and on 2026-12-13 (Télécharger, the date on a fish's picture): awaits the owner's sign-off.
 import type { Dictionary } from './en.ts';
 
 // French puts a space before ":", "?", "!" and ";": a no-break one (\u00a0), so the sign never starts a line
