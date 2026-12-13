@@ -2,7 +2,7 @@
 // fish with its form token. The preview's store is shared by every test, so the tests that draw fish answer for it
 // (tank-*.spec.ts, a11y.spec.ts).
 import type { Page } from '@playwright/test';
-import type { ApiError, Created, FishList, FormToken, Me } from '../shared/api.ts';
+import type { ApiError, Created, FishList, FormToken, Me, NewFish } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
 import { latest } from '../tests/fixtures.ts';
 
@@ -45,8 +45,9 @@ export async function answer(
     );
 }
 
-/** An answer to a new fish, held back until `after` settles: the fish is on its way meanwhile. */
-type Making = (Created | Refusal) & { after?: Promise<void> };
+/** An answer to a new fish, held back until `after` settles: the fish is on its way meanwhile. `asSent`: the fish
+ * made is the one sent, its name and parts as chosen, the rest as `asSent`'s, so it swims as the preview showed it. */
+type Making = (Created | Refusal | { asSent: Fish }) & { after?: Promise<void> };
 
 /** Answers a new fish, `POST /api/fish`, with these answers in turn, the last one again, and a new form token each
  * time one is asked ("token-1", "token-2"). A list asked meanwhile is `answer`'s: register this after it. The bodies
@@ -64,7 +65,13 @@ export async function answerMaking(page: Page, ...made: Making[]): Promise<unkno
         if (!next) return route.abort();
         const { after, ...reply } = next;
         await after;
-        return route.fulfill('status' in reply ? reply : { status: 201, json: reply });
+        if ('status' in reply) return route.fulfill(reply);
+        if (!('asSent' in reply)) return route.fulfill({ status: 201, json: reply });
+        const { name, tail, body, eye, size, colours } = route.request().postDataJSON() as NewFish;
+        return route.fulfill({
+            status: 201,
+            json: { fish: { ...reply.asSent, name, tail, body, eye, size, colours } } satisfies Created
+        });
     });
     return sent;
 }

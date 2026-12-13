@@ -17,6 +17,7 @@ import { fieldError } from './field-error.ts';
 import { tint } from './hues.ts';
 import { linkFields } from './links.ts';
 import { createStage, showIcon } from './maker-stage.ts';
+import type { Stage } from './maker-stage.ts';
 import { LINK_OUT, PENCIL, WHOLE_FISH } from './pixel-art/icons.ts';
 import { createTabs } from './tabs.ts';
 import { colourText, drawnText, linksTabText, nameCountText, nameErrorText } from './words.ts';
@@ -278,9 +279,8 @@ export interface MakerFields {
     restart(): void;
     /** The fish swims on the spot while the pane is open (true), or stops. */
     swim(on: boolean): void;
-    /** The fish made gathers itself to swim off, for `seconds`, and gives where it was then (`Stage.gather`,
-     * maker-stage.ts). */
-    gather(seconds: number, origin: Element): Promise<DOMRect>;
+    /** The fish made, let go: where it is, and its swim off (maker-stage.ts). */
+    stage: Pick<Stage, 'where' | 'swimOff'>;
 }
 
 /** A field typed in: the name, or a kind of link. */
@@ -465,7 +465,7 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         linksShown: () => tabs.shown() === 'links',
         restart: () => tabs.show(!name.input.hasAttribute('aria-invalid') && links.refused() ? 'links' : 'tail'),
         swim: (on) => stage.swim(on),
-        gather: (seconds, origin) => stage.gather(seconds, origin)
+        stage
     };
 }
 

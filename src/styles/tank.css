@@ -398,7 +398,7 @@
    stacked as its turn says (src/tank/turns.ts); the side going back is hazed into the water (--haze), and a
    scrambled character glows as it settles. Each is a layer of its own while it turns, so a move does not paint its
    fish again (docs/adr/0027-a-fish-turns-round-in-its-own-way.md). Under the pause and reduced motion, a turn ends
-   at once (endTurns in src/tank/sim.ts) */
+   at once (settleWorld in src/tank/sim.ts) */
 .fish-turning .fish-glyph {
     position: relative;
     will-change: transform;
@@ -1164,17 +1164,22 @@ html:not(.js) .intro-fish {
     outline-offset: 4px;
 }
 
-/* The fish made, let go (src/tank/maker.ts, src/tank/launch.ts): while it gathers itself to swim off, the glass
-   clears round it and all but the fish fades, out of reach (inert), the fish whole as it will swim; the fish let go
-   then takes the preview's place in the water, and the pane closes. Held still, by the pause or reduced motion,
-   nothing is let go */
+/* Let go, whichever way, the pane stays where it was at once, the words over it changing (src/tank/maker.ts) */
+.fish-maker.glass[inert]:not(.maker-let-go) {
+    transition: none;
+}
+
+/* The fish made, swimming off from the preview (src/tank/maker.ts, src/tank/launch.ts): out of reach (inert), the
+   fish whole as it will swim, it swims out of the pane, and the glass clears round it and all but the fish fades,
+   once it is on its way (--let-go-wait); the fish let go then takes the preview's place in the water, and the pane
+   closes. The other ways in, the pane fades whole. Held still, by the pause or reduced motion, nothing is let go */
 .fish-maker.maker-let-go {
     background-color: transparent;
     box-shadow: none;
     transition:
-        background-color 0.4s var(--ease-out),
-        box-shadow 0.4s var(--ease-out),
-        backdrop-filter 0.4s var(--ease-out);
+        background-color 0.4s var(--ease-out) var(--let-go-wait),
+        box-shadow 0.4s var(--ease-out) var(--let-go-wait),
+        backdrop-filter 0.4s var(--ease-out) var(--let-go-wait);
     backdrop-filter: none;
 }
 
@@ -1183,7 +1188,7 @@ html:not(.js) .intro-fish {
 .maker-let-go .maker-top > :not(.maker-fish),
 .maker-let-go .maker-part .maker-tag {
     opacity: 0;
-    transition: opacity 0.3s var(--ease-out);
+    transition: opacity 0.3s var(--ease-out) var(--let-go-wait);
 }
 
 .maker-let-go .maker-top {
@@ -1191,9 +1196,14 @@ html:not(.js) .intro-fish {
     background: none;
 }
 
-/* Every part lit and at its size: after the rules for the part shown, the dimmed ones and the one hovered, and as
-   specific as the most specific of them */
-.fish-maker.maker-let-go[inert] .maker-top .maker-fish :is(.maker-part, .maker-mouth) .fish-part {
+/* The parts' words go at once: they name the controls, not the fish */
+.maker-let-go .maker-part .maker-tag {
+    transition-delay: 0s;
+}
+
+/* Let go, whichever way, every part lit and at its size: after the rules for the part shown, the dimmed ones and the
+   one hovered, and as specific as the most specific of them */
+.fish-maker.glass[inert] .maker-top .maker-fish :is(.maker-part, .maker-mouth) .fish-part {
     opacity: 1;
     filter: none;
     scale: 1;

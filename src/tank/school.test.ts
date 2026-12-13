@@ -181,14 +181,31 @@ describe("the visitor's fish, made during the visit", () => {
         expect(opacity.get(made.id)).toBe(1);
     });
 
-    it('let go from the maker, swims where it was let go, whole at once, from rest', () => {
+    it('let go from the maker, swims where the preview swam it, whole at once', () => {
         const world = createWorld(1, TANK);
         const { drawer, opacity } = fakeDrawer();
         const school = startSchool(world, drawer, latest(10), NONE, 24);
         const made = numbered(10);
-        school.arrive({ status: 'swimming', fish: made }, { x: 300, y: 400, facing: 'right' });
-        expect(world.fish.find(({ id }) => id === made.id)).toMatchObject({ x: 300, facing: 'right', going: 0 });
+        school.arrive(
+            { status: 'swimming', fish: made },
+            { way: 'at', nose: 300, middle: 400, facing: 'right', speed: 0 }
+        );
+        const swimmer = world.fish.find(({ id }) => id === made.id)!;
+        expect(swimmer).toMatchObject({ x: 300 - swimmer.width, facing: 'right', going: 0 });
         school.draw();
+        expect(opacity.get(made.id)).toBe(1);
+    });
+
+    it('diving in from the surface, fades in as it goes down', () => {
+        const world = createWorld(1, TANK);
+        const { drawer, opacity } = fakeDrawer();
+        const school = startSchool(world, drawer, latest(10), NONE, 24);
+        const made = numbered(10);
+        const dive = { way: 'dive', across: 0.3, took: 1.5, nose: 30, bubbles: 4 } as const;
+        school.arrive({ status: 'swimming', fish: made }, { ...dive, middle: 400, facing: 'left' });
+        school.draw();
+        expect(opacity.get(made.id)).toBe(0);
+        run(world, school, FADE + 0.1);
         expect(opacity.get(made.id)).toBe(1);
     });
 

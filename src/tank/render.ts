@@ -8,8 +8,7 @@ import type { FishParts, FishSegment } from '../../shared/fish.ts';
 import type { Member } from './cast.ts';
 import { GLYPHS } from './glyphs.ts';
 import { tint } from './hues.ts';
-import { LAUNCH, launchPath } from './launch.ts';
-import type { Offset } from './launch.ts';
+import { LAUNCH } from './launch.ts';
 import { PLAIN_SWIM } from './personality.ts';
 import type { Body } from './personality.ts';
 import * as motifs from './pixel-art/motifs.ts';
@@ -67,6 +66,11 @@ function measureAdvance(): number {
     return (textWidth(MEASURED_FONT, 'x'.repeat(10)) ?? 600) / 1000;
 }
 
+/** How wide characters this many and this size are drawn, in pixels. */
+function charactersWidth(count: number, size: number): number {
+    return count * size * measureAdvance();
+}
+
 /** How wide the name under the visitor's own fish is on this screen, in pixels. */
 function nameWidth(name: string): number {
     const size = NAME.size[screen()];
@@ -74,14 +78,13 @@ function nameWidth(name: string): number {
 }
 
 /** How far a name this wide, starting `left` pixels into a tank `room` pixels wide, moves along to stay inside it: to
- * the right at the left side, to the left at the right side, not at all in between. */
-export function nameShift(left: number, width: number, room: number): number {
-    if (left < NAME_MARGIN) return NAME_MARGIN - left;
-    return Math.min(0, room - NAME_MARGIN - (left + width));
+ * the right at the left side, to the left at the right side, not at all in between; never further than it overhangs
+ * its fish on each side (`overhang`), so the name of a fish still past a wall reaches no further past it than its
+ * overhang twice (nameOverhang). */
+export function nameShift(left: number, width: number, room: number, overhang: number): number {
+    const shift = left < NAME_MARGIN ? NAME_MARGIN - left : Math.min(0, room - NAME_MARGIN - (left + width));
+    return clamp(shift, -overhang, overhang);
 }
-
-/** Keyframes the launch's way is drawn in, a tenth of a second apart: the frames between run straight. */
-const LAUNCH_FRAMES = Math.round(LAUNCH.swim * 10);
 
 /** Places an element at a point of the tank, in a plane, turned `degrees` about its middle (clockwise above 0). */
 function place(element: HTMLElement, x: number, y: number, degrees = 0): void {
@@ -129,8 +132,19 @@ export function bubbleDrawer(plane: HTMLElement, pixelShare: number): (bubbles: 
 }
 
 /** A fish's font size on this screen, on its plane: its height too (line-height 1). */
-function fishSize(depth: Depth): number {
+export function fishSize(depth: Depth): number {
     return FISH_SIZE[screen()][depth];
+}
+
+/** How wide a fish's characters are drawn on this screen, on its plane, in pixels. */
+export function lineWidth(fish: FishParts, depth: Depth): number {
+    return charactersWidth(Array.from(drawFish(fish)).length, fishSize(depth));
+}
+
+/** How much wider than the visitor's own fish its name is on this screen, on its plane, in pixels: how much further
+ * out a fish past a wall must be for its name to stay out of sight with it (nameShift). */
+export function nameOverhang(fish: FishParts & { name: string }, depth: Depth): number {
+    return Math.max(nameWidth(fish.name) - lineWidth(fish, depth), 0);
 }
 
 /** A span for a run of one colour of a fish's line, tinted with its hue (hues.ts). */
@@ -386,11 +400,10 @@ export interface ShownFish extends FishDrawer {
     nameBox(id: string): NameBox | undefined;
     /** The tank's width, as laid out: the name under the visitor's own fish stays inside it. */
     resize(width: number): void;
-    /** The visitor's fish, just let go from the maker's preview: unseen while the preview gathers itself; once it has
-     * (`setOff`, where its characters were, in the window's pixels), its line swims from there to where it swims by
-     * then, shrinking to its size (launch.ts), and its name shows once it is there. Reads the page as it sets off. */
-    launch(id: string, setOff: Promise<DOMRect>): void;
-    /** The visitor's fish let go lands at once, set off or not: for a tank held still meanwhile. */
+    /** The name under this fish fades in: the visitor's, come into the water where the maker's preview swam to
+     * (launch.ts). */
+    showName(id: string): void;
+    /** Every name fading in shows whole at once: for a tank held still meanwhile. */
     land(): void;
 }
 
@@ -399,15 +412,13 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
     const shown = new Map<string, Drawn>();
     let held: HTMLElement | undefined;
     let room = Infinity;
-    // The visitor's fish let go, before it sets off: what keeps it unseen till then, its name too
-    let launching: Animation[] | undefined;
     // Sets the fish's font size for this screen, and returns its size; measures the name under it, if any
     const fit = (drawn: Drawn) => {
         const { member, element, name } = drawn;
         const size = fishSize(member.depth);
         const count = Array.from(drawFish(member.fish)).length;
         element.style.fontSize = `${size}px`;
-        drawn.widths = { line: count * size * measureAdvance(), name: name ? nameWidth(member.fish.name) : 0 };
+        drawn.widths = { line: charactersWidth(count, size), name: name ? nameWidth(member.fish.name) : 0 };
         return { width: drawn.widths.line, height: size, count };
     };
     return {
@@ -527,9 +538,12 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 // Nose up as it climbs: turned the other way round facing left
                 place(drawn.element, swimmer.x, swimmer.y, swimmer.facing === 'right' ? -swimmer.pitch : swimmer.pitch);
                 if (!drawn.name) continue;
-                // Centred under its fish, the name moves along by a wall so it stays in the tank; written on a change
+                // Centred under its fish, the name moves along by a wall so it stays in the tank, as far as it overhangs
+                // its fish; written on a change
                 const { widths } = drawn;
-                const shift = Math.round(nameShift(swimmer.x + (widths.line - widths.name) / 2, widths.name, room));
+                const overhang = Math.max((widths.name - widths.line) / 2, 0);
+                const left = swimmer.x + (widths.line - widths.name) / 2;
+                const shift = Math.round(nameShift(left, widths.name, room, overhang));
                 if (shift === drawn.shift) continue;
                 drawn.name.style.setProperty('--name-shift', `${shift}px`);
                 drawn.shift = shift;
@@ -538,54 +552,11 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         resize(width) {
             room = width;
         },
-        launch(id, setOff) {
-            const drawn = shown.get(id);
-            if (!drawn) return;
-            const { line, name } = drawn;
-            // Unseen, its name too, till the preview has gathered itself and gone
-            const unseen = [line, ...(name ? [name] : [])].map((element) =>
-                element.animate([{ opacity: 0 }], { fill: 'forwards' })
-            );
-            launching = unseen;
-            void setOff.then((from) => {
-                // Landed meanwhile, held still: it shows where it swims already
-                if (launching !== unseen) return;
-                launching = undefined;
-                for (const hold of unseen) hold.cancel();
-                const to = line.getBoundingClientRect();
-                if (!to.width) return;
-                // From the preview's characters, their middle and size, to the fish's own, where the world has it now;
-                // its fish leans as it climbs or dives (place), so the way is turned back into the fish's own (as the
-                // fish leans more or less on the way, its line sways a little with it)
-                const way = {
-                    x: from.left + from.width / 2 - (to.left + to.width / 2),
-                    y: from.top + from.height / 2 - (to.top + to.height / 2)
-                };
-                const { a, b } = new DOMMatrixReadOnly(getComputedStyle(drawn.element).transform);
-                const lean = Math.atan2(b, a);
-                const start: Offset = {
-                    x: way.x * Math.cos(lean) + way.y * Math.sin(lean),
-                    y: way.y * Math.cos(lean) - way.x * Math.sin(lean),
-                    scale: from.width / drawn.widths.line
-                };
-                const frames = Array.from({ length: LAUNCH_FRAMES + 1 }, (_, frame) => {
-                    const { x, y, scale } = launchPath(start, frame / LAUNCH_FRAMES);
-                    return { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${scale.toFixed(3)})` };
-                });
-                line.animate(frames, { id: 'launch', duration: LAUNCH.swim * 1000 });
-                name?.animate([{ opacity: 0 }, { opacity: 1 }], {
-                    duration: LAUNCH.name * 1000,
-                    delay: LAUNCH.swim * 1000,
-                    fill: 'backwards'
-                });
-            });
+        showName(id) {
+            shown.get(id)?.name?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: LAUNCH.name * 1000 });
         },
         land() {
-            // Not set off yet: it shows where it swims
-            for (const hold of launching ?? []) hold.cancel();
-            launching = undefined;
-            for (const { line, name } of shown.values())
-                for (const flight of [...line.getAnimations(), ...(name?.getAnimations() ?? [])]) flight.finish();
+            for (const { name } of shown.values()) for (const fade of name?.getAnimations() ?? []) fade.finish();
         }
     };
 }

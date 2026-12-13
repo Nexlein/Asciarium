@@ -47,7 +47,8 @@ export interface School {
     /** The visitor's own fish arrives during the visit: made here, or found by the cookie once another tab made it. It
      * fades in first, on the middle plane, as a full cast's fish fades out (`arrival`, cast.ts). Swimming already as
      * anyone's, it leaves at once to come back as theirs: the own fish never swaps out, so leaving costs it nothing.
-     * Let go `from` the maker's preview, it swims from there, whole at once, from rest. */
+     * Let into the water `from` the maker (sim.ts), it comes in its way, whole at once; but for a dive, which fades in
+     * from the glare of the surface as it goes down. */
     arrive(mine: OwnFish, from?: Launch): void;
     /** This fish swims on, but never comes back once a swap takes it out: the visitor reported it. */
     keepOut(id: string): void;
@@ -66,8 +67,8 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
         addFish(world, { id: member.fish.id, ...drawer.add(member), depth: member.depth, marked: member.newest }, from);
     for (const member of cast) join(member);
     // A fish fading in joins the world at once; one fading out leaves it once faded (frame, settle)
-    const fadeIn = (member: Member) => {
-        join(member);
+    const fadeIn = (member: Member, from?: Launch) => {
+        join(member, from);
         fades.set(member.fish.id, { since: world.t, leaving: false });
     };
     const fadeOut = (member: Member) => fades.set(member.fish.id, { since: world.t, leaving: true });
@@ -151,8 +152,8 @@ export function startSchool(world: World, drawer: FishDrawer, latest: readonly F
                 fadeOut(leaving);
             }
             cast.unshift(coming);
-            if (from) join(coming, from);
-            else fadeIn(coming);
+            if (from && from.way !== 'dive') join(coming, from);
+            else fadeIn(coming, from);
         },
         keepOut,
         settle() {
