@@ -36,17 +36,62 @@ async function errorAtFocus(page: Page): Promise<() => Promise<string[]>> {
     return () => page.evaluate(() => (window as unknown as { errorAtFocus: string[] }).errorAtFocus);
 }
 
-/** The middle of an element and its width, in the tank's pixels, which the page's scrolling leaves alone: it may
- * scroll as the maker's pane closes. */
-function inTank(element: Locator): Promise<{ x: number; y: number; width: number }> {
-    return element.evaluate((shown) => {
-        const box = shown.getBoundingClientRect();
+/** The middle of a fish's characters, every part's together, and their width, in the tank's pixels, which the page's
+ * scrolling leaves alone: it may scroll as the maker's pane closes. */
+function charactersInTank(line: Locator): Promise<{ x: number; y: number; width: number }> {
+    return line.evaluate((shown) => {
+        const boxes = [...shown.querySelectorAll('.fish-part')].map((part) => part.getBoundingClientRect());
+        const left = Math.min(...boxes.map((box) => box.left));
+        const right = Math.max(...boxes.map((box) => box.right));
+        const top = Math.min(...boxes.map((box) => box.top));
+        const bottom = Math.max(...boxes.map((box) => box.bottom));
         const origin = document.querySelector('.tank')!.getBoundingClientRect();
-        return { x: box.x - origin.x + box.width / 2, y: box.y - origin.y + box.height / 2, width: box.width };
+        return { x: (left + right) / 2 - origin.x, y: (top + bottom) / 2 - origin.y, width: right - left };
     });
 }
 
-/** Where a fish's line is, as `inTank`, its tilt aside: a tilted line's box grows as it climbs or dives. */
+/** Holds the preview's gather at its start as soon as the new fish is let go (src/tank/maker-stage.ts): a slow
+ * browser would miss it otherwise. Ask before the fish is sent. */
+function holdGather(page: Page): Promise<void> {
+    return page.locator('.fish-maker').evaluate((maker) => {
+        new MutationObserver((_, watch) => {
+            if (!maker.classList.contains('maker-let-go')) return;
+            watch.disconnect();
+            for (const drawBack of maker.querySelector('.maker-fish')!.getAnimations()) drawBack.pause();
+        }).observe(maker, { attributeFilter: ['class'] });
+    });
+}
+
+/** The preview as it is let go, its gather held, in the tank's pixels: once every part has come back to its size,
+ * the part shown larger in the maker too (src/styles/tank.css, .maker-let-go). */
+async function previewAtRest(page: Page): Promise<{ x: number; y: number; width: number }> {
+    const line = page.locator('.maker-fish');
+    await line.evaluate((shown) =>
+        Promise.all(
+            shown
+                .getAnimations({ subtree: true })
+                .filter((each) => each.playState === 'running')
+                .map((each) => each.finished)
+        )
+    );
+    return charactersInTank(line);
+}
+
+/** Ends the preview's held gather, so the new fish sets off from it (src/tank/render.ts), and holds its swim at its
+ * first frame: true once it swims. */
+function setOff(line: Locator): Promise<boolean> {
+    return line.evaluate(async (element) => {
+        for (const drawBack of document.querySelector('.maker-fish')!.getAnimations()) drawBack.finish();
+        // It sets off once the gather's promise has settled
+        await new Promise((settled) => setTimeout(settled));
+        const swim = element.getAnimations().find((each) => each.id === 'launch');
+        swim?.pause();
+        if (swim) swim.currentTime = 0;
+        return Boolean(swim);
+    });
+}
+
+/** Where a fish's line is, as `charactersInTank`, its tilt aside: a tilted line's box grows as it climbs or dives. */
 function levelInTank(line: Locator): Promise<{ x: number; y: number; width: number }> {
     return line.evaluate((shown) => {
         const fish = shown.closest<HTMLElement>('.fish')!;
@@ -531,35 +576,74 @@ test.describe('making a fish', () => {
         await expect(page.getByRole('button', { name: en.tank.report })).toBeVisible();
     });
 
-    test('let go, the new fish swims off from the preview: its line starts there, as big, and the pane closes', async ({
+    test('let go, the preview gathers itself in the pane cleared round it, the new fish unseen, its name too', async ({
         page
     }) => {
         const { pane, name } = await openWith(page, { fish: BULLE });
         await name.fill('Bulle');
-        const preview = await inTank(pane.locator('.maker-fish'));
+        await holdGather(page);
         await pane.getByRole('button', { name: en.maker.send }).click();
+        await expect(page.locator('.fish-maker')).toHaveClass(/maker-let-go/);
+        // Still gathering: the pane open, out of reach; the new fish waits unseen
+        const maker = await page
+            .locator('.fish-maker')
+            .evaluate((shown) => ({ open: !(shown as HTMLElement).hidden, inert: (shown as HTMLElement).inert }));
+        expect(maker).toEqual({ open: true, inert: true });
+        const mine = page.locator('.fish', { has: page.locator('.fish-own') });
+        for (const part of [mine.locator('.fish-line'), mine.locator('.fish-own')])
+            await expect(part).toHaveCSS('opacity', '0');
+        await expect(page.locator('.fish-maker .maker-naming')).toHaveCSS('opacity', '0');
+    });
+
+    test('let go, the new fish swims off from the preview: it starts there, as big, lands clear of the words, then its name shows', async ({
+        page
+    }) => {
+        const { pane, name } = await openWith(page, { fish: BULLE });
+        await name.fill('Bulle');
+        await holdGather(page);
+        await pane.getByRole('button', { name: en.maker.send }).click();
+        await expect(page.locator('.fish-maker')).toHaveClass(/maker-let-go/);
+        const preview = await previewAtRest(page);
         const line = page.locator('.fish', { has: page.locator('.fish-own') }).locator('.fish-line');
-        // Its flight, held at its first frame
-        const flying = await line.evaluate((element) => {
-            const [flight] = element.getAnimations();
-            flight?.pause();
-            if (flight) flight.currentTime = 0;
-            return Boolean(flight);
-        });
-        expect(flying).toBe(true);
+        expect(await setOff(line)).toBe(true);
         const start = await levelInTank(line);
         // There, not where it lands some 80 pixels lower: within its plane's drift with the pointer, its bob, which grows
-        // as it speeds up (14 pixels at most), and the way it swims, right as the preview faced, a slow browser letting
-        // it swim a little before the pause
+        // as it speeds up (14 pixels at most), and the way it swims, right as the preview faced, from rest since it was
+        // let go, a slow browser letting it swim a little before it sets off; as big, both swimming, their characters'
+        // waves aside
         expect(start.x - preview.x).toBeGreaterThan(-8);
         expect(start.x - preview.x).toBeLessThan(24);
         expect(Math.abs(start.y - preview.y)).toBeLessThan(18);
-        expect(Math.abs(start.width - preview.width)).toBeLessThan(1);
-        await expect(pane).toBeHidden();
-        // Landed clear of the words, out of the calm pool behind them that veils what swims under it
+        expect(Math.abs(start.width / preview.width - 1)).toBeLessThan(0.05);
+        await expect(page.locator('.fish-maker')).toBeHidden();
+        // Landed clear of the words, out of the calm pool behind them that veils what swims under it; its name then
         await line.evaluate((element) => element.getAnimations()[0]?.finish());
         const words = await page.locator('.intro').boundingBox();
         expect((await line.boundingBox())!.y).toBeGreaterThan(words!.y + words!.height);
+        const own = page.locator('.fish-own');
+        await expect(own).toHaveCSS('opacity', '0');
+        await own.evaluate((shown) => shown.getAnimations()[0]?.finish());
+        await expect(own).toHaveCSS('opacity', '1');
+    });
+
+    test('let go, the pane closed by Escape as the preview gathers: the new fish still swims off from there', async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a keyboard');
+        const { name } = await openWith(page, { fish: BULLE });
+        await name.fill('Bulle');
+        await holdGather(page);
+        await name.press('Enter');
+        await expect(page.locator('.fish-maker')).toHaveClass(/maker-let-go/);
+        const preview = await previewAtRest(page);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.fish-maker')).toBeHidden();
+        const line = page.locator('.fish', { has: page.locator('.fish-own') }).locator('.fish-line');
+        expect(await setOff(line)).toBe(true);
+        const start = await levelInTank(line);
+        expect(Math.abs(start.y - preview.y)).toBeLessThan(18);
+        expect(Math.abs(start.width / preview.width - 1)).toBeLessThan(0.05);
     });
 
     test('the tank never slides sideways, whatever a control brought into view asks: the planes overhang it', async ({
@@ -590,29 +674,35 @@ test.describe('making a fish', () => {
         await expect(mine).toHaveCSS('opacity', '1');
     });
 
-    test('paused mid-flight, the new fish lands at once', async ({ page }) => {
-        const { pane, name } = await openWith(page, { fish: BULLE });
-        await name.fill('Bulle');
-        await pane.getByRole('button', { name: en.maker.send }).click();
-        const mine = page.locator('.fish', { has: page.locator('.fish-own') });
-        // The flight held at its start, as if the pause came at once
-        const flights = await mine.locator('.fish-line').evaluate((line) => {
-            const all = line.getAnimations();
-            for (const flight of all) flight.pause();
-            return all.length;
+    for (const when of ['as the preview gathers itself', 'as the new fish swims off'] as const)
+        test(`paused ${when}, the new fish lands at once, and the preview is gone`, async ({ page }) => {
+            const { pane, name } = await openWith(page, { fish: BULLE });
+            await name.fill('Bulle');
+            await holdGather(page);
+            await pane.getByRole('button', { name: en.maker.send }).click();
+            await expect(page.locator('.fish-maker')).toHaveClass(/maker-let-go/);
+            const mine = page.locator('.fish', { has: page.locator('.fish-own') });
+            const line = mine.locator('.fish-line');
+            // Held where the pause comes, as if it came at once
+            if (when === 'as the new fish swims off') expect(await setOff(line)).toBe(true);
+            await page.getByRole('button', { name: en.controls.pause }).click();
+            const going = () =>
+                mine.evaluate(
+                    (fish) =>
+                        fish.getAnimations({ subtree: true }).filter((flight) => flight.playState !== 'finished').length
+                );
+            expect(await going()).toBe(0);
+            await expect(line).toHaveCSS('opacity', '1');
+            await expect(page.locator('.fish-maker')).toBeHidden();
+            // Not set off later
+            await page.waitForTimeout(800);
+            expect(await going()).toBe(0);
         });
-        expect(flights).toBe(1);
-        await page.getByRole('button', { name: en.controls.pause }).click();
-        const flying = await mine.evaluate(
-            (fish) => fish.getAnimations({ subtree: true }).filter((flight) => flight.playState !== 'finished').length
-        );
-        expect(flying).toBe(0);
-    });
 
     test.describe('held still', () => {
         test.use({ reducedMotion: 'reduce' });
 
-        test('under reduced motion, the new fish shows at once, whole, not flying', async ({ page }) => {
+        test('under reduced motion, the new fish shows at once, whole, where it swims', async ({ page }) => {
             const { pane, name } = await openWith(page, { fish: BULLE });
             await name.fill('Bulle');
             await pane.getByRole('button', { name: en.maker.send }).click();
@@ -648,7 +738,7 @@ test.describe('making a fish', () => {
         expect(await beat()).toBe(closed);
     });
 
-    test('paused, the new fish shows at once, whole, not flying', async ({ page }) => {
+    test('paused, the new fish shows at once, whole, where it swims', async ({ page }) => {
         const { pane, name } = await openWith(page, { fish: BULLE });
         await page.getByRole('button', { name: en.controls.pause }).click();
         await name.fill('Bulle');

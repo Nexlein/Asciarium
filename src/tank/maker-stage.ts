@@ -48,6 +48,21 @@ function settle(part: Element): void {
     );
 }
 
+/** Where a fish's characters are drawn, every part's together, in `frame`'s pixels: empty when not laid out. */
+function charactersBox(line: Element, frame: Element): DOMRect {
+    const boxes = [...line.querySelectorAll('.fish-part')].map((part) => part.getBoundingClientRect());
+    if (!boxes.length) return new DOMRect();
+    const origin = frame.getBoundingClientRect();
+    const left = Math.min(...boxes.map((box) => box.left));
+    const top = Math.min(...boxes.map((box) => box.top));
+    return new DOMRect(
+        left - origin.x,
+        top - origin.y,
+        Math.max(...boxes.map((box) => box.right)) - left,
+        Math.max(...boxes.map((box) => box.bottom)) - top
+    );
+}
+
 /** A pixel icon in this holder, in place of the one before. */
 export function showIcon(holder: Element, rows: Rows): void {
     holder.replaceChildren(motifArt(rows));
@@ -62,6 +77,10 @@ export interface Stage {
     roll(): void;
     /** The fish swims on the spot and blinks (true), its parts lit in turn first; or it stops. */
     swim(on: boolean): void;
+    /** The fish gathers itself to swim off, for `seconds`: it draws back, then comes to rest as it was, and is gone.
+     * Gives where its characters were then, in the pixels of `origin` (the tank), which the page's scrolling leaves
+     * alone: the fish let go takes their place (launch.ts). */
+    gather(seconds: number, origin: Element): Promise<DOMRect>;
 }
 
 /** The stage in `line`, the fish's place, which becomes the tab list named `label`, and in the die's `dieIcon`; the
@@ -114,6 +133,8 @@ export function createStage(
     let beat = 0;
     let last: number | undefined;
     let blinkAt = 0;
+    // The fish made, gathering itself to swim off
+    let gathering: Animation | undefined;
     const blink = (now: number) => {
         blinkAt = now + MOTION.blink.open[0] + Math.random() * (MOTION.blink.open[1] - MOTION.blink.open[0]);
         const eye = tabs.eye.lastElementChild?.firstElementChild;
@@ -123,9 +144,12 @@ export function createStage(
         setTimeout(() => (eye.textContent = open), MOTION.blink.shut);
     };
     const tick = (now: number) => {
-        // Held still, by the pause or reduced motion turned on meanwhile: straight, as before the first beat
-        if (holdStill()) line.style.removeProperty('--beat');
-        else {
+        // Held still, by the pause or reduced motion turned on meanwhile: straight, as before the first beat, and a
+        // fish gathering itself has gone
+        if (holdStill()) {
+            line.style.removeProperty('--beat');
+            gathering?.finish();
+        } else {
             beat += ((now - (last ?? now)) / 1000) * PLAIN_SWIM.beat * MOTION.pace;
             swimAt(line, beat, MOTION.pace);
             if (now >= blinkAt) blink(now);
@@ -158,6 +182,27 @@ export function createStage(
                 easing: EASE_OUT
             });
             for (let at = 0; at < MOTION.roll.faces; at += 1) setTimeout(turn, at * MOTION.roll.each);
+        },
+        gather(seconds, origin) {
+            const start = charactersBox(line, origin);
+            // Back is away from the way it faces, the right
+            const drawBack = line.animate(
+                [
+                    { translate: '0 0', scale: 1 },
+                    { translate: '-6px 0', scale: 0.94, offset: 0.7 },
+                    { translate: '0 0', scale: 1 }
+                ],
+                { duration: seconds * 1000, easing: 'ease-in-out' }
+            );
+            gathering = drawBack;
+            // Done, or cut short by the pause: where the characters are, read before the fish goes; or, the pane closed
+            // meanwhile (Escape, another pane), where they were as it started
+            return drawBack.finished.then(() => {
+                gathering = undefined;
+                const end = charactersBox(line, origin);
+                line.style.visibility = 'hidden';
+                return end.width ? end : start;
+            });
         },
         swim(on) {
             cancelAnimationFrame(frame);

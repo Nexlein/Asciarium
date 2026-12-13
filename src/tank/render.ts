@@ -8,6 +8,8 @@ import type { FishParts, FishSegment } from '../../shared/fish.ts';
 import type { Member } from './cast.ts';
 import { GLYPHS } from './glyphs.ts';
 import { tint } from './hues.ts';
+import { LAUNCH, launchPath } from './launch.ts';
+import type { Offset } from './launch.ts';
 import { PLAIN_SWIM } from './personality.ts';
 import type { Body } from './personality.ts';
 import * as motifs from './pixel-art/motifs.ts';
@@ -78,9 +80,8 @@ export function nameShift(left: number, width: number, room: number): number {
     return Math.min(0, room - NAME_MARGIN - (left + width));
 }
 
-/** The visitor's fish let go from the maker: seconds its line takes to fly from the preview to the water; its name
- * then fades in as long. */
-const LAUNCH = { fly: 0.8 } as const;
+/** Keyframes the launch's way is drawn in, a tenth of a second apart: the frames between run straight. */
+const LAUNCH_FRAMES = Math.round(LAUNCH.swim * 10);
 
 /** Places an element at a point of the tank, in a plane, turned `degrees` about its middle (clockwise above 0). */
 function place(element: HTMLElement, x: number, y: number, degrees = 0): void {
@@ -385,10 +386,11 @@ export interface ShownFish extends FishDrawer {
     nameBox(id: string): NameBox | undefined;
     /** The tank's width, as laid out: the name under the visitor's own fish stays inside it. */
     resize(width: number): void;
-    /** The visitor's fish, just let go from the maker's preview (`from`, in the window's pixels): its line flies from
-     * there to where it swims, shrinking to its size, and its name shows once it is there. Reads the page: once only. */
-    launch(id: string, from: DOMRect): void;
-    /** Ends a flight under way at once: for a tank held still mid-flight. */
+    /** The visitor's fish, just let go from the maker's preview: unseen while the preview gathers itself; once it has
+     * (`setOff`, where its characters were, in the window's pixels), its line swims from there to where it swims by
+     * then, shrinking to its size (launch.ts), and its name shows once it is there. Reads the page as it sets off. */
+    launch(id: string, setOff: Promise<DOMRect>): void;
+    /** The visitor's fish let go lands at once, set off or not: for a tank held still meanwhile. */
     land(): void;
 }
 
@@ -397,6 +399,8 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
     const shown = new Map<string, Drawn>();
     let held: HTMLElement | undefined;
     let room = Infinity;
+    // The visitor's fish let go, before it sets off: what keeps it unseen till then, its name too
+    let launching: Animation[] | undefined;
     // Sets the fish's font size for this screen, and returns its size; measures the name under it, if any
     const fit = (drawn: Drawn) => {
         const { member, element, name } = drawn;
@@ -534,24 +538,52 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         resize(width) {
             room = width;
         },
-        launch(id, from) {
+        launch(id, setOff) {
             const drawn = shown.get(id);
-            const to = drawn?.line.getBoundingClientRect();
-            if (!drawn || !to?.width) return;
-            // From the preview's middle and size to its own, which the swimming fish carries on from
-            const x = from.left + from.width / 2 - (to.left + to.width / 2);
-            const y = from.top + from.height / 2 - (to.top + to.height / 2);
-            const fly = { duration: LAUNCH.fly * 1000, easing: 'ease-out' };
-            drawn.line.animate(
-                [
-                    { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${from.width / to.width})` },
-                    { transform: 'none' }
-                ],
-                fly
+            if (!drawn) return;
+            const { line, name } = drawn;
+            // Unseen, its name too, till the preview has gathered itself and gone
+            const unseen = [line, ...(name ? [name] : [])].map((element) =>
+                element.animate([{ opacity: 0 }], { fill: 'forwards' })
             );
-            drawn.name?.animate([{ opacity: 0 }, { opacity: 1 }], { ...fly, delay: fly.duration, fill: 'backwards' });
+            launching = unseen;
+            void setOff.then((from) => {
+                // Landed meanwhile, held still: it shows where it swims already
+                if (launching !== unseen) return;
+                launching = undefined;
+                for (const hold of unseen) hold.cancel();
+                const to = line.getBoundingClientRect();
+                if (!to.width) return;
+                // From the preview's characters, their middle and size, to the fish's own, where the world has it now;
+                // its fish leans as it climbs or dives (place), so the way is turned back into the fish's own (as the
+                // fish leans more or less on the way, its line sways a little with it)
+                const way = {
+                    x: from.left + from.width / 2 - (to.left + to.width / 2),
+                    y: from.top + from.height / 2 - (to.top + to.height / 2)
+                };
+                const { a, b } = new DOMMatrixReadOnly(getComputedStyle(drawn.element).transform);
+                const lean = Math.atan2(b, a);
+                const start: Offset = {
+                    x: way.x * Math.cos(lean) + way.y * Math.sin(lean),
+                    y: way.y * Math.cos(lean) - way.x * Math.sin(lean),
+                    scale: from.width / drawn.widths.line
+                };
+                const frames = Array.from({ length: LAUNCH_FRAMES + 1 }, (_, frame) => {
+                    const { x, y, scale } = launchPath(start, frame / LAUNCH_FRAMES);
+                    return { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${scale.toFixed(3)})` };
+                });
+                line.animate(frames, { id: 'launch', duration: LAUNCH.swim * 1000 });
+                name?.animate([{ opacity: 0 }, { opacity: 1 }], {
+                    duration: LAUNCH.name * 1000,
+                    delay: LAUNCH.swim * 1000,
+                    fill: 'backwards'
+                });
+            });
         },
         land() {
+            // Not set off yet: it shows where it swims
+            for (const hold of launching ?? []) hold.cancel();
+            launching = undefined;
             for (const { line, name } of shown.values())
                 for (const flight of [...line.getAnimations(), ...(name?.getAnimations() ?? [])]) flight.finish();
         }

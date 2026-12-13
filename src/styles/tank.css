@@ -374,7 +374,7 @@
     color: color-mix(in oklab, var(--tone) 55%, var(--water-mid));
 }
 
-/* A box, so it can fly: the visitor's fish let go from the maker (src/tank/render.ts, launch) */
+/* A box, so it can swim off: the visitor's fish let go from the maker (src/tank/render.ts, launch) */
 .fish-line {
     display: inline-block;
 }
@@ -1069,23 +1069,6 @@ html:not(.js) .intro-fish {
     background: radial-gradient(60% 55% at 50% 42%, var(--raised), transparent 72%);
 }
 
-/* The fish made, let go (src/tank/maker.ts): the pane dissolves round it as it swims off, the fish and its name gone
-   at once since the swimming one took their place, out of reach (inert) as it fades. Only the browsers that transition
-   display see it fade; the others close it at once. Held still, nothing is let go */
-.fish-maker.maker-let-go {
-    transition:
-        opacity 0.4s var(--ease-out),
-        display 0.4s allow-discrete;
-}
-
-.maker-let-go[hidden] {
-    opacity: 0;
-}
-
-.maker-let-go :is(.maker-fish, .maker-naming) {
-    visibility: hidden;
-}
-
 .maker-fish {
     display: inline-flex;
     grid-area: fish;
@@ -1179,6 +1162,41 @@ html:not(.js) .intro-fish {
 .maker-part:focus-visible {
     outline: 2px solid var(--signal);
     outline-offset: 4px;
+}
+
+/* The fish made, let go (src/tank/maker.ts, src/tank/launch.ts): while it gathers itself to swim off, the glass
+   clears round it and all but the fish fades, out of reach (inert), the fish whole as it will swim; the fish let go
+   then takes the preview's place in the water, and the pane closes. Held still, by the pause or reduced motion,
+   nothing is let go */
+.fish-maker.maker-let-go {
+    background-color: transparent;
+    box-shadow: none;
+    transition:
+        background-color 0.4s var(--ease-out),
+        box-shadow 0.4s var(--ease-out),
+        backdrop-filter 0.4s var(--ease-out);
+    backdrop-filter: none;
+}
+
+.maker-let-go::before,
+.maker-let-go > :not(.maker-top),
+.maker-let-go .maker-top > :not(.maker-fish),
+.maker-let-go .maker-part .maker-tag {
+    opacity: 0;
+    transition: opacity 0.3s var(--ease-out);
+}
+
+.maker-let-go .maker-top {
+    border-color: transparent;
+    background: none;
+}
+
+/* Every part lit and at its size: after the rules for the part shown, the dimmed ones and the one hovered, and as
+   specific as the most specific of them */
+.fish-maker.maker-let-go[inert] .maker-top .maker-fish :is(.maker-part, .maker-mouth) .fish-part {
+    opacity: 1;
+    filter: none;
+    scale: 1;
 }
 
 /* The name, typed under the fish as it shows under the swimming one (.fish-own): no box, but a dotted line under it
@@ -1704,7 +1722,6 @@ html:not(.js) .intro-fish {
     .intro-list-chevron,
     .fish-list,
     .fish-maker,
-    .fish-maker.maker-let-go,
     .links-pane,
     .maker-face,
     .maker-part .fish-part,

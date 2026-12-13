@@ -424,7 +424,7 @@ export function startTank(): void {
         showOwn(me);
         return true;
     };
-    // Where the fish let go starts in the water: under the preview, the drift of its plane aside (its flight takes up
+    // Where the fish let go starts in the water: under the preview, the drift of its plane aside (its swim off takes up
     // those few pixels); and below the calm pool behind the words (.intro::before), which veils what swims under it:
     // the visitor's own fish must be seen
     const intoWater = ({ box, facing }: LetGo): Launch => {
@@ -434,10 +434,10 @@ export function startTank(): void {
     };
     // The visitor's own fish, known during the visit: made here, or found once another tab made it. One that swims or
     // is hidden comes in as theirs: its card goes, if it was held as anyone's; held still, no frame would fade it in,
-    // so it shows at once; one let go from the maker's open pane swims off from there, its line flying from the
-    // preview to the water, once the line under the count is said, so it starts clear of the words as they will be;
-    // the list takes it before the words are laid out again, its rows too if open. Any other, or one known before the
-    // fish are in: shown where it stands
+    // so it shows at once; one let go from the maker's open pane swims off from there, its line swimming from the
+    // preview to the water once the preview has gathered itself (launch.ts), the line under the count said first, so it
+    // starts clear of the words as they will be; the list takes it before the words are laid out again, its rows too
+    // if open. Any other, or one known before the fish are in: shown where it stands
     const joinOwn = (me: Me, line?: string, letGo?: LetGo) => {
         if ((me.status !== 'swimming' && me.status !== 'hidden') || !school) return showOwn(me, line);
         if (held?.fish.id === me.fish.id) pick(undefined);
@@ -451,12 +451,16 @@ export function startTank(): void {
         list.refresh();
         if (!letGo) return sayOwn(said);
         // Said already: the words are laid out again all the same, the count and the list's button changed since; then
-        // the fish flies from where the preview was to where it swims, as laid out
+        // the fish swims off from the preview to where it swims, once the preview has gathered itself
         layout();
         school.draw();
-        const origin = tank.getBoundingClientRect();
-        const { x, y, width, height } = letGo.box;
-        drawer.launch(me.fish.id, new DOMRect(x + origin.x, y + origin.y, width, height));
+        drawer.launch(
+            me.fish.id,
+            letGo.setOff.then(({ x, y, width, height }) => {
+                const origin = tank.getBoundingClientRect();
+                return new DOMRect(x + origin.x, y + origin.y, width, height);
+            })
+        );
     };
 
     let lightDue = 0;

@@ -7,6 +7,7 @@ import type { Fish } from '../../shared/fish.ts';
 import type { Lang } from '../core/lang.ts';
 import { createFishSender } from './data.ts';
 import type { MakeOutcome } from './data.ts';
+import { LAUNCH } from './launch.ts';
 import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
 import { PREVIEW_FACING } from './maker-stage.ts';
@@ -28,20 +29,24 @@ interface MakerHandlers {
     stopped(why: string): void;
 }
 
-/** Where the fish made was let go: its preview's box, in the pixels of the frame asked for, and the way it faced. */
+/** Where the fish made was let go: its preview's box, in the pixels of the frame asked for, and the way it faced;
+ * and, once the preview has gathered itself and gone, where its characters were, in the same pixels. */
 export interface LetGo {
     box: DOMRect;
     facing: typeof PREVIEW_FACING;
+    setOff: Promise<DOMRect>;
 }
 
 export interface FishMaker {
     /** The fish are in, and this browser has none: the button shows. */
     enable(): void;
-    /** The fish made swims off from the preview, if the pane is open: it dissolves round it, about to end, out of
-     * reach, the preview gone at once. Its box is in `frame`'s pixels, which do not move as the page scrolls when the
-     * pane closes. None from a pane the visitor closed while the fish went. Reads the page: once the fish is made. */
+    /** The fish made swims off from the preview, if the pane is open: the preview gathers itself as the pane clears
+     * round it, out of reach, about to end; the pane closes once the fish has set off (launch.ts). Its box is in
+     * `frame`'s pixels, which do not move as the page scrolls when the pane closes. None from a pane the visitor closed
+     * while the fish went. Reads the page: once the fish is made, and as it sets off. */
     letGo(frame: HTMLElement): LetGo | undefined;
-    /** This browser has a fish now: the button goes for good, and the pane with it, the focus left to the tank. */
+    /** This browser has a fish now: the button goes for good, and the pane with it, the focus left to the tank; once
+     * the fish let go has set off, if one was. */
     end(): void;
 }
 
@@ -50,6 +55,8 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     const sender = createFishSender();
     // Built at the first opening
     let fields: MakerFields | undefined;
+    // The fish made, let go: once it has gathered itself and gone from the preview
+    let setOff: Promise<DOMRect> | undefined;
     const glass = createPane(button, pane, {
         opening() {
             to.opens();
@@ -117,16 +124,27 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
             button.hidden = false;
         },
         letGo(frame) {
-            if (pane.hidden) return undefined;
-            pane.classList.add('maker-let-go');
-            pane.inert = true;
+            if (pane.hidden || !fields) return undefined;
             const { x, y, width, height } = preview.getBoundingClientRect();
             const origin = frame.getBoundingClientRect();
-            return { box: new DOMRect(x - origin.x, y - origin.y, width, height), facing: PREVIEW_FACING };
+            pane.classList.add('maker-let-go');
+            pane.inert = true;
+            // The words over the pane grow as the fish is said (tank.ts), which would move it down: it stays where it
+            // was, the preview with it, from the next frame drawn on; measured in `frame`'s pixels, as the page may
+            // scroll meanwhile
+            const above = (now: DOMRect) => pane.getBoundingClientRect().top - now.y;
+            const held = above(origin);
+            requestAnimationFrame(() => {
+                pane.style.translate = `0 ${(held - above(frame.getBoundingClientRect())).toFixed(1)}px`;
+            });
+            setOff = fields.gather(LAUNCH.gather, frame);
+            return { box: new DOMRect(x - origin.x, y - origin.y, width, height), facing: PREVIEW_FACING, setOff };
         },
         end() {
-            glass.close();
             button.hidden = true;
+            // A fish let go: once it has gone from the preview
+            if (setOff) void setOff.then(() => glass.close());
+            else glass.close();
         }
     };
 }
