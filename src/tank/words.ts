@@ -1,7 +1,8 @@
 // The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many
 // fish swim, the sentence a screen reader reads for the whole tank, one described image
 // (docs/adr/0010-accessibility-and-motion.md), a fish's date and marks on its card, a fish read aloud from the list, a
-// report asked for and what became of it, where the visitor's own fish stands, and the words of making one.
+// report asked for and what became of it, where the visitor's own fish stands, the words of making one, and the day
+// on a fish's picture.
 import type { LinkRefusal, Me, NameRefusal } from '../../shared/api.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
 import { SHAPED } from '../../shared/fish.ts';
@@ -131,6 +132,11 @@ export function longDaysText(createdAt: string, now: number, lang: Lang): string
     if (days === 0) return words.longDaysToday;
     const template = new Intl.PluralRules(lang).select(days) === 'one' ? words.longDaysOne : words.longDaysOther;
     return template.replace('{count}', String(days));
+}
+
+/** The day a fish came, on its picture (postcard.ts): "In the tank since 3 December 2026". */
+export function sinceText(createdAt: string, lang: Lang): string {
+    return DICTIONARIES[lang].tank.since.replace('{date}', () => longDateText(createdAt, lang));
 }
 
 /** A fish's row in the list, read aloud as one line, in the words the row shows (label in name, WCAG 2.5.3): "Nemo,

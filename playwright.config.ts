@@ -52,7 +52,15 @@ export default defineConfig({
         // The other engines run in CI only (locally: npx playwright install firefox webkit, then CI=1 npx playwright test)
         ...(CI
             ? [
-                  { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+                  // Without form history: Firefox keeps it across a worker's tests, and a link one test sent would be
+                  // offered in the next, whose Escape then closes the suggestions, not the pane
+                  {
+                      name: 'firefox',
+                      use: {
+                          ...devices['Desktop Firefox'],
+                          launchOptions: { firefoxUserPrefs: { 'browser.formfill.enable': false } }
+                      }
+                  },
                   {
                       name: 'webkit',
                       use: { ...devices['Desktop Safari'], baseURL: `http://localhost:${WEBKIT_PORT}` }

@@ -16,8 +16,9 @@ import { SWATCHES } from './colours.ts';
 import { fieldError } from './field-error.ts';
 import { tint } from './hues.ts';
 import { linkFields } from './links.ts';
-import { createStage, showIcon } from './maker-stage.ts';
+import { createStage } from './maker-stage.ts';
 import type { Stage } from './maker-stage.ts';
+import { bracket, showIcon } from './pill.ts';
 import { LINK_OUT, PENCIL, WHOLE_FISH } from './pixel-art/icons.ts';
 import { createTabs } from './tabs.ts';
 import { colourText, drawnText, linksTabText, nameCountText, nameErrorText } from './words.ts';
@@ -467,12 +468,4 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         swim: (on) => stage.swim(on),
         stage
     };
-}
-
-/** A button's bracket, seen and not read (.pill in src/styles/tank.css). */
-function bracket(): HTMLElement {
-    const span = document.createElement('span');
-    span.className = 'bracket';
-    span.setAttribute('aria-hidden', 'true');
-    return span;
 }

@@ -21,6 +21,7 @@ import {
     notAddedText,
     ownText,
     reportText,
+    sinceText,
     spokenText,
     statesText
 } from './words.ts';
@@ -79,6 +80,13 @@ describe("a fish's date", () => {
 
     it("never counts below 0 when the visitor's clock runs behind", () => {
         expect(daysText(made, new Date(2026, 11, 1).getTime(), 'en')).toBe('today');
+    });
+
+    it("says on a fish's picture since when it swims, in words, the first of the month as French writes it", () => {
+        expect(sinceText(made, 'en')).toBe('In the tank since 3 December 2026');
+        expect(sinceText(new Date(2026, 11, 1, 9).toISOString(), 'fr')).toBe(
+            "Dans l'aquarium depuis le 1er décembre 2026"
+        );
     });
 });
 

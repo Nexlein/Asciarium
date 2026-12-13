@@ -3,14 +3,17 @@
 // shows its card, as one looked at, and a mouse over a row looks at that row's fish. One Tab stop: the arrows, Home,
 // End and a name's first letters move the choice; Escape closes the list. Each row is read aloud as one line (words.ts:
 // spokenText), as docs/adr/0010-accessibility-and-motion.md asks, in the words it shows
-// (docs/adr/0019-list-in-words.md). Under the rows, the links of the fish chosen (links.ts); its foot reports that fish
-// (report.ts). Built with textContent.
+// (docs/adr/0019-list-in-words.md). Under the rows, the links of the fish chosen (links.ts); its foot downloads that
+// fish's picture (download.ts) and reports it (report.ts). Built with textContent.
 import type { Lang } from '../core/lang.ts';
 import type { Member } from './cast.ts';
 import type { ReportResult } from './data.ts';
+import { downloadFish } from './download.ts';
 import { facts, piece } from './facts.ts';
 import { linkList } from './links.ts';
 import { createPane } from './pane.ts';
+import { showIcon } from './pill.ts';
+import { DOWNLOAD } from './pixel-art/icons.ts';
 import { createReporting, reportParts } from './report.ts';
 import type { ReportParts } from './report.ts';
 import { linksOfText, spokenText } from './words.ts';
@@ -41,12 +44,15 @@ export function typedRow(names: readonly string[], from: number, typed: string, 
 }
 
 /** The list's parts in the page (index.html): the button, the pane, the list of rows in it, the place for the links of
- * the fish chosen, and its foot, which reports. */
+ * the fish chosen, and its foot, which downloads the picture of the fish chosen and reports it. */
 export interface ListParts {
     button: HTMLButtonElement;
     pane: HTMLElement;
     rows: HTMLElement;
     links: HTMLElement;
+    download: HTMLButtonElement;
+    /** Download's icon, filled here. */
+    downloadIcon: HTMLElement;
     foot: ReportParts;
 }
 
@@ -57,9 +63,11 @@ export function listParts(words: HTMLElement): ListParts | undefined {
     const rows = pane?.querySelector<HTMLElement>('.fish-list-rows');
     const links = pane?.querySelector<HTMLElement>('.fish-list-links');
     const foot = pane?.querySelector<HTMLElement>('.fish-list-foot');
+    const download = foot?.querySelector<HTMLButtonElement>('.fish-download');
+    const downloadIcon = download?.querySelector<HTMLElement>('.pill-icon');
     const footParts = foot && reportParts(foot);
-    if (!button || !pane || !rows || !links || !footParts) return undefined;
-    return { button, pane, rows, links, foot: footParts };
+    if (!button || !pane || !rows || !links || !download || !downloadIcon || !footParts) return undefined;
+    return { button, pane, rows, links, download, downloadIcon, foot: footParts };
 }
 
 /** What the list asks of the page. */
@@ -81,14 +89,14 @@ export interface ListPane {
     chosen(): Member | undefined;
     /** Whether the list is open. */
     isOpen(): boolean;
-    /** The fish are in: the button shows, and the foot that reports while the visitor's own fish swims. */
+    /** The fish are in: the button shows, and Report in the foot while the visitor's own fish swims. */
     enable(reports: boolean): void;
     /** The fish swimming changed while it is open: the rows again, the choice and the focus kept. */
     refresh(): void;
 }
 
 export function createList(parts: ListParts, lang: Lang, to: ListHandlers): ListPane {
-    const { button, pane, rows, links } = parts;
+    const { button, pane, rows, links, download, downloadIcon } = parts;
     let shown: { option: HTMLElement; member: Member }[] = [];
     // The chosen row, and the letters typed lately
     let at = -1;
@@ -142,6 +150,8 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         showLinks(next.member);
         reporting.follow();
     };
+    // Download is off with no fish chosen: the last one gone while the list was open
+    const offer = () => download.setAttribute('aria-disabled', String(!shown[at]));
     // Built afresh on each opening, within the room under the words (pane.ts): its rows give way, its foot stays whole
     const glass = createPane(button, pane, {
         opening() {
@@ -151,6 +161,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         opened() {
             at = -1;
             choose(0);
+            offer();
         },
         closed() {
             shown = [];
@@ -173,6 +184,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         at = -1;
         const index = shown.findIndex((entry) => entry.member === chosen);
         choose(Math.max(0, index), inside);
+        offer();
         return true;
     };
     const reporting = createReporting(parts.foot, lang, {
@@ -182,6 +194,12 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
             return to.report(member);
         },
         refresh
+    });
+
+    showIcon(downloadIcon, DOWNLOAD);
+    download.addEventListener('click', () => {
+        const member = shown[at]?.member;
+        if (member) void downloadFish(member, lang);
     });
 
     rows.addEventListener('click', (event) => {

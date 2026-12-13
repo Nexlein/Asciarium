@@ -1,7 +1,7 @@
-// The maker's icons (src/tank/pixel-art/icons.ts): each a drawing in the colour around it, the die's faces right.
+// The icons in pixels (src/tank/pixel-art/icons.ts): each a drawing in the colour around it, the die's faces right.
 import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
-import { DIE_FACES, LINK_OUT, PENCIL, WHOLE_FISH, die } from './icons.ts';
+import { DIE_FACES, DOWNLOAD, LINK_OUT, PENCIL, WHOLE_FISH, die } from './icons.ts';
 
 /** How many pixels are lit inside a die's edge. */
 const pips = (rows: readonly string[]) =>
@@ -9,9 +9,9 @@ const pips = (rows: readonly string[]) =>
         .slice(1, -1)
         .reduce((count, row) => count + Array.from(row.slice(1, -1)).filter((pixel) => pixel === 'o').length, 0);
 
-describe("the maker's icons", () => {
+describe('the icons', () => {
     it('are drawings in the colour around them', () => {
-        for (const rows of [...DIE_FACES.map(die), LINK_OUT, PENCIL, WHOLE_FISH]) {
+        for (const rows of [...DIE_FACES.map(die), LINK_OUT, PENCIL, WHOLE_FISH, DOWNLOAD]) {
             expect(isDrawing(rows, 'o')).toBe(true);
         }
     });

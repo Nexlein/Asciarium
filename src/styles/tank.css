@@ -659,6 +659,7 @@
     --glow: oklch(var(--fish-l) var(--chroma) var(--hue) / 28%);
 
     display: flex;
+    position: relative;
     align-items: center;
     justify-content: center;
     height: 92px;
@@ -1003,6 +1004,11 @@ html:not(.js) .intro-fish {
     gap: 10px;
 }
 
+/* The question under Download, in Report's place */
+.fish-list-actions + .report-ask {
+    margin-top: 10px;
+}
+
 /* A pane's lines of words: the report's question and outcome, the name's and the links' errors, what stopped a fish or
    became of the links */
 .report-question,
@@ -1020,6 +1026,7 @@ html:not(.js) .intro-fish {
 }
 
 /* A pane's buttons, side by side as long as they fit */
+.fish-list-actions,
 .report-answers,
 .maker-actions,
 .links-actions {
@@ -1318,7 +1325,8 @@ html:not(.js) .intro-fish {
 }
 
 /* An icon in pixels, in a button's brackets or by the name (src/tank/pixel-art/icons.ts) */
-.maker-icon {
+.maker-icon,
+.pill-icon {
     display: flex;
 }
 
@@ -1553,6 +1561,17 @@ html:not(.js) .intro-fish {
     margin-top: 12px;
     padding-top: 8px;
     border-top: 1px solid var(--hair);
+}
+
+/* In the fish's top right corner, its picture to download: the icon alone, its brackets tight as the bar's, so the
+   card is no taller and the longest fish, centred, keeps clear of it; as tall as the card's links */
+.card-download {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    gap: 0;
+    min-height: 30px;
+    padding: 0;
 }
 
 /* Under the list's rows: the links of the fish chosen, each row taller than a mouse's target needs (WCAG 2.5.8) */

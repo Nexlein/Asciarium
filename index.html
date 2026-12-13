@@ -426,13 +426,22 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                     ></ul>
                     <!-- The links of the fish chosen, when it has any (src/tank/links.ts) -->
                     <div class="fish-list-links" hidden></div>
-                    <!-- Reporting the fish chosen, while the visitor's own fish swims: asked again first -->
-                    <div class="fish-list-foot" hidden>
-                        <button type="button" class="pill report">
-                            <span class="bracket" aria-hidden="true"></span>
-                            {{tank.report}}
-                            <span class="bracket" aria-hidden="true"></span>
-                        </button>
+                    <!-- Downloading the picture of the fish chosen (src/tank/download.ts); reporting it, while the
+                         visitor's own fish swims: asked again first -->
+                    <div class="fish-list-foot">
+                        <div class="fish-list-actions">
+                            <button type="button" class="pill fish-download">
+                                <span class="bracket" aria-hidden="true"></span>
+                                <span class="pill-icon"></span>
+                                {{tank.download}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" class="pill report" hidden>
+                                <span class="bracket" aria-hidden="true"></span>
+                                {{tank.report}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                        </div>
                         <div class="report-ask" role="group" aria-labelledby="report-question" hidden>
                             <p class="report-question" id="report-question"></p>
                             <div class="report-answers">

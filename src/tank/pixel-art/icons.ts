@@ -1,7 +1,8 @@
-// The maker's icons in pixels (docs/adr/0034-make-a-fish-on-the-fish.md): a die for a fish drawn at random, any of its
-// six faces; a box with an arrow out of it for the links, as links out are drawn everywhere; a pencil by the name; a
-// whole fish for one colour everywhere. Each in the colour around it ('o', TONES in rows.ts), put in the page by
-// motifArt (svg.ts). Pure: no page.
+// The icons in pixels: the maker's (docs/adr/0034-make-a-fish-on-the-fish.md), a die for a fish drawn at random, any
+// of its six faces; a box with an arrow out of it for the links, as links out are drawn everywhere; a pencil by the
+// name; a whole fish for one colour everywhere. And an arrow down into a tray, to download a fish's picture
+// (docs/adr/0037-download-a-fish-as-a-picture.md). Each in the colour around it ('o', TONES in rows.ts), put in the
+// page by motifArt (svg.ts). Pure: no page.
 import { drawn } from './rows.ts';
 import type { Rows } from './rows.ts';
 
@@ -58,4 +59,17 @@ export const WHOLE_FISH: Rows = [
     'oooooooooooo',
     'o..oooooooo.',
     '.....ooo....'
+];
+
+/** An arrow pointing down into an open tray, as downloads are drawn everywhere. */
+export const DOWNLOAD: Rows = [
+    '....o....',
+    '....o....',
+    '....o....',
+    '.o..o..o.',
+    '..o.o.o..',
+    '...ooo...',
+    'o...o...o',
+    'o.......o',
+    'ooooooooo'
 ];

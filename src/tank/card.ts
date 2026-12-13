@@ -1,14 +1,18 @@
 // A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the
 // fish drawn big, its name and number, the day it was made and its days in the tank, and the marks of the visitor's own
-// fish and the newest, and its links (links.ts). Built with textContent and placed by its transform: the only layout it
-// reads is its own size, when it shows and when the tank is laid out again (a font come in). Hidden from screen
-// readers, its links out of the Tab order: the list of fish (list.ts) gives them the same words and links
-// (docs/adr/0010-accessibility-and-motion.md).
+// fish and the newest, its links (links.ts), and a button by the fish to download its picture (download.ts). Built with
+// textContent and placed by its transform: the only layout it reads is its own size, when it shows and when the tank is
+// laid out again (a font come in). Hidden from screen readers, its links and its button out of the Tab order: the list
+// of fish (list.ts) gives them the same words, links and button (docs/adr/0010-accessibility-and-motion.md).
 import type { Lang } from '../core/lang.ts';
+import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import { prefersReducedMotion } from '../ui/motion.ts';
 import type { Member } from './cast.ts';
+import { downloadFish } from './download.ts';
 import { facts, piece } from './facts.ts';
 import { linkList } from './links.ts';
+import { bracket, pillIcon } from './pill.ts';
+import { DOWNLOAD } from './pixel-art/icons.ts';
 import { glowLike } from './render.ts';
 import type { NameBox } from './render.ts';
 import { clamp } from './sim.ts';
@@ -102,6 +106,21 @@ function turn(away: number): number {
     return clamp(away / TILT_REACH, -1, 1);
 }
 
+/** The button that downloads this fish's picture, for a mouse or a finger, as its links: a click leaves the focus where
+ * it was. Its icon alone, in the corner by the fish, its word in its tooltip: the card keeps its height, which a phone
+ * has little room for. The keyboard and screen readers have it with its word in the list's foot. */
+function downloadButton(member: Member, lang: Lang): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pill card-download';
+    button.tabIndex = -1;
+    button.title = DICTIONARIES[lang].tank.download;
+    button.append(bracket(), pillIcon(DOWNLOAD), bracket());
+    button.addEventListener('mousedown', (event) => event.preventDefault());
+    button.addEventListener('click', () => void downloadFish(member, lang));
+    return button;
+}
+
 export function createCard(tank: HTMLElement, lang: Lang): Card {
     const card = document.createElement('div');
     card.className = 'card';
@@ -135,7 +154,7 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
         show(member, now) {
             const { line, name, number, date, days, marks } = facts(member, now, lang, 'card', 'short');
             const specimen = piece('card-specimen');
-            specimen.append(line);
+            specimen.append(line, downloadButton(member, lang));
             glowLike(specimen, member.fish);
             const title = piece('card-row');
             title.append(name, number);
