@@ -3,7 +3,7 @@
 // still in it, and the fish comes in past a wall; or the fish swims off from the preview, slowly, shrinking to its size,
 // and the pane fades behind it; or the pane fades, and the fish dives in from the surface. Pure: tank.ts draws the way
 // and sets it off, maker.ts swims the preview, sim.ts the fish.
-import { between, drawOne } from './chance.ts';
+import { drawOne, rangeDrawer } from './chance.ts';
 import type { Random } from './chance.ts';
 
 /** The launch's times, in seconds, and the ranges each way is drawn from. The pane fades; the preview, swum onto the
@@ -45,7 +45,7 @@ const FACINGS = ['right', 'left'] as const;
 /** A way into the water, each as likely, and how it goes: drawn with `random`. */
 export function planLaunch(random: Random): LaunchPlan {
     const way = drawOne(random, WAYS);
-    const draw = (range: readonly [number, number]) => between(random, ...range);
+    const draw = rangeDrawer(random);
     if (way === 'in')
         return { way, side: drawOne(random, SIDES), height: draw(LAUNCH.height), after: draw(LAUNCH.in.after) };
     if (way === 'swim') {

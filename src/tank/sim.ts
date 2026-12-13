@@ -299,7 +299,8 @@ function launchX(tank: Tank, fish: Pick<Swimmer, 'width' | 'speed'>, from: Launc
 const DIVE_UNDER = 0.25;
 
 /** The dive of a fish let in from the surface, the sky or the floor, its line at `level`: from just under the surface,
- * as far above where it levels out; after a fall from as high again above it; or up from the bottom of the water. */
+ * as far above where it levels out, after a fall of `from.height` from the sky down to there; or up from the bottom of
+ * the water. */
 function diveFrom(tank: Tank, height: number, level: number, from: Launch): Swimmer['dive'] {
     if (from.way === 'at' || from.way === 'in') return undefined;
     const { took, nose } = from;

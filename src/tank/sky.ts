@@ -2,13 +2,14 @@
 // own hour sets the light (dawn, day, dusk or night) and where the sun or the moon stands, the date the moon's phase;
 // the weather and every piece of the sky are drawn at random, within ranges, so no two arrivals look alike. The hour is
 // the browser's: nothing about the visitor leaves the page. Pure: descent-view.ts paints it.
-import { between, drawOne } from './chance.ts';
+import { between, drawOne, drawWeighted } from './chance.ts';
 import type { Random } from './chance.ts';
 import type { Screen } from './screen.ts';
 
-export type Phase = 'dawn' | 'day' | 'dusk' | 'night';
-export type Weather = 'clear' | 'clouds' | 'overcast' | 'rain';
-/** A sight now and then: a rainbow by day where it rains or clears, a shooting star on a night with stars out. */
+type Phase = 'dawn' | 'day' | 'dusk' | 'night';
+type Weather = 'clear' | 'clouds' | 'overcast' | 'rain';
+/** A sight now and then: a rainbow while the sun is up, in rain or broken cloud; a shooting star on a night with stars
+ * out. */
 export type Rare = 'rainbow' | 'shooting-star';
 
 /** The local hour each light starts at. The sun is up from dawn until night, the moon from night until dawn. */
@@ -42,6 +43,7 @@ export const SKY = {
     fly: [40, 120]
 } as const;
 
+/** The share of a wide screen's clouds, stars and drops a phone's sky holds. */
 export const PHONE_SHARE = 0.55;
 
 /** A piece of the sky: its characters, how far across (0 left, 1 right) and how high (0 on the horizon, 1 at the top),
@@ -74,12 +76,14 @@ const SYNODIC_DAYS = 29.530588853;
 const NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
 const DAY_MS = 86_400_000;
 
-/** A star's characters, and the length of a twinkle, in seconds. */
+/** A star's characters, how high it shines (as SkyPiece's `up`), and the length of a twinkle, in seconds. */
 const STAR_GLYPHS = ['.', '.', '·', '+', '*'] as const;
+const STAR_UP = [0.1, 1] as const;
 const TWINKLE = [0.9, 2.6] as const;
-/** How long the cloud humps are, in characters; a bird's wings. */
+/** How long the cloud humps are, in characters; a bird's wings, and how often a bird is seen without them. */
 const HUMP = [2, 6] as const;
 const WINGS = ['~', '^', '-'] as const;
+const WINGLESS = 0.3;
 /** How high a cloud or a bird flies, from just over the horizon to just under the top (SkyPiece's `up`). */
 const UP = [0.25, 0.95] as const;
 /** When rain drops start, in seconds, so they fall in turn. */
@@ -110,16 +114,11 @@ export function moonAge(date: Date): number {
 
 /** The weather, drawn by WEATHER's weights. */
 export function drawWeather(random: Random): Weather {
-    let left = random();
-    for (const { weather, weight } of WEATHER) {
-        if (left < weight) return weather;
-        left -= weight;
-    }
-    return WEATHER.at(-1)!.weather;
+    return drawWeighted(random, WEATHER).weather;
 }
 
-/** A rare sight, now and then, where the sky allows it: a shooting star on a night with stars out, a rainbow by day
- * in rain or broken cloud. */
+/** A rare sight, now and then, where the sky allows it: a shooting star on a night with stars out, a rainbow while
+ * the sun is up, in rain or broken cloud. */
 export function drawRare(random: Random, phase: Phase, weather: Weather): Rare | undefined {
     if (random() >= RARE_CHANCE) return undefined;
     if (phase === 'night') return weather === 'clear' || weather === 'clouds' ? 'shooting-star' : undefined;
@@ -136,7 +135,7 @@ export function cloudText(random: Random, bumps: number): string {
 /** A bird, seen far off: a body under its wings, or the body alone. */
 function birdText(random: Random): string {
     const wing = drawOne(random, WINGS);
-    return random() < 0.3 ? 'v' : `${wing}v${wing}`;
+    return random() < WINGLESS ? 'v' : `${wing}v${wing}`;
 }
 
 /** A whole count drawn from a range, scaled by `share`. */
@@ -172,7 +171,7 @@ export function planSky(now: Date, random: Random, screen: Screen): SkyPlan {
     const stars = Array.from({ length: count(random, starRange, share) }, () => ({
         glyph: drawOne(random, STAR_GLYPHS),
         across: random(),
-        up: between(random, 0.1, 1),
+        up: between(random, ...STAR_UP),
         twinkle: between(random, ...TWINKLE)
     }));
     const rain =
