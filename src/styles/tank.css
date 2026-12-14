@@ -1040,12 +1040,16 @@ html:not(.js) .intro-fish {
     gap: 8px;
 }
 
-/* A field as the links' (.link-field), filling the line; the browser's own look of a search field dropped, so its
-   corners and border are the links' */
+/* A field as the links' (.link-field), filling the line, at 1rem so iOS does not zoom in on it; the browser's own look
+   of a search field dropped, so its corners and border are the links', its clear button too: emptied, the field
+   brings the list back itself (src/tank/search.ts) */
 .fish-search-field {
     flex: 1;
     appearance: none;
-    font-size: 14px;
+}
+
+.fish-search-field::-webkit-search-cancel-button {
+    display: none;
 }
 
 .fish-search-go {
@@ -1472,7 +1476,7 @@ html:not(.js) .intro-fish {
     border-bottom: 1px dotted var(--muted);
     background: none;
     color: var(--signal);
-    font: 600 15px/1.2 var(--font-sans);
+    font: 600 1rem/1.2 var(--font-sans);
     text-align: center;
     caret-color: var(--signal);
     field-sizing: content;
@@ -1533,10 +1537,6 @@ html:not(.js) .intro-fish {
     max-width: 20rem;
     color: var(--ink);
     text-align: center;
-}
-
-.maker-error:empty {
-    display: none;
 }
 
 /* An icon in pixels, in a button's brackets or by the name (src/tank/pixel-art/icons.ts) */
@@ -1936,8 +1936,12 @@ html:not(.js) .intro-fish {
     color: var(--ink);
 }
 
+/* The name's and each link's error: always in the page, so screen readers hear it as it speaks
+   (src/tank/field-error.ts). Empty, it takes no room, out of the flow: no grid row nor gap, and none of the paragraph
+   spacing a visitor's own text spacing adds (WCAG 1.4.12) */
+.maker-error:empty,
 .link-error:empty {
-    display: none;
+    position: absolute;
 }
 
 /* The links' pane: the fish whose links they are at the top, its name beside it, the fields between, the button that
@@ -1996,6 +2000,7 @@ html:not(.js) .intro-fish {
     .maker-name-line,
     .maker-pencil,
     .maker-swatch,
+    .maker-surprise:hover .maker-icon,
     .hint-steps li {
         transition: none;
     }
