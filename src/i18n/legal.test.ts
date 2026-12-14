@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { COOKIE_MAX_AGE_S, REPORTER_MIN_AGE_MS, REPORTS } from '../../server/rules.ts';
-import { DAY_MS, DAY_S, HOUR_MS } from '../../shared/time.ts';
+import { DAY_MS, DAY_S, HOUR_MS, HOUR_S } from '../../shared/time.ts';
 import { HINT_KEY } from '../tank/hint.ts';
 import { LANG_KEY, THEME_KEY } from '../ui/bar.ts';
 import { PAUSE_KEY } from '../ui/motion.ts';
@@ -21,6 +21,8 @@ const nb = (count: number, word: string) => `${count} ${word}`;
 describe('the legal page, against the rules', () => {
     const cookieDays = COOKIE_MAX_AGE_S / DAY_S;
     const reportHours = REPORTS.windowMs / HOUR_MS;
+    /** A code keys counters in server/limits.ts that last DAY_S at most (its TTL), the instance's a UTC day. */
+    const codeHours = DAY_S / HOUR_S;
 
     it('the cookie lasts as long as COOKIE_MAX_AGE_S', () => {
         expect(en.legal.keeps.cookie.meta).toContain(`${cookieDays} days`);
@@ -29,20 +31,17 @@ describe('the legal page, against the rules', () => {
         expect(fr.legal.keeps.cookie.age).toContain(nb(cookieDays, 'jours'));
     });
 
-    it('reports last REPORTS.windowMs, the codes as long, and hide a fish as REPORTS says', () => {
-        for (const text of [
-            en.legal.keeps.reports.meta,
-            en.legal.keeps.reports.what,
-            en.legal.keeps.network.meta,
-            en.legal.keeps.network.gone
-        ])
+    it("the network codes last as long as the counters that hold them: DAY_S, the limits' TTL", () => {
+        for (const text of [en.legal.keeps.network.meta, en.legal.keeps.network.gone])
+            expect(text).toContain(`${codeHours} hours`);
+        for (const text of [fr.legal.keeps.network.meta, fr.legal.keeps.network.gone])
+            expect(text).toContain(nb(codeHours, 'heures'));
+    });
+
+    it('reports last REPORTS.windowMs, and hide a fish as REPORTS says', () => {
+        for (const text of [en.legal.keeps.reports.meta, en.legal.keeps.reports.what])
             expect(text).toContain(`${reportHours} hours`);
-        for (const text of [
-            fr.legal.keeps.reports.meta,
-            fr.legal.keeps.reports.what,
-            fr.legal.keeps.network.meta,
-            fr.legal.keeps.network.gone
-        ])
+        for (const text of [fr.legal.keeps.reports.meta, fr.legal.keeps.reports.what])
             expect(text).toContain(nb(reportHours, 'heures'));
         expect(en.legal.keeps.reports.hide).toContain(
             `from ${REPORTS.toHide} networks within ${reportHours} hours hide a fish`
