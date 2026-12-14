@@ -16,7 +16,7 @@ import { OWN_DEPTH } from './cast.ts';
 import type { Member } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
 import { SURFACE, startDecor } from './decor.ts';
-import { planDescent, planEntries } from './descent.ts';
+import { planDescent, planEntries, planEntry } from './descent.ts';
 import type { Entry, First } from './descent.ts';
 import { startDescent } from './descent-view.ts';
 import { planExit } from './exits.ts';
@@ -45,7 +45,7 @@ import { personalityOf } from './personality.ts';
 import { OVERHANG, bubbleDrawer, crumbDrawer, fishDrawer, fishSize, lineWidth, nameOverhang } from './render.ts';
 import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
-import type { Entrance, School, Ways } from './school.ts';
+import type { Coming, Entrance, School, Ways } from './school.ts';
 import { startSeabed } from './seabed/seabed.ts';
 import { mixOf } from './mix.ts';
 import {
@@ -845,7 +845,7 @@ export function startTank(): void {
     // How a fish of the first cast comes in, its entry drawn (descent.ts), as the world has it: its time from now, as
     // long after the camera breaks the surface; a fall from as high in the sky as it shows. Measured as the school
     // starts: a resize in the seconds before it comes in moves its lane, as for any fish
-    const entryFor = (member: Member, entry: Entry, plunge: number): { at: number; from?: Launch } => {
+    const entryFor = (member: Member, entry: Entry, plunge: number): Coming => {
         const at = world.t + plunge + entry.after;
         if (entry.way === 'appear') return { at };
         const { fish, depth } = member;
@@ -891,10 +891,7 @@ export function startTank(): void {
     // fall from the sky is a dive from the surface. One swapped out goes out its way (exits.ts), past a wall as far out
     // as one coming in starts
     const ways: Ways = {
-        coming(member) {
-            const [entry] = planEntries(Math.random, 1);
-            return entry ? entryFor(member, entry, 0) : { at: world.t };
-        },
+        coming: (member) => entryFor(member, planEntry(Math.random), 0),
         leaving: (swimmer) => planExit(Math.random, sideTime(world.tank, swimmer, OUT_BEYOND), OUT_BEYOND)
     };
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had

@@ -3,22 +3,29 @@
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { useFixedDay } from './tank.ts';
+import { seedSequence, useFixedDay } from './tank.ts';
+
+/** A fish as last seen: its box across, and how far it had faded. */
+interface Seen {
+    left: number;
+    right: number;
+    opacity: number;
+}
+/** What the page watched at every frame: the fish gone, as last seen; how many came in; how many swam at the fewest
+ * and the most. */
+interface Watch {
+    gone: Seen[];
+    came: number;
+    fewest: number;
+    most: number;
+}
 
 test.describe('fish coming and going', () => {
     test.beforeEach(async ({ page, desktopOnly }) => {
         desktopOnly('a cast of 24');
         await useFixedDay(page);
-        // A seeded random, so the swaps and their ways are the same each run, and not all one way
-        await page.addInitScript(() => {
-            let state = 7;
-            Math.random = () => {
-                state = (state + 0x6d_2b_79_f5) | 0;
-                let t = Math.imul(state ^ (state >>> 15), 1 | state);
-                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-                return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-            };
-        });
+        // The swaps and their ways the same on every run, and not all one way
+        await seedSequence(page, 7);
         await answer(page, { fish: latest(60) });
         await page.goto('/');
         await expect(page.locator('.tank .fish')).toHaveCount(24);
@@ -31,14 +38,9 @@ test.describe('fish coming and going', () => {
         // Watched at every frame from now on: each fish as last seen, its box across and how far it had faded; those
         // gone, as last seen; how many came, and how many swam at the fewest and the most
         await page.evaluate(() => {
-            const watch = {
-                gone: [] as { left: number; right: number; opacity: number }[],
-                came: 0,
-                fewest: 99,
-                most: 0
-            };
-            (window as unknown as { watch: typeof watch }).watch = watch;
-            const last = new Map<Element, { left: number; right: number; opacity: number }>();
+            const watch: Watch = { gone: [], came: 0, fewest: 99, most: 0 };
+            (window as unknown as { watch: Watch }).watch = watch;
+            const last = new Map<Element, Seen>();
             for (const element of document.querySelectorAll('.tank .fish'))
                 last.set(element, { left: 0, right: 0, opacity: 1 });
             const look = () => {
@@ -63,27 +65,16 @@ test.describe('fish coming and going', () => {
         await page.clock.pauseAt(new Date('2026-12-09T12:00:01+01:00'));
         await page.clock.runFor(150_000);
         const width = page.viewportSize()?.width ?? 0;
-        const { gone, came, fewest, most } = await page.evaluate(
-            () =>
-                (
-                    window as unknown as {
-                        watch: {
-                            gone: { left: number; right: number; opacity: number }[];
-                            came: number;
-                            fewest: number;
-                            most: number;
-                        };
-                    }
-                ).watch
-        );
+        const { gone, came, fewest, most } = await page.evaluate(() => (window as unknown as { watch: Watch }).watch);
         // A swap's fish overlap: one leaving, one coming, a second leaving past a wall perhaps; or the new one not in yet
         expect(fewest).toBeGreaterThanOrEqual(23);
         expect(most).toBeLessThanOrEqual(26);
         expect(gone.length).toBeGreaterThanOrEqual(2);
         expect(came).toBeGreaterThanOrEqual(2);
-        // Each left its way: out of sight past a wall, or faded nearly out, never all at once in plain sight
+        // Each left its way, as last seen a frame before it went: past a wall, little of it within the screen's edge (the
+        // tank's margin, 16 px, and a little more); or faded nearly out (a fade of 1.2 s, a frame before its end)
         for (const box of gone) expect(box.right < 30 || box.left > width - 30 || box.opacity < 0.45).toBe(true);
-        // Past a wall at least once
+        // Past a wall at least once: the likeliest way (src/tank/exits.ts)
         expect(gone.some((box) => box.opacity === 1)).toBe(true);
     });
 

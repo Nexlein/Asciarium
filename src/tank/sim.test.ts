@@ -414,7 +414,7 @@ function leaving(x: number, facing: Swimmer['facing']) {
     const { world, fish } = cruising();
     fish.x = x;
     fish.facing = facing;
-    leaveBy(world, fish.id, { way: 'side', beyond: 30 });
+    leaveBy(world, fish, { way: 'side', beyond: 30 });
     return { world, fish };
 }
 
@@ -482,7 +482,7 @@ describe('a fish leaving past a wall', () => {
         });
         Object.assign(fish, { x: 1000, facing: 'right', dash: 1, nextRoam: 0, nextMove: 0 });
         const lane = fish.lane;
-        leaveBy(world, fish.id, { way: 'side', beyond: 30 });
+        leaveBy(world, fish, { way: 'side', beyond: 30 });
         expect(fish.dash).toBe(0);
         run(world, sideTime(TANK, fish, 30), () => {
             expect(fish.move).toBeUndefined();
@@ -495,7 +495,7 @@ describe('a fish leaving past a wall', () => {
         const world = createWorld(1, TANK);
         const from: Launch = { way: 'in', middle: 400, facing: 'right', beyond: 30, after: 1 };
         const fish = addFish(world, { personality: plain(), id: 'a', width: 80, height: 18, count: 8, depth: 1 }, from);
-        leaveBy(world, fish.id, { way: 'side', beyond: 30 });
+        leaveBy(world, fish, { way: 'side', beyond: 30 });
         expect(fish).toMatchObject({ facing: 'left', turn: undefined });
         let inside = false;
         run(world, 2, () => (inside ||= fish.x + fish.width > TANK.left));
@@ -508,7 +508,7 @@ describe('a fish leaving past a wall', () => {
         fish.hunger = 1;
         scatter(world, fish.x + 60);
         run(world, 6, () => {
-            if (fish.meal !== undefined && !fish.exit) leaveBy(world, fish.id, { way: 'side', beyond: 30 });
+            if (fish.meal !== undefined && !fish.exit) leaveBy(world, fish, { way: 'side', beyond: 30 });
         });
         expect(fish.exit).toBeDefined();
         expect(fish.meal).toBeUndefined();
@@ -519,7 +519,7 @@ describe('a fish leaving up or down', () => {
     it('goes up from its line to just under the surface in the time asked for, faster and faster, its nose up', () => {
         const { world, fish } = cruising();
         const line = fish.y;
-        leaveBy(world, fish.id, { way: 'up', took: 2, nose: 20 });
+        leaveBy(world, fish, { way: 'up', took: 2, nose: 20 });
         const heights: number[] = [];
         run(world, 2, () => heights.push(fish.y));
         const rises = heights.slice(1).map((y, i) => heights[i]! - y);
@@ -531,7 +531,7 @@ describe('a fish leaving up or down', () => {
 
     it('goes down to the floor, its nose down', () => {
         const { world, fish } = cruising();
-        leaveBy(world, fish.id, { way: 'down', took: 2, nose: 15 });
+        leaveBy(world, fish, { way: 'down', took: 2, nose: 15 });
         run(world, 2);
         expect(Math.abs(fish.y - TANK.bottom)).toBeLessThanOrEqual(2 * fish.bob + 1);
         expect(fish.pitch).toBeCloseTo(-15, 0);
@@ -540,7 +540,7 @@ describe('a fish leaving up or down', () => {
     it('turns round at a wall rather than press against it as it goes up', () => {
         const { world, fish } = cruising();
         Object.assign(fish, { x: TANK.right - fish.width - 2, facing: 'right' });
-        leaveBy(world, fish.id, { way: 'up', took: 2.6, nose: 20 });
+        leaveBy(world, fish, { way: 'up', took: 2.6, nose: 20 });
         run(world, 1);
         expect(fish.turn !== undefined || fish.facing === 'left').toBe(true);
     });
@@ -550,7 +550,7 @@ describe('a fish leaving up or down', () => {
         const from: Launch = { way: 'dive', middle: 300, facing: 'right', across: 0.3, took: 2, nose: 30, bubbles: 0 };
         const fish = addFish(world, { personality: plain(), id: 'a', width: 80, height: 18, count: 8, depth: 1 }, from);
         run(world, 0.2);
-        leaveBy(world, fish.id, { way: 'down', took: 2, nose: 15 });
+        leaveBy(world, fish, { way: 'down', took: 2, nose: 15 });
         run(world, 2);
         expect(fish.y).toBeLessThanOrEqual(TANK.bottom + 2 * fish.bob + 1);
     });
@@ -558,7 +558,7 @@ describe('a fish leaving up or down', () => {
     it('fading where it swims, swims on as ever', () => {
         const a = cruising();
         const b = cruising();
-        leaveBy(b.world, b.fish.id, { way: 'fade' });
+        leaveBy(b.world, b.fish, { way: 'fade' });
         run(a.world, 3);
         run(b.world, 3);
         expect(b.fish.exit).toBeUndefined();

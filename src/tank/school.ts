@@ -49,7 +49,7 @@ export interface School {
     /** This fish leaves at once and never comes back on this visit: it swims no more. True when the cast changed. */
     leave(id: string): boolean;
     /** The visitor's own fish arrives during the visit: made here, or found by the cookie once another tab made it. It
-     * fades in first, on the middle plane, as a full cast's fish fades out (`arrival`, cast.ts). Swimming already as
+     * fades in first, on the middle plane, as a full cast's fish leaves its way (`arrival`, cast.ts). Swimming already as
      * anyone's, it leaves at once to come back as theirs: the own fish never swaps out, so leaving costs it nothing.
      * Let into the water `from` the maker (sim.ts), it comes in its way, whole at once; but for a dive, which fades in
      * from the glare of the surface as it goes down (comesWhole). */
@@ -66,18 +66,28 @@ export interface School {
     settle(): void;
 }
 
-/** How the fish of the first cast come in as the page arrives (descent.ts): the `index`th of the cast joins the world
- * `at` this time of the world's, `from` its way (sim.ts), or fading in where it swims; undefined, it is there at once.
- */
-export type Entrance = (member: Member, index: number) => { at: number; from?: Launch } | undefined;
+/** How a fish comes in: it joins the world `at` this time of the world's, `from` its way (sim.ts), or fading in where
+ * it swims. */
+export interface Coming {
+    at: number;
+    from?: Launch;
+}
 
-/** How fish come and go during the visit (tank.ts): how a fish swapped in comes in, `at` this time of the world's,
- * `from` its way (sim.ts), or fading in where it swims; and how one swapped out leaves (exits.ts). Without them, both
- * fade where they swim. */
+/** How the fish of the first cast come in as the page arrives (descent.ts), the `index`th of the cast; undefined, it is
+ * there at once. */
+export type Entrance = (member: Member, index: number) => Coming | undefined;
+
+/** How fish come and go during the visit (tank.ts): how a fish swapped in comes in, and how one swapped out leaves
+ * (exits.ts). Without them, both fade where they swim. */
 export interface Ways {
-    coming(member: Member): { at: number; from?: Launch };
+    coming(member: Member): Coming;
     leaving(swimmer: Swimmer): Exit;
 }
+
+/** A fish fading in or out where it swims, since when (the world's time) and over how many seconds; or leaving past a
+ * wall, whole until it is out. */
+type Fade =
+    { kind: 'fade'; since: number; leaving: boolean; took: number } | { kind: 'out'; since: number; leaving: true };
 
 /** What else a school may start with: how the first cast comes in, the fish the page's link names, and how fish come
  * and go after. */
@@ -104,19 +114,20 @@ export function startSchool(
     // The fish a swap may bring in: the latest, less those that must not come back
     const pool = [...latest];
     const cast = firstCast(pool, me, size, world.random, linked);
-    // Fish fading, in or out, since when (the world's time) and for how long; one leaving past a wall stays whole, and
-    // goes once it is out (frame)
-    const fades = new Map<string, { since: number; leaving: boolean; took: number }>();
+    // Fish coming in or leaving, by their ids
+    const fades = new Map<string, Fade>();
+    const fading = (leaving: boolean, took = FADE): Fade => ({ kind: 'fade', since: world.t, leaving, took });
     const join = (member: Member, from?: Launch) =>
         addFish(world, { id: member.fish.id, ...drawer.add(member), depth: member.depth, marked: member.newest }, from);
     // A fish fading in joins the world at once; one fading out leaves it once faded (frame, settle)
     const fadeIn = (member: Member, from?: Launch) => {
         join(member, from);
-        fades.set(member.fish.id, { since: world.t, leaving: false, took: FADE });
+        fades.set(member.fish.id, fading(false));
     };
     const comeIn = (member: Member, from?: Launch) => (comesWhole(from) ? join(member, from) : fadeIn(member, from));
-    // The first cast's fish still to come in, and when; one that left the cast before its time never does
-    const entering = cast.flatMap((member, index) => {
+    // The fish still to come in, and when: of the first cast, or swapped in; one that left the cast before its time
+    // never does
+    const entering: ({ member: Member } & Coming)[] = cast.flatMap((member, index) => {
         const comes = entrance?.(member, index);
         if (comes) return [{ member, ...comes }];
         join(member);
@@ -145,9 +156,9 @@ export function startSchool(
         const { id } = member.fish;
         const swimmer = world.fish.find((fish) => fish.id === id);
         const exit: Exit = swimmer && ways ? ways.leaving(swimmer) : { way: 'fade' };
-        leaveBy(world, id, exit);
-        const took = exit.way === 'side' ? Infinity : exit.way === 'fade' ? FADE : exit.took;
-        fades.set(id, { since: world.t, leaving: true, took });
+        if (swimmer) leaveBy(world, swimmer, exit);
+        if (exit.way === 'side') fades.set(id, { kind: 'out', since: world.t, leaving: true });
+        else fades.set(id, fading(true, exit.way === 'fade' ? FADE : exit.took));
     };
     // Out of the world and the page
     const drop = (id: string) => {
@@ -159,18 +170,18 @@ export function startSchool(
 
     const opacity = (id: string) => {
         const fade = fades.get(id);
-        if (!fade) return 1;
+        if (fade?.kind !== 'fade') return 1;
         const done = Math.min(1, (world.t - fade.since) / fade.took);
         return fade.leaving ? 1 - done : done;
     };
-    // Whether a fade is over: a fish leaving past a wall is out, or has had OUT_MOST seconds, then fades where it is
-    const over = (id: string, fade: { since: number; leaving: boolean; took: number }) => {
-        if (fade.took !== Infinity) return world.t - fade.since >= fade.took;
+    // Whether a fish leaving past a wall is out of sight: past it, or no longer in the world
+    const outOfSight = (id: string) => {
         const swimmer = world.fish.find((fish) => fish.id === id);
-        if (!swimmer || isOut(world, swimmer)) return true;
-        if (world.t - fade.since >= OUT_MOST) fades.set(id, { since: world.t, leaving: true, took: FADE });
-        return false;
+        return !swimmer || isOut(world, swimmer);
     };
+    // Whether a fish is done coming in or leaving: its fade over, or out of sight past a wall
+    const over = (id: string, fade: Fade) =>
+        fade.kind === 'fade' ? world.t - fade.since >= fade.took : outOfSight(id);
     const draw = () => drawer.draw(world.fish, opacity);
     const keepOut = (id: string) => {
         const index = pool.findIndex((fish) => fish.id === id);
@@ -194,6 +205,9 @@ export function startSchool(
             comeDue(false);
             let changed = false;
             for (const [id, fade] of fades) {
+                // Still in sight OUT_MOST seconds after it started out past a wall, it fades where it is
+                if (fade.kind === 'out' && !outOfSight(id) && world.t - fade.since >= OUT_MOST)
+                    fades.set(id, fading(true));
                 if (!over(id, fade)) continue;
                 fades.delete(id);
                 if (fade.leaving) drop(id);

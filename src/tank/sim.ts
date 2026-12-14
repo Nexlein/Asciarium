@@ -348,14 +348,20 @@ function launchX(tank: Tank, fish: Pick<Swimmer, 'width' | 'speed'>, from: Launc
 /** A dive starts with its line's top this share of its height below the surface: just under it. */
 const DIVE_UNDER = 0.25;
 
+/** How far above a line at `level` a fish of this `height` is just under the surface, as a dive starts (`up`); below 0,
+ * how far below it the bottom of the water is (`down`). */
+function heightTo(tank: Tank, height: number, level: number, way: 'up' | 'down'): number {
+    return way === 'up' ? Math.max(level - tank.surface - height * DIVE_UNDER, 0) : level - tank.bottom;
+}
+
 /** The dive of a fish let in from the surface, the sky or the floor, its line at `level`: from just under the surface,
  * as far above where it levels out, after a fall of `from.height` from the sky down to there; or up from the bottom of
  * the water. */
 function diveFrom(tank: Tank, height: number, level: number, from: Launch): Swimmer['dive'] {
     if (from.way === 'at' || from.way === 'in') return undefined;
     const { took, nose } = from;
-    if (from.way === 'rise') return { height: level - tank.bottom, nose: -nose, time: 0, took };
-    const under = Math.max(level - tank.surface - height * DIVE_UNDER, 0);
+    if (from.way === 'rise') return { height: heightTo(tank, height, level, 'down'), nose: -nose, time: 0, took };
+    const under = heightTo(tank, height, level, 'up');
     const fall =
         from.way === 'fall' ? { height: from.height, time: 0, took: from.fell, bubbles: from.bubbles } : undefined;
     return { height: under, nose, time: 0, took, ...(fall && { fall }) };
@@ -862,7 +868,9 @@ function swim(world: World, fish: Swimmer): void {
     if (dive?.fall && !held) dive.fall.time = Math.min(dive.fall.time + STEP, dive.fall.took);
     else if (dive && !held) dive.time = Math.min(dive.time + STEP, dive.took);
     // On its way out, it goes that way and no other; up or down, as the fade takes it (school.ts)
-    if (exit && exit.way !== 'side') exit.time = Math.min(exit.time + STEP, exit.took);
+    const side = exit?.way === 'side' ? exit : undefined;
+    const vertical = exit?.way === 'side' ? undefined : exit;
+    if (vertical) vertical.time = Math.min(vertical.time + STEP, vertical.took);
     const loose = !held && !fish.turn && !dive && !exit;
     // One past a wall swims in, never further out; once in, the walls hold it. It roams once in
     const coming = pastWall(tank, fish);
@@ -880,7 +888,7 @@ function swim(world: World, fish: Swimmer): void {
         fish.dash = Math.max(fish.dash - STEP, 0);
     }
     if (meal && !fish.turn) pace *= fish.personality.appetite.rush;
-    if (exit?.way === 'side' && !fish.turn) pace *= EXIT_RUSH;
+    if (side && !fish.turn) pace *= EXIT_RUSH;
     pace *= 1 - (SATED_SLOW * fish.sated) / SATED_TIME;
     fish.pace = pace;
     fish.beat += fish.personality.swim.beat * (HELD_BEAT + (1 - HELD_BEAT) * Math.min(pace, MOST_BEAT)) * STEP;
@@ -888,14 +896,13 @@ function swim(world: World, fish: Swimmer): void {
     const travel = room(tank, fish.width);
     // On its way out past a wall, no wall holds it
     const swum = fish.x + heading * fish.speed * pace * STEP;
-    fish.x =
-        exit?.way === 'side' ? swum : clamp(swum, Math.min(tank.left, fish.x), Math.max(tank.left + travel, fish.x));
+    fish.x = side ? swum : clamp(swum, Math.min(tank.left, fish.x), Math.max(tank.left + travel, fish.x));
     if (meal) towardCrumb(world, fish, meal);
     const before = fish.y;
     fish.y = bobbed(fish, world.t);
     // Diving, its nose points down as steep as it falls, and comes up level with its line
     if (dive) fish.pitch = -dive.nose * diveAt(dive.time / dive.took).nose;
-    else if (exit && exit.way !== 'side') fish.pitch = -exit.nose * diveAt(1 - exit.time / exit.took).nose;
+    else if (vertical) fish.pitch = -vertical.nose * diveAt(1 - vertical.time / vertical.took).nose;
     else pitch(fish, (before - fish.y) / STEP, !loose);
     if (dive?.fall && dive.fall.time === dive.fall.took) {
         splash(world, fish, dive.fall.bubbles);
@@ -911,9 +918,9 @@ function swim(world: World, fish: Swimmer): void {
         }
     }
     if (fish.turn && fish.turning >= fish.turn.seconds) endTurn(world, fish);
-    else if (exit?.way === 'side') {
+    else if (side) {
         // On its way out past a wall, facing away from it: it turns round, wherever it is
-        if (!fish.turn && fish.facing !== exit.toward) {
+        if (!fish.turn && fish.facing !== side.toward) {
             const space = heading > 0 ? tank.left + travel - fish.x : fish.x - tank.left;
             startTurn(world, fish, true, space);
         }
@@ -988,10 +995,9 @@ export function sideTime(tank: Tank, fish: Pick<Swimmer, 'x' | 'width' | 'speed'
  * under way ends in its time. Past a wall, it heads for the wall nearer to it, turning round first if it faces away (in
  * swim); up or down, it goes from where its line is now, under the surface or to the floor. Fading where it swims, it
  * swims on as ever. */
-export function leaveBy(world: World, id: string, exit: Exit): void {
+export function leaveBy(world: World, fish: Swimmer, exit: Exit): void {
     const { tank } = world;
-    const fish = world.fish.find((swimmer) => swimmer.id === id);
-    if (!fish || exit.way === 'fade') return;
+    if (exit.way === 'fade') return;
     fish.meal = undefined;
     fish.home = undefined;
     fish.dash = 0;
@@ -1008,8 +1014,7 @@ export function leaveBy(world: World, id: string, exit: Exit): void {
     }
     // From its line, not from where a dive or a rise still under way has it
     const level = bobbed({ ...fish, dive: undefined }, world.t);
-    const height =
-        exit.way === 'up' ? Math.max(level - tank.surface - fish.height * DIVE_UNDER, 0) : level - tank.bottom;
+    const height = heightTo(tank, fish.height, level, exit.way);
     fish.exit = { way: exit.way, height, nose: exit.way === 'up' ? -exit.nose : exit.nose, time: 0, took: exit.took };
 }
 
