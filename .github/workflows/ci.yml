@@ -85,8 +85,8 @@ jobs:
                   uploadArtifacts: true
 
     # One job per engine, in parallel, in Playwright's image (scripts/playwright-image.ts pins it): it carries the three
-    # browsers and their system packages, so nothing installs them through apt. "Browser tests" below is the check main
-    # requires
+    # browsers and their system packages, so nothing installs them through apt. WebKit's two projects run in a job each:
+    # together they took up to 14 minutes. "Browser tests" below is the check main requires
     e2e:
         name: Browser tests (${{ matrix.engine }})
         runs-on: ubuntu-latest
@@ -101,7 +101,9 @@ jobs:
                     - engine: firefox
                       projects: --project=firefox
                     - engine: webkit
-                      projects: --project=webkit --project=webkit-mobile
+                      projects: --project=webkit
+                    - engine: webkit-mobile
+                      projects: --project=webkit-mobile
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
