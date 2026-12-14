@@ -2,6 +2,8 @@
 // memory. Preview fish live as long as the function instance ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)).
 import type { Fish } from '../../shared/fish.ts';
 import type { Links } from '../../shared/links.ts';
+import { finds } from '../../shared/search.ts';
+import type { Search } from '../../shared/search.ts';
 import { utcDay } from '../network.ts';
 import type {
     Backup,
@@ -50,6 +52,11 @@ export class MemoryStore implements OwnerStore {
     list(count: number): Promise<Fish[]> {
         const swimming = [...this.#fish.values()].flatMap((state) => (state.status === 'swimming' ? [state.fish] : []));
         return Promise.resolve(swimming.toSorted((a, b) => b.number - a.number).slice(0, Math.max(count, 0)));
+    }
+
+    async search(search: Search, most: number): Promise<Fish[]> {
+        const swimming = await this.list(this.#fish.size);
+        return swimming.filter((fish) => finds(search, fish.links)).slice(0, Math.max(most, 0));
     }
 
     find(id: string): Promise<FishState | undefined> {

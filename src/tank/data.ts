@@ -29,6 +29,8 @@ import { readFish } from '../../shared/fish.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { fieldsOf, isOneOf } from '../../shared/json.ts';
 import { LINK_ERRORS, LINK_KINDS } from '../../shared/links.ts';
+import { searchPath } from '../../shared/search.ts';
+import type { Search } from '../../shared/search.ts';
 import type { LinkKind } from '../../shared/links.ts';
 import { NAME_ERRORS } from '../../shared/name.ts';
 import { MINUTE_MS } from '../../shared/time.ts';
@@ -116,6 +118,19 @@ export async function loadFish(linked?: number): Promise<Catch> {
     const pool = readFishList(list);
     if (!pool) throw new Error('/api/fish: not a list');
     return { pool, me, linked: found };
+}
+
+/** What a search by link found: the swimming fish with that link, the latest first; `too-many` past the network's
+ * searches of the day; `failed` when the answer cannot be had. */
+export type Found = Fish[] | 'too-many' | 'failed';
+
+/** The swimming fish with this link (docs/adr/0043-search-by-link.md). Never rejects. */
+export async function searchLink(search: Search): Promise<Found> {
+    try {
+        return readFishList(await getJson(searchPath(search))) ?? 'failed';
+    } catch (error) {
+        return error instanceof Refused && error.status === 429 ? 'too-many' : 'failed';
+    }
 }
 
 /** Reports this fish, as a visitor whose own fish swims. Never rejects: a request that fails, or takes too long, is

@@ -9,6 +9,7 @@ import type { Counter, FishState, ReportInput, ReportOutcome, Store } from '../s
 import { StoreUnavailable } from '../store/store.ts';
 import type { Fish } from '../../shared/fish.ts';
 import type { Links } from '../../shared/links.ts';
+import type { Search } from '../../shared/search.ts';
 import { SITE } from '../../shared/site.ts';
 import { NEMO } from '../../tests/fixtures.ts';
 
@@ -67,6 +68,11 @@ export class WatchedStore implements Store {
     numbered(number: number): Promise<Fish | undefined> {
         this.calls.push('numbered');
         return this.inner.numbered(number);
+    }
+
+    search(search: Search, most: number): Promise<Fish[]> {
+        this.calls.push('search');
+        return this.inner.search(search, most);
     }
 
     needsOwner(): Promise<boolean> {

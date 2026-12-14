@@ -21,6 +21,10 @@ export function readFishList(value: unknown): Fish[] | undefined {
 /** Where `GET /api/fish/{number}` answers: this, and the number. */
 export const FOUND_PATH = '/api/fish/';
 
+/** Where `GET /api/search/{kind}/{name}` answers: this, then the search (shared/search.ts). It answers a `FishList`:
+ * the swimming fish with that link. */
+export const SEARCH_PATH = '/api/search/';
+
 /** `GET /api/fish/{number}`: the swimming fish with that public number. */
 export interface FoundFish {
     fish: Fish;

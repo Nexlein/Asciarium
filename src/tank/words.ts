@@ -232,6 +232,14 @@ export function linkedHereText({ name, number }: Pick<Fish, 'name' | 'number'>, 
     return named(DICTIONARIES[lang].tank.linkedHere.replace('{number}', numberText(number, lang)), name);
 }
 
+/** What came of a search by link, said under its field: how many fish have the link (docs/adr/0043-search-by-link.md),
+ * none being said apart. */
+export function searchFoundText(count: number, lang: Lang): string {
+    const words = DICTIONARIES[lang].tank;
+    if (count === 0) return words.searchNone;
+    return count === 1 ? words.searchFoundOne : words.searchFoundOther.replace('{count}', String(count));
+}
+
 /** The line under the count when no fish swims with the number the page's link names: "Fish #42 is no longer in the
  * tank." */
 export function linkedGoneText(number: number, lang: Lang): string {

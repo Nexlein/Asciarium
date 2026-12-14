@@ -451,6 +451,33 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                     </button>
                 </section>
                 <div class="fish-list glass" hidden>
+                    <!-- Finding a fish by its maker's LinkedIn or GitHub link (src/tank/search.ts): the line says what
+                         came of a search, the fish found follow it, and the one chosen comes into the tank -->
+                    <form class="fish-search" role="search" novalidate>
+                        <label class="fish-search-label" for="fish-search">{{tank.searchLabel}}</label>
+                        <div class="fish-search-line">
+                            <input
+                                class="link-field fish-search-field"
+                                id="fish-search"
+                                type="search"
+                                name="link"
+                                placeholder="{{tank.searchPrompt}}"
+                                autocomplete="off"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                inputmode="url"
+                                enterkeyhint="search"
+                                aria-describedby="fish-search-said"
+                            />
+                            <button type="submit" class="pill fish-search-go">
+                                <span class="bracket" aria-hidden="true"></span>
+                                {{tank.search}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                        <p class="fish-search-said" id="fish-search-said" role="status"></p>
+                        <ul class="fish-search-rows" aria-label="{{tank.searchResults}}" hidden></ul>
+                    </form>
                     <!-- Its rows take the Tab stop (src/tank/list.ts): tabindex="-1" keeps Firefox from adding one for
                          the box when it scrolls -->
                     <ul

@@ -33,11 +33,15 @@ describe('the router', () => {
         const deeper = await call('/api/fish/a/b');
         expect(deeper.status).toBe(404);
         expect(deeper.headers.get('Cache-Control')).toBe('no-store');
+        // A search, none swimming with that link; past /api/search/, anything else is no search
+        const searched = await call('/api/search/name/nexlein');
+        expect(await searched.json()).toEqual({ fish: [] });
+        expect((await call('/api/search/name')).status).toBe(404);
         // A write with no Origin reaches the route, which refuses it
         expect((await call('/api/report', 'POST')).status).toBe(403);
     });
 
-    it.each(['/api/nope', '/api/fish/', '/api/fish.ts', '/api/', '/api/fishy/1'])(
+    it.each(['/api/nope', '/api/fish/', '/api/fish.ts', '/api/', '/api/fishy/1', '/api/search/', '/api/search'])(
         'answers 404 not-found for %s, an address no route has',
         async (path) => {
             const response = await call(path);
@@ -51,6 +55,7 @@ describe('the router', () => {
         ['/api/fish', 'PUT', 'GET, POST'],
         ['/api/health', 'POST', 'GET'],
         ['/api/fish/0', 'POST', 'GET'],
+        ['/api/search/name/nexlein', 'POST', 'GET'],
         ['/api/me', 'constructor', 'GET, PATCH']
     ])('answers 405 to %s %s, with the methods it takes', async (path, method, allowed) => {
         const response = await call(path, method);

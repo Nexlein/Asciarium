@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Me, OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
-import { arrival, firstCast, nextSwap } from './cast.ts';
+import { arrival, bringing, firstCast, nextSwap } from './cast.ts';
 import { seeded } from './chance.ts';
 import { latest, numbered } from '../../tests/fixtures.ts';
 
@@ -221,5 +221,32 @@ describe("the visitor's fish, made during the visit", () => {
         const cast = firstCast(latest(2), NONE, 2, seeded(1));
         const held = cast.find((member) => !member.newest)?.fish.id;
         expect(arrival(cast, hiddenMine(2), 2, [held], seeded(1)).leaving).toBeUndefined();
+    });
+});
+
+describe('a fish found by its link', () => {
+    it('comes in on the middle plane, neither yours nor the newest, as a full cast makes room', () => {
+        const cast = firstCast(latest(60), mine(3), 24, seeded(1));
+        const found = numbered(500);
+        const kept = [cast[5]?.fish.id];
+        const random = seeded(4);
+        const left = new Set<number>();
+        for (let i = 0; i < 300; i++) {
+            const { coming, leaving } = bringing(cast, found, 24, kept, random);
+            expect(coming).toMatchObject({ fish: found, depth: 1, own: false, newest: false });
+            if (!leaving) throw new Error('nobody left a full cast');
+            expect(leaving.own || leaving.newest).toBe(false);
+            expect(kept).not.toContain(leaving.fish.id);
+            left.add(leaving.fish.number);
+        }
+        expect(left.size).toBeGreaterThan(15);
+    });
+
+    it('takes nobody out of a cast with room, nor when nobody may leave', () => {
+        const cast = firstCast(latest(4), mine(3), 24, seeded(1));
+        expect(bringing(cast, numbered(500), 24, [], seeded(1)).leaving).toBeUndefined();
+        // Yours and the newest only
+        const two = firstCast(latest(2), mine(0), 2, seeded(1));
+        expect(bringing(two, numbered(500), 2, [], seeded(1)).leaving).toBeUndefined();
     });
 });

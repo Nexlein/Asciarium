@@ -2,6 +2,7 @@
 // ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)). Both pass the same contract tests (contract.ts).
 import type { Fish } from '../../shared/fish.ts';
 import type { Links } from '../../shared/links.ts';
+import type { Search } from '../../shared/search.ts';
 import { linksOf, partsOf } from '../../shared/fish.ts';
 import { DAY_S } from '../../shared/time.ts';
 
@@ -57,6 +58,9 @@ export interface Store {
      * address names a fish by it (`GET /api/fish/{number}`), and so does a notice to the owner, the list showing the
      * latest only. */
     numbered(number: number): Promise<Fish | undefined>;
+    /** The swimming fish whose links the search finds (`finds`, shared/search.ts), the highest number first, `most` at
+     * most: a hidden or removed fish is not found either ([ADR 0043](../../docs/adr/0043-search-by-link.md)). */
+    search(search: Search, most: number): Promise<Fish[]>;
     /** True the first time a form token's nonce is seen; it is kept `ttl` seconds. */
     spendNonce(nonce: string, ttl: number): Promise<boolean>;
     /** Adds one to every counter, or to none: when one is already at its max, nothing moves and the answer is its

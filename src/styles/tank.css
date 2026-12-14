@@ -942,8 +942,9 @@ html:not(.js) .intro-fish {
     }
 }
 
-/* What a pane holds, between its top and its foot: it scrolls inside */
+/* What a pane holds, between its top and its foot, and the fish a search found: it scrolls inside */
 .fish-list-rows,
+.fish-search-rows,
 .maker-fields,
 .links-fields {
     display: grid;
@@ -956,7 +957,7 @@ html:not(.js) .intro-fish {
 
 /* The scrollbar shows more under a mouse, which may take it; a finger's tap would leave it so */
 @media (hover: hover) {
-    :is(.fish-list-rows, .maker-fields, .links-fields):hover {
+    :is(.fish-list-rows, .fish-search-rows, .maker-fields, .links-fields):hover {
         scrollbar-color: color-mix(in oklab, var(--ink) 45%, transparent) transparent;
     }
 }
@@ -1033,6 +1034,90 @@ html:not(.js) .intro-fish {
     gap: 4px 12px;
     color: var(--muted);
     font: 400 13px/1.3 var(--font-mono);
+}
+
+/* The search at the top of the list (src/tank/search.ts), over a hairline: its label, the field and its button on one
+   line, the line that says what came of it, then the fish found, as the rows under it. While they show, they take the
+   room of the list's rows, links and foot, and scroll within it; the list comes back with a search that finds none, or
+   once the field is emptied */
+.fish-search {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.fish-list:has(.fish-search-rows:not([hidden])) > :is(.fish-list-rows, .fish-list-links, .fish-list-foot) {
+    display: none;
+}
+
+/* While the list asks whether to report its fish chosen, the search gives its room to the question: a phone's pane
+   could not hold both and the rows */
+.fish-list:has(.report-ask:not([hidden])) .fish-search {
+    display: none;
+}
+
+.fish-list:has(.fish-search-rows:not([hidden])) .fish-search {
+    flex-shrink: 1;
+    min-height: 0;
+    border-bottom: 0;
+}
+
+.fish-search-label {
+    color: var(--ink);
+    font: 600 14px/1.2 var(--font-sans);
+}
+
+.fish-search-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* A field as the links' (.link-field), filling the line; the browser's own look of a search field dropped, so its
+   corners and border are the links' */
+.fish-search-field {
+    flex: 1;
+    appearance: none;
+    font-size: 14px;
+}
+
+.fish-search-go {
+    flex: none;
+    min-height: var(--target);
+}
+
+.fish-search-said {
+    margin: 0;
+    color: var(--muted);
+    font: 400 14px/1.4 var(--font-sans);
+}
+
+/* Always in the page, so screen readers hear it; empty, it takes back the gap over it */
+.fish-search-said:empty {
+    margin-top: -8px;
+}
+
+.fish-search-rows {
+    grid-template-columns: auto 1fr auto;
+    margin: 0 -8px;
+    padding: 0;
+    list-style: none;
+}
+
+.fish-search-rows li {
+    display: contents;
+}
+
+/* A fish found is a button with a row's look (.fish-row): nothing of a button's own */
+.fish-found {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
 }
 
 /* A pane's foot, under a hairline: the list's reports the fish chosen, the maker's sends the fish, the links' pane

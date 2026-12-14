@@ -1,7 +1,8 @@
 // The page's words in English. src/i18n/fr.ts has the same keys: its type, Dictionary, makes tsc check it. Texts signed
 // off by the owner on 2026-12-05 (the tank's on 2026-12-06, the share picture's description on 2026-12-07), to revisit
 // once he sees the page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the sizes, the
-// missing page) and on 2026-12-13 (Download, the date on a fish's picture): awaits the owner's sign-off.
+// missing page) and on 2026-12-13 (Download, the date on a fish's picture): awaits the owner's sign-off. The search
+// by link's signed off for V1 on 2026-12-14.
 import type { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
 import type { LinkKind } from '../../shared/links.ts';
 
@@ -66,6 +67,17 @@ export const en = {
         copyFailed: 'The link could not be copied.',
         linkedHere: 'Here is {name}, {number}.',
         linkedGone: 'Fish {number} is no longer in the tank.',
+        searchLabel: 'Find a fish by LinkedIn or GitHub',
+        searchPrompt: 'Link or username',
+        search: 'Search',
+        searching: 'Searching…',
+        searchNotLink: 'Type a LinkedIn or GitHub link, or a username.',
+        searchNone: 'No fish has this link.',
+        searchFoundOne: '1 fish has this link. Choose it to bring it here.',
+        searchFoundOther: '{count} fish have this link. Choose one to bring it here.',
+        searchTooMany: 'Too many searches from your network today. Try again tomorrow.',
+        searchFailed: 'The search failed. Try again later.',
+        searchResults: 'Fish with this link',
         since: 'In the tank since {date}',
         feed: 'Feed',
         fedOne: '1 fish comes to eat.',

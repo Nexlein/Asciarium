@@ -3,8 +3,9 @@
 // FishDrawer draws.
 import type { Me, OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
-import { arrival, firstCast, nextSwap } from './cast.ts';
+import { arrival, bringing, firstCast, nextSwap } from './cast.ts';
 import type { Member } from './cast.ts';
+import type { First } from './descent.ts';
 import { addFish, inSight, isOut, leaveBy, removeFish } from './sim.ts';
 import { between } from './chance.ts';
 import type { Exit, Launch, Swimmer, World } from './sim.ts';
@@ -54,6 +55,10 @@ export interface School {
      * Let into the water `from` the maker (sim.ts), it comes in its way, whole at once; but for a dive, which fades in
      * from the glare of the surface as it goes down (comesWhole). */
     arrive(mine: OwnFish, from?: Launch): void;
+    /** A fish the visitor found by its link comes in for them (`bringing`, cast.ts), first, its way in one that is in
+     * sight soon, as a linked fish's; a full cast's fish leaves its way. Swimming already, it stays; still leaving
+     * from a swap, it is gone at once, to come back. The member it swims as: kept from swaps by the caller (keep). */
+    bring(fish: Fish): Member;
     /** This fish swims on, but never comes back once a swap takes it out: the visitor reported it. */
     keepOut(id: string): void;
     /** No swap nor arrival takes this fish out, as the held one: the fish the page's link names, awaited or held for
@@ -77,10 +82,10 @@ export interface Coming {
  * there at once. */
 export type Entrance = (member: Member, index: number) => Coming | undefined;
 
-/** How fish come and go during the visit (tank.ts): how a fish swapped in comes in, and how one swapped out leaves
- * (exits.ts). Without them, both fade where they swim. */
+/** How fish come and go during the visit (tank.ts): how a fish swapped or brought in comes in, `first` if it must be
+ * in sight soon (descent.ts), and how one swapped out leaves (exits.ts). Without them, both fade where they swim. */
 export interface Ways {
-    coming(member: Member): Coming;
+    coming(member: Member, first?: First): Coming;
     leaving(swimmer: Swimmer): Exit;
 }
 
@@ -143,9 +148,9 @@ export function startSchool(
         }
     };
     comeDue(false);
-    // A fish swapped in comes its way, or fades in where it swims
-    const enter = (member: Member) => {
-        const comes = ways?.coming(member);
+    // A fish swapped or brought in comes its way, or fades in where it swims
+    const enter = (member: Member, first?: First) => {
+        const comes = ways?.coming(member, first);
         if (!comes) return fadeIn(member);
         entering.push({ member, ...comes });
         comeDue(false);
@@ -164,6 +169,12 @@ export function startSchool(
     const drop = (id: string) => {
         removeFish(world, id);
         drawer.remove(id);
+    };
+    // A member making room for a fish coming in first: out of the cast, on its way out
+    const makeRoom = (leaving: Member | undefined) => {
+        if (!leaving) return;
+        cast.splice(cast.indexOf(leaving), 1);
+        goOut(leaving);
     };
     let swapAt = world.t + between(world.random, SWAP_WAIT.min, SWAP_WAIT.max);
     let kept: string | undefined;
@@ -248,12 +259,22 @@ export function startSchool(
                 const swimmer = world.fish.find(({ id }) => id === former.fish.id);
                 if (swimmer) swimmer.marked = false;
             }
-            if (leaving) {
-                cast.splice(cast.indexOf(leaving), 1);
-                goOut(leaving);
-            }
+            makeRoom(leaving);
             cast.unshift(coming);
             comeIn(coming, from);
+        },
+        bring(fish) {
+            const swimming = cast.find((member) => member.fish.id === fish.id);
+            if (swimming) return swimming;
+            if (fades.get(fish.id)?.leaving) {
+                fades.delete(fish.id);
+                drop(fish.id);
+            }
+            const { coming, leaving } = bringing(cast, fish, size, [world.held, kept], world.random);
+            makeRoom(leaving);
+            cast.unshift(coming);
+            enter(coming, 'linked');
+            return coming;
         },
         keepOut,
         keep(id) {

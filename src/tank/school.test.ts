@@ -3,7 +3,7 @@ import type { Me } from '../../shared/api.ts';
 import { latest, numbered } from '../../tests/fixtures.ts';
 import { FADE, OUT_MOST, startSchool } from './school.ts';
 import type { FishDrawer, Ways } from './school.ts';
-import { advance, createWorld, isOut } from './sim.ts';
+import { advance, createWorld, isOut, settleWorld } from './sim.ts';
 import type { Exit, Tank } from './sim.ts';
 
 const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 };
@@ -603,5 +603,61 @@ describe('fish coming and going their ways', () => {
         expect(built.has(leaving)).toBe(false);
         expect(world.fish.some(({ id }) => id === coming)).toBe(true);
         expect(opacity.get(coming)).toBe(1);
+    });
+});
+
+describe('a fish found by its link', () => {
+    it('comes in first, in sight soon, as a full cast makes room by its way', () => {
+        const world = createWorld(1, TANK);
+        const firsts: (string | undefined)[] = [];
+        const { ways, asked } = waysOf(world, { way: 'up', took: 2, nose: 20 });
+        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24, {
+            ways: {
+                coming: (member, first) => (firsts.push(first), ways.coming(member)),
+                leaving: (swimmer) => ways.leaving(swimmer)
+            }
+        });
+        const found = numbered(500);
+        const member = school.bring(found);
+        expect(school.cast[0]).toBe(member);
+        expect(member).toMatchObject({ fish: found, depth: 1 });
+        expect(school.cast).toHaveLength(24);
+        expect(firsts).toEqual(['linked']);
+        expect(world.fish.find(({ id }) => id === asked.leaving[0])?.exit).toMatchObject({ way: 'up' });
+        expect(school.inSight(found.id)).toBe(false);
+        run(world, school, 1 + FADE + 0.1);
+        expect(school.inSight(found.id)).toBe(true);
+    });
+
+    it('held still, both at once: the fish found in sight, the one making room gone', () => {
+        const world = createWorld(1, TANK);
+        const { ways, asked } = waysOf(world, { way: 'up', took: 2, nose: 20 });
+        const { drawer, built } = fakeDrawer();
+        const school = startSchool(world, drawer, pool, NONE, 24, { ways });
+        const found = numbered(500);
+        school.bring(found);
+        settleWorld(world);
+        school.settle();
+        expect(school.inSight(found.id)).toBe(true);
+        expect(built.has(asked.leaving[0]!)).toBe(false);
+    });
+
+    it('swimming already, stays: the same member, nobody leaves', () => {
+        const world = createWorld(1, TANK);
+        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+        const swimming = school.cast[7]!;
+        const cast = [...school.cast];
+        expect(school.bring(swimming.fish)).toBe(swimming);
+        expect(school.cast).toEqual(cast);
+    });
+
+    it('still on its way out from a swap, is gone at once and comes back, once in the world', () => {
+        const { world, school, leaving } = firstSwap({ way: 'side', beyond: 30 });
+        const fish = pool.find(({ id }) => id === leaving)!;
+        school.bring(fish);
+        expect(world.fish.filter(({ id }) => id === leaving)).toHaveLength(0);
+        run(world, school, 1.1);
+        expect(world.fish.filter(({ id }) => id === leaving)).toHaveLength(1);
+        expect(school.cast[0]?.fish.id).toBe(leaving);
     });
 });
