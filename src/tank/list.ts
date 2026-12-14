@@ -69,13 +69,13 @@ export function listParts(words: HTMLElement): ListParts | undefined {
     const search = pane && searchParts(pane);
     const rows = pane?.querySelector<HTMLElement>('.fish-list-rows');
     const links = pane?.querySelector<HTMLElement>('.fish-list-links');
-    const foot = pane?.querySelector<HTMLElement>('.fish-list-foot');
+    const footParts = pane && reportParts(pane);
+    const foot = footParts?.foot;
     const download = foot?.querySelector<HTMLButtonElement>('.fish-download');
     const downloadIcon = download?.querySelector<HTMLElement>('.pill-icon');
     const copy = foot?.querySelector<HTMLButtonElement>('.fish-copy');
     const copyIcon = copy?.querySelector<HTMLElement>('.pill-icon');
     const copied = foot?.querySelector<HTMLElement>('.fish-copied');
-    const footParts = foot && reportParts(foot);
     if (
         !button ||
         !pane ||
