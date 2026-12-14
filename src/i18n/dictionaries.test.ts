@@ -40,6 +40,12 @@ describe('the dictionaries', () => {
             expect(String(text), key).not.toMatch(/(\d|\{(count|max|number|hue)\}) \p{L}/u);
     });
 
+    it.each(LANGS)('%s: the hint names the button to feed as it reads, for a mouse and a finger', (lang) => {
+        const { hint, tank } = DICTIONARIES[lang];
+        expect(hint.feed).toContain(tank.feed);
+        expect(hint.feedTouch).toContain(tank.feed);
+    });
+
     // The browser tests read the link's name from here, so only this catches a switch named in the wrong language
     it('the language switch names the other language in that language', () => {
         expect(DICTIONARIES.en.controls.otherLanguage).toBe('Français');

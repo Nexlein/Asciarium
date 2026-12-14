@@ -171,6 +171,18 @@ export const en = {
         tabCount: 'Links ({count})',
         locked: "Your fish's links were taken off by the tank's owner: they no longer change."
     },
+    /** The hint a first visit finds under the words (docs/adr/0040-a-hint-for-a-first-visit.md), in the page as
+     * built: each line for a mouse, then for a finger (`Touch`). The feeding line names the button to feed
+     * (`tank.feed`) as it reads. `label` names the hint for screen readers, and `done` a line ticked. */
+    hint: {
+        label: 'Tips',
+        look: 'Point at a fish, or pick one in the list, to see its card',
+        lookTouch: 'Tap a fish, or pick one in the list, to see its card',
+        feed: 'Press Feed, then click the water',
+        feedTouch: 'Press Feed, then tap the water',
+        done: 'Done.',
+        close: 'Got it'
+    },
     controls: {
         label: 'Display',
         otherLanguage: 'Français',

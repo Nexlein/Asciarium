@@ -1,8 +1,8 @@
 // What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and
-// a fish's transform, where a pointer reaches a fish, counting animation frames, whether a card covers the words, text
-// spaced out, an Escape that ends a composition, and opening the maker. Each of those tests answers the API itself
-// where it draws fish (answers.ts), as the preview's store is shared by every test, and fails on a console error or a
-// CSP violation (fixtures.ts).
+// a fish's transform, where a pointer reaches a fish and waiting till it can, counting animation frames, whether a
+// card covers the words, text spaced out, an Escape that ends a composition, and opening the maker. Each of those
+// tests answers the API itself where it draws fish (answers.ts), as the preview's store is shared by every test, and
+// fails on a console error or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
@@ -16,21 +16,41 @@ export function reachedMiddle(fish: Element): { x: number; y: number } | undefin
     return document.elementFromPoint(middle.x, middle.y)?.closest('.fish') === fish ? middle : undefined;
 }
 
+/** The middle of the first of these fish the pointer can reach there: a fish swimming behind the words cannot be
+ * looked at. A still one (reduced motion, the pause) may never come out: reach it through its row in the list, or
+ * give several. */
+export async function reach(fish: Locator): Promise<{ x: number; y: number }> {
+    let point: { x: number; y: number } | undefined;
+    await expect
+        .poll(
+            async () => {
+                for (const one of await fish.all()) {
+                    point = await one.evaluate(reachedMiddle);
+                    if (point) return true;
+                }
+                return false;
+            },
+            { timeout: 15_000 }
+        )
+        .toBe(true);
+    return point ?? { x: 0, y: 0 };
+}
+
 /** Where an element is drawn now: its transform. */
 export const transform = (locator: Locator) => locator.evaluate((element) => (element as HTMLElement).style.transform);
 
-/** Whether the card, while it shows, covers the words or the list of fish under them. */
+/** Whether the card, while it shows, covers the words, or the list of fish or the hint under them. */
 export const cardCoversList = (page: Page) =>
     page.evaluate(() => {
         const card = document.querySelector('.card');
         if (!card?.checkVisibility({ visibilityProperty: true })) return false;
         const { left, right, top, bottom } = card.getBoundingClientRect();
-        return [...document.querySelectorAll('.intro-fish, .fish-list, .intro-art, .intro-title, .intro-text')].some(
-            (part) => {
-                const box = part.getBoundingClientRect();
-                return box.width > 0 && left < box.right && box.left < right && top < box.bottom && box.top < bottom;
-            }
-        );
+        return [
+            ...document.querySelectorAll('.intro-fish, .fish-list, .hint, .intro-art, .intro-title, .intro-text')
+        ].some((part) => {
+            const box = part.getBoundingClientRect();
+            return box.width > 0 && left < box.right && box.left < right && top < box.bottom && box.top < bottom;
+        });
     });
 
 /** The decor's Web Animations, by state. */
