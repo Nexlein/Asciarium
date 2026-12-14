@@ -7,24 +7,22 @@ import { THEME_COLORS, THEME_INK, THEMES } from '../../ui/themes.ts';
 import { CURSOR_MODES, cursorCss, cursorDrawing, cursorFile, cursorFiles, cursorValue, outlined } from './cursors.ts';
 import { PIXEL } from './rows.ts';
 
-/** The cursor size browsers are asked to keep to, in page pixels (MDN, "cursor": icon size limits). */
-const LARGEST = 32;
+/** The largest a cursor may be, in page pixels: about a system cursor's, as the owner asked (ADR 0041), well under the
+ * 32 browsers ask for (MDN, "cursor": icon size limits). */
+const LARGEST = 20;
 
 describe('a cursor drawing', () => {
     it('is ringed by an outline a pixel wide, across corners too', () => {
         expect(outlined(['o.', '.o'])).toEqual(['www.', 'woww', 'wwow', '.www']);
     });
 
-    it.each(CURSOR_MODES)(
-        '%s: ink in its outline, its hot spot on the ink, no wider or taller than browsers allow',
-        (mode) => {
-            const { rows, hot } = cursorDrawing(mode);
-            expect(isDrawing(rows, 'ow')).toBe(true);
-            expect(rows[hot[1]]?.[hot[0]]).toBe('o');
-            expect(rows[0]!.length * PIXEL).toBeLessThanOrEqual(LARGEST);
-            expect(rows.length * PIXEL).toBeLessThanOrEqual(LARGEST);
-        }
-    );
+    it.each(CURSOR_MODES)('%s: ink in its outline, its hot spot on the ink, no larger than a system cursor', (mode) => {
+        const { rows, hot } = cursorDrawing(mode);
+        expect(isDrawing(rows, 'ow')).toBe(true);
+        expect(rows[hot[1]]?.[hot[0]]).toBe('o');
+        expect(rows[0]!.length * PIXEL).toBeLessThanOrEqual(LARGEST);
+        expect(rows.length * PIXEL).toBeLessThanOrEqual(LARGEST);
+    });
 });
 
 describe('a cursor file', () => {
