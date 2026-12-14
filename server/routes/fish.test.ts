@@ -52,11 +52,13 @@ describe('GET /api/fish/{number}', () => {
         expect(store.calls).toEqual(['numbered']);
     });
 
-    it('finds no hidden fish, as none never made, and the edge keeps that 15 seconds, never past a failure', async () => {
+    it('finds none hidden, removed or never made, alike; the edge keeps that 15 seconds, past no failure', async () => {
         const { settings, store } = watched();
         const hidden = await store.inner.create(newFish('Nemo'));
+        const removed = await store.inner.create(newFish('Dory'));
         await store.inner.hide(hidden.id);
-        for (const path of ['/api/fish/0', '/api/fish/7']) {
+        await store.inner.remove(removed.id);
+        for (const path of ['/api/fish/0', '/api/fish/1', '/api/fish/7']) {
             const response = await findFish(request(path), settings);
             expect(response.status).toBe(404);
             expect(response.headers.get('Cache-Control')).toBe('s-maxage=15, stale-while-revalidate=45');

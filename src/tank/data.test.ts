@@ -118,11 +118,7 @@ describe('loading the fish', () => {
     });
 
     it('brings the fish a link names by its number, with the rest', async () => {
-        const asked = serve({
-            '/api/fish': [200, { fish: [numbered(9)] }],
-            '/api/me': [200, { status: 'none' }],
-            '/api/fish/2': [200, { fish: numbered(2) }]
-        });
+        const asked = serve(withLinked([200, { fish: numbered(2) }]));
         expect(await loadFish(2)).toEqual({ pool: [numbered(9)], me: { status: 'none' }, linked: numbered(2) });
         expect(asked.map(({ path }) => path).toSorted()).toEqual(['/api/fish', '/api/fish/2', '/api/me']);
     });

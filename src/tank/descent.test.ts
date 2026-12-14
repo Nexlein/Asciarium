@@ -80,7 +80,7 @@ describe('planEntries', () => {
     it("lets the visitor's own fish in first, before the others", () => {
         for (const [own] of many(['own'])) {
             expect(own).toBeDefined();
-            expect(within(own!.after, ENTRY.own)).toBe(true);
+            expect(within(own!.after, ENTRY.lead)).toBe(true);
         }
     });
 
@@ -88,7 +88,7 @@ describe('planEntries', () => {
         const firsts = many(['linked']).map(([first]) => first!);
         for (const first of firsts) {
             expect(first.way).not.toBe('side');
-            expect(within(first.after, ENTRY.own)).toBe(true);
+            expect(within(first.after, ENTRY.lead)).toBe(true);
         }
         expect(new Set(firsts.map((first) => first.way))).toEqual(new Set(['appear', 'fall', 'rise']));
     });
@@ -98,6 +98,11 @@ describe('planEntries', () => {
         expect(entries[0]!.way).not.toBe('side');
         expect(entries[1]).toMatchObject({ way: 'fall' });
         expect(entries[2]!.way).toBe('side');
+        for (const [linked, own] of many(['linked', 'own'])) {
+            expect(within(linked!.after, ENTRY.lead)).toBe(true);
+            expect(within(own!.after, ENTRY.next)).toBe(true);
+            expect(own!.after).toBeGreaterThanOrEqual(linked!.after);
+        }
     });
 
     // Every draw at 0.75 draws a school of four (ENTRY.ways), each fish 0.4125 seconds after the one before (apart),

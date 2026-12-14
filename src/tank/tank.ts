@@ -3,6 +3,7 @@
 // of fish, the maker and the pane for the visitor's own links. A link to a fish (`?fish=`) brings it in first, held
 // for the visitor, its card open (docs/adr/0039-a-link-to-a-fish.md). The loop runs only while the tank is on screen,
 // the page visible, and nothing holds it still (the pause, reduced motion); otherwise everything stays where it is.
+import { fishOf } from '../../shared/api.ts';
 import type { Me, OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import type { Lang } from '../core/lang.ts';
@@ -20,8 +21,8 @@ import { startDescent } from './descent-view.ts';
 import { showHues } from './hues.ts';
 import { keepLoading } from './keep-loading.ts';
 import { createFeeder, feedParts } from './feed.ts';
-import { linkedNumber } from './fish-link.ts';
 import type { FeedParts } from './feed.ts';
+import { linkedNumber } from './fish-link.ts';
 import { endSpeed, planLaunch, swimFrames } from './launch.ts';
 import type { Flight } from './launch.ts';
 import { FONT, createLight } from './light.ts';
@@ -300,8 +301,10 @@ export function startTank(): void {
     // The fish, once the list is in, and the one the visitor looks at
     let school: School | undefined;
     let held: Member | undefined;
-    // The fish the page's link names: awaited until it swims in sight, then held for the visitor (linked) until they
-    // turn to another fish, tap or click the water or press Escape (turnTo)
+    // The fish the page's link names (`asked`): awaited until it swims in sight, then held for the visitor (linked)
+    // until they turn to another fish, tap or click the water or press Escape on its card (turnTo), it leaves the tank
+    // (placeCard), or it is the visitor's own, made again (comeIn). No swap takes it out meanwhile (School.keep)
+    const asked = linkedNumber(location.search);
     let awaited: Member | undefined;
     let linked: Member | undefined;
     // The page arrives from above the water, under a sky of the visitor's hour; its weather holds under the water for
@@ -349,8 +352,8 @@ export function startTank(): void {
         placeCard();
     };
 
-    // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop but once: as the
-    // linked fish comes in sight (meetLinked)
+    // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop but as the
+    // linked fish comes in sight or leaves the tank (meetLinked, placeCard): once a visit
     const layout = () => {
         // The bar floats on the water, taller with larger text or on two rows: the words and the card keep under it,
         // and the tank, which grows with the words, is measured after them
@@ -428,10 +431,12 @@ export function startTank(): void {
     // mouse passing over fish only looks: the linked fish is there again once it leaves them
     const lookAt = (looked: Member | undefined) => pick(looked ?? list.chosen() ?? linked);
     // The visitor turns to a fish, in the list or with a tap, or away from all (undefined: a press on the water,
-    // Escape): the linked fish is let go, unless it is the one turned to, and no longer awaited
+    // Escape): the linked fish is let go, unless it is the one turned to. A fish turned to before the linked one came
+    // in sight takes its place; a press on the water does not, as it may only land the descent
     const turnTo = (turned: Member | undefined) => {
-        awaited = undefined;
-        if (!turned || turned !== linked) unlink();
+        if (turned) awaited = undefined;
+        if (turned !== linked) unlink();
+        keepLinked();
         lookAt(turned);
     };
     // Lets the linked fish go, and its line with it. A link to a fish no longer in the tank says so for the visit
@@ -439,15 +444,19 @@ export function startTank(): void {
         if (!linked) return;
         linked = undefined;
         sayLinked('');
+        keepLinked();
     };
+    const keepLinked = () => school?.keep((linked ?? awaited)?.fish.id);
     // The linked fish, once it swims in sight: held for the visitor, its card open, and said under the count. A fish
     // under a mouse at rest keeps its card until the mouse leaves it, then the linked one's shows (lookAt). Not if it
-    // left the tank meanwhile
+    // left the tank meanwhile (reported gone)
     const meetLinked = () => {
         const member = awaited;
         if (!member || !school) return;
-        // Swapped out before it came in sight: no longer awaited
-        if (!school.cast.includes(member)) awaited = undefined;
+        if (!school.cast.includes(member)) {
+            awaited = undefined;
+            return keepLinked();
+        }
         if (!school.inSight(member.fish.id)) return;
         awaited = undefined;
         linked = member;
@@ -645,6 +654,8 @@ export function startTank(): void {
     };
     const comeIn = (into: School, me: OwnFish, said: string, from?: Launch) => {
         if (linked?.fish.id === me.fish.id) unlink();
+        // A link to a number not made yet: the visitor's own fish just took it, no longer missing
+        else if (me.fish.number === asked) sayLinked('');
         if (held?.fish.id === me.fish.id) pick(undefined);
         into.arrive(me, from);
         if (holdStill()) {
@@ -812,16 +823,16 @@ export function startTank(): void {
     };
     // The first cast comes in as the page arrives, the visitor's own fish first, and so after it too, for a list late to
     // come; landed by the visitor, or not arriving at all, it is there at once
-    const entrance = (me: Me | undefined, bringing: Fish | undefined): Entrance | undefined => {
+    const entrance = (me: Me | undefined, bringing: Fish | undefined, castSize: number): Entrance | undefined => {
         const plunge = descent?.plungeIn();
         if (plunge === undefined) return undefined;
-        const mine = me?.status === 'swimming' || me?.status === 'hidden' ? me.fish : undefined;
+        const mine = fishOf(me);
         // The linked fish first, the visitor's own after it, each alone (firstCast's order); one fish if they are one
         const first: First[] = [
             ...(bringing ? ['linked' as const] : []),
             ...(mine && mine.id !== bringing?.id ? ['own' as const] : [])
         ];
-        const entries = planEntries(Math.random, CAST_SIZE[screen()], first);
+        const entries = planEntries(Math.random, castSize, first);
         return (member, index) => {
             const entry = entries[index];
             return entry && entryFor(member, entry, plunge);
@@ -831,18 +842,18 @@ export function startTank(): void {
     // is said, and asked again (keep-loading.ts). The visitor's own fish not known yet swims as anyone's. The fish the
     // page's link names comes first, awaited until it swims in sight; none swims with its number, and that is said. The
     // visitor's own fish while reports hide it is theirs to see, by a link too
-    const asked = linkedNumber(location.search);
     keepLoading(
         () => Promise.all([loadFish(asked), ready]),
         ([{ pool, me, linked: answered }]) => {
             const mine = me ?? { status: 'none' };
             // The visitor's own fish as /api/me sees it, when the link names it: theirs to see while reports hide it,
             // and sure even when the edge still keeps a 404 from before it was made
-            const own = mine.status === 'swimming' || mine.status === 'hidden' ? mine.fish : undefined;
+            const own = fishOf(me);
             const bringing = own?.number === asked ? own : answered === 'missing' ? undefined : answered;
-            const cast = CAST_SIZE[screen()];
-            school = startSchool(world, drawer, pool, mine, cast, entrance(me, bringing), bringing);
+            const castSize = CAST_SIZE[screen()];
+            school = startSchool(world, drawer, pool, mine, castSize, entrance(me, bringing, castSize), bringing);
             awaited = bringing && school.cast.find((member) => member.fish.id === bringing.id);
+            keepLinked();
             sayCast(school);
             school.draw();
             showOwn(me);

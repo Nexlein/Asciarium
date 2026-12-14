@@ -24,13 +24,16 @@ const run =
     (request, read, limit) =>
         serve(request, route, { read, limit, misconfigured: answerMisconfigured });
 
+/** The address of a fish by its number, as docs/api.md writes it: the route of every address past `/api/fish/`. */
+const FOUND_ROUTE = `${FOUND_PATH}{number}`;
+
 /** Each address of docs/api.md and its methods (tests/api.test.ts checks both tables agree). */
 export const ROUTES: ReadonlyMap<string, Readonly<Record<string, Handler>>> = new Map<
     string,
     Readonly<Record<string, Handler>>
 >([
     ['/api/fish', { GET: run(listFish), POST: run(createFish) }],
-    [`${FOUND_PATH}{number}`, { GET: run(findFish) }],
+    [FOUND_ROUTE, { GET: run(findFish) }],
     ['/api/me', { GET: run(me), PATCH: run(changeLinks) }],
     ['/api/report', { POST: run(report) }],
     ['/api/form-token', { GET: run(formToken) }],
@@ -42,7 +45,7 @@ export const ROUTES: ReadonlyMap<string, Readonly<Record<string, Handler>>> = ne
 function routeOf(path: string): Readonly<Record<string, Handler>> | undefined {
     const exact = ROUTES.get(path);
     if (exact || !path.startsWith(FOUND_PATH) || path.length === FOUND_PATH.length) return exact;
-    return ROUTES.get(`${FOUND_PATH}{number}`);
+    return ROUTES.get(FOUND_ROUTE);
 }
 
 /** The answer of the route at the request's address: 404 for an address no route has (`/api/fish/`, `/api/a/b` neither),

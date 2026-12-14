@@ -28,6 +28,14 @@ function fakeDrawer() {
     return { drawer, built, opacity };
 }
 
+/** A world and its school, the visitor holding one fish: the same each time (the world's seed). */
+function heldAnother() {
+    const world = createWorld(1, TANK);
+    const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+    world.held = school.cast[6]!.fish.id;
+    return { world, school };
+}
+
 /** Runs the world and the school for `seconds`, a frame at a time, `each` after every frame; `swapping` false as
  * while the list is open. The swaps made. */
 function run(
@@ -97,6 +105,22 @@ describe('the fish on the page', () => {
         world.held = held;
         run(world, school, 600);
         expect(school.cast.some((member) => member.fish.id === held)).toBe(true);
+    });
+
+    it('never swaps the fish kept for the visitor (a link), while they hold another', () => {
+        // The same world twice: the first swap's fish, then that fish kept
+        const first = heldAnother();
+        const before = first.school.cast.map((member) => member.fish.id);
+        run(first.world, first.school, 40);
+        const swapped = before.find((id) => !first.school.cast.some((member) => member.fish.id === id));
+        expect(swapped).toBeDefined();
+        const { world, school } = heldAnother();
+        school.keep(swapped);
+        let out = 0;
+        run(world, school, 600, true, () => {
+            if (!school.cast.some((member) => member.fish.id === swapped)) out++;
+        });
+        expect(out).toBe(0);
     });
 
     it('swaps none while the list of fish is open, and swaps again once it closes', () => {

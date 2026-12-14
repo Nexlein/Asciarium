@@ -79,6 +79,11 @@ export type Me =
 /** The visitor's own fish as the API sends it: swimming, or hidden by reports. */
 export type OwnFish = Extract<Me, { fish: Fish }>;
 
+/** The visitor's own fish while the API sends one (swimming, or hidden by reports); undefined for none, or removed. */
+export function fishOf(me: Me | undefined): Fish | undefined {
+    return me && 'fish' in me ? me.fish : undefined;
+}
+
 /** `POST /api/report`: the body. 204 when taken, and again when this visitor had already reported that fish. */
 export interface Report {
     id: string;

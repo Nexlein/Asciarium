@@ -71,12 +71,14 @@ export const ENTRY = {
         { way: 'school', weight: 0.15 },
         { way: 'rise', weight: 0.15 }
     ],
-    /** Seconds after the camera breaks the surface a fish shows in the water; the first one (`First`), first of all. A
-     * fish falling from the sky splashes in from a while before to a little after, so it starts falling while the sky
-     * shows: at the latest the shortest fall (`fall.fell`) and 0.2 s after the plunge, before the camera comes to rest
-     * (the last of DESCENT.sink after the plunge, 0.24 s at least). */
+    /** Seconds after the camera breaks the surface a fish shows in the water; the first fish alone (`First`), first of
+     * all (`lead`), and a second one alone after it (`next`: the visitor's own after a linked fish). A fish falling from
+     * the sky splashes in from a while before to a little after, so it starts falling while the sky shows: at the
+     * latest the shortest fall (`fall.fell`) and 0.2 s after the plunge, before the camera comes to rest (the last of
+     * DESCENT.sink after the plunge, 0.24 s at least). */
     after: [0, 1.9],
-    own: [0, 0.25],
+    lead: [0, 0.25],
+    next: [0.25, 1.9],
     fallAfter: [-1.4, 0.9],
     /** How high it swims in the water under the words, a share of it, kept off its edges (launch.ts). */
     height: LAUNCH.height,
@@ -157,15 +159,15 @@ function drawWay(random: Random, first: First | undefined): Way {
 }
 
 /** How each of `count` fish comes in, in the cast's order, drawn with `random`: the first ones are `first`, in order,
- * each alone, the very first before the others. */
+ * each alone, the very first before the others and the second after it. */
 export function planEntries(random: Random, count: number, first: readonly First[] = []): Entry[] {
     const draw = rangeDrawer(random);
     const entries: Entry[] = [];
     while (entries.length < count) {
         const alone = first[entries.length];
         const way = drawWay(random, alone);
-        const lead = alone && entries.length === 0;
-        const after = draw(lead ? ENTRY.own : way === 'fall' ? ENTRY.fallAfter : ENTRY.after);
+        const lead = entries.length === 0 ? ENTRY.lead : ENTRY.next;
+        const after = draw(alone ? lead : way === 'fall' ? ENTRY.fallAfter : ENTRY.after);
         if (way === 'appear') {
             entries.push({ way, after });
             continue;

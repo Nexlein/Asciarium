@@ -12,9 +12,9 @@ import { downloadFish } from './download.ts';
 import { facts, piece } from './facts.ts';
 import { linkList } from './links.ts';
 import { createPane } from './pane.ts';
+import { copier } from './fish-link.ts';
 import { showIcon } from './pill.ts';
 import { DOWNLOAD } from './pixel-art/icons.ts';
-import { copier } from './fish-link.ts';
 import { createReporting, reportParts } from './report.ts';
 import type { ReportParts } from './report.ts';
 import { linksOfText, spokenText } from './words.ts';
@@ -55,8 +55,9 @@ export interface ListParts {
     /** Download's icon, filled here. */
     downloadIcon: HTMLElement;
     copy: HTMLButtonElement;
-    /** Copy's icon, filled here, and the line that says what became of a copy. */
+    /** Copy link's icon, filled here. */
     copyIcon: HTMLElement;
+    /** The line that says what became of a copy, to screen readers. */
     copied: HTMLElement;
     foot: ReportParts;
 }
@@ -206,20 +207,21 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
     // stays, and takes the focus from the list, or from where it was when the report was sent (Safari, and Firefox on
     // a Mac, focus no button a click presses: it was on the page): a visitor who put it elsewhere meanwhile keeps it
     // there. Closed meanwhile: the rows are built again on opening
+    const chosen = () => shown[at]?.member;
     const refresh = () => {
         if (pane.hidden) return false;
-        const chosen = shown[at]?.member;
+        const was = chosen();
         const focused = document.activeElement;
         const inside = pane.contains(focused) || focused === sentFrom;
         build();
         at = -1;
-        const index = shown.findIndex((entry) => entry.member === chosen);
+        const index = shown.findIndex((entry) => entry.member === was);
         choose(Math.max(0, index), inside);
         offer();
         return true;
     };
     const reporting = createReporting(parts.foot, lang, {
-        chosen: () => shown[at]?.member,
+        chosen,
         send: (member) => {
             sentFrom = document.activeElement;
             return to.report(member);
@@ -229,14 +231,14 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
 
     showIcon(downloadIcon, DOWNLOAD);
     download.addEventListener('click', () => {
-        const member = shown[at]?.member;
+        const member = chosen();
         if (member) void downloadFish(member, lang);
     });
     const copyLink = copier(copyIcon, lang, (said) => {
         copied.textContent = said;
     });
     copy.addEventListener('click', () => {
-        const member = shown[at]?.member;
+        const member = chosen();
         if (member) copyLink(member.fish.number);
     });
 
@@ -276,7 +278,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
             const option = target instanceof Element ? target.closest('.fish-row') : null;
             return option ? shown.find((entry) => entry.option === option)?.member : undefined;
         },
-        chosen: () => shown[at]?.member,
+        chosen,
         isOpen: () => glass.isOpen(),
         enable(reports) {
             button.hidden = false;

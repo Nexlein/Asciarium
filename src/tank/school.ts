@@ -53,6 +53,9 @@ export interface School {
     arrive(mine: OwnFish, from?: Launch): void;
     /** This fish swims on, but never comes back once a swap takes it out: the visitor reported it. */
     keepOut(id: string): void;
+    /** No swap nor arrival takes this fish out, as the held one: the fish the page's link names, awaited or held for
+     * the visitor even while they look at another; undefined, none. */
+    keep(id: string | undefined): void;
     /** Whether this fish swims in sight: in the cast and the world, faded in, past no wall, done diving or rising. */
     inSight(id: string): boolean;
     /** Every fade done at once: the leaving fish gone, the coming ones whole, and those of the first cast still to
@@ -117,6 +120,7 @@ export function startSchool(
         drawer.remove(id);
     };
     let swapAt = world.t + between(world.random, SWAP_WAIT.min, SWAP_WAIT.max);
+    let kept: string | undefined;
 
     const opacity = (id: string) => {
         const fade = fades.get(id);
@@ -157,7 +161,7 @@ export function startSchool(
                 swapAt = world.t + between(world.random, SWAP_WAIT.min, SWAP_WAIT.max);
                 // A fish fading out swims still: a swap may bring it back once it is gone, not before
                 const waiting = pool.filter(({ id }) => !fades.get(id)?.leaving);
-                const swap = nextSwap(cast, waiting, world.held, world.random);
+                const swap = nextSwap(cast, waiting, [world.held, kept], world.random);
                 if (swap) {
                     cast[cast.indexOf(swap.leaving)] = swap.coming;
                     fadeOut(swap.leaving);
@@ -181,7 +185,7 @@ export function startSchool(
         leave,
         arrive(mine, from) {
             leave(mine.fish.id);
-            const { coming, leaving, former } = arrival(cast, mine, size, world.held, world.random);
+            const { coming, leaving, former } = arrival(cast, mine, size, [world.held, kept], world.random);
             if (former) {
                 former.newest = false;
                 const swimmer = world.fish.find(({ id }) => id === former.fish.id);
@@ -195,6 +199,9 @@ export function startSchool(
             comeIn(coming, from);
         },
         keepOut,
+        keep(id) {
+            kept = id;
+        },
         inSight(id) {
             const swimmer = world.fish.find((fish) => fish.id === id);
             return !!swimmer && !fades.has(id) && cast.some(({ fish }) => fish.id === id) && inSight(world, swimmer);

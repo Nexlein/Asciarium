@@ -11,6 +11,12 @@ describe('a link to a fish', () => {
         );
     });
 
+    it("stays on the page's own host, whatever its path", () => {
+        expect(fishLink(1, { origin: 'https://asciarium.nexlein.dev', pathname: '//elsewhere.test/x' })).toBe(
+            'https://asciarium.nexlein.dev//elsewhere.test/x?fish=1'
+        );
+    });
+
     it('brings the number it asks for, and reads its own link back', () => {
         expect(linkedNumber('?fish=42')).toBe(42);
         expect(linkedNumber(new URL(fishLink(7, { origin: 'https://a.test', pathname: '/fr/' })).search)).toBe(7);

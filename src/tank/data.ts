@@ -1,8 +1,7 @@
 // The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish`, the visitor's own from
 // `GET /api/me` and the fish a link names from `GET /api/fish/{number}`, asked together, a fish reported with
 // `POST /api/report`, a new fish sent with `POST /api/fish` and its form token, and the visitor's links changed with
-// `PATCH /api/me`. The answers are read as untrusted: a fish
-// whose shape is off is left out, never drawn.
+// `PATCH /api/me`. The answers are read as untrusted: a fish whose shape is off is left out, never drawn.
 import {
     ERRORS,
     FOUND_PATH,
@@ -54,8 +53,8 @@ export interface Catch {
     /** The visitor's own fish as the API sees it: none, swimming, hidden by reports, or removed; undefined when its
      * answer cannot be had. */
     me: Me | undefined;
-    /** The fish the page's link names (`?fish=`), when it asks for one: that fish, `missing` when none swims with its
-     * number (hidden, removed or never made), undefined when its answer cannot be had. */
+    /** The fish the page's link names (`?fish=`): that fish, `missing` when none swims with its number (hidden,
+     * removed or never made); undefined when the page asks for none, or its answer cannot be had. */
     linked?: Fish | 'missing' | undefined;
 }
 
@@ -116,7 +115,7 @@ export async function loadFish(linked?: number): Promise<Catch> {
     ]);
     const pool = readFishList(list);
     if (!pool) throw new Error('/api/fish: not a list');
-    return { pool, me, ...(linked === undefined ? {} : { linked: found }) };
+    return { pool, me, linked: found };
 }
 
 /** Reports this fish, as a visitor whose own fish swims. Never rejects: a request that fails, or takes too long, is

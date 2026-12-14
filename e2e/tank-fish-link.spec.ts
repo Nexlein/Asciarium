@@ -90,6 +90,8 @@ test.describe('a link to a fish', () => {
         desktopOnly
     }) => {
         desktopOnly('a mouse');
+        // Still (reduced motion): no fish swims under the mouse between finding a place and pressing there
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         const fish = named();
         await answer(page, { fish });
         await answerFound(page, fish);

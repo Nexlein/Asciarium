@@ -15,7 +15,8 @@ const COPY_SHOWN = 2000;
 
 /** The address that brings this fish: this page's, in its language, with the number and nothing else asked. */
 export function fishLink(number: number, page: Pick<Location, 'origin' | 'pathname'>): string {
-    const link = new URL(page.pathname, page.origin);
+    // Joined, not resolved: a path that began with two slashes would name another host
+    const link = new URL(`${page.origin}${page.pathname}`);
     link.searchParams.set(PARAMETER, String(number));
     return link.href;
 }
@@ -26,8 +27,9 @@ export function linkedNumber(search: string): number | undefined {
     return asked === null ? undefined : readFishNumber(asked);
 }
 
-/** Copies a fish's link and shows what became of it, the icon in `icon` a tick for a moment and its words given to
- * `say`, then empty: a click copies. Never rejects: no clipboard, or one refused, says so. */
+/** A click's copy of a fish's link: each call copies it and shows what became of it, the icon in `icon` a tick and
+ * the words given to `say`, both as they were again a moment later. Never rejects: no clipboard, or one refused, is
+ * said too. */
 export function copier(icon: HTMLElement, lang: Lang, say: (text: string) => void): (number: number) => void {
     let back: number | undefined;
     showIcon(icon, COPY);

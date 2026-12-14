@@ -1,6 +1,8 @@
 // The pointer on the tank (src/tank/pointer.ts), on a made-up tank, without a DOM library: the water under every
 // press, the tank neither paused nor in reduced motion.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { numbered } from '../../tests/fixtures.ts';
+import type { Member } from './cast.ts';
 import { followPointer } from './pointer.ts';
 import type { PointerHandlers } from './pointer.ts';
 import { createWorld } from './sim.ts';
@@ -66,6 +68,20 @@ describe('a mouse pressed on the water', () => {
         followPointer(tank, world, { ...NO_FISH, press });
         tank.dispatchEvent(pressed(0));
         expect(press).toHaveBeenCalledExactlyOnceWith(undefined);
+    });
+
+    it('presses nothing over a fish, which it holds while over it, nor over the words', () => {
+        const world = createWorld(1, { left: 16, right: 800, top: 130, bottom: 500, surface: 30 });
+        const press = vi.fn();
+        const overFish = water();
+        const fish: Member = { fish: numbered(0), depth: 1, own: false, newest: false, hidden: false, reported: false };
+        followPointer(overFish, world, { ...NO_FISH, press, find: () => fish });
+        overFish.dispatchEvent(pressed(0));
+        // Under the words: the intro, not one of its buttons or links
+        const words = Object.assign(water(), { closest: (selector: string) => (selector === '.intro' ? {} : null) });
+        followPointer(words, world, { ...NO_FISH, press });
+        words.dispatchEvent(pressed(0));
+        expect(press).not.toHaveBeenCalled();
     });
 });
 

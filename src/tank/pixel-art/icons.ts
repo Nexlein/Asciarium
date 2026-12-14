@@ -3,8 +3,8 @@
 // name; a whole fish for one colour everywhere. An arrow down into a tray, to download a fish's picture
 // (docs/adr/0037-download-a-fish-as-a-picture.md), crumbs falling, to feed the fish
 // (docs/adr/0038-feeding-the-fish.md), and two sheets, one over the other, to copy a fish's link, a tick once copied
-// (docs/adr/0039-a-link-to-a-fish.md). Each in the colour around it ('o', TONES in rows.ts), put in the
-// page by motifArt (svg.ts). Pure: no page.
+// (docs/adr/0039-a-link-to-a-fish.md). Each in the colour around it ('o', TONES in rows.ts), put in the page by
+// motifArt (svg.ts). Pure: no page.
 import { drawn } from './rows.ts';
 import type { Rows } from './rows.ts';
 

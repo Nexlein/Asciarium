@@ -1,6 +1,6 @@
 // GET /api/fish, the latest fish, GET /api/fish/{number}, one by its number, and POST /api/fish, a new one
-// ([API](../../docs/api.md)). The checks that need no
-// Redis come first, in the order of [ADR 0007](../../docs/adr/0007-no-captcha.md): a refused fish costs no command.
+// ([API](../../docs/api.md)). The checks that need no Redis come first, in the order of
+// [ADR 0007](../../docs/adr/0007-no-captcha.md): a refused fish costs no command.
 import { randomUUID } from 'node:crypto';
 import type { Created, FishList, FoundFish } from '../../shared/api.ts';
 import { FOUND_PATH, TOKEN_MAX_AGE_MS } from '../../shared/api.ts';
