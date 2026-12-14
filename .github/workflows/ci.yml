@@ -94,7 +94,7 @@ jobs:
         # (1 GB) adds a minute or two: the margin is for a slow runner
         timeout-minutes: 20
         container:
-            image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+            image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
             # --user 1001 as in https://playwright.dev/docs/ci#via-containers: the runner's user, who owns the
             # workspace and HOME (/github/home); Firefox refuses to start as root in another user's HOME.
             # --ipc=host: Chromium can run out of shared memory without it (https://playwright.dev/docs/docker)
