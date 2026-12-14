@@ -44,8 +44,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **moderate.ts** (281) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
   - exports: Io, moderate, errorText, writeWhole, readEnv
   - → shared/fish, shared/links, server/rules, server/store/backup, server/store/redis, server/store/store
+- **playwright-image.ts** (93) — Playwright's Docker image, pinned by digest here and nowhere else: the browser tests (.github/workflows/ci.yml) and the visual tests (scr...
+  - exports: pullImage, runPlaywright
+  - ← scripts/visual
 - **test-redis.ts** (48) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
-- **visual.ts** (53) — Visual tests (e2e/visual.spec.ts) in Playwright's Docker image, the one the browser test jobs run in: the same browser, fonts and system ...
+- **visual.ts** (14) — Visual tests (e2e/visual.spec.ts) in Playwright's Docker image (scripts/playwright-image.ts), the one the browser test jobs run in: the s...
+  - → scripts/playwright-image
 - tests: cursors.test.ts, moderate.test.ts
 
 ## server

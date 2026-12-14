@@ -84,21 +84,14 @@ jobs:
                   configPath: ./config/lighthouserc.json
                   uploadArtifacts: true
 
-    # One job per engine, in parallel, in Playwright's image: it carries the three browsers and their system packages,
-    # so nothing installs them through apt. Its tag is the installed @playwright/test version (Playwright finds no
-    # browser otherwise); Renovate moves both in one PR. "Browser tests" below is the check main requires
+    # One job per engine, in parallel, in Playwright's image (scripts/playwright-image.ts pins it): it carries the three
+    # browsers and their system packages, so nothing installs them through apt. "Browser tests" below is the check main
+    # requires
     e2e:
         name: Browser tests (${{ matrix.engine }})
         runs-on: ubuntu-latest
-        # The image pull (1 GB) takes a minute or two, and once took 18 (2026-12-14): the job's margin is for it, the
-        # tests keep their own below
-        timeout-minutes: 35
-        container:
-            image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
-            # --user 1001 as in https://playwright.dev/docs/ci#via-containers: the runner's user, who owns the
-            # workspace and HOME (/github/home); Firefox refuses to start as root in another user's HOME.
-            # --ipc=host: Chromium can run out of shared memory without it (https://playwright.dev/docs/docker)
-            options: --user 1001 --ipc=host
+        # Every step keeps its own limit below: this one only backs them up
+        timeout-minutes: 30
         strategy:
             fail-fast: false # a failure in one engine still shows the others' results
             matrix:
@@ -114,19 +107,26 @@ jobs:
               with:
                   persist-credentials: false
 
-            # mise's Node, as in the other jobs: its directory comes first on PATH, ahead of the image's Node
+            # First: the pull script below runs on mise's Node
             - uses: ./.github/actions/setup
+
+            # A step of its own, not the job's container: GitHub pulls a container's image before any step, where no
+            # step limit reaches and nothing retries, and a stuck pull held this job until its limit (runs 49365198455,
+            # 49319056260). The script kills a stuck pull and tries again
+            - name: Pull Playwright's image
+              timeout-minutes: 8
+              run: node scripts/playwright-image.ts pull
 
             - name: Build
               run: npm run build
 
-            # Against the production build, served with the production headers (playwright.config.ts). WebKit's two
-            # projects take about 8 minutes, and over 11 on a slow runner; the others under 5
+            # Against the production build, served with the production headers (playwright.config.ts), in the image
+            # pulled above: the workspace mounted, the runner's user, the network on
             - name: Run Playwright
               timeout-minutes: 20
               run: |
                   # shellcheck disable=SC2086 # unquoted on purpose: one argument per project
-                  npx playwright test $PROJECTS
+                  node scripts/playwright-image.ts test $PROJECTS
               env:
                   PROJECTS: ${{ matrix.projects }}
 
@@ -155,9 +155,8 @@ jobs:
     visual:
         name: Visual
         runs-on: ubuntu-latest
-        # Under a minute once the image is pulled (2.6 GB): the margin is for a slow pull, as in the browser tests. The
-        # pull once took 15 minutes (2026-12-14)
-        timeout-minutes: 35
+        # Under a minute once the image is pulled; the pull keeps its own limit below
+        timeout-minutes: 20
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -165,8 +164,14 @@ jobs:
 
             - uses: ./.github/actions/setup
 
+            # As in the browser tests: a stuck pull is killed and tried again, within this step's limit
+            - name: Pull Playwright's image
+              timeout-minutes: 8
+              run: node scripts/playwright-image.ts pull
+
             # The same command as locally: build, then compare
             - name: Compare screenshots
+              timeout-minutes: 10
               run: npm run test:visual
 
             # Per failed shot: expected, actual and diff images, also side by side in the HTML report
