@@ -3,9 +3,9 @@
 // turns it off. Off, it is a plain button to a key or an assistive tech's click: a pinch falls at once, where the page
 // chooses, as no pointer says where. On, it is a toggle button, pressed, and any click turns it off. With as many
 // crumbs as the water holds (MAX_CRUMBS in feeding.ts), nothing drops and the status line says why, till the fish eat
-// some or the crumbs on the sand fade: the water loses its crosshair, and the button, once off, reads as unavailable. A moment after a pinch falls in, the status line says how many fish came to
-// eat. Reduced motion hides the button, the pause turns it off: no food falls in still water. Nothing is sent: the
-// crumbs are this visit's only.
+// some or the crumbs on the sand fade: the water loses its cursor for food, and the button, once off, reads as
+// unavailable. A moment after a pinch falls in, the status line says how many fish came to eat. Reduced motion hides
+// the button, the pause turns it off: no food falls in still water. Nothing is sent: the crumbs are this visit's only.
 import type { Lang } from '../core/lang.ts';
 import { holdStill, prefersReducedMotion } from '../ui/motion.ts';
 import { FOOD } from './pixel-art/icons.ts';
@@ -71,7 +71,7 @@ export function createFeeder({ tank, button, icon, said }: FeedParts, lang: Lang
         if (to.drop(x) === 0) say(fullText(lang));
     };
     // Unavailable while held still, or full and off: a button that is on still turns off. The water shows the
-    // crosshair only while a press on it drops food
+    // cursor for food (tank.css) only while a press on it drops food
     const show = () => {
         button.setAttribute('aria-disabled', String(holdStill() || (full && !on)));
         if (on) button.setAttribute('aria-pressed', 'true');

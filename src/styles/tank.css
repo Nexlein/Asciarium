@@ -4,6 +4,8 @@
  * piece here is still; src/tank/decor.ts sets the decor moving, src/tank/tank.ts the rest. Colours: tokens.css.
  */
 
+@import './cursors.css';
+
 /* The footer follows the tank. The surface's waves run along its top edge (.tank-surface) */
 .home {
     --surface-height: 26px;
@@ -338,6 +340,7 @@
     line-height: 1;
     white-space: pre;
     pointer-events: auto;
+    cursor: var(--cursor-fish, auto);
     will-change: transform;
 }
 
@@ -492,9 +495,19 @@
     will-change: transform;
 }
 
-/* Feeding: a press on the water drops a pinch above it (src/tank/feed.ts) */
-.tank-feeding {
-    cursor: crosshair;
+/* The tank's cursors (src/tank/pixel-art/cursors.ts, docs/adr/0041-the-tank-s-cursors.md), in pixels: a hook over a fish
+   (.fish), crumbs while feeding, a press there dropping a pinch (src/tank/feed.ts), each theme's own (cursors.css).
+   The system's cursors on the water, over the words, the panes and a card, as a visitor's larger cursor still serves
+   there; and wherever cursors.css names none: in forced colours, in a browser that takes no image-set() in a cursor,
+   and without the script, which sets the theme */
+.tank-feeding,
+.tank-feeding .fish {
+    cursor: var(--cursor-food, crosshair);
+}
+
+.intro,
+.card {
+    cursor: auto;
 }
 
 /* Pixel motifs (src/tank/pixel-art/motifs.ts, src/tank/seabed/motifs.ts), in a character's place: square pixels,
@@ -939,6 +952,13 @@ html:not(.js) .intro-fish {
     overscroll-behavior: contain;
     scrollbar-color: color-mix(in oklab, var(--ink) 25%, transparent) transparent;
     scrollbar-width: thin;
+}
+
+/* The scrollbar shows more under a mouse, which may take it; a finger's tap would leave it so */
+@media (hover: hover) {
+    :is(.fish-list-rows, .maker-fields, .links-fields):hover {
+        scrollbar-color: color-mix(in oklab, var(--ink) 45%, transparent) transparent;
+    }
 }
 
 /* The links and the foot under the rows leave them room for two rows at least, on a short tank too */

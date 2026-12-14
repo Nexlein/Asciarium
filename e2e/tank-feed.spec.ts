@@ -66,7 +66,7 @@ test('pinches given faster than the fish eat fill the water: then none drops, th
     await expect(crumbs(page)).toHaveCount(MAX_CRUMBS);
     const said = page.locator('.intro-fed');
     await expect(said).toHaveText(en.tank.fedFull);
-    // Still on, and available: the water has lost its crosshair, and a click turns the button off
+    // Still on, and available: the water has lost its cursor for food, and a click turns the button off
     await expect(page.locator('.tank')).not.toHaveClass(/tank-feeding/);
     await expect(feed).toHaveAttribute('aria-disabled', 'false');
     await feed.click();

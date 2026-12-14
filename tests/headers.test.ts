@@ -118,6 +118,14 @@ describe('vercel.json', () => {
         });
     });
 
+    it('caches the cursors for a day, as their names carry no hash', () => {
+        const cursors = vercel.headers.find((rule) => rule.source === '/cursors/(.*)');
+        expect(cursors?.headers).toContainEqual({
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800'
+        });
+    });
+
     it('serves security.txt as plain text', () => {
         const rule = vercel.headers.find((r) => r.source === '/.well-known/security.txt');
         expect(rule?.headers).toContainEqual({ key: 'Content-Type', value: 'text/plain; charset=utf-8' });

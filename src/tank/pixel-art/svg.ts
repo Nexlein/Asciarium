@@ -2,7 +2,7 @@
 // docs/adr/0032-ascii-and-pixel-art-mixed.md): rows of letters as an SVG of square pixels, a path per letter, built
 // through the DOM (docs/architecture.md#rules). A figure's letters name its palette's colours; a motif's name tones
 // of the colour around it (TONES in rows.ts), drawn by the classes in src/styles/tank.css.
-import { PIXEL, TONES } from './rows.ts';
+import { PIXEL, TONES, pathsOf } from './rows.ts';
 import type { Pixels, Rows } from './rows.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -15,13 +15,7 @@ function drawing(rows: Rows, cls: string, paint: (path: SVGPathElement, letter: 
     svg.setAttribute('height', String(rows.length * PIXEL));
     svg.setAttribute('viewBox', `0 0 ${rows[0]!.length} ${rows.length}`);
     svg.setAttribute('aria-hidden', 'true');
-    const runs = new Map<string, string>();
-    rows.forEach((row, y) =>
-        Array.from(row).forEach((ch, x) => {
-            if (ch !== '.') runs.set(ch, `${runs.get(ch) ?? ''}M${x} ${y}h1v1h-1z`);
-        })
-    );
-    for (const [letter, d] of runs) {
+    for (const [letter, d] of pathsOf(rows)) {
         const path = document.createElementNS(SVG, 'path');
         path.setAttribute('d', d);
         paint(path, letter);
