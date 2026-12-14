@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { TEXT_SPACING, addRules, seedRandom } from './tank.ts';
+import { QUIET, TEXT_SPACING, addRules, seedRandom } from './tank.ts';
 
 /** The seabed's characters, as text; how many columns its rows hold, how wide they are drawn, and how wide the floor's
  * plane is. */
@@ -65,7 +65,9 @@ test('the floor is drawn once as the page loads, in the mono font’s columns', 
     });
     await page.goto('/');
     await expect(page.locator('.seabed-grid')).toBeAttached();
-    await page.waitForTimeout(1500);
+    // The font in, then a while for a second floor it would bring
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(QUIET);
     expect(await page.evaluate(() => (window as unknown as { drawn: number }).drawn)).toBe(1);
 });
 

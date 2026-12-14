@@ -3,12 +3,13 @@
 // visitor does lands it at once, and nothing of it plays with motion reduced or the pause on. Every other spec lands
 // it as the page loads (e2e/fixtures.ts). The draws: src/tank/sky.test.ts, src/tank/descent.test.ts.
 import type { Page } from '@playwright/test';
+import { DESCENT, ENTRY } from '../src/tank/descent.ts';
 import { CAST_SIZE } from '../src/tank/school.ts';
 import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { seedRandom } from './tank.ts';
+import { seedRandom, simWait } from './tank.ts';
 
 /** The words' translate, as the camera's animation sets it: "none" once arrived. */
 const wordsTranslate = (page: Page) => page.locator('.intro').evaluate((words) => getComputedStyle(words).translate);
@@ -63,8 +64,9 @@ test.describe('as the page arrives', () => {
         await page.goto('/');
         const phone = await page.evaluate((query) => matchMedia(query).matches, PHONE);
         const size = CAST_SIZE[phone ? 'phone' : 'wide'];
-        // The world's time, which the entries keep, runs slower than the clock where frames are few (WebKit under load)
-        await expect(page.locator('.tank .fish')).toHaveCount(size, { timeout: 15_000 });
+        // The latest plunge, then the latest a fish shows after it (no school here): the world's seconds
+        const last = DESCENT.start[1] + DESCENT.sink[1] * DESCENT.plunge + ENTRY.after[1];
+        await expect(page.locator('.tank .fish')).toHaveCount(size, simWait(last));
         const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
         expect(seen[0]).toBeLessThan(size);
         expect(seen.at(-1)).toBe(size);

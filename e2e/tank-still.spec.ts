@@ -4,7 +4,7 @@ import { en } from '../src/i18n/en.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { animations, countFrames, light } from './tank.ts';
+import { QUIET, animations, countFrames, light, simWait } from './tank.ts';
 
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
@@ -18,7 +18,7 @@ test.describe('with reduced motion', () => {
         await expect(page.locator('.tank .fish')).toHaveCount(5);
         await expect(page.locator('.tank .fish').first()).toHaveCSS('transform', /matrix/);
         await expect.poll(async () => (await light(page)).lit).toBeGreaterThan(0);
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(QUIET);
         expect(await frames()).toBe(0);
         expect((await animations(page)).all).toBe(0);
         await expect(page.locator('.tank .bubble, .tank .snow')).toHaveCount(0);
@@ -53,13 +53,13 @@ test.describe('with reduced motion', () => {
 
 test('reduced motion turned on mid-visit stops the decor and takes the bubbles away', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.tank .bubble').first()).toBeAttached({ timeout: 10_000 });
+    await expect(page.locator('.tank .bubble').first()).toBeAttached(simWait(3));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.locator('.tank .bubble, .tank .snow')).toHaveCount(0);
     expect((await animations(page)).all).toBe(0);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await expect.poll(async () => (await animations(page)).running).toBeGreaterThan(0);
-    await expect(page.locator('.tank .bubble').first()).toBeAttached({ timeout: 10_000 });
+    await expect(page.locator('.tank .bubble').first()).toBeAttached(simWait(3));
 });
 
 test('a card the mouse turned stands straight once reduced motion comes on', async ({ page, desktopOnly }) => {

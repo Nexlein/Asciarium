@@ -157,6 +157,9 @@ test.describe('the list of fish', () => {
         await page.keyboard.press('Escape');
         await expect(name).toHaveText('Nemo');
         await expect(button).toHaveAttribute('aria-expanded', 'true');
+        // The mouse off the tank: left at rest where the row was, over the water once the list closes, it would show
+        // the card of a fish swimming under it
+        await page.mouse.move(0, 0);
         await page.keyboard.press('Escape');
         await expect(button).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator('.card')).toBeHidden();
