@@ -123,18 +123,22 @@ test.describe('reporting a fish', () => {
         // Bubbles, the visitor's own, comes first: it cannot be reported
         await expect(options.nth(0)).toBeFocused();
         await expect(report).toBeDisabled();
-        // Off, it keeps its place in the Tab order, after Download, and Enter asks nothing
+        // Off, it keeps its place in the Tab order, after Download and Copy link, and Enter asks nothing
         await page.keyboard.press('Tab');
         await expect(page.getByRole('button', { name: en.tank.download, exact: true })).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('button', { name: en.tank.copyLink, exact: true })).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(report).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(ask).toBeHidden();
         await page.keyboard.press('Shift+Tab');
         await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Shift+Tab');
         await expect(options.nth(0)).toBeFocused();
         await page.keyboard.press('ArrowDown');
         await expect(report).toBeEnabled();
+        await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
         await expect(report).toBeFocused();
@@ -342,7 +346,8 @@ test.describe('reporting a fish', () => {
             const button = page.getByRole('button', { name: en.tank.list });
             await button.click();
             await page.keyboard.press('ArrowDown');
-            // Past Download, to Report
+            // Past Download and Copy link, to Report
+            await page.keyboard.press('Tab');
             await page.keyboard.press('Tab');
             await page.keyboard.press('Tab');
             await page.keyboard.press('Enter');

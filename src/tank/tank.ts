@@ -349,7 +349,8 @@ export function startTank(): void {
         placeCard();
     };
 
-    // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop
+    // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop but once: as the
+    // linked fish comes in sight (meetLinked)
     const layout = () => {
         // The bar floats on the water, taller with larger text or on two rows: the words and the card keep under it,
         // and the tank, which grows with the words, is measured after them
@@ -427,17 +428,21 @@ export function startTank(): void {
     // mouse passing over fish only looks: the linked fish is there again once it leaves them
     const lookAt = (looked: Member | undefined) => pick(looked ?? list.chosen() ?? linked);
     // The visitor turns to a fish, in the list or with a tap, or away from all (undefined: a press on the water,
-    // Escape): the linked fish is let go, unless it is the one turned to
+    // Escape): the linked fish is let go, unless it is the one turned to, and no longer awaited
     const turnTo = (turned: Member | undefined) => {
+        awaited = undefined;
         if (!turned || turned !== linked) unlink();
         lookAt(turned);
     };
+    // Lets the linked fish go, and its line with it. A link to a fish no longer in the tank says so for the visit
     const unlink = () => {
+        if (!linked) return;
         linked = undefined;
         sayLinked('');
     };
-    // The linked fish, once it swims in sight: held for the visitor, its card open, and said under the count. Not if
-    // they look at another fish by then, or if it left the tank meanwhile
+    // The linked fish, once it swims in sight: held for the visitor, its card open, and said under the count. A fish
+    // under a mouse at rest keeps its card until the mouse leaves it, then the linked one's shows (lookAt). Not if it
+    // left the tank meanwhile
     const meetLinked = () => {
         const member = awaited;
         if (!member || !school) return;
@@ -445,10 +450,9 @@ export function startTank(): void {
         if (!school.cast.includes(member)) awaited = undefined;
         if (!school.inSight(member.fish.id)) return;
         awaited = undefined;
-        if (held) return;
         linked = member;
         sayLinked(linkedHereText(member.fish, lang));
-        pick(member);
+        if (!held) pick(member);
     };
     // The list of fish: it looks at a fish and reports it through the helpers above
     const list = createList(listing, lang, {
@@ -722,10 +726,12 @@ export function startTank(): void {
         (event) => {
             if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return;
             if (!held || held === list.chosen()) return;
-            // Taken: the list, if open, stays open (pane.ts)
+            // Taken: the list, if open, stays open (pane.ts). A card the mouse brought goes, back to the linked fish if
+            // any; the linked fish's own lets it go
             event.preventDefault();
             dismissed = held;
-            turnTo(undefined);
+            if (held === linked) turnTo(undefined);
+            else lookAt(undefined);
         },
         { capture: true }
     );

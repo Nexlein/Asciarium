@@ -8,6 +8,7 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { answer, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
+import { reachedMiddle } from './tank.ts';
 
 /** Answers `GET /api/fish/{number}` from these fish: the one with that number, else 404. The numbers asked, in
  * order. */
@@ -41,6 +42,17 @@ const stubClipboard = (page: Page, refused = false) =>
 
 const copied = (page: Page) => page.evaluate(() => document.documentElement.dataset['copied']);
 
+/** A point of open water: in the tank, with neither a fish, the card, the words nor a control under it. */
+const openWater = (page: Page) =>
+    page.evaluate(() => {
+        for (let y = 200; y < innerHeight - 100; y += 20)
+            for (let x = 40; x < innerWidth - 40; x += 20) {
+                const under = document.elementFromPoint(x, y);
+                if (under?.closest('.tank') && !under.closest('.fish, .card, .intro, a, button')) return { x, y };
+            }
+        return undefined;
+    });
+
 test.describe('a link to a fish', () => {
     test('brings the fish it names in first, held, its card open; the list opens on it; Escape lets it go', async ({
         page,
@@ -73,6 +85,46 @@ test.describe('a link to a fish', () => {
         await expect(line).toBeEmpty();
     });
 
+    test('a mouse over another fish shows its card a moment; Escape goes back to the linked one, a click on the water lets it go', async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a mouse');
+        const fish = named();
+        await answer(page, { fish });
+        await answerFound(page, fish);
+        await page.goto('/?fish=2');
+        const line = page.locator('.intro-linked');
+        const name = page.locator('.card .card-name');
+        await expect(name).toHaveText('Ada');
+        // Another fish, where the mouse reaches it
+        let point: { x: number; y: number } | undefined;
+        await expect
+            .poll(
+                async () => {
+                    for (const other of await page.locator('.tank .fish').all()) {
+                        point = await other.evaluate(reachedMiddle);
+                        if (point) {
+                            await page.mouse.move(point.x, point.y);
+                            if ((await name.textContent()) !== 'Ada') return true;
+                        }
+                    }
+                    return false;
+                },
+                { timeout: 15_000 }
+            )
+            .toBe(true);
+        await expect(line).toHaveText('Here is Ada, #2.');
+        await page.keyboard.press('Escape');
+        await expect(name).toHaveText('Ada');
+        await expect(line).toHaveText('Here is Ada, #2.');
+        const water = await openWater(page);
+        expect(water).toBeDefined();
+        await page.mouse.click(water?.x ?? 0, water?.y ?? 0);
+        await expect(page.locator('.card')).toBeHidden();
+        await expect(line).toBeEmpty();
+    });
+
     test.describe('to a fish no longer in the tank', () => {
         test.use({ allowedErrors: [statusOf(404)] });
 
@@ -85,6 +137,12 @@ test.describe('a link to a fish', () => {
             );
             await expect(page.locator('.intro-count')).toHaveText(fr.tank.countOther.replace('{count}', '4'));
             await expect(page.locator('.card')).toBeHidden();
+            // Said for the visit: the list opened does not take it away
+            await page.getByRole('button', { name: fr.tank.list }).click();
+            await expect(page.getByRole('listbox')).toBeVisible();
+            await expect(page.locator('.intro-linked')).toHaveText(
+                "Le poisson n°\u00a09\u00a0n'est plus dans l'aquarium."
+            );
         });
     });
 
