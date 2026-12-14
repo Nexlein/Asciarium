@@ -1,4 +1,4 @@
-// Pixel art as rows of letters, top first, '.' clear: what the seabed's figures (src/tank/seabed/pixels.ts), its
+// Pixel art as rows of letters, top first, '.' clear: what the seabed's figures (src/tank/seabed/figures.ts), its
 // motifs (src/tank/seabed/motifs.ts) and the tank's own (motifs.ts here) are drawn as, svg.ts puts in the page and
 // cursors.ts writes as files. Pure: no page.
 
