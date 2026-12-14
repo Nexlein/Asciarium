@@ -17,7 +17,7 @@ export function prefersReducedMotion(): boolean {
  * they set them going again. The head script (vite-plugins/head.ts) reads it too, and marks html.still before
  * the first paint, so CSS loops never start.
  */
-const PAUSE_KEY = 'motion-paused';
+export const PAUSE_KEY = 'motion-paused';
 
 /** Fired on window when the pause is switched. */
 const PAUSE_EVENT = 'motionpause';

@@ -32,7 +32,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **tank.ts** (148) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
   - exports: reachedMiddle, reach, transform, cardCoversList, animations, light, countFrames, useFixedDay, seedRandom, seedSequence, TEXT_SPACING, addRules, composedEscape, openMaker
   - → i18n/en, e2e/fixtures
-- tests: a11y.spec.ts, api.spec.ts, gallery.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-cursor.spec.ts, tank-decor.spec.ts, tank-descent.spec.ts, tank-download.spec.ts, tank-feed.spec.ts, tank-fish-link.spec.ts, tank-fish.spec.ts, tank-hint.spec.ts, tank-links.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-report.spec.ts, tank-seabed.spec.ts, tank-search.spec.ts, tank-still.spec.ts, tank-swap.spec.ts, visual.spec.ts
+- tests: a11y.spec.ts, api.spec.ts, gallery.spec.ts, legal.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-cursor.spec.ts, tank-decor.spec.ts, tank-descent.spec.ts, tank-download.spec.ts, tank-feed.spec.ts, tank-fish-link.spec.ts, tank-fish.spec.ts, tank-hint.spec.ts, tank-links.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-report.spec.ts, tank-seabed.spec.ts, tank-search.spec.ts, tank-still.spec.ts, tank-swap.spec.ts, visual.spec.ts
 
 ## scripts
 - **brand-images.ts** (62) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), the icon a...
@@ -214,7 +214,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: fr
   - → i18n/en
   - ← i18n/dictionaries
-- tests: dictionaries.test.ts
+- tests: dictionaries.test.ts, legal.test.ts
 
 ## src/pages
 - **home.ts** (6) — The tank's page (index.html): the bar, and the tank (src/tank/tank.ts).
