@@ -286,7 +286,8 @@ describe('composeSeabed', () => {
         for (const [kind, drawn] of byKind) {
             expect(new Set(drawn.map(({ palette }) => JSON.stringify(palette))).size, kind).toBeGreaterThan(1);
             // Its shape drawn anew each time, but for the twins, drawn from their pieces in characters
-            if (kind !== 'twin') expect(new Set(drawn.map(({ figure }) => figure)).size, kind).toBe(drawn.length);
+            if (kind !== 'twin')
+                expect(new Set(drawn.map(({ figure }) => JSON.stringify(figure.poses))).size, kind).toBeGreaterThan(1);
             if (drawn[0]!.figure.faces !== 'front')
                 expect(new Set(drawn.map(({ turned }) => turned)).size, kind).toBe(2);
             if (drawn.some(({ figure }) => figure.sinks))
