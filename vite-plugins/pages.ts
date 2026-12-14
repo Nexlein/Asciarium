@@ -28,6 +28,7 @@ export interface PageSpec {
 
 export const PAGES: readonly PageSpec[] = [
     { template: 'index.html', path: '/' },
+    { template: 'legal.html', path: '/legal.html' },
     { template: '404.html', path: '/404.html', unlisted: true, switchTo: '/' }
 ];
 
@@ -147,8 +148,8 @@ export function renderPage(html: string, page: PageSpec, lang: Lang): string {
         'lang.other': other,
         // The portfolio in the same language
         'link.portfolio': `${PORTFOLIO}${localizedPath('/', lang)}`,
-        // The Asciarium section of the portfolio's legal page, in the same language
-        'link.legal': `${PORTFOLIO}${localizedPath('/legal.html', lang)}#asciarium`
+        // Asciarium's own legal page, in the same language
+        'link.legal': localizedPath('/legal.html', lang)
     };
     if (!/<html lang="[a-z]+"/.test(html)) throw new Error(`${page.template}: no <html lang>`);
     const marked = fill(fill(html, 'bar', barLines(), page.template), 'seo', seoTags(page, lang, html), page.template);

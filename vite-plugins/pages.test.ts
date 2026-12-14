@@ -15,6 +15,7 @@ import { homeSlash, OG_SIZE, ogImage, outputFile, pageForPath, PAGES, renderPage
 const ROOT = resolve(import.meta.dirname, '..');
 const template = (page: PageSpec) => readFileSync(resolve(ROOT, page.template), 'utf8');
 const home = PAGES.find((page) => page.template === 'index.html')!;
+const legal = PAGES.find((page) => page.template === 'legal.html')!;
 const notFound = PAGES.find((page) => page.template === '404.html')!;
 
 /** The canonical and alternate links in a page, in order. */
@@ -67,8 +68,8 @@ describe('the templates', () => {
         '$template: the footer links to the portfolio and to the legal notice in each language',
         (page) => {
             const hrefs = {
-                en: ['https://nexlein.dev/', 'https://nexlein.dev/legal.html#asciarium'],
-                fr: ['https://nexlein.dev/fr/', 'https://nexlein.dev/fr/legal.html#asciarium']
+                en: ['https://nexlein.dev/', '/legal.html'],
+                fr: ['https://nexlein.dev/fr/', '/fr/legal.html']
             };
             for (const lang of LANGS) {
                 const html = renderPage(template(page), page, lang);
@@ -77,6 +78,29 @@ describe('the templates', () => {
             }
         }
     );
+
+    it('the legal page: listed, its own title, words and canonical, the switch to itself in the other language, a way home', () => {
+        for (const lang of LANGS) {
+            const html = renderPage(template(legal), legal, lang);
+            const words = DICTIONARIES[lang].legal;
+            expect(html).toContain(`<title>${words.title}</title>`);
+            expect(html).toContain(`<h1 class="frame-title">${words.heading}</h1>`);
+            expect(html).toContain(
+                `<link rel="canonical" href="https://asciarium.nexlein.dev${lang === 'en' ? '' : '/fr'}/legal.html" />`
+            );
+            expect(shareTags(html)).toContain(`<meta property="og:title" content="${words.title}" />`);
+            expect(html).not.toContain('noindex');
+            expect(html).toContain(`<a href="${lang === 'en' ? 'https://nexlein.dev/' : 'https://nexlein.dev/fr/'}">`);
+        }
+        expect(langLink(renderPage(template(legal), legal, 'en'))).toContain('href="/fr/legal.html" hreflang="fr"');
+        expect(langLink(renderPage(template(legal), legal, 'fr'))).toContain('href="/legal.html" hreflang="en"');
+        expect(renderPage(template(legal), legal, 'fr')).toContain('<a class="legal-home" href="/fr/">');
+    });
+
+    it('the legal page has no data-static: as on the home, the head script sends a French browser to the French one', () => {
+        expect(template(legal)).toContain('<html lang="en">');
+        expect(template(legal)).not.toContain('data-static');
+    });
 
     it('the home: a canonical link to itself, and an alternate in each language plus x-default', () => {
         expect(links(renderPage(template(home), home, 'en'))).toEqual([
@@ -203,6 +227,8 @@ describe('the files and addresses', () => {
     it.each([
         ['/', 'index.html'],
         ['/fr/', 'fr/index.html'],
+        ['/legal.html', 'legal.html'],
+        ['/fr/legal.html', 'fr/legal.html'],
         ['/404.html', '404.html'],
         ['/fr/404.html', 'fr/404.html']
     ])('%s is written to %s', (path, file) => {
@@ -214,6 +240,8 @@ describe('the files and addresses', () => {
         ['/index.html', 'index.html', 'en'],
         ['/fr/', 'index.html', 'fr'],
         ['/fr/index.html', 'index.html', 'fr'],
+        ['/legal.html', 'legal.html', 'en'],
+        ['/fr/legal.html', 'legal.html', 'fr'],
         ['/404.html', '404.html', 'en'],
         ['/fr/404.html', '404.html', 'fr']
     ])('the dev server renders %s from %s in %s', (path, file, lang) => {
@@ -241,24 +269,25 @@ function answer(url: string) {
     return passed ? 'next' : `${res.statusCode} ${headers.get('Location')}`;
 }
 
+/** A sitemap entry: one page at `path`, with the alternates of its English and French addresses. */
+const sitemapUrl = (path: string, english: string, french: string) => [
+    '  <url>',
+    `    <loc>${SITE}${path}</loc>`,
+    `    <xhtml:link rel="alternate" hreflang="en" href="${SITE}${english}"/>`,
+    `    <xhtml:link rel="alternate" hreflang="fr" href="${SITE}${french}"/>`,
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${english}"/>`,
+    '  </url>'
+];
+
 describe('the sitemap', () => {
-    it('lists the home in each language, with the alternates its links give, and not the 404', () => {
-        const alternates = [
-            '    <xhtml:link rel="alternate" hreflang="en" href="https://asciarium.nexlein.dev/"/>',
-            '    <xhtml:link rel="alternate" hreflang="fr" href="https://asciarium.nexlein.dev/fr/"/>',
-            '    <xhtml:link rel="alternate" hreflang="x-default" href="https://asciarium.nexlein.dev/"/>'
-        ];
+    it('lists the home and the legal page in each language, with the alternates their links give, and not the 404', () => {
         expect(sitemap().split('\n')).toEqual([
             '<?xml version="1.0" encoding="UTF-8"?>',
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
-            '  <url>',
-            '    <loc>https://asciarium.nexlein.dev/</loc>',
-            ...alternates,
-            '  </url>',
-            '  <url>',
-            '    <loc>https://asciarium.nexlein.dev/fr/</loc>',
-            ...alternates,
-            '  </url>',
+            ...sitemapUrl('/', '/', '/fr/'),
+            ...sitemapUrl('/fr/', '/', '/fr/'),
+            ...sitemapUrl('/legal.html', '/legal.html', '/fr/legal.html'),
+            ...sitemapUrl('/fr/legal.html', '/legal.html', '/fr/legal.html'),
             '</urlset>',
             ''
         ]);

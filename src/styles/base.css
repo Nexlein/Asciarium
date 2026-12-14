@@ -1,4 +1,5 @@
-/* Page base: tokens, type, the bar at the top, and the 404's frame. The tank brings its own styles. */
+/* Page base: tokens, type, the bar at the top, the frosted glass, and the 404's frame. The tank and the legal page bring
+   their own styles. */
 @import './tokens.css';
 
 *,
@@ -196,6 +197,44 @@ a {
 html:not(.js) .bar-themes,
 html:not(.js) .bar-pause {
     display: none;
+}
+
+/* Frosted glass, for a fish's card and the panes under the words (tank.css), and the legal page's list (legal.css):
+   the surface seen through, its edge lit from above. Its ::before needs a positioned pane */
+.glass {
+    border-radius: 18px;
+    background: var(--glass);
+    box-shadow:
+        var(--glass-shadow),
+        inset 0 1px 0 color-mix(in oklab, var(--glass-edge) 60%, transparent);
+    font-variant-numeric: tabular-nums;
+    backdrop-filter: blur(18px) saturate(160%);
+
+    /* Forced colours drop the shadow and the lit edge, and keep the glass see-through: a border and the window's
+       colour instead, so the pane has an edge and no fish shows through its words (WCAG 1.4.11) */
+    @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+        background: Canvas;
+    }
+}
+
+.glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+        150deg,
+        var(--glass-edge),
+        transparent 38%,
+        transparent 62%,
+        color-mix(in oklab, var(--cold) 50%, transparent)
+    );
+    mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
 }
 
 /* The 404, between the bar and the footer (the home page lays the tank out itself, in tank.css) */

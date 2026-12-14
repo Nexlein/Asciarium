@@ -1,0 +1,234 @@
+<!doctype html>
+<!--
+    The legal notice and privacy page, rendered once per language by vite-plugins/pages.ts (/legal.html,
+    /fr/legal.html), listed and indexed; the footer of every page links to it. Each row of what the tank keeps is a
+    native <details>, so the page is whole without JavaScript. Its numbers, the cookie's name and the storage keys are
+    tested against the code (src/i18n/legal.test.ts).
+-->
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>{{legal.title}}</title>
+        <meta name="description" content="{{legal.description}}" />
+        <!-- seo -->
+        <link rel="stylesheet" href="/src/styles/base.css" />
+        <link rel="stylesheet" href="/src/styles/legal.css" />
+        <script type="module" src="/src/pages/legal.ts"></script>
+    </head>
+
+    <body>
+        <!-- bar -->
+
+        <main class="legal">
+            <header class="legal-hero">
+                <pre class="frame-fish" aria-hidden="true">&gt;&lt;(((°&gt;</pre>
+                <h1 class="frame-title">{{legal.heading}}</h1>
+                <p class="frame-intro">{{legal.intro}}</p>
+                <a class="legal-home" href="{{link.home}}">{{legal.home}}</a>
+            </header>
+
+            <section class="legal-part" aria-labelledby="keeps">
+                <h2 id="keeps">{{legal.keeps.title}}</h2>
+                <ul class="keeps glass">
+                    <li>
+                        <details class="keep">
+                            <summary>
+                                <span class="keep-glyph" aria-hidden="true">&gt;&lt;&gt;</span>
+                                <span class="keep-item">{{legal.keeps.fish.item}}</span>
+                                <span class="keep-meta">{{legal.keeps.fish.meta}}</span>
+                                <span class="keep-toggle" aria-hidden="true"></span>
+                            </summary>
+                            <div class="keep-body">
+                                <p>{{legal.keeps.fish.what}}</p>
+                                <p>{{legal.keeps.fish.after}}</p>
+                            </div>
+                        </details>
+                    </li>
+                    <li>
+                        <details class="keep">
+                            <summary>
+                                <span class="keep-glyph" aria-hidden="true">--&gt;</span>
+                                <span class="keep-item">{{legal.keeps.links.item}}</span>
+                                <span class="keep-meta">{{legal.keeps.links.meta}}</span>
+                                <span class="keep-toggle" aria-hidden="true"></span>
+                            </summary>
+                            <div class="keep-body">
+                                <p>{{legal.keeps.links.what}}</p>
+                                <p>{{legal.keeps.links.own}}</p>
+                                <p>{{legal.keeps.links.change}}</p>
+                            </div>
+                        </details>
+                    </li>
+                    <li>
+                        <details class="keep">
+                            <summary>
+                                <span class="keep-glyph" aria-hidden="true">{c}</span>
+                                <span class="keep-item">{{legal.keeps.cookie.item}}</span>
+                                <span class="keep-meta">{{legal.keeps.cookie.meta}}</span>
+                                <span class="keep-toggle" aria-hidden="true"></span>
+                            </summary>
+                            <div class="keep-body">
+                                <p><code>__Host-fish</code> {{legal.keeps.cookie.what}}</p>
+                                <p>{{legal.keeps.cookie.why}}</p>
+                                <p>{{legal.keeps.cookie.age}}</p>
+                            </div>
+                        </details>
+                    </li>
+                    <li>
+                        <details class="keep">
+                            <summary>
+                                <span class="keep-glyph" aria-hidden="true">##</span>
+                                <span class="keep-item">{{legal.keeps.network.item}}</span>
+                                <span class="keep-meta">{{legal.keeps.network.meta}}</span>
+                                <span class="keep-toggle" aria-hidden="true"></span>
+                            </summary>
+                            <div class="keep-body">
+                                <p>{{legal.keeps.network.what}}</p>
+                                <p>{{legal.keeps.network.why}}</p>
+                                <p>{{legal.keeps.network.gone}}</p>
+                            </div>
+                        </details>
+                    </li>
+                    <li>
+                        <details class="keep">
+                            <summary>
+                                <span class="keep-glyph" aria-hidden="true">!</span>
+                                <span class="keep-item">{{legal.keeps.reports.item}}</span>
+                                <span class="keep-meta">{{legal.keeps.reports.meta}}</span>
+                                <span class="keep-toggle" aria-hidden="true"></span>
+                            </summary>
+                            <div class="keep-body">
+                                <p>{{legal.keeps.reports.what}}</p>
+                                <p>{{legal.keeps.reports.hide}}</p>
+                                <p>{{legal.keeps.reports.decision}}</p>
+                            </div>
+                        </details>
+                    </li>
+                    <li>
+                        <details class="keep">
+                            <summary>
+                                <span class="keep-glyph" aria-hidden="true">?</span>
+                                <span class="keep-item">{{legal.keeps.searches.item}}</span>
+                                <span class="keep-meta">{{legal.keeps.searches.meta}}</span>
+                                <span class="keep-toggle" aria-hidden="true"></span>
+                            </summary>
+                            <div class="keep-body">
+                                <p>{{legal.keeps.searches.what}}</p>
+                                <p>{{legal.keeps.searches.vercel}}</p>
+                            </div>
+                        </details>
+                    </li>
+                    <li>
+                        <details class="keep">
+                            <summary>
+                                <span class="keep-glyph" aria-hidden="true">~</span>
+                                <span class="keep-item">{{legal.keeps.choices.item}}</span>
+                                <span class="keep-meta">{{legal.keeps.choices.meta}}</span>
+                                <span class="keep-toggle" aria-hidden="true"></span>
+                            </summary>
+                            <div class="keep-body">
+                                <p>{{legal.keeps.choices.what}}</p>
+                                <p>
+                                    {{legal.keeps.choices.keys}} <code>theme</code>, <code>lang</code>,
+                                    <code>motion-paused</code>, <code>tank-hint</code>.
+                                </p>
+                                <p>{{legal.keeps.choices.local}}</p>
+                            </div>
+                        </details>
+                    </li>
+                    <li>
+                        <details class="keep">
+                            <summary>
+                                <span class="keep-glyph" aria-hidden="true">·</span>
+                                <span class="keep-item">{{legal.keeps.nothing.item}}</span>
+                                <span class="keep-meta">{{legal.keeps.nothing.meta}}</span>
+                                <span class="keep-toggle" aria-hidden="true"></span>
+                            </summary>
+                            <div class="keep-body">
+                                <p>{{legal.keeps.nothing.what}}</p>
+                            </div>
+                        </details>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="legal-part" aria-labelledby="who">
+                <h2 id="who">{{legal.who.title}}</h2>
+                <dl class="facts">
+                    <div>
+                        <dt>{{legal.who.publisher}}</dt>
+                        <dd>
+                            {{legal.who.publisherText}}
+                            <a href="mailto:nielsen.combe-bracciale@epitech.eu">nielsen.combe-bracciale@epitech.eu</a>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{{legal.who.host}}</dt>
+                        <dd>{{legal.who.hostText}} <a href="https://vercel.com/contact">vercel.com/contact</a></dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="legal-part" aria-labelledby="rights">
+                <h2 id="rights">{{legal.rights.title}}</h2>
+                <dl class="facts">
+                    <div>
+                        <dt>{{legal.rights.remove}}</dt>
+                        <dd>
+                            {{legal.rights.removeText}}
+                            <a href="mailto:nielsen.combe-bracciale@epitech.eu">nielsen.combe-bracciale@epitech.eu</a>.
+                            {{legal.rights.report}}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{{legal.rights.data}}</dt>
+                        <dd>{{legal.rights.dataText}}</dd>
+                    </div>
+                    <div>
+                        <dt>{{legal.rights.complaint}}</dt>
+                        <dd>{{legal.rights.complaintText}} <a href="https://www.cnil.fr/">cnil.fr</a></dd>
+                    </div>
+                </dl>
+            </section>
+
+            <details class="fine legal-part">
+                <summary><span class="keep-toggle" aria-hidden="true"></span> {{legal.fine.title}}</summary>
+                <dl class="facts">
+                    <div>
+                        <dt>{{legal.fine.controller}}</dt>
+                        <dd>{{legal.fine.controllerText}}</dd>
+                    </div>
+                    <div>
+                        <dt>{{legal.fine.purposes}}</dt>
+                        <dd>{{legal.fine.purposesText}}</dd>
+                    </div>
+                    <div>
+                        <dt>{{legal.fine.basis}}</dt>
+                        <dd>{{legal.fine.basisText}}</dd>
+                    </div>
+                    <div>
+                        <dt>{{legal.fine.processors}}</dt>
+                        <dd>{{legal.fine.processorsText}}</dd>
+                    </div>
+                    <div>
+                        <dt>{{legal.fine.logs}}</dt>
+                        <dd>{{legal.fine.logsText}}</dd>
+                    </div>
+                    <div>
+                        <dt>{{legal.fine.backup}}</dt>
+                        <dd>{{legal.fine.backupText}}</dd>
+                    </div>
+                    <div>
+                        <dt>{{legal.fine.content}}</dt>
+                        <dd>{{legal.fine.contentText}}</dd>
+                    </div>
+                </dl>
+            </details>
+        </main>
+
+        <footer class="foot">
+            <a href="{{link.portfolio}}">{{page.footer}}</a>
+        </footer>
+    </body>
+</html>

@@ -137,6 +137,15 @@ for (const size of ['wide', 'phone'] as const) {
                         await expect(page).toHaveScreenshot(`${name}-${lang}-${theme}-${size}.png`, SHOT);
                     });
 
+        // The legal page as it loads: every row closed, the fine print too
+        for (const theme of THEMES)
+            for (const lang of ['en', 'fr'] as const)
+                test(`legal ${lang} ${theme}`, async ({ page }) => {
+                    await page.addInitScript(settle, theme);
+                    await page.goto(localizedPath('/legal.html', lang));
+                    await expect(page).toHaveScreenshot(`legal-${lang}-${theme}-${size}.png`, SHOT);
+                });
+
         test.describe('an unknown address', () => {
             // The browser's own note that the address answered 404, as in not-found.spec.ts
             test.use({ allowedErrors: [statusOf(404)] });
