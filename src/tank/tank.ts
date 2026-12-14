@@ -14,7 +14,7 @@ import { createCard, withName } from './card.ts';
 import type { Box } from './card.ts';
 import { OWN_DEPTH } from './cast.ts';
 import type { Member } from './cast.ts';
-import { loadFish, loadMe, sendReport } from './data.ts';
+import { loadFish, loadMe, searchLink, sendReport } from './data.ts';
 import { SURFACE, startDecor } from './decor.ts';
 import { planDescent, planEntries, planEntry } from './descent.ts';
 import type { Entry, First } from './descent.ts';
@@ -496,8 +496,27 @@ export function startTank(): void {
         sayLinked(linkedHereText(member.fish, lang));
         if (!held) pick(member);
     };
-    // The list of fish: it looks at a fish and reports it through the helpers above
+    // A fish found by its link and chosen, the list closed (docs/adr/0043-search-by-link.md): it comes into the tank if
+    // it does not swim, then is held for the visitor as a linked fish is, once in sight (meetLinked). The fish the
+    // page's link named, awaited or held, is let go, and the card of any other goes. Awaited before the rest, so the
+    // hint never shows over it; held still, it is there at once
+    const bring = (fish: Fish) => {
+        if (!school) return;
+        awaited = school.bring(fish);
+        unlink();
+        lookAt(undefined);
+        if (holdStill()) {
+            settleWorld(world);
+            school.settle();
+        }
+        sayCast(school);
+        keepLinked();
+        meetLinked();
+    };
+    // The list of fish: it looks at a fish, reports it and finds one by its link through the helpers above
     const list = createList(listing, lang, {
+        find: searchLink,
+        bring,
         cast: () => school?.cast ?? [],
         // Closed, the list looks at none: the linked fish, if still held, comes back
         look: (member) => (member ? turnTo(member) : lookAt(undefined)),
@@ -891,7 +910,7 @@ export function startTank(): void {
     // fall from the sky is a dive from the surface. One swapped out goes out its way (exits.ts), past a wall as far out
     // as one coming in starts
     const ways: Ways = {
-        coming: (member) => entryFor(member, planEntry(Math.random), 0),
+        coming: (member, first) => entryFor(member, planEntry(Math.random, first), 0),
         leaving: (swimmer) => planExit(Math.random, sideTime(world.tank, swimmer, OUT_BEYOND), OUT_BEYOND)
     };
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had

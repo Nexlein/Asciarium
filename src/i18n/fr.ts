@@ -2,7 +2,8 @@
 // on 2026-12-06, the share picture's description and the number "n° 12" on 2026-12-07), to revisit once he sees the
 // page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the maker's buttons and the
 // agreement of its parts, the missing page), on 2026-12-12 (the maker's prompt, its parts' tabs, Forme, Même couleur
-// partout) and on 2026-12-13 (Télécharger, the date on a fish's picture): awaits the owner's sign-off.
+// partout), on 2026-12-13 (Télécharger, the date on a fish's picture) and on 2026-12-14 (the search by link): awaits
+// the owner's sign-off.
 import type { Dictionary } from './en.ts';
 
 // French puts a space before ":", "?", "!" and ";": a no-break one (\u00a0), so the sign never starts a line
@@ -56,6 +57,17 @@ export const fr: Dictionary = {
         copyFailed: 'Impossible de copier le lien.',
         linkedHere: 'Voici {name}, {number}.',
         linkedGone: "Le poisson {number}\u00a0n'est plus dans l'aquarium.",
+        searchLabel: 'Trouver un poisson par LinkedIn ou GitHub',
+        searchPrompt: 'Lien ou pseudo',
+        search: 'Chercher',
+        searching: 'Recherche…',
+        searchNotLink: 'Saisissez un lien LinkedIn ou GitHub, ou un pseudo.',
+        searchNone: "Aucun poisson n'a ce lien.",
+        searchFoundOne: 'Un poisson a ce lien. Choisissez-le pour le faire venir.',
+        searchFoundOther: '{count}\u00a0poissons ont ce lien. Choisissez-en un pour le faire venir.',
+        searchTooMany: "Trop de recherches depuis votre réseau aujourd'hui. Réessayez demain.",
+        searchFailed: "La recherche n'a pas abouti. Réessayez plus tard.",
+        searchResults: 'Poissons avec ce lien',
         since: "Dans l'aquarium depuis le {date}",
         feed: 'Nourrir',
         fedOne: '1\u00a0poisson vient manger.',

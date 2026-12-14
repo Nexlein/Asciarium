@@ -1,6 +1,6 @@
-// A fish's facts, as its card (card.ts) and its row in the list of fish (list.ts) show them: its line of characters,
-// its name and number, the day it was made, its days in the tank, and its marks and states. Built with textContent;
-// each lays the pieces out its own way, and words them its own way (Form).
+// A fish's facts, as its card (card.ts) and its row in the list of fish or a search's results (list.ts, search.ts) show
+// them: its line of characters, its name and number, the day it was made, its days in the tank, and its marks and
+// states. Built with textContent; each lays the pieces out its own way, and words them its own way (Form).
 import type { Lang } from '../core/lang.ts';
 import type { Member } from './cast.ts';
 import { paint } from './render.ts';
@@ -47,4 +47,21 @@ export function facts(member: Member, now: number, lang: Lang, prefix: string, f
             ...statesText(member, lang).map((state) => piece('mark mark-quiet', state))
         ]
     };
+}
+
+/** These pieces with a space between each, as markup written by hand has: never seen, since grid and flex items drop
+ * it, but the row's text keeps its words apart for whatever reads it whole, a copy or a label-in-name check. */
+function spaced(pieces: readonly HTMLElement[]): (HTMLElement | string)[] {
+    return pieces.flatMap((part, at) => (at === 0 ? [part] : [' ', part]));
+}
+
+/** A fish's row, in the list of fish and in a search's results: the fish, its name and number, then its date, days and
+ * marks. The fish drawn in characters is a picture, not words: the row's text is the words it is read with (words.ts:
+ * spokenText). */
+export function rowPieces(member: Member, now: number, lang: Lang): (HTMLElement | string)[] {
+    const { line, name, number, date, days, marks } = facts(member, now, lang, 'fish-row', 'long');
+    line.setAttribute('aria-hidden', 'true');
+    const meta = piece('fish-row-meta');
+    meta.append(...spaced([date, days, ...marks]));
+    return spaced([line, name, number, meta]);
 }

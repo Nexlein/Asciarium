@@ -34,6 +34,17 @@ function drawn(fish: Fish, depth: Depth): Member {
     return { fish, depth, own: false, newest: false, hidden: false, reported: false };
 }
 
+/** A fish found by its link, as it comes: on the middle plane, nobody's own, unmarked. */
+export function stranger(fish: Fish): Member {
+    return drawn(fish, 1);
+}
+
+/** The members a swap or an arrival may take out: not the visitor's own fish, nor those `kept` (held, or linked: see
+ * School.keep), nor the newest unless `newest` says it may go (a newer fish arrives). */
+function free(cast: readonly Member[], kept: readonly (string | undefined)[], newest = false): Member[] {
+    return cast.filter((member) => !member.own && (newest || !member.newest) && !kept.includes(member.fish.id));
+}
+
 /** The fish that swim first. `pool` is the API's list, the highest number first; `me` the visitor's own fish as the
  * API sees it: it swims while it swims, and while reports hide it, shown to its maker alone; `linked`, the fish the
  * page's link names, if any (docs/adr/0039-a-link-to-a-fish.md). The linked fish, the own fish and the newest come
@@ -81,8 +92,23 @@ export function arrival(
     const coming: Member = { fish: me.fish, depth: OWN_DEPTH, own: true, newest, hidden, reported: false };
     const former = newest ? before : undefined;
     if (cast.length < size) return { coming, leaving: undefined, former };
-    const free = cast.filter((member) => !member.own && (newest || !member.newest) && !kept.includes(member.fish.id));
-    return { coming, leaving: drawOne(random, free), former };
+    return { coming, leaving: drawOne(random, free(cast, kept, newest)), former };
+}
+
+/** A fish the visitor found (docs/adr/0043-search-by-link.md) joins a cast it is not in: first, on the middle plane,
+ * where it is seen best, as a linked fish does; marked the newest only by the list. A full cast makes room as an
+ * arrival does: a member other than the own fish, the newest and those `kept` leaves; when nobody may, the cast holds
+ * one more. */
+export function bringing(
+    cast: readonly Member[],
+    fish: Fish,
+    size: number,
+    kept: readonly (string | undefined)[],
+    random: () => number
+): { coming: Member; leaving: Member | undefined } {
+    const coming = stranger(fish);
+    if (cast.length < size) return { coming, leaving: undefined };
+    return { coming, leaving: drawOne(random, free(cast, kept)) };
 }
 
 /** One fish out, one in: a member other than the own fish, the newest and those `kept` (held, its card open, or
@@ -96,8 +122,7 @@ export function nextSwap(
 ): { leaving: Member; coming: Member } | undefined {
     const swimming = new Set(cast.map((member) => member.fish.id));
     const waiting = pool.filter((fish) => !swimming.has(fish.id));
-    const free = cast.filter((member) => !member.own && !member.newest && !kept.includes(member.fish.id));
-    const leaving = drawOne(random, free);
+    const leaving = drawOne(random, free(cast, kept));
     const fish = drawOne(random, waiting);
     if (!leaving || !fish) return undefined;
     return { leaving, coming: drawn(fish, leaving.depth) };

@@ -67,6 +67,18 @@ export const REPORTER_MIN_AGE_MS = DAY_MS;
 export const LIST_CACHE = 's-maxage=15, stale-while-revalidate=45, stale-if-error=86400';
 /** A fish asked for by its number is kept as the list is (`LIST_CACHE`); none swimming with it, as long, never past a
  * failure: a fish made meanwhile shows within a minute, and a number asked again and again costs the store once a
- * quarter of a minute ([ADR 0039](../docs/adr/0039-a-link-to-a-fish.md)). */
+ * quarter of a minute ([ADR 0039](../docs/adr/0039-a-link-to-a-fish.md)). A search is kept so too, found or not: a
+ * link given meanwhile is found within a minute ([ADR 0043](../docs/adr/0043-search-by-link.md)). */
 export const MISSING_CACHE = 's-maxage=15, stale-while-revalidate=45';
 export const HEALTH_CACHE = 's-maxage=300';
+/** A search answers this many fish at most, the latest: enough to tell a few that share a link apart
+ * ([ADR 0043](../docs/adr/0043-search-by-link.md)). */
+export const SEARCH_MOST = 10;
+/** Searches that one network sends to one function instance in a UTC day, on top of its requests
+ * (`INSTANCE_LIMITS`), as they count: a person looks for a few fish, a script for every link it knows
+ * ([ADR 0043](../docs/adr/0043-search-by-link.md)). */
+export const SEARCH_LIMITS = {
+    perAddressDay: 60,
+    perBlockDay: 300,
+    networksKept: INSTANCE_LIMITS.networksKept
+} as const;

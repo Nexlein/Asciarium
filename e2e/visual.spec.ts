@@ -1,16 +1,16 @@
-// Visual tests: a full-page screenshot of each page, of the list at work, of the maker open and of the visitor's own
-// links open, per theme, wide and on a phone, compared with the baselines in visual.spec.ts-snapshots/. Pixels differ
-// between machines, so they run only in Playwright's Docker image, through npm run test:visual (scripts/visual.ts); npm
-// run test:e2e leaves them out. The tank is held still (picture.ts) and the clock fixed, so nothing moves or ages
-// between runs. README.md and docs/design.md show some of the shots: a renamed one needs its link moved
-// (tests/docs.test.ts fails on a dead one). The portfolio's own (e2e/visual.spec.ts there).
+// Visual tests: a full-page screenshot of each page, of the list at work, of a search by link, of the maker open and of
+// the visitor's own links open, per theme, wide and on a phone, compared with the baselines in
+// visual.spec.ts-snapshots/. Pixels differ between machines, so they run only in Playwright's Docker image, through npm
+// run test:visual (scripts/visual.ts); npm run test:e2e leaves them out. The tank is held still (picture.ts) and the
+// clock fixed, so nothing moves or ages between runs. README.md and docs/design.md show some of the shots: a renamed
+// one needs its link moved (tests/docs.test.ts fails on a dead one). The portfolio's own (e2e/visual.spec.ts there).
 import type { Page, Route } from '@playwright/test';
 import type { Lang } from '../src/core/lang.ts';
 import { localizedPath } from '../src/core/lang.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { CAST_SIZE } from '../src/tank/school.ts';
 import { THEMES } from '../src/ui/themes.ts';
-import { answer, answerMaking } from './answers.ts';
+import { answer, answerMaking, answerSearch } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
 import { settle, untilDrawn, varied } from './picture.ts';
 import { openMaker } from './tank.ts';
@@ -57,6 +57,17 @@ async function askReport(page: Page, lang: Lang): Promise<void> {
     await expect(page.locator('.report-ask')).toBeVisible();
 }
 
+/** The list open, a search by a GitHub name made: the visitor's own fish found, in the room of the list. */
+async function searchLink(page: Page, lang: Lang): Promise<void> {
+    const words = DICTIONARIES[lang].tank;
+    await answerSearch(page, FISH);
+    await page.getByRole('button', { name: words.list }).click();
+    const field = page.getByRole('searchbox', { name: words.searchLabel });
+    await field.fill('@fish18');
+    await field.press('Enter');
+    await expect(page.locator('.fish-found')).toHaveCount(1);
+}
+
 /** The maker open, from the fish its fixed random draws (picture.ts), named: the field keeps the focus. */
 async function nameFish(page: Page, lang: Lang): Promise<void> {
     await answerMaking(page);
@@ -79,12 +90,13 @@ async function openLinks(page: Page, lang: Lang): Promise<void> {
 }
 
 /** What each shot shows, past the tank drawn: the home as a first visit finds it, the hint under the words (held
- * still, it says only how to look at a fish), the list at work for a visitor whose fish swims, a first visit making
- * its fish, then on the maker's links, or a visitor whose fish swims changing its links. French for each but the
- * maker's links (the maker's layout) and the other pages (English's layout). */
+ * still, it says only how to look at a fish), the list at work for a visitor whose fish swims, a search finding it, a
+ * first visit making its fish, then on the maker's links, or a visitor whose fish swims changing its links. French for
+ * each but the maker's links (the maker's layout) and the other pages (English's layout). */
 const SCENES = [
     { name: 'home', langs: ['en', 'fr'], own: undefined, act: undefined },
     { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport },
+    { name: 'search', langs: ['en', 'fr'], own: FISH[5], act: searchLink },
     { name: 'maker', langs: ['en', 'fr'], own: undefined, act: nameFish },
     { name: 'maker-links', langs: ['en'], own: undefined, act: typeLink },
     { name: 'links', langs: ['en', 'fr'], own: FISH[5], act: openLinks }

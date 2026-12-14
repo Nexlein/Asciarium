@@ -1,0 +1,156 @@
+// A search for a fish by its maker's link (src/tank/search.ts, docs/adr/0043-search-by-link.md), as the production
+// build serves it: at the top of the list, the fish found as rows; the one chosen comes into the tank as another
+// leaves, then is held for the visitor, its card open; none found, a text that is no link, too many searches and a
+// search that failed are said under the field, and an answer to an older search is moot.
+import type { Page } from '@playwright/test';
+import type { Fish } from '../shared/fish.ts';
+import { en } from '../src/i18n/en.ts';
+import { fr } from '../src/i18n/fr.ts';
+import { latest, numbered } from '../tests/fixtures.ts';
+import { answer, answerSearch, named } from './answers.ts';
+import { expect, statusOf, test } from './fixtures.ts';
+
+/** Fish #400, older than any the list holds, with its maker's links. */
+const wanda = (): Fish => ({ ...numbered(400), name: 'Wanda', links: { linkedin: 'wanda-fish', github: 'Wanda' } });
+
+/** Opens the list, unless `open` already, and searches this text. */
+async function search(page: Page, text: string, words = en.tank, open = true): Promise<void> {
+    if (open) await page.getByRole('button', { name: words.list }).click();
+    await page.getByRole('searchbox', { name: words.searchLabel }).fill(text);
+    await page.getByRole('button', { name: words.search, exact: true }).click();
+}
+
+test.describe('a search by link', () => {
+    test('brings a fish found in as another leaves, held for the visitor, its card open, the list closed', async ({
+        page
+    }) => {
+        const cast = latest(60);
+        await answer(page, { fish: cast });
+        const asked = await answerSearch(page, [...cast, wanda()]);
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        const swimming = await fish.count();
+        await search(page, 'https://www.linkedin.com/in/Wanda-Fish/');
+        await expect(page.locator('.fish-search-said')).toHaveText(en.tank.searchFoundOne);
+        expect(asked).toEqual(['/api/search/linkedin/wanda-fish']);
+        const found = page.locator('.fish-found');
+        await expect(found).toHaveAccessibleName(/^Wanda, #400,/);
+        await found.click();
+        // The list closes, the focus back on its button; the fish comes, then is held with its card open
+        await expect(page.locator('.fish-list')).toBeHidden();
+        await expect(page.getByRole('button', { name: en.tank.list })).toBeFocused();
+        await expect(page.locator('.intro-linked')).toHaveText('Here is Wanda, #400.');
+        await expect(page.locator('.card .card-name')).toHaveText('Wanda');
+        await expect(page.locator('.intro-described')).toHaveText(/including Wanda, /);
+        // Another fish made room: as many swim, once the one leaving is out
+        await expect(fish).toHaveCount(swimming);
+    });
+
+    test('holds a fish found that swims already, and finds a bare name on either site', async ({ page }) => {
+        const fish = named();
+        const ada = fish.find((one) => one.name === 'Ada');
+        if (ada) ada.links = { github: 'Ada-L' };
+        await answer(page, { fish });
+        const asked = await answerSearch(page, fish);
+        await page.goto('/fr/');
+        await search(page, 'ada-l', fr.tank);
+        await expect(page.locator('.fish-search-said')).toHaveText(fr.tank.searchFoundOne);
+        expect(asked).toEqual(['/api/search/name/ada-l']);
+        // The fish found take the room of the list's rows and foot, which come back once the field is emptied
+        const rows = page.locator('.fish-list-rows');
+        await expect(rows).toBeHidden();
+        await expect(page.locator('.fish-list-foot')).toBeHidden();
+        await page.getByRole('searchbox', { name: fr.tank.searchLabel }).fill('');
+        await expect(rows).toBeVisible();
+        await expect(page.locator('.fish-found')).toHaveCount(0);
+        await expect(page.locator('.fish-search-said')).toBeEmpty();
+        await search(page, 'ada-l', fr.tank, false);
+        await page.locator('.fish-found').click();
+        await expect(page.locator('.intro-linked')).toHaveText('Voici Ada, n° 2.');
+        await expect(page.locator('.card .card-name')).toHaveText('Ada');
+        await expect(page.locator('.tank .fish')).toHaveCount(4);
+    });
+
+    test('held still, brings the fish found at once', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const cast = latest(60);
+        await answer(page, { fish: cast });
+        await answerSearch(page, [...cast, wanda()]);
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        const swimming = await fish.count();
+        await search(page, '@wanda');
+        await page.locator('.fish-found').click();
+        await expect(page.locator('.intro-linked')).toHaveText('Here is Wanda, #400.');
+        await expect(page.locator('.card .card-name')).toHaveText('Wanda');
+        await expect(fish).toHaveCount(swimming);
+    });
+
+    test('an answer that comes after a newer search is moot', async ({ page }) => {
+        const fish = named();
+        const ada = fish.find((one) => one.name === 'Ada');
+        if (ada) ada.links = { github: 'Ada-L' };
+        await answer(page, { fish });
+        await answerSearch(page, fish);
+        // The first search's answer held back until the second's is said (the later route answers first)
+        const held = Promise.withResolvers<void>();
+        await page.route('**/api/search/name/ada-l', async (route) => {
+            await held.promise;
+            await route.fulfill({ json: { fish: ada ? [ada] : [] } });
+        });
+        await page.goto('/');
+        const said = page.locator('.fish-search-said');
+        await search(page, 'ada-l');
+        await expect(said).toHaveText(en.tank.searching);
+        await search(page, '@nobody', en.tank, false);
+        await expect(said).toHaveText(en.tank.searchNone);
+        const late = page.waitForResponse('**/api/search/name/ada-l');
+        held.resolve();
+        await late;
+        await expect(said).toHaveText(en.tank.searchNone);
+        await expect(page.locator('.fish-found')).toHaveCount(0);
+    });
+
+    test('says what came of a search that brings no fish, and asks nobody for a text that is no link', async ({
+        page
+    }) => {
+        await answer(page, { fish: named() });
+        const asked = await answerSearch(page, named());
+        await page.goto('/');
+        const said = page.locator('.fish-search-said');
+        const field = page.getByRole('searchbox', { name: en.tank.searchLabel });
+        await search(page, 'https://nexlein.dev');
+        await expect(said).toHaveText(en.tank.searchNotLink);
+        await expect(field).toHaveAttribute('aria-invalid', 'true');
+        expect(asked).toEqual([]);
+        // Typing again: not refused yet. Enter searches
+        await field.fill('@nobody');
+        await expect(field).not.toHaveAttribute('aria-invalid');
+        await field.press('Enter');
+        await expect(said).toHaveText(en.tank.searchNone);
+        await expect(page.locator('.fish-found')).toHaveCount(0);
+        // Closed and opened again: as before any search
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await expect(field).toHaveValue('');
+        await expect(said).toBeEmpty();
+    });
+
+    test.describe('refused', () => {
+        test.use({ allowedErrors: [statusOf(429, 503)] });
+
+        for (const [status, error, said] of [
+            [429, 'too-many', en.tank.searchTooMany],
+            [503, 'unavailable', en.tank.searchFailed]
+        ] as const) {
+            test(`says what a ${status} means`, async ({ page }) => {
+                await answer(page, { fish: named() });
+                await answerSearch(page, [], { status, json: { error } });
+                await page.goto('/');
+                await search(page, 'nexlein');
+                await expect(page.locator('.fish-search-said')).toHaveText(said);
+                await expect(page.locator('.fish-found')).toHaveCount(0);
+            });
+        }
+    });
+});

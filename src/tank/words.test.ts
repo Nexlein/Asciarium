@@ -14,6 +14,7 @@ import {
     fullText,
     linkErrorText,
     linkedGoneText,
+    searchFoundText,
     linkedHereText,
     linksOfText,
     linksTabText,
@@ -336,6 +337,17 @@ describe("a fish's links, in words", () => {
     it('says a fish was not added, after its name or a link was refused', () => {
         expect(notAddedText('name', 'en')).toBe('Your fish was not added. Choose another name.');
         expect(notAddedText('link', 'en')).toBe('Your fish was not added. Check its links.');
+    });
+});
+
+describe('a search by link', () => {
+    it('says how many fish have the link, none apart, in each language', () => {
+        expect(searchFoundText(0, 'en')).toBe('No fish has this link.');
+        expect(searchFoundText(1, 'en')).toBe('1 fish has this link. Choose it to bring it here.');
+        expect(searchFoundText(3, 'en')).toBe('3 fish have this link. Choose one to bring it here.');
+        expect(searchFoundText(0, 'fr')).toBe("Aucun poisson n'a ce lien.");
+        expect(searchFoundText(1, 'fr')).toBe('Un poisson a ce lien. Choisissez-le pour le faire venir.');
+        expect(searchFoundText(3, 'fr')).toBe('3\u00a0poissons ont ce lien. Choisissez-en un pour le faire venir.');
     });
 });
 

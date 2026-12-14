@@ -7,7 +7,7 @@ import {
     TOKEN_MIN_AGE_MS
 } from '../../shared/api.ts';
 import type { NewFish } from '../../shared/api.ts';
-import { TOKEN_KEEP_MS, createFishSender, loadFish, loadMe, saveLinks, sendReport } from './data.ts';
+import { TOKEN_KEEP_MS, createFishSender, loadFish, loadMe, saveLinks, searchLink, sendReport } from './data.ts';
 import type { Draft, FishSender } from './data.ts';
 import { NEMO, numbered } from '../../tests/fixtures.ts';
 
@@ -152,6 +152,27 @@ describe("the visitor's own fish, asked again", () => {
         expect(await loadMe()).toEqual({ status: 'hidden', fish: numbered(1) });
         serve({ '/api/me': [503, { error: 'unavailable' }] });
         expect(await loadMe()).toBeUndefined();
+    });
+});
+
+describe('searching a fish by its link', () => {
+    const search = { kind: 'name', name: 'nexlein' } as const;
+
+    it('asks for the search at its one address, and keeps only whole fish', async () => {
+        const asked = serve({ '/api/search/name/nexlein': [200, { fish: [numbered(3), { id: 'broken' }] }] });
+        expect(await searchLink(search)).toEqual([numbered(3)]);
+        expect(asked.map(({ path }) => path)).toEqual(['/api/search/name/nexlein']);
+    });
+
+    it('says too many past the searches of the day, and failed for anything else', async () => {
+        serve({ '/api/search/name/nexlein': [429, { error: 'too-many' }] });
+        expect(await searchLink(search)).toBe('too-many');
+        serve({ '/api/search/name/nexlein': [503, { error: 'unavailable' }] });
+        expect(await searchLink(search)).toBe('failed');
+        serve({ '/api/search/name/nexlein': [200, { nope: [] }] });
+        expect(await searchLink(search)).toBe('failed');
+        serve({ '/api/search/name/nexlein': [200, new Error('offline')] });
+        expect(await searchLink(search)).toBe('failed');
     });
 });
 

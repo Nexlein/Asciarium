@@ -3,13 +3,15 @@
 // shows its card, as one looked at, and a mouse over a row looks at that row's fish. One Tab stop: the arrows, Home,
 // End and a name's first letters move the choice; Escape closes the list. Each row is read aloud as one line (words.ts:
 // spokenText), as docs/adr/0010-accessibility-and-motion.md asks, in the words it shows
-// (docs/adr/0019-list-in-words.md). Under the rows, the links of the fish chosen (links.ts); its foot downloads that
-// fish's picture (download.ts) and reports it (report.ts). Built with textContent.
+// (docs/adr/0019-list-in-words.md). Over the rows, a search for a fish by its link (search.ts); under them, the links
+// of the fish chosen (links.ts); its foot downloads that fish's picture (download.ts) and reports it (report.ts). Built
+// with textContent.
+import type { Fish } from '../../shared/fish.ts';
 import type { Lang } from '../core/lang.ts';
 import type { Member } from './cast.ts';
 import type { ReportResult } from './data.ts';
 import { downloadFish } from './download.ts';
-import { facts, piece } from './facts.ts';
+import { rowPieces } from './facts.ts';
 import { linkList } from './links.ts';
 import { createPane } from './pane.ts';
 import { copier } from './fish-link.ts';
@@ -17,16 +19,12 @@ import { showIcon } from './pill.ts';
 import { DOWNLOAD } from './pixel-art/icons.ts';
 import { createReporting, reportParts } from './report.ts';
 import type { ReportParts } from './report.ts';
+import { createSearch, searchParts } from './search.ts';
+import type { SearchHandlers, SearchParts } from './search.ts';
 import { linksOfText, spokenText } from './words.ts';
 
 /** Letters typed less than this apart, in milliseconds, make one search. */
 export const TYPED_WAIT = 700;
-
-/** These pieces with a space between each, as markup written by hand has: never seen, since grid and flex items drop
- * it, but the row's text keeps its words apart for whatever reads it whole, a copy or a label-in-name check. */
-function spaced(pieces: readonly HTMLElement[]): (HTMLElement | string)[] {
-    return pieces.flatMap((part, at) => (at === 0 ? [part] : [' ', part]));
-}
 
 /** The list's order: the visitor's fish first, then the newest first. */
 export function listOrder(cast: readonly Member[]): Member[] {
@@ -44,11 +42,13 @@ export function typedRow(names: readonly string[], from: number, typed: string, 
     return -1;
 }
 
-/** The list's parts in the page (index.html): the button, the pane, the list of rows in it, the place for the links of
- * the fish chosen, and its foot, which downloads the picture of the fish chosen, copies its link and reports it. */
+/** The list's parts in the page (index.html): the button, the pane, the search over the rows, the list of rows, the
+ * place for the links of the fish chosen, and its foot, which downloads the picture of the fish chosen, copies its link
+ * and reports it. */
 export interface ListParts {
     button: HTMLButtonElement;
     pane: HTMLElement;
+    search: SearchParts;
     rows: HTMLElement;
     links: HTMLElement;
     download: HTMLButtonElement;
@@ -66,6 +66,7 @@ export interface ListParts {
 export function listParts(words: HTMLElement): ListParts | undefined {
     const button = words.querySelector<HTMLButtonElement>('.intro-list');
     const pane = words.querySelector<HTMLElement>('.fish-list');
+    const search = pane && searchParts(pane);
     const rows = pane?.querySelector<HTMLElement>('.fish-list-rows');
     const links = pane?.querySelector<HTMLElement>('.fish-list-links');
     const foot = pane?.querySelector<HTMLElement>('.fish-list-foot');
@@ -78,6 +79,7 @@ export function listParts(words: HTMLElement): ListParts | undefined {
     if (
         !button ||
         !pane ||
+        !search ||
         !rows ||
         !links ||
         !download ||
@@ -88,7 +90,7 @@ export function listParts(words: HTMLElement): ListParts | undefined {
         !footParts
     )
         return undefined;
-    return { button, pane, rows, links, download, downloadIcon, copy, copyIcon, copied, foot: footParts };
+    return { button, pane, search, rows, links, download, downloadIcon, copy, copyIcon, copied, foot: footParts };
 }
 
 /** What the list asks of the page. */
@@ -102,6 +104,10 @@ interface ListHandlers {
     linked(): Member | undefined;
     /** Reports this fish: what became of it. A fish reported is marked so (Member.reported). */
     report(member: Member): Promise<ReportResult>;
+    /** The swimming fish with a link (search.ts). */
+    find: SearchHandlers['find'];
+    /** Brings a fish found by its link into the tank, once the list closed, for the visitor to see it come. */
+    bring(fish: Fish): void;
 }
 
 /** The list of fish, as the page drives it: its rows and its foot, in a pane it owns (pane.ts). Not a Pane itself:
@@ -136,12 +142,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         option.setAttribute('aria-selected', 'false');
         option.setAttribute('aria-label', spokenText(member, now, lang));
         option.tabIndex = -1;
-        const { line, name, number, date, days, marks } = facts(member, now, lang, 'fish-row', 'long');
-        // The fish drawn in characters is a picture, not words: the row's text is the words it is read with
-        line.setAttribute('aria-hidden', 'true');
-        const meta = piece('fish-row-meta');
-        meta.append(...spaced([date, days, ...marks]));
-        option.append(...spaced([line, name, number, meta]));
+        option.append(...rowPieces(member, now, lang));
         return option;
     };
     // The links of the fish chosen, named after it; none, and the place goes
@@ -200,7 +201,17 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
             at = -1;
             rows.replaceChildren();
             showLinks(undefined);
+            search.reset();
             to.look(undefined);
+        }
+    });
+    // A fish found and chosen: the list closes, the focus back on its button, so the visitor sees the fish come
+    const search = createSearch(parts.search, lang, {
+        find: (asked) => to.find(asked),
+        cast: () => to.cast(),
+        bring(fish) {
+            glass.leave();
+            to.bring(fish);
         }
     });
     // A report came back: the rows again, with their states, and the visitor's own fish as it now stands; the choice

@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { STORE_WAIT_MS } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import type { Links } from '../../shared/links.ts';
+import type { Search } from '../../shared/search.ts';
 import { fieldsOf, parseJson } from '../../shared/json.ts';
 import { windowEnd } from '../../shared/time.ts';
 import { utcDay } from '../network.ts';
@@ -133,6 +134,30 @@ if status == 'swimming' then
     redis.call('ZADD', KEYS[2], ARGV[1], ARGV[2])
 end
 return 'done'`;
+
+// The swimming fish whose links a search finds, as `finds` does (shared/search.ts), the highest number first: only a
+// fish whose JSON holds the name, whatever its case, is decoded. KEYS: the tank; ARGV: the search's kind and name, the
+// most to answer
+const SEARCH = `
+local found = {}
+local most = tonumber(ARGV[3])
+if most <= 0 then return found end
+for _, member in ipairs(redis.call('ZREVRANGE', KEYS[1], 0, -1)) do
+    if string.find(string.lower(member), ARGV[2], 1, true) then
+        local links = cjson.decode(member).links
+        if type(links) == 'table' then
+            local either = ARGV[1] == 'name'
+            local linkedin = (ARGV[1] == 'linkedin' or either) and links.linkedin == ARGV[2]
+            local github = (ARGV[1] == 'github' or either) and type(links.github) == 'string'
+                and string.lower(links.github) == ARGV[2]
+            if linkedin or github then
+                found[#found + 1] = member
+                if #found == most then break end
+            end
+        end
+    end
+end
+return found`;
 
 // KEYS: both fish, the tank; ARGV: each fish's JSON as read, then as it becomes, then its new number. A fish changed
 // since it was read (swapped, deleted) leaves both alone; one hidden meanwhile is fine: its status is read here
@@ -367,6 +392,11 @@ export class RedisStore implements OwnerStore {
     async numbered(number: number): Promise<Fish | undefined> {
         const [member] = (await this.#one(['ZRANGE', 'tank', number, number, 'BYSCORE'])) as string[];
         return member === undefined ? undefined : (JSON.parse(member) as Fish);
+    }
+
+    async search({ kind, name }: Search, most: number): Promise<Fish[]> {
+        const members = await this.#one(evalCommand(SEARCH, ['tank'], [kind, name, most]));
+        return (members as string[]).map((member) => JSON.parse(member) as Fish);
     }
 
     async #change(script: string, id: string, ...more: number[]): Promise<OwnerOutcome> {

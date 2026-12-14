@@ -1,9 +1,10 @@
 // The tank's API, answered in a browser test: made-up fish, the two questions the page asks as it loads, a fish asked
-// for by its number (a link's), and a new fish with its form token. The preview's store is shared by every test, so
-// the tests that draw fish answer for it (tank-*.spec.ts, a11y.spec.ts).
+// for by its number (a link's) or by a link (a search's), and a new fish with its form token. The preview's store is
+// shared by every test, so the tests that draw fish answer for it (tank-*.spec.ts, a11y.spec.ts).
 import type { Page } from '@playwright/test';
 import type { ApiError, Created, FishList, FormToken, FoundFish, Me, NewFish } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
+import { finds, readSearchPath } from '../shared/search.ts';
 import { latest } from '../tests/fixtures.ts';
 
 /** Four fish, the highest number first: Nemo #3, Ada #2, Bubbles #1, Dory #0. */
@@ -87,6 +88,22 @@ export async function answerFound(page: Page, fish: Fish[]): Promise<number[]> {
         return found
             ? route.fulfill({ json: { fish: found } satisfies FoundFish })
             : route.fulfill({ status: 404, json: { error: 'not-found' } satisfies ApiError });
+    });
+    return asked;
+}
+
+/** Answers `GET /api/search/{kind}/{name}` from these fish, as the store finds them (shared/search.ts), or with this
+ * refusal. The addresses asked, in order. */
+export async function answerSearch(page: Page, fish: Fish[], refusal?: Refusal): Promise<string[]> {
+    const asked: string[] = [];
+    await page.route('**/api/search/**', (route) => {
+        const { pathname } = new URL(route.request().url());
+        asked.push(pathname);
+        if (refusal) return route.fulfill({ status: refusal.status, json: refusal.json });
+        const search = readSearchPath(pathname);
+        if (!search) return route.fulfill({ status: 404, json: { error: 'not-found' } satisfies ApiError });
+        const found = fish.filter((one) => finds(search, one.links)).toSorted((a, b) => b.number - a.number);
+        return route.fulfill({ json: { fish: found } satisfies FishList });
     });
     return asked;
 }

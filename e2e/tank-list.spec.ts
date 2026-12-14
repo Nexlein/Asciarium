@@ -82,17 +82,17 @@ test.describe('the list of fish', () => {
         await expect(options).toHaveCount(0);
         await expect(card).toBeHidden();
         await expect(page.locator('.tank .fish-held')).toHaveCount(0);
-        // From its button too
+        // From the search over the rows too: Shift+Tab from a row goes to it, then to the list's button
         await page.keyboard.press('Enter');
         await expect(options).toHaveCount(4);
         await page.keyboard.press('Shift+Tab');
-        await expect(button).toBeFocused();
+        await expect(page.getByRole('button', { name: en.tank.search, exact: true })).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(button).toHaveAttribute('aria-expanded', 'false');
         await expect(page.locator('.tank .fish-held')).toHaveCount(0);
     });
 
-    test('a list long enough to scroll is no stop of its own for Tab: Shift+Tab goes from a row to its button', async ({
+    test('a list long enough to scroll is no stop of its own for Tab: Shift+Tab goes from a row to the search', async ({
         page,
         desktopOnly
     }) => {
@@ -107,7 +107,7 @@ test.describe('the list of fish', () => {
         await expect(rows.getByRole('option')).toHaveCount(24);
         expect(await rows.evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true);
         await page.keyboard.press('Shift+Tab');
-        await expect(button).toBeFocused();
+        await expect(page.getByRole('button', { name: en.tank.search, exact: true })).toBeFocused();
     });
 
     test('a mouse over a row looks at its fish, and back at the one chosen off the list; a click chooses', async ({

@@ -259,6 +259,26 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.numbered(1)).toBeUndefined();
         });
 
+        it('finds the swimming fish with a link, the highest number first, as many as asked; none hidden', async () => {
+            const store = await fresh();
+            const first = await store.setLinks(await store.create(newFish('First')), LINKED);
+            const second = await store.setLinks(await store.create(newFish('Second')), { github: 'nielsen-cb' });
+            await store.create(newFish('Bare'));
+            const third = await store.setLinks(await store.create(newFish('Third')), { linkedin: 'nielsen-cb' });
+            expect(await store.search({ kind: 'name', name: 'nielsen-cb' }, 10)).toEqual([third, second, first]);
+            expect(await store.search({ kind: 'linkedin', name: 'nielsen-cb' }, 10)).toEqual([third, first]);
+            expect(await store.search({ kind: 'github', name: 'nexlein' }, 10)).toEqual([first]);
+            expect(await store.search({ kind: 'name', name: 'nielsen-cb' }, 2)).toEqual([third, second]);
+            expect(await store.search({ kind: 'name', name: 'nielsen-cb' }, 0)).toEqual([]);
+            // A name inside another field, or part of a link, finds nothing
+            expect(await store.search({ kind: 'name', name: 'first' }, 10)).toEqual([]);
+            expect(await store.search({ kind: 'name', name: 'nielsen' }, 10)).toEqual([]);
+            if (typeof third === 'string' || typeof first === 'string') throw new Error('links not set');
+            await store.hide(third.id);
+            await store.remove(first.id);
+            expect(await store.search({ kind: 'name', name: 'nielsen-cb' }, 10)).toEqual([second]);
+        });
+
         it('hides a swimming fish until the owner decides', async () => {
             const store = await fresh();
             const fish = await store.create(newFish());
