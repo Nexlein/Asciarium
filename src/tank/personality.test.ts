@@ -88,4 +88,23 @@ describe("a fish's personality", () => {
             expect(swim.strides.glide).toBeLessThan(swim.strides.burst);
         }
     });
+
+    it('gives each fish its own appetite: gluttons, fish that let most crumbs go by, full after two crumbs or three', () => {
+        const wants = MANY.map(({ appetite }) => appetite.want);
+        expect(wants.filter((want) => want < 0.3).length).toBeGreaterThan(MANY.length * 0.1);
+        expect(wants.filter((want) => want > 0.7).length).toBeGreaterThan(MANY.length * 0.1);
+        expect(shares(({ appetite }) => String(appetite.bites))).toEqual(
+            new Map([
+                ['2', expect.any(Number)],
+                ['3', expect.any(Number)]
+            ])
+        );
+        for (const { appetite } of MANY) {
+            expect(appetite.start).toBeGreaterThan(0);
+            expect(appetite.start).toBeLessThanOrEqual(1);
+            expect(appetite.rush).toBeGreaterThan(1);
+            expect(appetite.sight).toBeGreaterThan(0);
+            expect(appetite.regrow).toBeGreaterThan(0);
+        }
+    });
 });

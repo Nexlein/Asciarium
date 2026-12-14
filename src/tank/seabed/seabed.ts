@@ -2,6 +2,7 @@
 // in place of the floor the page holds without JavaScript (draw.ts), and alive (life.ts). Laid out again only when
 // the floor's columns change: a new width or screen, or a column measured at another width.
 import { OVERHANG } from '../render.ts';
+import type { Tank } from '../sim.ts';
 import { screen } from '../screen.ts';
 import { seeded } from '../chance.ts';
 import { composeSeabed } from './compose.ts';
@@ -17,7 +18,13 @@ export interface SeabedHandle {
     layout(width: number): void;
     /** Follows the pause, reduced motion and, when given, whether the seabed is in sight: call it when any changes. */
     sync(shown?: boolean): void;
+    /** Where crumbs rest, in the tank's pixels: the sand's top, or a rock's, as laid out; none before the floor is
+     * drawn. Reads the page: at a layout only. */
+    sand(): Tank['sand'];
 }
+
+/** A crumb rests this many pixels under its column's top, on the sand's outline as drawn (LIFT.ground, draw.ts). */
+const SAND_LIFT = 4;
 
 /** How wide a column of the grid is drawn, in pixels: read from the page, which may round the font's advance at
  * this small size (12 px of IBM Plex Mono, 7.2 px by its metrics, is drawn 7 px wide on some systems). 0 for a floor
@@ -58,5 +65,16 @@ export function startSeabed(parts: SeabedParts, seed: number, mix: Mix): SeabedH
         shown = next;
         life?.sync();
     };
-    return { layout, sync };
+    const sand = (): Tank['sand'] => {
+        if (!drawn) return undefined;
+        const { layer, cell, tops } = drawn.sand;
+        // The plane overhangs the tank: its foot, OVERHANG under the tank's, in the tank's pixels
+        const foot = layer.offsetHeight - OVERHANG;
+        return {
+            left: -OVERHANG,
+            step: cell,
+            tops: tops.map((rows) => foot - GRID.base - rows * GRID.line + SAND_LIFT)
+        };
+    };
+    return { layout, sync, sand };
 }

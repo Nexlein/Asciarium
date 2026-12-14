@@ -107,6 +107,9 @@
     --rock: light-dark(#7a6550, color-mix(in oklab, var(--ink) 52%, var(--bg)));
     --rock-fill: light-dark(#dccbab, color-mix(in oklab, var(--ink) 22%, var(--bg)));
 
+    /* Food for the fish (src/styles/tank.css): a flake's warm brown, lighter in the dark, never a bubble's cold */
+    --food: light-dark(#b45a1c, #ffa25c);
+
     /* The seabed's solid sand and rock under their characters, and the sand deeper down, under the footer
        (src/styles/seabed.css): the floor's colours sunk into the deep water */
     --ground: light-dark(

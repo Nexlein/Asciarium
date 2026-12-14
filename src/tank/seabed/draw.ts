@@ -54,6 +54,9 @@ export interface DrawnSeabed {
         ways: [Way, ...Way[]];
         tempo: number;
     };
+    /** The top of what stands on the floor, sand or rock, in rows over the floor's foot, a column each from the
+     * plane's left; the layer they stand in, and its columns' width: crumbs of food rest there (sim.ts). */
+    sand: { layer: HTMLElement; cell: number; tops: number[] };
     remove(): void;
 }
 
@@ -223,9 +226,18 @@ function anemone(parent: HTMLElement, cell: number, living: Seabed['anemones'][n
     return tentacles;
 }
 
+/** The top of what stands on the floor, a column each: the sand, or a rock's top where it is higher. */
+function topsOf({ level, rocks }: Seabed): number[] {
+    const tops = [...level];
+    for (const { col, row, profile } of rocks)
+        profile.forEach((rows, i) => (tops[col + i] = Math.max(tops[col + i]!, row + rows)));
+    return tops;
+}
+
 /** Draws the seabed `cell` pixels a column, in place of what the floor held: the page's own drawing, still without
  * JavaScript, or the seabed drawn before. */
 export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, cell: number): DrawnSeabed {
+    const tops = topsOf(seabed);
     const layer = document.createElement('div');
     layer.className = 'seabed';
     floor.replaceChildren(layer);
@@ -354,12 +366,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
                 return { x: col * cell, y: -heights[under]! * GRID.line };
             });
         const ways: [Way, ...Way[]] = [way(seabed.level)];
-        if (seabed.rocks.length) {
-            const tops = [...seabed.level];
-            for (const { col, row, profile } of seabed.rocks)
-                profile.forEach((rows, i) => (tops[col + i] = Math.max(tops[col + i]!, row + rows)));
-            ways.push(way(tops));
-        }
+        if (seabed.rocks.length) ways.push(way(tops));
         walker = { element, walk, halt, steps, ways, tempo };
     }
 
@@ -380,6 +387,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         shrimps,
         glows,
         crab: walker,
+        sand: { layer, cell, tops },
         remove() {
             layer.remove();
             back.remove();

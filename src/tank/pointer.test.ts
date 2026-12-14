@@ -15,7 +15,15 @@ afterEach(() => {
 
 const ignore = () => undefined;
 /** A page with no fish under the pointer. */
-const NO_FISH: PointerHandlers = { find: ignore, nearest: ignore, mouse: ignore, hover: ignore, press: ignore };
+const NO_FISH: PointerHandlers = {
+    find: ignore,
+    nearest: ignore,
+    mouse: ignore,
+    hover: ignore,
+    press: ignore,
+    feeding: () => false,
+    feed: ignore
+};
 
 /** A tank at the window's top left corner, all water. */
 function water(): HTMLElement {
@@ -63,5 +71,21 @@ describe('a pen on the water', () => {
         tank.dispatchEvent(pen('pointerdown', 0));
         tank.dispatchEvent(pen('pointerup', 0));
         expect(world.ripples).toEqual([expect.objectContaining({ x: 400, y: 300 })]);
+    });
+});
+
+describe('feeding', () => {
+    it('drops a pinch above a press on the water, a mouse’s or a pen’s, and startles no fish, nor takes one', () => {
+        const world = createWorld(1, { left: 16, right: 800, top: 130, bottom: 500, surface: 30 });
+        const tank = water();
+        const fed: number[] = [];
+        const press = vi.fn();
+        followPointer(tank, world, { ...NO_FISH, press, feeding: () => true, feed: (x) => fed.push(x) });
+        tank.dispatchEvent(pressed(0));
+        tank.dispatchEvent(pen('pointerdown', 0));
+        tank.dispatchEvent(pen('pointerup', 0));
+        expect(fed).toEqual([400, 400]);
+        expect(world.ripples).toHaveLength(0);
+        expect(press).not.toHaveBeenCalled();
     });
 });

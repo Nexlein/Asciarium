@@ -2,6 +2,8 @@
 // runs it in Node. Every length is a CSS pixel of the tank; the renderer measures, the world only moves things.
 import { between, drawOne, drawUpTo, seeded } from './chance.ts';
 import type { Random } from './chance.ts';
+import { GULP_TIME, MAX_CRUMBS, atMouth, drawPinch, inWater, mealFor, moveCrumb, reaches } from './feeding.ts';
+import type { Crumb, Eater, Head, Pinch } from './feeding.ts';
 import { GLYPHS, glyph } from './glyphs.ts';
 import { personalityOf } from './personality.ts';
 import type { Gait, Move, Personality } from './personality.ts';
@@ -23,6 +25,9 @@ export interface Tank {
     /** The bar's controls, floating on the water: a bubble that rises beneath them pops at their foot, never behind
      * their words. */
     bar?: { left: number; right: number; bottom: number };
+    /** The sand's top, where a crumb comes to rest: pixels down, one every `step` pixels across from `left`. Without
+     * it (a floor not drawn yet), crumbs rest a little under the fish's lowest line. */
+    sand?: { left: number; step: number; tops: readonly number[] };
 }
 
 /** The plane a fish swims in: far (small, slow, hazed), middle, near (big, quick). */
@@ -104,6 +109,14 @@ export interface Swimmer {
               fall?: { height: number; time: number; took: number; bubbles: number };
           }
         | undefined;
+    /** How hungry it is, from 0 (full) to 1 (starving): it grows back in its own time (`appetite.regrow`). */
+    hunger: number;
+    /** The crumb it goes for, by id, if any (feeding.ts), and the lane it swam in before, to go back to after. */
+    meal: number | undefined;
+    home: number | undefined;
+    /** Seconds left of its gulp, its mouth open then shut on a crumb; seconds it still swims slower, full. */
+    gulp: number;
+    sated: number;
 }
 
 /** Where a fish's gait has it: going, gliding (its body still) or at rest. */
@@ -168,6 +181,12 @@ export interface World {
     ventRandom: Random;
     /** Time received but not simulated yet: less than one step. */
     pending: number;
+    /** The crumbs in the water or on the sand, the pinches the visitor gave not yet told of, and the ids the next crumb
+     * and the next pinch take. */
+    crumbs: Crumb[];
+    pinches: Pinch[];
+    crumbId: number;
+    pinchId: number;
 }
 
 /** One step of the world, in seconds: as often as most screens draw. */
@@ -201,6 +220,19 @@ export const RIPPLE_LIFE = 3.5;
 const STARTLE_RADIUS = 140;
 const DASH_TIME = 1.5;
 const DASH_BOOST = 2.5;
+/** A fish going for a crumb climbs or dives toward it this many pixels a second, at most: faster than a crumb sinks
+ * (KINDS in feeding.ts). Done, it goes back to its lane, this many lanes a second at most. One full swims SATED_SLOW
+ * slower, easing back to its pace over SATED_TIME seconds; full is a hunger under FULL. */
+const CHASE_CLIMB = 80;
+const HOME_CLIMB = 0.08;
+const SATED_SLOW = 0.35;
+const SATED_TIME = 20;
+const FULL = 0.05;
+/** Crumbs with no sand under them rest this many pixels under the fish's lowest line. */
+const UNDER_FISH = 40;
+/** Seconds after a pinch falls in before the fish that went for it are told: as long as the crumbs take to sink
+ * among them, and the fish to see them. */
+const NEWS_AFTER = 5;
 /** How many places across a new fish tries, at most, to start clear of the others. */
 const PLACES = 12;
 /** A fish starts in the emptiest lane this far, in the tank's heights, from the height it likes; a roamer roams as far
@@ -260,7 +292,11 @@ export function createWorld(seed: number, tank: Tank): World {
         bubbleId: 0,
         random: seeded(seed),
         ventRandom: seeded(seed ^ VENT_SALT),
-        pending: 0
+        pending: 0,
+        crumbs: [],
+        pinches: [],
+        crumbId: 0,
+        pinchId: 0
     };
 }
 
@@ -388,7 +424,12 @@ export function addFish(
         roam: undefined,
         nextRoam: between(random, ...ROAM_WAIT),
         pitch: dive ? -dive.nose : 0,
-        dive
+        dive,
+        hunger: personality.appetite.start,
+        meal: undefined,
+        home: undefined,
+        gulp: 0,
+        sated: 0
     };
     if (from?.way === 'dive') splash(world, swimmer, from.bubbles);
     swimmer.reach = aheadOf(personality.turn, shapeOf(tank, swimmer));
@@ -681,8 +722,9 @@ function rouse(random: Random, fish: Swimmer): void {
     fish.drive = Math.max(fish.drive, STRIDES.go);
 }
 
-/** The share of its speed a fish's gait and moves ask for now: none in a pause. */
+/** The share of its speed a fish's gait and moves ask for now: its all going for a crumb, none in a pause. */
 function driveFor(fish: Swimmer): number {
+    if (fish.meal !== undefined) return STRIDES.go;
     if (fish.move?.kind === 'pause') return 0;
     const { gait, strides } = fish.personality.swim;
     if (fish.stride.kind === 'go') return gait === 'strokes' ? strides.burst : STRIDES.go;
@@ -696,11 +738,18 @@ function moodOf(fish: Swimmer, t: number): number {
     return 1 + swing * (0.6 * cycle(0) + 0.4 * cycle(1));
 }
 
-/** A roamer, now and then, goes to another height about the one it likes, easing in and out, as fast as it climbs. */
+/** A roamer, now and then, goes to another height about the one it likes, easing in and out, as fast as it climbs.
+ * A fish back from a crumb eases back to its lane the same way. */
 function roam(world: World, fish: Swimmer): void {
     const { path } = fish.personality.swim;
-    if (path.style !== 'roams') return;
+    // Any fish eases back to its lane after crumbs, till it is there, a turn's end on the way or not; a roamer alone
+    // goes on to others
+    if (!fish.roam && fish.home !== undefined) {
+        const took = Math.max(Math.abs(fish.home - fish.lane) / HOME_CLIMB, 1);
+        fish.roam = { from: fish.lane, to: fish.home, time: 0, took };
+    }
     if (!fish.roam) {
+        if (path.style !== 'roams') return;
         fish.nextRoam -= STEP;
         if (fish.nextRoam > 0) return;
         fish.nextRoam = between(world.random, ...ROAM_WAIT);
@@ -712,7 +761,9 @@ function roam(world: World, fish: Swimmer): void {
     const done = Math.min(fish.roam.time / took, 1);
     fish.lane = from + (to - from) * done * done * (3 - 2 * done);
     fish.line = lineOf(world.tank, fish.lane, fish.bob);
-    if (done === 1) fish.roam = undefined;
+    if (done < 1) return;
+    fish.roam = undefined;
+    if (to === fish.home) fish.home = undefined;
 }
 
 /** A move under way goes on to its end; a fish free to (`may`) makes its next one when its wait is out: a sprint, a
@@ -770,6 +821,12 @@ function pitch(fish: Swimmer, rising: number, level: boolean): void {
 
 function swim(world: World, fish: Swimmer): void {
     const { tank } = world;
+    // Hungry again in its own time; a gulp, and the slow swim of a fish full, wear off
+    fish.hunger = Math.min(fish.hunger + STEP / fish.personality.appetite.regrow, 1);
+    fish.gulp = Math.max(fish.gulp - STEP, 0);
+    fish.sated = Math.max(fish.sated - STEP, 0);
+    // The crumb it goes for: no other move, no roaming, its line after the crumb, at its best pace once it faces it
+    const meal = fish.meal === undefined ? undefined : world.crumbs.find(({ id }) => id === fish.meal);
     // Held, it brakes and floats where it stopped, a turn under way paused; let go, it speeds up again
     const held = fish.id === world.held;
     fish.going = held
@@ -786,8 +843,8 @@ function swim(world: World, fish: Swimmer): void {
     // One past a wall swims in, never further out; once in, the walls hold it. It roams once in
     const coming = pastWall(tank, fish);
     if (loose) stride(world, fish);
-    if (loose && !fish.move && !coming) roam(world, fish);
-    moveOn(world, fish, loose && fish.dash === 0);
+    if (loose && !fish.move && !coming && !meal) roam(world, fish);
+    moveOn(world, fish, loose && fish.dash === 0 && !meal);
     fish.drive += (driveFor(fish) - fish.drive) * Math.min(STEP * fish.personality.swim.strides.ease, 1);
     let pace = fish.going * fish.drive * moodOf(fish, world.t);
     if (fish.turn) {
@@ -798,6 +855,8 @@ function swim(world: World, fish: Swimmer): void {
         pace *= 1 + (DASH_BOOST * fish.personality.swim.habits.dash * fish.dash) / DASH_TIME;
         fish.dash = Math.max(fish.dash - STEP, 0);
     }
+    if (meal && !fish.turn) pace *= fish.personality.appetite.rush;
+    pace *= 1 - (SATED_SLOW * fish.sated) / SATED_TIME;
     fish.pace = pace;
     fish.beat += fish.personality.swim.beat * (HELD_BEAT + (1 - HELD_BEAT) * Math.min(pace, MOST_BEAT)) * STEP;
     const heading = fish.facing === 'right' ? 1 : -1;
@@ -807,6 +866,7 @@ function swim(world: World, fish: Swimmer): void {
         Math.min(tank.left, fish.x),
         Math.max(tank.left + travel, fish.x)
     );
+    if (meal) towardCrumb(world, fish, meal);
     const before = fish.y;
     fish.y = bobbed(fish, world.t);
     // Diving, its nose points down as steep as it falls, and comes up level with its line
@@ -835,9 +895,44 @@ function swim(world: World, fish: Swimmer): void {
         const ahead = Math.min(coast + fish.reach, travel / 4);
         // Room left once it coasted, one step's swim allowed: the zone above is entered within a step
         const free = space - coast + fish.speed * pace * STEP;
-        if (space <= ahead) startTurn(world, fish, true, free);
+        // Going for a crumb, it turns round only to face it, and swims on to the wall if it is there
+        if (meal) {
+            if (crumbBehind(fish, meal)) startTurn(world, fish, true, free);
+        } else if (space <= ahead) startTurn(world, fish, true, free);
         else if (world.random() < STEP / fish.personality.swim.habits.wander) startTurn(world, fish, false, free);
     }
+}
+
+/** Where a fish's mouth is: the middle of its head's character's edge. */
+function mouthOf(fish: Swimmer): { x: number; y: number } {
+    return { x: fish.facing === 'right' ? fish.x + fish.width : fish.x, y: fish.y + fish.height / 2 };
+}
+
+/** A fish's head as feeding.ts sees it: its front half and a character ahead, its mouth's height. */
+function headOf(fish: Swimmer): Head {
+    const middle = fish.x + fish.width / 2;
+    const character = fish.width / fish.count;
+    const y = fish.y + fish.height / 2;
+    return fish.facing === 'right'
+        ? { left: middle, right: fish.x + fish.width + character, y, height: fish.height }
+        : { left: fish.x - character, right: middle, y, height: fish.height };
+}
+
+/** Whether a crumb is behind a fish's middle: it must turn round to take it. */
+function crumbBehind(fish: Swimmer, crumb: Crumb): boolean {
+    const middle = fish.x + fish.width / 2;
+    return fish.facing === 'right' ? crumb.x < middle : crumb.x > middle;
+}
+
+/** A fish going for a crumb moves its line toward it, CHASE_CLIMB pixels a second at most, its bob kept: its mouth
+ * comes level with the crumb, within the tank's lanes. */
+function towardCrumb(world: World, fish: Swimmer, crumb: Crumb): void {
+    const { tank } = world;
+    const target = crumb.y - fish.height / 2 - (fish.y - fish.line);
+    const climb = CHASE_CLIMB * STEP;
+    fish.roam = undefined;
+    fish.lane = laneAt(tank, fish.line + clamp(target - fish.line, -climb, climb), fish.bob);
+    fish.line = lineOf(tank, fish.lane, fish.bob);
 }
 
 /** Takes a fish out of the world (swapped for another): the lane it held is free again. */
@@ -863,6 +958,8 @@ export function resize(world: World, tank: Tank): void {
         fish.line = lineOf(tank, fish.lane, fish.bob);
         fish.y = bobbed(fish, world.t);
     }
+    // Crumbs on the sand stay on it, as it is drawn now
+    for (const crumb of world.crumbs) if (crumb.rested !== undefined) crumb.y = restAt(tank, crumb.x);
 }
 
 /** The visitor looks at this fish: it brakes to a stop, and the one held before swims on. A turn under way waits
@@ -900,9 +997,127 @@ export function tap(world: World, x: number, y: number): void {
     }
 }
 
+/** Where a crumb at this x rests: on the sand's top, or a little under the fish's lowest line without it. */
+function restAt({ sand, bottom }: Tank, x: number): number {
+    if (!sand || sand.tops.length === 0) return bottom + UNDER_FISH;
+    const at = clamp(Math.floor((x - sand.left) / sand.step), 0, sand.tops.length - 1);
+    return sand.tops[at]!;
+}
+
+/** Whether a fish may go for a crumb, or keep going: on a plane that reaches the crumbs, not looked at, in the water
+ * and in sight. The far ones are too far behind: crumbs fall in front, with the bubbles. */
+function mayEat(world: World, fish: Swimmer): boolean {
+    return fish.depth > 0 && fish.id !== world.held && !fish.dive && !pastWall(world.tank, fish);
+}
+
+/** A fish as feeding.ts sees it: its mouth, how soon and how far it sees a crumb, and the heights its mouth reaches. */
+function eaterOf(world: World, fish: Swimmer): Eater {
+    const { notice, sight } = fish.personality.appetite;
+    const half = fish.height / 2;
+    return {
+        mouth: mouthOf(fish),
+        notice,
+        sight,
+        reach: { top: world.tank.top + half, bottom: world.tank.bottom + half }
+    };
+}
+
+/** A fish takes the crumb at its mouth: its mouth opens and shuts on it, a bubble comes out, and its hunger goes down
+ * a bite; full, it swims slower a while. */
+function eat(world: World, fish: Swimmer): void {
+    fish.hunger = Math.max(fish.hunger - 1 / fish.personality.appetite.bites, 0);
+    fish.gulp = GULP_TIME;
+    if (fish.hunger < FULL) fish.sated = SATED_TIME;
+    fish.meal = undefined;
+    const mouth = mouthOf(fish);
+    blow(world, mouth.x, mouth.y - fish.height / 2, fish.marked, world.random);
+}
+
+/** A fish goes for a crumb: a move under way ends, and the lane it swam in is kept to go back to, or the one it was
+ * going back to already. */
+function startChase(fish: Swimmer, crumb: Crumb): void {
+    fish.meal = crumb.id;
+    fish.home ??= fish.roam ? fish.roam.to : fish.lane;
+    fish.roam = undefined;
+    fish.move = undefined;
+    fish.lift = 0;
+}
+
+/** The fish and the crumbs, each step. One with its crumb at its mouth eats it; one whose crumb is gone, on the sand
+ * or sunk out of its reach gives it up, and goes back to its lane (roam). Then each hungry fish that is free looks for
+ * the nearest crumb it sees, which fewer than CHASERS seek. */
+function feed(world: World): void {
+    const eaten = new Set<number>();
+    const chasers = new Map<number, number>();
+    for (const fish of world.fish) {
+        if (fish.meal === undefined) continue;
+        const crumb = world.crumbs.find(({ id }) => id === fish.meal);
+        // Gone, on the sand, sunk out of its reach, or the fish no longer free to: given up
+        if (!crumb || eaten.has(crumb.id) || !inWater(crumb) || !mayEat(world, fish)) {
+            fish.meal = undefined;
+            continue;
+        }
+        // Not as it turns round: its characters are spread
+        if (!fish.turn && atMouth(headOf(fish), crumb)) {
+            eaten.add(crumb.id);
+            eat(world, fish);
+            continue;
+        }
+        if (!reaches(eaterOf(world, fish), crumb)) {
+            fish.meal = undefined;
+            continue;
+        }
+        chasers.set(crumb.id, (chasers.get(crumb.id) ?? 0) + 1);
+    }
+    if (eaten.size > 0) world.crumbs = world.crumbs.filter(({ id }) => !eaten.has(id));
+    for (const fish of world.fish) {
+        // A gulp ends before the next crumb
+        const free = fish.meal === undefined && fish.gulp === 0 && mayEat(world, fish);
+        if (!free || fish.hunger < fish.personality.appetite.want) continue;
+        const crumb = mealFor(eaterOf(world, fish), world.crumbs, chasers);
+        if (!crumb) continue;
+        startChase(fish, crumb);
+        chasers.set(crumb.id, (chasers.get(crumb.id) ?? 0) + 1);
+        world.pinches.find(({ id }) => id === crumb.pinch)?.sought.add(fish.id);
+    }
+}
+
+/** Whether the water holds MAX_CRUMBS crumbs: a pinch drops none till some are eaten or fade. */
+export function full(world: World): boolean {
+    return world.crumbs.length >= MAX_CRUMBS;
+}
+
+/** The visitor drops a pinch of crumbs at `x` across: they fall in at the surface there, a ring on the water, and
+ * trickle down; as many as there is room for under MAX_CRUMBS. Returns how many fell: none in a full tank. */
+export function scatter(world: World, x: number): number {
+    if (full(world)) return 0;
+    const { tank } = world;
+    const across = clamp(x, tank.left, tank.right);
+    const top = surfaceAt(tank, across);
+    ripple(world, across, top);
+    const pinch = world.pinchId++;
+    const space = MAX_CRUMBS - world.crumbs.length;
+    const crumbs = drawPinch(world.random, { x: across, top }, pinch, world.crumbId, space);
+    world.crumbId += crumbs.length;
+    world.crumbs = [...world.crumbs, ...crumbs];
+    world.pinches.push({ id: pinch, t0: world.t, sought: new Set() });
+    return crumbs.length;
+}
+
+/** The pinches fallen in NEWS_AFTER seconds ago or more, each with how many fish went for its crumbs; told once. */
+export function pinchNews(world: World): { fish: number }[] {
+    const due = world.pinches.filter(({ t0 }) => world.t - t0 >= NEWS_AFTER);
+    if (due.length === 0) return [];
+    world.pinches = world.pinches.filter(({ t0 }) => world.t - t0 < NEWS_AFTER);
+    return due.map(({ sought }) => ({ fish: sought.size }));
+}
+
 function step(world: World): void {
     world.t += STEP;
+    feed(world);
     for (const fish of world.fish) swim(world, fish);
+    const walls = { left: world.tank.left, right: world.tank.right };
+    world.crumbs = world.crumbs.filter((crumb) => moveCrumb(crumb, STEP, walls, (x) => restAt(world.tank, x)));
     for (const vent of world.vents) {
         vent.next -= STEP;
         if (vent.next > 0) continue;

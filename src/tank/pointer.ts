@@ -3,7 +3,8 @@
 // or on its card, and a moment more to cross from one to the other (WCAG 1.4.13); a finger or a pen holds the fish
 // nearest it with a tap, and lets go with another tap, on it or on the water; a swipe takes nothing (WCAG 2.5.2). Held
 // still (the pause, reduced motion), the water takes no ring or press: they would wait, and play out once it goes
-// again. A fish still shows.
+// again. A fish still shows. Feeding, a press on the water drops a pinch of food above it instead, over a fish too:
+// a mouse over a fish still holds it (feed.ts).
 import { holdStill } from '../ui/motion.ts';
 import type { Member } from './cast.ts';
 import { ripple, tap } from './sim.ts';
@@ -35,6 +36,10 @@ export interface PointerHandlers {
     hover(member: Member | undefined): void;
     /** A finger or a pen tapped this fish, or the water (undefined). */
     press(member: Member | undefined): void;
+    /** Whether a press on the water drops a pinch of food (feed.ts). */
+    feeding(): boolean;
+    /** A pinch of food falls in above this point across, in the tank's pixels. */
+    feed(x: number): void;
 }
 
 export function followPointer(tank: HTMLElement, world: World, to: PointerHandlers): void {
@@ -58,6 +63,11 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     const act = (event: PointerEvent) => {
         const target = event.target as Element;
         if (target.closest(CONTROLS)) return;
+        // The words hide the water behind them: a press there drops none
+        if (to.feeding()) {
+            if (!target.closest('.intro')) to.feed(local(event).x);
+            return;
+        }
         const mouse = event.pointerType === 'mouse';
         // The words hide the fish behind them: a press there takes none
         const member = mouse

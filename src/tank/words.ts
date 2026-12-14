@@ -25,6 +25,18 @@ export function countText(count: number, lang: Lang): string {
     return count === 1 ? words.countOne : words.countOther.replace('{count}', String(count));
 }
 
+/** Said once a pinch of food has fallen in: "3 fish come to eat.", "1 fish comes to eat.", or that none is hungry. */
+export function fedText(count: number, lang: Lang): string {
+    const words = DICTIONARIES[lang].tank;
+    if (count === 0) return words.fedNone;
+    return count === 1 ? words.fedOne : words.fedOther.replace('{count}', String(count));
+}
+
+/** Said when a pinch drops nothing: the water holds all the crumbs it can. */
+export function fullText(lang: Lang): string {
+    return DICTIONARIES[lang].tank.fedFull;
+}
+
 /** The line shown, and read, when the list cannot be had. */
 export function loadErrorText(lang: Lang): string {
     return DICTIONARIES[lang].tank.error;

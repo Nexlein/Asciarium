@@ -18,6 +18,8 @@ import type { Entry } from './descent.ts';
 import { startDescent } from './descent-view.ts';
 import { showHues } from './hues.ts';
 import { keepLoading } from './keep-loading.ts';
+import { createFeeder, feedParts } from './feed.ts';
+import type { FeedParts } from './feed.ts';
 import { endSpeed, planLaunch, swimFrames } from './launch.ts';
 import type { Flight } from './launch.ts';
 import { FONT, createLight } from './light.ts';
@@ -33,13 +35,27 @@ import { composing, focusFree, shownPane } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
 import { personalityOf } from './personality.ts';
-import { OVERHANG, bubbleDrawer, fishDrawer, fishSize, lineWidth, nameOverhang } from './render.ts';
+import { OVERHANG, bubbleDrawer, crumbDrawer, fishDrawer, fishSize, lineWidth, nameOverhang } from './render.ts';
 import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
 import type { Entrance, School } from './school.ts';
 import { startSeabed } from './seabed/seabed.ts';
 import { mixOf } from './mix.ts';
-import { advance, clamp, createWorld, cruiseOf, hold, lineBox, release, resize, setVents, settleWorld } from './sim.ts';
+import {
+    advance,
+    clamp,
+    createWorld,
+    cruiseOf,
+    full,
+    hold,
+    lineBox,
+    pinchNews,
+    release,
+    resize,
+    scatter,
+    setVents,
+    settleWorld
+} from './sim.ts';
 import type { Launch, Tank } from './sim.ts';
 import { screen } from './screen.ts';
 import { planSky } from './sky.ts';
@@ -61,6 +77,11 @@ const VENT = { x: 4, y: -20 } as const;
 const BAR_MARGIN = 8;
 /** How long the tank waits once it stops changing before it is laid out again, in milliseconds. */
 const RELAYOUT_WAIT = 120;
+/** The near fish's depth: their plane holds the bubbles and the crumbs. */
+const NEAR = 2;
+/** How wide the water beside the words must be for a pinch asked for with a key to fall there, in pixels; past
+ * them, anywhere. */
+const BESIDE_WORDS = 160;
 
 /** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
  * short tank (a phone on its side) keeps them in less room, so they still have some to swim in; a bar that larger
@@ -120,6 +141,7 @@ interface TankParts {
     listing: ListParts;
     making: MakerParts;
     linking: MyLinksParts;
+    feeding: FeedParts;
     bar: HTMLElement | null;
 }
 
@@ -138,6 +160,7 @@ function tankParts(): TankParts | undefined {
     const listing = words && listParts(words);
     const making = words && makerParts(words);
     const linking = words && myLinksParts(words);
+    const feeding = tank && words && feedParts(tank, words);
     if (
         !tank ||
         !canvas ||
@@ -151,11 +174,28 @@ function tankParts(): TankParts | undefined {
         !ownLine ||
         !listing ||
         !making ||
-        !linking
+        !linking ||
+        !feeding
     )
         return undefined;
     const bar = document.querySelector<HTMLElement>('.bar');
-    return { tank, canvas, far, mid, floor, near, words, count, described, ownLine, listing, making, linking, bar };
+    return {
+        tank,
+        canvas,
+        far,
+        mid,
+        floor,
+        near,
+        words,
+        count,
+        described,
+        ownLine,
+        listing,
+        making,
+        linking,
+        feeding,
+        bar
+    };
 }
 
 /** Runs `frame` from requestAnimationFrame, with the seconds since the last frame and the frame's time, only while
@@ -218,8 +258,23 @@ function relayoutOn(tank: HTMLElement, layout: () => void): void {
 export function startTank(): void {
     const found = tankParts();
     if (!found) return;
-    const { tank, canvas, far, mid, floor, near, words, count, described, ownLine, listing, making, linking, bar } =
-        found;
+    const {
+        tank,
+        canvas,
+        far,
+        mid,
+        floor,
+        near,
+        words,
+        count,
+        described,
+        ownLine,
+        listing,
+        making,
+        linking,
+        feeding,
+        bar
+    } = found;
     const parallax = createParallax(tank);
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
     // another floor. The visit's mix of ASCII and pixel art comes from the floor's seed, so it holds as the floor does
@@ -231,6 +286,7 @@ export function startTank(): void {
     const light = createLight(canvas);
     const world = createWorld(seed(), bounds(tank.clientWidth, tank.clientHeight));
     const drawBubbles = bubbleDrawer(near, mix.pixel);
+    const drawCrumbs = crumbDrawer(near, mix.pixel);
     const drawer = fishDrawer([far, mid, near]);
     // The tank's size, and where the water shows under the bar, as last laid out
     const size = { width: tank.clientWidth, height: tank.clientHeight, top: 0 };
@@ -289,9 +345,10 @@ export function startTank(): void {
         size.height = height;
         // A phone's fish are smaller: each takes its width again before the world fits them in
         school?.refit();
-        // Bubbles rising under the bar's controls pop at their foot, never behind their words (sim.ts)
-        resize(world, bounds(width, height, barOver(bar, tank)));
         if (fontIn) seabed.layout(width);
+        // Bubbles rising under the bar's controls pop at their foot, never behind their words; crumbs rest on the sand
+        // as drawn (sim.ts)
+        resize(world, { ...bounds(width, height, barOver(bar, tank)), sand: seabed.sand() });
         // The seabed's anemones in sight let bubbles out from just above their core, a chest from the middle of its top
         // (offsets in their plane, which overhangs the tank); the page's own anemones, hidden until the seabed is
         // drawn, let none
@@ -422,6 +479,19 @@ export function startTank(): void {
         stopped: sayOwn
     });
 
+    // Food for the fish (feed.ts): a key drops it by chance in the water beside the words, where the fish swim free.
+    // A pane opening turns the button off
+    const feeder = createFeeder(feeding, lang, {
+        spot() {
+            const { left, right } = world.tank;
+            const beside = wordsBox ? Math.max(wordsBox.left + wordsBox.width, left) : left;
+            const from = right - beside >= BESIDE_WORDS ? beside : left;
+            return from + Math.random() * (right - from);
+        },
+        drop: (x) => scatter(world, x)
+    });
+    for (const { button } of [listing, making, linking]) button.addEventListener('click', () => feeder.stop());
+
     // What the page shows for the visitor's own fish, from where it stands as the API says; undefined: not known yet,
     // so it swims as anyone's and nothing is said. The line under the count (`line`, else where the fish stands), the
     // list's reports and the links' button, which take a fish of one's own that swims, and the maker, for a browser
@@ -547,6 +617,9 @@ export function startTank(): void {
         // No swap while the list is open: it shows every fish swimming
         if (school?.frame(!list.isOpen())) sayCast(school);
         drawBubbles(world.bubbles);
+        drawCrumbs(world.crumbs);
+        feeder.tell(pinchNews(world));
+        feeder.fill(full(world));
         // The planes ease toward the pointer, the near ones furthest
         parallax.ease(seconds);
         placeCard();
@@ -566,6 +639,7 @@ export function startTank(): void {
     onStillChange(() => {
         decor.sync();
         seabed.sync();
+        feeder.sync();
         // Held still: no frame would finish a swap or a turn, so they end at once, and the tank shows the fish it
         // counts; a fish let go lands
         if (holdStill()) {
@@ -576,9 +650,10 @@ export function startTank(): void {
             drawer.land();
         }
         wake();
-        // Reduced motion turned on: no bubbles, and the light shows its still picture
+        // Reduced motion turned on: no bubbles or crumbs, and the light shows its still picture
         if (!prefersReducedMotion()) return;
         drawBubbles([]);
+        drawCrumbs([]);
         light?.draw(world);
     });
     window.addEventListener(THEME_EVENT, () => {
@@ -618,7 +693,10 @@ export function startTank(): void {
             dismissed = undefined;
             lookAt(member);
         },
-        press: (member) => lookAt(member === held ? undefined : member)
+        press: (member) => lookAt(member === held ? undefined : member),
+        feeding: () => feeder.feeding(),
+        // Above the point on the near plane, where the crumbs are drawn, as it drifts
+        feed: (x) => feeder.drop(x - parallax.shift(NEAR).x)
     });
 
     // The light's glyphs need the font's width: measure once it is in, or with the fallback's if it fails. The styles

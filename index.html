@@ -373,7 +373,9 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <!-- The count, the button to make a fish or the one to change its links, and the one to the list of
                      fish: shown once the fish are in, the first only while this browser has none, the second while its
                      fish swims (src/tank/maker.ts, src/tank/my-links.ts, src/tank/list.ts). The count is a status line,
-                     so screen readers hear the fish come in, or the line that says they could not -->
+                     so screen readers hear the fish come in, or the line that says they could not. The one to feed the
+                     fish, shown with the script unless motion is reduced (src/tank/feed.ts), comes before the list's:
+                     the list's button stays next to its list, which Shift+Tab goes back from -->
                 <div class="intro-fish">
                     <p class="intro-count" role="status"></p>
                     <button
@@ -396,6 +398,12 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                     >
                         <span class="bracket" aria-hidden="true"></span>
                         {{links.edit}}
+                        <span class="bracket" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" class="pill intro-feed" hidden>
+                        <span class="bracket" aria-hidden="true"></span>
+                        <span class="pill-icon"></span>
+                        {{tank.feed}}
                         <span class="bracket" aria-hidden="true"></span>
                     </button>
                     <button
@@ -533,6 +541,8 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                     </div>
                 </form>
                 <p class="visually-hidden intro-described"></p>
+                <!-- How many fish came to a pinch of food, said a moment after it fell in (src/tank/feed.ts) -->
+                <p class="visually-hidden intro-fed" role="status"></p>
             </div>
         </main>
 

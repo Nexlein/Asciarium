@@ -480,6 +480,23 @@
     text-shadow: 0 0 5px var(--snow);
 }
 
+/* A crumb of food (src/tank/render.ts, docs/adr/0038-feeding-the-fish.md): its middle on its point, in characters as
+   big as the crumb (--size, from its kind's sizes), in the food's warm colour */
+.crumb {
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--food);
+    font: 600 calc(16px * var(--size, 1)) / 1 var(--font-mono);
+    translate: -0.5ch -0.5lh;
+    will-change: transform;
+}
+
+/* Feeding: a press on the water drops a pinch above it (src/tank/feed.ts) */
+.tank-feeding {
+    cursor: crosshair;
+}
+
 /* Pixel motifs (src/tank/pixel-art/motifs.ts, src/tank/seabed/motifs.ts), in a character's place: square pixels,
    kept sharp, in the colour the character would take, lighter or darker, or an anemone's tip colour
    (docs/adr/0032-ascii-and-pixel-art-mixed.md) */
@@ -504,7 +521,12 @@
     display: block;
 }
 
-/* A bubble in pixels: its middle where its character's would be, its halo as the character's */
+/* A bubble or a crumb in pixels: its middle where its character's would be; a bubble's halo as the character's */
+.crumb > .motif {
+    display: block;
+    translate: calc(0.5ch - 50%) calc(0.5lh - 50%);
+}
+
 .bubble > .motif {
     display: block;
     translate: calc(0.5ch - 50%) calc(0.5lh - 50%);
@@ -830,12 +852,14 @@ html:not(.js) .intro-fish {
 
 .pill:hover:not([aria-disabled='true']),
 .intro-list[aria-expanded='true'],
-.intro-links[aria-expanded='true'] {
+.intro-links[aria-expanded='true'],
+.intro-feed[aria-pressed='true'] {
     color: var(--ink);
 }
 
 .intro-list[aria-expanded='true'],
-.intro-links[aria-expanded='true'] {
+.intro-links[aria-expanded='true'],
+.intro-feed[aria-pressed='true'] {
     --open: '>';
     --close: '<';
 }
