@@ -2,7 +2,7 @@
 // build serves it: at the top of the list, the fish found as rows; the one chosen comes into the tank as another
 // leaves, then is held for the visitor, its card open; none found, a text that is no link, too many searches and a
 // search that failed are said under the field, and an answer to an older search is moot.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
@@ -12,6 +12,17 @@ import { expect, statusOf, test } from './fixtures.ts';
 
 /** Fish #400, older than any the list holds, with its maker's links. */
 const wanda = (): Fish => ({ ...numbered(400), name: 'Wanda', links: { linkedin: 'wanda-fish', github: 'Wanda' } });
+
+/** As long as a linked fish takes to come in sight and be held (tank-fish-link.spec.ts): WebKit's slow frames run the
+ * tank at half speed or less. */
+const COMES = { timeout: 10_000 };
+
+/** Chooses this fish found, then takes the mouse off the tank: at rest over another fish, it would show that one's
+ * card, as it does for a linked fish (docs/design.md). */
+async function choose(page: Page, found: Locator): Promise<void> {
+    await found.click();
+    await page.mouse.move(0, 0);
+}
 
 /** Opens the list, unless `open` already, and searches this text. */
 async function search(page: Page, text: string, words = en.tank, open = true): Promise<void> {
@@ -35,15 +46,17 @@ test.describe('a search by link', () => {
         expect(asked).toEqual(['/api/search/linkedin/wanda-fish']);
         const found = page.locator('.fish-found');
         await expect(found).toHaveAccessibleName(/^Wanda, #400,/);
-        await found.click();
+        await choose(page, found);
         // The list closes, the focus back on its button; the fish comes, then is held with its card open
         await expect(page.locator('.fish-list')).toBeHidden();
         await expect(page.getByRole('button', { name: en.tank.list })).toBeFocused();
-        await expect(page.locator('.intro-linked')).toHaveText('Here is Wanda, #400.');
+        await expect(page.locator('.intro-linked')).toHaveText('Here is Wanda, #400.', COMES);
         await expect(page.locator('.card .card-name')).toHaveText('Wanda');
-        await expect(page.locator('.intro-described')).toHaveText(/including Wanda, /);
-        // Another fish made room: as many swim, once the one leaving is out
-        await expect(fish).toHaveCount(swimming);
+        // Another fish made room: the cast as large, Wanda in it. The one leaving may take a while to be out
+        // (OUT_MOST in src/tank/school.ts); held still, it is out at once (below)
+        await expect(page.locator('.intro-described')).toHaveText(
+            new RegExp(`^${swimming} fish swim in the tank, including Wanda, `)
+        );
     });
 
     test('holds a fish found that swims already, and finds a bare name on either site', async ({ page }) => {
@@ -65,8 +78,8 @@ test.describe('a search by link', () => {
         await expect(page.locator('.fish-found')).toHaveCount(0);
         await expect(page.locator('.fish-search-said')).toBeEmpty();
         await search(page, 'ada-l', fr.tank, false);
-        await page.locator('.fish-found').click();
-        await expect(page.locator('.intro-linked')).toHaveText('Voici Ada, n° 2.');
+        await choose(page, page.locator('.fish-found'));
+        await expect(page.locator('.intro-linked')).toHaveText('Voici Ada, n° 2.', COMES);
         await expect(page.locator('.card .card-name')).toHaveText('Ada');
         await expect(page.locator('.tank .fish')).toHaveCount(4);
     });
@@ -80,8 +93,7 @@ test.describe('a search by link', () => {
         const fish = page.locator('.tank .fish');
         const swimming = await fish.count();
         await search(page, '@wanda');
-        // From the keyboard: a mouse left at rest over a fish held still would show that fish's card instead
-        await page.locator('.fish-found').press('Enter');
+        await choose(page, page.locator('.fish-found'));
         await expect(page.locator('.intro-linked')).toHaveText('Here is Wanda, #400.');
         await expect(page.locator('.card .card-name')).toHaveText('Wanda');
         await expect(fish).toHaveCount(swimming);
