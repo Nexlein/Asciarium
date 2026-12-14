@@ -599,7 +599,7 @@
     border-radius: 999px;
     background: color-mix(in oklab, var(--signal) 10%, transparent);
     color: var(--signal);
-    font: 600 12px/1.3 var(--font-sans);
+    font: 600 0.75rem/1.3 var(--font-sans);
 }
 
 /* Its states, "Hidden" and "Reported": quieter pills, in the text's tones */
@@ -681,19 +681,19 @@
 .card-name {
     min-width: 0;
     overflow-wrap: anywhere;
-    font: 650 21px/1.2 var(--font-sans);
+    font: 650 1.3125rem/1.2 var(--font-sans);
     letter-spacing: -0.01em;
 }
 
 .card-number {
     color: var(--muted);
-    font: 500 14px/1 var(--font-mono);
+    font: 500 0.875rem/1 var(--font-mono);
 }
 
 .card-meta {
     margin-top: 6px;
     color: var(--muted);
-    font: 400 13px/1.3 var(--font-mono);
+    font: 400 0.8125rem/1.3 var(--font-mono);
 }
 
 .card-marks {
@@ -826,18 +826,13 @@ html:not(.js) .intro-fish {
     opacity: 0.5;
 }
 
-.pill:hover:not([aria-disabled='true']),
-.intro-list[aria-expanded='true'],
-.intro-links[aria-expanded='true'],
-.intro-feed[aria-pressed='true'] {
-    color: var(--ink);
-}
-
 .intro-list[aria-expanded='true'],
 .intro-links[aria-expanded='true'],
 .intro-feed[aria-pressed='true'] {
     --open: '>';
     --close: '<';
+
+    color: var(--ink);
 }
 
 /* Only a pointer that hovers: after a tap, a touch screen keeps :hover until the next tap */
@@ -845,6 +840,8 @@ html:not(.js) .intro-fish {
     .pill:hover:not([aria-disabled='true']) {
         --open: '>';
         --close: '<';
+
+        color: var(--ink);
     }
 }
 
@@ -981,12 +978,12 @@ html:not(.js) .intro-fish {
 .fish-row-name {
     min-width: 0;
     overflow-wrap: anywhere;
-    font: 600 15px/1.25 var(--font-sans);
+    font: 600 0.9375rem/1.25 var(--font-sans);
 }
 
 .fish-row-number {
     color: var(--muted);
-    font: 500 13px/1 var(--font-mono);
+    font: 500 0.8125rem/1 var(--font-mono);
 }
 
 .fish-row-meta {
@@ -996,7 +993,20 @@ html:not(.js) .intro-fish {
     align-items: center;
     gap: 4px 12px;
     color: var(--muted);
-    font: 400 13px/1.3 var(--font-mono);
+    font: 400 0.8125rem/1.3 var(--font-mono);
+}
+
+/* A pane's lines of words: what came of a search, the report's question and outcome, the name's and the links' errors,
+   what stopped a fish or became of the links */
+.fish-search-said,
+.report-question,
+.report-said,
+.maker-error,
+.maker-said,
+.link-error,
+.links-said {
+    margin: 0;
+    font: 400 0.875rem/1.4 var(--font-sans);
 }
 
 /* The search at the top of the list (src/tank/search.ts), over a hairline: its label, the field and its button on one
@@ -1029,9 +1039,13 @@ html:not(.js) .intro-fish {
     border-bottom: 0;
 }
 
-.fish-search-label {
+/* A label over a field or a group of choices: the search's, a part's colours', the links' and each link's */
+.fish-search-label,
+.maker-colour-legend,
+.link-group legend,
+.link-row label {
     color: var(--ink);
-    font: 600 14px/1.2 var(--font-sans);
+    font: 600 0.875rem/1.2 var(--font-sans);
 }
 
 .fish-search-line {
@@ -1054,13 +1068,10 @@ html:not(.js) .intro-fish {
 
 .fish-search-go {
     flex: none;
-    min-height: var(--target);
 }
 
 .fish-search-said {
-    margin: 0;
     color: var(--muted);
-    font: 400 14px/1.4 var(--font-sans);
 }
 
 /* Always in the page, so screen readers hear it; empty, it takes back the gap over it */
@@ -1112,18 +1123,6 @@ html:not(.js) .intro-fish {
     margin-top: 10px;
 }
 
-/* A pane's lines of words: the report's question and outcome, the name's and the links' errors, what stopped a fish or
-   became of the links */
-.report-question,
-.report-said,
-.maker-error,
-.maker-said,
-.link-error,
-.links-said {
-    margin: 0;
-    font: 400 14px/1.4 var(--font-sans);
-}
-
 .report-question {
     color: var(--ink);
 }
@@ -1170,7 +1169,7 @@ html:not(.js) .intro-fish {
     gap: 2px;
     padding: 12px 10px 4px 16px;
     border-radius: 14px;
-    font: 400 14px/1.5 var(--font-mono);
+    font: 400 0.875rem/1.5 var(--font-mono);
 }
 
 /* Under an open pane (data-pane-open, src/tank/pane.ts): out of sight and out of the Tab order, measured still */
@@ -1337,7 +1336,7 @@ html:not(.js) .intro-fish {
     flex-direction: column;
     align-items: center;
     color: var(--muted);
-    font: 500 12px/1 var(--font-mono);
+    font: 500 0.75rem/1 var(--font-mono);
     white-space: nowrap;
     transition: color 0.25s;
 }
@@ -1516,7 +1515,7 @@ html:not(.js) .intro-fish {
    words under the field say why */
 .maker-count {
     color: var(--muted);
-    font: 400 13px/1 var(--font-mono);
+    font: 400 0.8125rem/1 var(--font-mono);
 }
 
 .maker-name-line:focus-within .maker-pencil,
@@ -1611,7 +1610,7 @@ html:not(.js) .intro-fish {
     padding: 0 12px;
     border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent);
     border-radius: 2px;
-    font: 500 14px/1 var(--font-sans);
+    font: 500 0.875rem/1 var(--font-sans);
 }
 
 /* A fish drawn in a line of characters, in its pane (the card, the list, the maker, the links' pane), and a shape's
@@ -1661,15 +1660,10 @@ html:not(.js) .intro-fish {
     height: 20px;
 }
 
-.maker-colour-legend {
-    color: var(--ink);
-    font: 600 14px/1.2 var(--font-sans);
-}
-
 .maker-colour-name {
     margin-left: auto;
     color: var(--muted);
-    font: 400 14px/1.2 var(--font-sans);
+    font: 400 0.875rem/1.2 var(--font-sans);
 }
 
 .maker-same {
@@ -1812,7 +1806,7 @@ html:not(.js) .intro-fish {
     gap: 10px;
     min-height: 30px;
     color: var(--ink);
-    font: 400 13px/1.35 var(--font-mono);
+    font: 400 0.8125rem/1.35 var(--font-mono);
     text-decoration: none;
 }
 
@@ -1885,14 +1879,12 @@ html:not(.js) .intro-fish {
 
 .link-group legend {
     padding: 0;
-    color: var(--ink);
-    font: 600 14px/1.2 var(--font-sans);
 }
 
 .link-hint {
     margin: 0 0 6px;
     color: var(--muted);
-    font: 400 13px/1.4 var(--font-sans);
+    font: 400 0.8125rem/1.4 var(--font-sans);
 }
 
 .link-rows {
@@ -1903,11 +1895,6 @@ html:not(.js) .intro-fish {
 .link-row {
     display: grid;
     gap: 6px;
-}
-
-.link-row label {
-    color: var(--ink);
-    font: 600 14px/1.2 var(--font-sans);
 }
 
 /* An address typed: in mono, as the card shows it. Its border is its only edge, in --muted, which reads past the 3:1
@@ -1962,7 +1949,7 @@ html:not(.js) .intro-fish {
 .links-name {
     min-width: 0;
     color: var(--signal);
-    font: 600 13px/1.2 var(--font-sans);
+    font: 600 0.8125rem/1.2 var(--font-sans);
     overflow-wrap: anywhere;
 }
 
@@ -2028,9 +2015,13 @@ html:not(.js) .intro-fish {
         left: -60px;
     }
 
-    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md) */
+    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as src/tank/render.ts
+       measures .fish-own; in the panes and the card in rem, as the rest of their text */
     .fish-own,
-    .intro-count,
+    .intro-count {
+        font-size: 14px;
+    }
+
     .card-meta,
     .mark,
     .fish-row-number,
@@ -2040,7 +2031,7 @@ html:not(.js) .intro-fish {
     .fish-link,
     .link-hint,
     .links-name {
-        font-size: 14px;
+        font-size: 0.875rem;
     }
 
     .anemone-1 {
