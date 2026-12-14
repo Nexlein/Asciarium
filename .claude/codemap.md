@@ -200,10 +200,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: api.test.ts, fish.test.ts, json.test.ts, links.test.ts, name.test.ts, search.test.ts, time.test.ts
 
 ## src/core
+- **deferred.ts** (10) — A promise and the way to settle it from outside: `Promise.withResolvers`, which the browser floor lacks (tests/browser-floor.test.ts).
+  - exports: deferred
+  - ← tank/descent-view, tank/maker
 - **lang.ts** (14) — Languages and localized paths, as the portfolio has them: English at /, French at /fr/.
   - exports: Lang, LANGS, DEFAULT_LANG, localizedPath
   - ← scripts/brand-images, i18n/dictionaries, tank/card, tank/download, tank/facts, tank/feed, tank/fish-link, tank/links, tank/list, tank/maker-fields, tank/maker, tank/my-links, tank/report, tank/search, tank/tank, tank/words, vite-plugins/pages
-- tests: lang.test.ts
+- tests: deferred.test.ts, lang.test.ts
 
 ## src/i18n
 - **dictionaries.ts** (18) — Every language's words, and the lookup of a dotted key ('page.intro').
@@ -277,9 +280,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: SURFACE, wave, endless, Decor, startDecor
   - → ui/motion, tank/glyphs, tank/pixel-art/motifs, tank/pixel-art/svg, tank/render, tank/screen, tank/seabed/pieces, tank/chance
   - ← tank/light, tank/seabed/life, tank/tank
-- **descent-view.ts** (343) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md), in the page: the sky (sky.ts) and the sea...
+- **descent-view.ts** (344) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md), in the page: the sky (sky.ts) and the sea...
   - exports: startDescent
-  - → ui/motion, tank/chance, tank/descent, tank/screen, tank/sky
+  - → core/deferred, ui/motion, tank/chance, tank/descent, tank/screen, tank/sky
   - ← tank/tank
 - **descent.ts** (220) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts over the sea and sinks ...
   - exports: DESCENT, DescentPlan, ENTRY, Entry, unsetCamera, planDescent, First, planEntry, planEntries
@@ -351,9 +354,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: PREVIEW_FACING, PreviewBox, Stage, createStage
   - → shared/fish, ui/motion, tank/chance, tank/launch, tank/personality, tank/pixel-art/icons, tank/pill, tank/render
   - ← tank/maker-fields, tank/maker
-- **maker.ts** (211) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
+- **maker.ts** (212) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
   - exports: LetGo, FishMaker, createMaker
-  - → shared/api, shared/fish, core/lang, tank/data, tank/launch, tank/maker-fields, tank/maker-stage, tank/pane, tank/words
+  - → shared/api, shared/fish, core/deferred, core/lang, tank/data, tank/launch, tank/maker-fields, tank/maker-stage, tank/pane, tank/words
   - ← tank/tank
 - **mix.ts** (80) — The visit's mix of ASCII and pixel art (docs/adr/0032-ascii-and-pixel-art-mixed.md): drawn once a visit, the share of what may be drawn e...
   - exports: Style, Mix, ASCII_ONLY, mixOf, styleOf, Styler, styler, partsOf, pixelParts
@@ -526,7 +529,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: NEMO, newFish, numbered, latest, member, isDrawing
   - → shared/fish, tank/cast
   - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract
-- tests: api.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
+- tests: api.test.ts, browser-floor.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins
 - **api.ts** (96) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
