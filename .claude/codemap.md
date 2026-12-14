@@ -6,7 +6,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## (root)
 - **404.html** (33) — The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html for every address that ma...
   - → styles/base.css, pages/not-found
-- **index.html** (617) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
+- **index.html** (621) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
   - → styles/base.css, styles/tank.css, styles/seabed.css, styles/descent.css, pages/home
 - **legal.html** (234) — The legal notice and privacy page, rendered once per language by vite-plugins/pages.ts (/legal.html, /fr/legal.html), listed and indexed;...
   - → styles/base.css, styles/legal.css, pages/legal
@@ -246,7 +246,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← legal.html
 - **seabed.css** (314) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (2076) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (2085) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - → styles/cursors.css
   - ← index.html
 - **tokens.css** (155) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
@@ -394,7 +394,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: OVERHANG, MONO, NAME, nameShift, bubbleDrawer, crumbDrawer, fishSize, lineWidth, nameOverhang, paint, waveOf, leanOf, swimmingSegments, beatPlace, swingOf, swimAt, TurnCharacters, turnCharacters, GlyphLook, turnLooks, glowLike, NameBox, ShownFish, fishDrawer
   - → shared/fish, tank/cast, tank/feeding, tank/glyphs, tank/hues, tank/launch, tank/personality, tank/pixel-art/motifs, tank/pixel-art/svg, tank/school, tank/screen, tank/sim, tank/turns
   - ← tank/card, tank/decor, tank/facts, tank/light, tank/maker-stage, tank/my-links, tank/seabed/compose, tank/seabed/seabed, tank/tank
-- **report.ts** (130) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
+- **report.ts** (132) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
   - exports: ReportParts, reportParts, Reporting, createReporting
   - → core/lang, tank/cast, tank/data, tank/words
   - ← tank/list

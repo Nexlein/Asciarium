@@ -1,6 +1,6 @@
 // Reporting a fish, and the page saying where the visitor's own fish stands, as the production build serves it: the
 // question in the list's foot, the report taken or refused, the visitor's fish hidden or removed.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { ApiError, FishList, Me, Report } from '../shared/api.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
@@ -389,4 +389,45 @@ test.describe('reporting a fish', () => {
             const box = await answers.boundingBox();
             expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual((tank?.y ?? 0) + (tank?.height ?? 0));
         });
+
+    for (const size of [undefined, { width: 1280, height: 640 }, { width: 360, height: 640 }])
+        test(`in French, ${size ? `${size.width}×${size.height}` : 'at the default size'}, a fish with three links: Report and its answers can be seen and pressed`, async ({
+            page
+        }) => {
+            if (size) await page.setViewportSize(size);
+            const fish = named();
+            const nemo = fish[0];
+            if (nemo) nemo.links = { linkedin: 'nielsen-cb', github: 'Nexlein', site: 'https://nexlein.dev/projects' };
+            await answer(page, { fish }, fish[2]);
+            await page.goto('/fr/');
+            await page.getByRole('button', { name: fr.tank.list }).click();
+            await page.getByRole('option').nth(1).click();
+            const links = page.locator('.fish-list-links .fish-link');
+            await expect(links).toHaveCount(3);
+            const report = page.getByRole('button', { name: fr.tank.report });
+            await pressable(report);
+            await report.click();
+            for (const name of [fr.tank.reportYes, fr.tank.reportNo])
+                await pressable(page.getByRole('button', { name, exact: true }));
+            // The pane ends in the tank; what passes its room scrolls inside it, to where the focus goes
+            const tank = await page.locator('.tank').boundingBox();
+            const pane = await page.locator('.fish-list').boundingBox();
+            expect((pane?.y ?? Infinity) + (pane?.height ?? 0)).toBeLessThanOrEqual(
+                (tank?.y ?? 0) + (tank?.height ?? 0)
+            );
+            await links.last().focus();
+            await expect(links.last()).toBeInViewport({ ratio: 1 });
+        });
 });
+
+/** In sight and not under anything else, the tank's clip or the page's footer: a click at its centre lands on it. */
+async function pressable(button: Locator): Promise<void> {
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const hit = await button.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const top = document.elementFromPoint(x + width / 2, y + height / 2);
+        return !!top && element.contains(top);
+    });
+    expect(hit).toBe(true);
+}
