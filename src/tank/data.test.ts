@@ -323,7 +323,7 @@ describe('making a fish', () => {
     });
 
     it.each([
-        [400, { error: 'bad-link', kind: 'mastodon', reason: 'refused' }],
+        [400, { error: 'bad-link', kind: 'not-a-kind', reason: 'refused' }],
         [400, { error: 'bad-link', reason: 'refused' }],
         [403, { error: 'bad-link', kind: 'site', reason: 'refused' }]
     ])(
@@ -448,7 +448,7 @@ describe("changing the visitor's links", () => {
         [429, { error: 'too-many' }, { outcome: 'too-many' }],
         [403, { error: 'links-locked' }, { outcome: 'links-locked' }],
         // An error counts only with its own status: a proxy or a page from another origin answers too
-        [400, { error: 'bad-link', kind: 'bluesky', reason: 'refused' }, { outcome: 'failed' }],
+        [400, { error: 'bad-link', kind: 'not-a-kind', reason: 'refused' }, { outcome: 'failed' }],
         [500, { error: 'bad-link', kind: 'site', reason: 'refused' }, { outcome: 'failed' }],
         [500, { error: 'no-fish' }, { outcome: 'failed' }],
         [400, { error: 'too-many' }, { outcome: 'failed' }],
