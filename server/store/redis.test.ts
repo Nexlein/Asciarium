@@ -130,6 +130,26 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             expect(await store.list(60)).toEqual([first]);
         });
 
+        it('swaps a fish whose stored JSON holds a link no longer kept, and keeps it without that link', async () => {
+            const store = await fresh();
+            const first = await store.create(newFish('First'));
+            const second = await store.create(newFish('Second'));
+            // A link its kind no longer takes, as once a rule grows stricter: readLinks drops it, cleanFish too
+            const json = JSON.stringify(cleanFish(first, first.number));
+            const stale = JSON.stringify({ ...JSON.parse(json), links: { github: 'not--kept' } });
+            await store.run([
+                ['HSET', `fish:${first.id}`, 'json', stale],
+                ['ZREM', 'tank', json],
+                ['ZADD', 'tank', first.number, stale]
+            ]);
+            expect(await store.swap(first.id, second.id)).toBe('done');
+            expect(await store.find(first.id)).toEqual({ status: 'swimming', fish: { ...first, number: 1 } });
+            expect(await store.list(60)).toEqual([
+                { ...first, number: 1 },
+                { ...second, number: 0 }
+            ]);
+        });
+
         it('keeps a new fish in three keys: the counter, the fish and the tank', async () => {
             const store = await fresh();
             const { id } = await store.create(newFish('Nemo'));
@@ -137,7 +157,7 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             expect(keys.toSorted()).toEqual([`fish:${id}`, 'fish-made', 'tank'].toSorted());
         });
 
-        it("stores a new fish as cleanFish's JSON, byte for byte, in its record and the tank: swap compares them", async () => {
+        it("stores a new fish as cleanFish's JSON, byte for byte, in its record and the tank: the scripts remove one by the other", async () => {
             const store = await fresh();
             const made = await store.create(newFish('Nemo "the" \\ fish'));
             const json = JSON.stringify(cleanFish(made, made.number));
