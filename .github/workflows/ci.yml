@@ -155,8 +155,9 @@ jobs:
     visual:
         name: Visual
         runs-on: ubuntu-latest
-        # Under a minute once the image is pulled (2.6 GB): the margin is for a slow pull, as in the browser tests
-        timeout-minutes: 15
+        # Under a minute once the image is pulled (2.6 GB): the margin is for a slow pull, as in the browser tests. The
+        # pull once took 15 minutes (2026-12-14)
+        timeout-minutes: 35
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
