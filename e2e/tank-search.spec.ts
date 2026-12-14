@@ -80,7 +80,8 @@ test.describe('a search by link', () => {
         const fish = page.locator('.tank .fish');
         const swimming = await fish.count();
         await search(page, '@wanda');
-        await page.locator('.fish-found').click();
+        // From the keyboard: a mouse left at rest over a fish held still would show that fish's card instead
+        await page.locator('.fish-found').press('Enter');
         await expect(page.locator('.intro-linked')).toHaveText('Here is Wanda, #400.');
         await expect(page.locator('.card .card-name')).toHaveText('Wanda');
         await expect(fish).toHaveCount(swimming);
