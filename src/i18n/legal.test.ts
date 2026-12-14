@@ -44,11 +44,11 @@ describe('the legal page, against the rules', () => {
         for (const text of [fr.legal.keeps.reports.meta, fr.legal.keeps.reports.what])
             expect(text).toContain(nb(reportHours, 'heures'));
         expect(en.legal.keeps.reports.hide).toContain(
-            `from ${REPORTS.toHide} networks within ${reportHours} hours hide a fish`
+            `from ${REPORTS.toHide} network ranges within ${reportHours} hours hide a fish`
         );
         expect(en.legal.keeps.reports.hide).toContain(`${REPORTS.autoHidePerDay} fish a day at most`);
         expect(fr.legal.keeps.reports.hide).toContain(
-            `de ${nb(REPORTS.toHide, 'réseaux')} en ${nb(reportHours, 'heures')} masquent`
+            `de ${nb(REPORTS.toHide, 'plages')} de réseau en ${nb(reportHours, 'heures')} masquent`
         );
         expect(fr.legal.keeps.reports.hide).toContain(`${nb(REPORTS.autoHidePerDay, 'poissons')} par jour au plus`);
     });
