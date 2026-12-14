@@ -1,6 +1,6 @@
-// The tank's cursors (src/tank/pixel-art/cursors.ts), as the production build serves them: an arrow on the water and
-// the bar over it, a hook over a fish, the crumbs while feeding, in the theme's colours; the system's over the words,
-// and in forced colours, a fish's too. Their files load under the page's policy (a blocked one fails every test:
+// The tank's cursors (src/tank/pixel-art/cursors.ts), as the production build serves them: a hook over a fish, the
+// crumbs while feeding, in the theme's colours; the system's on the water and over the words, and in forced colours,
+// a fish's too. Their files load under the page's policy (a blocked one fails every test:
 // e2e/fixtures.ts).
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
@@ -49,15 +49,12 @@ test.beforeEach(async ({ page, desktopOnly }) => {
 });
 
 for (const theme of THEMES) {
-    test(`${theme}: an arrow on the water, a hook over a fish, the crumbs feeding, the system's over the words`, async ({
+    test(`${theme}: a hook over a fish, the crumbs feeding, the system's on the water and over the words`, async ({
         page
     }) => {
         await page.addInitScript((id) => localStorage.setItem('theme', id), theme);
         await page.goto('/');
-        expect(await onWater(page)).toMatch(drawn('water', theme));
-        // The bar over the top of the water, outside the tank, between its links
-        const bar = await page.locator('.home .bar').boundingBox();
-        expect(await cursorAt(page, { x: bar!.x + bar!.width / 2, y: bar!.y + 4 })).toMatch(drawn('water', theme));
+        expect(await onWater(page)).toBe('auto');
         const fish = await reach(page.locator('.tank .fish'));
         await page.mouse.move(fish.x, fish.y);
         expect(await onFish(page, fish)).toMatch(drawn('fish', theme));

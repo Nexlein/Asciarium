@@ -1,11 +1,11 @@
-// The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse on the water
-// (an arrow), over a fish (a hook, as if to catch it) and feeding (the Feed button's crumbs). Each in the theme's ink,
-// outlined in its --bg so that it reads on the water and on a fish, as an SVG file at the page's size and one at twice
-// it, for screens of high density, and the stylesheet naming them by theme. scripts/cursors.ts writes the files to
-// public/cursors/ and the stylesheet to src/styles/cursors.css, which src/styles/tank.css takes. Pure: no page.
+// The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse over a fish (a
+// hook, as if to catch it) and feeding (crumbs, as on the Feed button); the water keeps the system's. Each in the
+// theme's ink, outlined in its --bg so that it reads on the water and on a fish, as an SVG file at the page's size and
+// one at twice it, for screens of high density, and the stylesheet naming them by theme. scripts/cursors.ts writes
+// the files to public/cursors/ and the stylesheet to src/styles/cursors.css, which src/styles/tank.css takes. Pure: no
+// page.
 import type { Theme } from '../../ui/themes.ts';
 import { THEME_COLORS, THEME_INK, THEMES } from '../../ui/themes.ts';
-import { FOOD } from './icons.ts';
 import { PIXEL, pathsOf } from './rows.ts';
 import type { Rows } from './rows.ts';
 
@@ -20,47 +20,19 @@ interface Drawing {
     fallback: string;
 }
 
-/** An arrow, its tip the hot spot. */
-const ARROW: Rows = [
-    'o.......',
-    'oo......',
-    'ooo.....',
-    'oooo....',
-    'ooooo...',
-    'oooooo..',
-    'ooooooo.',
-    'oooooooo',
-    'oooo....',
-    'oo.oo...',
-    'o..oo...',
-    '....oo..',
-    '....oo..'
-];
-
 /** A fish hook hung from its eye, its point the hot spot. */
-const HOOK: Rows = [
-    '....ooo',
-    '....o.o',
-    '....ooo',
-    '.....o.',
-    '.....o.',
-    '.....o.',
-    'o....o.',
-    'oo...o.',
-    'o....o.',
-    'o....o.',
-    '.o..o..',
-    '..oo...'
-];
+const HOOK: Rows = ['..ooo', '..o.o', '..ooo', '...o.', 'o..o.', 'oo.o.', 'o..o.', '.oo..'];
 
-/** Each cursor: on the water, over a fish, and feeding, the pinch falling about its middle. */
+/** Three crumbs, as the Feed button's (FOOD, icons.ts) but fewer: a pinch falls about the middle one. */
+const CRUMBS: Rows = ['oo....', 'oo..oo', '....oo', '.oo...', '.oo...'];
+
+/** Each cursor: over a fish, and feeding. The water keeps the system's. */
 const DRAWINGS = {
-    water: { rows: ARROW, hot: [0, 0], fallback: 'auto' },
-    fish: { rows: HOOK, hot: [0, 6], fallback: 'auto' },
-    food: { rows: FOOD, hot: [4, 4], fallback: 'crosshair' }
+    fish: { rows: HOOK, hot: [0, 4], fallback: 'auto' },
+    food: { rows: CRUMBS, hot: [2, 3], fallback: 'crosshair' }
 } as const satisfies Record<string, Drawing>;
 
-/** Where the cursor is: on the water, over a fish, or feeding. */
+/** Where the cursor is: over a fish, or feeding. */
 export type CursorMode = keyof typeof DRAWINGS;
 
 /** Every place with a cursor of its own. */
@@ -128,11 +100,11 @@ export function cursorValue(mode: CursorMode, theme: Theme): string {
     return `image-set(${files.join(', ')}) ${x} ${y}, ${DRAWINGS[mode].fallback}`;
 }
 
-/** The stylesheet naming each theme's cursors, as custom properties for src/styles/tank.css (`--cursor-water`...):
+/** The stylesheet naming each theme's cursors, as custom properties for src/styles/tank.css (`--cursor-fish`...):
  * none in forced colours, which no picture follows, nor in a browser that takes no image-set() in a cursor, so the
  * system's cursors stay there. Unformatted: scripts/cursors.ts formats it. */
 export function cursorCss(): string {
-    const probe = `image-set(url('/${CURSOR_DIR}/${cursorFile('water', THEMES[0], 1)}') 1x) 0 0, auto`;
+    const probe = `image-set(url('/${CURSOR_DIR}/${cursorFile('fish', THEMES[0], 1)}') 1x) 0 0, auto`;
     const themes = THEMES.map((theme) => {
         const values = CURSOR_MODES.map((mode) => `--cursor-${mode}: ${cursorValue(mode, theme)};`);
         return `[data-theme='${theme}'] { ${values.join(' ')} }`;

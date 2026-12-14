@@ -217,13 +217,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **base.css** (269) — Page base: tokens, type, the bar at the top, and the 404's frame.
   - → styles/tokens.css
   - ← 404.html, index.html
-- **cursors.css** (26) — Written by scripts/cursors.ts (npm run media:cursors) from src/tank/pixel-art/cursors.ts: drawn again, never edited.
+- **cursors.css** (20) — Written by scripts/cursors.ts (npm run media:cursors) from src/tank/pixel-art/cursors.ts: drawn again, never edited.
   - ← styles/tank.css
 - **descent.css** (312) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts --dive above the surfac...
   - ← index.html
 - **seabed.css** (310) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (1900) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (1898) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - → styles/cursors.css
   - ← index.html
 - **tokens.css** (155) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
@@ -400,14 +400,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: card.test.ts, cast.test.ts, chroma.test.ts, colours.test.ts, data.test.ts, decor.test.ts, descent.test.ts, feeding.test.ts, fish-link.test.ts, glyphs.test.ts, keep-loading.test.ts, launch.test.ts, light.test.ts, list.test.ts, maker-fields.test.ts, mix.test.ts, pane.test.ts, personality.test.ts, pointer.test.ts, postcard.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, sky.test.ts, tabs.test.ts, turns.test.ts, words.test.ts
 
 ## src/tank/pixel-art
-- **cursors.ts** (148) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse on the water (an arrow), over a fish ...
+- **cursors.ts** (120) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse over a fish (a hook, as if to catch i...
   - exports: CURSOR_DIR, CursorMode, CURSOR_MODES, outlined, cursorDrawing, cursorFile, cursorFiles, cursorValue, cursorCss
-  - → ui/themes, tank/pixel-art/icons, tank/pixel-art/rows
+  - → ui/themes, tank/pixel-art/rows
   - ← scripts/cursors
 - **icons.ts** (116) — The icons in pixels: the maker's (docs/adr/0034-make-a-fish-on-the-fish.md), a die for a fish drawn at random, any of its six faces; a bo...
   - exports: DieFace, DIE_FACES, die, LINK_OUT, PENCIL, WHOLE_FISH, DOWNLOAD, COPY, COPIED, FOOD
   - → tank/pixel-art/rows
-  - ← tank/card, tank/feed, tank/fish-link, tank/list, tank/maker-fields, tank/maker-stage, tank/pixel-art/cursors
+  - ← tank/card, tank/feed, tank/fish-link, tank/list, tank/maker-fields, tank/maker-stage
 - **motifs.ts** (74) — The tank's own pixel motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md): the pixel twins of a bubble, of its pop, of a speck of snow and...
   - exports: BUBBLE_LINE, speck, bubble, pop, crumb
   - → tank/chance, tank/pixel-art/rows

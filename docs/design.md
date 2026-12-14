@@ -336,16 +336,15 @@ An icon in pixels may come first inside the brackets (`src/tank/pixel-art/icons.
 
 The tank has its own cursors, in pixels like its icons ([ADR 0041](adr/0041-the-tank-s-cursors.md)): `src/tank/pixel-art/cursors.ts` draws them, `npm run media:cursors` writes them to `public/cursors/` and the stylesheet naming them to `src/styles/cursors.css` (`scripts/cursors.ts`), which `src/styles/tank.css` takes.
 
-| Where           | Cursor                                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------------------------- |
-| The water       | an arrow, the bar over it too                                                                                         |
-| A fish          | a hook, as if to catch it: pointing at a fish holds it                                                                |
-| Feeding         | the Feed button's crumbs, over the water and over a fish                                                              |
-| Everywhere else | the system's own: the words, the buttons, the panes, a card, the fields. A visitor's larger cursor still serves there |
-| Forced colours  | the system's own everywhere, which follow the visitor's colours                                                       |
-| Without script  | the system's own everywhere: the theme is set by the script                                                           |
+| Where           | Cursor                                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| A fish          | a hook, as if to catch it: pointing at a fish holds it                                                                 |
+| Feeding         | three crumbs, as on the Feed button, over the water and over a fish                                                    |
+| Everywhere else | the system's own: the water, the words, the buttons, the panes, a card, the fields. A larger cursor still serves there |
+| Forced colours  | the system's own everywhere, which follow the visitor's colours                                                        |
+| Without script  | the system's own everywhere: the theme is set by the script                                                            |
 
-Each in the theme's `--ink`, outlined in its `--bg` so that it reads on the water and on a fish, as small as browsers ask; a file at the page's size and one at twice it (`image-set()`), for screens of high density. A touch screen shows no cursor. The panes' scrollbars are the browser's, thin, in the ink, clearer under a mouse.
+Each in the theme's `--ink`, outlined in its `--bg` so that it reads on the water and on a fish, about the size of a system cursor (the hook 14x20 px, the crumbs 16x14); a file at the page's size and one at twice it (`image-set()`), for screens of high density. A touch screen shows no cursor. The panes' scrollbars are the browser's, thin, in the ink, clearer under a mouse.
 
 ## Brand images
 

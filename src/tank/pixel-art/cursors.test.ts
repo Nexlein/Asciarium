@@ -59,8 +59,8 @@ describe('the stylesheet', () => {
 
     it('names files by mode, theme and density', () => {
         expect(cursorFile('food', 'daylight', 2)).toBe('food-daylight-2x.svg');
-        expect(cursorValue('water', 'midnight')).toBe(
-            "image-set(url('/cursors/water-midnight.svg') 1x, url('/cursors/water-midnight-2x.svg') 2x) 3 3, auto"
+        expect(cursorValue('fish', 'midnight')).toBe(
+            "image-set(url('/cursors/fish-midnight.svg') 1x, url('/cursors/fish-midnight-2x.svg') 2x) 3 11, auto"
         );
     });
 });

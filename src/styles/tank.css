@@ -18,7 +18,6 @@
     --muted: var(--on-water);
 
     position: absolute;
-    cursor: var(--cursor-water, auto);
     inset: 0 0 auto;
     z-index: 1;
     padding-top: calc(var(--surface-height) + 0.75rem);
@@ -36,7 +35,6 @@
     overflow: clip;
     isolation: isolate;
     background: linear-gradient(to bottom, var(--water-top), var(--water-mid) 55%, var(--water-deep));
-    cursor: var(--cursor-water, auto);
 }
 
 .tank pre {
@@ -497,11 +495,11 @@
     will-change: transform;
 }
 
-/* The tank's cursors (src/tank/pixel-art/cursors.ts, docs/adr/0041-the-tank-s-cursors.md), in pixels: an arrow on the
-   water (.tank, .home .bar), a hook over a fish (.fish), the Feed button's crumbs while feeding, a press there
-   dropping a pinch (src/tank/feed.ts), each theme's own (cursors.css). The system's cursors over the words, the panes
-   and a card, as a visitor's larger cursor still serves there; and wherever cursors.css names none: in forced colours,
-   in a browser that takes no image-set() in a cursor, and without the script, which sets the theme */
+/* The tank's cursors (src/tank/pixel-art/cursors.ts, docs/adr/0041-the-tank-s-cursors.md), in pixels: a hook over a fish
+   (.fish), crumbs while feeding, a press there dropping a pinch (src/tank/feed.ts), each theme's own (cursors.css).
+   The system's cursors on the water, over the words, the panes and a card, as a visitor's larger cursor still serves
+   there; and wherever cursors.css names none: in forced colours, in a browser that takes no image-set() in a cursor,
+   and without the script, which sets the theme */
 .tank-feeding,
 .tank-feeding .fish {
     cursor: var(--cursor-food, crosshair);
