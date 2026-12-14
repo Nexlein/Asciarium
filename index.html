@@ -424,6 +424,32 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <p class="intro-own" role="status" tabindex="-1"></p>
                 <!-- The fish the page's link names (?fish=, src/tank/fish-link.ts): here, or no longer in the tank -->
                 <p class="intro-linked" role="status"></p>
+                <!-- What a first visit can do that no button shows (src/tank/hint.ts), shown once the fish are in, where
+                     a pane hangs; an open pane covers it. Each line in words for a mouse and for a finger, one shown
+                     as the screen's pointer is; the line for food only while its button shows (hint.ts). A line
+                     ticks as the visitor does it, said "Done." to screen readers then -->
+                <section class="hint glass" aria-label="{{hint.label}}" hidden>
+                    <span class="hint-bubbles" aria-hidden="true"><span>°</span><span>o</span><span>O</span></span>
+                    <ul class="hint-steps">
+                        <li class="hint-look">
+                            <span class="hint-box" aria-hidden="true"><span class="hint-mark"></span></span>
+                            <span class="visually-hidden hint-said">{{hint.done}}</span>
+                            <span class="hint-mouse">{{hint.look}}</span>
+                            <span class="hint-touch">{{hint.lookTouch}}</span>
+                        </li>
+                        <li class="hint-feed">
+                            <span class="hint-box" aria-hidden="true"><span class="hint-mark"></span></span>
+                            <span class="visually-hidden hint-said">{{hint.done}}</span>
+                            <span class="hint-mouse">{{hint.feed}}</span>
+                            <span class="hint-touch">{{hint.feedTouch}}</span>
+                        </li>
+                    </ul>
+                    <button type="button" class="pill hint-close">
+                        <span class="bracket" aria-hidden="true"></span>
+                        {{hint.close}}
+                        <span class="bracket" aria-hidden="true"></span>
+                    </button>
+                </section>
                 <div class="fish-list glass" hidden>
                     <!-- Its rows take the Tab stop (src/tank/list.ts): tabindex="-1" keeps Firefox from adding one for
                          the box when it scrolls -->

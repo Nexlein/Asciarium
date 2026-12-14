@@ -152,6 +152,15 @@ export const fr: Dictionary = {
         tabCount: 'Liens ({count})',
         locked: "Les liens de votre poisson ont été retirés par le responsable de l'aquarium\u00a0: ils ne peuvent plus changer."
     },
+    hint: {
+        label: 'Astuces',
+        look: 'Survolez un poisson ou choisissez-le dans la liste pour voir sa carte',
+        lookTouch: 'Touchez un poisson ou choisissez-le dans la liste pour voir sa carte',
+        feed: "Appuyez sur Nourrir, puis cliquez dans l'eau",
+        feedTouch: "Appuyez sur Nourrir, puis touchez l'eau",
+        done: 'Fait.',
+        close: 'Compris'
+    },
     controls: {
         label: 'Affichage',
         otherLanguage: 'English',

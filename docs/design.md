@@ -261,6 +261,18 @@ Food dropped in the water, for any visitor ([ADR 0038](adr/0038-feeding-the-fish
 | Screen readers  | a status line says, a few seconds after a pinch, how many fish came to eat; a pinch in a full tank, that the water has enough (`fedText`, `fullText` in `src/tank/words.ts`)                                                                                                                                                                                                       |
 | Still           | reduced motion hides the button; the pause turns it off                                                                                                                                                                                                                                                                                                                            |
 
+## The first visit
+
+A hint under the words for a visitor who has not put it away ([ADR 0040](adr/0040-a-hint-for-a-first-visit.md)): `src/tank/hint.ts` shows it, ticks it and folds it; `index.html` holds its slots, `hint` in `src/i18n/en.ts` its words, `src/styles/tank.css` its look.
+
+| What  | How                                                                                                                                                                                                                      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Says  | only what no button shows: how to see a fish's card (point at it, tap it, or pick it in the list) and how to feed the fish (Feed, then the water); in a mouse's words or a finger's, as the screen's pointer is          |
+| Looks | a small pane of glass where a pane hangs, under the words; a line each, `[ ]`, ticked `[x]` as the visitor does it, the x in `--signal`, the line muted, "Done." for screen readers; `[ Got it ]` under them             |
+| When  | once the page has arrived and fish swim; not while a link's fish is awaited or held for the visitor, nor in an empty tank; an open pane covers it                                                                        |
+| Moves | rises once from the water, three bubbles before it, and fades as it folds; a tick pops. Paused: only the tick, which answers the visitor. Reduced motion: none of it, and the line for food goes with the button to feed |
+| Goes  | a moment after its last line is ticked, or at once with Got it, the focus back on the words' last button; for good in this browser (`localStorage`), nothing sent                                                        |
+
 ## Making a fish
 
 A button beside the count opens the maker while this browser has no fish (`src/tank/maker.ts`, its form `src/tank/maker-fields.ts`, its top `src/tank/maker-stage.ts`, [ADR 0022](adr/0022-make-a-fish-in-the-page.md), [ADR 0034](adr/0034-make-a-fish-on-the-fish.md)): a pane in the list's place, so the tank stays in sight.

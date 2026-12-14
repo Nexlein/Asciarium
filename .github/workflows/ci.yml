@@ -90,9 +90,9 @@ jobs:
     e2e:
         name: Browser tests (${{ matrix.engine }})
         runs-on: ubuntu-latest
-        # WebKit's two projects take about 8 minutes, and over 11 on a slow runner; the others under 5. The image pull
-        # (1 GB) adds a minute or two: the margin is for a slow runner
-        timeout-minutes: 20
+        # The image pull (1 GB) takes a minute or two, and once took 18 (2026-12-14): the job's margin is for it, the
+        # tests keep their own below
+        timeout-minutes: 35
         container:
             image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
             # --user 1001 as in https://playwright.dev/docs/ci#via-containers: the runner's user, who owns the
@@ -120,8 +120,10 @@ jobs:
             - name: Build
               run: npm run build
 
-            # Against the production build, served with the production headers (playwright.config.ts)
+            # Against the production build, served with the production headers (playwright.config.ts). WebKit's two
+            # projects take about 8 minutes, and over 11 on a slow runner; the others under 5
             - name: Run Playwright
+              timeout-minutes: 20
               run: |
                   # shellcheck disable=SC2086 # unquoted on purpose: one argument per project
                   npx playwright test $PROJECTS
@@ -153,8 +155,9 @@ jobs:
     visual:
         name: Visual
         runs-on: ubuntu-latest
-        # Under a minute once the image is pulled (2.6 GB): the margin is for a slow pull, as in the browser tests
-        timeout-minutes: 15
+        # Under a minute once the image is pulled (2.6 GB): the margin is for a slow pull, as in the browser tests. The
+        # pull once took 15 minutes (2026-12-14)
+        timeout-minutes: 35
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:

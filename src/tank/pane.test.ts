@@ -25,8 +25,12 @@ class Part extends EventTarget {
     readonly style = { setProperty: (name: string, value: string) => this.properties.set(name, value) };
     readonly attributes = new Map<string, string>();
     readonly children: Part[] = [];
+    parentElement: Part | null = null;
     setAttribute(name: string, value: string) {
         this.attributes.set(name, value);
+    }
+    removeAttribute(name: string) {
+        this.attributes.delete(name);
     }
     focus() {
         takeFocus(this);
@@ -73,10 +77,13 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-/** A closed pane with a control inside, its button, and what it told its owner, in order. */
+/** A closed pane with a control inside, under words that all panes share, its button, and what it told its owner, in
+ * order. */
+const under = new Part();
 function start() {
     const button = new Part();
     const pane = new Part();
+    pane.parentElement = under;
     const control = new Part();
     pane.children.push(control);
     pane.hidden = true;
@@ -103,16 +110,18 @@ const escape = ({ taken = false, isComposing = false, keyCode = 27 } = {}) => {
 };
 
 describe('a pane under the words', () => {
-    it('opens from its button, built before it shows and focused once it does, and closes from it', () => {
+    it('opens from its button, built before it shows and focused once it does, the words marked; closes from it', () => {
         const { button, pane, told, shown } = start();
         click(button);
         expect([pane.hidden, button.attributes.get('aria-expanded')]).toEqual([false, 'true']);
         expect(told).toEqual(['opening, hidden', 'opened, shown']);
         expect(shownPane()).toBe(shown);
+        expect(under.attributes.has('data-pane-open')).toBe(true);
         click(button);
         expect([pane.hidden, button.attributes.get('aria-expanded')]).toEqual([true, 'false']);
         expect(told.at(-1)).toBe('closed');
         expect(shownPane()).toBeUndefined();
+        expect(under.attributes.has('data-pane-open')).toBe(false);
     });
 
     it('closes the one open when another opens, the focus left where it is', () => {
@@ -122,6 +131,7 @@ describe('a pane under the words', () => {
         list.control.focus();
         click(maker.button);
         expect([list.pane.hidden, maker.pane.hidden]).toEqual([true, false]);
+        expect(under.attributes.has('data-pane-open')).toBe(true);
         expect(list.told.at(-1)).toBe('closed');
         expect(shownPane()).toBe(maker.shown);
         expect(focused).toBe(list.control);

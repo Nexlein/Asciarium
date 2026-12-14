@@ -39,18 +39,18 @@ export async function reach(fish: Locator): Promise<{ x: number; y: number }> {
 /** Where an element is drawn now: its transform. */
 export const transform = (locator: Locator) => locator.evaluate((element) => (element as HTMLElement).style.transform);
 
-/** Whether the card, while it shows, covers the words or the list of fish under them. */
+/** Whether the card, while it shows, covers the words, or the list of fish or the hint under them. */
 export const cardCoversList = (page: Page) =>
     page.evaluate(() => {
         const card = document.querySelector('.card');
         if (!card?.checkVisibility({ visibilityProperty: true })) return false;
         const { left, right, top, bottom } = card.getBoundingClientRect();
-        return [...document.querySelectorAll('.intro-fish, .fish-list, .intro-art, .intro-title, .intro-text')].some(
-            (part) => {
-                const box = part.getBoundingClientRect();
-                return box.width > 0 && left < box.right && box.left < right && top < box.bottom && box.top < bottom;
-            }
-        );
+        return [
+            ...document.querySelectorAll('.intro-fish, .fish-list, .hint, .intro-art, .intro-title, .intro-text')
+        ].some((part) => {
+            const box = part.getBoundingClientRect();
+            return box.width > 0 && left < box.right && box.left < right && top < box.bottom && box.top < bottom;
+        });
     });
 
 /** The decor's Web Animations, by state. */
