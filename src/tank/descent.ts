@@ -158,6 +158,11 @@ function drawWay(random: Random, first: First | undefined): Way {
     ).way;
 }
 
+/** How one fish comes in on its own, during the visit: one of `planEntries`, `first` if it must be in sight soon. */
+export function planEntry(random: Random, first?: First): Entry {
+    return planEntries(random, 1, first ? [first] : [])[0]!;
+}
+
 /** How each of `count` fish comes in, in the cast's order, drawn with `random`: the first ones are `first`, in order,
  * each alone, the very first before the others and the second after it. */
 export function planEntries(random: Random, count: number, first: readonly First[] = []): Entry[] {

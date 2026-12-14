@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
-import { DESCENT, ENTRY, planDescent, planEntries, unsetCamera } from './descent.ts';
+import { DESCENT, ENTRY, planDescent, planEntries, planEntry, unsetCamera } from './descent.ts';
 import type { Entry, First } from './descent.ts';
 
 /** Whether `value` is within `range`, its ends in. */
@@ -63,6 +63,16 @@ function many(first: readonly First[] = []): Entry[][] {
     const random = seeded(21);
     return Array.from({ length: 400 }, () => planEntries(random, 24, first));
 }
+
+describe('planEntry', () => {
+    it('lets one fish in on its own, any way but a school; one to be in sight soon, never past a wall', () => {
+        const random = seeded(3);
+        const ways = new Set(Array.from({ length: 400 }, () => planEntry(random).way));
+        expect([...ways].toSorted()).toEqual(['appear', 'fall', 'rise', 'side']);
+        const soon = new Set(Array.from({ length: 400 }, () => planEntry(random, 'linked').way));
+        expect([...soon].toSorted()).toEqual(['appear', 'fall', 'rise']);
+    });
+});
 
 describe('planEntries', () => {
     it('gives every fish of the cast a way in, each way about as often as its weight', () => {

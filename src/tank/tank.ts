@@ -16,9 +16,10 @@ import { OWN_DEPTH } from './cast.ts';
 import type { Member } from './cast.ts';
 import { loadFish, loadMe, sendReport } from './data.ts';
 import { SURFACE, startDecor } from './decor.ts';
-import { planDescent, planEntries } from './descent.ts';
+import { planDescent, planEntries, planEntry } from './descent.ts';
 import type { Entry, First } from './descent.ts';
 import { startDescent } from './descent-view.ts';
+import { planExit } from './exits.ts';
 import { showHues } from './hues.ts';
 import { keepLoading } from './keep-loading.ts';
 import { createFeeder, feedParts } from './feed.ts';
@@ -44,7 +45,7 @@ import { personalityOf } from './personality.ts';
 import { OVERHANG, bubbleDrawer, crumbDrawer, fishDrawer, fishSize, lineWidth, nameOverhang } from './render.ts';
 import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
-import type { Entrance, School } from './school.ts';
+import type { Coming, Entrance, School, Ways } from './school.ts';
 import { startSeabed } from './seabed/seabed.ts';
 import { mixOf } from './mix.ts';
 import {
@@ -60,7 +61,8 @@ import {
     resize,
     scatter,
     setVents,
-    settleWorld
+    settleWorld,
+    sideTime
 } from './sim.ts';
 import type { Launch, Tank } from './sim.ts';
 import { screen } from './screen.ts';
@@ -72,6 +74,8 @@ const LIGHT_EVERY = 1000 / 15;
 
 /** How far the fish keep from the tank's sides, in pixels. */
 const SIDE_MARGIN = 16;
+/** How far past a wall a fish swims before nothing of it shows: the margin, and its glow (render.ts). */
+const OUT_BEYOND = SIDE_MARGIN + OVERHANG;
 /** How far the fish keep above the tank's floor: 190 pixels, or a share of its height in a short tank. */
 const FLOOR_BAND = { most: 190, share: 0.3 } as const;
 /** How far the fish keep below the tank's top: 130 pixels, or a share of its height in a short tank; further down
@@ -785,10 +789,11 @@ export function startTank(): void {
         { capture: true }
     );
     // The planes and the card follow a mouse; a mouse over a fish, over its row in the list, or over its card, holds
-    // it; a finger or a pen holds it with a tap
+    // it; a finger or a pen holds it with a tap. Not a fish on its way out, out of the cast already: it is let go
+    const swims = (member: Member | undefined) => (member && school?.cast.includes(member) ? member : undefined);
     followPointer(tank, world, {
-        find: (target) => drawer.find(target) ?? list.find(target) ?? (card.holds(target) ? held : undefined),
-        nearest: (x, y, reach) => drawer.nearest(x, y, reach),
+        find: (target) => swims(drawer.find(target)) ?? list.find(target) ?? (card.holds(target) ? held : undefined),
+        nearest: (x, y, reach) => drawer.nearest(x, y, reach, (member) => swims(member) !== undefined),
         mouse(x, y) {
             parallax.aim(x, y, size.width, size.height);
             card.tilt(x, y);
@@ -840,7 +845,7 @@ export function startTank(): void {
     // How a fish of the first cast comes in, its entry drawn (descent.ts), as the world has it: its time from now, as
     // long after the camera breaks the surface; a fall from as high in the sky as it shows. Measured as the school
     // starts: a resize in the seconds before it comes in moves its lane, as for any fish
-    const entryFor = (member: Member, entry: Entry, plunge: number): ReturnType<Entrance> => {
+    const entryFor = (member: Member, entry: Entry, plunge: number): Coming => {
         const at = world.t + plunge + entry.after;
         if (entry.way === 'appear') return { at };
         const { fish, depth } = member;
@@ -882,6 +887,13 @@ export function startTank(): void {
             return entry && entryFor(member, entry, plunge);
         };
     };
+    // Once the first cast is in, a fish swapped in comes one of its ways, the camera long at rest under the water: a
+    // fall from the sky is a dive from the surface. One swapped out goes out its way (exits.ts), past a wall as far out
+    // as one coming in starts
+    const ways: Ways = {
+        coming: (member) => entryFor(member, planEntry(Math.random), 0),
+        leaving: (swimmer) => planExit(Math.random, sideTime(world.tank, swimmer, OUT_BEYOND), OUT_BEYOND)
+    };
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
     // is said, and asked again (keep-loading.ts). The visitor's own fish not known yet swims as anyone's. The fish the
     // page's link names comes first, awaited until it swims in sight; none swims with its number, and that is said. The
@@ -895,7 +907,11 @@ export function startTank(): void {
             const own = fishOf(me);
             const bringing = own?.number === asked ? own : answered === 'missing' ? undefined : answered;
             const castSize = CAST_SIZE[screen()];
-            school = startSchool(world, drawer, pool, mine, castSize, entrance(me, bringing, castSize), bringing);
+            school = startSchool(world, drawer, pool, mine, castSize, {
+                entrance: entrance(me, bringing, castSize),
+                linked: bringing,
+                ways
+            });
             awaited = bringing && school.cast.find((member) => member.fish.id === bringing.id);
             sayCast(school);
             school.draw();

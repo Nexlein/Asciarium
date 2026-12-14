@@ -102,6 +102,19 @@ export const seedRandom = (page: Page, value = 0.5) =>
         Math.random = () => fixed;
     }, value);
 
+/** A seeded random for the tank: its draws differ, as on a visit, and are the same on every run (mulberry32, as
+ * `seeded` in src/tank/chance.ts). An init script: call it before `goto`. */
+export const seedSequence = (page: Page, seed: number) =>
+    page.addInitScript((start) => {
+        let state = start;
+        Math.random = () => {
+            state = (state + 0x6d_2b_79_f5) | 0;
+            let t = Math.imul(state ^ (state >>> 15), 1 | state);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+        };
+    }, seed);
+
 /** WCAG 1.4.12's text spacing, as a visitor's own style sheet sets it. */
 export const TEXT_SPACING =
     '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } ' +

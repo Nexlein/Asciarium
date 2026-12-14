@@ -109,6 +109,13 @@ export interface Swimmer {
               fall?: { height: number; time: number; took: number; bubbles: number };
           }
         | undefined;
+    /** On its way out of the tank, swapped out (leaveBy): past the wall it heads for, or up to the surface or down to
+     * the floor, `height` pixels from its line (below 0, down), its nose down as far as `nose` degrees (below 0, up),
+     * `time` seconds into `took`. It swims no other way meanwhile: no turn, move, roam or crumb, nor a tap's dash. */
+    exit:
+        | { way: 'side'; toward: Swimmer['facing']; beyond: number }
+        | { way: 'up' | 'down'; height: number; nose: number; time: number; took: number }
+        | undefined;
     /** How hungry it is, from 0 (full) to 1 (starving): it grows back in its own time (`appetite.regrow`). */
     hunger: number;
     /** The crumb it goes for, by id, if any (feeding.ts), and the lane it swam in before, to go back to after. */
@@ -228,6 +235,8 @@ const HOME_CLIMB = 0.08;
 const SATED_SLOW = 0.35;
 const SATED_TIME = 20;
 const FULL = 0.05;
+/** A fish leaving past a wall swims at this many times its cruise, at its gait's best: it is on its way. */
+export const EXIT_RUSH = 2.5;
 /** Crumbs with no sand under them rest this many pixels under the fish's lowest line. */
 const UNDER_FISH = 40;
 /** Seconds after a pinch falls in before the fish that went for it are told: as long as the crumbs take to sink
@@ -339,14 +348,20 @@ function launchX(tank: Tank, fish: Pick<Swimmer, 'width' | 'speed'>, from: Launc
 /** A dive starts with its line's top this share of its height below the surface: just under it. */
 const DIVE_UNDER = 0.25;
 
+/** How far above a line at `level` a fish of this `height` is just under the surface, as a dive starts (`up`); below 0,
+ * how far below it the bottom of the water is (`down`). */
+function heightTo(tank: Tank, height: number, level: number, way: 'up' | 'down'): number {
+    return way === 'up' ? Math.max(level - tank.surface - height * DIVE_UNDER, 0) : level - tank.bottom;
+}
+
 /** The dive of a fish let in from the surface, the sky or the floor, its line at `level`: from just under the surface,
  * as far above where it levels out, after a fall of `from.height` from the sky down to there; or up from the bottom of
  * the water. */
 function diveFrom(tank: Tank, height: number, level: number, from: Launch): Swimmer['dive'] {
     if (from.way === 'at' || from.way === 'in') return undefined;
     const { took, nose } = from;
-    if (from.way === 'rise') return { height: level - tank.bottom, nose: -nose, time: 0, took };
-    const under = Math.max(level - tank.surface - height * DIVE_UNDER, 0);
+    if (from.way === 'rise') return { height: heightTo(tank, height, level, 'down'), nose: -nose, time: 0, took };
+    const under = heightTo(tank, height, level, 'up');
     const fall =
         from.way === 'fall' ? { height: from.height, time: 0, took: from.fell, bubbles: from.bubbles } : undefined;
     return { height: under, nose, time: 0, took, ...(fall && { fall }) };
@@ -394,7 +409,10 @@ export function addFish(
           )
         : drawnLane;
     const line = lineOf(tank, lane, bob);
-    const level = bobbed({ line, bob, phase, going, rest: 0, lift: 0, personality, dive: undefined }, world.t);
+    const level = bobbed(
+        { line, bob, phase, going, rest: 0, lift: 0, personality, dive: undefined, exit: undefined },
+        world.t
+    );
     const dive = from && diveFrom(tank, fish.height, level, from);
     const y = level - (dive ? dive.height + (dive.fall?.height ?? 0) : 0);
     const swimmer: Swimmer = {
@@ -430,6 +448,7 @@ export function addFish(
         nextRoam: between(random, ...ROAM_WAIT),
         pitch: dive ? -dive.nose : 0,
         dive,
+        exit: undefined,
         hunger: personality.appetite.start,
         meal: undefined,
         home: undefined,
@@ -587,15 +606,18 @@ function bobReach(going: number): number {
 
 /** Where a fish is up and down at `t`: held, its bob shrinks about where it was caught, and grows back as it swims
  * off; a hop lifts it, less as it brakes, so a fish held mid-hop stays under a mouse kept still; a dive has it above
- * its line still, less and less (launch.ts), and a fall above that, faster and faster. */
+ * its line still, less and less (launch.ts), and a fall above that, faster and faster; a way out up or down takes it
+ * away from its line, faster and faster. */
 function bobbed(
-    fish: Pick<Swimmer, 'line' | 'bob' | 'phase' | 'going' | 'rest' | 'lift' | 'personality' | 'dive'>,
+    fish: Pick<Swimmer, 'line' | 'bob' | 'phase' | 'going' | 'rest' | 'lift' | 'personality' | 'dive' | 'exit'>,
     t: number
 ): number {
     const reach = bobReach(fish.going);
-    const { dive } = fish;
+    const { dive, exit } = fish;
     const falling = dive?.fall ? dive.fall.height * (1 - (dive.fall.time / dive.fall.took) ** 2) : 0;
-    const above = dive ? dive.height * diveAt(dive.time / dive.took).drop + falling : 0;
+    // A way out up or down is a dive or a rise run backwards: slow from its line, faster and faster away
+    const going = exit && exit.way !== 'side' ? exit.height * diveAt(1 - exit.time / exit.took).drop : 0;
+    const above = (dive ? dive.height * diveAt(dive.time / dive.took).drop + falling : 0) + going;
     return fish.line + fish.bob * (sway(fish, t) * reach + fish.rest * (1 - reach)) - fish.lift * reach - above;
 }
 
@@ -727,9 +749,10 @@ function rouse(random: Random, fish: Swimmer): void {
     fish.drive = Math.max(fish.drive, STRIDES.go);
 }
 
-/** The share of its speed a fish's gait and moves ask for now: its all going for a crumb, none in a pause. */
+/** The share of its speed a fish's gait and moves ask for now: its all going for a crumb or on its way out, none in a
+ * pause. */
 function driveFor(fish: Swimmer): number {
-    if (fish.meal !== undefined) return STRIDES.go;
+    if (fish.meal !== undefined || fish.exit) return STRIDES.go;
     if (fish.move?.kind === 'pause') return 0;
     const { gait, strides } = fish.personality.swim;
     if (fish.stride.kind === 'go') return gait === 'strokes' ? strides.burst : STRIDES.go;
@@ -841,10 +864,14 @@ function swim(world: World, fish: Swimmer): void {
     // Free, it goes its own way: its gait, its roaming, a move now and then; a move under way ends anyhow. A roam waits
     // for a move to end, so a hop stays below the top it was measured against. A dive goes its own way down to its
     // line, paused while it is held, as a turn is; falling from the sky, it dives once it splashes in
-    const { dive } = fish;
+    const { dive, exit } = fish;
     if (dive?.fall && !held) dive.fall.time = Math.min(dive.fall.time + STEP, dive.fall.took);
     else if (dive && !held) dive.time = Math.min(dive.time + STEP, dive.took);
-    const loose = !held && !fish.turn && !dive;
+    // On its way out, it goes that way and no other; up or down, as the fade takes it (school.ts)
+    const side = exit?.way === 'side' ? exit : undefined;
+    const vertical = exit?.way === 'side' ? undefined : exit;
+    if (vertical) vertical.time = Math.min(vertical.time + STEP, vertical.took);
+    const loose = !held && !fish.turn && !dive && !exit;
     // One past a wall swims in, never further out; once in, the walls hold it. It roams once in
     const coming = pastWall(tank, fish);
     if (loose) stride(world, fish);
@@ -861,21 +888,21 @@ function swim(world: World, fish: Swimmer): void {
         fish.dash = Math.max(fish.dash - STEP, 0);
     }
     if (meal && !fish.turn) pace *= fish.personality.appetite.rush;
+    if (side && !fish.turn) pace *= EXIT_RUSH;
     pace *= 1 - (SATED_SLOW * fish.sated) / SATED_TIME;
     fish.pace = pace;
     fish.beat += fish.personality.swim.beat * (HELD_BEAT + (1 - HELD_BEAT) * Math.min(pace, MOST_BEAT)) * STEP;
     const heading = fish.facing === 'right' ? 1 : -1;
     const travel = room(tank, fish.width);
-    fish.x = clamp(
-        fish.x + heading * fish.speed * pace * STEP,
-        Math.min(tank.left, fish.x),
-        Math.max(tank.left + travel, fish.x)
-    );
+    // On its way out past a wall, no wall holds it
+    const swum = fish.x + heading * fish.speed * pace * STEP;
+    fish.x = side ? swum : clamp(swum, Math.min(tank.left, fish.x), Math.max(tank.left + travel, fish.x));
     if (meal) towardCrumb(world, fish, meal);
     const before = fish.y;
     fish.y = bobbed(fish, world.t);
     // Diving, its nose points down as steep as it falls, and comes up level with its line
     if (dive) fish.pitch = -dive.nose * diveAt(dive.time / dive.took).nose;
+    else if (vertical) fish.pitch = -vertical.nose * diveAt(1 - vertical.time / vertical.took).nose;
     else pitch(fish, (before - fish.y) / STEP, !loose);
     if (dive?.fall && dive.fall.time === dive.fall.took) {
         splash(world, fish, dive.fall.bubbles);
@@ -891,10 +918,16 @@ function swim(world: World, fish: Swimmer): void {
         }
     }
     if (fish.turn && fish.turning >= fish.turn.seconds) endTurn(world, fish);
-    else if (!fish.turn && !held && !dive && !coming) {
+    else if (side) {
+        // On its way out past a wall, facing away from it: it turns round, wherever it is
+        if (!fish.turn && fish.facing !== side.toward) {
+            const space = heading > 0 ? tank.left + travel - fish.x : fish.x - tank.left;
+            startTurn(world, fish, true, space);
+        }
+    } else if (!fish.turn && !held && !dive && !coming) {
         // At a wall, as far before it as it coasts on (a dash too) and its turn may reach ahead; in a tank too narrow
         // for that, a quarter of the way, so a fish turned at one wall is not at the other at once. None while it dives
-        // or comes in past a wall
+        // or comes in past a wall; one going up or down as it leaves turns at a wall too, never pressed against it
         const space = heading > 0 ? tank.left + travel - fish.x : fish.x - tank.left;
         const coast = (fish.speed * pace * COAST) / 2;
         const ahead = Math.min(coast + fish.reach, travel / 4);
@@ -938,6 +971,58 @@ function towardCrumb(world: World, fish: Swimmer, crumb: Crumb): void {
     fish.roam = undefined;
     fish.lane = laneAt(tank, fish.line + clamp(target - fish.line, -climb, climb), fish.bob);
     fish.line = lineOf(tank, fish.lane, fish.bob);
+}
+
+/** How a fish swapped out leaves the tank (exits.ts): it fades where it swims; or it swims out past the wall nearer to
+ * it, `beyond` pixels further, where nothing of it shows; or it goes up to the surface or down to the floor as it fades,
+ * in `took` seconds, its nose up or down as far as `nose` degrees. */
+export type Exit =
+    { way: 'fade' } | { way: 'side'; beyond: number } | { way: 'up' | 'down'; took: number; nose: number };
+
+/** The wall nearer to a fish, and how far it swims to be out past it, `beyond` pixels further, in pixels. */
+function nearerWall(tank: Tank, fish: Pick<Swimmer, 'x' | 'width'>, beyond: number) {
+    const left = fish.x + fish.width - tank.left + beyond;
+    const right = tank.right + beyond - fish.x;
+    return left <= right ? { toward: 'left' as const, far: left } : { toward: 'right' as const, far: right };
+}
+
+/** Seconds a fish would take to swim out past the wall nearer to it, `beyond` pixels further, at its way out's pace. */
+export function sideTime(tank: Tank, fish: Pick<Swimmer, 'x' | 'width' | 'speed'>, beyond: number): number {
+    return nearerWall(tank, fish, beyond).far / (fish.speed * EXIT_RUSH);
+}
+
+/** This fish leaves the tank its way (Exit), swapped out: a crumb it went for is left, and a startled dash too; a turn
+ * under way ends in its time. Past a wall, it heads for the wall nearer to it, turning round first if it faces away (in
+ * swim); up or down, it goes from where its line is now, under the surface or to the floor. Fading where it swims, it
+ * swims on as ever. */
+export function leaveBy(world: World, fish: Swimmer, exit: Exit): void {
+    const { tank } = world;
+    if (exit.way === 'fade') return;
+    fish.meal = undefined;
+    fish.home = undefined;
+    fish.dash = 0;
+    fish.roam = undefined;
+    if (exit.way === 'side') {
+        const { toward } = nearerWall(tank, fish, exit.beyond);
+        fish.exit = { way: 'side', toward, beyond: exit.beyond };
+        // Still coming in past that wall, out of sight: it turns back at once, as no one sees it turn
+        if (pastWall(tank, fish)) {
+            dropTurn(fish);
+            fish.facing = toward;
+        }
+        return;
+    }
+    // From its line, not from where a dive or a rise still under way has it
+    const level = bobbed({ ...fish, dive: undefined }, world.t);
+    const height = heightTo(tank, fish.height, level, exit.way);
+    fish.exit = { way: exit.way, height, nose: exit.way === 'up' ? -exit.nose : exit.nose, time: 0, took: exit.took };
+}
+
+/** Whether a fish leaving past a wall is out: past it as far as its way out said, nothing of it in sight. */
+export function isOut(world: World, fish: Swimmer): boolean {
+    const { exit } = fish;
+    if (exit?.way !== 'side') return false;
+    return fish.x + fish.width < world.tank.left - exit.beyond || fish.x > world.tank.right + exit.beyond;
 }
 
 /** Takes a fish out of the world (swapped for another): the lane it held is free again. */
@@ -987,12 +1072,17 @@ export function ripple(world: World, x: number, y: number): void {
 }
 
 /** A tap on the water: a ring, and the fish close by dart away from it, a turn under way given up, facing away at once.
- * The held fish is not startled, nor one past a wall, out of sight: it comes in all the same. */
+ * The held fish is not startled, nor one on its way out, nor one past a wall, out of sight: it comes in all the same. */
 export function tap(world: World, x: number, y: number): void {
     ripple(world, x, y);
     for (const fish of world.fish) {
         const middle = fish.x + fish.width / 2;
-        if (fish.id === world.held || pastWall(world.tank, fish) || Math.hypot(middle - x, fish.y - y) > STARTLE_RADIUS)
+        if (
+            fish.id === world.held ||
+            fish.exit ||
+            pastWall(world.tank, fish) ||
+            Math.hypot(middle - x, fish.y - y) > STARTLE_RADIUS
+        )
             continue;
         const away = middle < x ? 'left' : 'right';
         dropTurn(fish);
@@ -1010,9 +1100,9 @@ function restAt({ sand, bottom }: Tank, x: number): number {
 }
 
 /** Whether a fish may go for a crumb, or keep going: on a plane that reaches the crumbs, not looked at, in the water
- * and in sight. The far ones are too far behind: crumbs fall in front, with the bubbles. */
+ * and in sight, staying. The far ones are too far behind: crumbs fall in front, with the bubbles. */
 function mayEat(world: World, fish: Swimmer): boolean {
-    return fish.depth > 0 && fish.id !== world.held && !fish.dive && !pastWall(world.tank, fish);
+    return fish.depth > 0 && fish.id !== world.held && !fish.dive && !fish.exit && !pastWall(world.tank, fish);
 }
 
 /** A fish as feeding.ts sees it: its mouth, how soon and how far it sees a crumb, and the heights its mouth reaches. */
