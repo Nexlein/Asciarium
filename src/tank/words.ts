@@ -4,7 +4,7 @@
 // report asked for and what became of it, where the visitor's own fish stands, the words of making one, and the day
 // on a fish's picture.
 import type { LinkRefusal, Me, NameRefusal } from '../../shared/api.ts';
-import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
+import type { ColouredPart, Fish, FishParts, ShapedPart } from '../../shared/fish.ts';
 import { SHAPED } from '../../shared/fish.ts';
 import type { LinkKind } from '../../shared/links.ts';
 import { NAME_MAX } from '../../shared/name.ts';
@@ -223,6 +223,24 @@ export function makeFailedText(
     const words = DICTIONARIES[lang].maker;
     const said = { 'too-many': words.tooMany, 'tank-full': words.tankFull, failed: words.failed };
     return said[outcome];
+}
+
+/** The line under the count for the fish the page's link names, once it swims in sight, its card open: "Here is Nemo,
+ * #42." */
+export function linkedHereText({ name, number }: Pick<Fish, 'name' | 'number'>, lang: Lang): string {
+    return named(DICTIONARIES[lang].tank.linkedHere.replace('{number}', numberText(number, lang)), name);
+}
+
+/** The line under the count when no fish swims with the number the page's link names: "Fish #42 is no longer in the
+ * tank." */
+export function linkedGoneText(number: number, lang: Lang): string {
+    return DICTIONARIES[lang].tank.linkedGone.replace('{number}', numberText(number, lang));
+}
+
+/** Whether a fish's link was copied, said where it was copied from: "Link copied." */
+export function copiedText(copied: boolean, lang: Lang): string {
+    const words = DICTIONARIES[lang].tank;
+    return copied ? words.linkCopied : words.copyFailed;
 }
 
 /** The line under the count once the visitor's new fish swims: "Your fish Bulle swims in the tank." */

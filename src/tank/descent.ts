@@ -71,8 +71,8 @@ export const ENTRY = {
         { way: 'school', weight: 0.15 },
         { way: 'rise', weight: 0.15 }
     ],
-    /** Seconds after the camera breaks the surface a fish shows in the water; the visitor's own, first of all. A fish
-     * falling from the sky splashes in from a while before to a little after, so it starts falling while the sky
+    /** Seconds after the camera breaks the surface a fish shows in the water; the first one (`First`), first of all. A
+     * fish falling from the sky splashes in from a while before to a little after, so it starts falling while the sky
      * shows: at the latest the shortest fall (`fall.fell`) and 0.2 s after the plunge, before the camera comes to rest
      * (the last of DESCENT.sink after the plunge, 0.24 s at least). */
     after: [0, 1.9],
@@ -142,23 +142,30 @@ export function planDescent(random: Random, screen: Screen): DescentPlan {
     };
 }
 
-/** A way, drawn by ENTRY's weights; `alone` leaves out the school. */
-function drawWay(random: Random, alone: boolean): Way {
+/** A fish of the first cast that comes in alone, ahead of the rest: the visitor's own, or the one the page's link names.
+ * That one comes in where it swims, so its card opens as soon as it is in (tank.ts): past a wall, its whole length to swim
+ * in would keep the card back for seconds. */
+export type First = 'own' | 'linked';
+
+/** A way, drawn by ENTRY's weights: the school left out for a fish alone, past a wall too for a linked one. */
+function drawWay(random: Random, first: First | undefined): Way {
+    const left: readonly Way[] = first === 'linked' ? ['school', 'side'] : first ? ['school'] : [];
     return drawWeighted(
         random,
-        ENTRY.ways.filter(({ way }) => !alone || way !== 'school')
+        ENTRY.ways.filter(({ way }) => !left.includes(way))
     ).way;
 }
 
-/** How each of `count` fish comes in, in the cast's order, drawn with `random`: the first is the visitor's own when
- * `ownFirst`, coming alone and before the others. */
-export function planEntries(random: Random, count: number, ownFirst: boolean): Entry[] {
+/** How each of `count` fish comes in, in the cast's order, drawn with `random`: the first ones are `first`, in order,
+ * each alone, the very first before the others. */
+export function planEntries(random: Random, count: number, first: readonly First[] = []): Entry[] {
     const draw = rangeDrawer(random);
     const entries: Entry[] = [];
     while (entries.length < count) {
-        const own = ownFirst && entries.length === 0;
-        const way = drawWay(random, own);
-        const after = draw(own ? ENTRY.own : way === 'fall' ? ENTRY.fallAfter : ENTRY.after);
+        const alone = first[entries.length];
+        const way = drawWay(random, alone);
+        const lead = alone && entries.length === 0;
+        const after = draw(lead ? ENTRY.own : way === 'fall' ? ENTRY.fallAfter : ENTRY.after);
         if (way === 'appear') {
             entries.push({ way, after });
             continue;

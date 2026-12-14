@@ -34,20 +34,28 @@ function drawn(fish: Fish, depth: Depth): Member {
 }
 
 /** The fish that swim first. `pool` is the API's list, the highest number first; `me` the visitor's own fish as the
- * API sees it: it swims while it swims, and while reports hide it, shown to its maker alone. The own fish and the
- * newest come first, on the middle plane, so they take the middle of the tank. */
-export function firstCast(pool: readonly Fish[], me: Me, size: number, random: () => number): Member[] {
+ * API sees it: it swims while it swims, and while reports hide it, shown to its maker alone; `linked`, the fish the
+ * page's link names, if any (docs/adr/0039-a-link-to-a-fish.md). The linked fish, the own fish and the newest come
+ * first, in that order, on the middle plane, so they take the middle of the tank. */
+export function firstCast(pool: readonly Fish[], me: Me, size: number, random: () => number, linked?: Fish): Member[] {
     const mine = me.status === 'swimming' || me.status === 'hidden' ? me.fish : undefined;
     const hidden = me.status === 'hidden';
-    // The visitor's own fish may be newer than the list, which the edge keeps up to a minute (server/rules.ts). Not one
-    // hidden by reports: the list leaves it out, newer or not
-    const newest = mine && !hidden && mine.number > (pool[0]?.number ?? -1) ? mine : pool.at(0);
+    // The visitor's own fish and the linked one may be newer than the list, which the edge keeps up to a minute
+    // (server/rules.ts). Not the own fish hidden by reports: the list leaves it out, newer or not
+    // The linked fish counts as itself: as the visitor's own when it is theirs, hidden or not
+    const other = linked?.id === mine?.id ? undefined : linked;
+    const newest = [pool.at(0), other, hidden ? undefined : mine].reduce<Fish | undefined>(
+        (best, fish) => (fish && fish.number > (best?.number ?? -1) ? fish : best),
+        undefined
+    );
     const cast: Member[] = [];
+    // A link to the visitor's own fish brings it as theirs, as ever
+    if (linked && linked.id !== mine?.id) cast.push({ ...drawn(linked, 1), newest: linked.id === newest?.id });
     if (mine)
         cast.push({ fish: mine, depth: OWN_DEPTH, own: true, newest: mine.id === newest?.id, hidden, reported: false });
-    if (newest && newest.id !== mine?.id) cast.push({ ...drawn(newest, 1), newest: true });
+    if (newest && newest.id !== mine?.id && newest.id !== linked?.id) cast.push({ ...drawn(newest, 1), newest: true });
     // The rest drawn one by one, each taken out of `rest`, until the cast is full or nobody is left
-    const rest = pool.filter((fish) => fish.id !== mine?.id && fish.id !== newest?.id);
+    const rest = pool.filter((fish) => fish.id !== mine?.id && fish.id !== newest?.id && fish.id !== linked?.id);
     while (cast.length < size) {
         const [fish] = rest.splice(drawUpTo(random, rest.length - 1), 1);
         if (!fish) break;

@@ -58,6 +58,15 @@ describe('a mouse pressed on the water', () => {
         tank.dispatchEvent(pressed(0));
         expect(world.ripples).toEqual([expect.objectContaining({ x: 400, y: 300 })]);
     });
+
+    it('looks away from every fish: a fish held for the visitor goes', () => {
+        const world = createWorld(1, { left: 16, right: 800, top: 130, bottom: 500, surface: 30 });
+        const tank = water();
+        const press = vi.fn();
+        followPointer(tank, world, { ...NO_FISH, press });
+        tank.dispatchEvent(pressed(0));
+        expect(press).toHaveBeenCalledExactlyOnceWith(undefined);
+    });
 });
 
 describe('a pen on the water', () => {

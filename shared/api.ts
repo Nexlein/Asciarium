@@ -18,6 +18,19 @@ export function readFishList(value: unknown): Fish[] | undefined {
     return Array.isArray(fish) ? fish.map((item) => readFish(item)).filter((item) => item !== undefined) : undefined;
 }
 
+/** Where `GET /api/fish/{number}` answers: this, and the number. */
+export const FOUND_PATH = '/api/fish/';
+
+/** `GET /api/fish/{number}`: the swimming fish with that public number. */
+export interface FoundFish {
+    fish: Fish;
+}
+
+/** The fish of a `FoundFish` answer, whole (readFish), or undefined when the answer is not one. */
+export function readFoundFish(value: unknown): Fish | undefined {
+    return readFish(fieldsOf(value)?.fish);
+}
+
 /** A `Me` answer, or undefined when it is not one. */
 export function readMe(value: unknown): Me | undefined {
     const fields = fieldsOf(value);

@@ -65,4 +65,8 @@ export const REPORTER_MIN_AGE_MS = DAY_MS;
  * fails ([ADR 0024](../docs/adr/0024-keep-the-list-when-the-store-fails.md)); the health 5 minutes, never past a failure,
  * so the uptime check sees one ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */
 export const LIST_CACHE = 's-maxage=15, stale-while-revalidate=45, stale-if-error=86400';
+/** A fish asked for by its number is kept as the list is (`LIST_CACHE`); none swimming with it, as long, never past a
+ * failure: a fish made meanwhile shows within a minute, and a number asked again and again costs the store once a
+ * quarter of a minute ([ADR 0039](../docs/adr/0039-a-link-to-a-fish.md)). */
+export const MISSING_CACHE = 's-maxage=15, stale-while-revalidate=45';
 export const HEALTH_CACHE = 's-maxage=300';

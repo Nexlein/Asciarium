@@ -6,7 +6,7 @@ import { SITE } from '../shared/site.ts';
 const doc = readFileSync(new URL('../docs/api.md', import.meta.url), 'utf8');
 /** The methods of each route in the table of docs/api.md: `/api/fish` → GET, POST. */
 const documented = new Map<string, string[]>();
-for (const [, method = '', path = ''] of doc.matchAll(/^\| `(GET|POST|PATCH) (\/api\/[\w-]+)`/gm)) {
+for (const [, method = '', path = ''] of doc.matchAll(/^\| `(GET|POST|PATCH) (\/api\/[\w-]+(?:\/\{\w+\})?)`/gm)) {
     documented.set(path, [...(documented.get(path) ?? []), method]);
 }
 

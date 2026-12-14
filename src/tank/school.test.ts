@@ -376,6 +376,38 @@ describe('the first cast coming in as the page arrives', () => {
         expect(opacity.get(ids[3]!)).toBe(1);
     });
 
+    it('says a fish swims in sight once it is past the wall, done falling or rising, and faded in', () => {
+        const { world, school, ids } = start();
+        const seen = () => ids.slice(0, 4).map((id) => school.inSight(id));
+        expect(seen()).toEqual([false, false, false, false]);
+        expect(school.inSight(ids[4]!)).toBe(true);
+        let cameIn = Number.NaN;
+        run(world, school, 12, true, () => {
+            if (Number.isNaN(cameIn) && school.inSight(ids[0]!)) cameIn = world.t;
+        });
+        // Past the wall a second after it starts, then across the margin to the wall
+        expect(cameIn).toBeGreaterThan(1);
+        expect(seen()).toEqual([true, true, true, true]);
+    });
+
+    it('says a fish out of the cast is not in sight', () => {
+        const world = createWorld(1, TANK);
+        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+        const [first] = school.cast;
+        expect(school.inSight(first!.fish.id)).toBe(true);
+        school.leave(first!.fish.id);
+        expect(school.inSight(first!.fish.id)).toBe(false);
+        expect(school.inSight('nobody')).toBe(false);
+    });
+
+    it('brings a linked fish first, even one the list leaves out', () => {
+        const world = createWorld(1, TANK);
+        const linked = { ...numbered(200), number: 5 };
+        const school = startSchool(world, fakeDrawer().drawer, latest(60), NONE, 24, undefined, linked);
+        expect(school.cast[0]?.fish).toEqual(linked);
+        expect(school.inSight(linked.id)).toBe(true);
+    });
+
     it('held still, has every fish in at once, whole', () => {
         const { school, ids, inWorld, opacity } = start();
         school.settle();

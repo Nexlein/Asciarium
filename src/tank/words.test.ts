@@ -8,10 +8,13 @@ import {
     daysText,
     describedText,
     colourText,
+    copiedText,
     drawnText,
     fedText,
     fullText,
     linkErrorText,
+    linkedGoneText,
+    linkedHereText,
     linksOfText,
     linksTabText,
     linksText,
@@ -333,6 +336,26 @@ describe("a fish's links, in words", () => {
     it('says a fish was not added, after its name or a link was refused', () => {
         expect(notAddedText('name', 'en')).toBe('Your fish was not added. Choose another name.');
         expect(notAddedText('link', 'en')).toBe('Your fish was not added. Check its links.');
+    });
+});
+
+describe('a link to a fish', () => {
+    it('says the fish it brings, or that none swims with its number, in each language', () => {
+        expect(linkedHereText({ name: 'Nemo', number: 42 }, 'en')).toBe('Here is Nemo, #42.');
+        expect(linkedHereText({ name: 'Nemo', number: 42 }, 'fr')).toBe('Voici Nemo, n°\u00a042.');
+        expect(linkedGoneText(42, 'en')).toBe('Fish #42 is no longer in the tank.');
+        expect(linkedGoneText(42, 'fr')).toBe("Le poisson n°\u00a042\u00a0n'est plus dans l'aquarium.");
+    });
+
+    it('keeps a name as it is, whatever it holds', () => {
+        expect(linkedHereText({ name: '$& {number}', number: 7 }, 'en')).toBe('Here is $& {number}, #7.');
+    });
+
+    it('says whether the link was copied', () => {
+        expect(copiedText(true, 'en')).toBe('Link copied.');
+        expect(copiedText(false, 'en')).toBe('The link could not be copied.');
+        expect(copiedText(true, 'fr')).toBe('Lien copié.');
+        expect(copiedText(false, 'fr')).toBe('Impossible de copier le lien.');
     });
 });
 

@@ -14,6 +14,7 @@ import { linkList } from './links.ts';
 import { createPane } from './pane.ts';
 import { showIcon } from './pill.ts';
 import { DOWNLOAD } from './pixel-art/icons.ts';
+import { copier } from './fish-link.ts';
 import { createReporting, reportParts } from './report.ts';
 import type { ReportParts } from './report.ts';
 import { linksOfText, spokenText } from './words.ts';
@@ -44,7 +45,7 @@ export function typedRow(names: readonly string[], from: number, typed: string, 
 }
 
 /** The list's parts in the page (index.html): the button, the pane, the list of rows in it, the place for the links of
- * the fish chosen, and its foot, which downloads the picture of the fish chosen and reports it. */
+ * the fish chosen, and its foot, which downloads the picture of the fish chosen, copies its link and reports it. */
 export interface ListParts {
     button: HTMLButtonElement;
     pane: HTMLElement;
@@ -53,6 +54,10 @@ export interface ListParts {
     download: HTMLButtonElement;
     /** Download's icon, filled here. */
     downloadIcon: HTMLElement;
+    copy: HTMLButtonElement;
+    /** Copy's icon, filled here, and the line that says what became of a copy. */
+    copyIcon: HTMLElement;
+    copied: HTMLElement;
     foot: ReportParts;
 }
 
@@ -65,9 +70,24 @@ export function listParts(words: HTMLElement): ListParts | undefined {
     const foot = pane?.querySelector<HTMLElement>('.fish-list-foot');
     const download = foot?.querySelector<HTMLButtonElement>('.fish-download');
     const downloadIcon = download?.querySelector<HTMLElement>('.pill-icon');
+    const copy = foot?.querySelector<HTMLButtonElement>('.fish-copy');
+    const copyIcon = copy?.querySelector<HTMLElement>('.pill-icon');
+    const copied = foot?.querySelector<HTMLElement>('.fish-copied');
     const footParts = foot && reportParts(foot);
-    if (!button || !pane || !rows || !links || !download || !downloadIcon || !footParts) return undefined;
-    return { button, pane, rows, links, download, downloadIcon, foot: footParts };
+    if (
+        !button ||
+        !pane ||
+        !rows ||
+        !links ||
+        !download ||
+        !downloadIcon ||
+        !copy ||
+        !copyIcon ||
+        !copied ||
+        !footParts
+    )
+        return undefined;
+    return { button, pane, rows, links, download, downloadIcon, copy, copyIcon, copied, foot: footParts };
 }
 
 /** What the list asks of the page. */
@@ -76,6 +96,9 @@ interface ListHandlers {
     cast(): readonly Member[];
     /** Looks at this fish, or at none (undefined). */
     look(member: Member | undefined): void;
+    /** The fish the list opens on, if any swims: the one the page's link names, while it is held for the visitor.
+     * Otherwise the first row. */
+    linked(): Member | undefined;
     /** Reports this fish: what became of it. A fish reported is marked so (Member.reported). */
     report(member: Member): Promise<ReportResult>;
 }
@@ -96,7 +119,7 @@ export interface ListPane {
 }
 
 export function createList(parts: ListParts, lang: Lang, to: ListHandlers): ListPane {
-    const { button, pane, rows, links, download, downloadIcon } = parts;
+    const { button, pane, rows, links, download, downloadIcon, copy, copyIcon, copied } = parts;
     let shown: { option: HTMLElement; member: Member }[] = [];
     // The chosen row, and the letters typed lately
     let at = -1;
@@ -150,8 +173,10 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         showLinks(next.member);
         reporting.follow();
     };
-    // Download is off with no fish chosen: the last one gone while the list was open
-    const offer = () => download.setAttribute('aria-disabled', String(!shown[at]));
+    // Download and Copy link are off with no fish chosen: the last one gone while the list was open
+    const offer = () => {
+        for (const action of [download, copy]) action.setAttribute('aria-disabled', String(!shown[at]));
+    };
     // Built afresh on each opening, within the room under the words (pane.ts): its rows give way, its foot stays whole
     const glass = createPane(button, pane, {
         opening() {
@@ -160,7 +185,13 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         },
         opened() {
             at = -1;
-            choose(0);
+            const linked = to.linked();
+            choose(
+                Math.max(
+                    0,
+                    shown.findIndex(({ member }) => member === linked)
+                )
+            );
             offer();
         },
         closed() {
@@ -200,6 +231,13 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
     download.addEventListener('click', () => {
         const member = shown[at]?.member;
         if (member) void downloadFish(member, lang);
+    });
+    const copyLink = copier(copyIcon, lang, (said) => {
+        copied.textContent = said;
+    });
+    copy.addEventListener('click', () => {
+        const member = shown[at]?.member;
+        if (member) copyLink(member.fish.number);
     });
 
     rows.addEventListener('click', (event) => {

@@ -2,9 +2,10 @@
 // every address under /api to it, with the URL as sent), and the local API plugin (vite-plugins/api.ts) answers through
 // the same table ([API](../docs/api.md)). One function means one instance for all routes: one warm instance in
 // production, and one memory store on a preview ([ADR 0011](../docs/adr/0011-environments-and-local-api.md)).
+import { FOUND_PATH } from '../shared/api.ts';
 import { fail } from './http.ts';
 import type { InstanceLimit } from './instance-limit.ts';
-import { createFish, listFish } from './routes/fish.ts';
+import { createFish, findFish, listFish } from './routes/fish.ts';
 import { formToken } from './routes/form-token.ts';
 import { health, misconfigured } from './routes/health.ts';
 import { changeLinks, me } from './routes/me.ts';
@@ -29,11 +30,20 @@ export const ROUTES: ReadonlyMap<string, Readonly<Record<string, Handler>>> = ne
     Readonly<Record<string, Handler>>
 >([
     ['/api/fish', { GET: run(listFish), POST: run(createFish) }],
+    [`${FOUND_PATH}{number}`, { GET: run(findFish) }],
     ['/api/me', { GET: run(me), PATCH: run(changeLinks) }],
     ['/api/report', { POST: run(report) }],
     ['/api/form-token', { GET: run(formToken) }],
     ['/api/health', { GET: run(health, misconfigured) }]
 ]);
+
+/** The route of an address: its own, or the one of a fish by number for any address past `/api/fish/` (the route
+ * answers 404 for one that names no number as an address writes it). */
+function routeOf(path: string): Readonly<Record<string, Handler>> | undefined {
+    const exact = ROUTES.get(path);
+    if (exact || !path.startsWith(FOUND_PATH) || path.length === FOUND_PATH.length) return exact;
+    return ROUTES.get(`${FOUND_PATH}{number}`);
+}
 
 /** The answer of the route at the request's address: 404 for an address no route has (`/api/fish/`, `/api/a/b` neither),
  * 405 with the methods it takes for a method the route does not. */
@@ -42,7 +52,7 @@ export function answer(
     read: () => SettingsResult = settings,
     limit?: InstanceLimit
 ): Promise<Response> {
-    const handlers = ROUTES.get(new URL(request.url).pathname);
+    const handlers = routeOf(new URL(request.url).pathname);
     if (!handlers) return Promise.resolve(fail({ error: 'not-found' }));
     // Own keys only: a method named like an object's property (`constructor`) is no route's
     const handler = Object.hasOwn(handlers, request.method) ? handlers[request.method] : undefined;

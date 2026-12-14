@@ -297,7 +297,7 @@
         animation: descent-light 1.1s calc(var(--sink-from) + var(--sink) * 0.55) ease-out both;
     }
 
-    html.js:not(.still) .tank:not(.arrived, :target) :is(.intro-text, .intro-fish, .intro-own) {
+    html.js:not(.still) .tank:not(.arrived, :target) :is(.intro-text, .intro-fish, .intro-own, .intro-linked) {
         animation: descent-rise 0.7s calc(var(--sink-from) + var(--sink) * 0.8) var(--ease-out) both;
     }
 

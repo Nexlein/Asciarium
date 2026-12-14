@@ -1,8 +1,8 @@
 // A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the
 // fish drawn big, its name and number, the day it was made and its days in the tank, and the marks of the visitor's own
-// fish and the newest, its links (links.ts), and a button by the fish to download its picture (download.ts). Built with
-// textContent and placed by its transform: the only layout it reads is its own size, when it shows and when the tank is
-// laid out again (a font come in). Hidden from screen readers, its links and its button out of the Tab order: the list
+// fish and the newest, its links (links.ts), and two buttons by the fish: one to copy its link (fish-link.ts), one to
+// download its picture (download.ts). Built with textContent and placed by its transform: the only layout it reads is
+// its own size, when it shows and when the tank is laid out again (a font come in). Hidden from screen readers, its links and its button out of the Tab order: the list
 // of fish (list.ts) gives them the same words, links and button (docs/adr/0010-accessibility-and-motion.md).
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
@@ -10,6 +10,7 @@ import { prefersReducedMotion } from '../ui/motion.ts';
 import type { Member } from './cast.ts';
 import { downloadFish } from './download.ts';
 import { facts, piece } from './facts.ts';
+import { copier } from './fish-link.ts';
 import { linkList } from './links.ts';
 import { bracket, pillIcon } from './pill.ts';
 import { DOWNLOAD } from './pixel-art/icons.ts';
@@ -110,14 +111,35 @@ function turn(away: number): number {
  * it was. Its icon alone, in the corner by the fish, its word in its tooltip: the card keeps its height, which a phone
  * has little room for. The keyboard and screen readers have it with its word in the list's foot. */
 function downloadButton(member: Member, lang: Lang): HTMLButtonElement {
+    const button = cornerButton('card-download', DICTIONARIES[lang].tank.download);
+    button.append(bracket(), pillIcon(DOWNLOAD), bracket());
+    button.addEventListener('click', () => void downloadFish(member, lang));
+    return button;
+}
+
+/** The button that copies this fish's link, in the other corner, as the download's: a tick a moment once copied, and
+ * its tooltip says what became of it. The keyboard and screen readers have it in the list's foot. */
+function copyButton(member: Member, lang: Lang): HTMLButtonElement {
+    const word = DICTIONARIES[lang].tank.copyLink;
+    const button = cornerButton('card-copy', word);
+    const icon = piece('pill-icon');
+    button.append(bracket(), icon, bracket());
+    const copy = copier(icon, lang, (said) => {
+        button.title = said || word;
+    });
+    button.addEventListener('click', () => copy(member.fish.number));
+    return button;
+}
+
+/** A button of the card's, by the fish: out of the Tab order, its word in its tooltip, and a click leaves the focus
+ * where it was. */
+function cornerButton(className: string, word: string): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'pill card-download';
+    button.className = `pill ${className}`;
     button.tabIndex = -1;
-    button.title = DICTIONARIES[lang].tank.download;
-    button.append(bracket(), pillIcon(DOWNLOAD), bracket());
+    button.title = word;
     button.addEventListener('mousedown', (event) => event.preventDefault());
-    button.addEventListener('click', () => void downloadFish(member, lang));
     return button;
 }
 
@@ -154,7 +176,7 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
         show(member, now) {
             const { line, name, number, date, days, marks } = facts(member, now, lang, 'card', 'short');
             const specimen = piece('card-specimen');
-            specimen.append(line, downloadButton(member, lang));
+            specimen.append(copyButton(member, lang), line, downloadButton(member, lang));
             glowLike(specimen, member.fish);
             const title = piece('card-row');
             title.append(name, number);

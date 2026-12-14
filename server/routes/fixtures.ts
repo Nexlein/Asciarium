@@ -64,6 +64,11 @@ export class WatchedStore implements Store {
         return this.inner.report(input);
     }
 
+    numbered(number: number): Promise<Fish | undefined> {
+        this.calls.push('numbered');
+        return this.inner.numbered(number);
+    }
+
     needsOwner(): Promise<boolean> {
         this.calls.push('needsOwner');
         return this.inner.needsOwner();

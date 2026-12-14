@@ -1,7 +1,8 @@
 // The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves
 // rings of light, a press on the water startles the fish close by. Over a fish, a mouse holds it while it stays there,
 // or on its card, and a moment more to cross from one to the other (WCAG 1.4.13); a finger or a pen holds the fish
-// nearest it with a tap, and lets go with another tap, on it or on the water; a swipe takes nothing (WCAG 2.5.2). Held
+// nearest it with a tap, and lets go with another tap, on it or on the water; a swipe takes nothing (WCAG 2.5.2). A
+// mouse pressed on the water lets go too, of a fish held for the visitor (a link's, tank.ts). Held
 // still (the pause, reduced motion), the water takes no ring or press: they would wait, and play out once it goes
 // again. A fish still shows. Feeding, a press on the water drops a pinch of food above it instead, over a fish too:
 // a mouse over a fish still holds it (feed.ts).
@@ -34,7 +35,7 @@ export interface PointerHandlers {
     mouse(x: number, y: number): void;
     /** The fish a mouse is over now, or undefined once it leaves. */
     hover(member: Member | undefined): void;
-    /** A finger or a pen tapped this fish, or the water (undefined). */
+    /** A finger or a pen tapped this fish, or the water (undefined); a mouse pressed the water. */
     press(member: Member | undefined): void;
     /** Whether a press on the water drops a pinch of food (feed.ts). */
     feeding(): boolean;
@@ -78,7 +79,7 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         if (!mouse) {
             to.press(member);
             tookFish = member !== undefined;
-        }
+        } else if (!member && !target.closest('.intro')) to.press(undefined);
         if (member || holdStill()) return;
         const { x, y } = local(event);
         tap(world, x, y);

@@ -58,6 +58,13 @@ const sent = (init?: RequestInit): unknown => (typeof init?.body === 'string' ? 
 const tokensSent = (asked: { path: string; init?: RequestInit }[]) =>
     asked.filter(({ path }) => path === '/api/fish').map(({ init }) => (sent(init) as NewFish).token);
 
+/** The answers to a page asking for fish #2 too, which gets this answer. */
+const withLinked = (found: Answer): Record<string, Answer> => ({
+    '/api/fish': [200, { fish: [numbered(9)] }],
+    '/api/me': [200, { status: 'none' }],
+    '/api/fish/2': found
+});
+
 afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -108,6 +115,31 @@ describe('loading the fish', () => {
         await expect(loadFish()).rejects.toThrow('not a list');
         serve({ '/api/fish': [200, new Error('offline')] });
         await expect(loadFish()).rejects.toThrow('offline');
+    });
+
+    it('brings the fish a link names by its number, with the rest', async () => {
+        const asked = serve({
+            '/api/fish': [200, { fish: [numbered(9)] }],
+            '/api/me': [200, { status: 'none' }],
+            '/api/fish/2': [200, { fish: numbered(2) }]
+        });
+        expect(await loadFish(2)).toEqual({ pool: [numbered(9)], me: { status: 'none' }, linked: numbered(2) });
+        expect(asked.map(({ path }) => path).toSorted()).toEqual(['/api/fish', '/api/fish/2', '/api/me']);
+    });
+
+    it('says a linked fish is missing only when the API says none swims with its number', async () => {
+        serve(withLinked([404, { error: 'not-found' }]));
+        expect((await loadFish(2)).linked).toBe('missing');
+        for (const failed of [
+            [503, { error: 'unavailable' }],
+            [200, new Error('offline')],
+            [200, { fish: 'Nemo' }]
+        ] satisfies Answer[]) {
+            serve(withLinked(failed));
+            const caught = await loadFish(2);
+            expect(caught).toHaveProperty('linked', undefined);
+            expect(caught.pool).toEqual([numbered(9)]);
+        }
     });
 
     it('rejects when the list does not come in time', async () => {

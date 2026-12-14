@@ -78,6 +78,37 @@ const rolls = (...values: number[]) => {
 /** Another fish with the number of `fish`: the numbers are unique in the tank, so this stands for a tie. */
 const twin = (fish: Fish): Fish => ({ ...fish, id: '00000000-0000-4000-8000-0000000000ff' });
 
+describe('the first cast of a link to a fish', () => {
+    it("puts the linked fish first, on the middle plane, then the visitor's and the newest, each once", () => {
+        const cast = firstCast(latest(60), mine(3), 24, seeded(1), numbered(30));
+        expect(numbers(cast).slice(0, 3)).toEqual([30, 3, 59]);
+        expect(cast[0]).toMatchObject({ depth: 1, own: false, newest: false });
+        expect(new Set(numbers(cast)).size).toBe(24);
+    });
+
+    it('finds room for a linked fish older than the latest 60, and marks one newer than the list the newest', () => {
+        expect(numbers(firstCast(latest(60), NONE, 24, seeded(1), numbered(0)))[0]).toBe(0);
+        const newer = firstCast(latest(60), mine(3), 24, seeded(1), numbered(60));
+        expect(newer.filter((member) => member.newest).map((member) => member.fish.number)).toEqual([60]);
+        expect(numbers(newer).slice(0, 2)).toEqual([60, 3]);
+    });
+
+    it("never marks the visitor's own fish the newest while reports hide it, linked or not", () => {
+        const cast = firstCast(latest(60), hiddenMine(70), 24, seeded(1), numbered(70));
+        expect(cast[0]).toMatchObject({ own: true, hidden: true, newest: false });
+        expect(cast.filter((member) => member.newest).map((member) => member.fish.number)).toEqual([59]);
+    });
+
+    it("brings the visitor's own fish as theirs, and the newest as the newest", () => {
+        const own = firstCast(latest(60), mine(3), 24, seeded(1), numbered(3));
+        expect(own[0]).toMatchObject({ own: true });
+        expect(numbers(own).filter((number) => number === 3)).toHaveLength(1);
+        const newest = firstCast(latest(60), NONE, 24, seeded(1), numbered(59));
+        expect(newest[0]).toMatchObject({ newest: true });
+        expect(numbers(newest).filter((number) => number === 59)).toHaveLength(1);
+    });
+});
+
 describe('the plane of a drawn fish', () => {
     // Two fish: the newest takes the middle plane, the other is drawn (first roll) then given a plane (second roll)
     it.each([
