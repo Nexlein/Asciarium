@@ -1,8 +1,8 @@
 // The page's words in English. src/i18n/fr.ts has the same keys: its type, Dictionary, makes tsc check it. Texts signed
 // off by the owner on 2026-12-05 (the tank's on 2026-12-06, the share picture's description on 2026-12-07), to revisit
 // once he sees the page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the sizes, the
-// missing page), on 2026-12-13 (Download, the date on a fish's picture) and on 2026-12-14 (the search by link): awaits
-// the owner's sign-off.
+// missing page) and on 2026-12-13 (Download, the date on a fish's picture): awaits the owner's sign-off. The search
+// by link's signed off for V1 on 2026-12-14.
 import type { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
 import type { LinkKind } from '../../shared/links.ts';
 
