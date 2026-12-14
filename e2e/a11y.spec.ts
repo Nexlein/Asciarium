@@ -1,5 +1,6 @@
 // What axe-core finds against WCAG 2.2 AA on each home and every other page, in each theme, on a computer and a phone:
 // as it loads, then on the home with the list of fish open on a fish, its card and its links, and asked to report it,
+// as a first visit finds it, the hint under the words,
 // then with the maker open and a name and a link it refuses, then with the visitor's own links open and one refused.
 // axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it); motion is reduced, so it reads each
 // piece where it rests, not halfway in. Then what forced colours keep of the glass, the fish and the maker's swatches,
@@ -162,6 +163,26 @@ for (const lang of LANGS) {
         });
     }
 }
+
+// A first visit finds the hint under the words (src/tank/hint.ts), which every other test starts with put away
+test.describe('a first visit', () => {
+    test.use({ hint: true });
+    for (const lang of LANGS)
+        for (const theme of THEMES)
+            test(`${localizedPath(HOME, lang)} in ${theme}: the hint, nothing against WCAG 2.2 AA, on a phone no word under 14 px`, async ({
+                page,
+                isMobile
+            }) => {
+                await answer(page, { fish: named() });
+                await page.addInitScript(chooseTheme, theme);
+                await page.goto(localizedPath(HOME, lang));
+                await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+                await expect(page.getByRole('region', { name: DICTIONARIES[lang].hint.label })).toBeVisible();
+                await page.evaluate(axe.source);
+                expect(await violations(page)).toEqual([]);
+                if (isMobile) expect(await smallWords(page)).toEqual([]);
+            });
+});
 
 // ADR 0010: on a phone, text reads at 14 px at least
 test('on a phone, every word in the tank is 14 px at least: with the list open, a card, your links, then the maker', async ({

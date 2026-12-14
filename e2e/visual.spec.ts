@@ -78,9 +78,9 @@ async function openLinks(page: Page, lang: Lang): Promise<void> {
     await expect(page.getByRole('textbox', { name: words.kinds.linkedin })).toBeFocused();
 }
 
-/** What each shot shows, past the tank drawn: the home as a first visit finds it, the list at work for a visitor whose
- * fish swims, a first visit making its fish, then on the maker's links, or a visitor whose fish swims changing its
- * links. French for each but the maker's links (the maker's layout) and the other pages (English's layout). */
+/** What each shot shows, past the tank drawn: the home as a first visit finds it, the hint under the words (held
+ * still, it says only how to look at a fish), the list at work for a visitor whose fish swims, a first visit making
+ * its fish, then on the maker's links, or a visitor whose fish swims changing its links. French for each but the maker's links (the maker's layout) and the other pages (English's layout). */
 const SCENES = [
     { name: 'home', langs: ['en', 'fr'], own: undefined, act: undefined },
     { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport },
@@ -100,7 +100,8 @@ const SHOT = {
     maxDiffPixels: 50
 } as const;
 
-test.use({ baseURL: ORIGIN, reducedMotion: 'reduce', locale: 'en-US' });
+// A first visit's: the hint shows where no pane covers it (fixtures.ts puts it away for every other test)
+test.use({ baseURL: ORIGIN, reducedMotion: 'reduce', locale: 'en-US', hint: true });
 
 test.beforeEach(async ({ page }) => {
     await page.route(`${ORIGIN}/**`, serve);

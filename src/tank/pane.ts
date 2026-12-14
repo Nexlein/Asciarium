@@ -1,8 +1,8 @@
 // A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts), the maker
 // (maker.ts) and the visitor's own links (my-links.ts), one open at a time. The tank hides what overflows it, so a pane
 // keeps within the room left there (--room, less --room-gap, in src/styles/tank.css). Also, for the maker and the tank
-// (tank.ts): whether a late answer may move the focus; and, for any pane's Escape and the tank's, a key that belongs to
-// a composition.
+// (tank.ts): whether a late answer may move the focus; for any pane's Escape and the tank's, a key that belongs to a
+// composition; and the box of the words with what hangs under them, the hint too (hint.ts).
 import type { Box } from './card.ts';
 
 /** The words an open pane hangs under, and the tank they sit in. Undefined while the pane is hidden. */
@@ -23,16 +23,21 @@ function fitRoom(pane: HTMLElement): void {
     pane.style.setProperty('--room', `${room}px`);
 }
 
-/** The box of the words, with their buttons, and the open pane under them: a fish's card keeps clear of it. */
-function areaOf(pane: HTMLElement): Box | undefined {
-    const words = placeOf(pane)?.words;
-    if (!words) return undefined;
+/** The box of the words, with their buttons, and what hangs under them (`under`, in their pixels: an open pane, the
+ * hint): a fish's card keeps clear of it. */
+export function areaUnder(words: HTMLElement, under: HTMLElement): Box {
     return {
         left: words.offsetLeft,
         top: words.offsetTop,
-        width: Math.max(words.offsetWidth, pane.offsetLeft + pane.offsetWidth),
-        height: pane.offsetTop + pane.offsetHeight
+        width: Math.max(words.offsetWidth, under.offsetLeft + under.offsetWidth),
+        height: under.offsetTop + under.offsetHeight
     };
+}
+
+/** The box of the words and the open pane under them. */
+function areaOf(pane: HTMLElement): Box | undefined {
+    const words = placeOf(pane)?.words;
+    return words && areaUnder(words, pane);
 }
 
 /** Whether the focus is still where this pane left it: on the page, on the pane's button or inside the pane. An answer
