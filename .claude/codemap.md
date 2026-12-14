@@ -313,7 +313,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: PREVIEW_FACING, PreviewBox, Stage, createStage
   - → shared/fish, ui/motion, tank/chance, tank/launch, tank/personality, tank/pixel-art/icons, tank/pill, tank/render
   - ← tank/maker-fields, tank/maker
-- **maker.ts** (204) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
+- **maker.ts** (211) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
   - exports: LetGo, FishMaker, createMaker
   - → shared/api, shared/fish, core/lang, tank/data, tank/launch, tank/maker-fields, tank/maker-stage, tank/pane, tank/words
   - ← tank/tank

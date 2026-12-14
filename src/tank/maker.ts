@@ -181,6 +181,13 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
                         easing: 'ease-in-out',
                         fill: 'forwards'
                     });
+                    // From the next frame, the first to show the words as the fish let go leaves them: begun in the
+                    // task that lets it go, long on a slow device, the fade would run unseen and be over once drawn. Not
+                    // if the fish has landed meanwhile (land): played again, a finished fade would start over
+                    fading.pause();
+                    requestAnimationFrame(() => {
+                        if (fading.playState === 'paused') fading.play();
+                    });
                     out([fading], fading);
                     return ended(fading);
                 },
