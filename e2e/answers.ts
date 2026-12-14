@@ -1,8 +1,8 @@
-// The tank's API, answered in a browser test: made-up fish, the two questions the page asks as it loads, and a new
-// fish with its form token. The preview's store is shared by every test, so the tests that draw fish answer for it
-// (tank-*.spec.ts, a11y.spec.ts).
+// The tank's API, answered in a browser test: made-up fish, the two questions the page asks as it loads, a fish asked
+// for by its number (a link's), and a new fish with its form token. The preview's store is shared by every test, so
+// the tests that draw fish answer for it (tank-*.spec.ts, a11y.spec.ts).
 import type { Page } from '@playwright/test';
-import type { ApiError, Created, FishList, FormToken, Me, NewFish } from '../shared/api.ts';
+import type { ApiError, Created, FishList, FormToken, FoundFish, Me, NewFish } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
 import { latest } from '../tests/fixtures.ts';
 
@@ -74,4 +74,19 @@ export async function answerMaking(page: Page, ...made: Making[]): Promise<unkno
         });
     });
     return sent;
+}
+
+/** Answers `GET /api/fish/{number}` from these fish: the one with that number, else 404. The numbers asked, in
+ * order. */
+export async function answerFound(page: Page, fish: Fish[]): Promise<number[]> {
+    const asked: number[] = [];
+    await page.route(/\/api\/fish\/\d+$/, (route) => {
+        const number = Number(new URL(route.request().url()).pathname.split('/').at(-1));
+        asked.push(number);
+        const found = fish.find((one) => one.number === number);
+        return found
+            ? route.fulfill({ json: { fish: found } satisfies FoundFish })
+            : route.fulfill({ status: 404, json: { error: 'not-found' } satisfies ApiError });
+    });
+    return asked;
 }
