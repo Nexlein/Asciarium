@@ -7,8 +7,13 @@ export const THEMES = ['midnight', 'daylight'] as const;
 
 export type Theme = (typeof THEMES)[number];
 
-/** The browser bar's colour in each theme: the theme's --bg (tests/themes.test.ts checks it). */
+/** The browser bar's colour in each theme, and the tank's cursors' outline (src/tank/pixel-art/cursors.ts): the
+ * theme's --bg (tests/themes.test.ts checks it). */
 export const THEME_COLORS: Readonly<Record<Theme, string>> = { midnight: '#0a0e14', daylight: '#fafaf9' };
+
+/** The ink of each theme: its --ink (tests/themes.test.ts checks it), for what is drawn outside the page's CSS: the
+ * tank's cursors (src/tank/pixel-art/cursors.ts). */
+export const THEME_INK: Readonly<Record<Theme, string>> = { midnight: '#e6eaf0', daylight: '#111827' };
 
 /** Fired on window when the theme changes: a button, or the system's setting while no theme is chosen. What draws its
  * own colours (the tank's light, on a canvas) reads them again. */

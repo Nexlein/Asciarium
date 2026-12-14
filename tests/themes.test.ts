@@ -1,19 +1,25 @@
 // The themes the bar offers (src/ui/themes.ts) match the CSS and the markup: a block in tokens.css per theme with the
-// same --bg as THEME_COLORS, a button per theme in the bar, and the selector that shows it on in base.css.
+// same --bg as THEME_COLORS and --ink as THEME_INK, a button per theme in the bar, and the selector that shows it on
+// in base.css.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isTheme, THEME_COLORS, THEMES } from '../src/ui/themes.ts';
+import { isTheme, THEME_COLORS, THEME_INK, THEMES } from '../src/ui/themes.ts';
 
 const read = (file: string) => readFileSync(resolve(import.meta.dirname, '..', file), 'utf8');
 const tokens = read('src/styles/tokens.css');
 
 describe('themes', () => {
-    it.each(THEMES)('%s has its block in tokens.css, with the --bg the browser bar takes', (theme) => {
-        const start = tokens.indexOf(`[data-theme='${theme}'] {`);
-        expect(start, theme).toBeGreaterThan(-1);
-        expect(tokens.slice(start, tokens.indexOf('}', start))).toContain(`--bg: ${THEME_COLORS[theme]};`);
-    });
+    it.each(THEMES)(
+        "%s has its block in tokens.css, with the --bg the browser bar takes and the cursors' --ink",
+        (theme) => {
+            const start = tokens.indexOf(`[data-theme='${theme}'] {`);
+            expect(start, theme).toBeGreaterThan(-1);
+            const block = tokens.slice(start, tokens.indexOf('}', start));
+            expect(block).toContain(`--bg: ${THEME_COLORS[theme]};`);
+            expect(block).toContain(`--ink: ${THEME_INK[theme]};`);
+        }
+    );
 
     it('every theme in tokens.css is one the bar offers', () => {
         const inCss = [...tokens.matchAll(/\[data-theme='([a-z-]+)'\]/g)].map(([, id]) => id);

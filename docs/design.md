@@ -332,6 +332,20 @@ Every button reads as ASCII: its words between brackets, `[ Make your fish ]`. T
 
 An icon in pixels may come first inside the brackets (`src/tank/pixel-art/icons.ts`): Download's arrow into a tray, Copy link's two sheets and its tick, Feed's falling crumbs; on a fish's card, the icon alone, its word in its tooltip. The pause is its drawing alone, two bars or a triangle, with no brackets. The bar's buttons keep their brackets tight, `[Midnight]`: the bar stays on one row down to 320 px wide. The maker's choices are boxes with square corners, the same line as the brackets.
 
+## The cursors
+
+The tank has its own cursors, in pixels like its icons ([ADR 0041](adr/0041-the-tank-s-cursors.md)): `src/tank/pixel-art/cursors.ts` draws them, `npm run media:cursors` writes them to `public/cursors/` (`scripts/cursors.ts`), `src/styles/tank.css` names them.
+
+| Where           | Cursor                                                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The water       | an arrow                                                                                                              |
+| A fish          | a hook, as if to catch it: pointing at a fish holds it                                                                |
+| Feeding         | the Feed button's crumbs, over the water and over a fish                                                              |
+| Everywhere else | the system's own: the words, the buttons, the panes, a card, the fields. A visitor's larger cursor still serves there |
+| Forced colours  | the system's own everywhere, which follow the visitor's colours                                                       |
+
+Each in the theme's `--ink`, outlined in its `--bg` so that it reads on the water and on a fish, as small as browsers ask; a file at the page's size and one at twice it (`image-set()`), for screens of high density. A touch screen shows no cursor. The panes' scrollbars are the browser's, thin, in the ink, clearer under a pointer.
+
 ## Brand images
 
 `npm run media:brand` builds the site, previews it and draws, from the real page held still in Midnight with 24 fish from a fixed seed:

@@ -33,6 +33,7 @@
     overflow: clip;
     isolation: isolate;
     background: linear-gradient(to bottom, var(--water-top), var(--water-mid) 55%, var(--water-deep));
+    cursor: var(--cursor-water, auto);
 }
 
 .tank pre {
@@ -338,6 +339,7 @@
     line-height: 1;
     white-space: pre;
     pointer-events: auto;
+    cursor: var(--cursor-fish, auto);
     will-change: transform;
 }
 
@@ -492,9 +494,43 @@
     will-change: transform;
 }
 
-/* Feeding: a press on the water drops a pinch above it (src/tank/feed.ts) */
-.tank-feeding {
-    cursor: crosshair;
+/* The tank's cursors (src/tank/pixel-art/cursors.ts, docs/adr/0041-the-tank-s-cursors.md), in pixels: an arrow on the
+   water (.tank), a hook over a fish (.fish), the Feed button's crumbs while feeding, a press there dropping a pinch
+   (src/tank/feed.ts). Each theme's own colours, each value as cursorValue() writes it (its test checks). The system's
+   cursors over the words, the panes and a card, as a visitor's larger cursor still serves there; in forced colours,
+   which no picture follows; and in a browser that takes no image-set() in a cursor, the crosshair feeding with them */
+@media not (forced-colors: active) {
+    @supports (cursor: image-set(url('/cursors/water-midnight.svg') 1x) 0 0, auto) {
+        [data-theme='midnight'] {
+            --cursor-water:
+                image-set(url('/cursors/water-midnight.svg') 1x, url('/cursors/water-midnight-2x.svg') 2x) 3 3, auto;
+            --cursor-fish:
+                image-set(url('/cursors/fish-midnight.svg') 1x, url('/cursors/fish-midnight-2x.svg') 2x) 3 15, auto;
+            --cursor-food:
+                image-set(url('/cursors/food-midnight.svg') 1x, url('/cursors/food-midnight-2x.svg') 2x) 11 11,
+                crosshair;
+        }
+
+        [data-theme='daylight'] {
+            --cursor-water:
+                image-set(url('/cursors/water-daylight.svg') 1x, url('/cursors/water-daylight-2x.svg') 2x) 3 3, auto;
+            --cursor-fish:
+                image-set(url('/cursors/fish-daylight.svg') 1x, url('/cursors/fish-daylight-2x.svg') 2x) 3 15, auto;
+            --cursor-food:
+                image-set(url('/cursors/food-daylight.svg') 1x, url('/cursors/food-daylight-2x.svg') 2x) 11 11,
+                crosshair;
+        }
+    }
+}
+
+.tank-feeding,
+.tank-feeding .fish {
+    cursor: var(--cursor-food, crosshair);
+}
+
+.intro,
+.card {
+    cursor: auto;
 }
 
 /* Pixel motifs (src/tank/pixel-art/motifs.ts, src/tank/seabed/motifs.ts), in a character's place: square pixels,
@@ -933,6 +969,11 @@ html:not(.js) .intro-fish {
     overscroll-behavior: contain;
     scrollbar-color: color-mix(in oklab, var(--ink) 25%, transparent) transparent;
     scrollbar-width: thin;
+}
+
+/* The scrollbar shows more under a pointer, which may take it */
+:is(.fish-list-rows, .maker-fields, .links-fields):hover {
+    scrollbar-color: color-mix(in oklab, var(--ink) 45%, transparent) transparent;
 }
 
 /* The links and the foot under the rows leave them room for two rows at least, on a short tank too */
