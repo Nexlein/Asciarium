@@ -20,6 +20,8 @@ const ROOT = resolve(import.meta.dirname, '..');
 const PULL_TRIES = 3;
 const PULL_TIMEOUT_MS = 150_000;
 const PULL_PAUSE_MS = 10_000;
+/** `docker info` answers at once from a running daemon; a stuck one is given this long. */
+const INFO_TIMEOUT_MS = 30_000;
 
 /** Runs the Docker CLI; a timeout kills it, and comes back as a failed run. */
 function docker(args: string[], stdio: StdioOptions, timeout?: number): number | null {
@@ -30,8 +32,12 @@ function docker(args: string[], stdio: StdioOptions, timeout?: number): number |
     return run.status;
 }
 
-/** Pulls the image unless Docker has it: up to PULL_TRIES tries, each killed after PULL_TIMEOUT_MS. */
+/** Pulls the image unless Docker has it: up to PULL_TRIES tries, each killed after PULL_TIMEOUT_MS. A stopped daemon
+ * is told first: the CLI starts, then every inspect and pull fails as a missing image would. */
 export async function pullImage(): Promise<void> {
+    if (docker(['info'], 'ignore', INFO_TIMEOUT_MS) !== 0) {
+        throw new Error('Could not start Docker (its daemon does not answer): install it, or start its daemon.');
+    }
     if (docker(['image', 'inspect', IMAGE], 'ignore') === 0) return;
     for (let attempt = 1; attempt <= PULL_TRIES; attempt += 1) {
         if (docker(['pull', IMAGE], 'inherit', PULL_TIMEOUT_MS) === 0) return;

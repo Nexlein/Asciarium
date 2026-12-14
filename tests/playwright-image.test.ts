@@ -1,9 +1,26 @@
 // The browser and visual tests run in Playwright's image (scripts/playwright-image.ts), which carries the browsers of
 // one Playwright version: Playwright finds none under another. Renovate moves the image and @playwright/test in one PR
-// (renovate.json); this fails a PR, or a hand edit, that moves only one of them, or pins the image a second time.
+// (renovate.json); this fails a PR, or a hand edit, that moves only one of them, or pins the image a second time. And
+// a stopped Docker daemon is told as such, not as an image that will not pull.
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { pullImage } from '../scripts/playwright-image.ts';
+
+vi.mock('node:child_process', () => ({ spawnSync: vi.fn() }));
+
+/** Runs pullImage with every Docker command answering `status`: what it threw, and the commands run by first word. */
+async function pullWith(status: number): Promise<{ error?: unknown; commands: unknown[] }> {
+    vi.mocked(spawnSync)
+        .mockReset()
+        .mockReturnValue({ status } as ReturnType<typeof spawnSync>);
+    const error = await pullImage().then(
+        () => undefined,
+        (caught: unknown) => caught
+    );
+    return { error, commands: vi.mocked(spawnSync).mock.calls.map(([, args]) => args?.[0]) };
+}
 
 const ROOT = resolve(import.meta.dirname, '..');
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8');
@@ -22,5 +39,19 @@ describe("Playwright's image", () => {
 
     it('is pinned in the script only', () => {
         for (const file of ['.github/workflows/ci.yml', 'scripts/visual.ts']) expect(read(file)).not.toMatch(IMAGE);
+    });
+});
+
+describe('pulling the image', () => {
+    it('says to start the daemon when it does not answer, and pulls nothing', async () => {
+        const { error, commands } = await pullWith(1);
+        expect(String(error)).toContain('start its daemon');
+        expect(commands).toEqual(['info']);
+    });
+
+    it('pulls nothing when Docker has the image', async () => {
+        const { error, commands } = await pullWith(0);
+        expect(error).toBeUndefined();
+        expect(commands).toEqual(['info', 'image']);
     });
 });
