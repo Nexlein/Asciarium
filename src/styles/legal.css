@@ -100,6 +100,11 @@
     font-weight: 500;
 }
 
+/* Its heading, for heading navigation: the summary sets the type and the spacing, over .legal-part h2 */
+.fine .fine-title {
+    margin: 0;
+}
+
 .keep > summary:hover {
     background: var(--hair);
 }

@@ -10,17 +10,17 @@ The footer linked to an Asciarium section on the portfolio's legal page ([ADR 00
 
 ## Decision
 
-| Point    | Choice                                                                                                                                                                                                                                  |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where    | `legal.html`, a listed page (`PAGES` in `vite-plugins/pages.ts`): `/legal.html` and `/fr/legal.html`, in the sitemap, with its canonical, alternates and share preview. `link.legal`, in every footer, leads to it in the same language |
-| Alone    | it names the publisher, the host and everything about privacy itself; it does not send the visitor to the portfolio's page                                                                                                              |
-| Look     | the 404's shell and frame, and one bold piece: the list of what the tank keeps, on the tank's glass (`.glass`, moved to `src/styles/base.css`), styles in `src/styles/legal.css`                                                        |
-| The list | one native `<details>` a row: an ASCII glyph, the item, who sees it and how long, `[+]` or `[-]`; whole without JavaScript, nothing animated                                                                                            |
-| Rows     | your fish; its links; the `__Host-fish` cookie; network codes; your reports; your searches; your choices in the browser (`theme`, `lang`, `motion-paused`, `tank-hint`); nothing else                                                   |
-| Then     | who (publisher, host), your rights (a fish or link removed, your data, the CNIL), and the fine print, closed: controller, purposes, legal basis, processors, Vercel's logs, the backup, content                                         |
-| True     | its numbers (400 days, 24 hours, 3 networks, 5 fish a day, a day old) come from `server/rules.ts`, the cookie's name from `server/settings.ts`, the keys from the code's constants: `src/i18n/legal.test.ts` fails when they part       |
-| Language | English and French written each in its own language, not word for word; both await the owner's sign-off                                                                                                                                 |
-| Redirect | as the home: no `data-static`, so a French browser's first visit to `/legal.html` goes to `/fr/legal.html`                                                                                                                              |
+| Point    | Choice                                                                                                                                                                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where    | `legal.html`, a listed page (`PAGES` in `vite-plugins/pages.ts`): `/legal.html` and `/fr/legal.html`, in the sitemap, with its canonical, alternates and share preview. `link.legal`, in the footer of every page but this one, leads to it in the same language |
+| Alone    | it names the publisher, the host and everything about privacy itself; it does not send the visitor to the portfolio's page                                                                                                                                       |
+| Look     | the 404's shell and frame, and one bold piece: the list of what the tank keeps, on the tank's glass (`.glass`, moved to `src/styles/base.css`), styles in `src/styles/legal.css`                                                                                 |
+| The list | one native `<details>` a row: an ASCII glyph, the item, who sees it and how long, `[+]` or `[-]`; whole without JavaScript, nothing animated                                                                                                                     |
+| Rows     | your fish; its links; the `__Host-fish` cookie; network codes; your reports; your searches; your choices in the browser (`theme`, `lang`, `motion-paused`, `tank-hint`); nothing else                                                                            |
+| Then     | who (publisher, host), your rights (a fish or link removed, your data, the CNIL), and the fine print, closed: controller, purposes, legal basis, processors, Vercel's logs, the backup, content                                                                  |
+| True     | its numbers (400 days, 24 hours, 3 network ranges, 5 fish a day, a day old) come from `server/rules.ts`, the cookie's name from `server/settings.ts`, the keys from the code's constants: `src/i18n/legal.test.ts` fails when they part                          |
+| Language | English and French written each in its own language, not word for word; both signed off by the owner on 2026-12-14                                                                                                                                               |
+| Redirect | as the home: no `data-static`, so a French browser's first visit to `/legal.html` goes to `/fr/legal.html`                                                                                                                                                       |
 
 ## Consequences
 
@@ -28,3 +28,9 @@ The footer linked to an Asciarium section on the portfolio's legal page ([ADR 00
 - A feature that keeps something new, or changes a number of `server/rules.ts` the page gives, changes `src/i18n/en.ts` and `fr.ts` in the same commit; the test says where.
 - The page script is the bar alone (`src/pages/legal.ts`), as the 404's.
 - Tests: `src/i18n/legal.test.ts`, `vite-plugins/pages.test.ts` (rendered, listed, sitemap), `e2e/legal.spec.ts` (footer, keyboard, French browser, no JavaScript), `e2e/a11y.spec.ts` (every listed page), `e2e/visual.spec.ts` (the `legal` shots), `e2e/smoke.spec.ts` (sitemap).
+
+## Errata
+
+- 2026-12-14, Decision, Where: "`link.legal`, in every footer" → "`link.legal`, in the footer of every page but this one": the legal page's own footer does not link to itself
+- 2026-12-14, Decision, True: "3 networks" → "3 network ranges": reports count per block (IPv4 /24, IPv6 /48)
+- 2026-12-14, Decision, Language: "both await the owner's sign-off" → "both signed off by the owner on 2026-12-14"

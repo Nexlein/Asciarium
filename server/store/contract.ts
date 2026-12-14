@@ -284,6 +284,12 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const ada = await store.setLinks(await store.create(newFish('Ada')), { github: 'Other' });
             const linkedin = await store.setLinks(await store.create(newFish('In')), { linkedin: 'same-name' });
             const github = await store.setLinks(await store.create(newFish('Git')), { github: 'Same-Name' });
+            // A site holds a GitHub link's words, not its quotes (an address escapes them): neither is found
+            const quoted = 'https://ada.dev/%22github%22:%22ada%22';
+            await store.setLinks(await store.create(newFish('Path')), { site: 'https://ada.dev/github/ada' });
+            expect(await store.setLinks(await store.create(newFish('Quote')), { site: quoted })).toMatchObject({
+                links: { site: quoted }
+            });
             expect(await store.search({ kind: 'github', name: 'ada' }, 10)).toEqual([]);
             expect(await store.search({ kind: 'name', name: 'ada' }, 10)).toEqual([]);
             expect(await store.search({ kind: 'github', name: 'a' }, 10)).toEqual([]);
