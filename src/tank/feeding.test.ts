@@ -171,7 +171,22 @@ describe('feeding the fish', () => {
         expect(world.ripples).toHaveLength(ripples);
     });
 
-    it('has room again once crumbs are eaten or have faded on the sand', () => {
+    it('drops only the room left: one crumb, a pinch of its own, told of like any other', () => {
+        const world = createWorld(4, TANK);
+        while (!full(world)) scatter(world, 300 + world.pinchId * 50);
+        // One eaten
+        world.crumbs = world.crumbs.slice(1);
+        const pinch = world.pinchId;
+        expect(scatter(world, 800)).toBe(1);
+        expect(world.crumbs.at(-1)!.pinch).toBe(pinch);
+        expect(full(world)).toBe(true);
+        runUntil(world, 6, () => false);
+        const news = pinchNews(world);
+        expect(news).toHaveLength(pinch + 1);
+        expect(news.at(-1)).toEqual({ fish: 0 });
+    });
+
+    it('has room again once the crumbs on the sand have faded', () => {
         const world = createWorld(11, TANK);
         while (!full(world)) scatter(world, 300 + world.pinchId * 60);
         runUntil(world, 40, () => !full(world));

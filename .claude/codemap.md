@@ -267,7 +267,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: piece, Form, Facts, facts
   - → core/lang, tank/cast, tank/render, tank/words
   - ← tank/card, tank/links, tank/list
-- **feed.ts** (109) — Feeding the fish, the page's side (docs/adr/0038-feeding-the-fish.md): the Feed button.
+- **feed.ts** (117) — Feeding the fish, the page's side (docs/adr/0038-feeding-the-fish.md): the Feed button.
   - exports: FeedParts, feedParts, FeedHandlers, Feeder, createFeeder
   - → core/lang, ui/motion, tank/pixel-art/icons, tank/pill, tank/words
   - ← tank/tank

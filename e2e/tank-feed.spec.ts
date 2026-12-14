@@ -51,7 +51,7 @@ test('a mouse turns it on: each press on the water drops crumbs, until the butto
     expect(await crumbs(page).count()).toBeLessThanOrEqual(before);
 });
 
-test('pinches given faster than the fish eat fill the water: then none drops, and the button is unavailable and says why', async ({
+test('pinches given faster than the fish eat fill the water: then none drops, the status line says why, and the button once off is unavailable', async ({
     page,
     desktopOnly
 }) => {
@@ -64,13 +64,18 @@ test('pinches given faster than the fish eat fill the water: then none drops, an
     const { x, y } = await water(page);
     for (let pinch = 0; pinch < 12; pinch++) await page.mouse.click(x - pinch * 10, y);
     await expect(crumbs(page)).toHaveCount(MAX_CRUMBS);
-    await expect(feed).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.locator('.intro-fed')).toHaveText(en.tank.fedFull);
-    // Still on: a click on it turns it off; a key then says the water is full
+    const said = page.locator('.intro-fed');
+    await expect(said).toHaveText(en.tank.fedFull);
+    // Still on, and available: the water has lost its crosshair, and a click turns the button off
+    await expect(page.locator('.tank')).not.toHaveClass(/tank-feeding/);
+    await expect(feed).toHaveAttribute('aria-disabled', 'false');
     await feed.click();
     await expect(feed).not.toHaveAttribute('aria-pressed');
+    await expect(feed).toHaveAttribute('aria-disabled', 'true');
+    // Off: a key says the water is full again, and drops nothing
     await feed.focus();
     await page.keyboard.press('Enter');
+    await expect(said).toHaveText(en.tank.fedFull);
     await expect(crumbs(page)).toHaveCount(MAX_CRUMBS);
     await expect(feed).not.toHaveAttribute('aria-pressed');
 });
