@@ -35,6 +35,8 @@ Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
 | the list's rows share columns ([`subgrid`](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Subgrid))                                                                                                                                                                                                                                                                     | 117    |         |        | each row takes its own                                                                                                                                     |
 | the panes' thin scrollbar ([`scrollbar-width`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/scrollbar-width), `scrollbar-color`)                                                                                                                                                                                                                                    | 121    | 64      | 18.2   | the browser's own scrollbar                                                                                                                                |
 
+`tests/browser-floor.test.ts` fails on a JavaScript API newer than the floor (Vite lowers syntax, not the library).
+
 ## Rules
 
 - Every file in `api/` becomes a function: helpers and tests stay out of it.
