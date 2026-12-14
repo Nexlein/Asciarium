@@ -2,7 +2,7 @@
 // figure of square pixels in its poses, coloured in hues drawn for it
 // (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if it faces a way, either way. Rows of palette letters, top
 // first, '.' clear (src/tank/pixel-art/rows.ts); src/tank/pixel-art/svg.ts draws them as SVG. Pure: no page.
-import { between, drawOne } from '../chance.ts';
+import { between, drawWeighted } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import type { Palette, Pixels, Rows } from '../pixel-art/rows.ts';
@@ -36,14 +36,17 @@ export interface Figure {
  * the `vivid` factor. Within these the figures keep their contrast, in both themes. */
 const STRAY = { light: 0.04, vivid: { least: 0.75, most: 1.2 } } as const;
 
-/** A palette for a figure: each dye in a hue drawn within its ranges, the whole a little lighter or darker, more or
- * less vivid. */
+/** A palette for a figure: each dye in a hue drawn within its ranges, each degree of them as likely, so a narrow
+ * range is not drawn as often as a wide one; the whole a little lighter or darker, more or less vivid. */
 export function colour({ dyes, fixed }: Figure, random: Random): Palette {
     const light = between(random, -STRAY.light, STRAY.light);
     const vivid = between(random, STRAY.vivid.least, STRAY.vivid.most);
     const palette: Record<string, string> = { ...fixed };
     for (const { hues, tones } of dyes) {
-        const [from, to] = drawOne(random, hues);
+        const { from, to } = drawWeighted(
+            random,
+            hues.map(([low, high]) => ({ from: low, to: high, weight: high - low }))
+        );
         const hue = between(random, from, to);
         for (const [letter, { l, c, turn = 0 }] of Object.entries(tones))
             palette[letter] =

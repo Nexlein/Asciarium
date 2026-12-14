@@ -111,6 +111,27 @@ describe('colour', () => {
             expect(new Set(palettes).size, name).toBe(SEEDS.length);
         }
     });
+
+    it('draws each degree of a dye’s ranges as likely, a narrow range as seldom as it is narrow', () => {
+        const narrow: Figure = {
+            poses: [['a']],
+            dyes: [
+                {
+                    hues: [
+                        [0, 10],
+                        [100, 190]
+                    ],
+                    tones: { a: { l: 0.5, c: 0.1 } }
+                }
+            ],
+            faces: 'front'
+        };
+        const draws = Array.from({ length: 2000 }, (_, i) => parts(colour(narrow, seeded(i + 1)).a!)[2]!);
+        const share = draws.filter((hue) => hue <= 10).length / draws.length;
+        // A tenth of the degrees: a tenth of the draws, not a half
+        expect(share).toBeGreaterThan(0.06);
+        expect(share).toBeLessThan(0.14);
+    });
 });
 
 describe('dress', () => {

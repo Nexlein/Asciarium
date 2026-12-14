@@ -489,7 +489,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Rock, rock, bush, fan, TubeShape, tubeShape, tubes, Flowers, flowers, grass, starfish, SHELL_SHARE, trinket, turns, stalk, AnemoneShape, anemoneShape, anglesOf, PLUME_IN, eyes
   - → tank/chance, tank/glyphs, tank/seabed/grid
   - ← tank/decor, tank/seabed/compose, tank/seabed/draw, tank/seabed/scenes, tank/seabed/twins
-- **pixels.ts** (609) — The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a figure of square pixels in ...
+- **pixels.ts** (612) — The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): each a figure of square pixels in ...
   - exports: Tone, Dye, Figure, colour, Look, ROAM, dress, facesLeft, pose, cellsOf, CLAM, SCALLOP, SEAHORSE, SHRIMP, ANCHOR, URCHIN, CRAB, HERMIT, SNAIL, bottle, chest, pebbles, COCKLE, SPIRAL
   - → tank/chance, tank/pixel-art/rows, tank/seabed/grid
   - ← tank/seabed/compose, tank/seabed/draw, tank/seabed/scenes, tank/seabed/twins
