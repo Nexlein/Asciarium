@@ -7,7 +7,7 @@ import { LEAVE_WAIT, TAP_SLOP } from '../src/tank/pointer.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer, meOf } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { cardCoversList, composedEscape, reach, seedRandom, transform, useFixedDay } from './tank.ts';
+import { QUIET, cardCoversList, composedEscape, reach, seedRandom, transform, useFixedDay } from './tank.ts';
 
 /** The middle of the water on the way from `from` to `to`: the stretch with neither a fish nor the card under it. */
 async function waterBetween(
@@ -66,14 +66,18 @@ test.describe("a fish's card", () => {
         // Clear of the words, the list closed
         expect(await cardCoversList(page)).toBe(false);
         await expect(fish).toHaveClass(/fish-held/);
-        // It brakes to a stop, then floats a few pixels up and down: still under the mouse, its card shown
+        // It brakes to a stop, then floats a few pixels up and down: still under the mouse, its card shown. The page's
+        // clock stops first, so the frames run only for the time run here (past BRAKE_TIME in src/tank/sim.ts), however
+        // few a slow engine draws
         const at = async () =>
             (/translate\(([-\d.]+)px, ([-\d.]+)px/.exec(await transform(fish)) ?? []).slice(1).map(Number);
+        await page.clock.pauseAt(new Date('2026-12-09T12:00:01+01:00'));
         const caught = await at();
-        await page.waitForTimeout(600);
+        await page.clock.runFor(600);
         const [stopped] = await at();
-        await page.waitForTimeout(1500);
+        await page.clock.runFor(1500);
         const [across, down] = await at();
+        await page.clock.resume();
         expect(across).toBe(stopped);
         expect(stopped).toBeGreaterThan(0);
         expect(Math.abs((down ?? 0) - (caught[1] ?? 0))).toBeLessThanOrEqual(6);
@@ -154,7 +158,7 @@ test.describe("a fish's card", () => {
         await expect(card).toBeHidden();
         await expect(fish).not.toHaveClass(/fish-held/);
         await page.mouse.move(box.x + box.width / 2 + 2, box.y + box.height / 2);
-        await page.waitForTimeout(400);
+        await page.waitForTimeout(QUIET);
         await expect(card).toBeHidden();
         // Once the mouse has left it, the fish shows its card again
         const again = await reach(fish);
@@ -176,7 +180,9 @@ test.describe("a fish's card", () => {
         await page.mouse.move(x, y);
         await expect(card).toBeVisible();
         // Back and forth over the words, a new part under the mouse every third of LEAVE_WAIT, which counts from leaving
-        // the fish
+        // the fish. The page's clock stops first, so only the time run here counts, however slowly a busy machine moves
+        // the mouse
+        await page.clock.pauseAt(new Date('2026-12-09T12:00:01+01:00'));
         const parts = [
             await page.locator('.intro-art, .intro-title').filter({ visible: true }).first().boundingBox(),
             await page.locator('.intro-text').boundingBox()
@@ -186,9 +192,10 @@ test.describe("a fish's card", () => {
             const part = parts[i % 2];
             if (!part) throw new Error('no words');
             await page.mouse.move(part.x + 8, part.y + part.height / 2);
-            await page.waitForTimeout(LEAVE_WAIT / 3);
+            await page.clock.runFor(LEAVE_WAIT / 3);
             visible.push(await card.isVisible());
         }
+        await page.clock.resume();
         expect(visible.slice(-4)).toEqual([false, false, false, false]);
         await expect(fish).not.toHaveClass(/fish-held/);
     });
@@ -237,7 +244,7 @@ test.describe("a fish's card", () => {
         await expect(card).toBeVisible();
         await expect(card.locator('.mark')).toHaveText([en.tank.newest]);
         // The tap ends with the fish: no click follows, which a touch screen may move onto a button near the finger
-        await page.waitForTimeout(300);
+        await page.waitForTimeout(QUIET);
         expect(await page.evaluate(() => (window as unknown as { clicks: number }).clicks)).toBe(0);
         await expect(card).toBeVisible();
         const held = await reach(fish);
@@ -254,7 +261,7 @@ test.describe("a fish's card", () => {
         const pane = await card.boundingBox();
         if (!pane) throw new Error('no card');
         await page.touchscreen.tap(pane.x + pane.width / 2, pane.y + pane.height / 2);
-        await page.waitForTimeout(300);
+        await page.waitForTimeout(QUIET);
         await expect(card).toBeVisible();
         await expect(fish).toHaveClass(/fish-held/);
         // The water, well away from the fish: open water, not the words, the card or a fish, whatever height it swims at
@@ -308,7 +315,7 @@ test.describe("a fish's card", () => {
             ['pointerup', TAP_SLOP + 1]
         ] as const) {
             await press(end, moved);
-            await page.waitForTimeout(300);
+            await page.waitForTimeout(QUIET);
             await expect(page.locator('.card'), end).toBeHidden();
             await expect(fish, end).not.toHaveClass(/fish-held/);
         }

@@ -10,7 +10,17 @@ import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { TEXT_SPACING, addRules, animations, countFrames, light, seedRandom } from './tank.ts';
+import {
+    QUIET,
+    TEXT_SPACING,
+    addRules,
+    animations,
+    countFrames,
+    light,
+    nextFrames,
+    seedRandom,
+    simWait
+} from './tank.ts';
 
 /** The name under the visitor's fish at this size, as render.ts measures it: family (its quotes left out), weight, size
  * and letter spacing, as the page computes them. */
@@ -60,7 +70,7 @@ test('the decor moves, the light glints and the anemones let bubbles out', async
     await page.goto('/');
     await expect.poll(async () => (await animations(page)).running).toBeGreaterThan(0);
     await expect.poll(async () => (await light(page)).lit).toBeGreaterThan(0);
-    await expect(page.locator('.tank .bubble').first()).toBeAttached({ timeout: 10_000 });
+    await expect(page.locator('.tank .bubble').first()).toBeAttached(simWait(3));
     await expect(page.locator('.tank .snow').first()).toBeAttached();
 });
 
@@ -102,7 +112,7 @@ test('the planes drift against a mouse, the near ones most', async ({ page, desk
         expect.closeTo(-PARALLAX.x * drift * toward.x, 0),
         expect.closeTo(-PARALLAX.y * drift * toward.y, 0)
     ]);
-    await expect.poll(moved, { timeout: 10_000 }).toEqual(settled);
+    await expect.poll(moved, simWait(2)).toEqual(settled);
 });
 
 test("the styles hold what the code draws with: the planes and their overhang, a phone, the name under your fish, the surface, the light's font", async ({
@@ -158,9 +168,9 @@ test('the pause holds every frame and the decor where they are, and lets them go
     await expect.poll(async () => (await animations(page)).running).toBe(0);
     expect((await animations(page)).paused).toBeGreaterThan(0);
     // The frame already asked for may still run, then nothing more
-    await page.waitForTimeout(200);
+    await nextFrames(page);
     const held = await frames();
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(QUIET);
     expect(await frames()).toBe(held);
 
     await pause.click();
@@ -188,7 +198,7 @@ test('the first frame after the pause moves nothing: the time it was held does n
     const pause = page.getByRole('button', { name: en.controls.pause });
     await pause.click();
     await expect.poll(async () => (await animations(page)).running).toBe(0);
-    await page.waitForTimeout(200);
+    await nextFrames(page);
     // The fish as the pause left them, drawn level outside any frame (school.settle): the frame before the first skewed
     await page.evaluate(() => {
         const w = window as unknown as { skew: number; shots: { skewed: boolean; fish: string }[] };

@@ -6,7 +6,7 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { answer, answerFound, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { reachedMiddle } from './tank.ts';
+import { reachedMiddle, simWait } from './tank.ts';
 
 /** The clipboard, as the page writes it: kept on the page's root, or refused when `refused`. The same in every engine,
  * none of which lets a test read the real one alike. */
@@ -96,7 +96,8 @@ test.describe('a link to a fish', () => {
                     }
                     return false;
                 },
-                { timeout: 15_000 }
+                // Out from behind the words, as reach waits for one
+                simWait(4)
             )
             .toBe(true);
         await expect(line).toHaveText('Here is Ada, #2.');
@@ -191,7 +192,8 @@ test.describe('a link to a fish, as the page arrives', () => {
         await answer(page, { fish });
         await answerFound(page, fish);
         await page.goto('/?fish=0');
-        await expect(page.locator('.card .card-name')).toHaveText('Dory', { timeout: 10_000 });
+        // The camera's way down, then the fish's way in, both in the world's seconds
+        await expect(page.locator('.card .card-name')).toHaveText('Dory', simWait(6));
         await expect(page.locator('.intro-linked')).toHaveText('Here is Dory, #0.');
     });
 });

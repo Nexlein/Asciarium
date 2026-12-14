@@ -8,6 +8,7 @@ import { MAX_CRUMBS } from '../src/tank/feeding.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
+import { QUIET, simWait } from './tank.ts';
 
 /** A point on the water, clear of the words: low and to the right. */
 async function water(page: Page): Promise<{ x: number; y: number }> {
@@ -47,7 +48,7 @@ test('a mouse turns it on: each press on the water drops crumbs, until the butto
     await expect(feed).not.toHaveAttribute('aria-pressed');
     const before = await crumbs(page).count();
     await page.mouse.click(x, y);
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(QUIET);
     expect(await crumbs(page).count()).toBeLessThanOrEqual(before);
 });
 
@@ -98,7 +99,8 @@ test('a key drops crumbs at once, and the status line says how many fish came to
     await page.keyboard.press('Enter');
     await expect.poll(() => crumbs(page).count()).toBeGreaterThanOrEqual(3);
     await expect(feed).not.toHaveAttribute('aria-pressed');
-    await expect(page.locator('.intro-fed')).toHaveText(fed(fr), { timeout: 10_000 });
+    // The fish swim to the crumbs, then eat: the world's seconds
+    await expect(page.locator('.intro-fed')).toHaveText(fed(fr), simWait(3));
 });
 
 test('Escape, a key on the button, or a pane opening, turns it off', async ({ page, desktopOnly }) => {
@@ -128,7 +130,7 @@ test('the pause turns it off, and drops nothing', async ({ page }) => {
     await expect(feed).not.toHaveAttribute('aria-pressed');
     await feed.focus();
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(QUIET);
     await expect(crumbs(page)).toHaveCount(0);
 });
 
