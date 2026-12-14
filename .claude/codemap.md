@@ -447,7 +447,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: BUBBLE_LINE, speck, bubble, pop, crumb
   - → tank/chance, tank/pixel-art/rows
   - ← tank/decor, tank/render
-- **rows.ts** (43) — Pixel art as rows of letters, top first, '.' clear: what the seabed's figures (src/tank/seabed/pixels.ts), its motifs (src/tank/seabed/mo...
+- **rows.ts** (43) — Pixel art as rows of letters, top first, '.' clear: what the seabed's figures (src/tank/seabed/figures.ts), its motifs (src/tank/seabed/m...
   - exports: Rows, Palette, Pixels, TONES, PIXEL, drawn, pathsOf, clear
   - ← tank/pill, tank/pixel-art/cursors, tank/pixel-art/icons, tank/pixel-art/motifs, tank/pixel-art/svg, tank/seabed/compose, tank/seabed/draw, tank/seabed/figures, tank/seabed/grid, tank/seabed/motifs, tank/seabed/pixels, tank/seabed/twins
 - **svg.ts** (41) — Pixel art in the page (docs/adr/0029-small-creatures-are-pixel-art.md, docs/adr/0032-ascii-and-pixel-art-mixed.md): rows of letters as an...
@@ -469,7 +469,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Way, Posed, DrawnSeabed, SeabedParts, drawSeabed
   - → tank/seabed/compose, tank/seabed/grid, tank/seabed/pieces, tank/seabed/pixels, tank/pixel-art/rows, tank/pixel-art/svg
   - ← tank/seabed/life, tank/seabed/seabed
-- **figures.ts** (891) — The seabed's small creatures and things in pixel art (docs/adr/0045-pixel-creatures-from-rules.md), each drawn on the spot from its rules...
+- **figures.ts** (893) — The seabed's small creatures and things in pixel art (docs/adr/0045-pixel-creatures-from-rules.md), each drawn on the spot from its rules...
   - exports: SHAPES, cockle, spiral, scallop, clam, urchin, anchor, snail, hermit, crab, seahorse, shrimp, bottle, chest, pebbles
   - → tank/chance, tank/pixel-art/rows, tank/seabed/budget, tank/seabed/pixels
   - ← tank/seabed/compose, tank/seabed/scenes

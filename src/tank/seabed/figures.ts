@@ -60,7 +60,8 @@ export const SHAPES = {
     },
     /** A hermit crab: its shell's width, its claw's, and its eye stalks' length. */
     hermit: { shell: { least: 7, most: 9 }, claw: { least: 2, most: 3 }, stalk: { least: 2, most: 3 } },
-    /** A crab: its body's half width and rows, its claws' width, its legs a side, its eye stalks' length. */
+    /** A crab: its body's half width and rows, its claws' width, its legs a side, its eye stalks' length from the
+     * outline of its shell up. */
     crab: {
         half: { least: 4, most: 5 },
         rows: { least: 3, most: 4 },
@@ -508,8 +509,8 @@ export function hermit(random: Random): Figure {
     out.set(spot(eye, -5 - stalk), 'k');
     out.set(spot(eye - 1, -5 - stalk), 'w');
     for (let x = 1; x <= at + 1; x += 2) out.set(spot(x, 0), 'o');
-    // In: the shell alone, down on the sand, a column back
-    const gone = moved(shell, at - 1, 1 - high);
+    // In: the shell alone, dropped a row onto the sand, in the same columns
+    const gone = moved(shell, at, 1 - high);
     return {
         poses: framed([out, gone]),
         dyes: [
@@ -575,12 +576,13 @@ function crabHalf(
                 sheet.delete(spot(2 * MIDDLE - x, top - i));
             }
     const details: Sheet = new Map();
-    // Eyes on stalks over the body
-    const eye = -3;
-    for (let i = 1; i <= stalk; i++) details.set(spot(eye, -i), 'o');
-    details.set(spot(eye, -1 - stalk), 'w');
-    details.set(spot(eye + 1, -1 - stalk), 'k');
-    details.set(spot(eye - 1, -1 - stalk), 'o');
+    // Eyes on stalks over the body's outline, on row -1, its third column from the middle: a column further out, an
+    // eye would touch a raised claw
+    const at = -3;
+    for (let i = 1; i <= stalk; i++) details.set(spot(at, -1 - i), 'o');
+    details.set(spot(at, -2 - stalk), 'w');
+    details.set(spot(at + 1, -2 - stalk), 'k');
+    details.set(spot(at - 1, -2 - stalk), 'o');
     // Its legs from under it out past its side, two pixels each, leaning out, or in a step later
     for (let i = 0; i < legs; i++) {
         const x = -half + 3 - 2 * i;

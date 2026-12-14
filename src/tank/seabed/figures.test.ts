@@ -252,6 +252,17 @@ describe('the creatures', () => {
             expect(topOf(halt!, 'r')).toBeLessThan(topOf(walk, 'r'));
             expect(countIn(walk, 'k')).toBe(2);
             expect(countIn(walk, 'w')).toBe(2);
+            // Each eye on its stalk, over the outline of its shell
+            for (const rows of poses)
+                for (const [y, row] of rows.entries())
+                    for (const [x, letter] of Array.from(row).entries())
+                        if (letter === 'w')
+                            expect(
+                                rows
+                                    .slice(y + 1)
+                                    .map((under) => under[x])
+                                    .join('')
+                            ).toMatch(/^o{2,}[lr]/);
         }
     });
 
@@ -262,6 +273,10 @@ describe('the creatures', () => {
                 expect(out.join('')).toContain(letter);
                 expect(gone!.join('')).not.toContain(letter);
             }
+            // Its shell dropped a row onto the sand, in the same columns
+            for (const [y, row] of gone!.entries())
+                for (const [x, letter] of Array.from(row).entries())
+                    if (letter !== '.') expect(out[y - 1]![x], `${x} ${y}`).toBe(letter);
         }
     });
 
