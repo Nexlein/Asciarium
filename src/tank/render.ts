@@ -436,9 +436,9 @@ export interface NameBox {
 export interface ShownFish extends FishDrawer {
     /** The cast member this element draws, itself or one of its parts, if any. */
     find(target: EventTarget | null): Member | undefined;
-    /** The fish whose characters are nearest this point of the window, within `reach` pixels; none fading in or out.
-     * Reads the page: on a visitor's action only. */
-    nearest(x: number, y: number, reach: number): Member | undefined;
+    /** The fish whose characters are nearest this point of the window, within `reach` pixels, of those it `may` find;
+     * none fading in or out. Reads the page: on a visitor's action only. */
+    nearest(x: number, y: number, reach: number, may: (member: Member) => boolean): Member | undefined;
     /** Lights the held fish up, and no other (none for undefined). */
     highlight(id: string | undefined): void;
     /** Where the name under the visitor's own fish sits, moved along by a wall, read from the page: on a visitor's
@@ -512,11 +512,11 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
             for (const drawn of shown.values()) if (drawn.element === element) return drawn.member;
             return undefined;
         },
-        nearest(x, y, reach) {
+        nearest(x, y, reach, may) {
             let found: Member | undefined;
             let best = reach;
             for (const { line, member, opacity } of shown.values()) {
-                if (opacity < 1) continue;
+                if (opacity < 1 || !may(member)) continue;
                 const box = line.getBoundingClientRect();
                 const away = Math.hypot(
                     Math.max(box.left - x, 0, x - box.right),
