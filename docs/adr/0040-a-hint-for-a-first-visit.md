@@ -22,7 +22,11 @@ The tank grew things no button shows: a fish's card comes from pointing at it or
 
 ## Consequences
 
-- The page keeps one more thing in the visitor's browser: the legal page's list of what stays there (theme, language, pause, on the portfolio's legal page until Asciarium has its own) must name the hint too, before the release.
+- The page keeps one more thing in the visitor's browser: the legal page's list of what stays there (theme, language, pause) names the hint too, by its key, on Asciarium's own legal page ([ADR 0044](0044-asciarium-s-own-legal-page.md)), checked by `src/i18n/legal.test.ts`.
 - A fish's card keeps clear of the hint as of the words (`areaUnder`, shared with the panes in `src/tank/pane.ts`).
 - Browser tests start with the hint put away (`hint` option in `e2e/fixtures.ts`), as a visitor who saw it; `e2e/tank-hint.spec.ts`, the first-visit scans of `e2e/a11y.spec.ts` and the home shots of `e2e/visual.spec.ts` show it.
 - Tests: `src/tank/hint.test.ts` (all done or not, storage, and the hint itself on made-up elements), `src/tank/pane.test.ts` (the words marked under an open pane), `src/i18n/dictionaries.test.ts` (the button's word in the hint), `e2e/tank-hint.spec.ts`, `e2e/a11y.spec.ts`, `e2e/visual.spec.ts`.
+
+## Errata
+
+- 2026-12-14, Consequences, the legal page: "on the portfolio's legal page until Asciarium has its own) must name the hint too, before the release" → "names the hint too, by its key, on Asciarium's own legal page (ADR 0044), checked by src/i18n/legal.test.ts"
