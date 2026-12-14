@@ -1,6 +1,6 @@
-// The legal page in each language: reached from the tank's footer, its words, and back to the tank; each row opened and
-// closed from the keyboard, its brackets following; a French browser sent to the French page, as from the home; and
-// every row there and opening without JavaScript.
+// The legal page in each language: reached from the tank's footer, its words and headings, and back to the tank; each
+// row opened and closed from the keyboard, its brackets following; a French browser sent to the French page, as from
+// the home; and every row there and opening without JavaScript.
 import type { Locator } from '@playwright/test';
 import { LANGS, localizedPath } from '../src/core/lang.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
@@ -26,6 +26,7 @@ for (const lang of LANGS) {
         await expect(page).toHaveTitle(words.legal.title);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(words.legal.heading);
         await expect(page.locator('details.keep')).toHaveCount(ROWS);
+        await expect(page.getByRole('heading', { level: 2, name: words.legal.fine.title })).toBeVisible();
         await expect(page.getByRole('link', { name: 'nielsen.combe-bracciale@epitech.eu' }).first()).toHaveAttribute(
             'href',
             'mailto:nielsen.combe-bracciale@epitech.eu'

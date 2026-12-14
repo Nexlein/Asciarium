@@ -1,9 +1,9 @@
 <!doctype html>
 <!--
     The legal notice and privacy page, rendered once per language by vite-plugins/pages.ts (/legal.html,
-    /fr/legal.html), listed and indexed; the footer of every page links to it. Each row of what the tank keeps is a
-    native <details>, so the page is whole without JavaScript. Its numbers, the cookie's name and the storage keys are
-    tested against the code (src/i18n/legal.test.ts).
+    /fr/legal.html), listed and indexed; the footer of every other page links to it. Each row of what the tank keeps is
+    a native <details>, so the page is whole without JavaScript. Its numbers, the cookie's name and the storage keys
+    are tested against the code (src/i18n/legal.test.ts).
 -->
 <html lang="en">
     <head>
@@ -193,7 +193,10 @@
             </section>
 
             <details class="fine legal-part">
-                <summary><span class="keep-toggle" aria-hidden="true"></span> {{legal.fine.title}}</summary>
+                <summary>
+                    <span class="keep-toggle" aria-hidden="true"></span>
+                    <h2 class="fine-title">{{legal.fine.title}}</h2>
+                </summary>
                 <dl class="facts">
                     <div>
                         <dt>{{legal.fine.controller}}</dt>
