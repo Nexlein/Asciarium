@@ -112,10 +112,13 @@ for (const lang of LANGS) {
             await page.keyboard.press('Enter');
             await expect(page.getByRole('button', { name: words.tank.reportYes, exact: true })).toBeVisible();
             expect(await violations(page)).toEqual([]);
-            // The question dropped, a search by Nemo's link: the fish found show in the list's place
-            await page.getByRole('button', { name: words.tank.reportNo, exact: true }).click();
-            await page.getByRole('searchbox', { name: words.tank.searchLabel }).fill('https://github.com/Nexlein');
-            await page.getByRole('button', { name: words.tank.search, exact: true }).click();
+            // The question dropped, a search by Nemo's link: the fish found show in the list's place. By the keyboard,
+            // as above: in French, the pane's foot may reach under the page's footer, which would take a click
+            await page.getByRole('button', { name: words.tank.reportNo, exact: true }).focus();
+            await page.keyboard.press('Enter');
+            const field = page.getByRole('searchbox', { name: words.tank.searchLabel });
+            await field.fill('https://github.com/Nexlein');
+            await field.press('Enter');
             await expect(page.locator('.fish-found')).toHaveCount(1);
             await expect(page.locator('.fish-list-rows')).toBeHidden();
             expect(await violations(page)).toEqual([]);
