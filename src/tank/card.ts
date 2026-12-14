@@ -58,8 +58,9 @@ export function withName(fish: Box, name: NameBox | undefined): Box {
 
 /** Where the card goes, in the tank: to the right of its fish when there is room, else to its left, level with it. When
  * neither side has room (a phone), under it, or over it, centred on it. `clear` is the words, with the pane open under
- * them if any (the list of fish, the maker, your links) or else the hint: the first of these places that leaves them uncovered, else beside them,
- * level with the fish (it swims behind them); none when there is no room there either (a phone). */
+ * them if any (the list of fish, the maker, your links) or else the hint: the first of these places that leaves them
+ * uncovered, else beside them, level with the fish (it swims behind them); none when there is no room there either (a
+ * phone). */
 export function cardSpot(fish: Box, card: Size, tank: Water, clear?: Box): { x: number; y: number } | undefined {
     const inside = (x: number, y: number) => ({
         x: Math.round(clamp(x, SIDE, tank.width - card.width - SIDE)),

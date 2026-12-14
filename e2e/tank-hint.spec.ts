@@ -1,8 +1,9 @@
 // The hint a first visit finds under the words (src/tank/hint.ts, docs/adr/0040-a-hint-for-a-first-visit.md), as the
 // production build serves it: shown once the fish are in, a line ticked as the visitor looks at a fish or feeds them,
 // folded for good once both are done or it is put away; held still, looking alone; words for a finger on a phone; an
-// open pane over it, a fish's card clear of it; never while a link's fish is held for the visitor, nor in an empty tank
-// until the visitor's own fish swims there. Every other test starts with it put away (fixtures.ts).
+// open pane over it, a fish's card clear of it where it would fall on it; never while a link's fish is held for the
+// visitor, nor in an empty tank until the visitor's own fish swims there. Every other test starts with it put away
+// (fixtures.ts).
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
@@ -19,7 +20,7 @@ const hint = (page: Page) => page.getByRole('region', { name: en.hint.label });
 const line = (page: Page, step: HintStep) => page.locator(`.hint-${step}`);
 const putAway = (page: Page) => page.evaluate((key) => localStorage.getItem(key), HINT_KEY);
 
-test('shows once the fish are in, under a pane while one is open; a fish looked at and food given tick its lines, then it folds for good', async ({
+test('shows once the fish are in, under an open pane; a fish looked at and food given tick its lines, then it folds', async ({
     page,
     desktopOnly
 }) => {
@@ -151,21 +152,39 @@ test('an empty tank has none, until the visitor’s own fish swims there', async
 
 test('a fish’s card keeps clear of it', async ({ page, desktopOnly }) => {
     desktopOnly('a mouse');
+    // Held still, the fish stay where they are found
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await seedRandom(page);
-    await answer(page, { fish: named() });
+    await answer(page, { fish: latest(24) });
     await page.goto('/');
     await expect(hint(page)).toBeVisible();
-    // The fish nearest it, whose card would fall on it first
-    const nearest = await page.evaluate(() => {
-        const { right, top } = document.querySelector('.hint')!.getBoundingClientRect();
-        const fish = [...document.querySelectorAll('.tank .fish')];
-        const away = (one: Element) => {
-            const { left, bottom } = one.getBoundingClientRect();
-            return Math.hypot(left - right, bottom - top);
-        };
-        return fish.indexOf(fish.toSorted((one, other) => away(one) - away(other))[0]!);
-    });
-    const { x, y } = await reach(page.locator('.tank .fish').nth(nearest));
+    // A card's size, from any fish's
+    const any = await reach(page.locator('.tank .fish').first());
+    await page.mouse.move(any.x, any.y);
+    const card = (await page.locator('.card').boundingBox())!;
+    // A fish a pointer reaches whose card, beside it, would fall on the hint: else the test proves nothing
+    const covering = await page.evaluate(
+        ({ width, height }) => {
+            const shown = document.querySelector('.hint')!.getBoundingClientRect();
+            // GAP in src/tank/card.ts
+            const gap = 22;
+            return [...document.querySelectorAll('.tank .fish')].findIndex((one) => {
+                const fish = one.getBoundingClientRect();
+                if (
+                    document.elementFromPoint(fish.x + fish.width / 2, fish.y + fish.height / 2)?.closest('.fish') !==
+                    one
+                )
+                    return false;
+                const right = fish.right + gap;
+                const x = right + width <= window.innerWidth ? right : fish.left - width - gap;
+                const y = fish.top + (fish.height - height) / 2;
+                return x < shown.right && shown.left < x + width && y < shown.bottom && shown.top < y + height;
+            });
+        },
+        { width: card.width, height: card.height }
+    );
+    expect(covering).toBeGreaterThanOrEqual(0);
+    const { x, y } = await reach(page.locator('.tank .fish').nth(covering));
     await page.mouse.move(x, y);
     await expect(page.locator('.card')).toBeVisible();
     expect(await cardCoversList(page)).toBe(false);

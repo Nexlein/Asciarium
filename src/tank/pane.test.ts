@@ -110,7 +110,7 @@ const escape = ({ taken = false, isComposing = false, keyCode = 27 } = {}) => {
 };
 
 describe('a pane under the words', () => {
-    it('opens from its button, built before it shows and focused once it does, the words marked, and closes from it', () => {
+    it('opens from its button, built before it shows and focused once it does, the words marked; closes from it', () => {
         const { button, pane, told, shown } = start();
         click(button);
         expect([pane.hidden, button.attributes.get('aria-expanded')]).toEqual([false, 'true']);
