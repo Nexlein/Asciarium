@@ -4,6 +4,7 @@
 // the page times (data.ts), and the tank takes it (tank.ts). Built with textContent.
 import type { OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
+import { deferred } from '../core/deferred.ts';
 import type { Lang } from '../core/lang.ts';
 import { createFishSender } from './data.ts';
 import type { MakeOutcome } from './data.ts';
@@ -160,7 +161,7 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
                 pane.style.translate = `0 ${moved.toFixed(1)}px`;
             });
             if (pane.parentElement) stay.observe(pane.parentElement);
-            const left = Promise.withResolvers<void>();
+            const left = deferred();
             leaving = left.promise;
             void leaving.then(() => stay.disconnect());
             // What moves the fish out, till it is out; then the pane may close

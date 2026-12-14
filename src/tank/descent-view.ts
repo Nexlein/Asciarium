@@ -4,6 +4,7 @@
 // breaks the surface (descent.ts). A press, a key, the wheel or a scroll lands it all at once, as the pause does, and
 // so does the tab put away.
 // Styles through the CSSOM, text through textContent (docs/adr/0005-strict-csp-no-third-party.md).
+import { deferred } from '../core/deferred.ts';
 import { holdStill } from '../ui/motion.ts';
 import { between, drawOne, rangeDrawer } from './chance.ts';
 import { DESCENT, unsetCamera } from './descent.ts';
@@ -300,7 +301,7 @@ export function startDescent(
     const skyHeight = parts.sky.clientHeight;
     let done = false;
     let early = false;
-    const under = Promise.withResolvers<void>();
+    const under = deferred();
     // Under the water for good: the sky and the sea emptied, their endless motion stopped, the camera's rules off
     const end = () => {
         done = true;

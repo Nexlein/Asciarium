@@ -38,6 +38,8 @@ Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
 | a line's height in [`lh`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/length#lh)                                                                                                                                                                                                                                                                                       |        | 120     |        | not used: `em` where the line-height is 1 (the crumbs, the bubbles' and the seabed's pixel motifs)                                                                                       |
 | the brackets round links seen, not read out ([`content` alt text](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/content#alternative_text), `/ ''`)                                                                                                                                                                                                                   |        | 128     | 17.4   | read out too: a plain `content` before it (the footer, `seabed.css`), or the alt text in `@supports` (a fish's links, `tank.css`: with `var()` in it, a plain one before would not stay) |
 
+`tests/browser-floor.test.ts` fails on a JavaScript API newer than the floor (Vite lowers syntax, not the library).
+
 ## Rules
 
 - Every file in `api/` becomes a function: helpers and tests stay out of it.
