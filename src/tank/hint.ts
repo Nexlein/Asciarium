@@ -33,9 +33,9 @@ export function putHintAway(): void {
     withStorage((storage) => storage.setItem(HINT_KEY, '1'));
 }
 
-/** The steps still to do, in their order: feeding only while the visitor may feed (not with reduced motion). */
-export function stepsLeft(done: ReadonlySet<HintStep>, feeds: boolean): HintStep[] {
-    return STEPS.filter((step) => (feeds || step !== 'feed') && !done.has(step));
+/** Whether every step asked is done: feeding is asked only while its button shows (not with reduced motion). */
+export function allDone(done: ReadonlySet<HintStep>, feeds: boolean): boolean {
+    return STEPS.every((step) => done.has(step) || (step === 'feed' && !feeds));
 }
 
 /** The hint's parts in the page (index.html): the hint, the bubbles over it, its line for each step, the button that
@@ -62,7 +62,8 @@ export function hintParts(words: HTMLElement): HintParts | undefined {
 
 /** What the hint asks of the tank. */
 export interface HintHandlers {
-    /** Whether the visitor may feed the fish now: the button to feed shows (feed.ts). */
+    /** Whether the button to feed shows (feed.ts): not with reduced motion. Paused, it shows, off for now, and the
+     * hint still asks for it. */
     feeds(): boolean;
     /** It showed or folded: the words are laid out again. */
     changed(): void;
@@ -85,7 +86,11 @@ export function createHint({ hint, bubbles, lines, close, row }: HintParts, to: 
     const done = new Set<HintStep>();
     let offered = false;
     let folding = 0;
-    const finished = () => stepsLeft(done, to.feeds()).length === 0;
+    const finished = () => allDone(done, to.feeds());
+    // The line for food goes with its button
+    const askFood = () => {
+        lines.feed.hidden = !to.feeds();
+    };
     // It rises from the water, its bubbles before it, unless held still: played once, so the pause let go later plays
     // nothing again. At the stylesheet's pace (--ease-out)
     const rise = () => {
@@ -133,6 +138,7 @@ export function createHint({ hint, bubbles, lines, close, row }: HintParts, to: 
             offered = true;
             if (finished()) return putHintAway();
             if (hintPutAway()) return;
+            askFood();
             hint.hidden = false;
             to.changed();
             rise();
@@ -145,6 +151,7 @@ export function createHint({ hint, bubbles, lines, close, row }: HintParts, to: 
         },
         sync() {
             if (hint.hidden) return;
+            askFood();
             to.changed();
             if (finished()) foldSoon();
         },

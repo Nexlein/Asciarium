@@ -58,7 +58,7 @@ export function withName(fish: Box, name: NameBox | undefined): Box {
 
 /** Where the card goes, in the tank: to the right of its fish when there is room, else to its left, level with it. When
  * neither side has room (a phone), under it, or over it, centred on it. `clear` is the words, with the pane open under
- * them if any (the list of fish or the maker): the first of these places that leaves them uncovered, else beside them,
+ * them if any (the list of fish, the maker, your links) or else the hint: the first of these places that leaves them uncovered, else beside them,
  * level with the fish (it swims behind them); none when there is no room there either (a phone). */
 export function cardSpot(fish: Box, card: Size, tank: Water, clear?: Box): { x: number; y: number } | undefined {
     const inside = (x: number, y: number) => ({
@@ -94,8 +94,8 @@ export interface Card {
     /** Measures its size again while it shows: the name's font may come in after it, and its size changes with it.
      * When the tank is laid out, before it is placed again. */
     measure(): void;
-    /** Puts the card beside its fish, clear of the words and the pane open under them, if any (`clear`): whenever the
-     * fish or the planes move. Out of sight while no place is clear. */
+    /** Puts the card beside its fish, clear of the words and of what hangs under them, if any (`clear`):
+     * whenever the fish or the planes move. Out of sight while no place is clear. */
     place(fish: Box, tank: Water, clear?: Box): void;
     /** Turns the pane toward a mouse at this point of the tank. */
     tilt(x: number, y: number): void;

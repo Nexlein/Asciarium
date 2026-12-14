@@ -1,9 +1,9 @@
-// The hint a first visit finds under the words: what is left to do, by what the visitor did and whether they may feed
-// the fish, and whether this browser put it away, remembered or not when storage is blocked; then the hint itself, on
+// The hint a first visit finds under the words: whether all it asks is done, by what the visitor did and whether the
+// button to feed shows, and whether this browser put it away, remembered or not when storage is blocked; then the hint itself, on
 // made-up elements without a DOM library, held still (the pause): shown once, never when done or put away, folded a
 // moment after its last line or at once, the focus kept. The browser test (e2e/tank-hint.spec.ts) runs it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HINT_KEY, createHint, hintPutAway, putHintAway, stepsLeft } from './hint.ts';
+import { HINT_KEY, allDone, createHint, hintPutAway, putHintAway } from './hint.ts';
 import type { HintParts } from './hint.ts';
 
 /** What a browser that blocks storage does on any use of it. */
@@ -23,20 +23,17 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe('what the hint has left to say', () => {
-    it('is looking at a card and feeding, at first', () => {
-        expect(stepsLeft(new Set(), true)).toEqual(['look', 'feed']);
+describe('the hint done', () => {
+    it('once a card was looked at and the fish fed, in any order', () => {
+        expect(allDone(new Set(), true)).toBe(false);
+        expect(allDone(new Set(['feed']), true)).toBe(false);
+        expect(allDone(new Set(['look']), true)).toBe(false);
+        expect(allDone(new Set(['feed', 'look']), true)).toBe(true);
     });
 
-    it('drops each step done, in any order', () => {
-        expect(stepsLeft(new Set(['feed']), true)).toEqual(['look']);
-        expect(stepsLeft(new Set(['look']), true)).toEqual(['feed']);
-        expect(stepsLeft(new Set(['look', 'feed']), true)).toEqual([]);
-    });
-
-    it('leaves feeding out while the visitor may not feed (reduced motion): looking alone is all', () => {
-        expect(stepsLeft(new Set(), false)).toEqual(['look']);
-        expect(stepsLeft(new Set(['look']), false)).toEqual([]);
+    it('once a card was looked at while there is no button to feed (reduced motion)', () => {
+        expect(allDone(new Set(), false)).toBe(false);
+        expect(allDone(new Set(['look']), false)).toBe(true);
     });
 });
 
@@ -125,6 +122,12 @@ describe('the hint in the page', () => {
         vi.useRealTimers();
     });
 
+    it('asks for no food without the button to feed', () => {
+        const { lines, shown } = page(() => false);
+        shown.offer();
+        expect(lines.feed.hidden).toBe(true);
+    });
+
     it('shows once offered, the words laid out again; offered again, nothing more', () => {
         const { hint, changed, shown } = page();
         shown.offer();
@@ -180,13 +183,15 @@ describe('the hint in the page', () => {
 
     it('folds when the motion allowed changes and leaves nothing to do: feeding gone with reduced motion', () => {
         let feeds = true;
-        const { hint, changed, shown } = page(() => feeds);
+        const { hint, lines, changed, shown } = page(() => feeds);
         shown.offer();
+        expect(lines.feed.hidden).toBe(false);
         shown.did('look');
         vi.advanceTimersByTime(5000);
         expect(hint.hidden).toBe(false);
         feeds = false;
         shown.sync();
+        expect(lines.feed.hidden).toBe(true);
         expect(changed).toHaveBeenCalledTimes(2);
         vi.advanceTimersByTime(1200);
         expect(hint.hidden).toBe(true);

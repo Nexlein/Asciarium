@@ -440,15 +440,15 @@ export function startTank(): void {
     // The visitor looks at a fish: it brakes, floats and shows its card. Undefined: back to the fish chosen in the list
     // while it is open, else to the linked fish while it is held for them; else the fish swims on, and the card goes. A
     // mouse passing over fish only looks: the linked fish is there again once it leaves them. A fish looked at ticks
-    // the hint's line for it
+    // the hint's line for it, but the linked fish, whose card opened by itself
     const lookAt = (looked: Member | undefined) => {
-        if (looked) hint.did('look');
+        if (looked && looked !== linked) hint.did('look');
         pick(looked ?? list.chosen() ?? linked);
     };
     // The visitor turns to a fish, in the list or with a tap, or away from all (undefined: a press on the water,
     // Escape): the linked fish is let go, unless it is the one turned to. A fish turned to before the linked one came
     // in sight takes its place; a press on the water does not, as it may only land the descent. The hint's line ticks
-    // first: the linked fish let go may offer the hint, which then shows with nothing left to say
+    // first: the linked fish let go may offer the hint, which would else show with nothing left to say
     const turnTo = (turned: Member | undefined) => {
         if (turned) {
             awaited = undefined;

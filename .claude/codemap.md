@@ -219,7 +219,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← index.html
 - **seabed.css** (310) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (2001) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (1999) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - ← index.html
 - **tokens.css** (155) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
@@ -287,8 +287,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: GLYPHS, glyph, glyphs
   - → tank/chance
   - ← tank/decor, tank/descent, tank/feeding, tank/postcard, tank/render, tank/seabed/pieces, tank/seabed/scenes, tank/sim
-- **hint.ts** (156) — The hint a first visit finds under the words (docs/design.md, "The first visit"; docs/adr/0040-a-hint-for-a-first-visit.md): what the vis...
-  - exports: HintStep, HINT_KEY, hintPutAway, putHintAway, stepsLeft, HintParts, hintParts, HintHandlers, Hint, createHint
+- **hint.ts** (163) — The hint a first visit finds under the words (docs/design.md, "The first visit"; docs/adr/0040-a-hint-for-a-first-visit.md): what the vis...
+  - exports: HintStep, HINT_KEY, hintPutAway, putHintAway, allDone, HintParts, hintParts, HintHandlers, Hint, createHint
   - → ui/motion, ui/storage, tank/card, tank/pane
   - ← e2e/fixtures, tank/tank
 - **hues.ts** (23) — A fish's hues in the page (ADR 0025): the chroma each hue takes (chroma.ts) in the theme as it is, in a style sheet of its own, filled ag...
@@ -334,7 +334,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: MyLinksParts, myLinksParts, MyLinks, createMyLinks
   - → shared/fish, core/lang, tank/data, tank/links, tank/pane, tank/render, tank/words
   - ← tank/tank
-- **pane.ts** (139) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts), the maker (maker.ts) and the visi...
+- **pane.ts** (142) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts), the maker (maker.ts) and the visi...
   - exports: areaUnder, focusFree, composing, PaneHandlers, Pane, shownPane, createPane
   - → tank/card
   - ← tank/hint, tank/list, tank/maker, tank/my-links, tank/tank

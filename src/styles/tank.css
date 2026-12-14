@@ -1091,7 +1091,7 @@ html:not(.js) .intro-fish {
 /* The hint a first visit finds (src/tank/hint.ts): a small pane of glass where a pane hangs, a line for each thing to
    do, ticked as it is done, [ ] then [x], the x in --signal and the line muted. It rises once from the water, its
    bubbles before it (src/tank/hint.ts), which are out of sight otherwise. An open pane covers it, measured all the
-   same: a fish's card keeps clear of it */
+   same: a fish's card keeps clear of it. No :has() here: it would leave the hint over a pane in Firefox before 121 */
 .hint {
     display: grid;
     gap: 2px;
@@ -1100,7 +1100,8 @@ html:not(.js) .intro-fish {
     font: 400 14px/1.5 var(--font-mono);
 }
 
-.intro:has(> :is(.fish-list, .fish-maker, .links-pane):not([hidden])) > .hint {
+/* Under an open pane (data-pane-open, src/tank/pane.ts): out of sight and out of the Tab order, measured still */
+.intro[data-pane-open] > .hint {
     visibility: hidden;
 }
 
@@ -1167,10 +1168,6 @@ html:not(.js) .intro-fish {
     .hint-touch {
         display: inline;
     }
-}
-
-.intro:has(.intro-feed[hidden]) .hint-feed {
-    display: none;
 }
 
 .hint-close {
@@ -1917,7 +1914,8 @@ html:not(.js) .intro-fish {
     .maker-tag::after,
     .maker-name-line,
     .maker-pencil,
-    .maker-swatch {
+    .maker-swatch,
+    .hint-steps li {
         transition: none;
     }
 }

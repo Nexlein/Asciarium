@@ -108,6 +108,7 @@ export function createPane(button: HTMLElement, pane: HTMLElement, to: PaneHandl
             watch.disconnect();
             area = undefined;
             if (shown === self) shown = undefined;
+            pane.parentElement?.removeAttribute('data-pane-open');
             to.closed?.();
         },
         leave() {
@@ -121,6 +122,8 @@ export function createPane(button: HTMLElement, pane: HTMLElement, to: PaneHandl
         pane.hidden = false;
         button.setAttribute('aria-expanded', 'true');
         shown = self;
+        // What hangs where the pane does (the hint, tank.css) goes under it
+        pane.parentElement?.setAttribute('data-pane-open', '');
         self.measure();
         watch.observe(pane);
         const words = placeOf(pane)?.words;
