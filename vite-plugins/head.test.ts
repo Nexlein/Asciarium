@@ -1,5 +1,5 @@
 // The head plugin's tags, and the inline head script run as a page would run it, on a made-up document: the theme,
-// html.js and html.still before the first paint, the first-visit French redirect, and the 404's move to
+// html.js, html.still and html.fragment before the first paint, the first-visit French redirect, and the 404's move to
 // /fr/404.html. The portfolio's own (src/pages/head-script.test.ts there), without a DOM library: the script touches
 // only what is faked here.
 import { readFileSync } from 'node:fs';
@@ -46,7 +46,8 @@ function run({ path, lang = 'en', staticPage = false, search = '', hash = '', re
         hidden: root.style.visibility === 'hidden',
         theme: root.attributes.get('data-theme'),
         js: root.classes.has('js'),
-        still: root.classes.has('still')
+        still: root.classes.has('still'),
+        fragment: root.classes.has('fragment')
     };
 }
 
@@ -179,6 +180,11 @@ describe('the shared head of every page', () => {
         expect(run({ path: '/' }).still).toBe(false);
         visitor({ 'motion-paused': '1' }); // src/ui/motion.ts PAUSE_KEY; the browser tests prove the two agree
         expect(run({ path: '/' }).still).toBe(true);
+    });
+
+    it('marks html.fragment for a link to a part of the page, and only then', () => {
+        expect(run({ path: '/' }).fragment).toBe(false);
+        expect(run({ path: '/', hash: '#tank' }).fragment).toBe(true);
     });
 
     it('still works when the browser blocks storage', () => {
