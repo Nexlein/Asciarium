@@ -1,6 +1,6 @@
 // What axe-core finds against WCAG 2.2 AA on each home and every other page, in each theme, on a computer and a phone:
-// as it loads, then on the home with the list of fish open on a fish, its card and its links, and asked to report it,
-// as a first visit finds it, the hint under the words,
+// as it loads, then on the home with the list of fish open on a fish, its card and its links, asked to report it, and
+// with a fish found by its link, as a first visit finds it, the hint under the words,
 // then with the maker open and a name and a link it refuses, then with the visitor's own links open and one refused.
 // axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it); motion is reduced, so it reads each
 // piece where it rests, not halfway in. Then what forced colours keep of the glass, the fish and the maker's swatches,
@@ -14,7 +14,7 @@ import { en } from '../src/i18n/en.ts';
 import type { Theme } from '../src/ui/themes.ts';
 import { THEMES } from '../src/ui/themes.ts';
 import { PAGES } from '../vite-plugins/pages.ts';
-import { answer, answerMaking, named } from './answers.ts';
+import { answer, answerMaking, answerSearch, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { openMaker, reachedMiddle } from './tank.ts';
 
@@ -85,11 +85,12 @@ for (const lang of LANGS) {
     const path = localizedPath(HOME, lang);
     const words = DICTIONARIES[lang];
     for (const theme of THEMES) {
-        test(`${path} in ${theme}: nothing against WCAG 2.2 AA, as it loads, with the list open and asked to report`, async ({
+        test(`${path} in ${theme}: nothing against WCAG 2.2 AA, as it loads, with the list open, asked to report and a fish found`, async ({
             page
         }) => {
             const fish = linked();
             await answer(page, { fish }, fish[2]);
+            await answerSearch(page, fish);
             await page.addInitScript(chooseTheme, theme);
             await page.goto(path);
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -110,6 +111,16 @@ for (const lang of LANGS) {
             await page.locator('.report').focus();
             await page.keyboard.press('Enter');
             await expect(page.getByRole('button', { name: words.tank.reportYes, exact: true })).toBeVisible();
+            expect(await violations(page)).toEqual([]);
+            // The question dropped, a search by Nemo's link: the fish found show in the list's place. By the keyboard,
+            // as above: in French, the pane's foot may reach under the page's footer, which would take a click
+            await page.getByRole('button', { name: words.tank.reportNo, exact: true }).focus();
+            await page.keyboard.press('Enter');
+            const field = page.getByRole('searchbox', { name: words.tank.searchLabel });
+            await field.fill('https://github.com/Nexlein');
+            await field.press('Enter');
+            await expect(page.locator('.fish-found')).toHaveCount(1);
+            await expect(page.locator('.fish-list-rows')).toBeHidden();
             expect(await violations(page)).toEqual([]);
         });
 

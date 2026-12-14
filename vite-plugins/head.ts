@@ -6,8 +6,10 @@ import { THEME_COLORS } from '../src/ui/themes.ts';
 /**
  * Runs before the first paint:
  * 1. Theme: the visitor's stored theme (any lowercase name, so a new theme never changes this script), else Daylight
- *    for a light system preference, else Midnight; CSS keys each theme on html[data-theme]. Marks html.js, and
- *    html.still while the visitor holds animations paused (key 'motion-paused', src/ui/motion.ts).
+ *    for a light system preference, else Midnight; CSS keys each theme on html[data-theme]. Marks html.js,
+ *    html.still while the visitor holds animations paused (key 'motion-paused', src/ui/motion.ts), and
+ *    html.fragment for a link to a part of the page, which plays no descent (src/styles/descent.css): WebKit matches
+ *    :target only once the page is parsed, after it may have painted.
  * 2. Language: a first visit from a French browser to an English page goes to the French one. Never on French pages
  *    (a shared /fr/ link stays French), on data-static pages (the 404), once the visitor picked a language with the
  *    switch (stored), or when they come from this site (storage can be blocked, and the switch must still work).
@@ -27,6 +29,7 @@ export const HEAD_SCRIPT = `(function () {
     root.setAttribute('data-theme', theme);
     root.classList.add('js');
     if (still) root.classList.add('still');
+    if (location.hash) root.classList.add('fragment');
     if (root.hasAttribute('data-static') && root.lang === 'en' && /^\\/fr(\\/|$)/.test(location.pathname)) {
         root.style.visibility = 'hidden';
         location.replace('/fr/404.html');

@@ -113,13 +113,13 @@ a {
     cursor: pointer;
 }
 
-.bar-lang:hover,
-.bar button:hover {
-    color: var(--ink);
-}
-
 /* Only a pointer that hovers: after a tap, a touch screen keeps :hover until the next tap */
 @media (hover: hover) {
+    .bar-lang:hover,
+    .bar button:hover {
+        color: var(--ink);
+    }
+
     .bar button:hover {
         --open: '>';
         --close: '<';

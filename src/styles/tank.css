@@ -491,7 +491,7 @@
     top: 0;
     color: var(--food);
     font: 600 calc(16px * var(--size, 1)) / 1 var(--font-mono);
-    translate: -0.5ch -0.5lh;
+    translate: -0.5ch -0.5em;
     will-change: transform;
 }
 
@@ -534,15 +534,15 @@
     display: block;
 }
 
-/* A bubble or a crumb in pixels: its middle where its character's would be; a bubble's halo as the character's */
-.crumb > .motif {
+/* A bubble or a crumb in pixels: its middle where its character's would be (a line is an em high: line-height 1); a
+   bubble's halo as the character's */
+.crumb > .motif,
+.bubble > .motif {
     display: block;
-    translate: calc(0.5ch - 50%) calc(0.5lh - 50%);
+    translate: calc(0.5ch - 50%) calc(0.5em - 50%);
 }
 
 .bubble > .motif {
-    display: block;
-    translate: calc(0.5ch - 50%) calc(0.5lh - 50%);
     filter: drop-shadow(0 0 calc(var(--halo) / 2) color-mix(in oklab, var(--cold) 60%, transparent));
 }
 
@@ -599,7 +599,7 @@
     border-radius: 999px;
     background: color-mix(in oklab, var(--signal) 10%, transparent);
     color: var(--signal);
-    font: 600 12px/1.3 var(--font-sans);
+    font: 600 0.75rem/1.3 var(--font-sans);
 }
 
 /* Its states, "Hidden" and "Reported": quieter pills, in the text's tones */
@@ -681,19 +681,19 @@
 .card-name {
     min-width: 0;
     overflow-wrap: anywhere;
-    font: 650 21px/1.2 var(--font-sans);
+    font: 650 1.3125rem/1.2 var(--font-sans);
     letter-spacing: -0.01em;
 }
 
 .card-number {
     color: var(--muted);
-    font: 500 14px/1 var(--font-mono);
+    font: 500 0.875rem/1 var(--font-mono);
 }
 
 .card-meta {
     margin-top: 6px;
     color: var(--muted);
-    font: 400 13px/1.3 var(--font-mono);
+    font: 400 0.8125rem/1.3 var(--font-mono);
 }
 
 .card-marks {
@@ -826,18 +826,13 @@ html:not(.js) .intro-fish {
     opacity: 0.5;
 }
 
-.pill:hover:not([aria-disabled='true']),
-.intro-list[aria-expanded='true'],
-.intro-links[aria-expanded='true'],
-.intro-feed[aria-pressed='true'] {
-    color: var(--ink);
-}
-
 .intro-list[aria-expanded='true'],
 .intro-links[aria-expanded='true'],
 .intro-feed[aria-pressed='true'] {
     --open: '>';
     --close: '<';
+
+    color: var(--ink);
 }
 
 /* Only a pointer that hovers: after a tap, a touch screen keeps :hover until the next tap */
@@ -845,6 +840,8 @@ html:not(.js) .intro-fish {
     .pill:hover:not([aria-disabled='true']) {
         --open: '>';
         --close: '<';
+
+        color: var(--ink);
     }
 }
 
@@ -981,12 +978,12 @@ html:not(.js) .intro-fish {
 .fish-row-name {
     min-width: 0;
     overflow-wrap: anywhere;
-    font: 600 15px/1.25 var(--font-sans);
+    font: 600 0.9375rem/1.25 var(--font-sans);
 }
 
 .fish-row-number {
     color: var(--muted);
-    font: 500 13px/1 var(--font-mono);
+    font: 500 0.8125rem/1 var(--font-mono);
 }
 
 .fish-row-meta {
@@ -996,13 +993,27 @@ html:not(.js) .intro-fish {
     align-items: center;
     gap: 4px 12px;
     color: var(--muted);
-    font: 400 13px/1.3 var(--font-mono);
+    font: 400 0.8125rem/1.3 var(--font-mono);
+}
+
+/* A pane's lines of words: what came of a search, the report's question and outcome, the name's and the links' errors,
+   what stopped a fish or became of the links */
+.fish-search-said,
+.report-question,
+.report-said,
+.maker-error,
+.maker-said,
+.link-error,
+.links-said {
+    margin: 0;
+    font: 400 0.875rem/1.4 var(--font-sans);
 }
 
 /* The search at the top of the list (src/tank/search.ts), over a hairline: its label, the field and its button on one
    line, the line that says what came of it, then the fish found, as the rows under it. While they show, they take the
    room of the list's rows, links and foot, and scroll within it; the list comes back with a search that finds none, or
-   once the field is emptied */
+   once the field is emptied. Keyed on the pane's data-found and data-asking (src/tank/search.ts, src/tank/report.ts),
+   not :has(): Firefox before 121 would show the fish found over the list, and its buttons would act on the list's */
 .fish-search {
     display: flex;
     flex: none;
@@ -1012,25 +1023,29 @@ html:not(.js) .intro-fish {
     border-bottom: 1px solid var(--hair);
 }
 
-.fish-list:has(.fish-search-rows:not([hidden])) > :is(.fish-list-rows, .fish-list-links, .fish-list-foot) {
+.fish-list[data-found] > :is(.fish-list-rows, .fish-list-links, .fish-list-foot) {
     display: none;
 }
 
 /* While the list asks whether to report its fish chosen, the search gives its room to the question: a phone's pane
    could not hold both and the rows */
-.fish-list:has(.report-ask:not([hidden])) .fish-search {
+.fish-list[data-asking] .fish-search {
     display: none;
 }
 
-.fish-list:has(.fish-search-rows:not([hidden])) .fish-search {
+.fish-list[data-found] .fish-search {
     flex-shrink: 1;
     min-height: 0;
     border-bottom: 0;
 }
 
-.fish-search-label {
+/* A label over a field or a group of choices: the search's, a part's colours', the links' and each link's */
+.fish-search-label,
+.maker-colour-legend,
+.link-group legend,
+.link-row label {
     color: var(--ink);
-    font: 600 14px/1.2 var(--font-sans);
+    font: 600 0.875rem/1.2 var(--font-sans);
 }
 
 .fish-search-line {
@@ -1039,23 +1054,24 @@ html:not(.js) .intro-fish {
     gap: 8px;
 }
 
-/* A field as the links' (.link-field), filling the line; the browser's own look of a search field dropped, so its
-   corners and border are the links' */
+/* A field as the links' (.link-field), filling the line, at 1rem so iOS does not zoom in on it; the browser's own look
+   of a search field dropped, so its corners and border are the links', its clear button too: emptied, the field
+   brings the list back itself (src/tank/search.ts) */
 .fish-search-field {
     flex: 1;
     appearance: none;
-    font-size: 14px;
+}
+
+.fish-search-field::-webkit-search-cancel-button {
+    display: none;
 }
 
 .fish-search-go {
     flex: none;
-    min-height: var(--target);
 }
 
 .fish-search-said {
-    margin: 0;
     color: var(--muted);
-    font: 400 14px/1.4 var(--font-sans);
 }
 
 /* Always in the page, so screen readers hear it; empty, it takes back the gap over it */
@@ -1107,18 +1123,6 @@ html:not(.js) .intro-fish {
     margin-top: 10px;
 }
 
-/* A pane's lines of words: the report's question and outcome, the name's and the links' errors, what stopped a fish or
-   became of the links */
-.report-question,
-.report-said,
-.maker-error,
-.maker-said,
-.link-error,
-.links-said {
-    margin: 0;
-    font: 400 14px/1.4 var(--font-sans);
-}
-
 .report-question {
     color: var(--ink);
 }
@@ -1165,7 +1169,7 @@ html:not(.js) .intro-fish {
     gap: 2px;
     padding: 12px 10px 4px 16px;
     border-radius: 14px;
-    font: 400 14px/1.5 var(--font-mono);
+    font: 400 0.875rem/1.5 var(--font-mono);
 }
 
 /* Under an open pane (data-pane-open, src/tank/pane.ts): out of sight and out of the Tab order, measured still */
@@ -1332,7 +1336,7 @@ html:not(.js) .intro-fish {
     flex-direction: column;
     align-items: center;
     color: var(--muted);
-    font: 500 12px/1 var(--font-mono);
+    font: 500 0.75rem/1 var(--font-mono);
     white-space: nowrap;
     transition: color 0.25s;
 }
@@ -1457,7 +1461,7 @@ html:not(.js) .intro-fish {
     background: color-mix(in oklab, var(--ink) 7%, transparent);
 }
 
-.maker-name-line:has(:focus-visible) {
+.maker-name-line:focus-within {
     outline: 2px solid var(--signal);
     outline-offset: 2px;
 }
@@ -1471,7 +1475,7 @@ html:not(.js) .intro-fish {
     border-bottom: 1px dotted var(--muted);
     background: none;
     color: var(--signal);
-    font: 600 15px/1.2 var(--font-sans);
+    font: 600 1rem/1.2 var(--font-sans);
     text-align: center;
     caret-color: var(--signal);
     field-sizing: content;
@@ -1511,7 +1515,7 @@ html:not(.js) .intro-fish {
    words under the field say why */
 .maker-count {
     color: var(--muted);
-    font: 400 13px/1 var(--font-mono);
+    font: 400 0.8125rem/1 var(--font-mono);
 }
 
 .maker-name-line:focus-within .maker-pencil,
@@ -1532,10 +1536,6 @@ html:not(.js) .intro-fish {
     max-width: 20rem;
     color: var(--ink);
     text-align: center;
-}
-
-.maker-error:empty {
-    display: none;
 }
 
 /* An icon in pixels, in a button's brackets or by the name (src/tank/pixel-art/icons.ts) */
@@ -1610,7 +1610,7 @@ html:not(.js) .intro-fish {
     padding: 0 12px;
     border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent);
     border-radius: 2px;
-    font: 500 14px/1 var(--font-sans);
+    font: 500 0.875rem/1 var(--font-sans);
 }
 
 /* A fish drawn in a line of characters, in its pane (the card, the list, the maker, the links' pane), and a shape's
@@ -1660,15 +1660,10 @@ html:not(.js) .intro-fish {
     height: 20px;
 }
 
-.maker-colour-legend {
-    color: var(--ink);
-    font: 600 14px/1.2 var(--font-sans);
-}
-
 .maker-colour-name {
     margin-left: auto;
     color: var(--muted);
-    font: 400 14px/1.2 var(--font-sans);
+    font: 400 0.875rem/1.2 var(--font-sans);
 }
 
 .maker-same {
@@ -1811,7 +1806,7 @@ html:not(.js) .intro-fish {
     gap: 10px;
     min-height: 30px;
     color: var(--ink);
-    font: 400 13px/1.35 var(--font-mono);
+    font: 400 0.8125rem/1.35 var(--font-mono);
     text-decoration: none;
 }
 
@@ -1836,15 +1831,27 @@ html:not(.js) .intro-fish {
 }
 
 .fish-link-shown::before {
-    content: var(--open, '[') ' ' / '';
+    content: var(--open, '[') ' ';
     flex: none;
     color: var(--muted);
 }
 
 .fish-link-shown::after {
-    content: ' ' var(--close, ']') / '';
+    content: ' ' var(--close, ']');
     flex: none;
     color: var(--muted);
+}
+
+/* Not read out where content takes an alt text (Firefox 128, Safari 17.4). Kept apart: with var() in it, a browser
+   without would take the whole declaration and drop it at computed time, so a plain one before it would not stay */
+@supports (content: '' / '') {
+    .fish-link-shown::before {
+        content: var(--open, '[') ' ' / '';
+    }
+
+    .fish-link-shown::after {
+        content: ' ' var(--close, ']') / '';
+    }
 }
 
 @media (hover: hover) {
@@ -1872,14 +1879,12 @@ html:not(.js) .intro-fish {
 
 .link-group legend {
     padding: 0;
-    color: var(--ink);
-    font: 600 14px/1.2 var(--font-sans);
 }
 
 .link-hint {
     margin: 0 0 6px;
     color: var(--muted);
-    font: 400 13px/1.4 var(--font-sans);
+    font: 400 0.8125rem/1.4 var(--font-sans);
 }
 
 .link-rows {
@@ -1890,11 +1895,6 @@ html:not(.js) .intro-fish {
 .link-row {
     display: grid;
     gap: 6px;
-}
-
-.link-row label {
-    color: var(--ink);
-    font: 600 14px/1.2 var(--font-sans);
 }
 
 /* An address typed: in mono, as the card shows it. Its border is its only edge, in --muted, which reads past the 3:1
@@ -1923,8 +1923,12 @@ html:not(.js) .intro-fish {
     color: var(--ink);
 }
 
+/* The name's and each link's error: always in the page, so screen readers hear it as it speaks
+   (src/tank/field-error.ts). Empty, it takes no room, out of the flow: no grid row nor gap, and none of the paragraph
+   spacing a visitor's own text spacing adds (WCAG 1.4.12) */
+.maker-error:empty,
 .link-error:empty {
-    display: none;
+    position: absolute;
 }
 
 /* The links' pane: the fish whose links they are at the top, its name beside it, the fields between, the button that
@@ -1945,7 +1949,7 @@ html:not(.js) .intro-fish {
 .links-name {
     min-width: 0;
     color: var(--signal);
-    font: 600 13px/1.2 var(--font-sans);
+    font: 600 0.8125rem/1.2 var(--font-sans);
     overflow-wrap: anywhere;
 }
 
@@ -1983,6 +1987,7 @@ html:not(.js) .intro-fish {
     .maker-name-line,
     .maker-pencil,
     .maker-swatch,
+    .maker-surprise:hover .maker-icon,
     .hint-steps li {
         transition: none;
     }
@@ -2010,9 +2015,13 @@ html:not(.js) .intro-fish {
         left: -60px;
     }
 
-    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md) */
+    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as src/tank/render.ts
+       measures .fish-own; in the panes and the card in rem, as the rest of their text */
     .fish-own,
-    .intro-count,
+    .intro-count {
+        font-size: 14px;
+    }
+
     .card-meta,
     .mark,
     .fish-row-number,
@@ -2022,7 +2031,7 @@ html:not(.js) .intro-fish {
     .fish-link,
     .link-hint,
     .links-name {
-        font-size: 14px;
+        font-size: 0.875rem;
     }
 
     .anemone-1 {
