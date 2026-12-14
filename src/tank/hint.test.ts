@@ -1,6 +1,6 @@
 // The hint a first visit finds under the words: whether all it asks is done, by what the visitor did and whether the
-// button to feed shows, and whether this browser put it away, remembered or not when storage is blocked; then the hint itself, on
-// made-up elements without a DOM library, held still (the pause): shown once, never when done or put away, folded a
+// button to feed shows, and whether this browser put it away, remembered or not when storage is blocked; then the hint
+// itself, on made-up elements without a DOM library, held still (the pause): shown once, never when done or put away, folded a
 // moment after its last line or at once, the focus kept. The browser test (e2e/tank-hint.spec.ts) runs it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HINT_KEY, allDone, createHint, hintPutAway, putHintAway } from './hint.ts';
@@ -179,6 +179,21 @@ describe('the hint in the page', () => {
         expect(items[HINT_KEY]).toBe('1');
         expect(focused).toBe(elsewhere);
         expect(buttons.some((button) => button === focused)).toBe(false);
+    });
+
+    it('stays when the motion allowed comes back before it folds: the line for food asks again', () => {
+        let feeds = true;
+        const { hint, lines, shown } = page(() => feeds);
+        shown.offer();
+        shown.did('look');
+        feeds = false;
+        shown.sync();
+        vi.advanceTimersByTime(500);
+        feeds = true;
+        shown.sync();
+        vi.advanceTimersByTime(5000);
+        expect([hint.hidden, lines.feed.hidden]).toEqual([false, false]);
+        expect(hintPutAway()).toBe(false);
     });
 
     it('folds when the motion allowed changes and leaves nothing to do: feeding gone with reduced motion', () => {

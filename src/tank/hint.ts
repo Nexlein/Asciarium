@@ -153,7 +153,9 @@ export function createHint({ hint, bubbles, lines, close, row }: HintParts, to: 
             if (hint.hidden) return;
             askFood();
             to.changed();
+            // Motion back before the fold: the line for food asks again, so the hint stays
             if (finished()) foldSoon();
+            else clearTimeout(folding);
         },
         area() {
             const words = hint.offsetParent;
