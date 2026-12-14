@@ -158,6 +158,12 @@ describe('every figure', () => {
         }
     });
 
+    it('keeps a part within what holds it, by its ranges', () => {
+        // A clam's pearl no taller than it gapes, an anchor's flukes three rows under its stock at least
+        expect(SHAPES.clam.pearl.most).toBeLessThanOrEqual(SHAPES.clam.gape.least);
+        expect(SHAPES.anchor.curve.most).toBeLessThanOrEqual(SHAPES.anchor.shank.least - 3);
+    });
+
     it('closes its outline round what it is filled with', () => {
         for (const [name, letters] of Object.entries(INSIDE))
             for (const { poses } of drawnBy(name)) {

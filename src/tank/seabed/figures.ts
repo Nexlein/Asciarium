@@ -26,7 +26,8 @@ export const SHAPES = {
         ribs: { least: 5, most: 9 },
         ears: { least: 2, most: 3 }
     },
-    /** A clam: its half width, its top shell's rows, its bottom's, how far it gapes open, and its pearl's rows. */
+    /** A clam: its half width, its top shell's rows, its bottom's, how far it gapes open, and its pearl's rows, never
+     * more than it gapes. */
     clam: {
         half: { least: 4, most: 6 },
         top: { least: 3, most: 4 },
@@ -42,7 +43,7 @@ export const SHAPES = {
         spine: { least: 2, most: 3 }
     },
     /** An anchor: its shank's length under the stock, its stock's half width, its arms' reach and how far they curve
-     * up, and its ring's hole. */
+     * up, their flukes three rows under the stock at least, and its ring's hole. */
     anchor: {
         shank: { least: 7, most: 10 },
         stock: { least: 3, most: 5 },
@@ -58,8 +59,13 @@ export const SHAPES = {
         feelers: { least: 2, most: 3 },
         tail: { least: 1, most: 2 }
     },
-    /** A hermit crab: its shell's width, its claw's, and its eye stalks' length. */
-    hermit: { shell: { least: 7, most: 9 }, claw: { least: 2, most: 3 }, stalk: { least: 2, most: 3 } },
+    /** A hermit crab: its shell's width, its claw's width and rows, and its eye stalks' length. */
+    hermit: {
+        shell: { least: 7, most: 9 },
+        claw: { least: 2, most: 3 },
+        pincer: { least: 2, most: 3 },
+        stalk: { least: 2, most: 3 }
+    },
     /** A crab: its body's half width and rows, its claws' width, its legs a side, its eye stalks' length from the
      * outline of its shell up. */
     crab: {
@@ -69,9 +75,10 @@ export const SHAPES = {
         legs: { least: 3, most: 4 },
         stalk: { least: 1, most: 2 }
     },
-    /** A seahorse: its snout's length, its belly's half width and half height, its tail's length before it curls,
-     * and its curl's reach. */
+    /** A seahorse: its head's half width, its snout's length, its belly's half width and half height, its tail's length
+     * before it curls, and its curl's reach. */
     seahorse: {
+        head: { least: 1.5, most: 2.2 },
         snout: { least: 3, most: 4 },
         belly: { least: 1.7, most: 2.4 },
         deep: { least: 2.2, most: 3 },
@@ -88,7 +95,18 @@ export const SHAPES = {
         legs: { least: 4, most: 6 },
         leg: { least: 2, most: 3 },
         feelers: { least: 60, most: 110 }
-    }
+    },
+    /** A bottle: its neck's rows, and its body's, room for its message (`MESSAGE`) and a row. */
+    bottle: { neck: { least: 3, most: 7 }, body: { least: 7, most: 11 } },
+    /** A chest: its half width, its box's rows under its lid, how far in its bands lie, and its planks' rows. */
+    chest: {
+        half: { least: 7, most: 9 },
+        body: { least: 5, most: 7 },
+        band: { least: 2, most: 3 },
+        seam: { least: 2, most: 3 }
+    },
+    /** Pebbles: how many side by side, each one's width, and its height, never more than its width less one. */
+    pebbles: { stones: { least: 1, most: 3 }, wide: { least: 4, most: 7 }, high: { least: 3, most: 6 } }
 } as const satisfies Record<string, Record<string, Range>>;
 
 /** The share of a still thing's height the sand may cover at most: less than half, its top always out. */
@@ -303,7 +321,7 @@ export function clam(random: Random): Figure {
     const top = count(random, shape.top);
     const bottom = count(random, shape.bottom);
     const gape = count(random, shape.gape);
-    const pearl = Math.min(count(random, shape.pearl), gape);
+    const pearl = count(random, shape.pearl);
     // The top shell's rows -top to -1, its lip on row 0; the bottom's from row 1 down
     const upper = ring(
         painted(
@@ -399,7 +417,7 @@ export function anchor(random: Random): Figure {
     const stock = count(random, shape.stock);
     const shank = count(random, shape.shank);
     const arms = count(random, shape.arms);
-    const curve = Math.min(count(random, shape.curve), shank - 3);
+    const curve = count(random, shape.curve);
     // The ring's band round its hole, rows 0 to hole + 1; the stock under it; the shank from there to the crown
     const sheet: Sheet = new Map();
     for (let y = 0; y <= hole + 1; y++) for (const x of [-1, 0, 1]) sheet.set(spot(x, y), 'm');
@@ -489,25 +507,28 @@ export function hermit(random: Random): Figure {
     const wide = count(random, shape.shell);
     const shell = spiralShell(random, wide);
     const claw = count(random, shape.claw);
+    const pincer = count(random, shape.pincer);
     const stalk = count(random, shape.stalk);
     const high = Math.max(...[...shell.keys()].map((key) => where(key)[1])) + 1;
-    // Out: the shell carried a row over the sand, from column `claw` + 2; its claw before it, low; its legs on row 0
+    // Out: the shell carried a row over the sand, from column `claw` + 2; its claw before it, low, its arm on row -2
+    // under the shell; its legs on row 0
     const at = claw + 2;
     const carried = moved(shell, at, -high);
+    const top = -1 - pincer;
     const front = ring(
         painted(
             new Map(),
-            [1, -3, at, -2],
+            [1, top, at, -2],
             (x, y) => x <= claw || y === -2,
-            (x, y) => (x === 1 && y === -3 ? 'l' : 'r')
+            (x, y) => (x === 1 && y === top ? 'l' : 'r')
         )
     );
     const out = over(front, carried);
     // Its eyes on their stalks over the claw
     const eye = 1 + drawUpTo(random, claw - 1);
-    for (let i = 1; i <= stalk; i++) out.set(spot(eye, -4 - i), 'o');
-    out.set(spot(eye, -5 - stalk), 'k');
-    out.set(spot(eye - 1, -5 - stalk), 'w');
+    for (let i = 1; i <= stalk; i++) out.set(spot(eye, top - 1 - i), 'o');
+    out.set(spot(eye, top - 2 - stalk), 'k');
+    out.set(spot(eye - 1, top - 2 - stalk), 'w');
     for (let x = 1; x <= at + 1; x += 2) out.set(spot(x, 0), 'o');
     // In: the shell alone, dropped a row onto the sand, in the same columns
     const gone = moved(shell, at, 1 - high);
@@ -626,6 +647,7 @@ export function crab(random: Random): Figure {
  * its fin at its back, its tail down and curled forward at its end. */
 export function seahorse(random: Random): Figure {
     const shape = SHAPES.seahorse;
+    const head = within(random, shape.head);
     const snout = count(random, shape.snout);
     const belly = within(random, shape.belly);
     const deep = within(random, shape.deep);
@@ -635,7 +657,7 @@ export function seahorse(random: Random): Figure {
     const sheet = painted(
         new Map(),
         [-2, 0, 2, 4],
-        (x, y) => (x / 1.5) ** 2 + ((y - 2) / 1.7) ** 2 <= 1,
+        (x, y) => (x / head) ** 2 + ((y - 2) / 1.7) ** 2 <= 1,
         () => 'y'
     );
     sheet.set(spot(0, -1), 'y');
@@ -774,16 +796,18 @@ const MESSAGE = ['...pP', '..pP.', '.rr..', '.pP..', 'pP...', 'P....'];
 /** A bottle: its neck and body each of their own length, corked or open, and empty, part full of something, or
  * holding a message. */
 export function bottle(random: Random): Figure {
+    const shape = SHAPES.bottle;
     const corked = random() < 0.7;
-    const neck = 3 + Math.floor(random() * 5);
-    const body = MESSAGE.length + 1 + Math.floor(random() * 5);
+    const neck = count(random, shape.neck);
+    const body = count(random, shape.body);
     const holds = random();
     const message = corked && holds < 0.5;
-    const filled = !message && holds > 0.6 ? 1 + Math.floor(random() * (body - 1)) : 0;
+    // Part full: a row of it at least, never to its shoulder
+    const filled = !message && holds > 0.6 ? count(random, { least: 1, most: body - 1 }) : 0;
     // Its glass, a column of shine down the left; a full part darker
     const inside = Array.from({ length: body }, (_, i) => 'ol' + (i >= body - filled ? 'fffff' : 'ggggg') + 'o');
     if (message) {
-        const top = Math.floor(random() * (body - MESSAGE.length + 1));
+        const top = drawUpTo(random, body - MESSAGE.length);
         MESSAGE.forEach((line, i) => {
             const row = Array.from(inside[top + i]!);
             Array.from(line).forEach((ch, j) => {
@@ -823,12 +847,13 @@ const GOLD = { g: '#e2b84a', G: '#9a7426', k: '#f6e08a', i: '#2a1a10' } as const
 /** A treasure chest, shut, then its lid lifted on the gold inside: its width, its planks, its bands where they fall
  * and its lock all drawn. Rare, by a wreck (src/tank/seabed/scenes.ts). */
 export function chest(random: Random): Figure {
-    const wide = 14 + 2 * Math.floor(random() * 3);
-    const body = 5 + Math.floor(random() * 3);
-    const band = 2 + Math.floor(random() * 2);
+    const shape = SHAPES.chest;
+    const wide = 2 * count(random, shape.half);
+    const body = count(random, shape.body);
+    const band = count(random, shape.band);
     const mid = wide / 2;
     // A plank's seam every second or third row
-    const seam = 2 + Math.floor(random() * 2);
+    const seam = count(random, shape.seam);
     const across = (y: number, fill: string, lock: string) =>
         Array.from({ length: wide }, (_, x) => {
             if (x === 0 || x === wide - 1) return 'o';
@@ -858,10 +883,11 @@ export function chest(random: Random): Figure {
 
 /** One to three pebbles side by side, a column apart, each of its own size: an oval outlined, its top left lit. */
 export function pebbles(random: Random): Figure {
-    const ovals = Array.from({ length: 1 + Math.floor(random() * 3) }, () => {
+    const shape = SHAPES.pebbles;
+    const ovals = Array.from({ length: count(random, shape.stones) }, () => {
         // Never smaller than an outline round a lit middle, never taller than wide
-        const width = 4 + Math.floor(random() * 4);
-        const height = 3 + Math.floor(random() * (width - 3));
+        const width = count(random, shape.wide);
+        const height = count(random, { least: shape.high.least, most: Math.min(shape.high.most, width - 1) });
         const inside = (x: number, y: number) =>
             ((x + 0.5 - width / 2) / (width / 2)) ** 2 + ((y + 0.5 - height / 2) / (height / 2)) ** 2 <= 1;
         return Array.from({ length: height }, (_row, y) =>

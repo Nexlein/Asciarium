@@ -469,7 +469,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Way, Posed, DrawnSeabed, SeabedParts, drawSeabed
   - → tank/seabed/compose, tank/seabed/grid, tank/seabed/pieces, tank/seabed/pixels, tank/pixel-art/rows, tank/pixel-art/svg
   - ← tank/seabed/life, tank/seabed/seabed
-- **figures.ts** (893) — The seabed's small creatures and things in pixel art (docs/adr/0045-pixel-creatures-from-rules.md), each drawn on the spot from its rules...
+- **figures.ts** (919) — The seabed's small creatures and things in pixel art (docs/adr/0045-pixel-creatures-from-rules.md), each drawn on the spot from its rules...
   - exports: SHAPES, cockle, spiral, scallop, clam, urchin, anchor, snail, hermit, crab, seahorse, shrimp, bottle, chest, pebbles
   - → tank/chance, tank/pixel-art/rows, tank/seabed/budget, tank/seabed/pixels
   - ← tank/seabed/compose, tank/seabed/scenes
