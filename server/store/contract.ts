@@ -279,6 +279,21 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.search({ kind: 'name', name: 'nielsen-cb' }, 10)).toEqual([second]);
         });
 
+        it("finds a link's whole value under its own kind only, never a fish's name, a field's or part of a link", async () => {
+            const store = await fresh();
+            const ada = await store.setLinks(await store.create(newFish('Ada')), { github: 'Other' });
+            const linkedin = await store.setLinks(await store.create(newFish('In')), { linkedin: 'same-name' });
+            const github = await store.setLinks(await store.create(newFish('Git')), { github: 'Same-Name' });
+            expect(await store.search({ kind: 'github', name: 'ada' }, 10)).toEqual([]);
+            expect(await store.search({ kind: 'name', name: 'ada' }, 10)).toEqual([]);
+            expect(await store.search({ kind: 'github', name: 'a' }, 10)).toEqual([]);
+            expect(await store.search({ kind: 'name', name: 'github' }, 10)).toEqual([]);
+            expect(await store.search({ kind: 'github', name: 'other' }, 10)).toEqual([ada]);
+            expect(await store.search({ kind: 'linkedin', name: 'same-name' }, 10)).toEqual([linkedin]);
+            expect(await store.search({ kind: 'github', name: 'same-name' }, 10)).toEqual([github]);
+            expect(await store.search({ kind: 'name', name: 'same-name' }, 10)).toEqual([github, linkedin]);
+        });
+
         it('hides a swimming fish until the owner decides', async () => {
             const store = await fresh();
             const fish = await store.create(newFish());

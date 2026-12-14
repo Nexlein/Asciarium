@@ -5,6 +5,7 @@ import type { Settings } from '../settings.ts';
 import { LIMITS } from '../rules.ts';
 import { changeLinks, me } from './me.ts';
 import { newFish } from '../../tests/fixtures.ts';
+import { LINKS_STORE_CALLS } from '../../shared/api.ts';
 
 describe('GET /api/me', () => {
     it('says none to a browser without a cookie, without a store call', async () => {
@@ -102,7 +103,9 @@ describe('PATCH /api/me', () => {
         const changed = { ...fish, links: KEPT };
         expect(await response.json()).toEqual({ status: 'swimming', fish: changed });
         expect(await store.inner.list(1)).toEqual([changed]);
+        // The page waits for this many (src/tank/data.ts): one more, and it could give up on a change still made
         expect(store.calls).toEqual(['find', 'take', 'setLinks']);
+        expect(store.calls).toHaveLength(LINKS_STORE_CALLS);
     });
 
     it('takes every link off with empty texts, and changes nothing but the links', async () => {

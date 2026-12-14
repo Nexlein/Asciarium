@@ -9,7 +9,7 @@ import { fr } from '../src/i18n/fr.ts';
 import { THEME_COLORS } from '../src/ui/themes.ts';
 import { expect, test } from './fixtures.ts';
 
-/** The site the footer links to, its legal page among them. */
+/** The site the footer links to. */
 const PORTFOLIO = 'https://nexlein.dev';
 
 /** The home in each language (src/core/lang.ts), and where its links lead. */
@@ -21,7 +21,7 @@ const HOMES = LANGS.map((lang) => {
         words: DICTIONARIES[lang],
         canonical: `${SITE}${path}`,
         portfolio: `${PORTFOLIO}${path}`,
-        legal: `${PORTFOLIO}${localizedPath('/legal.html', lang)}#asciarium`
+        legal: localizedPath('/legal.html', lang)
     };
 });
 

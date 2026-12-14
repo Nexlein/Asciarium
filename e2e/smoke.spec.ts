@@ -28,13 +28,13 @@ test('an unknown address is a 404, not the page', async ({ request }) => {
     expect(response.status()).toBe(404);
 });
 
-test('crawlers find the sitemap through robots.txt, and every home in it', async ({ request }) => {
+test('crawlers find the sitemap through robots.txt, and every listed page in it', async ({ request }) => {
     const robots = await request.get('/robots.txt');
     expect(await robots.text()).toContain(`Sitemap: ${SITE}/sitemap.xml`);
     const sitemap = await request.get('/sitemap.xml');
     expect(sitemap.status()).toBe(200);
     const locs = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
-    expect(locs).toEqual([`${SITE}/`, `${SITE}/fr/`]);
+    expect(locs).toEqual([`${SITE}/`, `${SITE}/fr/`, `${SITE}/legal.html`, `${SITE}/fr/legal.html`]);
 });
 
 /** A PNG's width and height, from its IHDR chunk. */

@@ -592,43 +592,6 @@
     }
 }
 
-/* Frosted glass, for a fish's card and the panes under the words: the surface seen through, its edge lit from above */
-.glass {
-    border-radius: 18px;
-    background: var(--glass);
-    box-shadow:
-        var(--glass-shadow),
-        inset 0 1px 0 color-mix(in oklab, var(--glass-edge) 60%, transparent);
-    font-variant-numeric: tabular-nums;
-    backdrop-filter: blur(18px) saturate(160%);
-
-    /* Forced colours drop the shadow and the lit edge, and keep the glass see-through: a border and the window's
-       colour instead, so the pane has an edge and no fish shows through its words (WCAG 1.4.11) */
-    @media (forced-colors: active) {
-        border: 1px solid CanvasText;
-        background: Canvas;
-    }
-}
-
-.glass::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    padding: 1px;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-        150deg,
-        var(--glass-edge),
-        transparent 38%,
-        transparent 62%,
-        color-mix(in oklab, var(--cold) 50%, transparent)
-    );
-    mask:
-        linear-gradient(#000 0 0) content-box exclude,
-        linear-gradient(#000 0 0);
-}
-
 /* A fish's marks, "Your fish" and "Newest": pills in --signal */
 .mark {
     padding: 3px 10px;

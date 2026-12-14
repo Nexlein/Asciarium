@@ -9,13 +9,13 @@ import { fr } from '../src/i18n/fr.ts';
 import { latest, numbered } from '../tests/fixtures.ts';
 import { answer, answerSearch, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
+import { simWait } from './tank.ts';
 
 /** Fish #400, older than any the list holds, with its maker's links. */
 const wanda = (): Fish => ({ ...numbered(400), name: 'Wanda', links: { linkedin: 'wanda-fish', github: 'Wanda' } });
 
-/** As long as a linked fish takes to come in sight and be held (tank-fish-link.spec.ts): WebKit's slow frames run the
- * tank at half speed or less. */
-const COMES = { timeout: 10_000 };
+/** As long as a fish brought in takes to come in sight and be held, in the world's seconds. */
+const COMES = simWait(4);
 
 /** Chooses this fish found, then takes the mouse off the tank: at rest over another fish, it would show that one's
  * card, as it does for a linked fish (docs/design.md). */

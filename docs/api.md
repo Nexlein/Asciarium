@@ -183,7 +183,7 @@ The list's search field ([The list](design.md#the-list)) looks for a fish by its
 | anything else, a site among them                                                                   | none       | the page asks nobody                                  |
 
 - The name in the address is always in lower case. An address that is not a search's own (another case, a site, a name the kind does not take) answers 404 `not-found`, no store call and no edge copy, so each search has one address the edge keeps.
-- One store call, a script over the swimming fish: it decodes only a fish whose JSON holds the name, and answers `SEARCH_MOST` fish at most (`server/rules.ts`). A hidden or removed fish is not found.
+- One store call, a script over the swimming fish: it matches each link as the fish's JSON writes it (`"github":"<name>"`), as text, decoding no fish, and answers `SEARCH_MOST` fish at most (`server/rules.ts`). A hidden or removed fish is not found.
 - On top of the count per network of every route, one for searches alone (`SEARCH_LIMITS` in `server/rules.ts`): past it, 429 `too-many` until the day ends. An address that is no search's costs none.
 
 ## Health

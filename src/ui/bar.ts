@@ -7,9 +7,9 @@ import type { Theme } from './themes.ts';
 import { isTheme, THEME_COLORS, THEME_EVENT } from './themes.ts';
 
 /** Where the chosen theme is kept; the head script reads it before the first paint. */
-const THEME_KEY = 'theme';
+export const THEME_KEY = 'theme';
 /** Where a language picked by hand is kept; it turns the head script's first-visit redirect off. */
-const LANG_KEY = 'lang';
+export const LANG_KEY = 'lang';
 const LIGHT = '(prefers-color-scheme: light)';
 
 /** The theme picked by hand on any page, when there is one and the storage can be read. */

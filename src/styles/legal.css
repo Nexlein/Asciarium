@@ -1,0 +1,210 @@
+/*
+ * The legal page (legal.html): the 404's shell and frame (base.css) over a column of reading width, and its one bold
+ * piece, the list of what the tank keeps, on a pane of the tank's glass. Each row is a native <details> led by an ASCII
+ * glyph in --signal, its item, who sees it and how long in --muted, and [+] or [-]. Nothing moves: a row opens at once,
+ * as <details> does, so reduced motion and the visitor's pause have nothing to hold.
+ */
+
+.legal {
+    width: 100%;
+    max-width: calc(70ch + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: 0 var(--gutter) 3rem;
+}
+
+.legal-hero {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding-block: 2rem 2.5rem;
+    text-align: center;
+}
+
+/* The 404's title, a step smaller: the longest French word still fits a 320 px screen */
+.legal-hero .frame-title {
+    font-size: clamp(1.75rem, 5vw, 2.5rem);
+    overflow-wrap: anywhere;
+}
+
+.legal-home {
+    margin-top: 0.5rem;
+    font-family: var(--font-mono);
+}
+
+.legal-part {
+    margin-top: 2.5rem;
+}
+
+.legal-part h2 {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 1.125rem;
+    font-weight: 500;
+}
+
+.legal code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    overflow-wrap: anywhere;
+}
+
+/* The list: a pane of glass, one row per thing kept, a hairline between rows */
+.keeps {
+    position: relative;
+    margin: 0;
+    padding: 0.5rem;
+    list-style: none;
+
+    /* The glass sets tabular figures, for the tank's counts: here they would widen the sans' commas and stops too */
+    font-variant-numeric: normal;
+}
+
+.keeps > li + li {
+    border-top: 1px solid var(--hair);
+}
+
+/* Every summary on the page, a row's and the fine print's: the marker goes, the brackets say open or closed */
+.keep > summary,
+.fine > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.keep > summary::-webkit-details-marker,
+.fine > summary::-webkit-details-marker {
+    display: none;
+}
+
+/* A row's line: glyph, item, who sees it and how long, [+] */
+.keep > summary {
+    display: grid;
+    grid-template-areas: 'glyph item meta toggle';
+    grid-template-columns: 4ch 1fr auto 3ch;
+    align-items: baseline;
+    gap: 0.125rem 1rem;
+    min-height: var(--target);
+    padding: 0.625rem 0.75rem;
+    border-radius: 10px;
+    font-family: var(--font-mono);
+}
+
+/* The fine print's: closed until asked for, in the headings' type */
+.fine > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75ch;
+    min-height: var(--target);
+    margin-bottom: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 1.125rem;
+    font-weight: 500;
+}
+
+.keep > summary:hover {
+    background: var(--hair);
+}
+
+.keep-glyph {
+    grid-area: glyph;
+    color: var(--signal);
+    white-space: pre;
+}
+
+.keep-item {
+    grid-area: item;
+    font-weight: 500;
+}
+
+.keep-meta {
+    grid-area: meta;
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-align: end;
+}
+
+.keep-toggle {
+    grid-area: toggle;
+    color: var(--muted);
+    font-family: var(--font-mono);
+}
+
+/* [+] closed, [-] open: drawn by CSS on an aria-hidden span, so never read; the summary's own state is */
+.keep-toggle::before {
+    content: '[+]';
+}
+
+[open] > summary .keep-toggle::before {
+    content: '[-]';
+}
+
+summary:hover .keep-toggle {
+    color: var(--ink);
+}
+
+/* A row's lines, under its item */
+.keep-body {
+    padding: 0 0.75rem 0.75rem calc(0.75rem + 4ch + 1rem);
+}
+
+.keep-body p {
+    margin: 0 0 0.5rem;
+}
+
+/* Who, your rights, the fine print: a word in the monospace, its value beside it, under it on a phone */
+.facts {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+}
+
+.facts > div {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: 0.125rem 1rem;
+}
+
+.facts dt {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.85; /* its baseline on the value's first line */
+}
+
+.facts dd {
+    margin: 0;
+}
+
+/* An address or a site whole on a line, broken only where a line is narrower than it */
+.facts dd a {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+/* A phone (src/tank/screen.ts: PHONE): who sees it and how long wraps under the item; a value under its word */
+@media (width <= 640px) {
+    .keep > summary {
+        grid-template-areas:
+            'glyph item toggle'
+            '. meta meta';
+        grid-template-columns: 3ch 1fr 3ch;
+        gap: 0.125rem 0.75rem;
+        padding-inline: 0.5rem;
+    }
+
+    .keep-meta {
+        text-align: start;
+    }
+
+    .keep-body {
+        padding: 0 0.5rem 0.75rem calc(0.5rem + 3ch + 0.75rem);
+    }
+
+    .facts > div {
+        grid-template-columns: 1fr;
+    }
+
+    .facts dt {
+        line-height: inherit;
+    }
+}

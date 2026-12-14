@@ -1,8 +1,9 @@
 // What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and
-// a fish's transform, where a pointer reaches a fish and waiting till it can, counting animation frames, whether a
-// card covers the words, text spaced out, an Escape that ends a composition, and opening the maker. Each of those
-// tests answers the API itself where it draws fish (answers.ts), as the preview's store is shared by every test, and
-// fails on a console error or a CSP violation (fixtures.ts).
+// a fish's transform, where a pointer reaches a fish and waiting till it can, waits in the tank's own time, a quiet time
+// for what must not happen, counting animation frames and waiting for the next ones, whether a card covers the words,
+// text spaced out, an Escape that ends a composition, and opening the maker. Each of those tests answers the API itself
+// where it draws fish (answers.ts), as the preview's store is shared by every test, and fails on a console error or a
+// CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
@@ -15,6 +16,24 @@ export function reachedMiddle(fish: Element): { x: number; y: number } | undefin
     const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     return document.elementFromPoint(middle.x, middle.y)?.closest('.fish') === fish ? middle : undefined;
 }
+
+/** How many times slower than the clock the tank's world may run in CI: it moves on by the time between frames, at
+ * most MAX_GAP a frame (`advance`, src/tank/sim.ts), and WebKit there, short of frames, runs it at half speed or less.
+ * A wait written in the clock's seconds for what the world counts in its own fails there. */
+const SLOWEST_WORLD = 3;
+
+/** An expect `timeout` for what the tank's world takes this many of its own seconds to do (a fish coming in, a
+ * launch, a bubble): expect's usual five seconds, and those seconds at the slowest engine's speed on top. */
+export const simWait = (seconds: number) => ({ timeout: Math.ceil(5000 + seconds * SLOWEST_WORLD * 1000) });
+
+/** How long a test watches for what must not happen (a frame, a crumb, a card, a click): a frame already asked for, a
+ * timer due at once and an event on its way all come within it. Such a wait can miss a bug, never fail falsely. */
+export const QUIET = 500;
+
+/** Waits for two of the page's frames: a frame asked for before this call has run by then. The page's clock must run
+ * (not paused). */
+export const nextFrames = (page: Page) =>
+    page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 
 /** The middle of the first of these fish the pointer can reach there: a fish swimming behind the words cannot be
  * looked at. A still one (reduced motion, the pause) may never come out: reach it through its row in the list, or
@@ -30,7 +49,8 @@ export async function reach(fish: Locator): Promise<{ x: number; y: number }> {
                 }
                 return false;
             },
-            { timeout: 15_000 }
+            // Out from behind the words, or the next of several
+            simWait(4)
         )
         .toBe(true);
     return point ?? { x: 0, y: 0 };
@@ -80,15 +100,15 @@ export const light = (page: Page) =>
         return { lit, colour: [...data.subarray(top - 3, top)] };
     });
 
-/** Counts the animation frames the page asks for, from its first script on. */
+/** Counts the animation frames the page asks for, from its first script on (nextFrames' two among them). */
 export async function countFrames(page: Page): Promise<() => Promise<number>> {
     await page.addInitScript(() => {
-        const w = window as unknown as { frameCount: number };
-        w.frameCount = 0;
+        let count = 0;
         const raf = window.requestAnimationFrame.bind(window);
-        window.requestAnimationFrame = (callback) => (w.frameCount++, raf(callback));
+        window.requestAnimationFrame = (callback) => (count++, raf(callback));
+        Object.defineProperty(window, 'frameCount', { get: () => count });
     });
-    return () => page.evaluate(() => (window as unknown as { frameCount: number }).frameCount);
+    return () => page.evaluate<number>('frameCount');
 }
 
 /** The day the tests count to, as noon in Paris (pair it with `timezoneId: 'Europe/Paris'`): the page's dates and its

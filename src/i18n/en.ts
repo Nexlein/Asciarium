@@ -2,7 +2,8 @@
 // off by the owner on 2026-12-05 (the tank's on 2026-12-06, the share picture's description on 2026-12-07), to revisit
 // once he sees the page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the sizes, the
 // missing page) and on 2026-12-13 (Download, the date on a fish's picture): awaits the owner's sign-off. The search
-// by link's signed off for V1 on 2026-12-14.
+// by link's signed off for V1 on 2026-12-14. The legal page's (legal), written on 2026-12-14, signed off the same
+// day.
 import type { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
 import type { LinkKind } from '../../shared/links.ts';
 
@@ -210,6 +211,107 @@ export const en = {
         heading: 'No fish here.',
         text: 'This page does not exist, or it swam away.',
         home: 'Back to the tank'
+    },
+    /** The legal page (legal.html). Each row of what the tank keeps: its item and who sees it, how long (`meta`), then
+     * a few short lines. Its numbers and the names around them are tested against the code (src/i18n/legal.test.ts). */
+    legal: {
+        title: 'Legal notice and privacy · Asciarium',
+        description: 'What Asciarium keeps about you, why and for how long; who publishes and hosts it; your rights.',
+        heading: 'Legal notice and privacy',
+        intro: 'What the tank keeps, why, and for how long.',
+        home: 'Back to the tank',
+        keeps: {
+            title: 'What the tank keeps',
+            fish: {
+                item: 'Your fish',
+                meta: 'public · until removed',
+                what: 'Its name, shapes, colours, size, number and the day it was made. Making a fish is up to you.',
+                after: 'Once it is removed, only its number and identifier stay: the number is never given again, and your browser learns its fish is gone.'
+            },
+            links: {
+                item: 'Its links',
+                meta: 'public · until you take them off',
+                what: "If you add them: LinkedIn, GitHub, your own site, shown on your fish's card.",
+                own: 'Add only your own: no one checks them. The publisher may take a link off.',
+                change: 'Change or remove them at any time with Your links: a link taken off leaves the store at once.'
+            },
+            cookie: {
+                item: 'One cookie',
+                meta: 'your browser · 400 days',
+                what: "holds your fish's signed identifier, set when you make one.",
+                why: 'It recognises your fish when you come back, refuses a second one, and lets you report and change your links.',
+                age: 'It lasts 400 days, renewed on each visit, even after your fish is removed. Strictly necessary to a service you asked for, it needs no consent.'
+            },
+            network: {
+                item: 'Network codes',
+                meta: 'never shown · 24 hours at most',
+                what: "Two one-way codes of your network, from your IP address (IPv6: its /64) and from its range (IPv4 /24, IPv6 /48), made with a secret key and the day's date: they change every day.",
+                why: 'They hold back abuse: bots, mass reports, too many searches.',
+                gone: 'The database deletes them within 24 hours; a server forgets its counts at its first request of the next UTC day, or when it stops. Asciarium never stores the IP address itself.'
+            },
+            reports: {
+                item: 'Your reports',
+                meta: 'the publisher · 24 hours',
+                what: "The fish reported, your fish's identifier, your range's code and the time, deleted after 24 hours.",
+                hide: 'Reports from 3 networks within 24 hours hide a fish until the publisher checks it, 5 fish a day at most. Yours count once your fish is a day old.',
+                decision: 'No decision with a legal effect is automated.'
+            },
+            searches: {
+                item: 'Your searches',
+                meta: 'not kept',
+                what: 'What you search, a LinkedIn or GitHub name, travels in the address of the request the page sends. Asciarium keeps none of it.',
+                vercel: "Vercel's request logs see it as they see any address, and its network keeps the answer about a minute."
+            },
+            choices: {
+                item: 'Your choices',
+                meta: 'your browser only',
+                what: 'Theme, language, pause, and whether you put the first-visit tips away: kept in your browser, sent nowhere.',
+                keys: 'Their keys:',
+                local: "Downloading a fish's picture and feeding the fish happen in your browser alone."
+            },
+            nothing: {
+                item: 'Nothing else',
+                meta: 'that is all',
+                what: 'No audience measurement, no ads, nothing loaded from other sites.'
+            }
+        },
+        who: {
+            title: 'Who',
+            publisher: 'Publisher',
+            publisherText: 'Nielsen COMBE--BRACCIALE, as a private individual.',
+            host: 'Host',
+            hostText: 'Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, United States.'
+        },
+        rights: {
+            title: 'Your rights',
+            remove: 'Removing a fish or a link',
+            removeText: "Yours or anyone's: email its number to",
+            report: 'You can also report a fish from the list of fish.',
+            data: 'Your data',
+            dataText: 'Access, rectification, erasure, restriction, objection: at the same address.',
+            complaint: 'A complaint',
+            complaintText: 'To the CNIL:'
+        },
+        fine: {
+            title: 'The fine print',
+            controller: 'Controller',
+            controllerText: 'the publisher, above.',
+            purposes: 'Purposes',
+            purposesText:
+                'showing your fish and its links, finding it again when you come back, protecting the tank from abuse.',
+            basis: 'Legal basis',
+            basisText: 'legitimate interest, GDPR Art. 6(1)(f).',
+            processors: 'Processors',
+            processorsText:
+                'Vercel Inc. (hosting; functions in Frankfurt, pages from its worldwide network; United States, EU-US Data Privacy Framework); Upstash, Inc. (database in Frankfurt; standard contractual clauses and Data Privacy Framework).',
+            logs: 'Request logs',
+            logsText: 'Vercel keeps its own (IP address, browser) under its own policy.',
+            backup: 'Backup',
+            backupText:
+                'the publisher keeps one backup of the fish, never codes or reports, on a personal computer; each new one replaces the last.',
+            content: 'Content',
+            contentText: 'the texts and drawings belong to their authors.'
+        }
     }
 };
 

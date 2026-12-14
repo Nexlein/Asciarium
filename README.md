@@ -19,7 +19,7 @@ flowchart LR
 
 | What     | How                                                                                                                                                   |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Page     | one page and a 404, vanilla TypeScript and CSS, built by Vite; English at `/`, French at `/fr/`                                                       |
+| Page     | the tank, a legal page and a 404, vanilla TypeScript and CSS, built by Vite; English at `/`, French at `/fr/`                                         |
 | API      | one Vercel Function, `api/index.ts`, routes in `server/routes/` ([API](docs/api.md))                                                                  |
 | Store    | Upstash Redis, EU, in production; a memory store everywhere else                                                                                      |
 | Rules    | one fish per browser, numbered in order (#0 is the owner's); names filtered; reports and the owner's moderation; no CAPTCHA, analytics or third party |

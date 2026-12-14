@@ -135,26 +135,23 @@ if status == 'swimming' then
 end
 return 'done'`;
 
-// The swimming fish whose links a search finds, as `finds` does (shared/search.ts), the highest number first: only a
-// fish whose JSON holds the name, whatever its case, is decoded. KEYS: the tank; ARGV: the search's kind and name, the
-// most to answer
+// The swimming fish whose links a search finds, the highest number first. The match is `finds` (shared/search.ts),
+// which the page and the memory store run; here it is text: a link as cleanFish's JSON writes it, `"github":"<name>"`,
+// in the lowercased member. The key names are cleanFish's, a link's value is letters, digits and hyphens, which JSON
+// never escapes, and any quote in a name or a site is escaped or encoded, so only that very link holds the text; no
+// member is decoded. KEYS: the tank; ARGV: the search's kind and name, the most to answer
 const SEARCH = `
 local found = {}
 local most = tonumber(ARGV[3])
 if most <= 0 then return found end
+local either = ARGV[1] == 'name'
+local linkedin = (ARGV[1] == 'linkedin' or either) and '"linkedin":"' .. ARGV[2] .. '"'
+local github = (ARGV[1] == 'github' or either) and '"github":"' .. ARGV[2] .. '"'
 for _, member in ipairs(redis.call('ZREVRANGE', KEYS[1], 0, -1)) do
-    if string.find(string.lower(member), ARGV[2], 1, true) then
-        local links = cjson.decode(member).links
-        if type(links) == 'table' then
-            local either = ARGV[1] == 'name'
-            local linkedin = (ARGV[1] == 'linkedin' or either) and links.linkedin == ARGV[2]
-            local github = (ARGV[1] == 'github' or either) and type(links.github) == 'string'
-                and string.lower(links.github) == ARGV[2]
-            if linkedin or github then
-                found[#found + 1] = member
-                if #found == most then break end
-            end
-        end
+    local lower = string.lower(member)
+    if (linkedin and string.find(lower, linkedin, 1, true)) or (github and string.find(lower, github, 1, true)) then
+        found[#found + 1] = member
+        if #found == most then break end
     end
 end
 return found`;
@@ -295,8 +292,8 @@ export class RedisStore implements OwnerStore {
     }
 
     async create(fish: Omit<Fish, 'number'>): Promise<Fish> {
-        // The number goes between the two halves of cleanFish's JSON, in the script: the tank holds the very string it
-        // lists, and swap compares it with cleanFish's byte for byte. No id or name holds `"number":0`: JSON escapes
+        // The number goes between the two halves of cleanFish's JSON, in the script: the tank holds the very string its
+        // record does, which every script removes it by. No id or name holds `"number":0`: JSON escapes
         // their quotes
         const json = JSON.stringify(cleanFish(fish, 0));
         const cut = json.indexOf('"number":0') + '"number":'.length;
@@ -426,11 +423,14 @@ export class RedisStore implements OwnerStore {
     }
 
     async swap(first: string, second: string): Promise<OwnerOutcome> {
-        const [a, b] = await Promise.all([this.find(first), this.find(second)]);
+        const read = (await this.run(
+            [first, second].map((id) => ['HMGET', `fish:${id}`, 'status', 'json', 'number'])
+        )) as (string | null)[][];
+        const [a, b] = [stateOf(first, read[0]), stateOf(second, read[1])];
         if (!a || !b) return 'unknown';
         if (a.status === 'removed' || b.status === 'removed') return 'removed';
-        // The JSON as `create` wrote it (cleanFish's, byte for byte), then as it becomes
-        const before = [a.fish, b.fish].map((fish) => JSON.stringify(cleanFish(fish, fish.number)));
+        // The JSON as stored, which a link no longer kept leaves unlike cleanFish's, then as it becomes, without it
+        const before = read.map((fields) => fields[1] as string);
         const after = [cleanFish(a.fish, b.fish.number), cleanFish(b.fish, a.fish.number)].map((fish) =>
             JSON.stringify(fish)
         );

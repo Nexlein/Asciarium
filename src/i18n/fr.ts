@@ -3,7 +3,8 @@
 // page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the maker's buttons and the
 // agreement of its parts, the missing page), on 2026-12-12 (the maker's prompt, its parts' tabs, Forme, Même couleur
 // partout) and on 2026-12-13 (Télécharger, the date on a fish's picture): awaits the owner's sign-off. The search by
-// link's signed off for V1 on 2026-12-14.
+// link's signed off for V1 on 2026-12-14. The legal page's (legal), written in French on 2026-12-14, not word for
+// word from the English, signed off the same day.
 import type { Dictionary } from './en.ts';
 
 // French puts a space before ":", "?", "!" and ";": a no-break one (\u00a0), so the sign never starts a line
@@ -188,5 +189,105 @@ export const fr: Dictionary = {
         heading: 'Pas de poisson ici.',
         text: "Cette page n'existe pas, ou elle a pris le large.",
         home: "Retour à l'aquarium"
+    },
+    legal: {
+        title: 'Mentions légales et confidentialité · Asciarium',
+        description:
+            "Ce qu'Asciarium garde de vous, pourquoi et combien de temps ; qui l'édite et l'héberge ; vos droits.",
+        heading: 'Mentions légales et confidentialité',
+        intro: "Ce que l'aquarium garde, pourquoi et combien de temps.",
+        home: "Retour à l'aquarium",
+        keeps: {
+            title: "Ce que l'aquarium garde",
+            fish: {
+                item: 'Votre poisson',
+                meta: "public · jusqu'à sa suppression",
+                what: 'Son nom, ses formes, ses couleurs, sa taille, son numéro et sa date de création. Rien ne vous oblige à en créer un.',
+                after: "Une fois supprimé, seuls son numéro et son identifiant restent : ce numéro n'est jamais redonné, et votre navigateur apprend que son poisson n'est plus là."
+            },
+            links: {
+                item: 'Ses liens',
+                meta: "publics · jusqu'à ce que vous les retiriez",
+                what: 'Si vous en ajoutez : LinkedIn, GitHub, votre propre site, affichés sur la carte de votre poisson.',
+                own: "N'ajoutez que les vôtres : personne ne les vérifie. L'éditeur peut retirer un lien.",
+                change: 'Modifiez-les ou retirez-les quand vous voulez avec « Vos liens » : un lien retiré quitte la base aussitôt.'
+            },
+            cookie: {
+                item: 'Un cookie',
+                meta: 'votre navigateur · 400 jours',
+                what: "contient l'identifiant signé de votre poisson, posé quand vous en créez un.",
+                why: 'Il reconnaît votre poisson à votre retour, en refuse un second, et vous permet de signaler et de modifier vos liens.',
+                age: 'Il dure 400 jours, renouvelés à chaque visite, même après la suppression de votre poisson. Strictement nécessaire à un service que vous avez demandé, il est exempté de consentement.'
+            },
+            network: {
+                item: 'Empreintes de réseau',
+                meta: 'jamais affichées · 24 heures au plus',
+                what: 'Deux empreintes à sens unique de votre réseau, tirées de votre adresse IP (en IPv6, son /64) et de sa plage (IPv4 /24, IPv6 /48), avec une clé secrète et la date du jour : elles changent chaque jour.',
+                why: 'Elles freinent les abus : robots, signalements en masse, recherches à la chaîne.',
+                gone: "La base de données les efface en 24 heures au plus ; un serveur oublie ses comptes à sa première requête du lendemain (heure UTC), ou à son arrêt. Asciarium n'enregistre jamais l'adresse IP elle-même."
+            },
+            reports: {
+                item: 'Vos signalements',
+                meta: "l'éditeur · 24 heures",
+                what: "Le poisson signalé, l'identifiant de votre poisson, l'empreinte de votre plage et l'heure, effacés au bout de 24 heures.",
+                hide: "Des signalements venus de 3 réseaux en 24 heures masquent un poisson jusqu'à ce que l'éditeur le vérifie, 5 poissons par jour au plus. Les vôtres comptent une fois que votre poisson nage depuis un jour.",
+                decision: "Aucune décision produisant un effet juridique n'est automatisée."
+            },
+            searches: {
+                item: 'Vos recherches',
+                meta: 'non conservées',
+                what: "Ce que vous cherchez, un nom LinkedIn ou GitHub, passe dans l'adresse de la requête que la page envoie. Asciarium n'en garde rien.",
+                vercel: 'Les journaux de requêtes de Vercel la voient comme toute adresse, et son réseau garde la réponse une minute environ.'
+            },
+            choices: {
+                item: 'Vos choix',
+                meta: 'votre navigateur seulement',
+                what: 'Le thème, la langue, la pause, et si vous avez rangé les astuces de la première visite : gardés dans votre navigateur, jamais envoyés.',
+                keys: 'Leurs clés :',
+                local: "Télécharger l'image d'un poisson et nourrir les poissons se font entièrement dans votre navigateur."
+            },
+            nothing: {
+                item: "Rien d'autre",
+                meta: "c'est tout",
+                what: "Pas de mesure d'audience, pas de publicité, rien de chargé depuis d'autres sites."
+            }
+        },
+        who: {
+            title: 'Qui',
+            publisher: 'Éditeur',
+            publisherText: 'Nielsen COMBE--BRACCIALE, à titre personnel.',
+            host: 'Hébergeur',
+            hostText: 'Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis.'
+        },
+        rights: {
+            title: 'Vos droits',
+            remove: 'Retirer un poisson ou un lien',
+            removeText: "Le vôtre ou celui d'un autre : envoyez son numéro à",
+            report: 'Vous pouvez aussi signaler un poisson depuis la liste des poissons.',
+            data: 'Vos données',
+            dataText: 'Accès, rectification, effacement, limitation, opposition : à la même adresse.',
+            complaint: 'Une réclamation',
+            complaintText: 'Auprès de la CNIL :'
+        },
+        fine: {
+            title: 'Le détail juridique',
+            controller: 'Responsable du traitement',
+            controllerText: "l'éditeur, ci-dessus.",
+            purposes: 'Finalités',
+            purposesText:
+                "afficher votre poisson et ses liens, le retrouver à votre retour, protéger l'aquarium des abus.",
+            basis: 'Base légale',
+            basisText: "l'intérêt légitime, RGPD art. 6.1.f.",
+            processors: 'Sous-traitants',
+            processorsText:
+                'Vercel Inc. (hébergement ; fonctions à Francfort, pages servies par son réseau mondial ; États-Unis, Data Privacy Framework UE-États-Unis) ; Upstash, Inc. (base de données à Francfort ; clauses contractuelles types et Data Privacy Framework).',
+            logs: 'Journaux de requêtes',
+            logsText: 'Vercel garde les siens (adresse IP, navigateur) selon sa propre politique.',
+            backup: 'Sauvegarde',
+            backupText:
+                "l'éditeur garde une sauvegarde des poissons, jamais des empreintes ni des signalements, sur son ordinateur personnel ; chaque nouvelle remplace la précédente.",
+            content: 'Contenus',
+            contentText: 'les textes et les dessins appartiennent à leurs auteurs.'
+        }
     }
 };

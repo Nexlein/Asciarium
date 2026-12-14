@@ -11,7 +11,7 @@ import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { countFrames, openMaker, reachedMiddle, transform } from './tank.ts';
+import { QUIET, countFrames, nextFrames, openMaker, reachedMiddle, simWait, transform } from './tank.ts';
 
 /** How many fish a screen of this width shows. */
 async function castSize(page: Page) {
@@ -42,10 +42,10 @@ test.describe('the fish', () => {
         await page.goto('/');
         await expect(page.locator('.fish-own')).toHaveText('W'.repeat(NAME_MAX));
         // Frame by frame until the fish has swum by a side, so the name had to move: never out of the tank
-        const seen = await page.evaluate(async () => {
+        const seen = await page.evaluate(async (limit) => {
             const tank = document.querySelector('.tank')!.getBoundingClientRect();
             const name = document.querySelector<HTMLElement>('.fish-own')!;
-            const end = performance.now() + 15_000;
+            const end = performance.now() + limit;
             let out = 0;
             let moved = false;
             while (performance.now() < end && !moved) {
@@ -55,7 +55,7 @@ test.describe('the fish', () => {
                 moved = !['', '0px'].includes(name.style.getPropertyValue('--name-shift'));
             }
             return { out, moved };
-        });
+        }, simWait(4).timeout);
         expect(seen.moved).toBe(true);
         expect(seen.out).toBeLessThanOrEqual(0);
     });
@@ -81,7 +81,7 @@ test.describe('the fish', () => {
             });
         await expect.poll(clear).toBeGreaterThanOrEqual(0);
         // Not for one frame only: the bobbing fish stay under it
-        await page.waitForTimeout(1000);
+        await page.waitForTimeout(2 * QUIET);
         expect(await clear()).toBeGreaterThanOrEqual(0);
     });
 
@@ -103,9 +103,9 @@ test.describe('the fish', () => {
         await expect.poll(() => transform(first)).not.toBe(before);
         await page.getByRole('button', { name: en.controls.pause }).click();
         // The frame already asked for may still run, then no frame is drawn
-        await page.waitForTimeout(200);
+        await nextFrames(page);
         const held = await frames();
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(QUIET);
         expect(await frames()).toBe(held);
     });
 
@@ -280,7 +280,7 @@ test.describe('the fish', () => {
         await page.goto('/');
         // Thirty fish: one soon turns, at a wall or of its own accord, and its characters move each on its own
         const turning = page.locator('.fish-turning');
-        await expect(turning.first()).toBeAttached({ timeout: 20_000 });
+        await expect(turning.first()).toBeAttached(simWait(5));
         const moved = () =>
             page.evaluate(() =>
                 [...document.querySelectorAll<HTMLElement>('.fish-turning .fish-glyph')].some(
