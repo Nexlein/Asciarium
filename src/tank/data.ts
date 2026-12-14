@@ -1,9 +1,10 @@
-// The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish` and the visitor's own from
-// `GET /api/me`, asked together, a fish reported with `POST /api/report`, a new fish sent with `POST /api/fish` and
-// its form token, and the visitor's links changed with `PATCH /api/me`. The answers are read as untrusted: a fish
-// whose shape is off is left out, never drawn.
+// The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish`, the visitor's own from
+// `GET /api/me` and the fish a link names from `GET /api/fish/{number}`, asked together, a fish reported with
+// `POST /api/report`, a new fish sent with `POST /api/fish` and its form token, and the visitor's links changed with
+// `PATCH /api/me`. The answers are read as untrusted: a fish whose shape is off is left out, never drawn.
 import {
     ERRORS,
+    FOUND_PATH,
     LINKS_STORE_CALLS,
     MAKE_STORE_CALLS,
     REPORT_STORE_CALLS,
@@ -11,6 +12,7 @@ import {
     TOKEN_MAX_AGE_MS,
     TOKEN_MIN_AGE_MS,
     readFishList,
+    readFoundFish,
     readMe
 } from '../../shared/api.ts';
 import type {
@@ -51,6 +53,9 @@ export interface Catch {
     /** The visitor's own fish as the API sees it: none, swimming, hidden by reports, or removed; undefined when its
      * answer cannot be had. */
     me: Me | undefined;
+    /** The fish the page's link names (`?fish=`): that fish, `missing` when none swims with its number (hidden,
+     * removed or never made); undefined when the page asks for none, or its answer cannot be had. */
+    linked?: Fish | 'missing' | undefined;
 }
 
 /** What became of a report: taken; too many from this network today; the fish swims no more; the visitor's own fish
@@ -91,12 +96,26 @@ export async function loadMe(): Promise<Me | undefined> {
     return readMe(await getJson('/api/me').catch(() => undefined));
 }
 
-/** The fish to show. Rejects when the list cannot be had; without "my fish", the tank swims all the same. */
-export async function loadFish(): Promise<Catch> {
-    const [list, me] = await Promise.all([getJson('/api/fish'), loadMe()]);
+/** The swimming fish with this number, `missing` when none swims with it; undefined when the answer cannot be had. */
+async function loadNumbered(number: number): Promise<Fish | 'missing' | undefined> {
+    try {
+        return readFoundFish(await getJson(`${FOUND_PATH}${number}`));
+    } catch (error) {
+        return error instanceof Refused && error.status === 404 ? 'missing' : undefined;
+    }
+}
+
+/** The fish to show, and the one numbered `linked` if a link names it. Rejects when the list cannot be had; without
+ * "my fish" or the linked one, the tank swims all the same. */
+export async function loadFish(linked?: number): Promise<Catch> {
+    const [list, me, found] = await Promise.all([
+        getJson('/api/fish'),
+        loadMe(),
+        linked === undefined ? undefined : loadNumbered(linked)
+    ]);
     const pool = readFishList(list);
     if (!pool) throw new Error('/api/fish: not a list');
-    return { pool, me };
+    return { pool, me, linked: found };
 }
 
 /** Reports this fish, as a visitor whose own fish swims. Never rejects: a request that fails, or takes too long, is

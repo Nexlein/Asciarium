@@ -272,6 +272,11 @@ function pastWall(tank: Tank, fish: Pick<Swimmer, 'x' | 'width'>): boolean {
     return fish.x < tank.left || fish.x > tank.left + room(tank, fish.width);
 }
 
+/** Whether a fish swims in sight: past no wall, and done diving in or rising from the floor (addFish). */
+export function inSight(world: World, fish: Swimmer): boolean {
+    return !fish.dive && !pastWall(world.tank, fish);
+}
+
 /** How fast a fish of these ways cruises on this plane, in pixels a second. */
 export function cruiseOf(personality: Personality, depth: Depth): number {
     return personality.swim.speed * DEPTH_SPEED[depth];

@@ -53,6 +53,10 @@ export interface Store {
      * now is; `gone` when it swims no more; `changed` when its number changed since it was read (the owner's swap);
      * `locked` once the owner took its links off (`unlink`). */
     setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed' | 'locked'>;
+    /** The swimming fish with that public number, or undefined: a hidden or removed fish is not found either. A page's
+     * address names a fish by it (`GET /api/fish/{number}`), and so does a notice to the owner, the list showing the
+     * latest only. */
+    numbered(number: number): Promise<Fish | undefined>;
     /** True the first time a form token's nonce is seen; it is kept `ttl` seconds. */
     spendNonce(nonce: string, ttl: number): Promise<boolean>;
     /** Adds one to every counter, or to none: when one is already at its max, nothing moves and the answer is its
@@ -97,9 +101,6 @@ export type LoadOutcome = 'done' | 'not-empty';
 export interface OwnerStore extends Store {
     /** Every fish that waits for the owner: hidden ones, and those whose reports came past the day's cap. */
     waiting(now: number, windowMs: number): Promise<Waiting[]>;
-    /** The swimming fish with that public number, or undefined: a notice may name a fish only by its number, and the
-     * list shows the latest only. A hidden fish is in `waiting`. */
-    numbered(number: number): Promise<Fish | undefined>;
     /** Takes a fish out of the tank until the owner decides: like a fish hidden by reports, it waits for him. */
     hide(id: string): Promise<OwnerOutcome>;
     /** Deletes a fish for good: its name and parts go, a removal record keeps its number, its reports go. */

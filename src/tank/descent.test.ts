@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
 import { DESCENT, ENTRY, planDescent, planEntries, unsetCamera } from './descent.ts';
-import type { Entry } from './descent.ts';
+import type { Entry, First } from './descent.ts';
 
 /** Whether `value` is within `range`, its ends in. */
 const within = (value: number, [low, high]: readonly [number, number]) => value >= low && value <= high;
@@ -59,14 +59,14 @@ describe('unsetCamera', () => {
 });
 
 /** The entries of a full cast on many visits. */
-function many(ownFirst: boolean): Entry[][] {
+function many(first: readonly First[] = []): Entry[][] {
     const random = seeded(21);
-    return Array.from({ length: 400 }, () => planEntries(random, 24, ownFirst));
+    return Array.from({ length: 400 }, () => planEntries(random, 24, first));
 }
 
 describe('planEntries', () => {
     it('gives every fish of the cast a way in, each way about as often as its weight', () => {
-        const all = many(false);
+        const all = many();
         expect(all.every((entries) => entries.length === 24)).toBe(true);
         const flat = all.flat();
         const share = (test: (entry: Entry) => boolean) => flat.filter(test).length / flat.length;
@@ -78,16 +78,37 @@ describe('planEntries', () => {
     });
 
     it("lets the visitor's own fish in first, before the others", () => {
-        for (const [own] of many(true)) {
+        for (const [own] of many(['own'])) {
             expect(own).toBeDefined();
-            expect(within(own!.after, ENTRY.own)).toBe(true);
+            expect(within(own!.after, ENTRY.lead)).toBe(true);
+        }
+    });
+
+    it('lets a linked fish in first, where it swims: never past a wall, so its card opens as soon as it is in', () => {
+        const firsts = many(['linked']).map(([first]) => first!);
+        for (const first of firsts) {
+            expect(first.way).not.toBe('side');
+            expect(within(first.after, ENTRY.lead)).toBe(true);
+        }
+        expect(new Set(firsts.map((first) => first.way))).toEqual(new Set(['appear', 'fall', 'rise']));
+    });
+
+    it("lets the visitor's own fish in alone after a linked fish, never in a school", () => {
+        const entries = planEntries(() => 0.75, 24, ['linked', 'own']);
+        expect(entries[0]!.way).not.toBe('side');
+        expect(entries[1]).toMatchObject({ way: 'fall' });
+        expect(entries[2]!.way).toBe('side');
+        for (const [linked, own] of many(['linked', 'own'])) {
+            expect(within(linked!.after, ENTRY.lead)).toBe(true);
+            expect(within(own!.after, ENTRY.next)).toBe(true);
+            expect(own!.after).toBeGreaterThanOrEqual(linked!.after);
         }
     });
 
     // Every draw at 0.75 draws a school of four (ENTRY.ways), each fish 0.4125 seconds after the one before (apart),
     // past the right wall
     it("brings a school in past one wall, one fish after another, about level; never the visitor's own", () => {
-        const entries = planEntries(() => 0.75, 24, false);
+        const entries = planEntries(() => 0.75, 24);
         const first = entries[0]!;
         expect(first.way).toBe('side');
         for (const [index, entry] of entries.entries()) {
@@ -97,13 +118,13 @@ describe('planEntries', () => {
             expect(Math.abs(entry.height - first.height)).toBeLessThanOrEqual(ENTRY.school.spread * 2);
         }
         // The visitor's own fish comes alone: the same draw takes it another way
-        const [own, next] = planEntries(() => 0.75, 24, true);
+        const [own, next] = planEntries(() => 0.75, 24, ['own']);
         expect(own!.way).not.toBe('side');
         expect(next!.way).toBe('side');
     });
 
     it('draws every number of every way within its range, so no two fish come in alike', () => {
-        const flat = many(false).flat();
+        const flat = many().flat();
         for (const entry of flat) {
             if (entry.way === 'appear') expect(within(entry.after, ENTRY.after)).toBe(true);
             else expect(within(entry.height, [0, 1])).toBe(true);
@@ -124,7 +145,7 @@ describe('planEntries', () => {
     it('starts every fall while the sky still shows, before the camera comes to rest under the water', () => {
         // The least time from the plunge to the camera at rest
         const rest = DESCENT.sink[0] * (1 - DESCENT.plunge);
-        const falls = [...many(false), ...many(true)].flat().filter((entry) => entry.way === 'fall');
+        const falls = [...many(), ...many(['own'])].flat().filter((entry) => entry.way === 'fall');
         expect(falls.length).toBeGreaterThan(0);
         for (const fall of falls) expect(fall.after - fall.fell).toBeLessThan(rest);
     });
@@ -132,6 +153,6 @@ describe('planEntries', () => {
     it('gives no more entries than fish, a school cut short at the end of the cast', () => {
         const random = seeded(2);
         for (let count = 0; count < 8; count++)
-            for (let visit = 0; visit < 50; visit++) expect(planEntries(random, count, true)).toHaveLength(count);
+            for (let visit = 0; visit < 50; visit++) expect(planEntries(random, count, ['own'])).toHaveLength(count);
     });
 });

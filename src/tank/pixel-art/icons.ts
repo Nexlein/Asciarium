@@ -1,9 +1,10 @@
 // The icons in pixels: the maker's (docs/adr/0034-make-a-fish-on-the-fish.md), a die for a fish drawn at random, any
 // of its six faces; a box with an arrow out of it for the links, as links out are drawn everywhere; a pencil by the
 // name; a whole fish for one colour everywhere. An arrow down into a tray, to download a fish's picture
-// (docs/adr/0037-download-a-fish-as-a-picture.md), and crumbs falling, to feed the fish
-// (docs/adr/0038-feeding-the-fish.md). Each in the colour around it ('o', TONES in rows.ts), put in the
-// page by motifArt (svg.ts). Pure: no page.
+// (docs/adr/0037-download-a-fish-as-a-picture.md), crumbs falling, to feed the fish
+// (docs/adr/0038-feeding-the-fish.md), and two sheets, one over the other, to copy a fish's link, a tick once copied
+// (docs/adr/0039-a-link-to-a-fish.md). Each in the colour around it ('o', TONES in rows.ts), put in the page by
+// motifArt (svg.ts). Pure: no page.
 import { drawn } from './rows.ts';
 import type { Rows } from './rows.ts';
 
@@ -73,6 +74,32 @@ export const DOWNLOAD: Rows = [
     'o...o...o',
     'o.......o',
     'ooooooooo'
+];
+
+/** Two sheets, the front one over the back one, as copying is drawn everywhere. */
+export const COPY: Rows = [
+    'oooooo...',
+    'o....o...',
+    'o....o...',
+    'o..oooooo',
+    'o..o....o',
+    'oooo....o',
+    '...o....o',
+    '...o....o',
+    '...oooooo'
+];
+
+/** A tick: done. */
+export const COPIED: Rows = [
+    '.........',
+    '........o',
+    '.......oo',
+    '......oo.',
+    'o....oo..',
+    'oo..oo...',
+    '.oooo....',
+    '..oo.....',
+    '.........'
 ];
 
 /** Crumbs falling, scattered as a pinch is. */

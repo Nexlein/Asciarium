@@ -95,18 +95,23 @@ describe('a half-turn', () => {
         }
     });
 
+    // Checked by hand and asserted once: an expect for each of the tens of thousands of poses took seconds
     it('keeps every character inside its bounds, and none flatter than three quarters of its height', () => {
+        const outside: string[] = [];
         for (const { label, turn } of turns())
             for (const poses of frames(turn))
                 for (const pose of poses) {
-                    expect(Math.abs(pose.dy), label).toBeLessThanOrEqual(2 * turn.size);
-                    expect(Math.abs(pose.dx), label).toBeLessThanOrEqual(2 * turn.count * turn.advance);
-                    expect(pose.scaleY, label).toBeGreaterThanOrEqual(0.75);
-                    expect(pose.scaleY, label).toBeLessThanOrEqual(1.4);
-                    expect(pose.scaleX, label).toBeGreaterThan(0);
-                    expect(pose.haze, label).toBeGreaterThanOrEqual(0);
-                    expect(pose.haze, label).toBeLessThanOrEqual(0.5);
+                    const within =
+                        Math.abs(pose.dy) <= 2 * turn.size &&
+                        Math.abs(pose.dx) <= 2 * turn.count * turn.advance &&
+                        pose.scaleY >= 0.75 &&
+                        pose.scaleY <= 1.4 &&
+                        pose.scaleX > 0 &&
+                        pose.haze >= 0 &&
+                        pose.haze <= 0.5;
+                    if (!within) outside.push(`${label}: ${JSON.stringify(pose)}`);
                 }
+        expect(outside).toEqual([]);
     });
 
     it('takes a time of its own, within bounds, whatever the fish', () => {

@@ -6,7 +6,7 @@ import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
 import { LIST_SIZE } from '../rules.ts';
 import { StoreUnavailable } from '../store/store.ts';
-import { createFish, listFish } from './fish.ts';
+import { createFish, findFish, listFish } from './fish.ts';
 import { cookieFor, FailedCreateStore, ISSUED, newFishBody, NOW, RemovedStore, request, watched } from './fixtures.ts';
 import { NEMO, newFish } from '../../tests/fixtures.ts';
 
@@ -32,6 +32,54 @@ describe('GET /api/fish', () => {
     it('refuses a query string, which would get past the edge cache, without a store call', async () => {
         const { settings, store } = watched();
         const response = await listFish(request('/api/fish?page=2'), settings);
+        expect(response.status).toBe(400);
+        expect(store.calls).toEqual([]);
+    });
+});
+
+describe('GET /api/fish/{number}', () => {
+    it('finds a swimming fish by its number, and the edge keeps it as the list', async () => {
+        const { settings, store } = watched();
+        await store.inner.create(newFish('Nemo'));
+        const dory = await store.inner.create(newFish('Dory'));
+        const response = await findFish(request('/api/fish/1'), settings);
+        expect(response.status).toBe(200);
+        expect(response.headers.get('Cache-Control')).toBe(
+            's-maxage=15, stale-while-revalidate=45, stale-if-error=86400'
+        );
+        expect(response.headers.get('Set-Cookie')).toBeNull();
+        expect(await response.json()).toEqual({ fish: dory });
+        expect(store.calls).toEqual(['numbered']);
+    });
+
+    it('finds none hidden, removed or never made, alike; the edge keeps that 15 seconds, past no failure', async () => {
+        const { settings, store } = watched();
+        const hidden = await store.inner.create(newFish('Nemo'));
+        const removed = await store.inner.create(newFish('Dory'));
+        await store.inner.hide(hidden.id);
+        await store.inner.remove(removed.id);
+        for (const path of ['/api/fish/0', '/api/fish/1', '/api/fish/7']) {
+            const response = await findFish(request(path), settings);
+            expect(response.status).toBe(404);
+            expect(response.headers.get('Cache-Control')).toBe('s-maxage=15, stale-while-revalidate=45');
+            expect(await response.json()).toEqual({ error: 'not-found' });
+        }
+    });
+
+    it.each(['/api/fish/01', '/api/fish/-1', '/api/fish/1.5', '/api/fish/1e3', '/api/fish/12345678901', '/api/fish/a'])(
+        'answers 404 for %s, no number as an address writes it, without a store call or the edge keeping it',
+        async (path) => {
+            const { settings, store } = watched();
+            const response = await findFish(request(path), settings);
+            expect(response.status).toBe(404);
+            expect(response.headers.get('Cache-Control')).toBe('no-store');
+            expect(store.calls).toEqual([]);
+        }
+    );
+
+    it('refuses a query string, which would get past the edge cache, without a store call', async () => {
+        const { settings, store } = watched();
+        const response = await findFish(request('/api/fish/0?x=1'), settings);
         expect(response.status).toBe(400);
         expect(store.calls).toEqual([]);
     });

@@ -422,6 +422,8 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <!-- Where the visitor's own fish stands: just made, hidden by reports, or removed. It takes the focus
                      when the maker goes and the list's button is not there -->
                 <p class="intro-own" role="status" tabindex="-1"></p>
+                <!-- The fish the page's link names (?fish=, src/tank/fish-link.ts): here, or no longer in the tank -->
+                <p class="intro-linked" role="status"></p>
                 <div class="fish-list glass" hidden>
                     <!-- Its rows take the Tab stop (src/tank/list.ts): tabindex="-1" keeps Firefox from adding one for
                          the box when it scrolls -->
@@ -434,14 +436,21 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                     ></ul>
                     <!-- The links of the fish chosen, when it has any (src/tank/links.ts) -->
                     <div class="fish-list-links" hidden></div>
-                    <!-- Downloading the picture of the fish chosen (src/tank/download.ts); reporting it, while the
-                         visitor's own fish swims: asked again first -->
+                    <!-- Downloading the picture of the fish chosen (src/tank/download.ts), copying its link
+                         (src/tank/fish-link.ts), said in the line after them; reporting it, while the visitor's own
+                         fish swims: asked again first -->
                     <div class="fish-list-foot">
                         <div class="fish-list-actions">
                             <button type="button" class="pill fish-download">
                                 <span class="bracket" aria-hidden="true"></span>
                                 <span class="pill-icon"></span>
                                 {{tank.download}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" class="pill fish-copy">
+                                <span class="bracket" aria-hidden="true"></span>
+                                <span class="pill-icon"></span>
+                                {{tank.copyLink}}
                                 <span class="bracket" aria-hidden="true"></span>
                             </button>
                             <button type="button" class="pill report" hidden>
@@ -466,6 +475,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                             </div>
                         </div>
                         <p class="report-said" role="status"></p>
+                        <p class="visually-hidden fish-copied" role="status"></p>
                     </div>
                 </div>
                 <!-- Making the visitor's fish: the fields are built from the lists of parts (src/tank/maker-fields.ts) -->

@@ -38,10 +38,12 @@ describe('InstanceLimit', () => {
         expect(send(limit, '2001:db8:aa:1::1', perAddress / 2) + send(limit, '2001:db8:aa:1::2', perAddress)).toBe(
             perAddress
         );
+        // Other /64s of the /48 until one gets nothing through: the block is full (each refusal past it costs time)
         let through = perAddress;
-        for (let subnet = 2; through < INSTANCE_LIMITS.perBlockDay + 10; subnet += 1) {
-            through += send(limit, `2001:db8:aa:${subnet.toString(16)}::1`, perAddress);
-            if (subnet > 100) break;
+        for (let subnet = 2; subnet <= 100; subnet += 1) {
+            const sent = send(limit, `2001:db8:aa:${subnet.toString(16)}::1`, perAddress);
+            through += sent;
+            if (sent === 0) break;
         }
         expect(through).toBe(INSTANCE_LIMITS.perBlockDay);
         expect(send(limit, '2001:db8:ab::1', 1)).toBe(1);

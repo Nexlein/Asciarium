@@ -25,11 +25,19 @@ describe('the router', () => {
         expect(await (await call('/api/fish')).json()).toEqual({ fish: [] });
         expect(await (await call('/api/me')).json()).toEqual({ status: 'none' });
         expect(await (await call('/api/form-token')).json()).toEqual({ token: expect.stringMatching(/^v1\./) });
+        // A fish by its number, none swimming with it; past /api/fish/, anything else is no number
+        const found = await call('/api/fish/0');
+        expect(found.status).toBe(404);
+        expect(await found.json()).toEqual({ error: 'not-found' });
+        expect(found.headers.get('Cache-Control')).toBe('s-maxage=15, stale-while-revalidate=45');
+        const deeper = await call('/api/fish/a/b');
+        expect(deeper.status).toBe(404);
+        expect(deeper.headers.get('Cache-Control')).toBe('no-store');
         // A write with no Origin reaches the route, which refuses it
         expect((await call('/api/report', 'POST')).status).toBe(403);
     });
 
-    it.each(['/api/nope', '/api/fish/', '/api/fish.ts', '/api/', '/api/fish/1'])(
+    it.each(['/api/nope', '/api/fish/', '/api/fish.ts', '/api/', '/api/fishy/1'])(
         'answers 404 not-found for %s, an address no route has',
         async (path) => {
             const response = await call(path);
@@ -42,6 +50,7 @@ describe('the router', () => {
         ['/api/report', 'GET', 'POST'],
         ['/api/fish', 'PUT', 'GET, POST'],
         ['/api/health', 'POST', 'GET'],
+        ['/api/fish/0', 'POST', 'GET'],
         ['/api/me', 'constructor', 'GET, PATCH']
     ])('answers 405 to %s %s, with the methods it takes', async (path, method, allowed) => {
         const response = await call(path, method);
