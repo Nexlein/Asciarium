@@ -1,16 +1,17 @@
 // The hint a first visit finds under the words (src/tank/hint.ts, docs/adr/0040-a-hint-for-a-first-visit.md), as the
 // production build serves it: shown once the fish are in, a line ticked as the visitor looks at a fish or feeds them,
 // folded for good once both are done or it is put away; held still, looking alone; words for a finger on a phone; an
-// open pane over it; never while a link's fish is held for the visitor, nor in an empty tank. Every other test starts
-// with it put away (fixtures.ts).
+// open pane over it, a fish's card clear of it; never while a link's fish is held for the visitor, nor in an empty tank
+// until the visitor's own fish swims there. Every other test starts with it put away (fixtures.ts).
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { HINT_KEY } from '../src/tank/hint.ts';
 import type { HintStep } from '../src/tank/hint.ts';
-import { answer, answerFound, named } from './answers.ts';
+import { latest } from '../tests/fixtures.ts';
+import { answer, answerFound, answerMaking, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { reach, seedRandom } from './tank.ts';
+import { cardCoversList, openMaker, reach, seedRandom } from './tank.ts';
 
 test.use({ hint: true });
 
@@ -48,6 +49,7 @@ test('shows once the fish are in, under a pane while one is open; a fish looked 
     await expect(hint(page)).toBeHidden();
     expect(await putAway(page)).toBe('1');
     await page.reload();
+    await expect(page.locator('.tank')).toHaveClass(/arrived/);
     await expect(page.locator('.intro-count')).toHaveText('4 fish');
     await expect(hint(page)).toBeHidden();
 });
@@ -70,6 +72,7 @@ test('Got it, next in the Tab order, puts it away at once, the focus back on the
     expect(await putAway(page)).toBe('1');
     // Nothing ticked: put away all the same
     await page.reload();
+    await expect(page.locator('.tank')).toHaveClass(/arrived/);
     await expect(page.locator('.intro-count')).toHaveText('4 fish');
     await expect(hint(page)).toBeHidden();
 });
@@ -115,6 +118,7 @@ test('waits while a link’s fish is held for the visitor, and shows once it is 
     await answerFound(page, fish);
     await page.goto('/?fish=2');
     await expect(page.locator('.intro-linked')).toHaveText('Here is Ada, #2.');
+    await expect(page.locator('.tank')).toHaveClass(/arrived/);
     await expect(hint(page)).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(page.locator('.card')).toBeHidden();
@@ -122,13 +126,47 @@ test('waits while a link’s fish is held for the visitor, and shows once it is 
     await expect(line(page, 'look')).not.toHaveClass(/hint-done/);
 });
 
-test('speaks the page’s language; an empty tank has none', async ({ page }) => {
+test('speaks the page’s language', async ({ page }) => {
     await answer(page, { fish: named() });
     await page.goto('/fr/');
     await expect(page.getByRole('region', { name: fr.hint.label })).toBeVisible();
     await expect(page.getByRole('button', { name: fr.hint.close })).toBeVisible();
+});
+
+test('an empty tank has none, until the visitor’s own fish swims there', async ({ page, desktopOnly }) => {
+    desktopOnly('a mouse');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await answer(page, { fish: [] });
+    await answerMaking(page, { fish: { ...latest(1)[0]!, name: 'Bulle' } });
     await page.goto('/');
+    await expect(page.locator('.tank')).toHaveClass(/arrived/);
     await expect(page.locator('.intro-count')).toHaveText(en.tank.empty);
     await expect(hint(page)).toBeHidden();
+    const { pane, name } = await openMaker(page);
+    await name.fill('Bulle');
+    await pane.getByRole('button', { name: en.maker.send }).click();
+    await expect(pane).toBeHidden();
+    await expect(hint(page)).toBeVisible();
+});
+
+test('a fish’s card keeps clear of it', async ({ page, desktopOnly }) => {
+    desktopOnly('a mouse');
+    await seedRandom(page);
+    await answer(page, { fish: named() });
+    await page.goto('/');
+    await expect(hint(page)).toBeVisible();
+    // The fish nearest it, whose card would fall on it first
+    const nearest = await page.evaluate(() => {
+        const { right, top } = document.querySelector('.hint')!.getBoundingClientRect();
+        const fish = [...document.querySelectorAll('.tank .fish')];
+        const away = (one: Element) => {
+            const { left, bottom } = one.getBoundingClientRect();
+            return Math.hypot(left - right, bottom - top);
+        };
+        return fish.indexOf(fish.toSorted((one, other) => away(one) - away(other))[0]!);
+    });
+    const { x, y } = await reach(page.locator('.tank .fish').nth(nearest));
+    await page.mouse.move(x, y);
+    await expect(page.locator('.card')).toBeVisible();
+    expect(await cardCoversList(page)).toBe(false);
 });

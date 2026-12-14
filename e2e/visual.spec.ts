@@ -80,7 +80,8 @@ async function openLinks(page: Page, lang: Lang): Promise<void> {
 
 /** What each shot shows, past the tank drawn: the home as a first visit finds it, the hint under the words (held
  * still, it says only how to look at a fish), the list at work for a visitor whose fish swims, a first visit making
- * its fish, then on the maker's links, or a visitor whose fish swims changing its links. French for each but the maker's links (the maker's layout) and the other pages (English's layout). */
+ * its fish, then on the maker's links, or a visitor whose fish swims changing its links. French for each but the
+ * maker's links (the maker's layout) and the other pages (English's layout). */
 const SCENES = [
     { name: 'home', langs: ['en', 'fr'], own: undefined, act: undefined },
     { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport },
