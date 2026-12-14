@@ -2,28 +2,11 @@
 // fish it names comes in first, held for the visitor, its card open and its name said under the count; one no longer in
 // the tank is said so; a fish's link is copied from its card or from the list's foot.
 import type { Page } from '@playwright/test';
-import type { ApiError, FoundFish } from '../shared/api.ts';
-import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { answer, named } from './answers.ts';
+import { answer, answerFound, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
 import { reachedMiddle } from './tank.ts';
-
-/** Answers `GET /api/fish/{number}` from these fish: the one with that number, else 404. The numbers asked, in
- * order. */
-async function answerFound(page: Page, fish: Fish[]): Promise<number[]> {
-    const asked: number[] = [];
-    await page.route(/\/api\/fish\/\d+$/, (route) => {
-        const number = Number(new URL(route.request().url()).pathname.split('/').at(-1));
-        asked.push(number);
-        const found = fish.find((one) => one.number === number);
-        return found
-            ? route.fulfill({ json: { fish: found } satisfies FoundFish })
-            : route.fulfill({ status: 404, json: { error: 'not-found' } satisfies ApiError });
-    });
-    return asked;
-}
 
 /** The clipboard, as the page writes it: kept on the page's root, or refused when `refused`. The same in every engine,
  * none of which lets a test read the real one alike. */

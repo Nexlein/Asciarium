@@ -1,29 +1,13 @@
 // A fish's card (src/tank/card.ts), as the production build serves it: a fish looked at stops and shows its card, for a
 // mouse, the keyboard and a finger.
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { LEAVE_WAIT, TAP_SLOP } from '../src/tank/pointer.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer, meOf } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { cardCoversList, composedEscape, reachedMiddle, seedRandom, transform, useFixedDay } from './tank.ts';
-
-/** The middle of a fish, once the pointer can reach it there: a fish swimming behind the words cannot be looked at. A
- * still one (reduced motion, the pause) may never come out: reach it through its row in the list. */
-async function reach(fish: Locator): Promise<{ x: number; y: number }> {
-    let point: { x: number; y: number } | undefined;
-    await expect
-        .poll(
-            async () => {
-                point = await fish.evaluate(reachedMiddle);
-                return point !== undefined;
-            },
-            { timeout: 15_000 }
-        )
-        .toBe(true);
-    return point ?? { x: 0, y: 0 };
-}
+import { cardCoversList, composedEscape, reach, seedRandom, transform, useFixedDay } from './tank.ts';
 
 /** The middle of the water on the way from `from` to `to`: the stretch with neither a fish nor the card under it. */
 async function waterBetween(
