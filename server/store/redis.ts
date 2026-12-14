@@ -135,26 +135,23 @@ if status == 'swimming' then
 end
 return 'done'`;
 
-// The swimming fish whose links a search finds, as `finds` does (shared/search.ts), the highest number first: only a
-// fish whose JSON holds the name, whatever its case, is decoded. KEYS: the tank; ARGV: the search's kind and name, the
-// most to answer
+// The swimming fish whose links a search finds, the highest number first. The match is `finds` (shared/search.ts),
+// which the page and the memory store run; here it is text: a link as cleanFish's JSON writes it, `"github":"<name>"`,
+// in the lowercased member. The key names are cleanFish's, a link's value is letters, digits and hyphens, which JSON
+// never escapes, and any quote in a name or a site is escaped or encoded, so only that very link holds the text; no
+// member is decoded. KEYS: the tank; ARGV: the search's kind and name, the most to answer
 const SEARCH = `
 local found = {}
 local most = tonumber(ARGV[3])
 if most <= 0 then return found end
+local either = ARGV[1] == 'name'
+local linkedin = (ARGV[1] == 'linkedin' or either) and '"linkedin":"' .. ARGV[2] .. '"'
+local github = (ARGV[1] == 'github' or either) and '"github":"' .. ARGV[2] .. '"'
 for _, member in ipairs(redis.call('ZREVRANGE', KEYS[1], 0, -1)) do
-    if string.find(string.lower(member), ARGV[2], 1, true) then
-        local links = cjson.decode(member).links
-        if type(links) == 'table' then
-            local either = ARGV[1] == 'name'
-            local linkedin = (ARGV[1] == 'linkedin' or either) and links.linkedin == ARGV[2]
-            local github = (ARGV[1] == 'github' or either) and type(links.github) == 'string'
-                and string.lower(links.github) == ARGV[2]
-            if linkedin or github then
-                found[#found + 1] = member
-                if #found == most then break end
-            end
-        end
+    local lower = string.lower(member)
+    if (linkedin and string.find(lower, linkedin, 1, true)) or (github and string.find(lower, github, 1, true)) then
+        found[#found + 1] = member
+        if #found == most then break end
     end
 end
 return found`;
