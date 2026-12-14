@@ -2,8 +2,8 @@
 // off by the owner on 2026-12-05 (the tank's on 2026-12-06, the share picture's description on 2026-12-07), to revisit
 // once he sees the page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the sizes, the
 // missing page) and on 2026-12-13 (Download, the date on a fish's picture): awaits the owner's sign-off. The search
-// by link's signed off for V1 on 2026-12-14. The legal page's (legal), written on 2026-12-14: awaits the owner's
-// sign-off.
+// by link's signed off for V1 on 2026-12-14. The legal page's (legal), written on 2026-12-14, signed off the same
+// day.
 import type { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
 import type { LinkKind } from '../../shared/links.ts';
 

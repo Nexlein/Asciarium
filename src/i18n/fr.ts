@@ -4,7 +4,7 @@
 // agreement of its parts, the missing page), on 2026-12-12 (the maker's prompt, its parts' tabs, Forme, Même couleur
 // partout) and on 2026-12-13 (Télécharger, the date on a fish's picture): awaits the owner's sign-off. The search by
 // link's signed off for V1 on 2026-12-14. The legal page's (legal), written in French on 2026-12-14, not word for
-// word from the English: awaits the owner's sign-off.
+// word from the English, signed off the same day.
 import type { Dictionary } from './en.ts';
 
 // French puts a space before ":", "?", "!" and ";": a no-break one (\u00a0), so the sign never starts a line
@@ -195,7 +195,7 @@ export const fr: Dictionary = {
         description:
             "Ce qu'Asciarium garde de vous, pourquoi et combien de temps ; qui l'édite et l'héberge ; vos droits.",
         heading: 'Mentions légales et confidentialité',
-        intro: "Ce que l'aquarium garde, pourquoi, et combien de temps.",
+        intro: "Ce que l'aquarium garde, pourquoi et combien de temps.",
         home: "Retour à l'aquarium",
         keeps: {
             title: "Ce que l'aquarium garde",
@@ -210,7 +210,7 @@ export const fr: Dictionary = {
                 meta: "publics · jusqu'à ce que vous les retiriez",
                 what: 'Si vous en ajoutez : LinkedIn, GitHub, votre propre site, affichés sur la carte de votre poisson.',
                 own: "N'ajoutez que les vôtres : personne ne les vérifie. L'éditeur peut retirer un lien.",
-                change: 'Modifiez-les ou retirez-les quand vous voulez avec Vos liens : un lien retiré quitte la base aussitôt.'
+                change: 'Modifiez-les ou retirez-les quand vous voulez avec « Vos liens » : un lien retiré quitte la base aussitôt.'
             },
             cookie: {
                 item: 'Un cookie',
