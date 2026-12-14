@@ -6,7 +6,8 @@
 import { clamp } from '../sim.ts';
 import { between, drawOne, seeded, shuffled } from '../chance.ts';
 import type { Random } from '../chance.ts';
-import type { Budget, Range } from './budget.ts';
+import { within } from './budget.ts';
+import type { Budget } from './budget.ts';
 import type { Creature, Seabed } from './compose.ts';
 import { hasClass, tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
@@ -31,22 +32,8 @@ import {
     turns
 } from './pieces.ts';
 import type { Flowers } from './pieces.ts';
-import {
-    ANCHOR,
-    CLAM,
-    COCKLE,
-    ROAM,
-    SCALLOP,
-    SEAHORSE,
-    SNAIL,
-    SPIRAL,
-    URCHIN,
-    bottle,
-    cellsOf,
-    chest,
-    dress,
-    pebbles
-} from './pixels.ts';
+import { anchor, bottle, chest, clam, cockle, pebbles, scallop, seahorse, snail, spiral, urchin } from './figures.ts';
+import { ROAM, cellsOf, dress } from './pixels.ts';
 import type { Figure } from './pixels.ts';
 import { anemoneDrawing, countOf, mixedWith, starFigure, starShape, tubeFigure, withMotifs } from './twins.ts';
 
@@ -89,11 +76,6 @@ const TUBES: Coral = { make: tubes, figure: (random, size, shade) => tubeFigure(
 const CORALS = [BUSH, FAN, TUBES] as const;
 /** How far a coral's polyps stray from its hue, in degrees either side. */
 const POLYP_SPREAD = 25;
-
-/** A number drawn within a range. */
-function within(random: Random, { least, most }: Range): number {
-    return between(random, least, most);
-}
 
 /** How far a bed of sea flowers strays from its hue, in degrees either side. */
 const FLOWER_SPREAD = 40;
@@ -234,7 +216,7 @@ export function trinketPart(lay: Lay): Part {
     const style = lay.style(['ascii', 'pixel']);
     const shell = random() < SHELL_SHARE;
     if (style === 'ascii') return stamped(lay, trinket(random, shell));
-    return prop(lay, shell ? drawOne(random, [COCKLE, SPIRAL] as const) : pebbles(random));
+    return prop(lay, (shell ? drawOne(random, [cockle, spiral] as const) : pebbles)(random));
 }
 
 /** A pixel thing that stands still, on sand levelled under it. */
@@ -296,10 +278,10 @@ export function reef(lay: Lay): Part {
     const sideWidth = side ? widthOf(side.sprite) - 3 : 0;
     const rocks = rockWidth + sideWidth;
     const tufts = grass(random, random());
-    const snail = random() < budget.chance.snail ? creature(lay, SNAIL, seabed.snails, ROAM) : undefined;
+    const crawler = random() < budget.chance.snail ? creature(lay, snail(random), seabed.snails, ROAM) : undefined;
     const drawnLeft = random() < 0.5;
     // The anemone's side, and the other: grass against the rock, the snail beyond it
-    const grassRoom = widthOf(tufts) + 2 + (snail?.width ?? 0);
+    const grassRoom = widthOf(tufts) + 2 + (crawler?.width ?? 0);
     return {
         width: budget.reefMargin + rocks + grassRoom,
         put(col) {
@@ -350,17 +332,18 @@ export function reef(lay: Lay): Part {
             anemone(lay, anemoneLeft ? col + 2 : end + 2);
             const grassAt = anemoneLeft ? end + 1 : start - 1 - widthOf(tufts);
             tuft(lay, grassAt, tufts);
-            snail?.put(anemoneLeft ? grassAt + widthOf(tufts) + 1 : col + 1);
+            crawler?.put(anemoneLeft ? grassAt + widthOf(tufts) + 1 : col + 1);
             // In the last stalk, clear of the rock and what stands on it, under the stalk's top
             const stalk = seabed.kelp.at(-1);
             if (stalk && random() < budget.chance.seahorse) {
-                const horse = cellsOf(SEAHORSE, seabed.column);
+                const figure = seahorse(random);
+                const horse = cellsOf(figure, seabed.column);
                 const row = Math.max(
                     stalk.row + 3 + Math.floor(random() * 4),
                     ground.highest(stalk.col + 1, horse.cols) + 1
                 );
                 if (row + horse.rows <= stalk.row + stalk.height)
-                    seabed.seahorses.push({ ...alive(lay, stalk.col + 1, row), look: dress(SEAHORSE, lay.paint) });
+                    seabed.seahorses.push({ ...alive(lay, stalk.col + 1, row), look: dress(figure, lay.paint) });
             }
         }
     };
@@ -410,8 +393,8 @@ export function garden(lay: Lay): Part {
  * treasure chest, which opens now and then. */
 export function wreck(lay: Lay): Part {
     const { random, budget, seabed } = lay;
-    const thing = random() < budget.chance.bottle ? bottle(random) : ANCHOR;
-    const shell = random() < budget.chance.clam ? CLAM : random() < budget.chance.scallop ? SCALLOP : undefined;
+    const thing = (random() < budget.chance.bottle ? bottle : anchor)(random);
+    const shell = random() < budget.chance.clam ? 'clam' : random() < budget.chance.scallop ? 'scallop' : undefined;
     const starred = random() < budget.chance.starfish;
     const spiny = random() < budget.chance.urchin;
     const treasure = random() < budget.chance.chest;
@@ -419,8 +402,8 @@ export function wreck(lay: Lay): Part {
         starred ? star(lay) : undefined,
         prop(lay, thing),
         treasure ? creature(lay, chest(random), seabed.chests) : undefined,
-        shell === CLAM ? creature(lay, CLAM, seabed.clams) : shell && prop(lay, shell),
-        spiny ? prop(lay, URCHIN) : undefined
+        shell === 'clam' ? creature(lay, clam(random), seabed.clams) : shell && prop(lay, scallop(random)),
+        spiny ? prop(lay, urchin(random)) : undefined
     ];
     // Laid either way
     const laid = parts.filter((part) => part !== undefined);
@@ -436,5 +419,5 @@ export function meadow(lay: Lay): Part {
         bed(lay, i % 2 === start ? flowers(random, random() * 0.8) : grass(random, random() * 0.5))
     );
     const spiny = random() < budget.chance.urchin;
-    return sideBySide(lay, [first!, ...(spiny ? [prop(lay, URCHIN)] : []), ...others], 1, 1);
+    return sideBySide(lay, [first!, ...(spiny ? [prop(lay, urchin(random))] : []), ...others], 1, 1);
 }
