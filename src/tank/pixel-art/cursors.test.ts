@@ -1,16 +1,11 @@
 // The tank's cursors (src/tank/pixel-art/cursors.ts): drawings ringed by an outline, their hot spot on the ink, small
-// enough for every browser; the files in public/cursors/ as the drawings make them, and the page's stylesheet naming
-// them as cursorValue() writes it.
-import { readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+// enough for every browser; their files in each theme's colours, and the stylesheet naming them. That the committed
+// files are these: scripts/cursors.test.ts.
 import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
 import { THEME_COLORS, THEME_INK, THEMES } from '../../ui/themes.ts';
-import { CURSOR_DIR, CURSOR_MODES, cursorDrawing, cursorFile, cursorFiles, cursorValue, outlined } from './cursors.ts';
+import { CURSOR_MODES, cursorCss, cursorDrawing, cursorFile, cursorFiles, cursorValue, outlined } from './cursors.ts';
 import { PIXEL } from './rows.ts';
-
-const root = resolve(import.meta.dirname, '..', '..', '..');
-const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
 
 /** The cursor size browsers are asked to keep to, in page pixels (MDN, "cursor": icon size limits). */
 const LARGEST = 32;
@@ -34,7 +29,7 @@ describe('a cursor drawing', () => {
 
 describe('a cursor file', () => {
     it.each(THEMES)('%s: is drawn at the page size and at twice it, in the theme ink over its --bg', (theme) => {
-        const files = cursorFiles([theme]);
+        const files = cursorFiles();
         const { rows } = cursorDrawing('fish');
         const [wide, high] = [rows[0]!.length * PIXEL, rows.length * PIXEL];
         expect(files.get(cursorFile('fish', theme, 1))).toContain(`width="${wide}" height="${high}"`);
@@ -44,16 +39,17 @@ describe('a cursor file', () => {
         );
     });
 
-    it('is in public/ as the drawings make it, and nothing else is: npm run media:cursors draws them again', () => {
-        const files = cursorFiles(THEMES);
-        const dir = `public/${CURSOR_DIR}`;
-        expect(readdirSync(resolve(root, dir)).toSorted()).toEqual([...files.keys()].toSorted());
-        for (const [name, svg] of files) expect(read(`${dir}/${name}`), name).toBe(svg);
+    it('is one for each cursor in each theme at each density', () => {
+        expect(cursorFiles().size).toBe(CURSOR_MODES.length * THEMES.length * 2);
     });
 });
 
 describe('the stylesheet', () => {
-    const css = read('src/styles/tank.css').replaceAll(/\s+/g, ' ');
+    const css = cursorCss();
+
+    it('names none in forced colours, nor in a browser that takes no image-set() in a cursor', () => {
+        expect(css).toContain('@media not (forced-colors: active) { @supports (cursor: image-set(');
+    });
 
     it.each(THEMES)('%s: names each cursor as cursorValue() writes it', (theme) => {
         const start = css.indexOf(`[data-theme='${theme}'] {`);

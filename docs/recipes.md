@@ -95,8 +95,9 @@ A new kind of sand: a `Shape` in `src/tank/seabed/ground.ts`, added to `SHAPES`;
 
 ## Add a theme
 
-1. `src/ui/themes.ts`: its id in `THEMES`, its `--bg` in `THEME_COLORS`.
+1. `src/ui/themes.ts`: its id in `THEMES`, its `--bg` in `THEME_COLORS`, its `--ink` in `THEME_INK`.
 2. `src/styles/tokens.css`: its block; `src/ui/bar.html`: its button; `src/styles/base.css`: its selector.
 3. `src/i18n/en.ts` and `fr.ts`: its name under `themes`.
+4. `npm run media:cursors`: the tank's cursors in its colours; commit `public/cursors/` and `src/styles/cursors.css`.
 
-Fails until done: `tests/themes.test.ts` (block, button, selector, `--bg`), `tests/tokens.test.ts` (its colours), the build (its name, `{{themes.<id>}}` in the bar). `e2e/a11y.spec.ts` and `e2e/visual.spec.ts` take it from `THEMES`: `npm run test:visual:update`, then look at the new shots.
+Fails until done: `tests/themes.test.ts` (block, button, selector, `--bg`, `--ink`), `scripts/cursors.test.ts` (its cursors), `tests/tokens.test.ts` (its colours), the build (its name, `{{themes.<id>}}` in the bar). `e2e/a11y.spec.ts` and `e2e/visual.spec.ts` take it from `THEMES`: `npm run test:visual:update`, then look at the new shots.

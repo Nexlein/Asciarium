@@ -4,6 +4,8 @@
  * piece here is still; src/tank/decor.ts sets the decor moving, src/tank/tank.ts the rest. Colours: tokens.css.
  */
 
+@import './cursors.css';
+
 /* The footer follows the tank. The surface's waves run along its top edge (.tank-surface) */
 .home {
     --surface-height: 26px;
@@ -16,6 +18,7 @@
     --muted: var(--on-water);
 
     position: absolute;
+    cursor: var(--cursor-water, auto);
     inset: 0 0 auto;
     z-index: 1;
     padding-top: calc(var(--surface-height) + 0.75rem);
@@ -495,34 +498,10 @@
 }
 
 /* The tank's cursors (src/tank/pixel-art/cursors.ts, docs/adr/0041-the-tank-s-cursors.md), in pixels: an arrow on the
-   water (.tank), a hook over a fish (.fish), the Feed button's crumbs while feeding, a press there dropping a pinch
-   (src/tank/feed.ts). Each theme's own colours, each value as cursorValue() writes it (its test checks). The system's
-   cursors over the words, the panes and a card, as a visitor's larger cursor still serves there; in forced colours,
-   which no picture follows; and in a browser that takes no image-set() in a cursor, the crosshair feeding with them */
-@media not (forced-colors: active) {
-    @supports (cursor: image-set(url('/cursors/water-midnight.svg') 1x) 0 0, auto) {
-        [data-theme='midnight'] {
-            --cursor-water:
-                image-set(url('/cursors/water-midnight.svg') 1x, url('/cursors/water-midnight-2x.svg') 2x) 3 3, auto;
-            --cursor-fish:
-                image-set(url('/cursors/fish-midnight.svg') 1x, url('/cursors/fish-midnight-2x.svg') 2x) 3 15, auto;
-            --cursor-food:
-                image-set(url('/cursors/food-midnight.svg') 1x, url('/cursors/food-midnight-2x.svg') 2x) 11 11,
-                crosshair;
-        }
-
-        [data-theme='daylight'] {
-            --cursor-water:
-                image-set(url('/cursors/water-daylight.svg') 1x, url('/cursors/water-daylight-2x.svg') 2x) 3 3, auto;
-            --cursor-fish:
-                image-set(url('/cursors/fish-daylight.svg') 1x, url('/cursors/fish-daylight-2x.svg') 2x) 3 15, auto;
-            --cursor-food:
-                image-set(url('/cursors/food-daylight.svg') 1x, url('/cursors/food-daylight-2x.svg') 2x) 11 11,
-                crosshair;
-        }
-    }
-}
-
+   water (.tank, .home .bar), a hook over a fish (.fish), the Feed button's crumbs while feeding, a press there
+   dropping a pinch (src/tank/feed.ts), each theme's own (cursors.css). The system's cursors over the words, the panes
+   and a card, as a visitor's larger cursor still serves there; and wherever cursors.css names none: in forced colours,
+   in a browser that takes no image-set() in a cursor, and without the script, which sets the theme */
 .tank-feeding,
 .tank-feeding .fish {
     cursor: var(--cursor-food, crosshair);
@@ -971,9 +950,11 @@ html:not(.js) .intro-fish {
     scrollbar-width: thin;
 }
 
-/* The scrollbar shows more under a pointer, which may take it */
-:is(.fish-list-rows, .maker-fields, .links-fields):hover {
-    scrollbar-color: color-mix(in oklab, var(--ink) 45%, transparent) transparent;
+/* The scrollbar shows more under a mouse, which may take it; a finger's tap would leave it so */
+@media (hover: hover) {
+    :is(.fish-list-rows, .maker-fields, .links-fields):hover {
+        scrollbar-color: color-mix(in oklab, var(--ink) 45%, transparent) transparent;
+    }
 }
 
 /* The links and the foot under the rows leave them room for two rows at least, on a short tank too */

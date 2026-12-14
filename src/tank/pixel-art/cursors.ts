@@ -1,10 +1,10 @@
 // The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse on the water
 // (an arrow), over a fish (a hook, as if to catch it) and feeding (the Feed button's crumbs). Each in the theme's ink,
-// outlined in its --bg so that it reads on the water and on a fish, as an SVG file at the page's size and one at twice it, for
-// screens of high density: scripts/cursors.ts writes them to public/cursors/, src/styles/tank.css names them. Pure:
-// no page.
+// outlined in its --bg so that it reads on the water and on a fish, as an SVG file at the page's size and one at twice
+// it, for screens of high density, and the stylesheet naming them by theme. scripts/cursors.ts writes the files to
+// public/cursors/ and the stylesheet to src/styles/cursors.css, which src/styles/tank.css takes. Pure: no page.
 import type { Theme } from '../../ui/themes.ts';
-import { THEME_COLORS, THEME_INK } from '../../ui/themes.ts';
+import { THEME_COLORS, THEME_INK, THEMES } from '../../ui/themes.ts';
 import { FOOD } from './icons.ts';
 import { PIXEL, pathsOf } from './rows.ts';
 import type { Rows } from './rows.ts';
@@ -63,6 +63,7 @@ const DRAWINGS = {
 /** Where the cursor is: on the water, over a fish, or feeding. */
 export type CursorMode = keyof typeof DRAWINGS;
 
+/** Every place with a cursor of its own. */
 export const CURSOR_MODES = Object.keys(DRAWINGS) as readonly CursorMode[];
 
 /** The densities each cursor is drawn at: the page's pixels, and twice as many. */
@@ -84,7 +85,7 @@ export function outlined(rows: Rows): Rows {
 }
 
 /** A cursor's drawing as its files show it, outlined, and its hot spot in it. */
-export function cursorDrawing(mode: CursorMode): { rows: Rows; hot: readonly [x: number, y: number] } {
+export function cursorDrawing(mode: CursorMode): Omit<Drawing, 'fallback'> {
     const { rows, hot } = DRAWINGS[mode];
     return { rows: outlined(rows), hot: [hot[0] + 1, hot[1] + 1] };
 }
@@ -109,10 +110,10 @@ function cursorSvg(mode: CursorMode, theme: Theme, density: Density): string {
 }
 
 /** Every cursor file, by name: each cursor in each theme at each density. */
-export function cursorFiles(themes: readonly Theme[]): Map<string, string> {
+export function cursorFiles(): Map<string, string> {
     return new Map(
         CURSOR_MODES.flatMap((mode) =>
-            themes.flatMap((theme) =>
+            THEMES.flatMap((theme) =>
                 DENSITIES.map((density) => [cursorFile(mode, theme, density), cursorSvg(mode, theme, density)] as const)
             )
         )
@@ -120,9 +121,28 @@ export function cursorFiles(themes: readonly Theme[]): Map<string, string> {
 }
 
 /** A cursor's value for CSS: its two files by density, its hot spot in the middle of its pixel, in page pixels, then
- * the system's cursor. The page's stylesheet holds it as it is (tests check it). */
+ * the system's cursor. */
 export function cursorValue(mode: CursorMode, theme: Theme): string {
     const [x, y] = cursorDrawing(mode).hot.map((at) => at * PIXEL + PIXEL / 2);
     const files = DENSITIES.map((density) => `url('/${CURSOR_DIR}/${cursorFile(mode, theme, density)}') ${density}x`);
     return `image-set(${files.join(', ')}) ${x} ${y}, ${DRAWINGS[mode].fallback}`;
+}
+
+/** The stylesheet naming each theme's cursors, as custom properties for src/styles/tank.css (`--cursor-water`...):
+ * none in forced colours, which no picture follows, nor in a browser that takes no image-set() in a cursor, so the
+ * system's cursors stay there. Unformatted: scripts/cursors.ts formats it. */
+export function cursorCss(): string {
+    const probe = `image-set(url('/${CURSOR_DIR}/${cursorFile('water', THEMES[0], 1)}') 1x) 0 0, auto`;
+    const themes = THEMES.map(
+        (theme) =>
+            `[data-theme='${theme}'] { ${CURSOR_MODES.map((mode) => `--cursor-${mode}: ${cursorValue(mode, theme)};`).join(' ')} }`
+    );
+    // A blank line between the themes, which Prettier keeps
+    return [
+        `/* Written by scripts/cursors.ts (npm run media:cursors) from src/tank/pixel-art/cursors.ts: drawn again, never`,
+        `   edited. Each theme's cursors (docs/adr/0041-the-tank-s-cursors.md), which src/styles/tank.css uses: none in`,
+        `   forced colours, which no picture follows, nor in a browser that takes no image-set() in a cursor */`,
+        `@media not (forced-colors: active) { @supports (cursor: ${probe}) { ${themes.join('\n\n')} } }`,
+        ''
+    ].join('\n');
 }

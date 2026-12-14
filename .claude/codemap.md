@@ -35,8 +35,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **brand-images.ts** (62) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), the icon a...
   - → e2e/answers, e2e/picture, core/lang, ui/themes, vite-plugins/pages
 - **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
-- **cursors.ts** (15) — The tank's cursors (src/tank/pixel-art/cursors.ts) written to public/cursors/: each one in each theme, at the page's size and at twice it.
-  - → tank/pixel-art/cursors, ui/themes
+- **cursors.ts** (33) — The tank's cursors (src/tank/pixel-art/cursors.ts) written out: each one in each theme at the page's size and at twice it, in public/curs...
+  - exports: CURSORS_OUT, cursorOutputs
+  - → tank/pixel-art/cursors
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
 - **gallery.ts** (17) — A gallery of real floors, to judge the decor's variety by eye (e2e/gallery.spec.ts): the production build in Chromium, a floor from each ...
 - **moderate.ts** (281) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
@@ -44,7 +45,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → shared/fish, shared/links, server/rules, server/store/backup, server/store/redis, server/store/store
 - **test-redis.ts** (48) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
 - **visual.ts** (53) — Visual tests (e2e/visual.spec.ts) in Playwright's Docker image, the one the browser test jobs run in: the same browser, fonts and system ...
-- tests: moderate.test.ts
+- tests: cursors.test.ts, moderate.test.ts
 
 ## server
 - **cookie.ts** (44) — The "my fish" cookie: `v1.<fish id>.<HMAC>` ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)).
@@ -216,11 +217,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **base.css** (269) — Page base: tokens, type, the bar at the top, and the 404's frame.
   - → styles/tokens.css
   - ← 404.html, index.html
+- **cursors.css** (26) — Written by scripts/cursors.ts (npm run media:cursors) from src/tank/pixel-art/cursors.ts: drawn again, never edited.
+  - ← styles/tank.css
 - **descent.css** (312) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts --dive above the surfac...
   - ← index.html
 - **seabed.css** (310) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (1919) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (1900) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+  - → styles/cursors.css
   - ← index.html
 - **tokens.css** (155) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
@@ -396,8 +400,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: card.test.ts, cast.test.ts, chroma.test.ts, colours.test.ts, data.test.ts, decor.test.ts, descent.test.ts, feeding.test.ts, fish-link.test.ts, glyphs.test.ts, keep-loading.test.ts, launch.test.ts, light.test.ts, list.test.ts, maker-fields.test.ts, mix.test.ts, pane.test.ts, personality.test.ts, pointer.test.ts, postcard.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, sky.test.ts, tabs.test.ts, turns.test.ts, words.test.ts
 
 ## src/tank/pixel-art
-- **cursors.ts** (128) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse on the water (an arrow), over a fish ...
-  - exports: CURSOR_DIR, CursorMode, CURSOR_MODES, outlined, cursorDrawing, cursorFile, cursorFiles, cursorValue
+- **cursors.ts** (148) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse on the water (an arrow), over a fish ...
+  - exports: CURSOR_DIR, CursorMode, CURSOR_MODES, outlined, cursorDrawing, cursorFile, cursorFiles, cursorValue, cursorCss
   - → ui/themes, tank/pixel-art/icons, tank/pixel-art/rows
   - ← scripts/cursors
 - **icons.ts** (116) — The icons in pixels: the maker's (docs/adr/0034-make-a-fish-on-the-fish.md), a die for a fish drawn at random, any of its six faces; a bo...
@@ -482,7 +486,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← ui/bar, ui/motion
 - **themes.ts** (24) — The themes the bar offers.
   - exports: THEMES, Theme, THEME_COLORS, THEME_INK, THEME_EVENT, isTheme
-  - ← e2e/picture, scripts/brand-images, scripts/cursors, tank/hues, tank/pixel-art/cursors, tank/tank, ui/bar, vite-plugins/head
+  - ← e2e/picture, scripts/brand-images, tank/hues, tank/pixel-art/cursors, tank/tank, ui/bar, vite-plugins/head
 - tests: bar.test.ts, motion.test.ts, storage.test.ts
 
 ## tests
