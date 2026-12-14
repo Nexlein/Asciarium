@@ -18,12 +18,17 @@ class Part extends EventTarget {
     hidden = false;
     textContent = '';
     readonly attributes = new Map<string, string>();
+    parentElement: Part | null = null;
     constructor(name: string) {
         super();
         this.name = name;
     }
     setAttribute(name: string, value: string) {
         this.attributes.set(name, value);
+    }
+    toggleAttribute(name: string, on: boolean) {
+        if (on) this.attributes.set(name, '');
+        else this.attributes.delete(name);
     }
     removeAttribute(name: string) {
         this.attributes.delete(name);
@@ -49,6 +54,7 @@ function start(chosen: Member, outcome: ReportResult = 'reported', open = true) 
         said: new Part('said')
     };
     parts.ask.hidden = true;
+    parts.foot.parentElement = new Part('pane');
     const asked = { sent: [] as Member[] };
     const reporting = createReporting(parts as unknown as ReportParts, 'en', {
         chosen: () => chosen,
@@ -145,6 +151,18 @@ describe('reporting a fish', () => {
         click(foot.yes);
         await answered();
         expect(foot.said.textContent).toBe('');
+    });
+
+    it('marks the pane while it asks, so the search gives the question its room, also when Report goes', () => {
+        const foot = start(nemo());
+        const asks = () => foot.foot.parentElement?.attributes.has('data-asking');
+        click(foot.report);
+        expect(asks()).toBe(true);
+        click(foot.no);
+        expect(asks()).toBe(false);
+        click(foot.report);
+        foot.reporting.enable(false);
+        expect(asks()).toBe(false);
     });
 
     it('drops the question on Escape, back on Report; with no question asked, leaves Escape to the list', () => {

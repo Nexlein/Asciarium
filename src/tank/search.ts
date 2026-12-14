@@ -13,8 +13,10 @@ import type { Found } from './data.ts';
 import { rowPieces } from './facts.ts';
 import { searchFoundText, spokenText } from './words.ts';
 
-/** The search's parts in the list's pane (index.html): its form, its field, its line, the place for the fish found. */
+/** The search's parts in the list's pane (index.html): the pane, its form, its field, its line, the place for the fish
+ * found. */
 export interface SearchParts {
+    pane: HTMLElement;
     form: HTMLFormElement;
     field: HTMLInputElement;
     said: HTMLElement;
@@ -27,7 +29,7 @@ export function searchParts(pane: HTMLElement): SearchParts | undefined {
     const field = form?.querySelector<HTMLInputElement>('.fish-search-field');
     const said = form?.querySelector<HTMLElement>('.fish-search-said');
     const rows = form?.querySelector<HTMLElement>('.fish-search-rows');
-    return form && field && said && rows ? { form, field, said, rows } : undefined;
+    return form && field && said && rows ? { pane, form, field, said, rows } : undefined;
 }
 
 /** What the search asks of the list. */
@@ -46,7 +48,7 @@ export interface SearchField {
 }
 
 export function createSearch(parts: SearchParts, lang: Lang, to: SearchHandlers): SearchField {
-    const { form, field, said, rows } = parts;
+    const { pane, form, field, said, rows } = parts;
     const words = DICTIONARIES[lang].tank;
     // Each search's turn: an answer to an older one, or to one the list closed on, is moot
     let turn = 0;
@@ -65,10 +67,12 @@ export function createSearch(parts: SearchParts, lang: Lang, to: SearchHandlers)
         item.append(button);
         return item;
     };
+    // The pane is marked while fish found show (data-found): they take the list's room (tank.css), with no :has()
     const show = (found: readonly Fish[]) => {
         const now = Date.now();
         rows.replaceChildren(...found.map((fish) => row(fish, now)));
         rows.hidden = found.length === 0;
+        pane.toggleAttribute('data-found', !rows.hidden);
     };
     const say = (text: string) => {
         said.textContent = text;

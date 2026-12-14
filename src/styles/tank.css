@@ -491,7 +491,7 @@
     top: 0;
     color: var(--food);
     font: 600 calc(16px * var(--size, 1)) / 1 var(--font-mono);
-    translate: -0.5ch -0.5lh;
+    translate: -0.5ch -0.5em;
     will-change: transform;
 }
 
@@ -534,15 +534,15 @@
     display: block;
 }
 
-/* A bubble or a crumb in pixels: its middle where its character's would be; a bubble's halo as the character's */
-.crumb > .motif {
+/* A bubble or a crumb in pixels: its middle where its character's would be (a line is an em high: line-height 1); a
+   bubble's halo as the character's */
+.crumb > .motif,
+.bubble > .motif {
     display: block;
-    translate: calc(0.5ch - 50%) calc(0.5lh - 50%);
+    translate: calc(0.5ch - 50%) calc(0.5em - 50%);
 }
 
 .bubble > .motif {
-    display: block;
-    translate: calc(0.5ch - 50%) calc(0.5lh - 50%);
     filter: drop-shadow(0 0 calc(var(--halo) / 2) color-mix(in oklab, var(--cold) 60%, transparent));
 }
 
@@ -1002,7 +1002,8 @@ html:not(.js) .intro-fish {
 /* The search at the top of the list (src/tank/search.ts), over a hairline: its label, the field and its button on one
    line, the line that says what came of it, then the fish found, as the rows under it. While they show, they take the
    room of the list's rows, links and foot, and scroll within it; the list comes back with a search that finds none, or
-   once the field is emptied */
+   once the field is emptied. Keyed on the pane's data-found and data-asking (src/tank/search.ts, src/tank/report.ts),
+   not :has(): Firefox before 121 would show the fish found over the list, and its buttons would act on the list's */
 .fish-search {
     display: flex;
     flex: none;
@@ -1012,17 +1013,17 @@ html:not(.js) .intro-fish {
     border-bottom: 1px solid var(--hair);
 }
 
-.fish-list:has(.fish-search-rows:not([hidden])) > :is(.fish-list-rows, .fish-list-links, .fish-list-foot) {
+.fish-list[data-found] > :is(.fish-list-rows, .fish-list-links, .fish-list-foot) {
     display: none;
 }
 
 /* While the list asks whether to report its fish chosen, the search gives its room to the question: a phone's pane
    could not hold both and the rows */
-.fish-list:has(.report-ask:not([hidden])) .fish-search {
+.fish-list[data-asking] .fish-search {
     display: none;
 }
 
-.fish-list:has(.fish-search-rows:not([hidden])) .fish-search {
+.fish-list[data-found] .fish-search {
     flex-shrink: 1;
     min-height: 0;
     border-bottom: 0;
@@ -1457,7 +1458,7 @@ html:not(.js) .intro-fish {
     background: color-mix(in oklab, var(--ink) 7%, transparent);
 }
 
-.maker-name-line:has(:focus-visible) {
+.maker-name-line:focus-within {
     outline: 2px solid var(--signal);
     outline-offset: 2px;
 }
@@ -1836,15 +1837,27 @@ html:not(.js) .intro-fish {
 }
 
 .fish-link-shown::before {
-    content: var(--open, '[') ' ' / '';
+    content: var(--open, '[') ' ';
     flex: none;
     color: var(--muted);
 }
 
 .fish-link-shown::after {
-    content: ' ' var(--close, ']') / '';
+    content: ' ' var(--close, ']');
     flex: none;
     color: var(--muted);
+}
+
+/* Not read out where content takes an alt text (Firefox 128, Safari 17.4). Kept apart: with var() in it, a browser
+   without would take the whole declaration and drop it at computed time, so a plain one before it would not stay */
+@supports (content: '' / '') {
+    .fish-link-shown::before {
+        content: var(--open, '[') ' ' / '';
+    }
+
+    .fish-link-shown::after {
+        content: ' ' var(--close, ']') / '';
+    }
 }
 
 @media (hover: hover) {

@@ -57,11 +57,13 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
     let sending = false;
     let allowed = false;
 
-    // The foot: the button, or the question in its place; the pane measures its new height itself (pane.ts)
+    // The foot: the button, or the question in its place; the pane measures its new height itself (pane.ts). The pane
+    // is marked while it asks (data-asking): the search gives the question its room (tank.css), with no :has()
     const asking = (on: boolean) => {
         if (ask.hidden === !on) return;
         ask.hidden = !on;
         report.hidden = on || !allowed;
+        foot.parentElement?.toggleAttribute('data-asking', on);
     };
     // The button reports the fish chosen: never the visitor's own, nor one already reported. Off, it keeps its place
     // in the Tab order (aria-disabled) and asks nothing
@@ -121,7 +123,7 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
             allowed = reports;
             report.hidden = !reports || !ask.hidden;
             if (reports) return;
-            ask.hidden = true;
+            asking(false);
             said.textContent = '';
         }
     };
