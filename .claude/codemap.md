@@ -73,7 +73,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Network, networksOf, clientNetworks, utcDay, utcHour, hashNetwork
   - → server/sign
   - ← server/instance-limit, server/limits, server/routes/fish, server/routes/me, server/routes/report, server/serve, server/store/memory, server/store/redis
-- **router.ts** (65) — Every route of the API, one table: `api/index.ts` answers all of them as one Vercel Function (vercel.json rewrites every address under /a...
+- **router.ts** (68) — Every route of the API, one table: `api/index.ts` answers all of them as one Vercel Function (vercel.json rewrites every address under /a...
   - exports: ROUTES, answer
   - → shared/api, server/http, server/instance-limit, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, server/settings
   - ← api/index, vite-plugins/api
@@ -155,8 +155,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/words
 
 ## shared
-- **api.ts** (169) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
-  - exports: FishList, readFishList, FOUND_PATH, FoundFish, readFoundFish, readMe, NewFish, SentLinks, LinksChange, Created, Me, OwnFish, Report, LINKS_STORE_CALLS, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, REPORT_STORE_CALLS, Health, ERRORS, NameRefusal, LinkRefusal, ApiError
+- **api.ts** (174) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+  - exports: FishList, readFishList, FOUND_PATH, FoundFish, readFoundFish, readMe, NewFish, SentLinks, LinksChange, Created, Me, OwnFish, fishOf, Report, LINKS_STORE_CALLS, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, REPORT_STORE_CALLS, Health, ERRORS, NameRefusal, LinkRefusal, ApiError
   - → shared/fish, shared/json, shared/links, shared/name, shared/time
   - ← e2e/answers, server/form-token, server/http, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/store/redis, tank/cast, tank/data, tank/links, tank/maker-fields, tank/maker, tank/school, tank/tank, tank/words
 - **fish.ts** (171) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
@@ -228,7 +228,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Water, Box, withName, cardSpot, Card, createCard
   - → core/lang, i18n/dictionaries, ui/motion, tank/cast, tank/download, tank/facts, tank/fish-link, tank/links, tank/pill, tank/pixel-art/icons, tank/render, tank/sim
   - ← tank/light, tank/pane, tank/tank
-- **cast.ts** (103) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
+- **cast.ts** (104) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Member, OWN_DEPTH, firstCast, arrival, nextSwap
   - → shared/api, shared/fish, tank/chance, tank/sim
   - ← tank/card, tank/download, tank/facts, tank/list, tank/pointer, tank/render, tank/report, tank/school, tank/tank, tank/words, tests/fixtures
@@ -243,7 +243,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ColourName, colourOf, SWATCHES
   - → shared/fish
   - ← tank/maker-fields, tank/words
-- **data.ts** (293) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish`, the visitor's own from `GET /api/me` and the fish a ...
+- **data.ts** (292) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish`, the visitor's own from `GET /api/me` and the fish a ...
   - exports: Catch, ReportResult, loadMe, loadFish, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender, LinksOutcome, saveLinks
   - → shared/api, shared/fish, shared/json, shared/links, shared/name, shared/time
   - ← tank/list, tank/maker, tank/my-links, tank/report, tank/tank, tank/words
@@ -255,7 +255,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: startDescent
   - → ui/motion, tank/chance, tank/descent, tank/screen, tank/sky
   - ← tank/tank
-- **descent.ts** (213) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts over the sea and sinks ...
+- **descent.ts** (215) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts over the sea and sinks ...
   - exports: DESCENT, DescentPlan, ENTRY, Entry, unsetCamera, planDescent, First, planEntries
   - → tank/chance, tank/glyphs, tank/launch, tank/screen
   - ← tank/descent-view, tank/tank
@@ -278,7 +278,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **field-error.ts** (55) — A typed field's error, as the maker's name (maker-fields.ts) and the links' fields (links.ts) say it: under the field, once it is left wi...
   - exports: FieldError, fieldError
   - ← tank/links, tank/maker-fields
-- **fish-link.ts** (57) — A link to a fish (docs/adr/0039-a-link-to-a-fish.md): the page's address in its language with `?fish=` and the fish's public number.
+- **fish-link.ts** (59) — A link to a fish (docs/adr/0039-a-link-to-a-fish.md): the page's address in its language with `?fish=` and the fish's public number.
   - exports: fishLink, linkedNumber, copier
   - → shared/fish, core/lang, tank/pill, tank/pixel-art/icons, tank/words
   - ← tank/card, tank/list, tank/tank
@@ -305,9 +305,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: linkList, LinkFields, linkFields
   - → shared/api, shared/links, core/lang, i18n/dictionaries, tank/facts, tank/field-error, tank/words
   - ← tank/card, tank/list, tank/maker-fields, tank/my-links
-- **list.ts** (287) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (289) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, ListPane, createList
-  - → core/lang, tank/cast, tank/data, tank/download, tank/facts, tank/links, tank/pane, tank/pill, tank/pixel-art/icons, tank/fish-link, tank/report, tank/words
+  - → core/lang, tank/cast, tank/data, tank/download, tank/facts, tank/links, tank/pane, tank/fish-link, tank/pill, tank/pixel-art/icons, tank/report, tank/words
   - ← tank/tank
 - **maker-fields.ts** (471) — The maker's form (maker.ts; docs/design.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): its parts in the page, and what i...
   - exports: randomParts, MakerParts, makerParts, MakerFields, makerFields
@@ -361,7 +361,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ReportParts, reportParts, Reporting, createReporting
   - → core/lang, tank/cast, tank/data, tank/words
   - ← tank/list
-- **school.ts** (209) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
+- **school.ts** (216) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, FADE, FishDrawer, School, Entrance, startSchool
   - → shared/api, shared/fish, tank/cast, tank/sim, tank/chance
   - ← tank/render, tank/tank
@@ -379,7 +379,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **tabs.ts** (75) — Tabs over a pane's fields (the maker's: maker-fields.ts), as the ARIA pattern has them: tabs that take one Tab stop, the arrows, Home and...
   - exports: tabAfter, Tabs, createTabs
   - ← tank/maker-fields
-- **tank.ts** (855) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+- **tank.ts** (866) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
   - → shared/api, shared/fish, core/lang, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/descent, tank/descent-view, tank/hues, tank/keep-loading, tank/feed, tank/fish-link, tank/launch, tank/light, tank/list, tank/maker, tank/maker-fields, tank/my-links, tank/pane, tank/parallax, tank/pointer, tank/personality, tank/render, tank/school, tank/seabed/seabed, tank/mix, tank/sim, tank/screen, tank/sky, tank/words
   - ← pages/home
@@ -387,7 +387,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TURN_STYLES, TurnStyle, TurnShape, Turn, Pose, drawTurn, aheadOf, poseOf
   - → shared/fish
   - ← tank/personality, tank/render, tank/sim
-- **words.ts** (288) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
+- **words.ts** (289) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
   - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, linkedHereText, linkedGoneText, copiedText, madeText, linkErrorText, linksText, linksTabText, linksOfText
   - → shared/api, shared/fish, shared/links, shared/name, shared/time, core/lang, i18n/dictionaries, tank/cast, tank/colours, tank/data
   - ← tank/download, tank/facts, tank/feed, tank/fish-link, tank/links, tank/list, tank/maker-fields, tank/maker, tank/my-links, tank/report, tank/tank

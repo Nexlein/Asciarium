@@ -104,22 +104,23 @@ test.describe("a fish's links", () => {
         page,
         isMobile
     }) => {
-        // One fish, with its links, out in the water (seedRandom), a seed per screen: on a narrow phone, a fish beside
-        // the words leaves a card this tall no clear place, and the card stays out of sight while the fish is held
-        await seedRandom(page, isMobile ? 0.3 : 0.5);
+        // One fish, with its links, still where it starts (reduced motion), out in the water (seedRandom). A phone as
+        // tall as an iPhone 17's screen: in Safari's shorter view of it, the words hide most of the water, and a fish
+        // reached past them leaves its card no clear place: it stays out of sight while held (cardSpot, card.ts), so
+        // whether it showed would depend on when the finger came
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        if (isMobile) await page.setViewportSize({ ...page.viewportSize()!, height: 874 });
+        await seedRandom(page);
         const [nemo] = linked();
         await answer(page, { fish: [nemo!] });
         await page.goto('/');
         const fish = page.locator('.tank .fish');
         const link = page.locator('.card .fish-link').nth(1);
-        // A swimming fish may slip from under the finger between aiming and the tap (WebKit): aim again until it holds
-        await expect(async () => {
-            const middle = await fish.evaluate(reachedMiddle);
-            expect(middle).toBeDefined();
-            const { x, y } = middle ?? { x: 0, y: 0 };
-            await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
-            await expect(link).toBeVisible({ timeout: 1000 });
-        }).toPass({ timeout: 15_000 });
+        let middle: { x: number; y: number } | undefined;
+        await expect.poll(async () => (middle = await fish.evaluate(reachedMiddle))).toBeDefined();
+        const { x, y } = middle ?? { x: 0, y: 0 };
+        await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.move(x, y));
+        await expect(link).toBeVisible();
         // The address itself is not fetched: the new tab is enough
         await page.context().route('https://github.com/**', (route) => route.fulfill({ body: 'GitHub' }));
         const [opened] = await Promise.all([page.context().waitForEvent('page'), isMobile ? link.tap() : link.click()]);
