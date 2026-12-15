@@ -499,7 +499,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: bead, star, flower, bud, shell, plume, eyes
   - → tank/world/chance, tank/pixel-art/rows
   - ← tank/seabed/compose, tank/seabed/scenes, tank/seabed/twins
-- **pieces.ts** (332) — The seabed's still pieces (docs/adr/0028-the-seabed-is-drawn-at-random.md): each a recognisable shape whose size, details and characters ...
+- **pieces.ts** (333) — The seabed's still pieces (docs/adr/0028-the-seabed-is-drawn-at-random.md): each a recognisable shape whose size, details and characters ...
   - exports: Rock, rock, bush, fan, TubeShape, tubeShape, tubes, Flowers, flowers, grass, starfish, SHELL_SHARE, trinket, turns, stalk, AnemoneShape, anemoneShape, anglesOf, PLUME_IN, eyes
   - → tank/world/chance, tank/world/glyphs, tank/seabed/grid
   - ← tank/draw/decor, tank/seabed/compose, tank/seabed/draw, tank/seabed/scenes, tank/seabed/twins, tank/seabed/types
@@ -530,8 +530,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Member, OWN_DEPTH, stranger, firstCast, arrival, bringing, nextSwap
   - → shared/api, shared/fish, tank/world/chance, tank/world/sim
   - ← tank/arrivals, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/draw/render, tank/list/list, tank/list/report, tank/list/search, tank/own, tank/pointer, tank/tank, tank/words, tank/world/school, tests/fixtures
-- **chance.ts** (72) — Chance for the whole tank: a seeded generator, so one seed gives one tank, and the few ways it is drawn from.
-  - exports: seeded, Random, between, Range, within, drawCount, drawWeighted, drawUpTo, drawOne, shuffled
+- **chance.ts** (79) — Chance for the whole tank: a seeded generator, so one seed gives one tank, and the few ways it is drawn from.
+  - exports: seeded, Random, between, Range, within, drawCount, drawNear, drawWeighted, drawUpTo, drawOne, shuffled
   - ← e2e/picture, tank/card/postcard, tank/draw/decor, tank/draw/descent-view, tank/draw/light, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/pixel-art/motifs, tank/seabed/budget, tank/seabed/compose, tank/seabed/figures, tank/seabed/ground, tank/seabed/life, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/world/cast, tank/world/descent, tank/world/exits, tank/world/glyphs, tank/world/launch, tank/world/mix, tank/world/personality, tank/world/school, tank/world/sim/bubbles, tank/world/sim/crumbs, tank/world/sim/entering, tank/world/sim/swim, tank/world/sim/types, tank/world/sim/world, tank/world/sky, tank/world/turns
 - **descent.ts** (218) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts over the sea and sinks ...
   - exports: DESCENT, DescentPlan, ENTRY, Entry, unsetCamera, planDescent, First, planEntry, planEntries
@@ -567,7 +567,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **sim.ts** (16) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): its one entry.
   - → tank/world/sim/bubbles, tank/world/sim/entering, tank/world/sim/leaving, tank/world/sim/crumbs, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types, tank/world/sim/world
   - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/bounds, tank/card/card, tank/draw/light, tank/draw/parallax, tank/draw/render, tank/own, tank/panes/hint, tank/panes/pane, tank/pointer, tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes, tank/seabed/seabed, tank/tank, tank/world/cast, tank/world/exits, tank/world/school
-- **sky.ts** (199) — The sky over the water as the page arrives (docs/adr/0036-the-page-arrives-from-above-the-water.md): the visitor's own hour sets the ligh...
+- **sky.ts** (200) — The sky over the water as the page arrives (docs/adr/0036-the-page-arrives-from-above-the-water.md): the visitor's own hour sets the ligh...
   - exports: Rare, PHASE_START, WEATHER, RARE_CHANCE, SKY, PHONE_SHARE, SkyPiece, SkyPlan, phaseAt, bodyAt, moonAge, drawWeather, drawRare, cloudText, planSky
   - → tank/world/chance, tank/world/screen-kind
   - ← tank/draw/descent-view, tank/tank

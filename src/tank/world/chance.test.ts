@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawCount, drawOne, drawUpTo, seeded, shuffled, within } from './chance.ts';
+import { drawCount, drawNear, drawOne, drawUpTo, seeded, shuffled, within } from './chance.ts';
 
 describe('the random', () => {
     it('draws a whole number from 0 to the highest, and one of a list: none from an empty one', () => {
@@ -42,5 +42,18 @@ describe('the random', () => {
         // Halves round away from 0 on either side of it, and a range upside down gives its least
         expect([0, 0.999_999].map((roll) => drawCount(() => roll, [-1.5, 1.5]))).toEqual([-2, 2]);
         expect([0, 0.999_999].map((roll) => drawCount(() => roll, [3, 1]))).toEqual([3, 3]);
+    });
+
+    it('draws a whole number near a draw within a range that is not whole, an end as often as it is reached', () => {
+        const random = seeded(12);
+        const tally = new Map<number, number>();
+        for (let i = 0; i < 16_000; i++) {
+            const drawn = drawNear(random, [0.3, 1.9]);
+            tally.set(drawn, (tally.get(drawn) ?? 0) + 1);
+        }
+        // 0 from 0.3 to 0.5, 1 to 1.5, 2 to 1.9: an eighth, five eighths and a quarter
+        expect((tally.get(0) ?? 0) / 16_000).toBeCloseTo(0.125, 1);
+        expect((tally.get(1) ?? 0) / 16_000).toBeCloseTo(0.625, 1);
+        expect((tally.get(2) ?? 0) / 16_000).toBeCloseTo(0.25, 1);
     });
 });

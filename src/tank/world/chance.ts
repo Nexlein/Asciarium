@@ -39,6 +39,13 @@ export function drawCount(random: () => number, [least, most]: Range): number {
     return low + drawUpTo(random, Math.max(0, whole(most) - low));
 }
 
+/** A whole number near a draw within a range whose ends a size or a share scales, so are not whole: each as likely as
+ * the part of the range nearest it, so an end barely reached comes as rarely as it is reached. A range of whole ends
+ * draws with `drawCount`. */
+export function drawNear(random: () => number, range: Range): number {
+    return Math.round(within(random, range));
+}
+
 /** One entry of a list that is not empty, each as likely as its `weight`, drawn with `random`. */
 export function drawWeighted<T extends { weight: number }>(random: () => number, list: readonly T[]): T {
     let left = random() * list.reduce((sum, { weight }) => sum + weight, 0);

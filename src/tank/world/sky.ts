@@ -2,7 +2,7 @@
 // own hour sets the light (dawn, day, dusk or night) and where the sun or the moon stands, the date the moon's phase;
 // the weather and every piece of the sky are drawn at random, within ranges, so no two arrivals look alike. The hour is
 // the browser's: nothing about the visitor leaves the page. Pure: descent-view.ts paints it.
-import { drawCount, drawOne, drawWeighted, within } from './chance.ts';
+import { drawCount, drawNear, drawOne, drawWeighted, within } from './chance.ts';
 import type { Random, Range } from './chance.ts';
 import type { Screen } from './screen-kind.ts';
 
@@ -139,9 +139,10 @@ function birdText(random: Random): string {
     return random() < WINGLESS ? 'v' : `${wing}v${wing}`;
 }
 
-/** A whole count drawn from a range, its ends scaled by `share`. */
+/** A whole count drawn from a range, its ends scaled by `share`: a wide sky's whole ends each as likely, a phone's
+ * share of them, no longer whole, near a draw within it. */
 function count(random: Random, [least, most]: Range, share = 1): number {
-    return drawCount(random, [least * share, most * share]);
+    return share === 1 ? drawCount(random, [least, most]) : drawNear(random, [least * share, most * share]);
 }
 
 /** The sky at `now`, for this screen, its weather and pieces drawn with `random`. */
