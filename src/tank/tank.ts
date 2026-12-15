@@ -7,7 +7,7 @@
 // (feed-button.ts); the hint a first visit finds (hint.ts). Fish come and go their ways (arrivals.ts), in the room the
 // tank leaves them (bounds.ts).
 import { fishOf } from '../../shared/api.ts';
-import type { Lang } from '../core/lang.ts';
+import { langOf } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { partsIn } from '../ui/parts.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
@@ -54,11 +54,6 @@ const NEAR = 2;
 /** How wide the water beside the words must be for a pinch asked for with a key to fall there, in pixels; past
  * them, anywhere. */
 const BESIDE_WORDS = 160;
-
-/** The page's language, from <html lang>. */
-function pageLang(): Lang {
-    return document.documentElement.lang === 'fr' ? 'fr' : 'en';
-}
 
 /** One random seed per visit: the world takes its own path each time. Motion only, so no secret rests on it. */
 function seed(): number {
@@ -145,7 +140,7 @@ export function startTank(): void {
     // How the fish come into the water and leave it: the visitor's own from the maker, the first cast as the page
     // arrives, and those swapped in and out
     const arrivals = createArrivals({ world, words, parallax, descent });
-    const lang = pageLang();
+    const lang = langOf(document.documentElement.lang);
     const card = createCard(tank, lang);
     // The panes under the words, one open at a time: the list, the maker and the visitor's own links
     const panes = createPanes();
