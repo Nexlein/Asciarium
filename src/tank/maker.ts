@@ -13,7 +13,8 @@ import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
 import { PREVIEW_FACING } from './maker-stage.ts';
 import type { PreviewBox } from './maker-stage.ts';
-import { createPane, focusFree } from './pane.ts';
+import { focusFree } from './pane.ts';
+import type { Panes } from './pane.ts';
 import { linkErrorText, makeFailedText, nameErrorText, notAddedText } from './words.ts';
 
 /** What the maker asks of the page. */
@@ -65,7 +66,7 @@ export interface FishMaker {
     land(): void;
 }
 
-export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): FishMaker {
+export function createMaker(parts: MakerParts, lang: Lang, panes: Panes, to: MakerHandlers): FishMaker {
     const { button, pane, surprise, trap, said, send, cancel } = parts;
     const sender = createFishSender();
     // Built at the first opening
@@ -76,7 +77,7 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     const land = () => {
         for (const animation of moving) animation.finish();
     };
-    const glass = createPane(button, pane, {
+    const glass = panes.add(button, pane, {
         opening() {
             to.opens();
             fields ??= makerFields(parts, lang);

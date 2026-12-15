@@ -9,7 +9,8 @@ import { saveLinks } from './data.ts';
 import type { LinksOutcome } from './data.ts';
 import { linkFields } from './links.ts';
 import type { LinkFields } from './links.ts';
-import { createPane, focusFree } from './pane.ts';
+import { focusFree } from './pane.ts';
+import type { Panes } from './pane.ts';
 import { paint } from './render.ts';
 import { linkErrorText, linksText } from './words.ts';
 
@@ -58,11 +59,11 @@ export interface MyLinks {
     enable(on: boolean): void;
 }
 
-export function createMyLinks(parts: MyLinksParts, lang: Lang, to: MyLinksHandlers): MyLinks {
+export function createMyLinks(parts: MyLinksParts, lang: Lang, panes: Panes, to: MyLinksHandlers): MyLinks {
     const { button, pane, fish, name, fields: place, said, save, close } = parts;
     // Built at the first opening, from the fish's links
     let fields: LinkFields | undefined;
-    const glass = createPane(button, pane, {
+    const glass = panes.add(button, pane, {
         opening() {
             const own = to.own();
             if (own) {

@@ -32,7 +32,7 @@ import { makerParts } from './maker-fields.ts';
 import type { MakerParts } from './maker-fields.ts';
 import { createMyLinks, myLinksParts } from './my-links.ts';
 import type { MyLinksParts } from './my-links.ts';
-import { focusFree, shownPane } from './pane.ts';
+import { createPanes, focusFree } from './pane.ts';
 import { relayoutOn, runWhileShown } from './loop.ts';
 import { createOwn } from './own.ts';
 import { createParallax } from './parallax.ts';
@@ -206,6 +206,8 @@ export function startTank(): void {
     const arrivals = createArrivals({ world, words, parallax, descent });
     const lang = pageLang();
     const card = createCard(tank, lang);
+    // The panes under the words, one open at a time: the list, the maker and the visitor's own links
+    const panes = createPanes();
     // The words, as last laid out, and with the hint under them while it shows: the card keeps clear of them, so it
     // never takes their buttons' presses
     let wordsBox: Box | undefined;
@@ -234,7 +236,7 @@ export function startTank(): void {
         light?.draw(world);
         drawer.resize(width);
         school?.draw();
-        shownPane()?.measure();
+        panes.shown()?.measure();
         card.measure();
         attention.place();
         decor.resize(width, height);
@@ -281,7 +283,7 @@ export function startTank(): void {
         drawer,
         parallax,
         water: size,
-        clear: () => shownPane()?.area() ?? wordsArea,
+        clear: () => panes.shown()?.area() ?? wordsArea,
         chosen: () => list.chosen(),
         hint,
         arrived: () => arrived,
@@ -291,7 +293,7 @@ export function startTank(): void {
         lang
     });
     // The list of fish: it looks at a fish, reports it and finds one by its link
-    const list = createList(listing, lang, {
+    const list = createList(listing, lang, panes, {
         find: searchLink,
         bring: (fish) => attention.bring(fish),
         cast: () => school?.cast ?? [],
@@ -320,7 +322,7 @@ export function startTank(): void {
     });
 
     // The maker, for a browser without a fish: the fish made or found comes in as the visitor's own (own.ts)
-    const maker = createMaker(making, lang, {
+    const maker = createMaker(making, lang, panes, {
         opens: () => sayOwn(''),
         // Held still, it is let go nowhere: it shows at once where it swims, as one found does
         made: (fish) => own.found({ status: 'swimming', fish }, holdStill() ? undefined : maker.letGo(tank)),
@@ -332,7 +334,7 @@ export function startTank(): void {
     // The visitor's own links, while their fish swims: the pane changes them, and the fish as the API now keeps it
     // takes the place of the one swimming, in its card and the list
     const ownMember = () => school?.cast.find((member) => member.own);
-    const myLinks = createMyLinks(linking, lang, {
+    const myLinks = createMyLinks(linking, lang, panes, {
         own: () => ownMember()?.fish,
         saved(fish) {
             const mine = ownMember();

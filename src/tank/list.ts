@@ -13,7 +13,7 @@ import type { ReportResult } from './data.ts';
 import { downloadFish } from './download.ts';
 import { rowPieces } from './facts.ts';
 import { linkList } from './links.ts';
-import { createPane } from './pane.ts';
+import type { Panes } from './pane.ts';
 import { copier } from './fish-link.ts';
 import { showIcon } from './pill.ts';
 import { DOWNLOAD } from './pixel-art/icons.ts';
@@ -110,8 +110,8 @@ interface ListHandlers {
     bring(fish: Fish): void;
 }
 
-/** The list of fish, as the page drives it: its rows and its foot, in a pane it owns (pane.ts). Not a Pane itself:
- * `shownPane()` gives the pane open. */
+/** The list of fish, as the page drives it: its rows and its foot, in a pane of `panes` it owns (pane.ts). Not a Pane
+ * itself: `panes.shown()` gives the pane open. */
 export interface ListPane {
     /** The fish this element's row shows, if any. */
     find(target: EventTarget | null): Member | undefined;
@@ -125,7 +125,7 @@ export interface ListPane {
     refresh(): void;
 }
 
-export function createList(parts: ListParts, lang: Lang, to: ListHandlers): ListPane {
+export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListHandlers): ListPane {
     const { button, pane, rows, links, download, downloadIcon, copy, copyIcon, copied } = parts;
     let shown: { option: HTMLElement; member: Member }[] = [];
     // The chosen row, and the letters typed lately
@@ -181,7 +181,7 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         for (const action of [download, copy]) action.setAttribute('aria-disabled', String(!shown[at]));
     };
     // Built afresh on each opening, within the room under the words (pane.ts): its rows give way, its foot stays whole
-    const glass = createPane(button, pane, {
+    const glass = panes.add(button, pane, {
         opening() {
             build();
             reporting.open();

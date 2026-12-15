@@ -2,8 +2,8 @@
 // it, Escape closes it, one pane is open at a time, and it measures itself again when it grows. The browser tests
 // (e2e/tank-list.spec.ts, e2e/tank-maker.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPane, focusFree, shownPane } from './pane.ts';
-import type { Pane } from './pane.ts';
+import { createPanes, focusFree } from './pane.ts';
+import type { Pane, Panes } from './pane.ts';
 
 /** The element that has the focus. */
 let focused: Part | undefined;
@@ -60,7 +60,11 @@ class Watcher {
 const resized = (part: Part) =>
     Watcher.all.filter(({ parts }) => parts.has(part)).forEach(({ changed }) => changed([{ target: part }]));
 
+/** The panes of each test: one open at a time. */
+let panes: Panes;
+
 beforeEach(() => {
+    panes = createPanes();
     focused = undefined;
     Watcher.all = [];
     vi.stubGlobal('ResizeObserver', Watcher);
@@ -73,7 +77,7 @@ beforeEach(() => {
     vi.stubGlobal('HTMLElement', Part);
 });
 afterEach(() => {
-    shownPane()?.close();
+    panes.shown()?.close();
     vi.unstubAllGlobals();
 });
 
@@ -88,7 +92,7 @@ function start() {
     pane.children.push(control);
     pane.hidden = true;
     const told: string[] = [];
-    const shown: Pane = createPane(button as unknown as HTMLElement, pane as unknown as HTMLElement, {
+    const shown: Pane = panes.add(button as unknown as HTMLElement, pane as unknown as HTMLElement, {
         opening: () => told.push(`opening, ${pane.hidden ? 'hidden' : 'shown'}`),
         opened: () => told.push(`opened, ${pane.hidden ? 'hidden' : 'shown'}`),
         closed: () => told.push('closed')
@@ -115,12 +119,12 @@ describe('a pane under the words', () => {
         click(button);
         expect([pane.hidden, button.attributes.get('aria-expanded')]).toEqual([false, 'true']);
         expect(told).toEqual(['opening, hidden', 'opened, shown']);
-        expect(shownPane()).toBe(shown);
+        expect(panes.shown()).toBe(shown);
         expect(under.attributes.has('data-pane-open')).toBe(true);
         click(button);
         expect([pane.hidden, button.attributes.get('aria-expanded')]).toEqual([true, 'false']);
         expect(told.at(-1)).toBe('closed');
-        expect(shownPane()).toBeUndefined();
+        expect(panes.shown()).toBeUndefined();
         expect(under.attributes.has('data-pane-open')).toBe(false);
     });
 
@@ -133,7 +137,7 @@ describe('a pane under the words', () => {
         expect([list.pane.hidden, maker.pane.hidden]).toEqual([true, false]);
         expect(under.attributes.has('data-pane-open')).toBe(true);
         expect(list.told.at(-1)).toBe('closed');
-        expect(shownPane()).toBe(maker.shown);
+        expect(panes.shown()).toBe(maker.shown);
         expect(focused).toBe(list.control);
     });
 
