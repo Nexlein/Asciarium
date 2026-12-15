@@ -86,7 +86,7 @@ interface TankParts {
     linkedLine: HTMLElement;
     listing: ListParts;
     making: MakerParts;
-    editing: MyLinksParts;
+    myLinksPane: MyLinksParts;
     feeding: FeedParts;
     hinting: HintParts;
     bar: HTMLElement | null;
@@ -107,7 +107,7 @@ function tankParts(): TankParts | undefined {
     const linkedLine = words?.querySelector<HTMLElement>('.intro-linked');
     const listing = words && listParts(words);
     const making = words && makerParts(words);
-    const editing = words && myLinksParts(words);
+    const myLinksPane = words && myLinksParts(words);
     const feeding = tank && words && feedParts(tank, words);
     const hinting = words && hintParts(words);
     if (
@@ -124,7 +124,7 @@ function tankParts(): TankParts | undefined {
         !linkedLine ||
         !listing ||
         !making ||
-        !editing ||
+        !myLinksPane ||
         !feeding ||
         !hinting
     )
@@ -144,7 +144,7 @@ function tankParts(): TankParts | undefined {
         linkedLine,
         listing,
         making,
-        editing,
+        myLinksPane,
         feeding,
         hinting,
         bar
@@ -168,7 +168,7 @@ export function startTank(): void {
         linkedLine,
         listing,
         making,
-        editing,
+        myLinksPane,
         feeding,
         hinting,
         bar
@@ -320,7 +320,7 @@ export function startTank(): void {
 
     // The visitor's own links, while their fish swims: the pane changes them, and the fish as the API now keeps it
     // takes the place of the one swimming (own.ts)
-    const myLinks = createMyLinks(editing, lang, panes, {
+    const myLinks = createMyLinks(myLinksPane, lang, panes, {
         own: () => own.member()?.fish,
         saved: (fish) => own.saved(fish),
         gone: () => own.linksGone(),
@@ -341,7 +341,7 @@ export function startTank(): void {
             return scatter(world, x);
         }
     });
-    for (const { button } of [listing, making, editing]) button.addEventListener('click', () => feeder.stop());
+    for (const { button } of [listing, making, myLinksPane]) button.addEventListener('click', () => feeder.stop());
 
     // The visitor's own fish: where it stands, and how it comes in
     const own = createOwn({
@@ -355,7 +355,7 @@ export function startTank(): void {
         asked,
         focus: {
             maker: { pane: making.pane, button: making.button },
-            links: { pane: editing.pane, button: editing.button },
+            myLinks: { pane: myLinksPane.pane, button: myLinksPane.button },
             listButton: listing.button,
             ownLine
         },

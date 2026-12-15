@@ -47,7 +47,7 @@ function start() {
         asked: 1,
         focus: {
             maker: { pane: part(), button: part() },
-            links: { pane: part(), button: part() },
+            myLinks: { pane: part(), button: part() },
             listButton: part(),
             ownLine: part()
         },

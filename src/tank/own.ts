@@ -35,7 +35,7 @@ interface OwnFrom {
     asked: number | undefined;
     focus: {
         maker: { pane: HTMLElement; button: HTMLElement };
-        links: { pane: HTMLElement; button: HTMLElement };
+        myLinks: { pane: HTMLElement; button: HTMLElement };
         listButton: HTMLElement;
         ownLine: HTMLElement;
     };
@@ -158,7 +158,7 @@ export function createOwn(from: OwnFrom): Own {
         if (attention.held() === mine) attention.reshow();
     };
     const linksGone = async () => {
-        const ours = focusFree(focus.links.pane, focus.links.button);
+        const ours = focusFree(focus.myLinks.pane, focus.myLinks.button);
         const stands = await gone();
         if (stands && ours) focus.ownLine.focus();
         return stands;
