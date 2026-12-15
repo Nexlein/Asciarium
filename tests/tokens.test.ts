@@ -1,12 +1,12 @@
 // The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, as an
-// anemone takes it and as a fish does (src/tank/chroma.ts), also on a fish's card of glass over the water and on the
+// anemone takes it and as a fish does (src/tank/draw/chroma.ts), also on a fish's card of glass over the water and on the
 // row chosen in the list of fish, the bar reads on the water and its rays, and the no-JavaScript fallback for a light
 // system preference repeats Daylight's values exactly. The canvas draws in the page's monospace.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HUE_MAX } from '../shared/fish.ts';
-import { vividChroma } from '../src/tank/chroma.ts';
+import { vividChroma } from '../src/tank/draw/chroma.ts';
 import { MONO } from '../src/tank/world/glyphs.ts';
 import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { THEMES } from '../src/ui/themes.ts';
@@ -245,7 +245,7 @@ describe('themes', () => {
         expect(most).toBeGreaterThan(Number(tokens['--fish-c']));
         for (let hue = 0; hue <= HUE_MAX; hue += 1) {
             expect(vividChroma(lightness, most, hue), `hue ${hue}`).toBeGreaterThanOrEqual(Number(tokens['--fish-c']));
-            // The screen shows it: inside sRGB as computed apart from src/tank/chroma.ts
+            // The screen shows it: inside sRGB as computed apart from src/tank/draw/chroma.ts
             const colour = fromOklch(lightness, vividChroma(lightness, most, hue), hue);
             expect(
                 colour.every((channel) => channel >= -1e-4 && channel <= 1 + 1e-4),

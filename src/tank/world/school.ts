@@ -22,7 +22,7 @@ export const OUT_MOST = 25;
 /** A fish's line as drawn, in pixels. */
 type Size = Pick<Swimmer, 'width' | 'height' | 'count'>;
 
-/** What draws the fish (src/tank/render.ts). */
+/** What draws the fish (src/tank/draw/render.ts). */
 export interface FishDrawer {
     /** Builds a fish, and gives its size: its line's width and height in pixels, and how many characters it has. */
     add(member: Member): Size;

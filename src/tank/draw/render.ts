@@ -3,23 +3,23 @@
 // also bend with its body's wave, at twelve places a beat (docs/adr/0026-the-fish-swim-in-twelve-places-a-beat.md). Widths are measured on a canvas:
 // the page's layout is read only on a visitor's action (nameBox, nearest). A fish's line and glow are written here for
 // its card and its row in the list too (paint, glowLike).
-import { drawFish, fishSegments } from '../../shared/fish.ts';
-import type { FishParts, FishSegment } from '../../shared/fish.ts';
-import { OVERHANG } from './bounds.ts';
-import type { Member } from './world/cast.ts';
-import { GLYPHS, MONO } from './world/glyphs.ts';
+import { drawFish, fishSegments } from '../../../shared/fish.ts';
+import type { FishParts, FishSegment } from '../../../shared/fish.ts';
+import { OVERHANG } from '../bounds.ts';
+import type { Member } from '../world/cast.ts';
+import { GLYPHS, MONO } from '../world/glyphs.ts';
 import { tint } from './hues.ts';
-import { LAUNCH } from './world/launch.ts';
-import { PLAIN_SWIM } from './world/personality.ts';
-import type { Body } from './world/personality.ts';
-import * as motifs from './pixel-art/motifs.ts';
-import { motifArt } from './pixel-art/svg.ts';
-import type { FishDrawer } from './world/school.ts';
-import { screen } from './screen.ts';
-import { clamp, mouthOpen } from './world/sim.ts';
-import type { Bubble, Crumb, Depth, Swimmer } from './world/sim.ts';
-import { poseOf } from './world/turns.ts';
-import type { Turn } from './world/turns.ts';
+import { LAUNCH } from '../world/launch.ts';
+import { PLAIN_SWIM } from '../world/personality.ts';
+import type { Body } from '../world/personality.ts';
+import * as motifs from '../pixel-art/motifs.ts';
+import { motifArt } from '../pixel-art/svg.ts';
+import type { FishDrawer } from '../world/school.ts';
+import { screen } from '../screen.ts';
+import { clamp, mouthOpen } from '../world/sim.ts';
+import type { Bubble, Crumb, Depth, Swimmer } from '../world/sim.ts';
+import { poseOf } from '../world/turns.ts';
+import type { Turn } from '../world/turns.ts';
 
 /** A fish's font size on each plane, far to near, in pixels: on a wide screen, on a phone (14 at least there, as
  * docs/adr/0010-accessibility-and-motion.md asks). */

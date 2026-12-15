@@ -13,7 +13,7 @@ import { PLAIN_SWIM } from './world/personality.ts';
 import { DIE_FACES, die } from './pixel-art/icons.ts';
 import type { DieFace } from './pixel-art/icons.ts';
 import { showIcon } from './pill.ts';
-import { swimAt, swimmingSegments } from './render.ts';
+import { swimAt, swimmingSegments } from './draw/render.ts';
 
 /** The way the preview's fish faces: the way it swims off once let go (maker.ts). */
 export const PREVIEW_FACING = 'right';

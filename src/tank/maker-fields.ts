@@ -14,7 +14,7 @@ import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import { drawOne } from './world/chance.ts';
 import { SWATCHES } from './colours.ts';
 import { fieldError } from './field-error.ts';
-import { tint } from './hues.ts';
+import { tint } from './draw/hues.ts';
 import { linkFields } from './links.ts';
 import { createStage } from './maker-stage.ts';
 import type { Stage } from './maker-stage.ts';

@@ -1,9 +1,9 @@
 // The seabed's life (docs/adr/0028-the-seabed-is-drawn-at-random.md): what the composer let move does, each at its
-// own tempo, by Web Animations the compositor runs, as the decor's (src/tank/decor.ts). A pose shows in turn with
+// own tempo, by Web Animations the compositor runs, as the decor's (src/tank/draw/decor.ts). A pose shows in turn with
 // the other by its opacity; nothing is rewritten while it moves. Reduced motion leaves the seabed as drawn, the crab
 // gone; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../../ui/motion.ts';
-import { endless } from '../decor.ts';
+import { endless } from '../draw/decor.ts';
 import { between, drawOne } from '../world/chance.ts';
 import type { Living } from './compose.ts';
 import type { DrawnSeabed, Posed, Way } from './draw.ts';

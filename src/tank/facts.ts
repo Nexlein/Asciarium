@@ -3,7 +3,7 @@
 // states. Built with textContent; each lays the pieces out its own way, and words them its own way (Form).
 import type { Lang } from '../core/lang.ts';
 import type { Member } from './world/cast.ts';
-import { paint } from './render.ts';
+import { paint } from './draw/render.ts';
 import { dateText, daysText, longDateText, longDaysText, marksText, numberText, statesText } from './words.ts';
 
 /** A span with a class and its text: a piece of a card or of a row of the list. */

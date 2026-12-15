@@ -3,7 +3,7 @@
 import { vi } from 'vitest';
 import { member, numbered } from '../../tests/fixtures.ts';
 import { createAttention } from './attention.ts';
-import type { NameBox } from './render.ts';
+import type { NameBox } from './draw/render.ts';
 import type { School } from './world/school.ts';
 import { addFish, createWorld } from './world/sim.ts';
 

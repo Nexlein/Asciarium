@@ -23,10 +23,10 @@ A fish made joined the tank at once ([ADR 0022](0022-make-a-fish-in-the-page.md)
 ## Consequences
 
 - The world takes a fish let in three ways (`Launch` and `addFish` in `src/tank/world/sim/entering.ts`): where the preview's swim ended, past a wall, or from the surface. `settleWorld` ends a dive and brings a fish past a wall into the tank, for the pause.
-- The name under a fish past a wall stays out of sight with it: it moves along no further than it overhangs the fish (`nameShift` in `src/tank/render.ts`), and the fish starts out further by how much wider its name is (`nameOverhang`).
+- The name under a fish past a wall stays out of sight with it: it moves along no further than it overhangs the fish (`nameShift` in `src/tank/draw/render.ts`), and the fish starts out further by how much wider its name is (`nameOverhang`).
 - The hand-off is sized from the preview's characters measured at rest and the fish's width as the tank draws it (`lineWidth`). Characters this small may be drawn a pixel wider on some screens: a few percent, under the coast's fade.
 - A resize while a fish comes in keeps it as far out; a tap leaves a fish past a wall alone.
-- Tests: `src/tank/world/launch.test.ts` (the draw, every range and its ends, the swim's path and frames, the dive), `src/tank/world/sim/entering.test.ts` (each way in the world, held, the pause, a resize), `src/tank/world/school.test.ts`, `src/tank/render.test.ts`, `e2e/tank-maker.spec.ts` (each way, its hand-off, the pause during each, Escape).
+- Tests: `src/tank/world/launch.test.ts` (the draw, every range and its ends, the swim's path and frames, the dive), `src/tank/world/sim/entering.test.ts` (each way in the world, held, the pause, a resize), `src/tank/world/school.test.ts`, `src/tank/draw/render.test.ts`, `e2e/tank-maker.spec.ts` (each way, its hand-off, the pause during each, Escape).
 - Revisit if a way looks wrong on a screen size or a browser, or to add a fourth way: a row in `LAUNCH`, a branch in `planLaunch` and `launch`.
 
 ## Errata

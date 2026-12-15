@@ -11,7 +11,7 @@ import { linkFields } from './links.ts';
 import type { LinkFields } from './links.ts';
 import { focusFree } from './pane.ts';
 import type { Panes } from './pane.ts';
-import { paint } from './render.ts';
+import { paint } from './draw/render.ts';
 import { linkErrorText, linksText } from './words.ts';
 
 /** The pane's parts in the page (index.html): the button beside the count, and in the pane the fish and its name,

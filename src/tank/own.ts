@@ -15,7 +15,7 @@ import type { ListPane } from './list.ts';
 import type { FishMaker, LetGo } from './maker.ts';
 import type { MyLinks } from './my-links.ts';
 import { focusFree } from './pane.ts';
-import type { ShownFish } from './render.ts';
+import type { ShownFish } from './draw/render.ts';
 import type { School } from './world/school.ts';
 import type { Launch } from './world/sim.ts';
 import { madeText, ownText } from './words.ts';

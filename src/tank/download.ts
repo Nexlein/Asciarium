@@ -7,7 +7,7 @@ import { fishSegments } from '../../shared/fish.ts';
 import { SITE } from '../../shared/site.ts';
 import type { Lang } from '../core/lang.ts';
 import type { Member } from './world/cast.ts';
-import { tint } from './hues.ts';
+import { tint } from './draw/hues.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
 import { numberText, sinceText } from './words.ts';

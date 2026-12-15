@@ -4,15 +4,15 @@
 // which the compositor runs (CSS keyframes that read var() ran on the main thread). The floor is the seabed's, which
 // moves its own (src/tank/seabed/). The marine snow is made here: it is motion only. Reduced motion leaves the decor
 // still as drawn; the pause holds every animation where it is.
-import { motionPaused, prefersReducedMotion } from '../ui/motion.ts';
-import { OVERHANG } from './bounds.ts';
-import { GLYPHS, glyph } from './world/glyphs.ts';
-import * as motifs from './pixel-art/motifs.ts';
-import { motifArt } from './pixel-art/svg.ts';
-import { screen } from './screen.ts';
-import { stalk, turns } from './seabed/pieces.ts';
-import { between } from './world/chance.ts';
-import type { Random } from './world/chance.ts';
+import { motionPaused, prefersReducedMotion } from '../../ui/motion.ts';
+import { OVERHANG } from '../bounds.ts';
+import { GLYPHS, glyph } from '../world/glyphs.ts';
+import * as motifs from '../pixel-art/motifs.ts';
+import { motifArt } from '../pixel-art/svg.ts';
+import { screen } from '../screen.ts';
+import { stalk, turns } from '../seabed/pieces.ts';
+import { between } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 
 /** Snow specks on a wide screen and on a phone; a third of them in front, big and out of focus. */
 const SNOW = { wide: 26, phone: 12 } as const;

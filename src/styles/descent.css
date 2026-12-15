@@ -1,6 +1,6 @@
 /*
  * The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts
- * --dive above the surface and sinks into the tank in --sink, after --sink-from (src/tank/descent-view.ts draws them).
+ * --dive above the surface and sinks into the tank in --sink, after --sink-from (src/tank/draw/descent-view.ts draws them).
  * Each layer starts lower by its share of the way (--k), the near ones most, so the depth shows; the light, the words
  * and the controls come in once under. Only with JavaScript on, motion allowed and the visitor's pause off: otherwise,
  * once it has arrived (.arrived), for a link to a part of the page (html.fragment, from the head script before the

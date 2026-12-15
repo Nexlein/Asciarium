@@ -1,7 +1,7 @@
 /*
  * The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md). Light from
  * above, then planes back to front: far, middle (fish), floor, near (fish, bubbles), front (out of focus). Every
- * piece here is still; src/tank/decor.ts sets the decor moving, src/tank/tank.ts the rest. Colours: tokens.css.
+ * piece here is still; src/tank/draw/decor.ts sets the decor moving, src/tank/tank.ts the rest. Colours: tokens.css.
  */
 
 @import './cursors.css';
@@ -328,8 +328,8 @@
 /* What moves through the water: made by src/tank/ */
 
 /* A fish: one line of characters, each part in its own hue, at the theme's lightness and as much chroma as sRGB
-   holds it (--hue and --chroma, from a part's data-hue: src/tank/hues.ts; docs/design.md).
-   src/tank/render.ts sets its font size per plane and screen; the far ones are hazed into the water. A mouse finds it
+   holds it (--hue and --chroma, from a part's data-hue: src/tank/draw/hues.ts; docs/design.md).
+   src/tank/draw/render.ts sets its font size per plane and screen; the far ones are hazed into the water. A mouse finds it
    through its planes, over a small margin (::before); a finger takes the fish nearest to it (src/tank/pointer.ts) */
 .fish {
     position: absolute;
@@ -354,7 +354,7 @@
     pointer-events: none;
 }
 
-/* The fish the visitor looks at glows in its body's colour (src/tank/render.ts: glowLike) */
+/* The fish the visitor looks at glows in its body's colour (src/tank/draw/render.ts: glowLike) */
 .fish-held {
     filter: drop-shadow(0 0 10px oklch(var(--fish-l) var(--chroma) var(--hue) / 70%));
 }
@@ -377,12 +377,12 @@
     color: color-mix(in oklab, var(--tone) 55%, var(--water-mid));
 }
 
-/* A box, so it can swim off: the visitor's fish let go from the maker (src/tank/render.ts, launch) */
+/* A box, so it can swim off: the visitor's fish let go from the maker (src/tank/draw/render.ts, launch) */
 .fish-line {
     display: inline-block;
 }
 
-/* The swim (src/tank/render.ts, swimmingSegments): each character of a near or middle fish, and of the maker's preview,
+/* The swim (src/tank/draw/render.ts, swimmingSegments): each character of a near or middle fish, and of the maker's preview,
    rises and falls with its body's wave and leans with its slope, as far as its body sways (--sway, --lean, per fish:
    src/tank/world/personality.ts) and as it swims now (--swing: less as it glides or rests). --beat is where the wave is,
    written as it reaches its next place: before the first, and under the pause, the line stays straight */
@@ -397,7 +397,7 @@
     rotate: none;
 }
 
-/* A half-turn (src/tank/render.ts, turnAt): each character of a turning fish is a part of its own, moved, scaled and
+/* A half-turn (src/tank/draw/render.ts, turnAt): each character of a turning fish is a part of its own, moved, scaled and
    stacked as its turn says (src/tank/world/turns.ts); the side going back is hazed into the water (--haze), and a
    scrambled character glows as it settles. Each is a layer of its own while it turns, so a move does not paint its
    fish again (docs/adr/0027-a-fish-turns-round-in-its-own-way.md). Under the pause and reduced motion, a turn ends
@@ -439,7 +439,7 @@
 }
 
 /* The visitor's own fish carries its name under it, moved along by a wall to stay in the tank (--name-shift, set by
-   src/tank/render.ts, which measures the name in this font: NAME) */
+   src/tank/draw/render.ts, which measures the name in this font: NAME) */
 .fish-own {
     position: absolute;
     left: 50%;
@@ -459,7 +459,7 @@
     will-change: transform;
 }
 
-/* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/render.ts) */
+/* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/draw/render.ts) */
 .bubble {
     --halo: calc(3px + var(--glow, 0.5) * 6px);
 
@@ -483,7 +483,7 @@
     text-shadow: 0 0 5px var(--snow);
 }
 
-/* A crumb of food (src/tank/render.ts, docs/adr/0038-feeding-the-fish.md): its middle on its point, in characters as
+/* A crumb of food (src/tank/draw/render.ts, docs/adr/0038-feeding-the-fish.md): its middle on its point, in characters as
    big as the crumb (--size, from its kind's sizes), in the food's warm colour */
 .crumb {
     position: absolute;
@@ -2036,7 +2036,7 @@ html:not(.js) .intro-fish {
         left: -60px;
     }
 
-    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as src/tank/render.ts
+    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as src/tank/draw/render.ts
        measures .fish-own; in the panes and the card in rem, as the rest of their text */
     .fish-own,
     .intro-count {

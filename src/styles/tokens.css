@@ -3,7 +3,7 @@
  *
  * A theme is SIX colours plus a colour scheme, in one block keyed on [data-theme='<id>'], with the lightness every fish
  * hue takes (--fish-l), the chroma any hue takes there (--fish-c, the anemones') and the most a fish's hue takes
- * (--fish-vivid: each hue as far as sRGB holds it, up to this, src/tank/chroma.ts). Everything else (surfaces, text
+ * (--fish-vivid: each hue as far as sRGB holds it, up to this, src/tank/draw/chroma.ts). Everything else (surfaces, text
  * tones, lines, the water, a card's glass and its shadow) is derived below, the same way for every theme; a light
  * theme's water and floor take the tank's own colours (--sky-water, --sand, --rock), in light-dark().
  *

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HUE_MAX } from '../../shared/fish.ts';
+import { HUE_MAX } from '../../../shared/fish.ts';
 import { hueSheet, vividChroma } from './chroma.ts';
 
 // Worked limits, computed apart from this code (Björn Ottosson's OKLab, the CSS Color 4 matrices): the chroma where

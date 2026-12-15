@@ -4,13 +4,13 @@
 // breaks the surface (descent.ts). A press, a key, the wheel or a scroll lands it all at once, as the pause does, and
 // so does the tab put away.
 // Styles through the CSSOM, text through textContent (docs/adr/0005-strict-csp-no-third-party.md).
-import { deferred } from '../core/deferred.ts';
-import { holdStill } from '../ui/motion.ts';
-import { between, drawOne, rangeDrawer } from './world/chance.ts';
-import { DESCENT, unsetCamera } from './world/descent.ts';
-import type { DescentPlan } from './world/descent.ts';
-import type { Screen } from './screen.ts';
-import type { SkyPiece, SkyPlan } from './world/sky.ts';
+import { deferred } from '../../core/deferred.ts';
+import { holdStill } from '../../ui/motion.ts';
+import { between, drawOne, rangeDrawer } from '../world/chance.ts';
+import { DESCENT, unsetCamera } from '../world/descent.ts';
+import type { DescentPlan } from '../world/descent.ts';
+import type { Screen } from '../screen.ts';
+import type { SkyPiece, SkyPlan } from '../world/sky.ts';
 
 export interface Descent {
     /** Seconds from now until the camera breaks the surface: 0 once it has; undefined once the visitor landed it. */

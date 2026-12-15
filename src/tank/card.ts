@@ -15,8 +15,8 @@ import { copier } from './fish-link.ts';
 import { linkList } from './links.ts';
 import { bracket, pillIcon } from './pill.ts';
 import { DOWNLOAD } from './pixel-art/icons.ts';
-import { glowLike } from './render.ts';
-import type { NameBox } from './render.ts';
+import { glowLike } from './draw/render.ts';
+import type { NameBox } from './draw/render.ts';
 import { clamp } from './world/sim.ts';
 import type { Box } from './world/sim.ts';
 

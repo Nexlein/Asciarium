@@ -291,7 +291,7 @@ export function turns(random: Random): string {
 }
 
 /** A stalk of kelp, `height` characters that wind as they rise with the two of `winds`: the seabed's, and the decor's
- * far and near ones (src/tank/decor.ts). */
+ * far and near ones (src/tank/draw/decor.ts). */
 export function stalk(height: number, winds: string): string {
     return Array.from({ length: height }, (_, i) => winds[i % 2]).join('\n');
 }
