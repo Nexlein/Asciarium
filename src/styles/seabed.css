@@ -251,7 +251,7 @@
     opacity: 0.55;
 }
 
-/* The small creatures (src/tank/seabed/pixels.ts): square pixels, kept sharp. A shrimp's and the crab's poses stand
+/* The small creatures (src/tank/seabed/figures.ts): square pixels, kept sharp. A shrimp's and the crab's poses stand
    one on the other, the crab's stop over its steps. */
 .seabed-pixels {
     shape-rendering: crispEdges;

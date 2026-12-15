@@ -16,7 +16,8 @@ import type { Budget } from './budget.ts';
 import { GRID, blank } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { createGround, farDunes } from './ground.ts';
-import { CRAB, HERMIT, ROAM, SHRIMP, dress } from './pixels.ts';
+import { crab, hermit, shrimp } from './figures.ts';
+import { ROAM, dress } from './pixels.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 import type { Look } from './pixels.ts';
 import { SHELL_SHARE, trinket } from './pieces.ts';
@@ -210,10 +211,10 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     };
     // Now and then a shrimp, with room to scuttle either way, and a hermit crab, each somewhere it fits
     for (const [figure, chance, roam, list] of [
-        [SHRIMP, budget.chance.shrimp, ROAM, seabed.shrimps],
-        [HERMIT, budget.chance.hermit, 0, seabed.hermits]
+        [shrimp, budget.chance.shrimp, ROAM, seabed.shrimps],
+        [hermit, budget.chance.hermit, 0, seabed.hermits]
     ] as const) {
-        if (random() < chance) layOpen(measured(() => creature(lay, figure, list, roam)));
+        if (random() < chance) layOpen(measured(() => creature(lay, figure(random), list, roam)));
     }
     // Small things: a starfish, a few flowers, pebbles or a shell
     for (let i = 0, n = Math.round((cols / 100) * budget.trinkets); i < n; i++) {
@@ -222,7 +223,7 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     }
 
     if (random() < budget.chance.crab)
-        seabed.crab = { tempo: random(), leftward: random() < 0.5, look: dress(CRAB, paint) };
+        seabed.crab = { tempo: random(), leftward: random() < 0.5, look: dress(crab(random), paint) };
     seabed.sediment = sediment(cols, lay);
     chooseMoving(seabed, budget, seen, random);
     return seabed;

@@ -1,0 +1,357 @@
+import { describe, expect, it } from 'vitest';
+import { seeded } from '../chance.ts';
+import type { Random } from '../chance.ts';
+import type { Rows } from '../pixel-art/rows.ts';
+import * as figures from './figures.ts';
+import { tubeShape } from './pieces.ts';
+import type { Figure } from './pixels.ts';
+import { starFigure, starShape, tubeFigure } from './twins.ts';
+
+const { SHAPES, bottle, chest, pebbles } = figures;
+
+/** Every figure the module draws, by name: each a generator. */
+const MAKERS = Object.entries(figures).filter(
+    (entry): entry is [string, (random: Random) => Figure] => typeof entry[1] === 'function'
+);
+const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+/** Each figure drawn from every seed, by name. */
+const DRAWN = new Map(MAKERS.map(([name, make]) => [name, SEEDS.map((seed) => make(seeded(seed)))]));
+/** Every figure from every seed, with the twins in pixels, each named. */
+const ALL: [string, Figure][] = [
+    ...[...DRAWN].flatMap(([name, list]) => list.map((figure, i): [string, Figure] => [`${name} ${i + 1}`, figure])),
+    ...SEEDS.flatMap((seed): [string, Figure][] => [
+        [`starfish ${seed}`, starFigure(starShape(seeded(seed)), (seed * 37) % 360)],
+        [`tubes ${seed}`, tubeFigure(tubeShape(seeded(seed), (seed % 5) / 4), (seed * 53) % 360)]
+    ])
+];
+
+/** The most a figure may take, in pixels across and down: about its hand-drawn size, so it fits the floor's room. */
+const BOUNDS: Readonly<Record<string, { wide: number; high: number }>> = {
+    anchor: { wide: 15, high: 18 },
+    bottle: { wide: 8, high: 26 },
+    chest: { wide: 18, high: 14 },
+    clam: { wide: 15, high: 13 },
+    cockle: { wide: 11, high: 7 },
+    crab: { wide: 22, high: 12 },
+    hermit: { wide: 14, high: 10 },
+    pebbles: { wide: 23, high: 6 },
+    scallop: { wide: 17, high: 11 },
+    seahorse: { wide: 10, high: 18 },
+    shrimp: { wide: 25, high: 16 },
+    snail: { wide: 16, high: 12 },
+    spiral: { wide: 11, high: 11 },
+    urchin: { wide: 17, high: 9 }
+};
+
+/** The letters a figure fills its outline with: each pixel of them closed in, by an outline or by its own kind. */
+const INSIDE: Readonly<Record<string, string>> = {
+    // Its ring's band round the hole, as drawn
+    anchor: 'l',
+    clam: 'ls',
+    cockle: 'ls',
+    crab: 'rl',
+    hermit: 'slr',
+    scallop: 'ls',
+    seahorse: 'yl',
+    shrimp: 'rsL',
+    snail: 'sl',
+    spiral: 'ls',
+    urchin: 'pl'
+};
+
+/** The figures `name` draws from every seed. */
+function drawnBy(name: string): Figure[] {
+    return DRAWN.get(name)!;
+}
+
+/** Whether every pixel of these letters has no clear pixel and no edge across from it: its outline is closed. */
+function closed(rows: Rows, letters: string): boolean {
+    const at = (x: number, y: number) => rows[y]?.[x] ?? '.';
+    return rows.every((row, y) =>
+        Array.from(row).every(
+            (letter, x) =>
+                !letters.includes(letter) ||
+                [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].every((next) => next !== '.')
+        )
+    );
+}
+
+/** Whether a drawing is the same mirrored. */
+function symmetric(rows: Rows): boolean {
+    return rows.every((row) => row === Array.from(row).toReversed().join(''));
+}
+
+/** How far a drawing's pixels reach across a row, from the first to the last. */
+function reach(row: string): number {
+    return row.replaceAll('.', ' ').trim().length;
+}
+
+/** The first row a letter is drawn on. */
+function topOf(rows: Rows, letter: string): number {
+    return rows.findIndex((row) => row.includes(letter));
+}
+
+/** The first column a letter is drawn in, from the left. */
+function column(rows: Rows, letter: string): number {
+    return Math.min(...rows.map((row) => row.indexOf(letter)).filter((x) => x >= 0));
+}
+
+/** How many pixels of a letter a drawing has. */
+function countIn(rows: Rows, letter: string): number {
+    return rows.join('').split(letter).length - 1;
+}
+
+describe('every figure', () => {
+    it('is drawn by a generator, no fixed drawing left', () => {
+        expect(MAKERS.map(([name]) => name).toSorted()).toEqual(Object.keys(BOUNDS).toSorted());
+        for (const value of Object.values(figures)) expect(typeof value === 'object' && 'poses' in value).toBe(false);
+    });
+
+    it('has poses of one size, each standing on its foot row, no clear column at its sides', () => {
+        for (const [name, { poses }] of ALL) {
+            const [first] = poses;
+            for (const rows of poses) {
+                expect(rows, name).toHaveLength(first.length);
+                for (const row of rows) expect(row, name).toHaveLength(first[0]!.length);
+                // None hangs over the sand
+                expect(rows.at(-1), name).toMatch(/[^.]/);
+            }
+            // Its width is what it shows
+            const all = poses.flat();
+            expect(
+                all.some((row) => row[0] !== '.'),
+                name
+            ).toBe(true);
+            expect(
+                all.some((row) => row.at(-1) !== '.'),
+                name
+            ).toBe(true);
+        }
+    });
+
+    it('colours every letter it draws, each once, in a dye or fixed', () => {
+        for (const [name, { poses, dyes, fixed = {} }] of ALL) {
+            const letters = new Set(poses.flatMap((rows) => rows.flatMap((row) => Array.from(row))));
+            letters.delete('.');
+            const coloured = [...dyes.flatMap(({ tones }) => Object.keys(tones)), ...Object.keys(fixed)];
+            expect(new Set(coloured).size, name).toBe(coloured.length);
+            for (const letter of letters) expect(coloured, `${name} ${letter}`).toContain(letter);
+            for (const [letter, value] of Object.entries(fixed))
+                expect(value, `${name} ${letter}`).toMatch(/^#[0-9a-f]{6}$/);
+            for (const { hues } of dyes) for (const [from, to] of hues) expect(from, name).toBeLessThan(to);
+        }
+    });
+
+    it('stays within its size, in pixels', () => {
+        for (const [name, list] of DRAWN)
+            for (const { poses } of list) {
+                expect(poses[0][0]!.length, name).toBeLessThanOrEqual(BOUNDS[name]!.wide);
+                expect(poses[0].length, name).toBeLessThanOrEqual(BOUNDS[name]!.high);
+            }
+    });
+
+    it('is drawn the same from one seed, and in many ways from forty', () => {
+        for (const [name, make] of MAKERS) {
+            expect(make(seeded(7)), name).toEqual(make(seeded(7)));
+            const looks = new Set(drawnBy(name).map(({ poses }) => poses.map((rows) => rows.join('/')).join('|')));
+            expect(looks.size, name).toBeGreaterThanOrEqual(8);
+        }
+    });
+
+    it('keeps a part within what holds it, by its ranges', () => {
+        // A clam's pearl no taller than it gapes, an anchor's flukes three rows under its stock at least
+        expect(SHAPES.clam.pearl.most).toBeLessThanOrEqual(SHAPES.clam.gape.least);
+        expect(SHAPES.anchor.curve.most).toBeLessThanOrEqual(SHAPES.anchor.shank.least - 3);
+    });
+
+    it('closes its outline round what it is filled with', () => {
+        for (const [name, letters] of Object.entries(INSIDE))
+            for (const { poses } of drawnBy(name)) {
+                // A crab's open pincer, when it stops, shows the water between its points
+                const shown = name === 'crab' ? poses.slice(0, 2) : poses;
+                for (const rows of shown) expect(closed(rows, letters), `${name}\n${rows.join('\n')}`).toBe(true);
+            }
+    });
+
+    it('sinks only a thing that lies still, its top always out', () => {
+        for (const [name, figure] of ALL) {
+            expect(figure.sinks ?? 0, name).toBeLessThan(figure.poses[0].length / 2);
+            if (figure.sinks) expect(figure.poses.length === 1 || name.startsWith('chest'), name).toBe(true);
+        }
+    });
+});
+
+describe('the still things', () => {
+    it('draws a cockle, a scallop and an anchor the same mirrored, the shells ribbed', () => {
+        for (const name of ['cockle', 'scallop', 'anchor'])
+            for (const { poses } of drawnBy(name)) expect(symmetric(poses[0]), name).toBe(true);
+        for (const name of ['cockle', 'scallop'])
+            for (const { poses } of drawnBy(name)) {
+                // Ribs: light and shade take turns across it
+                expect(
+                    poses[0].some((row) => /s+l+s|l+s+l/.test(row)),
+                    name
+                ).toBe(true);
+            }
+    });
+
+    it('coils a spiral shell inside its outline', () => {
+        for (const { poses } of drawnBy('spiral')) {
+            const rows = poses[0];
+            // Outline pixels clear of the water all round: the coil
+            const coil = rows.flatMap((row, y) =>
+                Array.from(row).filter(
+                    (letter, x) =>
+                        letter === 'o' &&
+                        [row[x - 1], row[x + 1], rows[y - 1]?.[x], rows[y + 1]?.[x]].every(
+                            (next) => next && next !== '.'
+                        )
+                )
+            );
+            expect(coil.length).toBeGreaterThanOrEqual(3);
+        }
+    });
+
+    it('opens a ring at an anchor’s top, its arms up to its flukes', () => {
+        for (const { poses } of drawnBy('anchor')) {
+            const rows = poses[0];
+            // The ring's hole, its band either side
+            expect(rows.slice(0, 4).some((row) => /m\.m/.test(row))).toBe(true);
+            // Its arms reach wider than its ring, up from its foot
+            expect(Math.max(...rows.slice(-6).map(reach))).toBeGreaterThan(reach(rows[0]!));
+        }
+    });
+
+    it('spines an urchin round its top, as many as it draws', () => {
+        for (const { poses } of drawnBy('urchin')) {
+            const spines = countIn(poses[0], 's');
+            expect(spines).toBeGreaterThanOrEqual(SHAPES.urchin.spines.least);
+            expect(spines).toBeLessThanOrEqual(SHAPES.urchin.spines.most * SHAPES.urchin.spine.most);
+            // None under its foot row
+            expect(poses[0].at(-1)).not.toContain('s');
+        }
+        expect(new Set(drawnBy('urchin').map(({ poses }) => countIn(poses[0], 's'))).size).toBeGreaterThan(5);
+    });
+});
+
+describe('the creatures', () => {
+    it('shuts a clam, then opens it on its pearl, its bottom shell still', () => {
+        for (const { poses } of drawnBy('clam')) {
+            const [shut, open] = poses;
+            expect(shut.join('')).not.toMatch(/[dw]/);
+            expect(open!.join('')).toContain('w');
+            expect(open!.join('')).toContain('d');
+            expect(open!.slice(-2)).toEqual(shut.slice(-2));
+            expect(symmetric(shut) && symmetric(open!)).toBe(true);
+        }
+    });
+
+    it('draws a crab the same mirrored, its legs one way then the other, its claws up when it stops', () => {
+        for (const { poses } of drawnBy('crab')) {
+            expect(poses).toHaveLength(3);
+            for (const rows of poses) expect(symmetric(rows)).toBe(true);
+            const [walk, step, halt] = poses;
+            // A step moves its legs only
+            expect(step!.slice(0, -2)).toEqual(walk.slice(0, -2));
+            expect(step!.slice(-2)).not.toEqual(walk.slice(-2));
+            // Its claws higher when it stops, its eyes on top, a pair of them
+            expect(topOf(halt!, 'r')).toBeLessThan(topOf(walk, 'r'));
+            expect(countIn(walk, 'k')).toBe(2);
+            expect(countIn(walk, 'w')).toBe(2);
+            // Each eye on its stalk, over the outline of its shell
+            for (const rows of poses)
+                for (const [y, row] of rows.entries())
+                    for (const [x, letter] of Array.from(row).entries())
+                        if (letter === 'w')
+                            expect(
+                                rows
+                                    .slice(y + 1)
+                                    .map((under) => under[x])
+                                    .join('')
+                            ).toMatch(/^o{2,}[lr]/);
+        }
+    });
+
+    it('peeks a hermit crab out of its shell, then has it gone in', () => {
+        for (const { poses } of drawnBy('hermit')) {
+            const [out, gone] = poses;
+            for (const letter of ['r', 'w', 'k']) {
+                expect(out.join('')).toContain(letter);
+                expect(gone!.join('')).not.toContain(letter);
+            }
+            // Its shell dropped a row onto the sand, in the same columns
+            for (const [y, row] of gone!.entries())
+                for (const [x, letter] of Array.from(row).entries())
+                    if (letter !== '.') expect(out[y - 1]![x], `${x} ${y}`).toBe(letter);
+        }
+    });
+
+    it('faces a snail, a shrimp and a seahorse the way they are drawn to face', () => {
+        for (const { poses, faces } of drawnBy('snail')) {
+            expect(faces).toBe('left');
+            // Its neck and feelers before its shell
+            expect(column(poses[0], 'b')).toBeLessThan(column(poses[0], 's'));
+        }
+        for (const { poses, faces } of drawnBy('shrimp')) {
+            expect(faces).toBe('left');
+            expect(column(poses[0], 'k')).toBeLessThan(poses[0][0]!.length / 3);
+            // A step moves its legs' feet only, a pixel each
+            const [stand, step] = poses.map((rows) => rows.join(''));
+            const moved = Array.from(stand!).filter((letter, i) => letter !== step![i]);
+            expect(moved.length).toBeGreaterThan(0);
+            expect(moved.length).toBeLessThanOrEqual(2 * SHAPES.shrimp.legs.most);
+            expect(new Set(moved)).toEqual(new Set(moved.filter((letter) => letter === 'o' || letter === '.')));
+        }
+        for (const { poses, faces } of drawnBy('seahorse')) {
+            expect(faces).toBe('right');
+            expect(countIn(poses[0], 'k')).toBe(1);
+            // Its snout out past its eye
+            const eye = poses[0].findIndex((row) => row.includes('k'));
+            const snout = Math.max(...poses[0].slice(eye, eye + 3).map((row) => row.lastIndexOf('y')));
+            expect(snout).toBeGreaterThan(poses[0][eye]!.indexOf('k') + 2);
+            expect(poses[0].join('')).toContain('f');
+        }
+    });
+});
+
+describe('bottle', () => {
+    it('is drawn long or short, corked or open, empty, part full or with a message', () => {
+        const bottles = SEEDS.map((seed) => bottle(seeded(seed)).poses[0]);
+        expect(new Set(bottles.map((rows) => rows.length)).size).toBeGreaterThan(5);
+        for (const [letter, what] of [
+            ['c', 'a cork'],
+            ['r', 'a message'],
+            ['f', 'something in it']
+        ]) {
+            const holding = bottles.filter((rows) => rows.some((row) => row.includes(letter!)));
+            expect(holding.length, what).toBeGreaterThan(0);
+            expect(holding.length, what).toBeLessThan(bottles.length);
+        }
+        // A message only behind a cork
+        for (const rows of bottles) if (rows.some((row) => row.includes('r'))) expect(rows.join('')).toContain('c');
+    });
+});
+
+describe('pebbles', () => {
+    it('lays one to three, each of its own size', () => {
+        const drawn = SEEDS.map((seed) => pebbles(seeded(seed)).poses[0]);
+        // Pebbles a clear column apart: as many as the foot row has runs
+        const counts = drawn.map((rows) => rows.at(-1)!.split('.').filter(Boolean).length);
+        expect(new Set(counts)).toEqual(new Set([1, 2, 3]));
+        expect(new Set(drawn.map((rows) => rows.join('\n'))).size).toBeGreaterThan(30);
+    });
+});
+
+describe('chest', () => {
+    it('is drawn shut, then its lid lifted on its gold, of a drawn size, sunk as it may be', () => {
+        const chests = SEEDS.map((seed) => chest(seeded(seed)));
+        for (const figure of chests) {
+            expect(figure.poses).toHaveLength(2);
+            const [shut, open] = figure.poses;
+            expect(shut[0]).toMatch(/^\.+$/);
+            expect(open!.join('')).toContain('i');
+            expect(figure.sinks).toBeGreaterThan(0);
+        }
+        expect(new Set(chests.map(({ poses }) => poses[0].join('/'))).size).toBeGreaterThanOrEqual(8);
+    });
+});

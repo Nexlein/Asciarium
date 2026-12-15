@@ -30,7 +30,7 @@ export function mixedWith(sprite: Sprite, cls: string, motif: Rows, random: Rand
     return withMotifs(sprite, cls, motif, pixelParts(random, countOf(sprite, cls)));
 }
 
-/** A dye in a hue near `hue`, its tones as the decor's other figures' (src/tank/seabed/pixels.ts). */
+/** A dye in a hue near `hue`, its tones as the decor's other figures' (src/tank/seabed/figures.ts). */
 function dyed(hue: number, tones: Figure['dyes'][number]['tones']): Figure['dyes'][number] {
     return { hues: [[hue - 8, hue + 8]], tones };
 }
