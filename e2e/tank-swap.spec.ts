@@ -39,7 +39,7 @@ test.describe('fish coming and going', () => {
         // gone, as last seen; how many came, and how many swam at the fewest and the most
         await page.evaluate(() => {
             const watch: Watch = { gone: [], came: 0, fewest: 99, most: 0 };
-            (window as unknown as { watch: Watch }).watch = watch;
+            Object.assign(window, { watch });
             const last = new Map<Element, Seen>();
             for (const element of document.querySelectorAll('.tank .fish'))
                 last.set(element, { left: 0, right: 0, opacity: 1 });
@@ -65,7 +65,7 @@ test.describe('fish coming and going', () => {
         await page.clock.pauseAt(new Date('2026-12-09T12:00:01+01:00'));
         await page.clock.runFor(150_000);
         const width = page.viewportSize()?.width ?? 0;
-        const { gone, came, fewest, most } = await page.evaluate(() => (window as unknown as { watch: Watch }).watch);
+        const { gone, came, fewest, most } = await page.evaluate<Watch>('watch');
         // A swap's fish overlap: one leaving, one coming, a second leaving past a wall perhaps; or the new one not in yet
         expect(fewest).toBeGreaterThanOrEqual(23);
         expect(most).toBeLessThanOrEqual(26);
@@ -87,7 +87,7 @@ test.describe('fish coming and going', () => {
         for (let step = 0; step < 800 && !spot; step++) {
             await page.clock.runFor(200);
             spot = await page.evaluate(() => {
-                const w = window as unknown as { before?: Map<Element, number> };
+                const w = window as typeof window & { before?: Map<Element, number> };
                 const before = w.before ?? new Map<Element, number>();
                 const now = new Map<Element, number>();
                 let found: { x: number; y: number } | undefined;

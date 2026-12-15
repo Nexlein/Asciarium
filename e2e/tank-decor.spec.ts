@@ -178,10 +178,18 @@ test('the pause holds every frame and the decor where they are, and lets them go
     expect((await animations(page)).paused).toBe(0);
 });
 
+/** A frame's fish, written down, and whether its time was skewed. */
+interface Shot {
+    skewed: boolean;
+    fish: string;
+}
+/** The page's window, as the frames write them down. */
+type Shooting = typeof window & { skew: number; shots: Shot[] };
+
 test('the first frame after the pause moves nothing: the time it was held does not count', async ({ page }) => {
     // Every frame's time is skewed by `skew`, as if the pause had lasted a minute; each frame writes down the fish
     await page.addInitScript(() => {
-        const w = window as unknown as { skew: number; shots: { skewed: boolean; fish: string }[] };
+        const w = window as Shooting;
         w.skew = 0;
         w.shots = [];
         const raf = window.requestAnimationFrame.bind(window);
@@ -201,14 +209,13 @@ test('the first frame after the pause moves nothing: the time it was held does n
     await nextFrames(page);
     // The fish as the pause left them, drawn level outside any frame (school.settle): the frame before the first skewed
     await page.evaluate(() => {
-        const w = window as unknown as { skew: number; shots: { skewed: boolean; fish: string }[] };
+        const w = window as Shooting;
         const fish = [...document.querySelectorAll<HTMLElement>('.tank .fish')].map((f) => f.style.transform);
         w.shots.push({ skewed: false, fish: fish.join() });
         w.skew = 60_000;
     });
     await pause.click();
-    const shots = () =>
-        page.evaluate(() => (window as unknown as { shots: { skewed: boolean; fish: string }[] }).shots);
+    const shots = () => page.evaluate<Shot[]>('shots');
     await expect.poll(async () => (await shots()).filter(({ skewed }) => skewed).length).toBeGreaterThan(2);
     const all = await shots();
     const first = all.findIndex(({ skewed }) => skewed);

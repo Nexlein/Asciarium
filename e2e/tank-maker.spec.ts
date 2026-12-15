@@ -29,13 +29,13 @@ const BULLE: Fish = {
  * written after, so a screen reader hears it once, from its live region, not again in the field's description. */
 async function errorAtFocus(page: Page): Promise<() => Promise<string[]>> {
     await page.evaluate(() => {
-        const w = window as unknown as { errorAtFocus: string[] };
+        const w = window as typeof window & { errorAtFocus: string[] };
         w.errorAtFocus = [];
         document.querySelector('#maker-name')?.addEventListener('focus', () => {
             w.errorAtFocus.push(document.querySelector('#maker-error')?.textContent ?? '');
         });
     });
-    return () => page.evaluate(() => (window as unknown as { errorAtFocus: string[] }).errorAtFocus);
+    return () => page.evaluate<string[]>('errorAtFocus');
 }
 
 /** Every draw at random gives this, so the fish made goes into the water one way (src/tank/world/launch.ts): a third of

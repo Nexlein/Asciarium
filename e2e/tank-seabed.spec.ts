@@ -47,10 +47,13 @@ test('one seed draws one floor; another seed, another', async ({ page }) => {
     await other.close();
 });
 
+/** The page's window, with what its observers count: the floors drawn, the bubbles before the seabed. */
+type Counting = typeof window & { drawn: number; early: number };
+
 test('the floor is drawn once as the page loads, in the mono font’s columns', async ({ page }) => {
     // Drawn before the font came in, it would be drawn again in other columns: another floor
     await page.addInitScript(() => {
-        const w = window as unknown as { drawn: number };
+        const w = window as Counting;
         w.drawn = 0;
         new MutationObserver((changes) => {
             for (const change of changes)
@@ -68,12 +71,12 @@ test('the floor is drawn once as the page loads, in the mono font’s columns', 
     // The font in, then a while for a second floor it would bring
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(QUIET);
-    expect(await page.evaluate(() => (window as unknown as { drawn: number }).drawn)).toBe(1);
+    expect(await page.evaluate<number>('drawn')).toBe(1);
 });
 
 test('no bubble rises before the seabed is drawn: the page’s own anemones, hidden, let none out', async ({ page }) => {
     await page.addInitScript(() => {
-        const w = window as unknown as { early: number };
+        const w = window as Counting;
         w.early = 0;
         new MutationObserver((changes) => {
             for (const change of changes)
@@ -89,7 +92,7 @@ test('no bubble rises before the seabed is drawn: the page’s own anemones, hid
     });
     await page.goto('/');
     await expect(page.locator('.seabed-grid')).toBeAttached({ timeout: 10_000 });
-    expect(await page.evaluate(() => (window as unknown as { early: number }).early)).toBe(0);
+    expect(await page.evaluate<number>('early')).toBe(0);
 });
 
 test('the floor spans the window, and is drawn again across a new width', async ({ page }) => {

@@ -275,7 +275,7 @@ test.describe("a fish's card", () => {
         const card = page.locator('.card');
         await expect(fish).toHaveCount(1);
         await page.evaluate(() => {
-            const counted = window as unknown as { clicks: number };
+            const counted = window as typeof window & { clicks: number };
             counted.clicks = 0;
             window.addEventListener('click', () => (counted.clicks += 1), true);
         });
@@ -285,7 +285,7 @@ test.describe("a fish's card", () => {
         await expect(card.locator('.mark')).toHaveText([en.tank.newest]);
         // The tap ends with the fish: no click follows, which a touch screen may move onto a button near the finger
         await page.waitForTimeout(QUIET);
-        expect(await page.evaluate(() => (window as unknown as { clicks: number }).clicks)).toBe(0);
+        expect(await page.evaluate<number>('clicks')).toBe(0);
         await expect(card).toBeVisible();
         const held = await reach(fish);
         await page.touchscreen.tap(held.x, held.y);
