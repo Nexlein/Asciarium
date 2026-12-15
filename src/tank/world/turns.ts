@@ -40,21 +40,38 @@ const RANGES = {
     pivot: [0.8, 1.2],
     pivotAxis: [0.2, 0.5],
     swell: [0.04, 0.08],
-    /** Snap: how long, how high it hops (em), how hard it lands. */
+    /** Snap: how long, how high it hops (em), how hard it lands, and how far it sinks as it lands (em). */
     snap: [0.6, 0.8],
     hop: [0.3, 0.55],
     squash: [0.08, 0.16],
+    sink: [0.05, 0.11],
     /** Scramble: how long; how often each character changes its noise; how many places its turn to settle may move. */
     scramble: [1.1, 1.6],
     flicker: [0.045, 0.09],
     shuffle: [-2, 2],
     /** Leapfrog: one jump, the wait between two (shortened for a fish that would take longer than `leapMost`), how much
-     * the wait varies, the arc's height (em). */
+     * the wait varies, the arc's height (em), how hard each character lands. */
     jump: [0.32, 0.42],
     gap: [0.09, 0.15],
     gapShift: [-0.25, 0.25],
-    arc: [0.5, 0.8]
+    arc: [0.5, 0.8],
+    land: [0.06, 0.14]
 } as const satisfies Record<string, Range | Record<string, Range>>;
+
+/** When each pose's phases come, as shares of the turn (a leapfrog's, of each character's flight): a phase starts at
+ * `from` and lasts `over`. A scramble's places settle from `settle`; stacked or in depth, the side gone round comes
+ * back on `back`. A snap hops on `hop`, shows turned from `turned`, lands on `land`, and stands taller by `stretch` at
+ * its hop's top. A leapfrog's arc is `arc.shortest` of its height for the shortest way, `arc.shortest + arc.gain` for
+ * the longest; it lands on `land`. */
+const POSE = {
+    settle: { from: 0.3, over: 0.5 },
+    back: { from: 0.6, over: 0.4 },
+    snap: { hop: { from: 0.1, over: 0.5 }, turned: 0.35, land: { from: 0.6, over: 0.25 }, stretch: 0.05 },
+    leap: { arc: { shortest: 0.6, gain: 0.4 }, land: { from: 0.85, over: 0.15 } }
+} as const;
+
+/** How far into a phase a share is, 0 before it, 1 after it. */
+const into = (share: number, { from, over }: { from: number; over: number }) => clamp((share - from) / over, 0, 1);
 
 /** The longest a leapfrog may take, in seconds; how long a character settled in a scramble flashes. */
 const LEAP_MOST = 2.4;
@@ -108,6 +125,7 @@ interface SnapTurn extends TurnBase {
     style: 'snap';
     hop: number;
     squash: number;
+    sink: number;
 }
 
 /** Each character's own noise: when it settles, how often it changes, from which seed. */
@@ -125,6 +143,7 @@ interface LeapTurn extends TurnBase {
     starts: number[];
     jump: number;
     arc: number;
+    land: number;
 }
 
 export type Turn = TrainTurn | TwistTurn | SnapTurn | ScrambleTurn | LeapTurn;
@@ -196,14 +215,15 @@ export function drawTurn(style: TurnStyle, random: () => number, shape: TurnShap
         const seconds = within(random, RANGES.snap);
         const hop = within(random, RANGES.hop) * size;
         const squash = within(random, RANGES.squash);
-        return { ...base, style, seconds, end: { dx: -span, dy: 0 }, hop, squash };
+        const sink = within(random, RANGES.sink) * size;
+        return { ...base, style, seconds, end: { dx: -span, dy: 0 }, hop, squash, sink };
     }
     if (style === 'scramble') {
         const seconds = within(random, RANGES.scramble);
         // The place that will show the new head settles first, on the whole: the old tail's
         const settles = characters.map((_, fromHead) => {
             const rank = count - 1 - fromHead + within(random, RANGES.shuffle);
-            return seconds * (0.3 + 0.5 * clamp(rank / Math.max(count - 1, 1), 0, 1));
+            return seconds * (POSE.settle.from + POSE.settle.over * clamp(rank / Math.max(count - 1, 1), 0, 1));
         });
         const flickers = characters.map(() => within(random, RANGES.flicker));
         const seed = Math.floor(random() * 2 ** 31);
@@ -222,8 +242,9 @@ export function drawTurn(style: TurnStyle, random: () => number, shape: TurnShap
     const gap = Math.min(within(random, RANGES.gap), (LEAP_MOST - jump) / Math.max(count - 0.75, 1));
     const starts = characters.map((_, fromHead) => (fromHead ? (fromHead + within(random, RANGES.gapShift)) * gap : 0));
     const arc = within(random, RANGES.arc) * size;
+    const land = within(random, RANGES.land);
     const seconds = Math.max(...starts) + jump;
-    return { ...base, style, seconds, end: { dx: -(2 * count - 1) * advance, dy: 0 }, starts, jump, arc };
+    return { ...base, style, seconds, end: { dx: -(2 * count - 1) * advance, dy: 0 }, starts, jump, arc, land };
 }
 
 /** How far ahead of where its head was a turn of `style` may draw a character, in pixels, on a fish of `shape`: a
@@ -307,7 +328,7 @@ function trainPose(turn: TrainTurn, fromHead: number, share: number): Pose {
     const pose = straight(fromHead, round > 0.5);
     pose.dx = along + fromHead * advance;
     // Stacked or in depth, the side gone round comes back onto the fish's line, or its plane, as the tail comes round
-    const back = round * (1 - smooth((share - 0.6) / 0.4));
+    const back = round * (1 - smooth(into(share, POSE.back)));
     if (turn.style === 'u') pose.dy = -turn.side * 2 * turn.radius * round;
     else if (turn.style === 'stack') pose.dy = -turn.side * 2 * turn.radius * back;
     else {
@@ -344,13 +365,14 @@ function twistPose(turn: TwistTurn, fromHead: number, share: number): Pose {
 function snapPose(turn: SnapTurn, fromHead: number, share: number): Pose {
     const { advance, count } = turn;
     // Hops, flips at the top, lands with a squash
-    const hop = Math.sin(Math.PI * clamp((share - 0.1) / 0.5, 0, 1));
-    const land = Math.sin(Math.PI * clamp((share - 0.6) / 0.25, 0, 1));
-    const pose = straight(fromHead, share >= 0.35);
+    const { snap } = POSE;
+    const hop = Math.sin(Math.PI * into(share, snap.hop));
+    const land = Math.sin(Math.PI * into(share, snap.land));
+    const pose = straight(fromHead, share >= snap.turned);
     pose.dx = pose.turned ? 2 * fromHead * advance - (count - 1) * advance : 0;
-    pose.dy = -turn.hop * hop + 0.08 * turn.size * land;
+    pose.dy = -turn.hop * hop + turn.sink * land;
     pose.scaleX = 1 + turn.squash * land;
-    pose.scaleY = 1 - turn.squash * land + 0.05 * hop;
+    pose.scaleY = 1 - turn.squash * land + snap.stretch * hop;
     return pose;
 }
 
@@ -371,13 +393,14 @@ function leapPose(turn: LeapTurn, fromHead: number, seconds: number): Pose {
     const start = turn.starts[fromHead] ?? 0;
     const flight = smooth((seconds - start) / turn.jump);
     const distance = (2 * count - 1 - 2 * fromHead) * advance;
-    const arc = turn.arc * (0.6 + (0.4 * distance) / ((2 * count - 1) * advance));
-    const land = Math.sin(Math.PI * clamp((flight - 0.85) / 0.15, 0, 1));
+    const { arc: height, land: landing } = POSE.leap;
+    const arc = turn.arc * (height.shortest + (height.gain * distance) / ((2 * count - 1) * advance));
+    const land = Math.sin(Math.PI * into(flight, landing));
     const pose = straight(fromHead, flight > 0.5);
     pose.dx = -distance * flight;
     pose.dy = -arc * Math.sin(Math.PI * flight);
-    pose.scaleX = 1 + 0.1 * land;
-    pose.scaleY = 1 - 0.1 * land;
+    pose.scaleX = 1 + turn.land * land;
+    pose.scaleY = 1 - turn.land * land;
     pose.depth = Math.sin(Math.PI * flight);
     return pose;
 }

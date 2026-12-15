@@ -193,6 +193,27 @@ describe('each half-turn', () => {
         expect(turn.end).toEqual({ dx: -(LONG.count - 1) * LONG.advance, dy: 0 });
     });
 
+    it('snap and leapfrog: each lands its own way, sinking and squashing within its ranges', () => {
+        const snaps = Array.from({ length: 100 }, (_, seed) => drawTurn('snap', seeded(seed), LONG));
+        const leaps = Array.from({ length: 100 }, (_, seed) => drawTurn('leap', seeded(seed), LONG));
+        const sinks = snaps.map((turn) => (turn.style === 'snap' ? turn.sink / LONG.size : NaN));
+        const lands = leaps.map((turn) => (turn.style === 'leap' ? turn.land : NaN));
+        for (const [drawn, [least, most]] of [
+            [sinks, [0.05, 0.11]],
+            [lands, [0.06, 0.14]]
+        ] as const) {
+            expect(Math.min(...drawn)).toBeGreaterThanOrEqual(least);
+            expect(Math.max(...drawn)).toBeLessThanOrEqual(most);
+            expect(Math.max(...drawn) - Math.min(...drawn)).toBeGreaterThan((most - least) / 2);
+        }
+        // A leapfrog lands squashed by as much as it drew, never more
+        for (const turn of leaps.slice(0, 10)) {
+            const squashed = Math.min(...frames(turn).flatMap((all) => all.map((pose) => pose.scaleY)));
+            expect(squashed).toBeGreaterThanOrEqual(1 - (turn.style === 'leap' ? turn.land : 0) - 1e-9);
+            expect(squashed).toBeLessThan(1);
+        }
+    });
+
     it('scramble: each character flickers through its own noise, and settles turned, the new head first on the whole', () => {
         const turn = drawTurn('scramble', seeded(3), LONG);
         const noise = (fromHead: number) =>
