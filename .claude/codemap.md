@@ -561,7 +561,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: RIPPLE_LIFE, ripple, fadeRipples
   - → tank/sim/types
   - ← tank/sim, tank/sim/meals, tank/sim/swim, tank/sim/world
-- **swim.ts** (312) — How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking held, darting off a tap,...
+- **swim.ts** (313) — How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking held, darting off a tap,...
   - exports: EXIT_RUSH, AROUND, ROAM_WAIT, splash, strideTime, moveWait, swim, hold, release, tap
   - → tank/chance, tank/personality, tank/launch, tank/sim/bubbles, tank/sim/meals, tank/sim/place, tank/sim/ripples, tank/sim/turning, tank/sim/types
   - ← tank/sim, tank/sim/enter, tank/sim/leaving, tank/sim/world

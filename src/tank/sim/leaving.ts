@@ -5,8 +5,8 @@ import { dropTurn } from './turning.ts';
 import type { Swimmer, Tank, World } from './types.ts';
 
 /** How a fish swapped out leaves the tank (exits.ts): it fades where it swims; or it swims out past the wall nearer to
- * it, `beyond` pixels further, where nothing of it shows; or it goes up to the surface or down to the floor as it fades,
- * in `took` seconds, its nose up or down as far as `nose` degrees. */
+ * it, `beyond` pixels further, where nothing of it shows; or it goes up to the surface or down to the floor as it
+ * fades, in `took` seconds, its nose up or down as far as `nose` degrees. */
 export type Exit =
     { way: 'fade' } | { way: 'side'; beyond: number } | { way: 'up' | 'down'; took: number; nose: number };
 

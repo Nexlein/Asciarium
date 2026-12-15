@@ -290,8 +290,9 @@ export function release(world: World, id: string): void {
     if (world.held === id) world.held = undefined;
 }
 
-/** A tap on the water: a ring, and the fish close by dart away from it, a turn under way given up, facing away at once.
- * The held fish is not startled, nor one on its way out, nor one past a wall, out of sight: it comes in all the same. */
+/** A tap on the water: a ring, and the fish close by dart away from it, a turn under way given up, facing away at
+ * once. The held fish is not startled, nor one on its way out, nor one past a wall, out of sight: it comes in all the
+ * same. */
 export function tap(world: World, x: number, y: number): void {
     ripple(world, x, y);
     for (const fish of world.fish) {
