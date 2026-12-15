@@ -203,8 +203,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **deferred.ts** (10) — A promise and the way to settle it from outside: `Promise.withResolvers`, which the browser floor lacks (tests/browser-floor.test.ts).
   - exports: deferred
   - ← tank/draw/descent-view, tank/maker/maker
-- **lang.ts** (14) — Languages and localized paths, as the portfolio has them: English at /, French at /fr/.
-  - exports: Lang, LANGS, DEFAULT_LANG, localizedPath
+- **lang.ts** (17) — Languages and localized paths, as the portfolio has them: English at /, French at /fr/.
+  - exports: Lang, LANGS, DEFAULT_LANG, LOCALES, localizedPath
   - ← scripts/brand-images, i18n/dictionaries, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-rows, tank/list/list, tank/list/report, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/my-links, tank/tank, tank/words, vite-plugins/pages
 - tests: deferred.test.ts, lang.test.ts
 
@@ -313,7 +313,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: startTank
   - → shared/api, core/lang, ui/motion, ui/parts, ui/themes, tank/arrivals, tank/attention, tank/bounds, tank/card/card, tank/world/cast, tank/client, tank/draw/decor, tank/world/descent, tank/draw/descent-view, tank/draw/hues, tank/keep-loading, tank/panes/feed-button, tank/card/fish-link, tank/panes/hint, tank/draw/light, tank/list/list, tank/loop, tank/maker/maker, tank/maker/maker-fields, tank/panes/my-links, tank/panes/pane, tank/own, tank/draw/parallax, tank/pointer, tank/draw/render, tank/world/school, tank/seabed/seabed, tank/world/mix, tank/world/sim, tank/screen, tank/world/sky, tank/words
   - ← pages/home
-- **words.ts** (297) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
+- **words.ts** (296) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
   - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, linkedHereText, searchFoundText, linkedGoneText, copiedText, madeText, linkErrorText, linksText, linksTabText, linksOfText
   - → shared/api, shared/fish, shared/links, shared/name, shared/time, core/lang, i18n/dictionaries, tank/world/cast, tank/maker/colours, tank/client
   - ← tank/attention, tank/card/download, tank/card/facts, tank/card/fish-link, tank/list/list, tank/list/report, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/my-links, tank/tank
@@ -378,7 +378,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: chroma.test.ts, decor.test.ts, light.test.ts, render.test.ts
 
 ## src/tank/list
-- **list.ts** (275) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (276) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, listParts, ListPane, createList
   - → shared/fish, core/lang, tank/world/cast, tank/client, tank/card/download, tank/card/facts, tank/card/link-rows, tank/panes/pane, tank/card/fish-link, tank/panes/pill, ui/parts, tank/pixel-art/icons, tank/list/report, tank/list/search, tank/words
   - ← tank/own, tank/tank

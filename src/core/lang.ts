@@ -7,6 +7,9 @@ export const LANGS: readonly Lang[] = ['en', 'fr'];
 
 export const DEFAULT_LANG: Lang = 'en';
 
+/** Each language's Intl locale: British English, as the approved copy ("Nemo, Ada and Bubbles", "3 December 2026"). */
+export const LOCALES: Readonly<Record<Lang, string>> = { en: 'en-GB', fr: 'fr' };
+
 /** The same page in another language: '/' <-> '/fr/', '/404.html' <-> '/fr/404.html'; '/frozen' is English. */
 export function localizedPath(path: string, lang: Lang): string {
     const base = path.replace(/^\/fr(\/|$)/, '/');
