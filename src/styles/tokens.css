@@ -1,5 +1,7 @@
 /*
- * Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
+ * Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): the themes' colours, the fonts, the ease and
+ * the measures more than one rule shares come from here. The sky's own colours (descent.css) and a few shades of the
+ * floor (seabed.css) are set where they are drawn, mixed from these where they can be.
  *
  * A theme is SIX colours plus a colour scheme, in one block keyed on [data-theme='<id>'], with the lightness every fish
  * hue takes (--fish-l), the chroma any hue takes there (--fish-c, the anemones') and the most a fish's hue takes
@@ -144,11 +146,14 @@
     --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-    /* Motion: a strong ease-out for the page's controls */
+    /* Motion: a strong ease-out for the page's controls, and for what moves at runtime (easeOut in src/ui/motion.ts) */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
     /* Layout */
     --gutter: 20px;
+
+    /* A pane of glass's corners (.glass in base.css), and those of a card's specimen at its top (tank/card.css) */
+    --radius-glass: 18px;
 
     /* A control's least height and width: 44 px, for a finger as much as a mouse */
     --target: 2.75rem;

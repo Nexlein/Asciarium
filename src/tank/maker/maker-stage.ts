@@ -6,7 +6,7 @@
 // follows a click stops under reduced motion (src/ui/motion.ts). Built with textContent, styled through the CSSOM.
 import { COLOURED } from '../../../shared/fish.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../../shared/fish.ts';
-import { holdStill, onStillChange, prefersReducedMotion } from '../../ui/motion.ts';
+import { easeOut, holdStill, onStillChange, prefersReducedMotion } from '../../ui/motion.ts';
 import { drawOne, within } from '../world/chance.ts';
 import { LAUNCH } from '../world/launch.ts';
 import { PLAIN_SWIM } from '../world/personality.ts';
@@ -30,9 +30,6 @@ const MOTION = {
     roll: { duration: 500, faces: 6, each: 80 }
 } as const;
 
-/** The site's ease out (--ease-out in src/styles/tokens.css). */
-const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
-
 /** A part changed settles into place with a pop: its tab, which no rule scales or filters, so the pop ends where the
  * part's own look (lit, dimmed) takes over. */
 function settle(part: Element): void {
@@ -43,7 +40,7 @@ function settle(part: Element): void {
         ],
         {
             duration: MOTION.settle,
-            easing: EASE_OUT
+            easing: easeOut(part)
         }
     );
 }
@@ -196,7 +193,7 @@ export function createStage(
             if (prefersReducedMotion()) return turn();
             dieIcon.animate([{ rotate: '0deg' }, { rotate: '200deg', translate: '0 -5px' }, { rotate: '360deg' }], {
                 duration: MOTION.roll.duration,
-                easing: EASE_OUT
+                easing: easeOut(dieIcon)
             });
             for (let at = 0; at < MOTION.roll.faces; at += 1) setTimeout(turn, at * MOTION.roll.each);
         },

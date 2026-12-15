@@ -70,7 +70,7 @@
     justify-content: center;
     height: 92px;
     margin: 0 -18px 12px;
-    border-radius: 18px 18px 0 0;
+    border-radius: var(--radius-glass) var(--radius-glass) 0 0;
     background: radial-gradient(closest-side, var(--glow), transparent);
     font-size: 30px;
 }
