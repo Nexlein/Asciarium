@@ -6,7 +6,7 @@
 // follows a click stops under reduced motion (src/ui/motion.ts). Built with textContent, styled through the CSSOM.
 import { COLOURED } from '../../shared/fish.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
-import { holdStill, prefersReducedMotion } from '../ui/motion.ts';
+import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { drawOne } from './chance.ts';
 import { LAUNCH } from './launch.ts';
 import { PLAIN_SWIM } from './personality.ts';
@@ -139,7 +139,9 @@ export function createStage(
     };
     showIcon(dieIcon, die(face));
 
-    // The swim on the spot: the wave's beat, from the frame before; when the eye shuts next, then opens
+    // The swim on the spot, while the pane is open: the frame asked for, if any; the wave's beat, from the frame
+    // before; when the eye shuts next, then opens
+    let swimming = false;
     let frame = 0;
     let beat = 0;
     let last: number | undefined;
@@ -153,16 +155,25 @@ export function createStage(
         setTimeout(() => (eye.textContent = open), MOTION.blink.shut);
     };
     const tick = (now: number) => {
-        // Held still, by the pause or reduced motion turned on meanwhile: straight, as before the first beat
-        if (holdStill()) line.style.removeProperty('--beat');
-        else {
-            beat += ((now - (last ?? now)) / 1000) * PLAIN_SWIM.beat * MOTION.pace;
-            swimAt(line, beat, MOTION.pace);
-            if (now >= blinkAt) blink(now);
+        // Held still, by the pause or reduced motion turned on meanwhile: straight, as before the first beat, and no
+        // frame more until it is let go
+        if (holdStill()) {
+            line.style.removeProperty('--beat');
+            frame = 0;
+            return;
         }
+        beat += ((now - (last ?? now)) / 1000) * PLAIN_SWIM.beat * MOTION.pace;
+        swimAt(line, beat, MOTION.pace);
+        if (now >= blinkAt) blink(now);
         last = now;
         frame = requestAnimationFrame(tick);
     };
+    // Let go while the pane is open: it swims on from where it was
+    onStillChange(() => {
+        if (!swimming || frame || holdStill()) return;
+        last = undefined;
+        frame = requestAnimationFrame(tick);
+    });
 
     return {
         tabs,
@@ -213,6 +224,8 @@ export function createStage(
         },
         swim(on) {
             cancelAnimationFrame(frame);
+            frame = 0;
+            swimming = on;
             last = undefined;
             if (!on) {
                 // Stopped, straight, as before the first beat

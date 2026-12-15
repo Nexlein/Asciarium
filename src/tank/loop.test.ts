@@ -1,6 +1,6 @@
 // The tank's frames (src/tank/loop.ts), on a made-up page without a DOM library: one observer says whether the tank
-// is on screen, and that one change both wakes the frames and tells the seabed; a hidden page stops both. The browser
-// tests (e2e/tank-still.spec.ts) run it in the page.
+// is on screen, and that one change both wakes the frames and tells the seabed; a hidden page stops both; the pause is
+// read as it changes, not each frame. The browser tests (e2e/tank-still.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runWhileShown } from './loop.ts';
 
@@ -8,16 +8,23 @@ import { runWhileShown } from './loop.ts';
 let observers: ((entries: { isIntersecting: boolean }[]) => void)[] = [];
 /** The frames asked for, not run yet. */
 let frames: ((now: number) => void)[] = [];
-/** The page, its listeners and whether it is hidden. */
+/** The page, its listeners, whether it is hidden and whether the visitor paused it (html.still). */
+let paused = false;
 const page = Object.assign(new EventTarget(), {
     hidden: false,
-    documentElement: { classList: { contains: () => false } }
+    documentElement: { classList: { contains: () => paused } }
+});
+/** The window, with how many media queries were made: each is a new MediaQueryList. */
+const view = Object.assign(new EventTarget(), {
+    matchMedia: vi.fn(() => ({ matches: false, addEventListener() {} }))
 });
 
 beforeEach(() => {
     observers = [];
     frames = [];
     page.hidden = false;
+    paused = false;
+    view.matchMedia.mockClear();
     vi.stubGlobal(
         'IntersectionObserver',
         class {
@@ -28,7 +35,7 @@ beforeEach(() => {
         }
     );
     vi.stubGlobal('document', page);
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal('window', view);
     vi.stubGlobal('requestAnimationFrame', (next: (now: number) => void) => frames.push(next));
 });
 afterEach(() => {
@@ -84,5 +91,17 @@ describe('the tank in sight', () => {
             [false, true],
             [0, 0]
         ]);
+    });
+
+    it('reads the pause as it changes, never each frame, and stops once paused', () => {
+        const { wake, ran } = start();
+        wake();
+        const queried = view.matchMedia.mock.calls.length;
+        for (const now of [1000, 1100, 1200, 1300]) runFrames(now);
+        expect(view.matchMedia.mock.calls.length).toBe(queried);
+        paused = true;
+        view.dispatchEvent(new Event('motionpause'));
+        runFrames(1400);
+        expect([ran.length, frames.length]).toEqual([4, 0]);
     });
 });

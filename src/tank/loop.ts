@@ -1,7 +1,7 @@
 // When the tank moves and when it is laid out again (docs/adr/0018-tank-engine.md): its frames run only while it is on
 // screen, the page visible, and nothing holds it still (the pause, reduced motion); its layout follows its size, the
 // fonts and the screen's pixel ratio, once they stop changing.
-import { holdStill } from '../ui/motion.ts';
+import { holdStill, onStillChange } from '../ui/motion.ts';
 
 /** How long the tank waits once it stops changing before it is laid out again, in milliseconds. */
 const RELAYOUT_WAIT = 120;
@@ -18,8 +18,13 @@ export function runWhileShown(
     let seen = true;
     let running = false;
     let last = 0;
+    // Whether anything holds it still, as last changed: no query each frame
+    let still = holdStill();
+    onStillChange(() => {
+        still = holdStill();
+    });
     const tick = (now: number) => {
-        if (!seen || document.hidden || holdStill()) {
+        if (!seen || document.hidden || still) {
             running = false;
             return;
         }
@@ -29,7 +34,8 @@ export function runWhileShown(
         requestAnimationFrame(tick);
     };
     const wake = () => {
-        if (running || !seen || document.hidden || holdStill()) return;
+        still = holdStill();
+        if (running || !seen || document.hidden || still) return;
         running = true;
         last = 0;
         requestAnimationFrame(tick);
