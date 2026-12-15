@@ -2,6 +2,7 @@
 // the bar (src/ui/bar.html) and a selector in base.css (tests/themes.test.ts checks all three). The head script takes any
 // lowercase id, so a new theme never changes its hash. No DOM here: the head plugin (vite-plugins/head.ts) reads the
 // colours in Node. The portfolio's own (src/components/Nav/themes.ts there).
+import { isOneOf } from '../../shared/json.ts';
 
 export const THEMES = ['midnight', 'daylight'] as const;
 
@@ -20,5 +21,5 @@ export const THEME_INK: Readonly<Record<Theme, string>> = { midnight: '#e6eaf0',
 export const THEME_EVENT = 'themechange';
 
 export function isTheme(value: unknown): value is Theme {
-    return typeof value === 'string' && (THEMES as readonly string[]).includes(value);
+    return isOneOf(THEMES, value);
 }

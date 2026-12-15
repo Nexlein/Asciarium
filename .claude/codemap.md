@@ -179,7 +179,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, i18n/en, tank/arrivals, tank/attention, tank/card/download, tank/card/fish-link, tank/client, tank/draw/chroma, tank/draw/render, tank/list/list, tank/list/search, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/maker/maker, tank/own, tank/panes/my-links, tank/words, tank/world/cast, tank/world/school, tank/world/turns, tests/fixtures
 - **json.ts** (23) — JSON from outside the code (a request body, an API answer, a backup file, Upstash's answer), read as untrusted: nothing here throws, and ...
   - exports: parseJson, fieldsOf, isOneOf
-  - ← server/http, server/store/backup, server/store/redis, shared/api, shared/fish, shared/links, tank/client
+  - ← server/http, server/store/backup, server/store/redis, shared/api, shared/fish, shared/links, tank/client, ui/themes
 - **links.ts** (153) — A fish's links (docs/adr/0033-links-on-a-fish.md): the one list of the kinds a visitor may leave, for the page and the server alike.
   - exports: LINK_INPUT_MAX, LINK_ERRORS, LinkError, LinkResult, LINKS, LinkKind, LINK_KINDS, Links, readLink, checkLinks, readLinks
   - → shared/json
@@ -642,8 +642,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **storage.ts** (13) — The visitor's storage, which every page of the site shares and a browser may refuse (a setting, a private window): the page's scripts rea...
   - exports: withStorage
   - ← tank/panes/hint, ui/bar, ui/motion
-- **themes.ts** (24) — The themes the bar offers.
+- **themes.ts** (25) — The themes the bar offers.
   - exports: THEMES, Theme, THEME_COLORS, THEME_INK, THEME_EVENT, isTheme
+  - → shared/json
   - ← e2e/picture, scripts/brand-images, tank/draw/hues, tank/pixel-art/cursors, tank/tank, ui/bar, vite-plugins/head
 - tests: bar.test.ts, motion.test.ts, parts.test.ts, storage.test.ts
 
