@@ -183,7 +183,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **links.ts** (153) — A fish's links (docs/adr/0033-links-on-a-fish.md): the one list of the kinds a visitor may leave, for the page and the server alike.
   - exports: LINK_INPUT_MAX, LINK_ERRORS, LinkError, LinkResult, LINKS, LinkKind, LINK_KINDS, Links, readLink, checkLinks, readLinks
   - → shared/json
-  - ← scripts/moderate, server/links, server/routes/fixtures, server/store/memory, server/store/redis, server/store/store, shared/api, shared/fish, shared/search, i18n/en, tank/card/link-list, tank/client, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/words
+  - ← scripts/moderate, server/links, server/routes/fixtures, server/store/memory, server/store/redis, server/store/store, shared/api, shared/fish, shared/search, i18n/en, tank/card/link-rows, tank/client, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/words
 - **name.ts** (76) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
   - exports: NAME_INPUT_MAX, NAME_MAX, NAME_ERRORS, NameError, nameLength, foldName, normalName, checkName
   - ← server/routes/fish, server/store/backup, server/words, shared/api, tank/card/postcard, tank/client, tank/maker/maker-fields, tank/words
@@ -205,14 +205,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/draw/descent-view, tank/maker/maker
 - **lang.ts** (14) — Languages and localized paths, as the portfolio has them: English at /, French at /fr/.
   - exports: Lang, LANGS, DEFAULT_LANG, localizedPath
-  - ← scripts/brand-images, i18n/dictionaries, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-list, tank/list/list, tank/list/report, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/my-links, tank/tank, tank/words, vite-plugins/pages
+  - ← scripts/brand-images, i18n/dictionaries, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-rows, tank/list/list, tank/list/report, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/my-links, tank/tank, tank/words, vite-plugins/pages
 - tests: deferred.test.ts, lang.test.ts
 
 ## src/i18n
 - **dictionaries.ts** (18) — Every language's words, and the lookup of a dotted key ('page.intro').
   - exports: DICTIONARIES, lookup
   - → core/lang, i18n/en, i18n/fr
-  - ← tank/card/card, tank/card/link-list, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/words, vite-plugins/pages
+  - ← tank/card/card, tank/card/link-rows, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/words, vite-plugins/pages
 - **en.ts** (319) — The page's words in English.
   - exports: en, Dictionary
   - → shared/fish, shared/links
@@ -304,7 +304,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## src/tank/card
 - **card.ts** (214) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
   - exports: Water, withName, cardSpot, Card, createCard
-  - → core/lang, i18n/dictionaries, ui/motion, tank/world/cast, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-list, tank/panes/pill, tank/pixel-art/icons, tank/draw/render, tank/world/sim
+  - → core/lang, i18n/dictionaries, ui/motion, tank/world/cast, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-rows, tank/panes/pill, tank/pixel-art/icons, tank/draw/render, tank/world/sim
   - ← tank/attention, tank/tank
 - **download.ts** (235) — Downloading a fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the picture laid out ...
   - exports: downloadFish
@@ -313,12 +313,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **facts.ts** (67) — A fish's facts, as its card (card.ts) and its row in the list of fish or a search's results (list.ts, search.ts) show them: its line of c...
   - exports: piece, Form, Facts, facts, rowPieces
   - → core/lang, tank/world/cast, tank/draw/render, tank/words
-  - ← tank/card/card, tank/card/link-list, tank/list/list, tank/list/search
+  - ← tank/card/card, tank/card/link-rows, tank/list/list, tank/list/search
 - **fish-link.ts** (59) — A link to a fish (docs/adr/0039-a-link-to-a-fish.md): the page's address in its language with `?fish=` and the fish's public number.
   - exports: fishLink, linkedNumber, copier
   - → shared/fish, core/lang, tank/panes/pill, tank/pixel-art/icons, tank/words
   - ← tank/card/card, tank/list/list, tank/tank
-- **link-list.ts** (52) — A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the rows its card and the list show, each row a link to the address; the f...
+- **link-rows.ts** (52) — A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the rows its card and the list show, each row a link to the address; the f...
   - exports: linkList
   - → shared/links, core/lang, i18n/dictionaries, tank/card/facts
   - ← tank/card/card, tank/list/list
@@ -362,7 +362,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## src/tank/list
 - **list.ts** (301) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, ListPane, createList
-  - → shared/fish, core/lang, tank/world/cast, tank/client, tank/card/download, tank/card/facts, tank/card/link-list, tank/panes/pane, tank/card/fish-link, tank/panes/pill, tank/pixel-art/icons, tank/list/report, tank/list/search, tank/words
+  - → shared/fish, core/lang, tank/world/cast, tank/client, tank/card/download, tank/card/facts, tank/card/link-rows, tank/panes/pane, tank/card/fish-link, tank/panes/pill, tank/pixel-art/icons, tank/list/report, tank/list/search, tank/words
   - ← tank/own, tank/tank
 - **report.ts** (132) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
   - exports: ReportParts, reportParts, Reporting, createReporting

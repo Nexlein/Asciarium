@@ -1,6 +1,6 @@
 // A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the fields a visitor types them in, in the maker
 // (maker-fields.ts) and in the pane for their own fish's links (my-links.ts); the rows its card and the list show are
-// link-list.ts's. The kinds and their rules come from shared/links.ts: a kind added there shows here with its words
+// link-rows.ts's. The kinds and their rules come from shared/links.ts: a kind added there shows here with its words
 // (src/i18n). A field is read with the server's rules, its error said as the name's (field-error.ts); the server's
 // word check comes on top. Built with textContent.
 import type { SentLinks } from '../../../shared/api.ts';

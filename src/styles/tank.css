@@ -1781,7 +1781,7 @@ html:not(.js) .intro-fish {
     margin-bottom: 12px;
 }
 
-/* A fish's links (src/tank/card/link-list.ts), on its card and under the list's rows: a row each, the whole row the
+/* A fish's links (src/tank/card/link-rows.ts), on its card and under the list's rows: a row each, the whole row the
    link, its kind dim in a column of its own, its address between brackets as the footer's links (seabed.css); hovered,
    between > < as a button. The brackets are seen, not read out */
 .fish-links {
