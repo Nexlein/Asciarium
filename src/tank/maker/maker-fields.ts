@@ -13,7 +13,7 @@ import type { Lang } from '../../core/lang.ts';
 import { DICTIONARIES } from '../../i18n/dictionaries.ts';
 import { drawOne } from '../world/chance.ts';
 import { SWATCHES } from './colours.ts';
-import { fieldError } from '../panes/field-error.ts';
+import { fieldError } from './field-error.ts';
 import { tint } from '../draw/hues.ts';
 import { linkFields } from './link-fields.ts';
 import { createStage } from './maker-stage.ts';

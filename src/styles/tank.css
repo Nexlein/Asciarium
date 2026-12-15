@@ -1949,7 +1949,7 @@ html:not(.js) .intro-fish {
 }
 
 /* The name's and each link's error: always in the page, so screen readers hear it as it speaks
-   (src/tank/panes/field-error.ts). Empty, it takes no room, out of the flow: no grid row nor gap, and none of the
+   (src/tank/maker/field-error.ts). Empty, it takes no room, out of the flow: no grid row nor gap, and none of the
    paragraph spacing a visitor's own text spacing adds (WCAG 1.4.12) */
 .maker-error:empty,
 .link-error:empty {

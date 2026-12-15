@@ -8,8 +8,8 @@ import { LINK_INPUT_MAX, LINK_KINDS, LINKS, readLink } from '../../../shared/lin
 import type { LinkKind, Links } from '../../../shared/links.ts';
 import type { Lang } from '../../core/lang.ts';
 import { DICTIONARIES } from '../../i18n/dictionaries.ts';
-import { fieldError } from '../panes/field-error.ts';
-import type { FieldError } from '../panes/field-error.ts';
+import { fieldError } from './field-error.ts';
+import type { FieldError } from './field-error.ts';
 import { linkErrorText } from '../words.ts';
 
 /** The links' fields in a form. */
