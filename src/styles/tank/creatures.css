@@ -1,4 +1,5 @@
-/* What moves through the water: made by src/tank/ */
+/* What moves through the water, made by src/tank/: the fish, bubbles, crumbs and pixel motifs, the tank's cursors,
+   and forced colours for the whole decor */
 
 /* A fish: one line of characters, each part in its own hue, at the theme's lightness and as much chroma as sRGB
    holds it (--hue and --chroma, from a part's data-hue: src/tank/draw/hues.ts; docs/design.md).

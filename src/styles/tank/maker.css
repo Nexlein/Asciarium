@@ -1,3 +1,6 @@
+/* The maker (src/tank/maker/): its top with the fish and its parts' tabs, the name, and the panels of shapes and
+   colours */
+
 /* The maker: its top, the fish as it is made and its name, and its foot, the button that sends it, stay in sight; the
    panel of the part touched scrolls between them */
 .fish-maker {

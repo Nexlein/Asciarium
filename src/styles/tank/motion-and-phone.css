@@ -1,3 +1,6 @@
+/* Imported last (tank.css): every reduced-motion or phone override goes here, after the rules it overrides in the
+   other parts (tests/tank-css.test.ts) */
+
 /* Reduced motion, after the rules it overrides: the fish swim straight, the card stands straight and comes in at once,
    also one the mouse turned before it came on; the controls and panes change without a transition */
 @media (prefers-reduced-motion: reduce) {

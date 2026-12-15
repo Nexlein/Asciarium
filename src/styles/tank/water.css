@@ -1,3 +1,6 @@
+/* The tank's water, first of the parts tank.css imports: its frame, the bar on it, the planes, the light from above
+   and the floor, with its dunes, rocks, kelp and anemones */
+
 /* The footer follows the tank. The surface's waves run along its top edge (.tank-surface) */
 .home {
     --surface-height: 26px;

@@ -1,3 +1,5 @@
+/* A fish's card (src/tank/card/card.ts), and the marks it and the list's rows show */
+
 /* A fish's marks, "Your fish" and "Newest": pills in --signal */
 .mark {
     padding: 3px 10px;

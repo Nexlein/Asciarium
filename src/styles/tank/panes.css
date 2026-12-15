@@ -1,3 +1,6 @@
+/* The panes under the words: what every pane shares, the list with its search and report, the lines under the
+   count, and the hint a first visit finds */
+
 /* The list of fish, the maker and the visitor's own links (src/tank/list/list.ts, src/tank/maker/maker.ts,
    src/tank/panes/my-links.ts): a pane of glass under the words, one at a time, what it holds scrolling inside, kept
    within the room the tank leaves under them (--room, src/tank/panes/pane.ts) less a gap above the floor, though never

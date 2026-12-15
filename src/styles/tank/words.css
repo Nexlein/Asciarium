@@ -1,3 +1,5 @@
+/* The words on the water: the title, the name drawn in ASCII, the count, and the buttons under them (.pill) */
+
 /* The words, on a pool of calm water (::before) that hides the fish passing behind them; the pool lets the pointer
    through, so a fish at its edge can still be looked at. Under the bar, as tall as src/tank/tank.ts measures it;
    without JavaScript, the surface's waves and the bar's one row (its padding and a control, base.css). In the tank's
