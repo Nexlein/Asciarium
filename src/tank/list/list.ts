@@ -8,6 +8,7 @@
 // Built with textContent.
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
+import { LOCALES } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
 import type { ReportResult } from '../client.ts';
 import { downloadFish } from '../card/download.ts';
@@ -34,7 +35,7 @@ export function listOrder(cast: readonly Member[]): Member[] {
 /** The row these typed letters lead to: the first whose name starts with them, from row `from` on and round again,
  * accents and case aside. -1 when no name does. */
 export function typedRow(names: readonly string[], from: number, typed: string, lang: Lang): number {
-    const collator = new Intl.Collator(lang, { sensitivity: 'base' });
+    const collator = new Intl.Collator(LOCALES[lang], { sensitivity: 'base' });
     for (let step = 0; step < names.length; step += 1) {
         const at = (from + step) % names.length;
         if (collator.compare(names[at]?.slice(0, typed.length) ?? '', typed) === 0) return at;

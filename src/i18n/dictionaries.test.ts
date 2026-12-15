@@ -1,6 +1,6 @@
 // Every text has words; the lookup finds texts only, never a group or a property every object has.
 import { describe, expect, it } from 'vitest';
-import { LANGS } from '../core/lang.ts';
+import { DEFAULT_LANG, LANGS } from '../core/lang.ts';
 import { DICTIONARIES, lookup } from './dictionaries.ts';
 
 /** Every dotted key to a text, and the text. */
@@ -29,11 +29,15 @@ describe('the dictionaries', () => {
         for (const [key, text] of texts(DICTIONARIES.en)) expect(String(text), key).not.toMatch(/\s[:?!;]/);
     });
 
-    it('holds the same placeholders in both languages, as many times: "{count}", "{name}"', () => {
-        const french = new Map(texts(DICTIONARIES.fr));
-        for (const [key, text] of texts(DICTIONARIES.en))
-            expect(placeholders(french.get(key)), key).toEqual(placeholders(text));
-    });
+    it.each(LANGS.filter((lang) => lang !== DEFAULT_LANG))(
+        '%s: holds the keys of English, and their placeholders as many times: "{count}", "{name}"',
+        (lang) => {
+            const other = new Map(texts(DICTIONARIES[lang]));
+            const english = texts(DICTIONARIES[DEFAULT_LANG]);
+            expect([...other.keys()].toSorted()).toEqual(english.map(([key]) => key).toSorted());
+            for (const [key, text] of english) expect(placeholders(other.get(key)), key).toEqual(placeholders(text));
+        }
+    );
 
     it('French holds a number to the word after it with a no-break space: "24\u00a0poissons", "{max}\u00a0caractères"', () => {
         for (const [key, text] of texts(DICTIONARIES.fr))
@@ -44,6 +48,14 @@ describe('the dictionaries', () => {
         const { hint, tank } = DICTIONARIES[lang];
         expect(hint.feed).toContain(tank.feed);
         expect(hint.feedTouch).toContain(tank.feed);
+    });
+
+    it.each(LANGS)('%s: the first of the month is the digit 1, then any ordinal letters: "1", "1er"', (lang) => {
+        expect(DICTIONARIES[lang].tank.firstOfMonth).toMatch(/^1\p{L}*$/u);
+    });
+
+    it('English writes the first of the month as the bare digit, as en-GB dates do: "1 December", never "1st"', () => {
+        expect(DICTIONARIES.en.tank.firstOfMonth).toBe('1');
     });
 
     // The browser tests read the link's name from here, so only this catches a switch named in the wrong language

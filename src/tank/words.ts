@@ -11,6 +11,7 @@ import type { LinkKind } from '../../shared/links.ts';
 import { NAME_MAX } from '../../shared/name.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
+import { LOCALES } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import type { Member } from './world/cast.ts';
 import { colourOf } from './maker/colours.ts';
@@ -19,18 +20,24 @@ import type { LinksOutcome, MakeOutcome, ReportResult } from './client.ts';
 /** How many names the described image gives: past this, "including" the first ones. */
 const NAMED = 3;
 
+/** Whether a count takes the language's singular: 1 in English, 0 and 1 in French (every caller says 0 apart); a
+ * French million ('many') takes the plural. */
+function isOne(count: number, lang: Lang): boolean {
+    return new Intl.PluralRules(LOCALES[lang]).select(count) === 'one';
+}
+
 /** "24 fish", "1 fish", or the empty tank's line. */
 export function countText(count: number, lang: Lang): string {
     const words = DICTIONARIES[lang].tank;
     if (count === 0) return words.empty;
-    return count === 1 ? words.countOne : words.countOther.replace('{count}', String(count));
+    return isOne(count, lang) ? words.countOne : words.countOther.replace('{count}', String(count));
 }
 
 /** Said once a pinch of food has fallen in: "3 fish come to eat.", "1 fish comes to eat.", or that none is hungry. */
 export function fedText(count: number, lang: Lang): string {
     const words = DICTIONARIES[lang].tank;
     if (count === 0) return words.fedNone;
-    return count === 1 ? words.fedOne : words.fedOther.replace('{count}', String(count));
+    return isOne(count, lang) ? words.fedOne : words.fedOther.replace('{count}', String(count));
 }
 
 /** Said when a pinch drops nothing: the water holds all the crumbs it can. */
@@ -48,10 +55,12 @@ export function loadErrorText(lang: Lang): string {
 export function describedText(names: readonly string[], lang: Lang): string {
     const words = DICTIONARIES[lang].tank;
     if (names.length === 0) return words.empty;
-    // British English: no comma before "and", as the approved copy
-    const list = new Intl.ListFormat(lang === 'en' ? 'en-GB' : 'fr', { type: 'conjunction' });
-    const template =
-        names.length === 1 ? words.describedOne : names.length <= NAMED ? words.describedFew : words.describedMany;
+    const list = new Intl.ListFormat(LOCALES[lang], { type: 'conjunction' });
+    const template = isOne(names.length, lang)
+        ? words.describedOne
+        : names.length <= NAMED
+          ? words.describedFew
+          : words.describedMany;
     return template.replace('{count}', String(names.length)).replace('{names}', list.format(names.slice(0, NAMED)));
 }
 
@@ -129,12 +138,11 @@ export function ownText(status: Me['status'], lang: Lang): string {
 }
 
 /** The day a fish was made, in words, in the visitor's time zone as the digits: "3 December 2026", "3 décembre 2026";
- * French says the first of the month "1er". */
+ * the first of the month as the language writes it, "1er" in French. */
 export function longDateText(createdAt: string, lang: Lang): string {
-    const parts = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr', { dateStyle: 'long' }).formatToParts(
-        Date.parse(createdAt)
-    );
-    return parts.map(({ type, value }) => (lang === 'fr' && type === 'day' && value === '1' ? '1er' : value)).join('');
+    const parts = new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: 'long' }).formatToParts(Date.parse(createdAt));
+    const first = DICTIONARIES[lang].tank.firstOfMonth;
+    return parts.map(({ type, value }) => (type === 'day' && value === '1' ? first : value)).join('');
 }
 
 /** A fish's days in the tank, in words: "3 days in the tank", "3 jours dans l'aquarium"; "day" for one; "arrived
@@ -143,7 +151,7 @@ export function longDaysText(createdAt: string, now: number, lang: Lang): string
     const words = DICTIONARIES[lang].tank;
     const days = daysIn(createdAt, now);
     if (days === 0) return words.longDaysToday;
-    const template = new Intl.PluralRules(lang).select(days) === 'one' ? words.longDaysOne : words.longDaysOther;
+    const template = isOne(days, lang) ? words.longDaysOne : words.longDaysOther;
     return template.replace('{count}', String(days));
 }
 
@@ -178,7 +186,7 @@ export function colourText(hue: number, part: ColouredPart, lang: Lang): string 
  * it. */
 export function drawnText(fish: FishParts, lang: Lang): string {
     const words = DICTIONARIES[lang].maker;
-    const lower = (text: string) => text.toLocaleLowerCase(lang);
+    const lower = (text: string) => text.toLocaleLowerCase(LOCALES[lang]);
     const colour = (part: ColouredPart) => {
         const hue = fish.colours[part];
         return hue === 'ink' ? lower(words.ink) : colourText(hue, part, lang);
@@ -237,7 +245,7 @@ export function linkedHereText({ name, number }: Pick<Fish, 'name' | 'number'>, 
 export function searchFoundText(count: number, lang: Lang): string {
     const words = DICTIONARIES[lang].tank;
     if (count === 0) return words.searchNone;
-    return count === 1 ? words.searchFoundOne : words.searchFoundOther.replace('{count}', String(count));
+    return isOne(count, lang) ? words.searchFoundOne : words.searchFoundOther.replace('{count}', String(count));
 }
 
 /** The line under the count when no fish swims with the number the page's link names: "Fish #42 is no longer in the

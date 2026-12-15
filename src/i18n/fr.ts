@@ -31,6 +31,8 @@ export const fr: Dictionary = {
         daysToday: "aujourd'hui",
         // "n°", not "#": screen readers read it "numéro", "#" "dièse"; a no-break space keeps it with its number
         number: 'n°\u00a0{number}',
+        // French writes the 1st as an ordinal: "1er décembre 2026"
+        firstOfMonth: '1er',
         longDaysOne: "{count}\u00a0jour dans l'aquarium",
         longDaysOther: "{count}\u00a0jours dans l'aquarium",
         longDaysToday: "arrivé aujourd'hui",
