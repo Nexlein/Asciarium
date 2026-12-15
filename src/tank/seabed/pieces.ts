@@ -62,7 +62,7 @@ export function rock(random: Random, size: number, cave: boolean): Rock {
 function carve(sprite: Sprite, random: Random): Rock['cave'] {
     const cols = sprite[0]!.length;
     const width = 4 + Math.floor(random() * 3);
-    const col = Math.round((cols - width) * between(random, 0.25, 0.75));
+    const col = drawNear(random, [(cols - width) * 0.25, (cols - width) * 0.75]);
     const foot = sprite.length - 1;
     for (let j = 0; j < width; j++)
         sprite[foot - 2]![col + j] = { ch: j === 0 || j === width - 1 ? '.' : '-', cls: 'rock' };
@@ -159,10 +159,14 @@ export function tubeShape(random: Random, size: number): TubeShape {
     const count = 2 + Math.round(size * 2);
     const round = random() < 0.5;
     const thick = random() < 0.3;
-    const pipes = Array.from({ length: count }, (_, i) => ({
-        inside: Math.floor(random() * 2),
-        height: Math.round((2 + size * 2 + random() * 1.5) * (i === Math.floor(count / 2) ? 1 : 0.7))
-    }));
+    const pipes = Array.from({ length: count }, (_, i) => {
+        // The middle pipe the tallest, the others 0.7 of it
+        const share = i === Math.floor(count / 2) ? 1 : 0.7;
+        return {
+            inside: Math.floor(random() * 2),
+            height: drawNear(random, [(2 + size * 2) * share, (3.5 + size * 2) * share])
+        };
+    });
     return { pipes, round, thick };
 }
 

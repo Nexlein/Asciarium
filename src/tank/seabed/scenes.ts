@@ -78,6 +78,8 @@ const POLYP_SPREAD = 25;
 
 /** How far a bed of sea flowers strays from its hue, in degrees either side. */
 const FLOWER_SPREAD = 40;
+/** How many worms a rock's top holds, if it is wide enough. */
+const WORMS = [2, 4] as const;
 
 /** A hue, drawn from the hues' own sequence. */
 function hue({ paint }: Lay): number {
@@ -318,7 +320,7 @@ export function reef(lay: Lay): Part {
             // On its top, round its peak: worms, as many as it holds, or a coral on a narrow foot
             const peak = left + main.profile.indexOf(Math.max(...main.profile));
             if (random() < budget.chance.worms) {
-                const count = Math.min(2 + Math.round(random() * 2), Math.floor((rockWidth - 3) / 2) + 1);
+                const count = Math.min(drawCount(random, WORMS), Math.floor((rockWidth - 3) / 2) + 1);
                 const from = peak - count + drawCount(random, [-2, 2]);
                 worms(lay, clamp(from, left + 1, left + rockWidth - 2 - 2 * (count - 1)), count);
             } else {

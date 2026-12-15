@@ -7,7 +7,7 @@
 import { deferred } from '../../core/deferred.ts';
 import { holdStill } from '../../ui/motion.ts';
 import { partsIn } from '../../ui/parts.ts';
-import { between, drawOne, within } from '../world/chance.ts';
+import { between, drawNear, drawOne, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { DESCENT, unsetCamera } from '../world/descent.ts';
 import type { DescentPlan } from '../world/descent.ts';
@@ -251,7 +251,7 @@ function paintSea(element: HTMLElement, plan: SkyPlan, screen: Screen): Animatio
             })
         );
         if (plan.body.veiled) continue;
-        const wide = Math.round(1 + near * within(Math.random, SEA.glintWide));
+        const wide = drawNear(Math.random, [1 + near * SEA.glintWide[0], 1 + near * SEA.glintWide[1]]);
         const glint = Array.from({ length: wide }, () => drawOne(Math.random, SEA.glint)).join('');
         const across = plan.body.across + between(Math.random, -SEA.glintStray, SEA.glintStray);
         const shine = put(element, 'sea-glint', across, top, glint);
