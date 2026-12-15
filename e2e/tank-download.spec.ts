@@ -1,11 +1,11 @@
-// Downloading a fish's picture (src/tank/download.ts), as the production build serves it: from the list's foot for
+// Downloading a fish's picture (src/tank/card/download.ts), as the production build serves it: from the list's foot for
 // every visitor, from a fish's card for a mouse or a finger; a PNG the size of a share picture, twice over, named after
 // the fish, drawn in the page's theme.
 import { readFile } from 'node:fs/promises';
 import type { Download, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { LAYOUT, POSTCARD } from '../src/tank/postcard.ts';
+import { LAYOUT, POSTCARD } from '../src/tank/card/postcard.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';

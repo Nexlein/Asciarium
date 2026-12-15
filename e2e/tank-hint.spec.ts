@@ -166,7 +166,7 @@ test('a fish’s card keeps clear of it', async ({ page, desktopOnly }) => {
     const covering = await page.evaluate(
         ({ width, height }) => {
             const shown = document.querySelector('.hint')!.getBoundingClientRect();
-            // GAP in src/tank/card.ts
+            // GAP in src/tank/card/card.ts
             const gap = 22;
             return [...document.querySelectorAll('.tank .fish')].findIndex((one) => {
                 const fish = one.getBoundingClientRect();

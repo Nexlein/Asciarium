@@ -6,8 +6,8 @@
 // brought.
 import type { Lang } from '../core/lang.ts';
 import type { Fish } from '../../shared/fish.ts';
-import { withName } from './card.ts';
-import type { Card, Water } from './card.ts';
+import { withName } from './card/card.ts';
+import type { Card, Water } from './card/card.ts';
 import type { Member } from './world/cast.ts';
 import type { Hint } from './hint.ts';
 import { composing } from './pane.ts';

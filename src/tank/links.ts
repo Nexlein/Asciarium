@@ -1,61 +1,16 @@
-// A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the rows its card and the list show, each row a link
-// to the address, and the fields a visitor types them in, in the maker (maker-fields.ts) and in the pane for their own
-// fish's links (my-links.ts). The kinds and their rules come from shared/links.ts: a kind added there shows here with
-// its words (src/i18n). A field is read with the server's rules, its error said as the name's (field-error.ts); the
-// server's word check comes on top. Built with textContent.
+// A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the fields a visitor types them in, in the maker
+// (maker-fields.ts) and in the pane for their own fish's links (my-links.ts); the rows its card and the list show are
+// link-list.ts's. The kinds and their rules come from shared/links.ts: a kind added there shows here with its words
+// (src/i18n). A field is read with the server's rules, its error said as the name's (field-error.ts); the server's
+// word check comes on top. Built with textContent.
 import type { SentLinks } from '../../shared/api.ts';
 import { LINK_INPUT_MAX, LINK_KINDS, LINKS, readLink } from '../../shared/links.ts';
 import type { LinkKind, Links } from '../../shared/links.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
-import { piece } from './facts.ts';
 import { fieldError } from './field-error.ts';
 import type { FieldError } from './field-error.ts';
 import { linkErrorText } from './words.ts';
-
-/** What a link to a visitor's address carries: no ranking passed on to it, no opener, no referrer. */
-const REL = 'nofollow ugc noopener noreferrer';
-
-/** A fish's links as a list, in the kinds' order: each row a link, its kind beside its address as shown, that opens in
- * a new tab, and says so to screen readers. Undefined when it has none. `focusable` false keeps them out of the Tab
- * order, as on a card, which the keyboard reaches through the list. */
-export function linkList(links: Links | undefined, lang: Lang, focusable: boolean): HTMLUListElement | undefined {
-    const words = DICTIONARIES[lang].links;
-    const rows = LINK_KINDS.flatMap((kind) => {
-        const value = links?.[kind];
-        if (value === undefined) return [];
-        const rule = LINKS[kind];
-        const anchor = document.createElement('a');
-        anchor.className = 'fish-link';
-        anchor.href = rule.href(value);
-        anchor.target = '_blank';
-        anchor.rel = REL;
-        // Out of the Tab order, and a click leaves the focus where it was: not inside a card hidden from screen readers
-        if (!focusable) {
-            anchor.tabIndex = -1;
-            anchor.addEventListener('mousedown', (event) => event.preventDefault());
-        }
-        // The address within its brackets, cut short on one line when it is too long: read whole all the same
-        const shown = piece('fish-link-shown');
-        shown.append(piece('fish-link-text', rule.shown(value)));
-        // Spaces between the pieces, for the name it is read with; a grid drops them
-        anchor.append(
-            piece('fish-link-kind', words.kinds[kind]),
-            ' ',
-            shown,
-            ' ',
-            piece('visually-hidden', words.newTab)
-        );
-        const row = document.createElement('li');
-        row.append(anchor);
-        return [row];
-    });
-    if (rows.length === 0) return undefined;
-    const list = document.createElement('ul');
-    list.className = 'fish-links';
-    list.append(...rows);
-    return list;
-}
 
 /** The links' fields in a form. */
 export interface LinkFields {

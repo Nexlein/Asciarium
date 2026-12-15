@@ -10,7 +10,7 @@ import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import { stranger } from './world/cast.ts';
 import type { Member } from './world/cast.ts';
 import type { Found } from './data.ts';
-import { rowPieces } from './facts.ts';
+import { rowPieces } from './card/facts.ts';
 import { searchFoundText, spokenText } from './words.ts';
 
 /** The search's parts in the list's pane (index.html): the pane, its form, its field, its line, the place for the fish

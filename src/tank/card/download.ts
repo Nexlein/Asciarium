@@ -2,15 +2,15 @@
 // the picture laid out by postcard.ts, painted on a canvas in the theme as it is, with the water, the ink and the
 // fish's colours as the page shows them, in the page's mono font, then saved as a PNG through a link to it. Made in
 // the browser: nothing is sent.
-import type { FishParts } from '../../shared/fish.ts';
-import { fishSegments } from '../../shared/fish.ts';
-import { SITE } from '../../shared/site.ts';
-import type { Lang } from '../core/lang.ts';
-import type { Member } from './world/cast.ts';
-import { tint } from './draw/hues.ts';
+import type { FishParts } from '../../../shared/fish.ts';
+import { fishSegments } from '../../../shared/fish.ts';
+import { SITE } from '../../../shared/site.ts';
+import type { Lang } from '../../core/lang.ts';
+import type { Member } from '../world/cast.ts';
+import { tint } from '../draw/hues.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
-import { numberText, sinceText } from './words.ts';
+import { numberText, sinceText } from '../words.ts';
 
 /** The mono font's weights the picture takes: the words' and the fish's, and its name's. */
 const WEIGHT = { regular: 400, medium: 500 } as const;

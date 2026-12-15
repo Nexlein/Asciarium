@@ -609,7 +609,7 @@
     color: var(--muted);
 }
 
-/* The card of the fish the visitor looks at (src/tank/card.ts): a pane of glass that turns toward the mouse, a sheen
+/* The card of the fish the visitor looks at (src/tank/card/card.ts): a pane of glass that turns toward the mouse, a sheen
    sliding across as it turns. It comes in tipped back, unless motion is reduced. It takes the pointer: a mouse on it
    keeps its fish held (src/tank/pointer.ts) */
 .card {
@@ -1777,7 +1777,7 @@ html:not(.js) .intro-fish {
     margin-bottom: 12px;
 }
 
-/* A fish's links (src/tank/links.ts), on its card and under the list's rows: a row each, the whole row the link, its
+/* A fish's links (src/tank/card/link-list.ts), on its card and under the list's rows: a row each, the whole row the link, its
    kind dim in a column of its own, its address between brackets as the footer's links (seabed.css); hovered, between
    > < as a button. The brackets are seen, not read out */
 .fish-links {

@@ -1,4 +1,4 @@
-// A fish's card (src/tank/card.ts), as the production build serves it: a fish looked at stops and shows its card, for a
+// A fish's card (src/tank/card/card.ts), as the production build serves it: a fish looked at stops and shows its card, for a
 // mouse, the keyboard and a finger.
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
