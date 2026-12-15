@@ -7,7 +7,17 @@ import { LEAVE_WAIT, TAP_SLOP } from '../src/tank/pointer.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer, meOf } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { QUIET, cardCoversList, composedEscape, reach, seedRandom, transform, useFixedDay } from './tank.ts';
+import {
+    QUIET,
+    addRules,
+    cardCoversList,
+    composedEscape,
+    nextFrames,
+    reach,
+    seedRandom,
+    transform,
+    useFixedDay
+} from './tank.ts';
 
 /** The middle of the water on the way from `from` to `to`: the stretch with neither a fish nor the card under it. */
 async function waterBetween(
@@ -88,6 +98,36 @@ test.describe("a fish's card", () => {
         await expect(card).toBeHidden();
         await expect(fish).not.toHaveClass(/fish-held/);
         await expect.poll(() => transform(fish)).not.toBe(held);
+    });
+
+    test("the card keeps clear of the name under the visitor's fish, measured again as the tank is laid out", async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a mouse');
+        const only = latest(1);
+        await answer(page, { fish: only }, only[0]);
+        await page.goto('/');
+        const fish = page.locator('.tank .fish');
+        const name = page.locator('.fish-own');
+        const card = page.locator('.card');
+        await expect(name).toHaveText('Fish 0');
+        const { x, y } = await reach(fish);
+        await page.mouse.move(x, y);
+        await expect(card).toBeVisible();
+        const covers = async () => {
+            const [a, b] = [await card.boundingBox(), await name.boundingBox()];
+            if (!a || !b) return undefined;
+            return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+        };
+        expect(await covers()).toBe(false);
+        // The name grows past the card, as a wider font come in would make it: the card stays until the tank is laid
+        // out again, as it is once a font comes in
+        await page.evaluate(addRules, '.fish-own { letter-spacing: 4em }');
+        await nextFrames(page);
+        expect(await covers()).toBe(true);
+        await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')));
+        await expect.poll(covers).toBe(false);
     });
 
     test.describe('its own fish known late', () => {

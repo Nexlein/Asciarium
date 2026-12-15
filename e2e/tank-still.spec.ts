@@ -1,10 +1,10 @@
 // The tank held still, as the production build serves it: reduced motion stops every frame and every animation, from
-// the start or turned on mid-visit, and without JavaScript the decor still shows.
+// the start or turned on mid-visit, the fish swimming again once it goes; without JavaScript the decor still shows.
 import { en } from '../src/i18n/en.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { QUIET, animations, countFrames, light, simWait } from './tank.ts';
+import { QUIET, animations, countFrames, light, nextFrames, simWait, transform } from './tank.ts';
 
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
@@ -60,6 +60,28 @@ test('reduced motion turned on mid-visit stops the decor and takes the bubbles a
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await expect.poll(async () => (await animations(page)).running).toBeGreaterThan(0);
     await expect(page.locator('.tank .bubble').first()).toBeAttached(simWait(3));
+});
+
+test('the fish stop as reduced motion comes on mid-visit, and swim again once it goes', async ({ page }) => {
+    await answer(page, { fish: latest(3) });
+    await page.goto('/');
+    const fish = page.locator('.tank .fish').first();
+    await expect(fish).toHaveCSS('transform', /matrix/);
+    const at = await transform(fish);
+    await expect.poll(() => transform(fish), simWait(1)).not.toBe(at);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The change heard, the next frame is the last: from then on the fish stays where it was drawn
+    const stays = async () => {
+        const before = await transform(fish);
+        await nextFrames(page);
+        return (await transform(fish)) === before;
+    };
+    await expect.poll(stays, simWait(1)).toBe(true);
+    const still = await transform(fish);
+    await page.waitForTimeout(QUIET);
+    expect(await transform(fish)).toBe(still);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect.poll(() => transform(fish), simWait(1)).not.toBe(still);
 });
 
 test('a card the mouse turned stands straight once reduced motion comes on', async ({ page, desktopOnly }) => {
