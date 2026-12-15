@@ -5,7 +5,6 @@
 // (docs/adr/0040-a-hint-for-a-first-visit.md). The loop runs only while the tank is on screen, the page visible, and
 // nothing holds it still (the pause, reduced motion); otherwise everything stays where it is.
 import { fishOf } from '../../shared/api.ts';
-import type { Me, OwnFish } from '../../shared/api.ts';
 import type { Lang } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
@@ -29,13 +28,13 @@ import { FONT, createLight } from './light.ts';
 import { createList, listParts } from './list.ts';
 import type { ListParts } from './list.ts';
 import { createMaker } from './maker.ts';
-import type { LetGo } from './maker.ts';
 import { makerParts } from './maker-fields.ts';
 import type { MakerParts } from './maker-fields.ts';
 import { createMyLinks, myLinksParts } from './my-links.ts';
 import type { MyLinksParts } from './my-links.ts';
 import { focusFree, shownPane } from './pane.ts';
 import { relayoutOn, runWhileShown } from './loop.ts';
+import { createOwn } from './own.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
 import { bubbleDrawer, crumbDrawer, fishDrawer } from './render.ts';
@@ -44,10 +43,10 @@ import type { School } from './school.ts';
 import { startSeabed } from './seabed/seabed.ts';
 import { mixOf } from './mix.ts';
 import { advance, createWorld, full, pinchNews, resize, scatter, setVents, settleWorld } from './sim.ts';
-import type { Box, Launch } from './sim.ts';
+import type { Box } from './sim.ts';
 import { screen } from './screen.ts';
 import { planSky } from './sky.ts';
-import { countText, describedText, linkedGoneText, loadErrorText, madeText, ownText } from './words.ts';
+import { countText, describedText, linkedGoneText, loadErrorText } from './words.ts';
 
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
@@ -312,7 +311,7 @@ export function startTank(): void {
                 return outcome;
             } else if (outcome === 'no-fish') {
                 // Neither hidden nor removed, or no answer: nothing sure to say, so the report failed
-                if (!(await ownGone())) return 'failed';
+                if (!(await own.gone())) return 'failed';
             } else return outcome;
             // The card shown takes the change
             attention.reshow();
@@ -320,23 +319,13 @@ export function startTank(): void {
         }
     });
 
-    // This browser has a fish now, made here or in another tab, or removed: the maker goes for good, and the line under
-    // the count, which always changes then, says where the fish stands, so the words are laid out again. The focus
-    // goes to the list's button, or to that line when the list is not there, unless the visitor put it elsewhere while
-    // the fish went. One made here swims off from the maker's preview, `letGo`
-    const ownFound = (me: Exclude<Me, { status: 'none' }>, letGo?: LetGo) => {
-        const ours = focusFree(making.pane, making.button);
-        maker.end();
-        // A fish made or found swimming says so; any other status, where it stands (joinOwn's default)
-        joinOwn(me, me.status === 'swimming' ? madeText(me.fish.name, lang) : undefined, letGo);
-        if (ours) (listing.button.hidden ? ownLine : listing.button).focus();
-    };
+    // The maker, for a browser without a fish: the fish made or found comes in as the visitor's own (own.ts)
     const maker = createMaker(making, lang, {
         opens: () => sayOwn(''),
         // Held still, it is let go nowhere: it shows at once where it swims, as one found does
-        made: (fish) => ownFound({ status: 'swimming', fish }, holdStill() ? undefined : maker.letGo(tank)),
-        found: ownFound,
-        removed: () => ownFound({ status: 'removed' }),
+        made: (fish) => own.found({ status: 'swimming', fish }, holdStill() ? undefined : maker.letGo(tank)),
+        found: (me) => own.found(me),
+        removed: () => own.found({ status: 'removed' }),
         stopped: sayOwn
     });
 
@@ -346,17 +335,17 @@ export function startTank(): void {
     const myLinks = createMyLinks(linking, lang, {
         own: () => ownMember()?.fish,
         saved(fish) {
-            const own = ownMember();
-            if (!own) return;
+            const mine = ownMember();
+            if (!mine) return;
             // Another fish than the one swimming here (another tab made one since): it comes in as theirs
-            if (own.fish.id !== fish.id) return joinOwn({ status: 'swimming', fish });
-            own.fish = fish;
+            if (mine.fish.id !== fish.id) return own.join({ status: 'swimming', fish });
+            mine.fish = fish;
             list.refresh();
-            if (attention.held() === own) attention.reshow();
+            if (attention.held() === mine) attention.reshow();
         },
         async gone() {
             const ours = focusFree(linking.pane, linking.button);
-            const stands = await ownGone();
+            const stands = await own.gone();
             if (stands && ours) ownLine.focus();
             return stands;
         },
@@ -379,61 +368,24 @@ export function startTank(): void {
     });
     for (const { button } of [listing, making, linking]) button.addEventListener('click', () => feeder.stop());
 
-    // What the page shows for the visitor's own fish, from where it stands as the API says; undefined: not known yet,
-    // so it swims as anyone's and nothing is said. The line under the count (`line`, else where the fish stands), the
-    // list's reports and the links' button, which take a fish of one's own that swims, and the maker, for a browser
-    // without one, in an empty tank too
-    const showOwn = (me: Me | undefined, line = me && ownText(me.status, lang)) => {
-        if (line !== undefined) sayOwn(line);
-        enableOwn(me?.status === 'swimming');
-        if (me?.status === 'none') maker.enable();
-    };
-    // An answer said the visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say
-    // where it stands. Whether it was either: no answer, or one that says it swims, leaves nothing sure to say
-    // The list's reports, with fish to report, and the links' button, for a fish of one's own that swims
-    const enableOwn = (swims: boolean) => {
-        if (school?.cast.length) list.enable(swims);
-        myLinks.enable(swims);
-    };
-    const ownGone = async () => {
-        const me = await loadMe();
-        if (me?.status !== 'hidden' && me?.status !== 'removed') return false;
-        if (school?.ownStands(me.status)) sayCast(school);
-        showOwn(me);
-        return true;
-    };
-    // The visitor's own fish, known during the visit: made here, or found once another tab made it. One that swims or
-    // is hidden comes in as theirs: its card goes, if it was held as anyone's; held still, no frame would fade it in,
-    // so it shows at once; the list takes it before the words are laid out again, its rows too if open. One let go from
-    // the maker's open pane goes into the water its way (launch), the line under the count said first, so the words
-    // are as they will be. Any other, or one known before the fish are in: shown where it stands
-    const joinOwn = (me: Me, line?: string, letGo?: LetGo) => {
-        const swimming = school;
-        if ((me.status !== 'swimming' && me.status !== 'hidden') || !swimming) return showOwn(me, line);
-        const said = line ?? ownText(me.status, lang);
-        if (!letGo) return comeIn(swimming, me, said);
-        sayOwn(said);
-        void arrivals.launch(me.fish, letGo).then((from) => comeIn(swimming, me, said, from));
-    };
-    const comeIn = (into: School, me: OwnFish, said: string, from?: Launch) => {
-        if (attention.linked()?.fish.id === me.fish.id) attention.unlink();
-        // A link to a number not made yet: the visitor's own fish just took it, no longer missing
-        else if (me.fish.number === asked) sayLinked('');
-        if (attention.held()?.fish.id === me.fish.id) attention.pick(undefined);
-        into.arrive(me, from);
-        if (holdStill()) settleAll();
-        sayCast(into);
-        // The first fish of an empty tank: now the hint has one to show
-        attention.offerHint();
-        enableOwn(me.status === 'swimming');
-        list.refresh();
-        if (!from) return sayOwn(said);
-        // Said already: the words are laid out again all the same, the count and the list's button changed since; the
-        // name under a fish swum off from the preview shows once the preview has
-        layout();
-        into.draw();
-        if (from.way === 'at' && !holdStill()) drawer.showName(me.fish.id);
-    };
+    // The visitor's own fish: where it stands, and how it comes in
+    const own = createOwn({
+        school: () => school,
+        attention,
+        arrivals,
+        list,
+        maker,
+        myLinks,
+        drawer,
+        asked,
+        focus: { pane: making.pane, button: making.button, listButton: listing.button, ownLine },
+        sayOwn,
+        sayLinked,
+        sayCast,
+        settleAll,
+        layout,
+        lang
+    });
 
     let lightDue = 0;
     const wake = runWhileShown(
@@ -533,7 +485,7 @@ export function startTank(): void {
     const askOwn = () =>
         keepLoading(
             () => loadMe().then((me) => me ?? Promise.reject(new Error('/api/me: no answer'))),
-            (me) => joinOwn(me),
+            (me) => own.join(me),
             { failedOnce: true }
         );
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
@@ -546,8 +498,8 @@ export function startTank(): void {
             const mine = me ?? { status: 'none' };
             // The visitor's own fish as /api/me sees it, when the link names it: theirs to see while reports hide it,
             // and sure even when the edge still keeps a 404 from before it was made
-            const own = fishOf(me);
-            const bringing = own?.number === asked ? own : answered === 'missing' ? undefined : answered;
+            const ours = fishOf(me);
+            const bringing = ours?.number === asked ? ours : answered === 'missing' ? undefined : answered;
             const castSize = CAST_SIZE[screen()];
             school = startSchool(world, drawer, pool, mine, castSize, {
                 entrance: arrivals.entrance(me, bringing, castSize),
@@ -557,7 +509,7 @@ export function startTank(): void {
             attention.await(bringing && school.cast.find((member) => member.fish.id === bringing.id));
             sayCast(school);
             school.draw();
-            showOwn(me);
+            own.show(me);
             // Once the words' buttons are in: the hint, if offered, is measured under them
             attention.keep();
             if (answered === 'missing' && !bringing && asked !== undefined) sayLinked(linkedGoneText(asked, lang));
