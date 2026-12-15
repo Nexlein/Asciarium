@@ -948,6 +948,12 @@ html:not(.js) .intro-fish {
     list-style: none;
 }
 
+/* A wheel or a finger that reaches the rows' end goes on to the box round them, to the links: the box keeps it from
+   the page */
+.fish-list-body .fish-list-rows {
+    overscroll-behavior-y: auto;
+}
+
 /* A row: the fish, its name and number, then its date, days and marks; the fish of every row in one column. Before
    subgrid (Chrome 117), each row takes columns of its own: its parts still sit side by side */
 .fish-row {
