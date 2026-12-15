@@ -64,7 +64,7 @@ export interface Arrivals {
 export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom): Arrivals {
     // The open water under the calm pool behind the words (.intro::before), which veils what swims under it, for a fish
     // at this depth: the highest and the lowest middle of its line there, its bob kept out of the pool and in the tank
-    // (sim/place.ts), and one `height` in between, 0 to 1; the lowest of all where the words leave none. From the
+    // (world/sim/place.ts), and one `height` in between, 0 to 1; the lowest of all where the words leave none. From the
     // layout, so the words' way down as the page arrives (descent.css) moves none of it
     const water = (fish: Fish, depth: Member['depth']) => {
         const { top, bottom } = world.tank;
