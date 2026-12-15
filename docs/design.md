@@ -238,7 +238,7 @@ A fish's picture, to keep or share ([ADR 0037](adr/0037-download-a-fish-as-a-pic
 
 ## A link to a fish
 
-An address that opens the tank on one fish ([ADR 0039](adr/0039-a-link-to-a-fish.md)): `src/tank/fish-link.ts` writes it, reads it and copies it, `src/tank/tank.ts` brings the fish in, `GET /api/fish/{number}` finds it ([API](api.md#routes)).
+An address that opens the tank on one fish ([ADR 0039](adr/0039-a-link-to-a-fish.md)): `src/tank/fish-link.ts` writes it, reads it and copies it, `src/tank/tank.ts` brings the fish in and `src/tank/attention.ts` holds it, `GET /api/fish/{number}` finds it ([API](api.md#routes)).
 
 | What        | How                                                                                                                                                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -250,7 +250,7 @@ An address that opens the tank on one fish ([ADR 0039](adr/0039-a-link-to-a-fish
 
 ## Finding a fish by its link
 
-A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([ADR 0043](adr/0043-search-by-link.md)): `src/tank/search.ts` asks `GET /api/search/{kind}/{name}` ([API](api.md#searching)), `src/tank/tank.ts` brings the fish found in.
+A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([ADR 0043](adr/0043-search-by-link.md)): `src/tank/search.ts` asks `GET /api/search/{kind}/{name}` ([API](api.md#searching)), `src/tank/attention.ts` brings the fish found in.
 
 ![A search in Midnight: "@fish18" typed, one fish found, Fish 18, the visitor's own, in the list's room](../e2e/visual.spec.ts-snapshots/search-en-midnight-wide.png)
 

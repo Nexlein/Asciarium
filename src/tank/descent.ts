@@ -145,7 +145,7 @@ export function planDescent(random: Random, screen: Screen): DescentPlan {
 }
 
 /** A fish of the first cast that comes in alone, ahead of the rest: the visitor's own, or the one the page's link
- * names. That one comes in where it swims, so its card opens as soon as it is in (tank.ts): past a wall, its whole
+ * names. That one comes in where it swims, so its card opens as soon as it is in (attention.ts): past a wall, its whole
  * length to swim in would keep the card back for seconds. */
 export type First = 'own' | 'linked';
 

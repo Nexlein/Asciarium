@@ -83,7 +83,7 @@ export const shownPane = (): Pane | undefined => shown;
 
 /** A pane under the words that `button` opens and closes. Escape closes it, wherever the focus is: from inside, the
  * focus goes back to its button; anywhere else, it stays where it is. Taken first by what handles Escape on the way
- * down (a card the mouse brought, in tank.ts) or inside the pane (the report's question, report.ts); a key that ends a
+ * down (a card the mouse brought, in attention.ts) or inside the pane (the report's question, report.ts); a key that ends a
  * composition is the field's. */
 export function createPane(button: HTMLElement, pane: HTMLElement, to: PaneHandlers): Pane {
     let area: Box | undefined;
