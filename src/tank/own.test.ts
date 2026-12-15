@@ -1,16 +1,16 @@
 // The visitor's own fish (src/tank/own.ts), in a world without a page: an answer that says it swims no more is checked
 // with /api/me; removed, it leaves the tank, and the card of it held for the visitor goes at once, held still too,
-// when no frame would find it gone. The browser tests (e2e/tank-links.spec.ts, e2e/tank-fish-link.spec.ts) run it in
-// the page.
+// when no frame would find it gone; so does the card of a fish a report finds gone. The browser tests
+// (e2e/tank-links.spec.ts, e2e/tank-fish-link.spec.ts, e2e/tank-report.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { numbered } from '../../tests/fixtures.ts';
 import { heldTank } from './attention-fixture.ts';
-import { loadMe } from './data.ts';
+import { loadMe, sendReport } from './data.ts';
 import { createOwn } from './own.ts';
 import { removeFish } from './sim.ts';
 import { ownText } from './words.ts';
 
-vi.mock('./data.ts', () => ({ loadMe: vi.fn() }));
+vi.mock('./data.ts', () => ({ loadMe: vi.fn(), sendReport: vi.fn() }));
 
 beforeEach(() => {
     vi.stubGlobal('window', new EventTarget());
@@ -26,15 +26,13 @@ const part = () => ({ hidden: false, focus: vi.fn() }) as unknown as HTMLElement
  * with what it said on the line under the count. */
 function start() {
     const { mine, world, cast, school, card, saidLinked, attention } = heldTank();
-    // Removed: out of the cast and the world, as the school does
-    Object.assign(school, {
-        ownStands(status: string) {
-            if (status !== 'removed') return false;
-            cast.splice(0, 1);
-            removeFish(world, mine.fish.id);
-            return true;
-        }
-    });
+    // Leaving, or removed: out of the cast and the world, as the school does
+    const leave = () => {
+        cast.splice(0, 1);
+        removeFish(world, mine.fish.id);
+        return true;
+    };
+    Object.assign(school, { ownStands: (status: string) => status === 'removed' && leave(), leave });
     attention.awaitLinked(mine);
     attention.meet();
     const said = { own: [] as string[], linked: saidLinked };
@@ -60,7 +58,7 @@ function start() {
         layout: vi.fn(),
         lang: 'en'
     });
-    return { card, said, attention, own };
+    return { mine, card, said, attention, own };
 }
 
 describe("the visitor's own fish gone", () => {
@@ -80,5 +78,16 @@ describe("the visitor's own fish gone", () => {
         await expect(own.gone()).resolves.toBe(false);
         expect(card.hide).not.toHaveBeenCalled();
         expect(attention.held()).toBeDefined();
+    });
+});
+
+describe('a report', () => {
+    it('of a fish that swims no more: it leaves the tank, and its card held for the visitor goes at once', async () => {
+        const { mine, card, said, attention, own } = start();
+        vi.mocked(sendReport).mockResolvedValue('gone');
+        expect(attention.held()).toBe(mine);
+        await expect(own.report(mine)).resolves.toBe('gone');
+        expect(card.hide).toHaveBeenCalled();
+        expect([attention.held(), attention.linked(), said.linked.at(-1)]).toEqual([undefined, undefined, '']);
     });
 });

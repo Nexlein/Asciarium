@@ -385,7 +385,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: MyLinksParts, myLinksParts, MyLinks, createMyLinks
   - → shared/fish, core/lang, tank/data, tank/links, tank/pane, tank/render, tank/words
   - ← tank/own, tank/tank
-- **own.ts** (187) — The visitor's own fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands as the API says, and ...
+- **own.ts** (189) — The visitor's own fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands as the API says, and ...
   - exports: Own, createOwn
   - → shared/api, shared/fish, core/lang, ui/motion, tank/arrivals, tank/attention, tank/cast, tank/data, tank/list, tank/maker, tank/my-links, tank/pane, tank/render, tank/school, tank/sim, tank/words
   - ← tank/tank

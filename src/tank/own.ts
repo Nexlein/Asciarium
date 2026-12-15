@@ -172,8 +172,10 @@ export function createOwn(from: OwnFrom): Own {
             reported.reported = true;
             swimming?.keepOut(id);
         } else if (outcome === 'gone') {
-            // It swims no more: it leaves the tank at once
+            // It swims no more: it leaves the tank at once, and its card with it, held still too, when no frame would
+            // find it gone
             if (swimming?.leave(id)) from.sayCast(swimming);
+            attention.place();
             return outcome;
         } else if (outcome === 'no-fish') {
             // Neither hidden nor removed, or no answer: nothing sure to say, so the report failed
