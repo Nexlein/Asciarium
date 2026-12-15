@@ -110,6 +110,29 @@ test.describe('the list of fish', () => {
         await expect(page.getByRole('button', { name: en.tank.search, exact: true })).toBeFocused();
     });
 
+    test('the row the keyboard moves to stays in sight as the links under the rows come and go', async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a keyboard');
+        // Every other fish with links: each step shows them or takes them away, and the rows' box shrinks or grows
+        const fish = latest(24);
+        for (const [at, each] of fish.entries())
+            if (at % 2 === 1) each.links = { linkedin: 'nielsen-cb', github: 'Nexlein', site: 'https://nexlein.dev' };
+        await answer(page, { fish });
+        await page.goto('/');
+        const button = page.getByRole('button', { name: en.tank.list });
+        await button.focus();
+        await page.keyboard.press('Enter');
+        const options = page.getByRole('option');
+        await expect(options).toHaveCount(24);
+        for (let at = 1; at < 12; at += 1) {
+            await page.keyboard.press('ArrowDown');
+            await expect(options.nth(at)).toBeFocused();
+            await expect(options.nth(at)).toBeInViewport({ ratio: 1 });
+        }
+    });
+
     test('a mouse over a row looks at its fish, and back at the one chosen off the list; a click chooses', async ({
         page,
         desktopOnly

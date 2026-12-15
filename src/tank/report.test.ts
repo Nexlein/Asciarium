@@ -18,7 +18,6 @@ class Part extends EventTarget {
     hidden = false;
     textContent = '';
     readonly attributes = new Map<string, string>();
-    parentElement: Part | null = null;
     constructor(name: string) {
         super();
         this.name = name;
@@ -45,6 +44,7 @@ const nemo = (own = false, reported = false) => member({ ...numbered(1), name: '
  * and what the list was asked. */
 function start(chosen: Member, outcome: ReportResult = 'reported', open = true) {
     const parts = {
+        pane: new Part('pane'),
         foot: new Part('foot'),
         report: new Part('report'),
         ask: new Part('ask'),
@@ -54,7 +54,6 @@ function start(chosen: Member, outcome: ReportResult = 'reported', open = true) 
         said: new Part('said')
     };
     parts.ask.hidden = true;
-    parts.foot.parentElement = new Part('pane');
     const asked = { sent: [] as Member[] };
     const reporting = createReporting(parts as unknown as ReportParts, 'en', {
         chosen: () => chosen,
@@ -155,7 +154,7 @@ describe('reporting a fish', () => {
 
     it('marks the pane while it asks, so the search gives the question its room, also when Report goes', () => {
         const foot = start(nemo());
-        const asks = () => foot.foot.parentElement?.attributes.has('data-asking');
+        const asks = () => foot.pane.attributes.has('data-asking');
         click(foot.report);
         expect(asks()).toBe(true);
         click(foot.no);

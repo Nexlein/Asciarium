@@ -478,17 +478,21 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                         <p class="fish-search-said" id="fish-search-said" role="status"></p>
                         <ul class="fish-search-rows" aria-label="{{tank.searchResults}}" hidden></ul>
                     </form>
-                    <!-- Its rows take the Tab stop (src/tank/list.ts): tabindex="-1" keeps Firefox from adding one for
-                         the box when it scrolls -->
-                    <ul
-                        class="fish-list-rows"
-                        id="fish-list"
-                        role="listbox"
-                        aria-label="{{tank.list}}"
-                        tabindex="-1"
-                    ></ul>
-                    <!-- The links of the fish chosen, when it has any (src/tank/links.ts) -->
-                    <div class="fish-list-links" hidden></div>
+                    <!-- The rows and the links scroll together when they pass the pane's room, the foot kept in
+                         sight (tank.css); tabindex="-1" here and on the rows keeps Firefox from adding a Tab stop for a
+                         box that scrolls -->
+                    <div class="fish-list-body" tabindex="-1">
+                        <!-- Its rows take the Tab stop (src/tank/list.ts) -->
+                        <ul
+                            class="fish-list-rows"
+                            id="fish-list"
+                            role="listbox"
+                            aria-label="{{tank.list}}"
+                            tabindex="-1"
+                        ></ul>
+                        <!-- The links of the fish chosen, when it has any (src/tank/links.ts) -->
+                        <div class="fish-list-links" hidden></div>
+                    </div>
                     <!-- Downloading the picture of the fish chosen (src/tank/download.ts), copying its link
                          (src/tank/fish-link.ts), said in the line after them; reporting it, while the visitor's own
                          fish swims: asked again first -->

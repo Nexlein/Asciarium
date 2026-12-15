@@ -6,9 +6,10 @@ import type { Member } from './cast.ts';
 import type { ReportResult } from './data.ts';
 import { askText, reportText } from './words.ts';
 
-/** The foot's parts in the page (index.html): the button that reports, the question asked then with its two answers,
- * and the line that says what became of the report. */
+/** The foot's parts in the list's pane (index.html): the pane, marked while it asks, the foot, the button that
+ * reports, the question asked then with its two answers, and the line that says what became of the report. */
 export interface ReportParts {
+    pane: HTMLElement;
     foot: HTMLElement;
     report: HTMLButtonElement;
     ask: HTMLElement;
@@ -18,16 +19,17 @@ export interface ReportParts {
     said: HTMLElement;
 }
 
-/** The parts in this foot, or undefined when one is missing. */
-export function reportParts(foot: HTMLElement): ReportParts | undefined {
-    const report = foot.querySelector<HTMLButtonElement>('.report');
-    const ask = foot.querySelector<HTMLElement>('.report-ask');
+/** The foot's parts in the list's pane, or undefined when one is missing. */
+export function reportParts(pane: HTMLElement): ReportParts | undefined {
+    const foot = pane.querySelector<HTMLElement>('.fish-list-foot');
+    const report = foot?.querySelector<HTMLButtonElement>('.report');
+    const ask = foot?.querySelector<HTMLElement>('.report-ask');
     const question = ask?.querySelector<HTMLElement>('.report-question');
     const yes = ask?.querySelector<HTMLButtonElement>('.report-yes');
     const no = ask?.querySelector<HTMLButtonElement>('.report-no');
-    const said = foot.querySelector<HTMLElement>('.report-said');
-    if (!report || !ask || !question || !yes || !no || !said) return undefined;
-    return { foot, report, ask, question, yes, no, said };
+    const said = foot?.querySelector<HTMLElement>('.report-said');
+    if (!foot || !report || !ask || !question || !yes || !no || !said) return undefined;
+    return { pane, foot, report, ask, question, yes, no, said };
 }
 
 /** What the foot asks of the list. */
@@ -52,7 +54,7 @@ export interface Reporting {
 }
 
 export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandlers): Reporting {
-    const { foot, report, ask, question, yes, no, said } = parts;
+    const { pane, foot, report, ask, question, yes, no, said } = parts;
     // A report on its way; whether the visitor may report
     let sending = false;
     let allowed = false;
@@ -63,7 +65,7 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
         if (ask.hidden === !on) return;
         ask.hidden = !on;
         report.hidden = on || !allowed;
-        foot.parentElement?.toggleAttribute('data-asking', on);
+        pane.toggleAttribute('data-asking', on);
     };
     // The button reports the fish chosen: never the visitor's own, nor one already reported. Off, it keeps its place
     // in the Tab order (aria-disabled) and asks nothing

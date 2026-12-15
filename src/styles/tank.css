@@ -903,11 +903,11 @@ html:not(.js) .intro-fish {
 }
 
 /* What a pane holds, between its top and its foot, and the fish a search found: it scrolls inside */
+.fish-list-body,
 .fish-list-rows,
 .fish-search-rows,
 .maker-fields,
 .links-fields {
-    display: grid;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -915,11 +915,26 @@ html:not(.js) .intro-fish {
     scrollbar-width: thin;
 }
 
+.fish-list-rows,
+.fish-search-rows,
+.maker-fields,
+.links-fields {
+    display: grid;
+}
+
 /* The scrollbar shows more under a mouse, which may take it; a finger's tap would leave it so */
 @media (hover: hover) {
-    :is(.fish-list-rows, .fish-search-rows, .maker-fields, .links-fields):hover {
+    :is(.fish-list-body, .fish-list-rows, .fish-search-rows, .maker-fields, .links-fields):hover {
         scrollbar-color: color-mix(in oklab, var(--ink) 45%, transparent) transparent;
     }
+}
+
+/* The list's rows and the links of the fish chosen, between the search and the foot: the rows give way first, down
+   to their least, then the two scroll together, so the foot, Report and its question, stays whole and in the tank */
+.fish-list-body {
+    display: flex;
+    flex-direction: column;
+    border-radius: inherit;
 }
 
 /* The links and the foot under the rows leave them room for two rows at least, on a short tank too */
@@ -931,6 +946,12 @@ html:not(.js) .intro-fish {
     padding: 8px;
     border-radius: inherit;
     list-style: none;
+}
+
+/* A wheel or a finger that reaches the rows' end goes on to the box round them, to the links: the box keeps it from
+   the page */
+.fish-list-body .fish-list-rows {
+    overscroll-behavior-y: auto;
 }
 
 /* A row: the fish, its name and number, then its date, days and marks; the fish of every row in one column. Before
@@ -1023,7 +1044,7 @@ html:not(.js) .intro-fish {
     border-bottom: 1px solid var(--hair);
 }
 
-.fish-list[data-found] > :is(.fish-list-rows, .fish-list-links, .fish-list-foot) {
+.fish-list[data-found] > :is(.fish-list-body, .fish-list-foot) {
     display: none;
 }
 
