@@ -317,7 +317,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, linkedHereText, searchFoundText, linkedGoneText, copiedText, madeText, linkErrorText, linksText, linksTabText, linksOfText
   - → shared/api, shared/fish, shared/links, shared/name, shared/time, core/lang, i18n/dictionaries, tank/world/cast, tank/maker/colours, tank/client
   - ← tank/attention, tank/card/download, tank/card/facts, tank/card/fish-link, tank/list/list, tank/list/report, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/my-links, tank/tank
-- tests: attention.test.ts, client.test.ts, keep-loading.test.ts, loop.test.ts, own.test.ts, pointer.test.ts, words.test.ts
+- tests: attention.test.ts, client.test.ts, css-values.test.ts, keep-loading.test.ts, loop.test.ts, own.test.ts, pointer.test.ts, words.test.ts
 
 ## src/tank/card
 - **card.ts** (215) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
@@ -352,7 +352,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → shared/fish
   - ← tank/draw/hues
 - **decor.ts** (242) — The decor (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in index.html, still without JavaSc...
-  - exports: swayOf, fallOf, wave, endless, Decor, startDecor
+  - exports: DRAWN, swayOf, fallOf, wave, endless, Decor, startDecor
   - → ui/motion, tank/bounds, tank/world/glyphs, tank/pixel-art/motifs, tank/pixel-art/svg, tank/screen, tank/seabed/pieces, tank/world/chance
   - ← tank/seabed/life, tank/tank
 - **descent-view.ts** (401) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md), in the page: the sky (sky.ts) and the sea...
