@@ -45,17 +45,17 @@ function start() {
         card,
         drawer: { highlight: vi.fn(), nameBox: () => undefined },
         parallax: { shift: () => ({ x: 0, y: 0 }) },
-        water: { width: 1000, height: 700, top: 0 },
+        size: { width: 1000, height: 700, top: 0 },
         clear: () => undefined,
         chosen: () => undefined,
         hint: { did: vi.fn(), offer: vi.fn() },
         arrived: () => true,
         sayLinked: (text) => said.linked.push(text),
         sayCast: vi.fn(),
-        settleAll: vi.fn(),
+        settleIfStill: vi.fn(),
         lang: 'en'
     });
-    attention.await(mine);
+    attention.awaitLinked(mine);
     attention.meet();
     const own = createOwn({
         school: () => school,
@@ -75,7 +75,7 @@ function start() {
         sayOwn: (text) => said.own.push(text),
         sayLinked: (text) => said.linked.push(text),
         sayCast: vi.fn(),
-        settleAll: vi.fn(),
+        settleIfStill: vi.fn(),
         layout: vi.fn(),
         lang: 'en'
     });

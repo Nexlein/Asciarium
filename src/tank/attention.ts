@@ -6,7 +6,6 @@
 // brought.
 import type { Lang } from '../core/lang.ts';
 import type { Fish } from '../../shared/fish.ts';
-import { holdStill } from '../ui/motion.ts';
 import { withName } from './card.ts';
 import type { Card, Water } from './card.ts';
 import type { Member } from './cast.ts';
@@ -28,7 +27,7 @@ interface AttentionFrom {
     card: Card;
     drawer: Pick<ShownFish, 'highlight' | 'nameBox'>;
     parallax: Pick<Parallax, 'shift'>;
-    water: Water;
+    size: Water;
     clear: () => Box | undefined;
     chosen: () => Member | undefined;
     hint: Pick<Hint, 'did' | 'offer'>;
@@ -37,8 +36,8 @@ interface AttentionFrom {
     sayLinked: (text: string) => void;
     /** Says how many fish swim, and their names. */
     sayCast: (school: School) => void;
-    /** Every fade and swap ends at once: for a tank held still. */
-    settleAll: () => void;
+    /** Every fade and swap ends at once, if the tank is held still: no frame would end them. */
+    settleIfStill: () => void;
     lang: Lang;
 }
 
@@ -48,7 +47,7 @@ export interface Attention {
     /** The fish the page's link names, while it is held for the visitor. */
     linked(): Member | undefined;
     /** The fish the page's link names, in the cast: awaited until it swims in sight. */
-    await(member: Member | undefined): void;
+    awaitLinked(member: Member | undefined): void;
     /** This fish is held, its card shown; none: the one held swims on, and the card goes. */
     pick(member: Member | undefined): void;
     /** The card follows its fish as its plane drifts: once a frame, and once the fish may have gone. */
@@ -67,7 +66,7 @@ export interface Attention {
     /** Lets the linked fish go, and its line with it. */
     unlink(): void;
     /** No swap takes the linked fish out while it is awaited or held; once neither, the hint may show. */
-    keep(): void;
+    keepLinked(): void;
     /** The hint for a first visit, once the page has arrived and fish swim, no linked fish awaited or held. */
     offerHint(): void;
     /** The linked fish, once it swims in sight: held for the visitor, its card open. Once a frame. */
@@ -102,7 +101,7 @@ export function createAttention(from: AttentionFrom): Attention {
         // Its characters, spread by a turn it stopped in
         const box = lineBox(swimmer);
         const line = { ...box, left: box.left + moved.x, top: box.top + moved.y };
-        card.place(withName(line, heldName), from.water, from.clear());
+        card.place(withName(line, heldName), from.size, from.clear());
     };
     // This fish brakes, floats and shows its card; none: the one held swims on, and the card goes
     const pick = (member: Member | undefined) => {
@@ -115,6 +114,7 @@ export function createAttention(from: AttentionFrom): Attention {
         heldName = drawer.nameBox(member.fish.id);
         reshow();
     };
+    // The held fish's card shows again, its fish changed (a report, new links) or its days counted anew
     const reshow = () => {
         if (!held) return;
         card.show(held, Date.now());
@@ -139,33 +139,36 @@ export function createAttention(from: AttentionFrom): Attention {
             hint.did('look');
         }
         if (turned !== linked) unlink();
-        keep();
+        keepLinked();
         lookAt(turned);
     };
-    // A link to a fish no longer in the tank says so for the visit
+    // Lets the linked fish go, and its line with it. A link to a fish no longer in the tank says so for the visit
     const unlink = () => {
         if (!linked) return;
         linked = undefined;
         from.sayLinked('');
-        keep();
+        keepLinked();
     };
-    const keep = () => {
+    // No swap takes the linked fish out while it is awaited or held (School.keep); once neither, the hint may show
+    const keepLinked = () => {
         school()?.keep((linked ?? awaited)?.fish.id);
         offerHint();
     };
-    // It would ask for the visitor's eyes as the linked fish does
+    // The hint for a first visit, once the page has arrived and fish swim, the linked fish neither awaited nor held for
+    // the visitor: it would ask for the visitor's eyes as that fish does
     const offerHint = () => {
         if (from.arrived() && school()?.cast.length && !awaited && !linked) hint.offer();
     };
-    // Said under the count. A fish under a mouse at rest keeps its card until the mouse leaves it, then the linked
-    // one's shows (lookAt). Not if it left the tank meanwhile (reported gone)
+    // The linked fish, once it swims in sight: held for the visitor, its card open, and said under the count. A fish
+    // under a mouse at rest keeps its card until the mouse leaves it, then the linked one's shows (lookAt). Not if it
+    // left the tank meanwhile (reported gone)
     const meet = () => {
         const member = awaited;
         const swimming = school();
         if (!member || !swimming) return;
         if (!swimming.cast.includes(member)) {
             awaited = undefined;
-            return keep();
+            return keepLinked();
         }
         if (!swimming.inSight(member.fish.id)) return;
         awaited = undefined;
@@ -173,19 +176,19 @@ export function createAttention(from: AttentionFrom): Attention {
         from.sayLinked(linkedHereText(member.fish, lang));
         if (!held) pick(member);
     };
-    // The list closed (docs/adr/0043-search-by-link.md): it comes into the tank if it does not swim, then is held for
-    // the visitor as a linked fish is, once in sight (meet). The fish the page's link named, awaited or held, is let
-    // go, and the card of any other goes. Awaited before the rest, so the hint never shows over it; held still, it is
-    // there at once
+    // A fish found by its link and chosen, the list closed (docs/adr/0043-search-by-link.md): it comes into the tank if
+    // it does not swim, then is held for the visitor as a linked fish is, once in sight (meet). The fish the page's
+    // link named, awaited or held, is let go, and the card of any other goes. Awaited before the rest, so the hint
+    // never shows over it; held still, it is there at once
     const bring = (fish: Fish) => {
         const swimming = school();
         if (!swimming) return;
         awaited = swimming.bring(fish);
         unlink();
         lookAt(undefined);
-        if (holdStill()) from.settleAll();
+        from.settleIfStill();
         from.sayCast(swimming);
-        keep();
+        keepLinked();
         meet();
     };
 
@@ -211,7 +214,7 @@ export function createAttention(from: AttentionFrom): Attention {
     return {
         held: () => held,
         linked: () => linked,
-        await(member) {
+        awaitLinked(member) {
             awaited = member;
         },
         pick,
@@ -229,7 +232,7 @@ export function createAttention(from: AttentionFrom): Attention {
             lookAt(member);
         },
         unlink,
-        keep,
+        keepLinked,
         offerHint,
         meet,
         bring

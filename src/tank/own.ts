@@ -45,8 +45,8 @@ interface OwnFrom {
     sayLinked: (text: string) => void;
     /** Says how many fish swim, and their names. */
     sayCast: (school: School) => void;
-    /** Every fade and swap ends at once: for a tank held still. */
-    settleAll: () => void;
+    /** Every fade and swap ends at once, if the tank is held still: no frame would end them. */
+    settleIfStill: () => void;
     /** Lays the tank out again. */
     layout: () => void;
     lang: Lang;
@@ -66,7 +66,8 @@ export interface Own {
     member(): Member | undefined;
     /** Its links saved: the fish as the API now keeps it. */
     saved(fish: Fish): void;
-    /** The links' pane heard it swims no more: as `gone`, the focus on the line under the count if it was the pane's. */
+    /** The links' pane heard it swims no more: as `gone`, the focus on the line under the count if it was the
+     * pane's. */
     linksGone(): Promise<boolean>;
     /** Reports this fish, which takes a fish of one's own that swims: what came of it, shown in the tank. */
     report(reported: Member): Promise<ReportResult>;
@@ -74,9 +75,10 @@ export interface Own {
 
 export function createOwn(from: OwnFrom): Own {
     const { school, attention, list, maker, myLinks, focus, sayOwn, lang } = from;
-    // The maker goes for good, and the line under the count, which always changes then, says where the fish stands, so
-    // the words are laid out again. The focus goes to the list's button, or to that line when the list is not there,
-    // unless the visitor put it elsewhere while the fish went
+    // This browser has a fish now, made here or in another tab, or removed: the maker goes for good, and the line under
+    // the count, which always changes then, says where the fish stands, so the words are laid out again. The focus
+    // goes to the list's button, or to that line when the list is not there, unless the visitor put it elsewhere while
+    // the fish went. One made here swims off from the maker's preview, `letGo`
     const found = (me: Exclude<Me, { status: 'none' }>, letGo?: LetGo) => {
         const ours = focusFree(focus.maker.pane, focus.maker.button);
         maker.end();
@@ -84,9 +86,10 @@ export function createOwn(from: OwnFrom): Own {
         join(me, me.status === 'swimming' ? madeText(me.fish.name, lang) : undefined, letGo);
         if (ours) (focus.listButton.hidden ? focus.ownLine : focus.listButton).focus();
     };
-    // From where it stands as the API says; undefined: not known yet, so it swims as anyone's and nothing is said. The
-    // line under the count (`line`, else where the fish stands), the list's reports and the links' button, which take a
-    // fish of one's own that swims, and the maker, for a browser without one, in an empty tank too
+    // What the page shows for the visitor's own fish, from where it stands as the API says; undefined: not known yet,
+    // so it swims as anyone's and nothing is said. The line under the count (`line`, else where the fish stands), the
+    // list's reports and the links' button, which take a fish of one's own that swims, and the maker, for a browser
+    // without one, in an empty tank too
     const show = (me: Me | undefined, line = me && ownText(me.status, lang)) => {
         if (line !== undefined) sayOwn(line);
         enableOwn(me?.status === 'swimming');
@@ -97,9 +100,9 @@ export function createOwn(from: OwnFrom): Own {
         if (school()?.cast.length) list.enable(swims);
         myLinks.enable(swims);
     };
-    // Ask again, show it and say where it stands. Whether it was either: no answer, or one that says it swims, leaves
-    // nothing sure to say. Removed, it leaves the tank at once, and its card with it, held still too, when no frame
-    // would find it gone
+    // An answer said the visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say
+    // where it stands. Whether it was either: no answer, or one that says it swims, leaves nothing sure to say. Removed,
+    // it leaves the tank at once, and its card with it, held still too, when no frame would find it gone
     const gone = async () => {
         const me = await loadMe();
         if (me?.status !== 'hidden' && me?.status !== 'removed') return false;
@@ -111,10 +114,11 @@ export function createOwn(from: OwnFrom): Own {
         show(me);
         return true;
     };
-    // One that swims or is hidden comes in as theirs: its card goes, if it was held as anyone's; held still, no frame
-    // would fade it in, so it shows at once; the list takes it before the words are laid out again, its rows too if
-    // open. One let go from the maker's open pane goes into the water its way, the line under the count said first, so
-    // the words are as they will be. Any other, or one known before the fish are in: shown where it stands
+    // The visitor's own fish, known during the visit: made here, or found once another tab made it. One that swims or
+    // is hidden comes in as theirs: its card goes, if it was held as anyone's; held still, no frame would fade it in,
+    // so it shows at once; the list takes it before the words are laid out again, its rows too if open. One let go from
+    // the maker's open pane goes into the water its way, the line under the count said first, so the words are as they
+    // will be. Any other, or one known before the fish are in: shown where it stands
     const join = (me: Me, line?: string, letGo?: LetGo) => {
         const swimming = school();
         if ((me.status !== 'swimming' && me.status !== 'hidden') || !swimming) return show(me, line);
@@ -129,7 +133,7 @@ export function createOwn(from: OwnFrom): Own {
         else if (me.fish.number === from.asked) from.sayLinked('');
         if (attention.held()?.fish.id === me.fish.id) attention.pick(undefined);
         into.arrive(me, launched);
-        if (holdStill()) from.settleAll();
+        from.settleIfStill();
         from.sayCast(into);
         // The first fish of an empty tank: now the hint has one to show
         attention.offerHint();

@@ -33,14 +33,14 @@ function start() {
         card,
         drawer: { highlight: vi.fn(), nameBox: () => name.now },
         parallax: { shift: () => ({ x: 0, y: 0 }) },
-        water: { width: 1000, height: 700, top: 0 },
+        size: { width: 1000, height: 700, top: 0 },
         clear: () => undefined,
         chosen: () => undefined,
         hint: { did: vi.fn(), offer: vi.fn() },
         arrived: () => true,
         sayLinked: (text) => said.push(text),
         sayCast: vi.fn(),
-        settleAll: vi.fn(),
+        settleIfStill: vi.fn(),
         lang: 'en'
     });
     return { nemo, world, card, name, said, attention };
@@ -66,7 +66,7 @@ describe("the held fish's card", () => {
 
     it('goes with the linked fish once it leaves the tank, and the line that says it is here', () => {
         const { nemo, world, card, said, attention } = start();
-        attention.await(nemo);
+        attention.awaitLinked(nemo);
         attention.meet();
         expect([attention.linked(), attention.held()]).toEqual([nemo, nemo]);
         expect(said).toEqual([linkedHereText(nemo.fish, 'en')]);

@@ -202,6 +202,9 @@ export function startTank(): void {
         settleWorld(world);
         school?.settle();
     };
+    const settleIfStill = () => {
+        if (holdStill()) settleAll();
+    };
     const descent = startDescent(tank, planDescent(Math.random, screen()), sky, screen(), settleAll);
     // How the fish come into the water and leave it: the visitor's own from the maker, the first cast as the page
     // arrives, and those swapped in and out
@@ -284,14 +287,14 @@ export function startTank(): void {
         card,
         drawer,
         parallax,
-        water: size,
+        size,
         clear: () => panes.shown()?.area() ?? wordsArea,
         chosen: () => list.chosen(),
         hint,
         arrived: () => arrived,
         sayLinked,
         sayCast,
-        settleAll,
+        settleIfStill,
         lang
     });
     // The list of fish: it looks at a fish, reports it and finds one by its link
@@ -359,7 +362,7 @@ export function startTank(): void {
         sayOwn,
         sayLinked,
         sayCast,
-        settleAll,
+        settleIfStill,
         layout,
         lang
     });
@@ -483,12 +486,12 @@ export function startTank(): void {
                 linked: bringing,
                 ways: arrivals.ways
             });
-            attention.await(bringing && school.cast.find((member) => member.fish.id === bringing.id));
+            attention.awaitLinked(bringing && school.cast.find((member) => member.fish.id === bringing.id));
             sayCast(school);
             school.draw();
             own.show(me);
             // Once the words' buttons are in: the hint, if offered, is measured under them
-            attention.keep();
+            attention.keepLinked();
             if (answered === 'missing' && !bringing && asked !== undefined) sayLinked(linkedGoneText(asked, lang));
             attention.meet();
             if (!me) askOwn();
