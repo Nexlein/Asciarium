@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
+import { BODIES, EYES, SIZES, TAILS } from '../../../shared/fish.ts';
 import { randomParts } from './maker-fields.ts';
 
 /** A random source that gives these draws in turn. */

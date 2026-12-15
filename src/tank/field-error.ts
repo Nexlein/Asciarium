@@ -1,4 +1,4 @@
-// A typed field's error, as the maker's name (maker-fields.ts) and the links' fields (links.ts) say it: under the
+// A typed field's error, as the maker's name (maker-fields.ts) and the links' fields (link-fields.ts) say it: under the
 // field, once it is left with words in it or its form is sent, then following the typing. The error is a polite live
 // region, written only when it changes, so a field that keeps the focus (Enter) is not read again; the field is
 // marked invalid while it shows. Built with textContent.

@@ -1,5 +1,5 @@
 // A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the rows its card and the list show, each row a link
-// to the address; the fields a visitor types them in are links.ts's. The kinds and their rules come from
+// to the address; the fields a visitor types them in are link-fields.ts's. The kinds and their rules come from
 // shared/links.ts: a kind added there shows here with its words (src/i18n). Built with textContent.
 import { LINK_KINDS, LINKS } from '../../../shared/links.ts';
 import type { Links } from '../../../shared/links.ts';

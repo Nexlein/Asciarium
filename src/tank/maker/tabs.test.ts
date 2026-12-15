@@ -1,4 +1,4 @@
-// The keys that move between tabs (src/tank/tabs.ts). The tabs themselves, in the page: e2e/tank-links.spec.ts.
+// The keys that move between tabs (src/tank/maker/tabs.ts). The tabs themselves, in the page: e2e/tank-links.spec.ts.
 import { describe, expect, it } from 'vitest';
 import { tabAfter } from './tabs.ts';
 

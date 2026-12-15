@@ -2,26 +2,26 @@
 // the page, and what is built into the pane, which starts from a fish drawn at random. The fish at the top is the
 // form's tabs (maker-stage.ts): a part touched shows its own panel under it, its shapes (and the body's sizes) and its
 // colours as native radio groups, a shape read by its name in words, a swatch by its colour's; the links' icon shows
-// theirs (links.ts). The name is typed under the fish, and checked with the server's rules (shared/name.ts) once the
+// theirs (link-fields.ts). The name is typed under the fish, and checked with the server's rules (shared/name.ts) once the
 // field is left or the fish sent. Built with textContent, styled through the CSSOM.
-import { BODIES, COLOURED, EYES, SHAPED, SHAPES, SIZES, TAILS } from '../../shared/fish.ts';
-import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
-import type { SentLinks } from '../../shared/api.ts';
-import type { LinkKind } from '../../shared/links.ts';
-import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../shared/name.ts';
-import type { Lang } from '../core/lang.ts';
-import { DICTIONARIES } from '../i18n/dictionaries.ts';
-import { drawOne } from './world/chance.ts';
+import { BODIES, COLOURED, EYES, SHAPED, SHAPES, SIZES, TAILS } from '../../../shared/fish.ts';
+import type { ColouredPart, FishParts, ShapedPart } from '../../../shared/fish.ts';
+import type { SentLinks } from '../../../shared/api.ts';
+import type { LinkKind } from '../../../shared/links.ts';
+import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../../shared/name.ts';
+import type { Lang } from '../../core/lang.ts';
+import { DICTIONARIES } from '../../i18n/dictionaries.ts';
+import { drawOne } from '../world/chance.ts';
 import { SWATCHES } from './colours.ts';
-import { fieldError } from './field-error.ts';
-import { tint } from './draw/hues.ts';
-import { linkFields } from './links.ts';
+import { fieldError } from '../field-error.ts';
+import { tint } from '../draw/hues.ts';
+import { linkFields } from './link-fields.ts';
 import { createStage } from './maker-stage.ts';
 import type { Stage } from './maker-stage.ts';
-import { bracket, showIcon } from './pill.ts';
-import { LINK_OUT, PENCIL, WHOLE_FISH } from './pixel-art/icons.ts';
+import { bracket, showIcon } from '../pill.ts';
+import { LINK_OUT, PENCIL, WHOLE_FISH } from '../pixel-art/icons.ts';
 import { createTabs } from './tabs.ts';
-import { colourText, drawnText, linksTabText, nameCountText, nameErrorText } from './words.ts';
+import { colourText, drawnText, linksTabText, nameCountText, nameErrorText } from '../words.ts';
 
 /** A part's colour: a swatch's hue, or the theme's ink. */
 type Colour = FishParts['colours'][ColouredPart];

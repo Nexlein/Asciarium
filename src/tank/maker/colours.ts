@@ -1,6 +1,6 @@
 // The colours a fish's parts take in words and in the maker (docs/adr/0034-make-a-fish-on-the-fish.md): eight named
 // bands of the oklch hue circle, and a swatch in the middle of each, which the maker offers. Pure: no page.
-import { HUE_MAX } from '../../shared/fish.ts';
+import { HUE_MAX } from '../../../shared/fish.ts';
 
 // Where each colour's name starts on the oklch hue circle, in degrees: the hues of plain red, orange, yellow, green,
 // cyan, blue and purple fall inside their own (tests). Pink runs over 0 up to red

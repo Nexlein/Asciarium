@@ -14,7 +14,7 @@ import type { Descent } from './draw/descent-view.ts';
 import { planExit } from './world/exits.ts';
 import { endSpeed, planLaunch, swimFrames } from './world/launch.ts';
 import type { Flight } from './world/launch.ts';
-import type { LetGo } from './maker.ts';
+import type { LetGo } from './maker/maker.ts';
 import type { Parallax } from './draw/parallax.ts';
 import { personalityOf } from './world/personality.ts';
 import { fishSize, lineWidth, nameOverhang } from './draw/render.ts';

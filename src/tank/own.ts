@@ -12,7 +12,7 @@ import type { Member } from './world/cast.ts';
 import { loadMe, sendReport } from './data.ts';
 import type { ReportResult } from './data.ts';
 import type { ListPane } from './list/list.ts';
-import type { FishMaker, LetGo } from './maker.ts';
+import type { FishMaker, LetGo } from './maker/maker.ts';
 import type { MyLinks } from './my-links.ts';
 import { focusFree } from './pane.ts';
 import type { ShownFish } from './draw/render.ts';

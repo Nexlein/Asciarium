@@ -2,20 +2,20 @@
 // glass under the words, in the list's place (pane.ts), opened by the button beside the count while this browser has
 // no fish. Its fields (maker-fields.ts) start from a fish drawn at random. The pane sends the fish with a form token
 // the page times (data.ts), and the tank takes it (own.ts). Built with textContent.
-import type { OwnFish } from '../../shared/api.ts';
-import type { Fish } from '../../shared/fish.ts';
-import { deferred } from '../core/deferred.ts';
-import type { Lang } from '../core/lang.ts';
-import { createFishSender } from './data.ts';
-import type { MakeOutcome } from './data.ts';
-import { LAUNCH } from './world/launch.ts';
+import type { OwnFish } from '../../../shared/api.ts';
+import type { Fish } from '../../../shared/fish.ts';
+import { deferred } from '../../core/deferred.ts';
+import type { Lang } from '../../core/lang.ts';
+import { createFishSender } from '../data.ts';
+import type { MakeOutcome } from '../data.ts';
+import { LAUNCH } from '../world/launch.ts';
 import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
 import { PREVIEW_FACING } from './maker-stage.ts';
 import type { PreviewBox } from './maker-stage.ts';
-import { focusFree } from './pane.ts';
-import type { Panes } from './pane.ts';
-import { linkErrorText, makeFailedText, nameErrorText, notAddedText } from './words.ts';
+import { focusFree } from '../pane.ts';
+import type { Panes } from '../pane.ts';
+import { linkErrorText, makeFailedText, nameErrorText, notAddedText } from '../words.ts';
 
 /** What the maker asks of the page. */
 interface MakerHandlers {

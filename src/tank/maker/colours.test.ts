@@ -1,4 +1,4 @@
-// The colours' bands and the maker's swatches (src/tank/colours.ts). The names in words: words.test.ts.
+// The colours' bands and the maker's swatches (src/tank/maker/colours.ts). The names in words: words.test.ts.
 import { describe, expect, it } from 'vitest';
 import { SWATCHES, colourOf } from './colours.ts';
 

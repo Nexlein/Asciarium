@@ -1,4 +1,4 @@
-// Making a fish (src/tank/maker.ts), as the production build serves it: by keyboard and by mouse, the name checked
+// Making a fish (src/tank/maker/maker.ts), as the production build serves it: by keyboard and by mouse, the name checked
 // before it goes, each refusal said, the new fish in the tank and the list at once, one pane under the words at a time.
 import type { Locator, Page } from '@playwright/test';
 import { TOKEN_MIN_AGE_MS } from '../shared/api.ts';
@@ -57,7 +57,7 @@ interface Spot {
 
 /** What shows as the visitor's new fish comes into the water, as it is put there: the preview and the fish at rest,
  * the fish's tilt in degrees, and its name's ends in the tank's pixels and opacity. The words over the pane may have
- * changed then, which the pane makes up for before the frame is drawn (src/tank/maker.ts): the preview is given where
+ * changed then, which the pane makes up for before the frame is drawn (src/tank/maker/maker.ts): the preview is given where
  * the pane holds it, as high as it was when asked; and how far the pane has moved by then (`paneMoved`), read once
  * that frame is laid out, after the pane's own resize observer. Either undefined if the pane has closed by then: a
  * browser slow to draw may tell the swim's end only once the preview has coasted out. Ask before the fish is sent. */

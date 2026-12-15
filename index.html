@@ -372,7 +372,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <p class="no-js">{{page.noScript}}</p>
                 <!-- The count, the button to make a fish or the one to change its links, and the one to the list of
                      fish: shown once the fish are in, the first only while this browser has none, the second while its
-                     fish swims (src/tank/maker.ts, src/tank/my-links.ts, src/tank/list/list.ts). The count is a status line,
+                     fish swims (src/tank/maker/maker.ts, src/tank/my-links.ts, src/tank/list/list.ts). The count is a status line,
                      so screen readers hear the fish come in, or the line that says they could not. The one to feed the
                      fish, shown with the script unless motion is reduced (src/tank/feed.ts), comes before the list's:
                      the list's button stays next to its list, which Shift+Tab goes back from -->
@@ -535,7 +535,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                         <p class="visually-hidden fish-copied" role="status"></p>
                     </div>
                 </div>
-                <!-- Making the visitor's fish: the fields are built from the lists of parts (src/tank/maker-fields.ts) -->
+                <!-- Making the visitor's fish: the fields are built from the lists of parts (src/tank/maker/maker-fields.ts) -->
                 <form class="fish-maker glass" id="fish-maker" aria-label="{{maker.title}}" novalidate hidden>
                     <div class="maker-top">
                         <!-- Pixel icons (src/tank/pixel-art/icons.ts) either side of the name: the links' tab, first
@@ -545,7 +545,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                             <span class="maker-icon"></span>
                             <span class="bracket" aria-hidden="true"></span>
                         </button>
-                        <!-- The fish as it is made, a tab per part (src/tank/maker-stage.ts), its name under it -->
+                        <!-- The fish as it is made, a tab per part (src/tank/maker/maker-stage.ts), its name under it -->
                         <span class="maker-fish"></span>
                         <div class="maker-naming"></div>
                         <button

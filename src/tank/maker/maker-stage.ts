@@ -4,16 +4,16 @@
 // spot and its eye blinks now and then; it first lights its parts in turn, so they read as things to touch. A part
 // changed settles with a pop, and the die rolls. Nothing moves by itself under the pause or reduced motion, and what
 // follows a click stops under reduced motion (src/ui/motion.ts). Built with textContent, styled through the CSSOM.
-import { COLOURED } from '../../shared/fish.ts';
-import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
-import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
-import { drawOne } from './world/chance.ts';
-import { LAUNCH } from './world/launch.ts';
-import { PLAIN_SWIM } from './world/personality.ts';
-import { DIE_FACES, die } from './pixel-art/icons.ts';
-import type { DieFace } from './pixel-art/icons.ts';
-import { showIcon } from './pill.ts';
-import { swimAt, swimmingSegments } from './draw/render.ts';
+import { COLOURED } from '../../../shared/fish.ts';
+import type { ColouredPart, FishParts, ShapedPart } from '../../../shared/fish.ts';
+import { holdStill, onStillChange, prefersReducedMotion } from '../../ui/motion.ts';
+import { drawOne } from '../world/chance.ts';
+import { LAUNCH } from '../world/launch.ts';
+import { PLAIN_SWIM } from '../world/personality.ts';
+import { DIE_FACES, die } from '../pixel-art/icons.ts';
+import type { DieFace } from '../pixel-art/icons.ts';
+import { showIcon } from '../pill.ts';
+import { swimAt, swimmingSegments } from '../draw/render.ts';
 
 /** The way the preview's fish faces: the way it swims off once let go (maker.ts). */
 export const PREVIEW_FACING = 'right';

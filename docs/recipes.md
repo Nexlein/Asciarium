@@ -26,7 +26,7 @@ A part (a fin) with its own list. A stored fish and the backups (`server/store/b
 
 1. `shared/fish.ts`: the list, its type in `FishParts`, its entry in `SHAPES`; in `COLOURED` too if it takes a colour. `readParts` reads it with a default, as `{ fin: DEFAULT, ...fields }` before its check over `SHAPED`.
 2. `src/i18n/en.ts` and `fr.ts`: the part's name and each shape's name.
-3. `src/tank/maker-fields.ts` (its group in the pane), `drawnText` in `src/tank/words.ts`, `fishSegments` in `shared/fish.ts` (where it is drawn).
+3. `src/tank/maker/maker-fields.ts` (its group in the pane), `drawnText` in `src/tank/words.ts`, `fishSegments` in `shared/fish.ts` (where it is drawn).
 4. `tests/fixtures.ts`: the part on each fish; `docs/design.md`: the parts tables and the count.
 
 | Fails until done                    | Why                                                                    |
@@ -44,7 +44,7 @@ A kind of link a fish may carry: Bluesky, Mastodon ([ADR 0033](adr/0033-links-on
 1. `shared/links.ts`: an entry in `LINKS`: `read` (what a visitor types, to the value kept or why not; a value kept reads back to itself), `href` (the https address, built from the value) and `shown` (what the card shows beside the kind's name, which `read` takes back).
 2. `src/i18n/en.ts` and `fr.ts`: in `links`, its name (`kinds`), a placeholder and the sentence when it is no address of that kind (`notA`).
 3. `shared/links.test.ts`: what it takes and refuses, and its entry in the tests that go over every kind.
-4. A kind that takes a free address, as a site does: the server's list of link shorteners (`isRefusedLink` in `server/links.ts`) and the field's `autocomplete` (`linkField` in `src/tank/links.ts`) treat the site alone.
+4. A kind that takes a free address, as a site does: the server's list of link shorteners (`isRefusedLink` in `server/links.ts`) and the field's `autocomplete` (`linkField` in `src/tank/maker/link-fields.ts`) treat the site alone.
 5. A kind a visitor may search a fish by, as LinkedIn and GitHub ([ADR 0043](adr/0043-search-by-link.md)): `KINDS`, `readSearch` (a text both sites take is a bare name: a third site makes that rule a choice) and `finds` in `shared/search.ts`, the same match in the Lua script `SEARCH` (`server/store/redis.ts`), a case in the store contract (`server/store/contract.ts`), and the search's words in `src/i18n` (`searchLabel`, `searchNotLink`).
 6. `docs/adr/0033-links-on-a-fish.md` and `docs/api.md`: the kinds named; the legal notice, if it names them (the owner signs it off).
 

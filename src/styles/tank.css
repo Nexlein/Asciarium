@@ -868,7 +868,7 @@ html:not(.js) .intro-fish {
     rotate: 225deg;
 }
 
-/* The list of fish, the maker and the visitor's own links (src/tank/list/list.ts, src/tank/maker.ts, src/tank/my-links.ts):
+/* The list of fish, the maker and the visitor's own links (src/tank/list/list.ts, src/tank/maker/maker.ts, src/tank/my-links.ts):
    a pane of glass under the words, one at a time, what it holds scrolling inside, kept within the room the tank leaves
    under them (--room, src/tank/pane.ts) less a gap above the floor, though never shorter than a few rows. It slides in,
    unless motion is reduced. The hint hangs where a pane would (src/tank/hint.ts) */
@@ -1301,7 +1301,7 @@ html:not(.js) .intro-fish {
     max-height: max(var(--maker-least), calc(var(--room, 100svh) - var(--room-gap)));
 }
 
-/* The top: the fish, large, its parts' words over it, in a pool of light (src/tank/maker-stage.ts); under it its name,
+/* The top: the fish, large, its parts' words over it, in a pool of light (src/tank/maker/maker-stage.ts); under it its name,
    between the links' tab and the die, which keep the name from running into them however narrow */
 .maker-top {
     display: grid;
@@ -1326,7 +1326,7 @@ html:not(.js) .intro-fish {
 /* A part of the fish, a tab: its characters under its word, which a bracket drawn under it joins to them. The part
    shown is lit and a little larger, the others dim with the mouth, the body's; a dim part hovered comes back a
    little. Each part's characters are a box, so the one shown can grow; a part changed pops by its tab
-   (src/tank/maker-stage.ts) */
+   (src/tank/maker/maker-stage.ts) */
 .maker-part {
     position: relative;
     min-width: 24px; /* the eye, one character, still a 24 px target where the fish is drawn smaller (WCAG 2.5.8) */
@@ -1410,12 +1410,12 @@ html:not(.js) .intro-fish {
     outline-offset: 4px;
 }
 
-/* Let go, whichever way, the pane stays where it was at once, the words over it changing (src/tank/maker.ts) */
+/* Let go, whichever way, the pane stays where it was at once, the words over it changing (src/tank/maker/maker.ts) */
 .fish-maker.glass[inert]:not(.maker-let-go) {
     transition: none;
 }
 
-/* The fish made, swimming off from the preview (src/tank/maker.ts, src/tank/world/launch.ts): out of reach (inert), the
+/* The fish made, swimming off from the preview (src/tank/maker/maker.ts, src/tank/world/launch.ts): out of reach (inert), the
    fish whole as it will swim, it swims out of the pane, and the glass clears round it and all but the fish fades,
    once it is on its way (--let-go-wait); the fish let go then takes the preview's place in the water, and the pane
    closes. The other ways in, the pane fades whole. Held still, by the pause or reduced motion, nothing is let go */
@@ -1887,7 +1887,7 @@ html:not(.js) .intro-fish {
     }
 }
 
-/* The links' fields (src/tank/links.ts), last in the maker and alone in the links' pane: a group, the line that says
+/* The links' fields (src/tank/maker/link-fields.ts), last in the maker and alone in the links' pane: a group, the line that says
    who sees them, then a field per kind, its label over it, as the name's */
 .link-group {
     display: grid;

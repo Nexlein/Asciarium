@@ -3,14 +3,14 @@
 // link-list.ts's. The kinds and their rules come from shared/links.ts: a kind added there shows here with its words
 // (src/i18n). A field is read with the server's rules, its error said as the name's (field-error.ts); the server's
 // word check comes on top. Built with textContent.
-import type { SentLinks } from '../../shared/api.ts';
-import { LINK_INPUT_MAX, LINK_KINDS, LINKS, readLink } from '../../shared/links.ts';
-import type { LinkKind, Links } from '../../shared/links.ts';
-import type { Lang } from '../core/lang.ts';
-import { DICTIONARIES } from '../i18n/dictionaries.ts';
-import { fieldError } from './field-error.ts';
-import type { FieldError } from './field-error.ts';
-import { linkErrorText } from './words.ts';
+import type { SentLinks } from '../../../shared/api.ts';
+import { LINK_INPUT_MAX, LINK_KINDS, LINKS, readLink } from '../../../shared/links.ts';
+import type { LinkKind, Links } from '../../../shared/links.ts';
+import type { Lang } from '../../core/lang.ts';
+import { DICTIONARIES } from '../../i18n/dictionaries.ts';
+import { fieldError } from '../field-error.ts';
+import type { FieldError } from '../field-error.ts';
+import { linkErrorText } from '../words.ts';
 
 /** The links' fields in a form. */
 export interface LinkFields {
