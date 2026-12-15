@@ -1,6 +1,6 @@
 // The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, the boxes the card keeps
 // clear of, and the page's measures that the world, the drawing and the light share: how far a plane overhangs the
-// tank, the surface's height, the page's monospace. Reads the page only when the tank is laid out (tank.ts).
+// tank, and the surface's height. Reads the page only when the tank is laid out (tank.ts).
 import type { Box, Tank } from './sim.ts';
 
 /** How far a plane overhangs the tank on each side (.plane in src/styles/tank.css): world points sit this far in. */
@@ -9,9 +9,6 @@ export const OVERHANG = 24;
 /** The surface's height, in pixels from the tank's top (.tank-surface in src/styles/tank.css): bubbles pop under it,
  * and the light keeps off it. */
 export const SURFACE = 26;
-
-/** The page's monospace with its fallbacks, as --font-mono in src/styles/tokens.css: the fish's, and the light's. */
-export const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 
 /** How far the fish keep from the tank's sides, in pixels. */
 const SIDE_MARGIN = 16;

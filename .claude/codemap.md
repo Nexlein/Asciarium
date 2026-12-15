@@ -257,12 +257,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Arrivals, createArrivals
   - → shared/api, shared/fish, tank/bounds, tank/cast, tank/descent, tank/descent-view, tank/exits, tank/launch, tank/maker, tank/parallax, tank/personality, tank/render, tank/school, tank/sim
   - ← tank/own, tank/tank
-- **attention.ts** (237) — The fish the visitor looks at (docs/design.md, "The card"; docs/adr/0039-a-link-to-a-fish.md): the one held, which brakes, floats and sho...
+- **attention.ts** (240) — The fish the visitor looks at (docs/design.md, "The card"; docs/adr/0039-a-link-to-a-fish.md): the one held, which brakes, floats and sho...
   - exports: Attention, createAttention
-  - → core/lang, shared/fish, ui/motion, tank/card, tank/cast, tank/hint, tank/pane, tank/parallax, tank/render, tank/school, tank/sim, tank/words
+  - → core/lang, shared/fish, tank/card, tank/cast, tank/hint, tank/pane, tank/parallax, tank/render, tank/school, tank/sim, tank/words
   - ← tank/own, tank/tank
-- **bounds.ts** (82) — The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, the boxes the card keeps clear of, and the pag...
-  - exports: OVERHANG, SURFACE, MONO, OUT_BEYOND, bounds, barOver, ventsIn, boxOf
+- **bounds.ts** (79) — The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, the boxes the card keeps clear of, and the pag...
+  - exports: OVERHANG, SURFACE, OUT_BEYOND, bounds, barOver, ventsIn, boxOf
   - → tank/sim
   - ← tank/arrivals, tank/decor, tank/light, tank/render, tank/seabed/compose, tank/seabed/seabed, tank/tank
 - **card.ts** (214) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
@@ -327,10 +327,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: fishLink, linkedNumber, copier
   - → shared/fish, core/lang, tank/pill, tank/pixel-art/icons, tank/words
   - ← tank/card, tank/list, tank/tank
-- **glyphs.ts** (52) — The characters the decor's generators draw from, by family (docs/adr/0030-the-decor-is-generated-from-rules.md): a piece takes its charac...
-  - exports: GLYPHS, glyph, glyphs
+- **glyphs.ts** (55) — The characters the decor's generators draw from, by family (docs/adr/0030-the-decor-is-generated-from-rules.md): a piece takes its charac...
+  - exports: MONO, GLYPHS, glyph, glyphs
   - → tank/chance
-  - ← tank/decor, tank/descent, tank/feeding, tank/postcard, tank/render, tank/seabed/pieces, tank/seabed/scenes, tank/sim
+  - ← tank/decor, tank/descent, tank/feeding, tank/light, tank/postcard, tank/render, tank/seabed/pieces, tank/seabed/scenes, tank/sim
 - **hint.ts** (165) — The hint a first visit finds under the words (docs/design.md, "The first visit"; docs/adr/0040-a-hint-for-a-first-visit.md): what the vis...
   - exports: HintStep, HINT_KEY, hintPutAway, putHintAway, allDone, HintParts, hintParts, HintHandlers, Hint, createHint
   - → ui/motion, ui/storage, tank/sim, tank/pane
@@ -346,9 +346,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: LAUNCH, LaunchPlan, SIDES, planLaunch, Flight, swimPath, endSpeed, swimFrames, diveAt
   - → tank/chance
   - ← tank/arrivals, tank/descent, tank/maker-stage, tank/maker, tank/render, tank/sim
-- **light.ts** (140) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
+- **light.ts** (141) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
-  - → tank/bounds, tank/screen, tank/sim, tank/chance
+  - → tank/bounds, tank/glyphs, tank/screen, tank/sim, tank/chance
   - ← tank/tank
 - **links.ts** (169) — A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the rows its card and the list show, each row a link to the address, and t...
   - exports: linkList, LinkFields, linkFields
@@ -382,7 +382,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: MyLinksParts, myLinksParts, MyLinks, createMyLinks
   - → shared/fish, core/lang, tank/data, tank/links, tank/pane, tank/render, tank/words
   - ← tank/own, tank/tank
-- **own.ts** (183) — The visitor's own fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands as the API says, and ...
+- **own.ts** (187) — The visitor's own fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands as the API says, and ...
   - exports: Own, createOwn
   - → shared/api, shared/fish, core/lang, ui/motion, tank/arrivals, tank/attention, tank/cast, tank/data, tank/list, tank/maker, tank/my-links, tank/pane, tank/render, tank/school, tank/sim, tank/words
   - ← tank/tank
@@ -440,7 +440,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **tabs.ts** (75) — Tabs over a pane's fields (the maker's: maker-fields.ts), as the ARIA pattern has them: tabs that take one Tab stop, the arrows, Home and...
   - exports: tabAfter, Tabs, createTabs
   - ← tank/maker-fields
-- **tank.ts** (498) — The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
+- **tank.ts** (501) — The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
   - exports: startTank
   - → shared/api, core/lang, ui/motion, ui/themes, tank/arrivals, tank/attention, tank/bounds, tank/card, tank/cast, tank/data, tank/decor, tank/descent, tank/descent-view, tank/hues, tank/keep-loading, tank/feed, tank/fish-link, tank/hint, tank/light, tank/list, tank/loop, tank/maker, tank/maker-fields, tank/my-links, tank/pane, tank/own, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/seabed, tank/mix, tank/sim, tank/screen, tank/sky, tank/words
   - ← pages/home
@@ -539,7 +539,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **motion.ts** (61) — Whether anything may move by itself: the visitor's pause (remembered, marked on <html> as html.still) and their reduced-motion setting.
   - exports: prefersReducedMotion, PAUSE_KEY, motionPaused, pauseMotion, storedPause, holdStill, onStillChange
   - → ui/storage
-  - ← tank/attention, tank/card, tank/decor, tank/descent-view, tank/feed, tank/hint, tank/loop, tank/maker-stage, tank/own, tank/pointer, tank/seabed/life, tank/tank, ui/bar
+  - ← tank/card, tank/decor, tank/descent-view, tank/feed, tank/hint, tank/loop, tank/maker-stage, tank/own, tank/pointer, tank/seabed/life, tank/tank, ui/bar
 - **storage.ts** (13) — The visitor's storage, which every page of the site shares and a browser may refuse (a setting, a private window): the page's scripts rea...
   - exports: withStorage
   - ← tank/hint, ui/bar, ui/motion

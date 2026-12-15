@@ -5,11 +5,11 @@
 // its card and its row in the list too (paint, glowLike).
 import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../shared/fish.ts';
-import { MONO, OVERHANG } from './bounds.ts';
+import { OVERHANG } from './bounds.ts';
 import type { Member } from './cast.ts';
 import { mouthOpen } from './feeding.ts';
 import type { Crumb } from './feeding.ts';
-import { GLYPHS } from './glyphs.ts';
+import { GLYPHS, MONO } from './glyphs.ts';
 import { tint } from './hues.ts';
 import { LAUNCH } from './launch.ts';
 import { PLAIN_SWIM } from './personality.ts';
@@ -38,7 +38,7 @@ export const NAME = {
     size: { wide: 12, phone: 14 },
     spacing: 0.01
 } as const;
-/** How far the name keeps from the tank's sides, in pixels: more than its plane drifts with the mouse (tank.ts). */
+/** How far the name keeps from the tank's sides, in pixels: more than its plane drifts with the mouse (parallax.ts). */
 const NAME_MARGIN = 8;
 
 /** The name's font at this size, as .fish-own. */
