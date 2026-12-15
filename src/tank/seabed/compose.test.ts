@@ -6,7 +6,7 @@ import { ASCII_ONLY } from '../world/mix.ts';
 import type { Mix } from '../world/mix.ts';
 import { BUDGET } from './budget.ts';
 import { composeSeabed, livingOf } from './compose.ts';
-import type { Seabed } from './compose.ts';
+import type { Seabed } from './types.ts';
 import { GRID, hasClass, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import * as figures from './figures.ts';

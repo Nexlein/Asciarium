@@ -8,7 +8,7 @@ import { between, drawOne, seeded, shuffled } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { within } from './budget.ts';
 import type { Budget } from './budget.ts';
-import type { Creature, Seabed } from './compose.ts';
+import type { Creature, Seabed } from './types.ts';
 import { hasClass, tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';

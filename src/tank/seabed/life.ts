@@ -5,7 +5,7 @@
 import { motionPaused, prefersReducedMotion } from '../../ui/motion.ts';
 import { endless } from '../draw/decor.ts';
 import { between, drawOne } from '../world/chance.ts';
-import type { Living } from './compose.ts';
+import type { Living } from './types.ts';
 import type { DrawnSeabed, Posed, Way } from './draw.ts';
 
 /** Each motion's length in milliseconds at the middle tempo: the slowest takes 1.4 times it, the quickest 0.6

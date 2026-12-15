@@ -2,7 +2,7 @@
 // the pause and a seabed out of sight hold it, reduced motion stops it and sends the crab away, and each crossing of
 // the crab gives way to a new one. The browser tests (e2e/tank-seabed.spec.ts) run it in the page.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Living } from './compose.ts';
+import type { Living } from './types.ts';
 import type { DrawnSeabed } from './draw.ts';
 import { startLife } from './life.ts';
 
