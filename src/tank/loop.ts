@@ -9,7 +9,8 @@ const RELAYOUT_WAIT = 120;
 /** Runs `frame` from requestAnimationFrame, with the seconds since the last frame and the frame's time, only while
  * the tank is on screen, the page visible, and nothing holds it still (the pause, reduced motion). Tells `onShown`
  * whenever the tank comes on screen or goes, the page shown or hidden: what moves apart from the frames (the seabed)
- * rests with them. Returns `wake`, which starts it again once it may run: called when what held it may have let go. */
+ * rests with them. Returns `wake`, which starts it again once it may run: called when what held it may have let go
+ * (the pause and reduced motion it follows itself). */
 export function runWhileShown(
     tank: HTMLElement,
     frame: (seconds: number, now: number) => void,
@@ -20,9 +21,6 @@ export function runWhileShown(
     let last = 0;
     // Whether anything holds it still, as last changed: no query each frame
     let still = holdStill();
-    onStillChange(() => {
-        still = holdStill();
-    });
     const tick = (now: number) => {
         if (!seen || document.hidden || still) {
             running = false;
@@ -40,6 +38,8 @@ export function runWhileShown(
         last = 0;
         requestAnimationFrame(tick);
     };
+    // Held still, the next frame stops; let go, it starts again
+    onStillChange(wake);
     const changed = () => {
         onShown(seen && !document.hidden);
         wake();

@@ -404,7 +404,6 @@ export function startTank(): void {
             drawer.land();
             attention.meet();
         }
-        wake();
         // Reduced motion turned on: no bubbles or crumbs, and the light shows its still picture
         if (!prefersReducedMotion()) return;
         drawBubbles([]);

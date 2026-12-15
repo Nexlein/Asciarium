@@ -104,4 +104,18 @@ describe('the tank in sight', () => {
         runFrames(1400);
         expect([ran.length, frames.length]).toEqual([4, 0]);
     });
+
+    it('starts again by itself once the pause goes, from where it was', () => {
+        const { wake, ran } = start();
+        wake();
+        runFrames(1000);
+        paused = true;
+        view.dispatchEvent(new Event('motionpause'));
+        runFrames(1100);
+        paused = false;
+        view.dispatchEvent(new Event('motionpause'));
+        runFrames(5000);
+        runFrames(5100);
+        expect(ran).toEqual([0, 0, 0.1]);
+    });
 });
