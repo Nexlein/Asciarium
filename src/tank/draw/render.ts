@@ -282,10 +282,14 @@ export function beatPlace(beat: number): number {
     return (Math.floor(beat / step) % BEAT_PLACES) * step;
 }
 
+/** How much of its sway a fish's body waves: `rest` of it at rest, `gain` more for each time its cruise it swims, kept
+ * within `bounds`. */
+const SWING = { rest: 0.3, gain: 0.7, bounds: [0.3, 1.3] } as const;
+
 /** How much of its sway a fish's body waves at this pace: a gentle wave at rest and as it glides, more as it darts,
  * in steps of a tenth (`swimAt`). */
 export function swingOf(pace: number): number {
-    return Math.round(clamp(0.3 + 0.7 * pace, 0.3, 1.3) * 10) / 10;
+    return Math.round(clamp(SWING.rest + SWING.gain * pace, ...SWING.bounds) * 10) / 10;
 }
 
 /** Bends a swimming fish's line where its body's wave is drawn (beatPlace), each character following (.fish-glyph

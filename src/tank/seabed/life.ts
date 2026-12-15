@@ -8,7 +8,7 @@ import { between, drawCount, drawOne, within } from '../world/chance.ts';
 import type { Living } from './types.ts';
 import type { DrawnSeabed, Posed, Way } from './draw.ts';
 
-/** Each motion's length in milliseconds at the middle tempo: the slowest takes 1.4 times it, the quickest 0.6
+/** Each motion's length in milliseconds at the middle tempo: the quickest and the slowest take TEMPO times it
  * (paced). */
 const PACE = {
     sway: 6000,
@@ -28,7 +28,7 @@ const PACE = {
 } as const;
 
 /** The share of its time a posed thing shows its first pose: a plume out, a clam or a chest shut, eyes open; each
- * strays from it by up to half what is left, so no two keep time. */
+ * strays from it by up to POSE_STRAY of what is left, so no two keep time. */
 const FIRST_POSE: Readonly<Record<Posed['kind'], number>> = {
     plume: 0.7,
     clam: 0.55,
@@ -37,11 +37,16 @@ const FIRST_POSE: Readonly<Record<Posed['kind'], number>> = {
     hermit: 0.75,
     chest: 0.8
 };
+/** How far a posed thing's share strays either side, a share of what its first pose leaves. */
+const POSE_STRAY = 0.5;
+
+/** A motion's length at the quickest tempo and at the slowest, a share of its PACE. */
+const TEMPO = { quickest: 0.6, slowest: 1.4 } as const;
 
 /** How far a drifting hue strays either side, in degrees. */
 const DRIFT = 35;
-/** How far kelp and grass lean from their foot at least, in degrees: each leans up to three more. */
-const LEAN = { kelp: 4, grass: 7 } as const;
+/** How far kelp and grass lean from their foot, in degrees. */
+const LEAN = { kelp: [4, 7], grass: [7, 10] } as const;
 /** An anemone's tentacles: how far they swing either way, in degrees, and how far each trails its neighbour, as a
  * share of the swing. */
 const TENTACLE = { swing: [6, 12], wave: [0.12, 0.26] } as const;
@@ -82,7 +87,7 @@ function scuttle(count: number, step: number, halt: { at: number; for: number })
 
 /** A motion's length at this thing's tempo. */
 function paced(base: number, { tempo }: Pick<Living, 'tempo'>): number {
-    return base * (1.4 - 0.8 * tempo);
+    return base * (TEMPO.slowest - (TEMPO.slowest - TEMPO.quickest) * tempo);
 }
 
 /** Keyframes that show an element for the first `share` of the time, hide it for the rest; or the other way. */
@@ -150,7 +155,7 @@ export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
     const start = () => {
         for (const { living, element, kind } of drawn.sways)
             if (living.moves) {
-                const angle = between(random, LEAN[kind], LEAN[kind] + 3);
+                const angle = within(random, LEAN[kind]);
                 swing(
                     element,
                     [{ transform: `skewX(${-angle}deg)` }, { transform: `skewX(${angle}deg)` }],
@@ -178,7 +183,7 @@ export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
             const duration = paced(PACE[kind], living);
             const delay = -between(random, 0, duration);
             const usual = FIRST_POSE[kind];
-            const share = usual + between(random, -0.5, 0.5) * (1 - usual);
+            const share = usual + between(random, -POSE_STRAY, POSE_STRAY) * (1 - usual);
             poses.forEach((pose, i) => running.push(endless(pose, shown(share, i === 0), { duration, delay })));
         }
         for (const { living, element, reach } of drawn.snails)

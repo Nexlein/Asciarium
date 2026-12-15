@@ -3,7 +3,7 @@
 import { fishOf } from '../../../shared/api.ts';
 import type { Me, OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
-import { drawOne, drawUpTo } from './chance.ts';
+import { drawOne, drawUpTo, drawWeighted } from './chance.ts';
 import type { Depth } from './sim.ts';
 
 export interface Member {
@@ -22,11 +22,17 @@ export interface Member {
 /** The visitor's own fish's plane: the middle one, where it is seen best. */
 export const OWN_DEPTH: Depth = 1;
 
-/** A drawn fish's plane: the middle one half the time, the far and the near one a quarter each. */
+/** How likely a drawn fish is on each plane, far to near: the middle one half the time, the far and the near one a
+ * quarter each. */
+const DEPTHS = [
+    { depth: 0, weight: 0.25 },
+    { depth: 1, weight: 0.5 },
+    { depth: 2, weight: 0.25 }
+] as const satisfies readonly { depth: Depth; weight: number }[];
+
+/** A drawn fish's plane, by DEPTHS. */
 function drawDepth(random: () => number): Depth {
-    const roll = random();
-    if (roll < 0.25) return 0;
-    return roll < 0.75 ? 1 : 2;
+    return drawWeighted(random, DEPTHS).depth;
 }
 
 /** A member drawn from the pool: neither the visitor's fish nor the newest. */
@@ -34,9 +40,9 @@ function drawn(fish: Fish, depth: Depth): Member {
     return { fish, depth, own: false, newest: false, hidden: false, reported: false };
 }
 
-/** A fish found by its link, as it comes: on the middle plane, nobody's own, unmarked. */
+/** A fish found by its link, as it comes: on the middle plane, where the visitor's own swims, nobody's own, unmarked. */
 export function stranger(fish: Fish): Member {
-    return drawn(fish, 1);
+    return drawn(fish, OWN_DEPTH);
 }
 
 /** The members a swap or an arrival may take out: not the visitor's own fish, nor those `kept` (held, or linked: see

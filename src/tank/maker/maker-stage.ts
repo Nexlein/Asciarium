@@ -7,7 +7,7 @@
 import { COLOURED } from '../../../shared/fish.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../../shared/fish.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../../ui/motion.ts';
-import { drawOne } from '../world/chance.ts';
+import { drawOne, within } from '../world/chance.ts';
 import { LAUNCH } from '../world/launch.ts';
 import { PLAIN_SWIM } from '../world/personality.ts';
 import { DIE_FACES, die } from '../pixel-art/icons.ts';
@@ -147,7 +147,7 @@ export function createStage(
     let last: number | undefined;
     let blinkAt = 0;
     const blink = (now: number) => {
-        blinkAt = now + MOTION.blink.open[0] + Math.random() * (MOTION.blink.open[1] - MOTION.blink.open[0]);
+        blinkAt = now + within(Math.random, MOTION.blink.open);
         const eye = tabs.eye.lastElementChild?.firstElementChild;
         if (!eye) return;
         const open = eye.textContent;
@@ -232,7 +232,7 @@ export function createStage(
                 line.style.removeProperty('--beat');
                 return;
             }
-            blinkAt = performance.now() + MOTION.blink.open[0];
+            blinkAt = performance.now() + within(Math.random, MOTION.blink.open);
             frame = requestAnimationFrame(tick);
             if (holdStill()) return;
             COLOURED.forEach((part, at) =>
