@@ -153,11 +153,15 @@ export interface Bubble {
     glow: number;
     /** Blown by the newest fish. */
     marked: boolean;
-    /** Where it started, how long it has risen, how fast, and its sway's phase. */
+    /** Where it started, how long it has risen, how fast, and how much faster each second (a share of its rise); its
+     * sway's phase, how quickly it sways, in radians a second, and how fast across at most, in pixels a second. */
     from: number;
     life: number;
     rise: number;
+    speedUp: number;
     phase: number;
+    swayRate: number;
+    swayAcross: number;
     /** Seconds its star still shows, once it reached the surface. */
     popping: number | undefined;
 }

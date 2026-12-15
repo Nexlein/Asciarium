@@ -12,6 +12,8 @@ import type { Depth, Swimmer, Tank, World } from './types.ts';
 const DEPTH_SPEED = [0.55, 0.85, 1.15] as const;
 /** How many places across a new fish tries, at most, to start clear of the others. */
 const PLACES = 12;
+/** Where in the widest gap between the lanes taken a new fish starts, a share of the gap: about its middle. */
+const IN_GAP = [0.4, 0.6] as const;
 
 /** How fast a fish of these ways cruises on this plane, in pixels a second. */
 export function cruiseOf(personality: Personality, depth: Depth): number {
@@ -178,5 +180,5 @@ function emptiestLane(world: World, likes: number): number {
         }
         previous = lane;
     }
-    return start + gap * between(world.random, 0.4, 0.6);
+    return start + gap * within(world.random, IN_GAP);
 }

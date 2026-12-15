@@ -551,8 +551,13 @@ describe('fish coming and going their ways', () => {
 
     it('lets a fish leaving past a wall swim out whole, and takes it away once it is out', () => {
         const { world, school, opacity, built, leaving, swimmer } = firstSwap({ way: 'side', beyond: 30 });
-        // Near the right wall, facing it: out in a few seconds
-        Object.assign(swimmer()!, { x: TANK.right - 150, facing: 'right', turn: undefined });
+        // Near the right wall, facing it and leaving by it: out in a few seconds
+        Object.assign(swimmer()!, {
+            x: TANK.right - 150,
+            facing: 'right',
+            turn: undefined,
+            exit: { way: 'side', toward: 'right', beyond: 30 }
+        });
         const since = world.t;
         let seen = 0;
         while (swimmer()) {

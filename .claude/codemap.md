@@ -578,15 +578,15 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cast.test.ts, chance.test.ts, descent.test.ts, exits.test.ts, glyphs.test.ts, launch.test.ts, mix.test.ts, personality.test.ts, school.test.ts, sky.test.ts, turns.test.ts
 
 ## src/tank/world/sim
-- **bubbles.ts** (111) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface.
-  - exports: bubbleWait, bubbleLooks, blow, setVents, surfaceAt, blowVents, riseBubbles
+- **bubbles.ts** (150) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface.
+  - exports: bubbleWait, bubbleMouth, bubbleLooks, blow, setVents, surfaceAt, blowVents, riseBubbles
   - → tank/world/chance, tank/world/glyphs, tank/world/sim/place, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/meals, tank/world/sim/swim, tank/world/sim/world
 - **crumbs.ts** (204) — Feeding the fish (docs/adr/0038-feeding-the-fish.md): a pinch of crumbs, drawn from ranges, each sinking in its own way to the sand, wher...
   - exports: Crumb, Pinch, MAX_CRUMBS, PINCH, GULP_TIME, CHASERS, drawPinch, moveCrumb, inWater, Eater, mealFor, Head, atMouth, reaches, mouthOpen
   - → tank/world/chance, tank/world/glyphs
   - ← tank/world/sim, tank/world/sim/meals, tank/world/sim/types
-- **entering.ts** (182) — A fish joins the world: in the emptiest stretch of water, or let into it from the maker (launch.ts), each way.
+- **entering.ts** (184) — A fish joins the world: in the emptiest stretch of water, or let into it from the maker (launch.ts), each way.
   - exports: cruiseOf, Launch, addFish
   - → tank/world/chance, tank/world/personality, tank/world/turns, tank/world/sim/bubbles, tank/world/sim/place, tank/world/sim/swim, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/fixture
@@ -609,7 +609,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: RIPPLE_LIFE, ripple, fadeRipples
   - → tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/meals, tank/world/sim/swim, tank/world/sim/world
-- **swim.ts** (313) — How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking held, darting off a tap,...
+- **swim.ts** (315) — How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking held, darting off a tap,...
   - exports: EXIT_RUSH, AROUND, ROAM_WAIT, splash, strideTime, moveWait, swim, hold, release, tap
   - → tank/world/chance, tank/world/personality, tank/world/launch, tank/world/sim/bubbles, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/leaving, tank/world/sim/world
@@ -617,7 +617,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: startTurn, dropTurn, endTurn, lineBox
   - → tank/world/turns, tank/world/sim/place, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/leaving, tank/world/sim/swim, tank/world/sim/world
-- **types.ts** (200) — What the world is made of (world.ts): the tank, the fish, the bubbles, the ripples and the vents.
+- **types.ts** (204) — What the world is made of (world.ts): the tank, the fish, the bubbles, the ripples and the vents.
   - exports: Box, Tank, Depth, Swimmer, Stride, Bubble, World
   - → tank/world/chance, tank/world/sim/crumbs, tank/world/personality, tank/world/turns
   - ← tank/world/sim, tank/world/sim/bubbles, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/leaving, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/world

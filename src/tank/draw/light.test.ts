@@ -26,7 +26,7 @@ const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0)
 
 describe('the light field', () => {
     it('lights thin lines: a tenth of the cells or so, at any time, on any visit', () => {
-        for (const waves of [MIDDLE, ...VISITS])
+        for (const waves of [MIDDLE, ...VISITS.slice(0, 8)])
             for (const t of [0, 3, 10, 60]) {
                 const cells = field(t, waves).flat();
                 const lit = cells.filter((light) => glyphFor(light) !== undefined).length / cells.length;

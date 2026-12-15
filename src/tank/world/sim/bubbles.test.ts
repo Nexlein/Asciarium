@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
 import { GLYPHS } from '../glyphs.ts';
-import { bubbleLooks, setVents } from './bubbles.ts';
+import { bubbleLooks, bubbleMouth, bubbleWait, setVents } from './bubbles.ts';
 import { addFish } from './entering.ts';
 import { TANK, run } from './fixture.ts';
 import { STEP } from './place.ts';
@@ -83,7 +83,10 @@ describe('bubbles', () => {
             from: 480,
             life: 0,
             rise: 0,
+            speedUp: 0,
             phase: 0,
+            swayRate: 0,
+            swayAcross: 0,
             popping: undefined
         });
         run(world, STEP);
@@ -144,5 +147,70 @@ describe('bubbles', () => {
             before = world.bubbles.length;
         });
         expect(squeezedIn).toBeGreaterThan(0);
+    });
+
+    it('each draw a rise, a speed-up and a sway of their own, within their ranges', () => {
+        const seen: Bubble[] = [];
+        for (let seed = 0; seed < 12; seed++) {
+            const world = createWorld(seed, TANK);
+            setVents(
+                world,
+                Array.from({ length: 6 }, (_, i) => ({ x: 100 + 150 * i, y: 650 }))
+            );
+            run(world, 12, () => {
+                for (const bubble of world.bubbles) if (bubble.life <= STEP) seen.push(bubble);
+            });
+        }
+        expect(seen.length).toBeGreaterThan(200);
+        const bounds = { rise: [34, 52], speedUp: [0.05, 0.11], swayRate: [2, 4], swayAcross: [18, 30] } as const;
+        for (const [key, [least, most]] of Object.entries(bounds)) {
+            const values = seen.map((bubble) => bubble[key as keyof typeof bounds]);
+            expect(Math.min(...values)).toBeGreaterThanOrEqual(least);
+            expect(Math.max(...values)).toBeLessThanOrEqual(most);
+            // Spread over the range, not one value
+            expect(Math.max(...values) - Math.min(...values)).toBeGreaterThan((most - least) / 2);
+        }
+    });
+
+    it('wait their own time: a stream from the newest fish, now and then from the others', () => {
+        const random = seeded(5);
+        for (let i = 0; i < 500; i++) {
+            const stream = bubbleWait(true, random);
+            const now = bubbleWait(false, random);
+            expect(stream).toBeGreaterThanOrEqual(0.6);
+            expect(stream).toBeLessThanOrEqual(1.4);
+            expect(now).toBeGreaterThanOrEqual(6);
+            expect(now).toBeLessThanOrEqual(18);
+        }
+    });
+
+    it('leave a vent every 2.2 to 4.2 seconds, the first within its wait and a half, in bursts of one to four', () => {
+        for (let seed = 0; seed < 20; seed++) {
+            const world = createWorld(seed, TANK);
+            setVents(world, [{ x: 300, y: 650 }]);
+            const [vent] = world.vents;
+            expect(vent!.every).toBeGreaterThanOrEqual(2.2);
+            expect(vent!.every).toBeLessThanOrEqual(4.2);
+            expect(vent!.next).toBeLessThanOrEqual(1.5 * vent!.every);
+        }
+        const world = createWorld(3, TANK);
+        setVents(world, [{ x: 300, y: 650 }]);
+        const bursts: number[] = [];
+        run(world, 120, () => {
+            const fresh = world.bubbles.filter((bubble) => bubble.life <= STEP);
+            if (fresh.length) bursts.push(fresh.length);
+            // Up to 6 px right of the vent, and a step's sway
+            for (const { x } of fresh) {
+                expect(x).toBeGreaterThanOrEqual(299.5);
+                expect(x).toBeLessThanOrEqual(306.5);
+            }
+        });
+        expect(new Set(bursts)).toEqual(new Set([1, 2, 3, 4]));
+    });
+
+    it("come from a fish's head, just above its top, the way it heads", () => {
+        const fish = { x: 100, y: 200, width: 80 };
+        expect(bubbleMouth(fish, true)).toEqual({ x: 180, y: 198 });
+        expect(bubbleMouth(fish, false)).toEqual({ x: 92, y: 198 });
     });
 });
