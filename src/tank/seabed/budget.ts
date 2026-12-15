@@ -36,7 +36,7 @@ export interface Budget {
     kelp: { count: Range; height: Range };
     /** Small things on the open sand, per 100 columns, each where it fits: a starfish, a few sea flowers (as large as
      * `posy`), or a shell or pebbles, each by its share of the draws. */
-    trinkets: { per100: number; shares: { star: number; posy: number; trinket: number }; posy: Range };
+    trinkets: { per100: Range; shares: { star: number; posy: number; trinket: number }; posy: Range };
     /** The grains in the sand and in the footer's sediment, and how many shells lie buried in the sediment. */
     grains: { sand: Grains; sediment: Grains };
     buried: Range;
@@ -93,7 +93,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
         garden: { count: [2, 3], size: [0, 1], edge: [0, 0.6] },
         meadow: { beds: [2, 3], flowers: [0, 0.8], grass: [0, 0.5] },
         kelp: { count: [1, 3], height: [7, 12] },
-        trinkets: { per100: 1.4, shares: { star: 0.25, posy: 0.3, trinket: 0.45 }, posy: [0, 0.5] },
+        trinkets: { per100: [1, 1.8], shares: { star: 0.25, posy: 0.3, trinket: 0.45 }, posy: [0, 0.5] },
         grains: { sand: { from: 0.1, deeper: 0.1 }, sediment: { from: 0.08, deeper: 0.05 } },
         buried: [2, 3],
         chance: {
@@ -131,7 +131,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
         garden: { count: [2, 2], size: [0, 0.4], edge: [0, 0.6] },
         meadow: { beds: [2, 3], flowers: [0, 0.8], grass: [0, 0.5] },
         kelp: { count: [1, 2], height: [6, 10] },
-        trinkets: { per100: 1.6, shares: { star: 0.25, posy: 0.3, trinket: 0.45 }, posy: [0, 0.5] },
+        trinkets: { per100: [1.2, 2], shares: { star: 0.25, posy: 0.3, trinket: 0.45 }, posy: [0, 0.5] },
         grains: { sand: { from: 0.1, deeper: 0.1 }, sediment: { from: 0.08, deeper: 0.05 } },
         buried: [2, 3],
         chance: {

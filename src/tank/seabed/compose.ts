@@ -163,7 +163,7 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     // Small things: a starfish, a few flowers, pebbles or a shell, each by its share, in one draw
     const { per100, shares } = budget.trinkets;
     const small = (Object.keys(SMALL) as (keyof typeof SMALL)[]).map((kind) => ({ weight: shares[kind], kind }));
-    for (let i = 0, n = Math.round((cols / 100) * per100); i < n; i++) {
+    for (let i = 0, n = drawNear(random, [(cols / 100) * per100[0], (cols / 100) * per100[1]]); i < n; i++) {
         const { kind } = drawWeighted(random, small);
         layOpen(measured(() => SMALL[kind](lay)));
     }
@@ -201,7 +201,7 @@ function sediment(cols: number, { random, twin, style, budget }: Lay): Sprite {
                 line[col] = { ch: random() < SEDIMENT.dot ? '.' : random() < SEDIMENT.colon ? ':' : "'", cls: '' };
         })
     );
-    for (let i = 0; i < drawCount(random, budget.buried); i++) {
+    for (let i = 0, n = drawCount(random, budget.buried); i < n; i++) {
         const [cells] = trinket(random, random() < budget.chance.shell);
         const line = sprite[1 + Math.floor(random() * (SEDIMENT.rows - 1))]!;
         const col = Math.floor(random() * (cols - cells!.length + 1));

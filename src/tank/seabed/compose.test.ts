@@ -187,6 +187,23 @@ describe('composeSeabed', () => {
         }
     });
 
+    it('writes its budget as ranges from least to most, and chances and shares from 0 to 1', () => {
+        for (const budget of Object.values(BUDGET)) {
+            const { scenes, rock, sideRock, reefGrass, worms, garden, meadow, kelp, trinkets, buried } = budget;
+            const ranges = [scenes.count, rock, sideRock, reefGrass, worms, buried, trinkets.per100, trinkets.posy];
+            ranges.push(garden.count, garden.size, garden.edge, meadow.beds, meadow.flowers, meadow.grass);
+            ranges.push(kelp.count, kelp.height);
+            for (const [least, most] of ranges) expect(least).toBeLessThanOrEqual(most);
+            const shares = Object.values(trinkets.shares);
+            const grains = Object.values(budget.grains).flatMap(({ from, deeper }) => [from, deeper]);
+            for (const share of [...Object.values(budget.chance), ...shares, ...grains, budget.moving.share]) {
+                expect(share).toBeGreaterThanOrEqual(0);
+                expect(share).toBeLessThanOrEqual(1);
+            }
+            expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
+        }
+    });
+
     it('lays its scenes side by side, apart, inside the floor or just past its sides', () => {
         for (const [cols, screen] of [
             [WIDE, 'wide'],
