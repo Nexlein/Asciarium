@@ -3,7 +3,7 @@
 import type { Rows } from '../pixel-art/rows.ts';
 import { motifArt } from '../pixel-art/svg.ts';
 
-/** A button's bracket, seen and not read (.pill in src/styles/tank.css). */
+/** A button's bracket, seen and not read (.pill in src/styles/tank/words.css). */
 export function bracket(): HTMLElement {
     const span = document.createElement('span');
     span.className = 'bracket';

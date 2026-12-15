@@ -149,7 +149,7 @@ export function createMaker(parts: MakerParts, lang: Lang, panes: Panes, to: Mak
         letGo(frame) {
             if (pane.hidden || !fields) return undefined;
             const { stage } = fields;
-            // Out of reach, every part lit and at its size (src/styles/tank.css), measured so
+            // Out of reach, every part lit and at its size (src/styles/tank/maker.css), measured so
             pane.inert = true;
             const where = stage.where(frame);
             // The words over the pane change as the fish is said and comes in (own.ts), which would move it: it stays

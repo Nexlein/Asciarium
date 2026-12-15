@@ -1,0 +1,267 @@
+/* What moves through the water, made by src/tank/: the fish, bubbles, crumbs and pixel motifs, the tank's cursors,
+   and forced colours for the whole decor */
+
+/* A fish: one line of characters, each part in its own hue, at the theme's lightness and as much chroma as sRGB
+   holds it (--hue and --chroma, from a part's data-hue: src/tank/draw/hues.ts; docs/design.md).
+   src/tank/draw/render.ts sets its font size per plane and screen; the far ones are hazed into the water. A mouse finds
+   it through its planes, over a small margin (::before); a finger takes the fish nearest to it (src/tank/pointer.ts) */
+.fish {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    line-height: 1;
+    white-space: pre;
+    pointer-events: auto;
+    cursor: var(--cursor-fish, auto);
+    will-change: transform;
+}
+
+.fish::before {
+    content: '';
+    position: absolute;
+    inset: -6px -4px;
+}
+
+.fish-fading {
+    pointer-events: none;
+}
+
+/* The fish the visitor looks at glows in its body's colour (src/tank/draw/render.ts: glowLike) */
+.fish-held {
+    filter: drop-shadow(0 0 10px oklch(var(--fish-l) var(--chroma) var(--hue) / 70%));
+}
+
+.fish-held.glow-ink {
+    filter: drop-shadow(0 0 10px color-mix(in oklab, var(--ink) 50%, transparent));
+}
+
+.fish-part {
+    --tone: oklch(var(--fish-l) var(--chroma) var(--hue, 0));
+
+    color: var(--tone);
+}
+
+.fish-ink {
+    --tone: var(--ink);
+}
+
+.plane-far .fish-part {
+    color: color-mix(in oklab, var(--tone) 55%, var(--water-mid));
+}
+
+/* A box, so it can swim off: the visitor's fish let go from the maker (src/tank/draw/render.ts, launch) */
+.fish-line {
+    display: inline-block;
+}
+
+/* The swim (src/tank/draw/render.ts, swimmingSegments): each character of a near or middle fish, and of the maker's
+   preview, rises and falls with its body's wave and leans with its slope, as far as its body sways (--sway, --lean, per
+   fish: src/tank/world/personality.ts) and as it swims now (--swing: less as it glides or rests). --beat is where the
+   wave is, written as it reaches its next place: before the first, and under the pause, the line stays straight */
+.fish-glyph {
+    display: inline-block;
+    translate: 0 calc(var(--sway) * var(--swing, 1) * var(--reach) * sin(var(--beat) - var(--lag)));
+    rotate: calc(var(--lean) * var(--swing, 1) * var(--reach) * cos(var(--beat) - var(--lag)));
+}
+
+.still .fish-glyph {
+    translate: none;
+    rotate: none;
+}
+
+/* A half-turn (src/tank/draw/render.ts, turnAt): each character of a turning fish is a part of its own, moved, scaled
+   and stacked as its turn says (src/tank/world/turns.ts); the side going back is hazed into the water (--haze), and a
+   scrambled character glows as it settles. Each is a layer of its own while it turns, so a move does not paint its
+   fish again (docs/adr/0027-a-fish-turns-round-in-its-own-way.md). Under the pause and reduced motion, a turn ends
+   at once (settleWorld in src/tank/world/sim/world.ts) */
+.fish-turning .fish-glyph {
+    position: relative;
+    will-change: transform;
+}
+
+.fish-glyph.fish-hazed {
+    color: color-mix(in oklab, var(--tone) calc(100% - var(--haze)), var(--water-deep));
+}
+
+.plane-far .fish-glyph.fish-hazed {
+    color: color-mix(
+        in oklab,
+        color-mix(in oklab, var(--tone) 55%, var(--water-mid)) calc(100% - var(--haze)),
+        var(--water-deep)
+    );
+}
+
+/* Depth, beyond the size and the haze: a near fish casts a soft shadow down onto the water, a middle one a nearer,
+   fainter one (--fish-shadow, in Daylight only); a far one is out of focus, but for the one held, which is read. The
+   shadow is drawn once with the line, and the blur on the fish's own layer: neither repaints as the fish moves */
+.plane-near .fish-line {
+    text-shadow: 0 0.3em 0.18em var(--fish-shadow);
+}
+
+.plane-mid .fish-line {
+    text-shadow: 0 0.22em 0.16em var(--fish-shadow);
+}
+
+.plane-far .fish-line {
+    filter: blur(0.9px);
+}
+
+.plane-far .fish-held .fish-line {
+    filter: none;
+}
+
+/* The visitor's own fish carries its name under it, moved along by a wall to stay in the tank (--name-shift, set by
+   src/tank/draw/render.ts, which measures the name in this font: NAME) */
+.fish-own {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 7px);
+    transform: translateX(calc(-50% + var(--name-shift, 0px)));
+    color: var(--signal);
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.01em;
+}
+
+.bubble,
+.snow {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font: 400 13px/1 var(--font-mono);
+    will-change: transform;
+}
+
+/* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/draw/render.ts) */
+.bubble {
+    --halo: calc(3px + var(--glow, 0.5) * 6px);
+
+    color: color-mix(in oklab, var(--ink) 60%, transparent);
+    text-shadow: 0 0 var(--halo) color-mix(in oklab, var(--cold) 60%, transparent);
+}
+
+.bubble-marked {
+    color: var(--signal);
+    text-shadow: 0 0 var(--halo) color-mix(in oklab, var(--signal) 50%, transparent);
+}
+
+.snow {
+    color: var(--snow);
+    font-size: 14px;
+}
+
+.plane-front .snow {
+    color: transparent;
+    font-size: 18px;
+    text-shadow: 0 0 5px var(--snow);
+}
+
+/* A crumb of food (src/tank/draw/render.ts, docs/adr/0038-feeding-the-fish.md): its middle on its point, in characters
+   as big as the crumb (--size, from its kind's sizes), in the food's warm colour */
+.crumb {
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--food);
+    font: 600 calc(16px * var(--size, 1)) / 1 var(--font-mono);
+    translate: -0.5ch -0.5em;
+    will-change: transform;
+}
+
+/* The tank's cursors (src/tank/pixel-art/cursors.ts, docs/adr/0041-the-tank-s-cursors.md), in pixels: a hook over a
+   fish (.fish), crumbs while feeding, a press there dropping a pinch (src/tank/panes/feed-button.ts), each theme's own
+   (cursors.css). The system's cursors on the water, over the words, the panes and a card, as a visitor's larger cursor
+   still serves there; and wherever cursors.css names none: in forced colours, in a browser that takes no image-set() in
+   a cursor, and without the script, which sets the theme */
+.tank-feeding,
+.tank-feeding .fish {
+    cursor: var(--cursor-food, crosshair);
+}
+
+.intro,
+.card {
+    cursor: auto;
+}
+
+/* Pixel motifs (src/tank/pixel-art/motifs.ts, src/tank/seabed/motifs.ts), in a character's place: square pixels,
+   kept sharp, in the colour the character would take, lighter or darker, or an anemone's tip colour
+   (docs/adr/0032-ascii-and-pixel-art-mixed.md) */
+.motif {
+    overflow: visible;
+    shape-rendering: crispEdges;
+}
+
+.motif-light {
+    fill: color-mix(in oklab, currentColor 50%, #fff);
+}
+
+.motif-dark {
+    fill: color-mix(in oklab, currentColor 60%, #000);
+}
+
+.motif-tip {
+    fill: oklch(var(--fish-l) var(--fish-c) var(--tip));
+}
+
+.snow > .motif {
+    display: block;
+}
+
+/* A bubble or a crumb in pixels: its middle where its character's would be (a line is an em high: line-height 1); a
+   bubble's halo as the character's */
+.crumb > .motif,
+.bubble > .motif {
+    display: block;
+    translate: calc(0.5ch - 50%) calc(0.5em - 50%);
+}
+
+.bubble > .motif {
+    filter: drop-shadow(0 0 calc(var(--halo) / 2) color-mix(in oklab, var(--cold) 60%, transparent));
+}
+
+.bubble-marked > .motif {
+    filter: drop-shadow(0 0 calc(var(--halo) / 2) color-mix(in oklab, var(--signal) 50%, transparent));
+}
+
+.tentacle-tip > .motif {
+    vertical-align: middle;
+}
+
+/* An anemone's core in pixels, on the sand line as its character is, up to its tentacles' feet */
+.anemone-core > .motif {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    translate: -50% 0;
+}
+
+/* Forced colours paint every character in the text's colour: what is not a fish takes the grey of quiet text, so the
+   fish stand out from the floor and what drifts. The fish's rule outranks the far plane's haze, which Firefox drops,
+   leaving its fish the grey they inherit */
+@media (forced-colors: active) {
+    .plane *,
+    .tank-surface {
+        color: GrayText;
+    }
+
+    .plane .fish-part,
+    .plane .fish-own {
+        color: CanvasText;
+    }
+
+    /* A motif in one colour, its character's, without a halo */
+    .motif path {
+        fill: currentColor;
+    }
+
+    .bubble > .motif {
+        filter: none;
+    }
+
+    /* Text as it is: no blur, no shadow (Chromium and Firefox drop the shadow themselves; WebKit keeps it) */
+    .plane .fish-line {
+        filter: none;
+        text-shadow: none;
+    }
+}

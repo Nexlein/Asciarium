@@ -6,7 +6,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## (root)
 - **404.html** (33) — The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html for every address that ma...
   - → styles/base.css, pages/not-found
-- **index.html** (626) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
+- **index.html** (627) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
   - → styles/base.css, styles/tank.css, styles/seabed.css, styles/descent.css, pages/home
 - **legal.html** (237) — The legal notice and privacy page, rendered once per language by vite-plugins/pages.ts (/legal.html, /fr/legal.html), listed and indexed;...
   - → styles/base.css, styles/legal.css, pages/legal
@@ -246,11 +246,29 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← legal.html
 - **seabed.css** (314) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (2101) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
-  - → styles/cursors.css
+- **tank.css** (16) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+  - → styles/cursors.css, styles/tank/water.css, styles/tank/creatures.css, styles/tank/card.css, styles/tank/words.css, styles/tank/panes.css, styles/tank/maker.css, styles/tank/links.css, styles/tank/motion-and-phone.css
   - ← index.html
 - **tokens.css** (155) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
+
+## src/styles/tank
+- **card.css** (112) — A fish's card (src/tank/card/card.ts), and the marks it and the list's rows show
+  - ← styles/tank.css
+- **creatures.css** (267) — What moves through the water, made by src/tank/: the fish, bubbles, crumbs and pixel motifs, the tank's cursors, and forced colours for t...
+  - ← styles/tank.css
+- **links.css** (197) — A fish's links: shown on its card and under the list's rows, typed in the maker and in the links' pane
+  - ← styles/tank.css
+- **maker.css** (480) — The maker (src/tank/maker/): its top with the fish and its parts' tabs, the name, and the panels of shapes and colours
+  - ← styles/tank.css
+- **motion-and-phone.css** (120) — Imported last (tank.css): every reduced-motion or phone override goes here, after the rules it overrides in the other parts (tests/tank-c...
+  - ← styles/tank.css
+- **panes.css** (442) — The panes under the words: what every pane shares, the list with its search and report, the lines under the count, and the hint a first v...
+  - ← styles/tank.css
+- **water.css** (321) — The tank's water, first of the parts tank.css imports: its frame, the bar on it, the planes, the light from above and the floor, with its...
+  - ← styles/tank.css
+- **words.css** (166) — The words on the water: the title, the name drawn in ASCII, the count, and the buttons under them (.pill)
+  - ← styles/tank.css
 
 ## src/tank
 - **arrivals.ts** (176) — How fish come into the water and leave it (docs/adr/0035-three-ways-into-the-water.md, docs/adr/0036-the-page-arrives-from-above-the-wate...
@@ -264,7 +282,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Attention, createAttention
   - → core/lang, shared/fish, tank/card/card, tank/world/cast, tank/panes/hint, tank/panes/pane, tank/draw/parallax, tank/draw/render, tank/world/school, tank/world/sim, tank/words
   - ← tank/attention-fixture, tank/own, tank/tank
-- **bounds.ts** (79) — The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, the boxes the card keeps clear of, and the pag...
+- **bounds.ts** (80) — The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, the boxes the card keeps clear of, and the pag...
   - exports: OVERHANG, SURFACE, OUT_BEYOND, bounds, barOver, ventsIn, boxOf
   - → tank/world/sim
   - ← tank/arrivals, tank/draw/decor, tank/draw/light, tank/draw/render, tank/seabed/compose, tank/seabed/seabed, tank/tank
@@ -287,7 +305,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/world/cast, tank/world/sim
   - ← tank/tank
-- **screen.ts** (11) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
+- **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank/motion-and-phone.css hides part of the decor a...
   - exports: PHONE, screen
   - → tank/world/screen-kind
   - ← tank/draw/decor, tank/draw/light, tank/draw/render, tank/seabed/seabed, tank/tank
@@ -302,7 +320,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: attention.test.ts, client.test.ts, keep-loading.test.ts, loop.test.ts, own.test.ts, pointer.test.ts, words.test.ts
 
 ## src/tank/card
-- **card.ts** (214) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
+- **card.ts** (215) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
   - exports: Water, withName, cardSpot, Card, createCard
   - → core/lang, i18n/dictionaries, ui/motion, tank/world/cast, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-rows, tank/panes/pill, tank/pixel-art/icons, tank/draw/render, tank/world/sim
   - ← tank/attention, tank/tank
@@ -364,11 +382,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, ListPane, createList
   - → shared/fish, core/lang, tank/world/cast, tank/client, tank/card/download, tank/card/facts, tank/card/link-rows, tank/panes/pane, tank/card/fish-link, tank/panes/pill, tank/pixel-art/icons, tank/list/report, tank/list/search, tank/words
   - ← tank/own, tank/tank
-- **report.ts** (132) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
+- **report.ts** (133) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
   - exports: ReportParts, reportParts, Reporting, createReporting
   - → core/lang, tank/world/cast, tank/client, tank/words
   - ← tank/list/list
-- **search.ts** (116) — Finding a fish by its maker's LinkedIn or GitHub link (docs/adr/0043-search-by-link.md), at the top of the list of fish (list.ts): a fiel...
+- **search.ts** (117) — Finding a fish by its maker's LinkedIn or GitHub link (docs/adr/0043-search-by-link.md), at the top of the list of fish (list.ts): a fiel...
   - exports: SearchParts, searchParts, SearchHandlers, SearchField, createSearch
   - → shared/fish, shared/links, shared/search, core/lang, i18n/dictionaries, tank/world/cast, tank/client, tank/card/facts, tank/words
   - ← tank/list/list
@@ -408,7 +426,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: FeedParts, feedParts, FeedHandlers, Feeder, createFeeder
   - → core/lang, ui/motion, tank/pixel-art/icons, tank/panes/pill, tank/words
   - ← tank/tank
-- **hint.ts** (165) — The hint a first visit finds under the words (docs/design.md, "The first visit"; docs/adr/0040-a-hint-for-a-first-visit.md): what the vis...
+- **hint.ts** (166) — The hint a first visit finds under the words (docs/design.md, "The first visit"; docs/adr/0040-a-hint-for-a-first-visit.md): what the vis...
   - exports: HintStep, HINT_KEY, hintPutAway, putHintAway, allDone, HintParts, hintParts, HintHandlers, Hint, createHint
   - → ui/motion, ui/storage, tank/world/sim, tank/panes/pane
   - ← e2e/fixtures, tank/attention, tank/tank
@@ -416,7 +434,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: MyLinksParts, myLinksParts, MyLinks, createMyLinks
   - → shared/fish, core/lang, tank/client, tank/maker/link-fields, tank/panes/pane, tank/draw/render, tank/words
   - ← tank/own, tank/tank
-- **pane.ts** (157) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts), the maker (maker.ts) and the visi...
+- **pane.ts** (158) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts), the maker (maker.ts) and the visi...
   - exports: areaUnder, focusFree, composing, Pane, Panes, createPanes
   - → tank/world/sim
   - ← tank/attention, tank/list/list, tank/maker/maker, tank/own, tank/panes/hint, tank/panes/my-links, tank/tank
@@ -457,7 +475,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: composeSeabed, livingOf
   - → tank/bounds, tank/world/screen-kind, tank/world/sim, tank/world/chance, tank/world/mix, tank/seabed/motifs, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/figures, tank/seabed/pixels, tank/seabed/pieces, tank/seabed/scenes, tank/seabed/types
   - ← tank/seabed/seabed
-- **draw.ts** (397) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
+- **draw.ts** (398) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
   - exports: Way, Posed, DrawnSeabed, SeabedParts, drawSeabed
   - → tank/seabed/types, tank/seabed/grid, tank/seabed/pieces, tank/seabed/pixels, tank/pixel-art/rows, tank/pixel-art/svg
   - ← tank/seabed/life, tank/seabed/seabed
@@ -631,7 +649,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: NEMO, newFish, numbered, latest, member, isDrawing
   - → shared/fish, tank/world/cast
   - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract, tank/attention-fixture
-- tests: api.test.ts, browser-floor.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
+- tests: api.test.ts, browser-floor.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, tank-css.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins
 - **api.ts** (96) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...

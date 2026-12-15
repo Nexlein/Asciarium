@@ -1,0 +1,442 @@
+/* The panes under the words: what every pane shares, the list with its search and report, the lines under the
+   count, and the hint a first visit finds */
+
+/* The list of fish, the maker and the visitor's own links (src/tank/list/list.ts, src/tank/maker/maker.ts,
+   src/tank/panes/my-links.ts): a pane of glass under the words, one at a time, what it holds scrolling inside, kept
+   within the room the tank leaves under them (--room, src/tank/panes/pane.ts) less a gap above the floor, though never
+   shorter than a few rows. It slides in, unless motion is reduced. The hint hangs where a pane would
+   (src/tank/panes/hint.ts) */
+.fish-list,
+.fish-maker,
+.links-pane,
+.hint {
+    position: absolute;
+    top: calc(100% + var(--pane-top));
+    left: 0;
+    width: min(23rem, calc(100vw - 2 * var(--intro-left)));
+}
+
+.fish-list,
+.fish-maker,
+.links-pane {
+    display: flex;
+    flex-direction: column;
+    max-height: max(12rem, calc(var(--room, 100svh) - var(--room-gap)));
+    transition:
+        opacity 0.25s var(--ease-out),
+        translate 0.3s var(--ease-out);
+}
+
+@starting-style {
+    .fish-list,
+    .fish-maker,
+    .links-pane {
+        opacity: 0;
+        translate: 0 -8px;
+    }
+}
+
+/* What a pane holds, between its top and its foot, and the fish a search found: it scrolls inside */
+.fish-list-body,
+.fish-list-rows,
+.fish-search-rows,
+.maker-fields,
+.links-fields {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: color-mix(in oklab, var(--ink) 25%, transparent) transparent;
+    scrollbar-width: thin;
+}
+
+.fish-list-rows,
+.fish-search-rows,
+.maker-fields,
+.links-fields {
+    display: grid;
+}
+
+/* The scrollbar shows more under a mouse, which may take it; a finger's tap would leave it so */
+@media (hover: hover) {
+    :is(.fish-list-body, .fish-list-rows, .fish-search-rows, .maker-fields, .links-fields):hover {
+        scrollbar-color: color-mix(in oklab, var(--ink) 45%, transparent) transparent;
+    }
+}
+
+/* The list's rows and the links of the fish chosen, between the search and the foot: the rows give way first, down
+   to their least, then the two scroll together, so the foot, Report and its question, stays whole and in the tank */
+.fish-list-body {
+    display: flex;
+    flex-direction: column;
+    border-radius: inherit;
+}
+
+/* The links and the foot under the rows leave them room for two rows at least, on a short tank too */
+.fish-list-rows {
+    grid-template-columns: auto 1fr auto;
+    min-height: min(7rem, 30svh);
+    max-height: min(26rem, 52svh);
+    margin: 0;
+    padding: 8px;
+    border-radius: inherit;
+    list-style: none;
+}
+
+/* A wheel or a finger that reaches the rows' end goes on to the box round them, to the links: the box keeps it from
+   the page */
+.fish-list-body .fish-list-rows {
+    overscroll-behavior-y: auto;
+}
+
+/* A row: the fish, its name and number, then its date, days and marks; the fish of every row in one column. Before
+   subgrid (Chrome 117), each row takes columns of its own: its parts still sit side by side */
+.fish-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: auto 1fr auto;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    gap: 4px 14px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.fish-row:hover {
+    background: color-mix(in oklab, var(--raised) 55%, transparent);
+}
+
+/* The fish chosen: a raised row, its text at AA, ringed in --muted so it stands out from the other rows without the
+   focus: muted reads at AA on the raised row and on the glass round it (tests/tokens.test.ts), past the 3:1 of
+   WCAG 1.4.11 */
+.fish-row[aria-selected='true'] {
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--muted);
+
+    /* Forced colours drop backgrounds and shadows: the system's highlight round it instead */
+    @media (forced-colors: active) {
+        outline: 2px solid Highlight;
+    }
+}
+
+.fish-row:focus-visible,
+.fish-row[aria-selected='true'] {
+    outline-offset: -2px;
+}
+
+.fish-row-fish {
+    grid-row: span 2;
+    align-self: center;
+    font-size: 15px;
+}
+
+.fish-row-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 600 0.9375rem/1.25 var(--font-sans);
+}
+
+.fish-row-number {
+    color: var(--muted);
+    font: 500 0.8125rem/1 var(--font-mono);
+}
+
+.fish-row-meta {
+    display: flex;
+    grid-column: 2 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    color: var(--muted);
+    font: 400 0.8125rem/1.3 var(--font-mono);
+}
+
+/* A pane's lines of words: what came of a search, the report's question and outcome, the name's and the links' errors,
+   what stopped a fish or became of the links */
+.fish-search-said,
+.report-question,
+.report-said,
+.maker-error,
+.maker-said,
+.link-error,
+.links-said {
+    margin: 0;
+    font: 400 0.875rem/1.4 var(--font-sans);
+}
+
+/* The search at the top of the list (src/tank/list/search.ts), over a hairline: its label, the field and its button on
+   one line, the line that says what came of it, then the fish found, as the rows under it. While they show, they take
+   the room of the list's rows, links and foot, and scroll within it; the list comes back with a search that finds none,
+   or once the field is emptied. Keyed on the pane's data-found and data-asking (src/tank/list/search.ts,
+   src/tank/list/report.ts), not :has(): Firefox before 121 would show the fish found over the list, and its buttons
+   would act on the list's */
+.fish-search {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.fish-list[data-found] > :is(.fish-list-body, .fish-list-foot) {
+    display: none;
+}
+
+/* While the list asks whether to report its fish chosen, the search gives its room to the question: a phone's pane
+   could not hold both and the rows */
+.fish-list[data-asking] .fish-search {
+    display: none;
+}
+
+.fish-list[data-found] .fish-search {
+    flex-shrink: 1;
+    min-height: 0;
+    border-bottom: 0;
+}
+
+/* A group of fields or choices, a part's or the links': a fieldset without its box */
+.maker-group,
+.link-group {
+    display: grid;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+/* A label over a field or a group of choices: the search's, a part's colours', the links' and each link's */
+.fish-search-label,
+.maker-colour-legend,
+.link-group legend,
+.link-row label {
+    color: var(--ink);
+    font: 600 0.875rem/1.2 var(--font-sans);
+}
+
+.fish-search-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* A field as the links' (.link-field), filling the line, at 1rem so iOS does not zoom in on it; the browser's own look
+   of a search field dropped, so its corners and border are the links', its clear button too: emptied, the field
+   brings the list back itself (src/tank/list/search.ts) */
+.fish-search-field {
+    flex: 1;
+    appearance: none;
+}
+
+.fish-search-field::-webkit-search-cancel-button {
+    display: none;
+}
+
+.fish-search-go {
+    flex: none;
+}
+
+.fish-search-said {
+    color: var(--muted);
+}
+
+/* Always in the page, so screen readers hear it; empty, it takes back the gap over it */
+.fish-search-said:empty {
+    margin-top: -8px;
+}
+
+.fish-search-rows {
+    grid-template-columns: auto 1fr auto;
+    margin: 0 -8px;
+    padding: 0;
+    list-style: none;
+}
+
+.fish-search-rows li {
+    display: contents;
+}
+
+/* A fish found is a button with a row's look (.fish-row): nothing of a button's own */
+.fish-found {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+}
+
+/* A pane's foot, under a hairline: the list's reports the fish chosen, the maker's sends the fish, the links' pane
+   saves them */
+.fish-list-foot,
+.maker-foot,
+.links-foot {
+    display: grid;
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--hair);
+}
+
+.fish-list-foot {
+    justify-items: start;
+}
+
+.report-ask {
+    display: grid;
+    gap: 10px;
+}
+
+/* The question under Download, in Report's place */
+.fish-list-actions + .report-ask {
+    margin-top: 10px;
+}
+
+.report-question {
+    color: var(--ink);
+}
+
+/* A pane's buttons, side by side as long as they fit */
+.fish-list-actions,
+.report-answers,
+.maker-actions,
+.links-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.report-said {
+    color: var(--muted);
+}
+
+/* Always in the page, so screen readers hear it when it speaks; nothing but its words takes room */
+.report-said:not(:empty) {
+    margin-top: 10px;
+}
+
+/* Where the visitor's own fish stands, under the count, and the fish the page's link names: in the page even when
+   empty, as .report-said */
+.intro-own,
+.intro-linked {
+    max-width: 23rem;
+    margin: 0;
+    color: var(--ink);
+    font: 500 14px/1.4 var(--font-sans);
+}
+
+:is(.intro-own, .intro-linked):not(:empty) {
+    margin-top: 6px;
+}
+
+/* The hint a first visit finds (src/tank/panes/hint.ts): a small pane of glass where a pane hangs, a line for each
+   thing to do, ticked as it is done, [ ] then [x], the x in --signal and the line muted. It rises once from the water,
+   its bubbles before it (src/tank/panes/hint.ts), which are out of sight otherwise. An open pane covers it, measured
+   all the same: a fish's card keeps clear of it. No :has() here: it would leave the hint over a pane in Firefox
+   before 121 */
+.hint {
+    display: grid;
+    gap: 2px;
+    padding: 12px 10px 4px 16px;
+    border-radius: 14px;
+    font: 400 0.875rem/1.5 var(--font-mono);
+}
+
+/* Under an open pane (data-pane-open, src/tank/panes/pane.ts): out of sight and out of the Tab order, measured still */
+.intro[data-pane-open] > .hint {
+    visibility: hidden;
+}
+
+.hint-steps {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0 6px 0 0;
+    list-style: none;
+}
+
+.hint-steps li {
+    display: flex;
+    gap: 1ch;
+    transition: color 0.3s;
+}
+
+.hint-box {
+    flex: none;
+    color: var(--muted);
+}
+
+.hint-box::before {
+    content: '[';
+}
+
+.hint-box::after {
+    content: ']';
+}
+
+.hint-mark {
+    display: inline-block;
+}
+
+.hint-mark::before {
+    content: '\a0';
+}
+
+.hint-done {
+    color: var(--muted);
+}
+
+/* "Done." for screen readers, once a line is ticked */
+.hint-steps li:not(.hint-done) .hint-said {
+    display: none;
+}
+
+.hint-done .hint-mark::before {
+    content: 'x';
+    color: var(--signal);
+}
+
+/* Each line in words for the screen's pointer: a mouse points, a finger taps. The line for food only while the button
+   to feed shows (reduced motion hides it, feed-button.ts) */
+.hint-touch {
+    display: none;
+}
+
+@media (hover: none) {
+    .hint-mouse {
+        display: none;
+    }
+
+    .hint-touch {
+        display: inline;
+    }
+}
+
+.hint-close {
+    justify-self: end;
+}
+
+.hint-bubbles {
+    display: flex;
+    position: absolute;
+    top: -6px;
+    left: 20px;
+    gap: 7px;
+    color: color-mix(in oklab, var(--cold) 70%, var(--ink));
+    font: 400 11px/1 var(--font-mono);
+    pointer-events: none;
+}
+
+.hint-bubbles span {
+    opacity: 0;
+}
+
+/* The tick answers the visitor: shown even while the pause holds the rest still (src/ui/motion.ts) */
+@media (prefers-reduced-motion: no-preference) {
+    .hint-done .hint-mark {
+        animation: hint-tick 0.35s var(--ease-out);
+    }
+}
+
+@keyframes hint-tick {
+    from {
+        scale: 0.3;
+    }
+}

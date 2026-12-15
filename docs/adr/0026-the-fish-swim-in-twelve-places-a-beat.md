@@ -23,7 +23,7 @@ The style writes cost almost nothing: painting the lines again at every frame do
 ## Decision
 
 - **The beat** is the world's (`src/tank/world/sim/swim.ts`, `beat`): it runs with the fish's pace, one beat in about 0.9 seconds at a cruise, faster as it darts off (pace counted up to twice), slower as it brakes; a held fish keeps a gentle beat. Each fish starts at its own place in it.
-- **The wave** is drawn by CSS: a span per character (`paintSwimming` in `src/tank/draw/render.ts`) carries its share of the reach (`--reach`) and how far it beats behind the head (`--lag`); the line carries where the wave is (`--beat`); the .fish-glyph rule in `src/styles/tank.css` moves each character up and down by `0.07em * reach * sin(beat - lag)`.
+- **The wave** is drawn by CSS: a span per character (`paintSwimming` in `src/tank/draw/render.ts`) carries its share of the reach (`--reach`) and how far it beats behind the head (`--lag`); the line carries where the wave is (`--beat`); the .fish-glyph rule in `src/styles/tank/creatures.css` moves each character up and down by `0.07em * reach * sin(beat - lag)`.
 - **Twelve places a beat**: the line's `--beat` moves to the next place only, so it is painted again about thirteen times a second, not sixty. A wave of about a pixel shows no steps.
 - **Far fish keep still in their line**: a wave of a pixel does not show through their blur, and it would cost as much as any other.
 - **The maker's preview** swims at a cruise, from the tank's frame, while its pane is open.
@@ -39,3 +39,4 @@ The style writes cost almost nothing: painting the lines again at every frame do
 
 - 2026-12-15, Consequences, the beat and its tests: `src/tank/sim.ts`, `src/tank/sim.test.ts` → `src/tank/sim/swim.ts`, `src/tank/sim/swim.test.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))
 - 2026-12-15, Decision and Consequences: `src/tank/sim/swim.ts`, `src/tank/render.ts`, `src/tank/sim/swim.test.ts`, `src/tank/render.test.ts` → `src/tank/world/sim/swim.ts`, `src/tank/draw/render.ts`, `src/tank/world/sim/swim.test.ts`, `src/tank/draw/render.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))
+- 2026-12-15, Decision: `src/styles/tank.css` → `src/styles/tank/creatures.css`, tank.css split into src/styles/tank/ ([#119](https://github.com/Nexlein/Asciarium/pull/119))

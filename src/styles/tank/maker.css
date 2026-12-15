@@ -1,0 +1,480 @@
+/* The maker (src/tank/maker/): its top with the fish and its parts' tabs, the name, and the panels of shapes and
+   colours */
+
+/* The maker: its top, the fish as it is made and its name, and its foot, the button that sends it, stay in sight; the
+   panel of the part touched scrolls between them */
+.fish-maker {
+    max-height: max(var(--maker-least), calc(var(--room, 100svh) - var(--room-gap)));
+}
+
+/* The top: the fish, large, its parts' words over it, in a pool of light (src/tank/maker/maker-stage.ts); under it its
+   name, between the links' tab and the die, which keep the name from running into them however narrow */
+.maker-top {
+    display: grid;
+    grid-template:
+        'fish fish fish' auto
+        'links name die' auto / auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px 4px;
+    padding: 40px 8px 6px;
+    border-bottom: 1px solid var(--hair);
+    background: radial-gradient(60% 55% at 50% 42%, var(--raised), transparent 72%);
+}
+
+.maker-fish {
+    display: inline-flex;
+    grid-area: fish;
+    justify-self: center;
+    align-items: flex-end;
+    font-size: 44px;
+}
+
+/* A part of the fish, a tab: its characters under its word, which a bracket drawn under it joins to them. The part
+   shown is lit and a little larger, the others dim with the mouth, the body's; a dim part hovered comes back a
+   little. Each part's characters are a box, so the one shown can grow; a part changed pops by its tab
+   (src/tank/maker/maker-stage.ts) */
+.maker-part {
+    position: relative;
+    min-width: 24px; /* the eye, one character, still a 24 px target where the fish is drawn smaller (WCAG 2.5.8) */
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.maker-part .fish-part,
+.maker-mouth .fish-part {
+    display: inline-block;
+    transition:
+        opacity 0.3s,
+        filter 0.3s,
+        scale 0.3s var(--ease-out);
+}
+
+.maker-tag {
+    display: flex;
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 4px);
+    left: 0;
+    flex-direction: column;
+    align-items: center;
+    color: var(--muted);
+    font: 500 0.75rem/1 var(--font-mono);
+    white-space: nowrap;
+    transition: color 0.25s;
+}
+
+.maker-tag::after {
+    content: '';
+    align-self: stretch;
+    height: 5px;
+    margin: 4px 0.1em 0;
+    border: 1px solid;
+    border-bottom: 0;
+    transition: border-color 0.25s;
+}
+
+.maker-part[aria-selected='true'] .maker-tag {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.maker-part[aria-selected='true'] .maker-tag::after {
+    border-color: var(--signal);
+}
+
+.maker-part[aria-selected='true'] .fish-part {
+    scale: 1.12;
+    filter: drop-shadow(0 0 0.22em color-mix(in oklab, var(--tone) 60%, transparent));
+}
+
+.maker-fish:has(.maker-part[aria-selected='true'])
+    :is(.maker-part:not([aria-selected='true']), .maker-mouth)
+    .fish-part {
+    opacity: 0.35;
+    filter: saturate(0.5);
+}
+
+.maker-fish:has(.maker-part[aria-selected='true']) .maker-part:not([aria-selected='true']):hover .fish-part {
+    opacity: 0.7;
+}
+
+/* Forced colours drop the glow: the system's highlight round the part shown instead; the focus, after, still shows */
+@media (forced-colors: active) {
+    .maker-part[aria-selected='true'] {
+        outline: 2px solid Highlight;
+        outline-offset: 4px;
+    }
+}
+
+.maker-part:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 4px;
+}
+
+/* Let go, whichever way, the pane stays where it was at once, the words over it changing (src/tank/maker/maker.ts) */
+.fish-maker.glass[inert]:not(.maker-let-go) {
+    transition: none;
+}
+
+/* The fish made, swimming off from the preview (src/tank/maker/maker.ts, src/tank/world/launch.ts): out of reach
+   (inert), the fish whole as it will swim, it swims out of the pane, and the glass clears round it and all but the fish
+   fades, once it is on its way (--let-go-wait); the fish let go then takes the preview's place in the water, and the
+   pane closes. The other ways in, the pane fades whole. Held still, by the pause or reduced motion, nothing is
+   let go */
+.fish-maker.maker-let-go {
+    background-color: transparent;
+    box-shadow: none;
+    transition:
+        background-color 0.4s var(--ease-out) var(--let-go-wait),
+        box-shadow 0.4s var(--ease-out) var(--let-go-wait),
+        backdrop-filter 0.4s var(--ease-out) var(--let-go-wait);
+    backdrop-filter: none;
+}
+
+.maker-let-go::before,
+.maker-let-go > :not(.maker-top),
+.maker-let-go .maker-top > :not(.maker-fish),
+.maker-let-go .maker-part .maker-tag {
+    opacity: 0;
+    transition: opacity 0.3s var(--ease-out) var(--let-go-wait);
+}
+
+.maker-let-go .maker-top {
+    border-color: transparent;
+    background: none;
+}
+
+/* The parts' words go at once: they name the controls, not the fish */
+.maker-let-go .maker-part .maker-tag {
+    transition-delay: 0s;
+}
+
+/* Let go, whichever way, every part lit and at its size: after the rules for the part shown, the dimmed ones and the
+   one hovered, and as specific as the most specific of them */
+.fish-maker.glass[inert] .maker-top .maker-fish :is(.maker-part, .maker-mouth) .fish-part {
+    opacity: 1;
+    filter: none;
+    scale: 1;
+}
+
+/* The name, typed under the fish as it shows under the swimming one (.fish-own): no box, but a dotted line under it
+   and a pencil beside it, so it reads as a field. Its count shows beside it while it is typed, or once past the
+   longest; its error under it */
+.maker-naming {
+    display: grid;
+    grid-area: name;
+    justify-items: center;
+    gap: 6px;
+}
+
+.maker-name-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: var(--target);
+    padding: 0 8px;
+    border-radius: 8px;
+    cursor: text;
+    transition: background-color 0.2s;
+}
+
+.maker-name-line:is(:hover, :focus-within) {
+    background: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+
+.maker-name-line:focus-within {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+}
+
+/* As wide as the name typed, where the browser sizes a field to its words; else wide enough for most names */
+.maker-name-field {
+    min-width: 5ch;
+    max-width: 12rem;
+    padding: 2px 0;
+    border: 0;
+    border-bottom: 1px dotted var(--muted);
+    background: none;
+    color: var(--signal);
+    font: 600 1rem/1.2 var(--font-sans);
+    text-align: center;
+    caret-color: var(--signal);
+    field-sizing: content;
+
+    @supports not (field-sizing: content) {
+        width: 10rem;
+    }
+}
+
+.maker-name-field::placeholder {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.maker-name-field:focus {
+    outline: none;
+}
+
+.maker-name-field[aria-invalid='true'] {
+    border-bottom: 2px solid var(--ink);
+}
+
+.maker-pencil {
+    display: flex;
+    color: var(--muted);
+    transition:
+        color 0.2s,
+        rotate 0.2s var(--ease-out);
+}
+
+.maker-name-line:hover .maker-pencil {
+    color: var(--signal);
+    rotate: -12deg;
+}
+
+/* As the name is typed, its count takes the pencil's place; past the longest, it stays, in the text colour, and the
+   words under the field say why */
+.maker-count {
+    color: var(--muted);
+    font: 400 0.8125rem/1 var(--font-mono);
+}
+
+.maker-name-line:focus-within .maker-pencil,
+.maker-count:not(.maker-count-over) {
+    display: none;
+}
+
+.maker-name-line:focus-within .maker-count {
+    display: inline;
+}
+
+.maker-count-over {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.maker-error {
+    max-width: 20rem;
+    color: var(--ink);
+    text-align: center;
+}
+
+/* An icon in pixels, in a button's brackets or by the name (src/tank/pixel-art/icons.ts) */
+.maker-icon,
+.pill-icon {
+    display: flex;
+}
+
+/* The links' tab and the die, either side of the name. The links' tab shown reads as a button pressed; the die tilts
+   as the mouse comes */
+.maker-links {
+    grid-area: links;
+}
+
+.maker-surprise {
+    grid-area: die;
+}
+
+.maker-links[aria-selected='true'],
+.maker-same[aria-pressed='true'] {
+    --open: '>';
+    --close: '<';
+
+    color: var(--ink);
+}
+
+.maker-links:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    .maker-surprise:hover .maker-icon {
+        rotate: -12deg;
+        transition: rotate 0.15s;
+    }
+}
+
+/* Under the top, the panel of the tab shown: a part's shapes and colours, or the links */
+.maker-fields {
+    padding: 16px;
+}
+
+.maker-panel {
+    display: grid;
+    gap: 16px;
+}
+
+.maker-group {
+    gap: 10px;
+}
+
+.maker-choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+.maker-choice {
+    position: relative;
+}
+
+/* A choice's face: the native radio beside it is hidden, the face shows it chosen and focused */
+.maker-face {
+    min-width: var(--target);
+    padding: 0 12px;
+    border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent);
+    border-radius: 2px;
+    font: 500 0.875rem/1 var(--font-sans);
+}
+
+/* A fish drawn in a line of characters, in its pane (the card, the list, the maker, the links' pane), and a shape's
+   characters: mono, one line, spaces kept; each sets its own size. After .maker-face, which shares a shape's element
+   and sets a font of its own */
+.card-specimen,
+.fish-row-fish,
+.maker-fish,
+.maker-shapes .maker-face,
+.links-fish {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    line-height: 1;
+    white-space: pre;
+}
+
+.maker-shapes .maker-face {
+    padding: 0 8px;
+    font-size: 16px;
+}
+
+.maker-choice:hover .maker-face {
+    border-color: var(--line-hover);
+    color: var(--ink);
+}
+
+/* Chosen: raised and ringed in --muted, as the fish chosen in the list */
+.maker-choice input:checked + .maker-face {
+    border-color: var(--muted);
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--muted);
+    color: var(--ink);
+
+    /* Forced colours drop backgrounds and shadows: the system's highlight round it instead */
+    @media (forced-colors: active) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}
+
+/* A part's colours, under their line: the legend's word, the colour chosen, and at the right the button that gives
+   every part the same colour, its target over the line's height */
+.maker-colour-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 20px;
+}
+
+.maker-colour-name {
+    margin-left: auto;
+    color: var(--muted);
+    font: 400 0.875rem/1.2 var(--font-sans);
+}
+
+.maker-same {
+    margin-right: -6px;
+}
+
+/* The swatches: a strip of the colours, the theme's ink last, each in its hue as a fish takes it (--hue and --chroma,
+   from data-hue). The one chosen rises, ringed, a caret under it. Forced colours keep their colours: they are what is
+   chosen; the system's highlight rings the one chosen */
+.maker-swatches {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 3px;
+    padding-bottom: 16px;
+}
+
+.maker-swatches .maker-choice {
+    display: grid;
+}
+
+.maker-swatch {
+    position: relative;
+    height: 30px;
+    border-radius: 3px;
+    background: oklch(var(--fish-l) var(--chroma) var(--hue, 0));
+    cursor: pointer;
+    transition:
+        translate 0.25s var(--ease-out),
+        box-shadow 0.25s;
+    forced-color-adjust: none;
+}
+
+.maker-choice:first-child .maker-swatch {
+    border-radius: 10px 3px 3px 10px;
+}
+
+.maker-choice:last-child .maker-swatch {
+    border-radius: 3px 10px 10px 3px;
+}
+
+.maker-swatch-ink {
+    background: var(--ink);
+}
+
+.maker-choice:hover .maker-swatch {
+    translate: 0 -2px;
+}
+
+.maker-choice input:checked + .maker-swatch {
+    translate: 0 -5px;
+    box-shadow:
+        0 0 0 2px var(--bg),
+        0 0 0 3.5px var(--ink);
+
+    @media (forced-colors: active) {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+}
+
+/* The focus, after the swatch chosen's ring in forced colours, so it still shows there */
+.maker-choice input:focus-visible + :is(.maker-face, .maker-swatch) {
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
+}
+
+.maker-choice input:checked + .maker-swatch::after {
+    content: '^';
+    position: absolute;
+    top: calc(100% + 7px);
+    right: 0;
+    left: 0;
+    color: var(--ink);
+    font: 600 13px/1 var(--font-mono);
+    text-align: center;
+
+    /* The swatch keeps its colour in forced colours; its mark takes the system's text colour */
+    forced-color-adjust: auto;
+}
+
+.maker-said,
+.links-said {
+    color: var(--ink);
+}
+
+/* Always in the page, so screen readers hear it when it speaks, as .report-said */
+.maker-said:not(:empty),
+.links-said:not(:empty) {
+    margin-bottom: 12px;
+}

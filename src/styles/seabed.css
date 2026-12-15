@@ -277,7 +277,7 @@
     left: 0;
 }
 
-/* Forced colours: the seabed takes the grey of quiet text, as the rest of the decor (src/styles/tank.css), so the fish
+/* Forced colours: the seabed takes the grey of quiet text, as the rest of the decor (tank/creatures.css), so the fish
    stand out from it; the pixel creatures too, as silhouettes */
 @media (forced-colors: active) {
     .seabed *,

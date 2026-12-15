@@ -1,0 +1,197 @@
+/* A fish's links: shown on its card and under the list's rows, typed in the maker and in the links' pane */
+
+/* A fish's links (src/tank/card/link-rows.ts), on its card and under the list's rows: a row each, the whole row the
+   link, its kind dim in a column of its own, its address between brackets as the footer's links (seabed.css); hovered,
+   between > < as a button. The brackets are seen, not read out */
+.fish-links {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.card .fish-links {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--hair);
+}
+
+/* In the fish's top corners, its link to copy on the left and its picture to download on the right: each the icon
+   alone, its brackets tight as the bar's, so the card is no taller and the longest fish, centred, keeps clear of them;
+   as tall as the card's links */
+.card-copy,
+.card-download {
+    position: absolute;
+    top: 4px;
+    gap: 0;
+    min-height: 30px;
+    padding: 0;
+}
+
+.card-copy {
+    left: 6px;
+}
+
+.card-download {
+    right: 6px;
+}
+
+/* Under the list's rows: the links of the fish chosen, each row taller than a mouse's target needs (WCAG 2.5.8) */
+.fish-list-links {
+    padding: 6px 16px 10px;
+    border-top: 1px solid var(--hair);
+}
+
+.fish-link {
+    display: grid;
+    grid-template-columns: 8ch minmax(0, 1fr);
+    align-items: baseline;
+    align-content: center;
+    gap: 10px;
+    min-height: 30px;
+    color: var(--ink);
+    font: 400 0.8125rem/1.35 var(--font-mono);
+    text-decoration: none;
+}
+
+.fish-list-links .fish-link {
+    min-height: 32px;
+}
+
+.fish-link-kind {
+    color: var(--muted);
+}
+
+/* One line: an address too long for the card ends in an ellipsis inside its brackets, which stay seen */
+.fish-link-shown {
+    display: flex;
+    min-width: 0;
+    white-space: pre;
+}
+
+.fish-link-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fish-link-shown::before {
+    content: var(--open, '[') ' ';
+    flex: none;
+    color: var(--muted);
+}
+
+.fish-link-shown::after {
+    content: ' ' var(--close, ']');
+    flex: none;
+    color: var(--muted);
+}
+
+/* Not read out where content takes an alt text (Firefox 128, Safari 17.4). Kept apart: with var() in it, a browser
+   without would take the whole declaration and drop it at computed time, so a plain one before it would not stay */
+@supports (content: '' / '') {
+    .fish-link-shown::before {
+        content: var(--open, '[') ' ' / '';
+    }
+
+    .fish-link-shown::after {
+        content: ' ' var(--close, ']') / '';
+    }
+}
+
+@media (hover: hover) {
+    .fish-link:hover {
+        --open: '>';
+        --close: '<';
+    }
+
+    .fish-link:hover .fish-link-shown::before,
+    .fish-link:hover .fish-link-shown::after {
+        color: var(--ink);
+    }
+}
+
+/* The links' fields (src/tank/maker/link-fields.ts), last in the maker and alone in the links' pane: a group, the line
+   that says who sees them, then a field per kind, its label over it, as the name's */
+.link-group {
+    gap: 6px;
+}
+
+.link-group legend {
+    padding: 0;
+}
+
+.link-hint {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font: 400 0.8125rem/1.4 var(--font-sans);
+}
+
+.link-rows {
+    display: grid;
+    gap: 12px;
+}
+
+.link-row {
+    display: grid;
+    gap: 6px;
+}
+
+/* An address typed: in mono, as the card shows it. Its border is its only edge, in --muted, which reads past the 3:1
+   of WCAG 1.4.11 on the glass in each theme (tests/tokens.test.ts) */
+.link-field {
+    min-width: 0;
+    min-height: var(--target);
+    padding: 0 14px;
+    border: 1px solid var(--muted);
+    border-radius: 12px;
+    background: var(--glass);
+    color: var(--ink);
+    font: 400 1rem/1 var(--font-mono);
+}
+
+.link-field::placeholder {
+    color: var(--muted);
+}
+
+.link-field[aria-invalid='true'] {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.link-error {
+    color: var(--ink);
+}
+
+/* The name's and each link's error: always in the page, so screen readers hear it as it speaks
+   (src/tank/maker/field-error.ts). Empty, it takes no room, out of the flow: no grid row nor gap, and none of the
+   paragraph spacing a visitor's own text spacing adds (WCAG 1.4.12) */
+.maker-error:empty,
+.link-error:empty {
+    position: absolute;
+}
+
+/* The links' pane: the fish whose links they are at the top, its name beside it, the fields between, the button that
+   saves them at the foot */
+.links-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 12px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.links-fish {
+    font-size: 18px;
+}
+
+.links-name {
+    min-width: 0;
+    color: var(--signal);
+    font: 600 0.8125rem/1.2 var(--font-sans);
+    overflow-wrap: anywhere;
+}
+
+.links-fields {
+    padding: 14px 16px 16px;
+}

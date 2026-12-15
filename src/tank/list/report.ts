@@ -60,7 +60,8 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
     let allowed = false;
 
     // The foot: the button, or the question in its place; the pane measures its new height itself (pane.ts). The pane
-    // is marked while it asks (data-asking): the search gives the question its room (tank.css), with no :has()
+    // is marked while it asks (data-asking): the search gives the question its room (src/styles/tank/panes.css), with
+    // no :has()
     const asking = (on: boolean) => {
         if (ask.hidden === !on) return;
         ask.hidden = !on;

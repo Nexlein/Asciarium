@@ -1,0 +1,120 @@
+/* Imported last (tank.css): every reduced-motion or phone override goes here, after the rules it overrides in the
+   other parts (tests/tank-css.test.ts) */
+
+/* Reduced motion, after the rules it overrides: the fish swim straight, the card stands straight and comes in at once,
+   also one the mouse turned before it came on; the controls and panes change without a transition */
+@media (prefers-reduced-motion: reduce) {
+    .fish-glyph {
+        translate: none;
+        rotate: none;
+    }
+
+    .card-pane {
+        transform: none;
+        transition: none;
+    }
+
+    .card-pane::after {
+        background-position: 50% 0;
+    }
+
+    .pill,
+    .intro-list-chevron,
+    .fish-list,
+    .fish-maker,
+    .links-pane,
+    .maker-face,
+    .maker-part .fish-part,
+    .maker-mouth .fish-part,
+    .maker-tag,
+    .maker-tag::after,
+    .maker-name-line,
+    .maker-pencil,
+    .maker-swatch,
+    .maker-surprise:hover .maker-icon,
+    .hint-steps li {
+        transition: none;
+    }
+}
+
+/* A phone: fewer rays, rocks and stalks, the near ones smaller (PHONE in src/tank/screen.ts) */
+@media (width <= 640px) {
+    .ray:nth-child(2),
+    .ray:nth-child(3),
+    .ray:nth-child(5),
+    .rock-right,
+    .anemone-2,
+    .anemone-3,
+    .kelp-3,
+    .kelp-4,
+    .kelp-5,
+    .kelp-6,
+    .kelp-7,
+    .kelp-8,
+    .kelp-far {
+        display: none;
+    }
+
+    .rock-left {
+        left: -60px;
+    }
+
+    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as
+       src/tank/draw/render.ts measures .fish-own; in the panes and the card in rem, as the rest of their text */
+    .fish-own,
+    .intro-count {
+        font-size: 14px;
+    }
+
+    .card-meta,
+    .mark,
+    .fish-row-number,
+    .fish-row-meta,
+    .maker-tag,
+    .maker-count,
+    .fish-link,
+    .link-hint,
+    .links-name {
+        font-size: 0.875rem;
+    }
+
+    .anemone-1 {
+        left: 120px;
+    }
+
+    .anemone-4 {
+        left: calc(100% - 138px);
+    }
+
+    .kelp-1 {
+        left: 30px;
+    }
+
+    .kelp-2 {
+        left: 60px;
+    }
+
+    .kelp-9 {
+        left: calc(100% - 88px);
+    }
+
+    .kelp-front {
+        font-size: 26px;
+    }
+
+    .kelp-front-1 {
+        left: 8px;
+    }
+
+    .kelp-front-2 {
+        left: calc(100% - 58px);
+    }
+
+    .intro {
+        margin-top: calc(var(--under-bar) + 16px);
+    }
+
+    .maker-fish {
+        font-size: 34px;
+    }
+}

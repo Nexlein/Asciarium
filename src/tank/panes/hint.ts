@@ -2,7 +2,8 @@
 // docs/adr/0040-a-hint-for-a-first-visit.md): what the visitor can do that no button shows, a line each, ticked as they
 // do it: looking at a fish's card, and feeding the fish while they may. It hangs where a pane does, and an open pane
 // covers it. Once every line is ticked, or the visitor puts it away, it folds for good in this browser, nothing sent.
-// Each line has words for a mouse and for a finger: which of them shows is the stylesheet's choice (tank.css).
+// Each line has words for a mouse and for a finger: which of them shows is the stylesheet's choice
+// (src/styles/tank/panes.css).
 import { holdStill } from '../../ui/motion.ts';
 import { withStorage } from '../../ui/storage.ts';
 import type { Box } from '../world/sim.ts';

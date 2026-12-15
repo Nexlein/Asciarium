@@ -71,9 +71,9 @@ export function createFeeder({ tank, button, icon, said }: FeedParts, lang: Lang
         if (to.drop(x) === 0) say(fullText(lang));
     };
     // Unavailable while held still, or full and off: a button that is on still turns off. The water shows the
-    // cursor for food (tank.css) only while a press on it drops food. Off, no aria-pressed, on purpose: a key or an
-    // assistive tech's click on it drops a pinch at once and never turns it on, so a screen reader hears a plain
-    // button, not a toggle that never turns (docs/adr/0038-feeding-the-fish.md)
+    // cursor for food (src/styles/tank/creatures.css) only while a press on it drops food. Off, no aria-pressed, on
+    // purpose: a key or an assistive tech's click on it drops a pinch at once and never turns it on, so a screen reader
+    // hears a plain button, not a toggle that never turns (docs/adr/0038-feeding-the-fish.md)
     const show = () => {
         button.setAttribute('aria-disabled', String(holdStill() || (full && !on)));
         if (on) button.setAttribute('aria-pressed', 'true');

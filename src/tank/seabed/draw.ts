@@ -200,7 +200,8 @@ function anemone(parent: HTMLElement, cell: number, living: Seabed['anemones'][n
     const middle = document.createElement('span');
     middle.className = 'anemone-core';
     if (drawing.style === 'pixel') {
-        // Each drawn at its angle: the page's own anemones' turns leave it (.tentacle.motif in src/styles/tank.css)
+        // Each drawn at its angle: the page's own anemones' turns leave it (.tentacle.motif in
+        // src/styles/tank/water.css)
         const tentacles = drawing.tentacles.map((rows) => {
             const drawn = motifArt(rows);
             drawn.classList.add('tentacle');

@@ -12,7 +12,8 @@ import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { THEMES } from '../src/ui/themes.ts';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
-const tankCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank.css'), 'utf8');
+const waterCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/water.css'), 'utf8');
+const creaturesCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/creatures.css'), 'utf8');
 
 /** The custom properties and colour scheme declared in the first block that follows `selector`. */
 function block(selector: string): Record<string, string> {
@@ -283,10 +284,10 @@ describe('themes', () => {
     it.each(all)(
         '%s: on the water at the top, under no ray, one, or two that cross, and the vignette, the bar reads at AA',
         (_, tokens) => {
-            // A ray starts above the tank and fades as it goes down (src/styles/tank.css): at the top, where the bar
-            // floats, it has faded some already
+            // A ray starts above the tank and fades as it goes down (src/styles/tank/water.css): at the top, where the
+            // bar floats, it has faded some already
             const geometry =
-                /\.ray \{[^}]*top: -(\d+)%;[^}]*height: (\d+)%;[^}]*var\(--ray\), transparent (\d+)%\)/.exec(tankCss);
+                /\.ray \{[^}]*top: -(\d+)%;[^}]*height: (\d+)%;[^}]*var\(--ray\), transparent (\d+)%\)/.exec(waterCss);
             expect(geometry, '.ray').not.toBeNull();
             const [, above = 0, height = 0, fadesBy = 0] = (geometry ?? []).map(Number);
             const [ray, full] = seeThrough(forScheme(derived['--ray'] ?? '', tokens), tokens);
@@ -342,7 +343,7 @@ describe('fonts', () => {
     });
 
     it('draw a bubble on the line its pixel twin is measured against: BUBBLE_LINE is .bubble’s font', () => {
-        const [, size = ''] = /\.bubble,\s*\.snow\s*\{[^}]*font:\s*\d+\s+(\d+)px\/1\b/.exec(tankCss) ?? [];
+        const [, size = ''] = /\.bubble,\s*\.snow\s*\{[^}]*font:\s*\d+\s+(\d+)px\/1\b/.exec(creaturesCss) ?? [];
         expect(Number(size)).toBe(BUBBLE_LINE);
     });
 });

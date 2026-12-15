@@ -67,7 +67,8 @@ export function createSearch(parts: SearchParts, lang: Lang, to: SearchHandlers)
         item.append(button);
         return item;
     };
-    // The pane is marked while fish found show (data-found): they take the list's room (tank.css), with no :has()
+    // The pane is marked while fish found show (data-found): they take the list's room (src/styles/tank/panes.css),
+    // with no :has()
     const show = (found: readonly Fish[]) => {
         const now = Date.now();
         rows.replaceChildren(...found.map((fish) => row(fish, now)));

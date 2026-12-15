@@ -19,8 +19,8 @@ const SNOW = { wide: 26, phone: 12 } as const;
 
 /** What each visit draws the decor's looks from. Stalks: how many rows high, and where they stand: the far ones each
  * in its part of the width, in percent, the near ones each this many pixels in from its side. Rays: the first `first`
- * percent in, each next `gap` further, as the page places them (src/styles/tank.css), up to `stray` percent off its
- * place, slanted and as wide as drawn. The surface: one length of
+ * percent in, each next `gap` further, as the page places them (src/styles/tank/water.css), up to `stray` percent off
+ * its place, slanted and as wide as drawn. The surface: one length of
  * its wave, in characters, which it drifts by (`startStill`). */
 const DRAWN = {
     far: {

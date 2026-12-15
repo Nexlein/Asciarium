@@ -100,9 +100,9 @@ export function cursorValue(mode: CursorMode, theme: Theme): string {
     return `image-set(${files.join(', ')}) ${x} ${y}, ${DRAWINGS[mode].fallback}`;
 }
 
-/** The stylesheet naming each theme's cursors, as custom properties for src/styles/tank.css (`--cursor-fish`...):
- * none in forced colours, which no picture follows, nor in a browser that takes no image-set() in a cursor, so the
- * system's cursors stay there. Unformatted: scripts/cursors.ts formats it. */
+/** The stylesheet naming each theme's cursors, as custom properties for src/styles/tank/creatures.css
+ * (`--cursor-fish`...): none in forced colours, which no picture follows, nor in a browser that takes no image-set() in
+ * a cursor, so the system's cursors stay there. Unformatted: scripts/cursors.ts formats it. */
 export function cursorCss(): string {
     const probe = `image-set(url('/${CURSOR_DIR}/${cursorFile('fish', THEMES[0], 1)}') 1x) 0 0, auto`;
     const themes = THEMES.map((theme) => {
@@ -112,7 +112,7 @@ export function cursorCss(): string {
     // A blank line between the themes, which Prettier keeps
     return [
         `/* Written by scripts/cursors.ts (npm run media:cursors) from src/tank/pixel-art/cursors.ts: drawn again,`,
-        `   never edited. Each theme's cursors (docs/adr/0041-the-tank-s-cursors.md), which src/styles/tank.css uses:`,
+        `   never edited. Each theme's cursors (docs/adr/0041-the-tank-s-cursors.md), which tank/creatures.css uses:`,
         `   none in forced colours, which no picture follows, nor where a browser takes no image-set() in a cursor */`,
         `@media not (forced-colors: active) { @supports (cursor: ${probe}) { ${themes.join('\n\n')} } }`,
         ''

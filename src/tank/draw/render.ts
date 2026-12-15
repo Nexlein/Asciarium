@@ -25,11 +25,11 @@ import type { Turn } from '../world/turns.ts';
  * docs/adr/0010-accessibility-and-motion.md asks). */
 const FISH_SIZE = { wide: [14, 18, 23], phone: [14, 16, 19] } as const;
 
-/** The fish's font, as .fish in src/styles/tank.css, at 100 px. */
+/** The fish's font, as .fish in src/styles/tank/creatures.css, at 100 px. */
 const MEASURED_FONT = `500 100px ${MONO}`;
 
-/** The name under the visitor's own fish, as .fish-own in src/styles/tank.css: its family (--font-sans in tokens.css),
- * its weight, its size in pixels on a wide screen and on a phone, and its letter spacing, in ems. */
+/** The name under the visitor's own fish, as .fish-own in src/styles/tank/creatures.css: its family (--font-sans in
+ * tokens.css), its weight, its size in pixels on a wide screen and on a phone, and its letter spacing, in ems. */
 export const NAME = {
     family: '"Schibsted Grotesk Variable", system-ui, sans-serif',
     weight: 600,
@@ -205,8 +205,8 @@ export function paint(line: HTMLElement, fish: FishParts, facing: 'right' | 'lef
 }
 
 /** How the character at `at` of a swimming fish's `count` moves in its body's wave (.fish-glyph in
- * src/styles/tank.css): its share of the wave's sway, from the body's `head` at the head to 1 at the tail, and how
- * far behind the head it beats, in radians, a wave every `span` characters. */
+ * src/styles/tank/creatures.css): its share of the wave's sway, from the body's `head` at the head to 1 at the tail,
+ * and how far behind the head it beats, in radians, a wave every `span` characters. */
 export function waveOf(
     at: number,
     count: number,
@@ -289,8 +289,8 @@ export function swingOf(pace: number): number {
 }
 
 /** Bends a swimming fish's line where its body's wave is drawn (beatPlace), each character following (.fish-glyph
- * in src/styles/tank.css), as far as it swims now (`swingOf` its pace): written as the wave moves to its next place
- * only, so the swing paints the line no more often than the wave does. */
+ * in src/styles/tank/creatures.css), as far as it swims now (`swingOf` its pace): written as the wave moves to its next
+ * place only, so the swing paints the line no more often than the wave does. */
 export function swimAt(line: HTMLElement, beat: number, pace = 1): void {
     const bend = beatPlace(beat).toFixed(3);
     if (line.style.getPropertyValue('--beat') === bend) return;
@@ -359,8 +359,8 @@ export function turnLooks(
     });
 }
 
-/** Writes each character of a turning fish's line as `looks` say (.fish-turning in src/styles/tank.css), only what
- * changed since `before`: a character is a part of its own, so it may take another's colour. */
+/** Writes each character of a turning fish's line as `looks` say (.fish-turning in src/styles/tank/creatures.css), only
+ * what changed since `before`: a character is a part of its own, so it may take another's colour. */
 function turnAt(glyphs: readonly HTMLElement[], looks: readonly GlyphLook[], before: readonly GlyphLook[]): void {
     glyphs.forEach((glyph, at) => {
         const look = looks[at];

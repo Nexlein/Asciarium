@@ -37,9 +37,10 @@ The hue slider was weighed against swatches:
 - Nine colours a part instead of 361: fish made by hand share hues more often. Revisit if visitors ask for finer shades, with a way to name them apart.
 - A new colour band in `HUE_NAMES` is a new swatch at once; `src/tank/maker/colours.test.ts` checks each swatch falls in its own band.
 - The range of [ADR 0022](0022-make-a-fish-in-the-page.md), its painted track and its "No colour" box are gone: ADR 0022 is superseded on its colours, and ADR 0014 on the maker's slider. ADR 0014's rule for a colour stands.
-- The maker's top is taller: the room kept under the words for a pane at its least (`--maker-least` in `src/styles/tank.css`) grew to 21rem, so its buttons stay in the tank on a short screen.
+- The maker's top is taller: the room kept under the words for a pane at its least (`--maker-least` in `src/styles/tank/words.css`) grew to 21rem, so its buttons stay in the tank on a short screen.
 - Left out of the mock-ups: a die that suggests a name, bubbles from the fish's mouth, letters that scramble as a part changes.
 
 ## Errata
 
 - 2026-12-15, Decision, The top, Tabs and Colours, and Consequences: `src/tank/maker-stage.ts`, `src/tank/tabs.ts`, `src/tank/colours.ts`, `src/tank/colours.test.ts` → `src/tank/maker/maker-stage.ts`, `src/tank/maker/tabs.ts`, `src/tank/maker/colours.ts`, `src/tank/maker/colours.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))
+- 2026-12-15, Consequences: `src/styles/tank.css` → `src/styles/tank/words.css`, tank.css split into src/styles/tank/ ([#119](https://github.com/Nexlein/Asciarium/pull/119))
