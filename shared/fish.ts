@@ -138,13 +138,14 @@ export function readParts(value: unknown): FishParts | undefined {
  * less checks more (server/store/backup.ts: the name rules, the clock). */
 export function readFish(value: unknown): Fish | undefined {
     const parts = readParts(value);
-    if (!parts) return undefined;
-    const { id, number, name, createdAt } = value as Record<string, unknown>;
+    const fields = fieldsOf(value);
+    if (!parts || !fields) return undefined;
+    const { id, number, name, createdAt, links } = fields;
     if (!isFishId(id) || typeof number !== 'number' || !Number.isSafeInteger(number) || number < 0) return undefined;
     if (typeof name !== 'string' || typeof createdAt !== 'string') return undefined;
     const made = Date.parse(createdAt);
     if (Number.isNaN(made) || new Date(made).toISOString() !== createdAt) return undefined;
-    return { id, number, name, ...parts, createdAt, ...linksOf((value as Record<string, unknown>).links) };
+    return { id, number, name, ...parts, createdAt, ...linksOf(links) };
 }
 
 /** A fish's `links` field from an untrusted value: the links it holds (readLinks), or no field when it holds none,

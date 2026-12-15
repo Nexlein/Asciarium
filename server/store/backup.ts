@@ -17,7 +17,7 @@ const MAX_COUNT = 1e12;
 const CLOCK_MARGIN_MS = DAY_MS;
 
 const isCount = (value: unknown): value is number =>
-    Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) < MAX_COUNT;
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value < MAX_COUNT;
 
 /** A fish as the site makes it: whole (readFish), a number Redis keeps exactly, a name the name check keeps as it is,
  * a date before the import (give or take the owner's clock). */
