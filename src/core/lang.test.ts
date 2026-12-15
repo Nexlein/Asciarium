@@ -1,11 +1,12 @@
 // The same page in the other language: English at /, French at /fr/.
 import { describe, expect, it } from 'vitest';
-import { LANGS, langOf, localizedPath } from './lang.ts';
+import { LANGS, LOCALES, langOf, localizedPath } from './lang.ts';
 
 // The bar's one "other" link, the head script and the name filter know these two only
 // (docs/adr/0046-two-languages-and-a-binary-switch.md)
-it('has two languages: English and French', () => {
+it('has two languages: English and French, each with its locale', () => {
     expect(LANGS).toEqual(['en', 'fr']);
+    expect([...LANGS].toSorted()).toEqual(Object.keys(LOCALES).toSorted());
 });
 
 describe('langOf', () => {
