@@ -908,12 +908,18 @@ html:not(.js) .intro-fish {
 .fish-search-rows,
 .maker-fields,
 .links-fields {
-    display: grid;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-color: color-mix(in oklab, var(--ink) 25%, transparent) transparent;
     scrollbar-width: thin;
+}
+
+.fish-list-rows,
+.fish-search-rows,
+.maker-fields,
+.links-fields {
+    display: grid;
 }
 
 /* The scrollbar shows more under a mouse, which may take it; a finger's tap would leave it so */

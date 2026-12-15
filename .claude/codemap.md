@@ -246,7 +246,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← legal.html
 - **seabed.css** (314) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (2085) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (2091) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - → styles/cursors.css
   - ← index.html
 - **tokens.css** (155) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
@@ -342,7 +342,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: linkList, LinkFields, linkFields
   - → shared/api, shared/links, core/lang, i18n/dictionaries, tank/facts, tank/field-error, tank/words
   - ← tank/card, tank/list, tank/maker-fields, tank/my-links
-- **list.ts** (300) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (301) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, ListPane, createList
   - → shared/fish, core/lang, tank/cast, tank/data, tank/download, tank/facts, tank/links, tank/pane, tank/fish-link, tank/pill, tank/pixel-art/icons, tank/report, tank/search, tank/words
   - ← tank/tank
