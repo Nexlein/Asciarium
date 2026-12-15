@@ -117,7 +117,7 @@ export interface Swimmer {
         | { way: 'up' | 'down'; height: number; nose: number; time: number; took: number }
         | undefined;
     /** What it eats, and when (meals.ts). */
-    feed: {
+    eating: {
         /** How hungry it is, from 0 (full) to 1 (starving): it grows back in its own time (`appetite.regrow`). */
         hunger: number;
         /** The crumb it goes for, by id, if any (feeding.ts), and the lane it swam in before, to go back to after. */

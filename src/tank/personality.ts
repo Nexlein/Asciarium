@@ -40,7 +40,7 @@ export interface Swim {
     body: Body;
     /** Radians per second of its body's wave at cruise. */
     beat: number;
-    /** Pixels per second at cruise, on the middle plane (sim/enter.ts scales it to the fish's own). */
+    /** Pixels per second at cruise, on the middle plane (sim/entering.ts scales it to the fish's own). */
     speed: number;
     gait: Gait;
     path: {

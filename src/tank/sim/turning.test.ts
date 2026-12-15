@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
 import { TURN_STYLES, poseOf } from '../turns.ts';
 import type { TurnStyle } from '../turns.ts';
-import { addFish } from './enter.ts';
+import { addFish } from './entering.ts';
 import { TANK, plain, run, strokes } from './fixture.ts';
 import { STEP } from './place.ts';
 import { hold, release, tap } from './swim.ts';

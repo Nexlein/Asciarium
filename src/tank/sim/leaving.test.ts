@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PLAIN_SWIM } from '../personality.ts';
 import type { Swim } from '../personality.ts';
-import { addFish } from './enter.ts';
-import type { Launch } from './enter.ts';
+import { addFish } from './entering.ts';
+import type { Launch } from './entering.ts';
 import { TANK, cruising, plain, run } from './fixture.ts';
 import { isOut, leaveBy, sideTime } from './leaving.ts';
 import { scatter } from './meals.ts';
@@ -56,13 +56,13 @@ describe('a fish leaving past a wall', () => {
 
     it('is not startled by a tap, and goes for no crumb on its way', () => {
         const { world, fish } = leaving(1100, 'right');
-        fish.feed.hunger = 1;
+        fish.eating.hunger = 1;
         tap(world, fish.x + fish.width / 2, fish.y);
         expect(fish.dash).toBe(0);
         expect(fish.facing).toBe('right');
         scatter(world, fish.x + 100);
         run(world, 6);
-        expect(fish.feed.meal).toBeUndefined();
+        expect(fish.eating.meal).toBeUndefined();
     });
 
     it('goes out at once, its dash dropped, never pausing, roaming or hopping on its way', () => {
@@ -108,13 +108,13 @@ describe('a fish leaving past a wall', () => {
 
     it('lets go of the crumb it went for', () => {
         const { world, fish } = cruising();
-        fish.feed.hunger = 1;
+        fish.eating.hunger = 1;
         scatter(world, fish.x + 60);
         run(world, 6, () => {
-            if (fish.feed.meal !== undefined && !fish.exit) leaveBy(world, fish, { way: 'side', beyond: 30 });
+            if (fish.eating.meal !== undefined && !fish.exit) leaveBy(world, fish, { way: 'side', beyond: 30 });
         });
         expect(fish.exit).toBeDefined();
-        expect(fish.feed.meal).toBeUndefined();
+        expect(fish.eating.meal).toBeUndefined();
     });
 });
 

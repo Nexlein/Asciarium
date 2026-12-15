@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAIN_APPETITE, PLAIN_SWIM } from '../personality.ts';
 import type { Appetite } from '../personality.ts';
-import { addFish } from './enter.ts';
+import { addFish } from './entering.ts';
 import { GULP_TIME, MAX_CRUMBS, PINCH, mouthOpen } from './feeding.ts';
 import { TANK } from './fixture.ts';
 import { full, pinchNews, scatter } from './meals.ts';
@@ -104,13 +104,13 @@ describe('feeding the fish', () => {
         const fish = fishIn(world);
         scatter(world, 760);
         const pinch = world.crumbs.length;
-        expect(runUntil(world, 40, () => fish.feed.gulp > 0)).toBe(true);
-        expect(mouthOpen(fish.feed.gulp)).toBe(true);
+        expect(runUntil(world, 40, () => fish.eating.gulp > 0)).toBe(true);
+        expect(mouthOpen(fish.eating.gulp)).toBe(true);
         expect(world.crumbs.length).toBe(pinch - 1);
-        expect(fish.feed.hunger).toBeLessThan(1);
+        expect(fish.eating.hunger).toBeLessThan(1);
         expect(world.bubbles.length).toBeGreaterThan(0);
         advance(world, GULP_TIME);
-        expect(mouthOpen(fish.feed.gulp)).toBe(false);
+        expect(mouthOpen(fish.eating.gulp)).toBe(false);
     });
 
     it('turns round for a crumb behind it', () => {
@@ -129,8 +129,8 @@ describe('feeding the fish', () => {
         scatter(world, 700);
         runUntil(world, 20, () => false);
         for (const fish of [far, held, fed]) {
-            expect(fish.feed.meal).toBeUndefined();
-            expect(fish.feed.gulp).toBe(0);
+            expect(fish.eating.meal).toBeUndefined();
+            expect(fish.eating.gulp).toBe(0);
         }
     });
 
@@ -138,9 +138,9 @@ describe('feeding the fish', () => {
         const world = createWorld(5, TANK);
         const fish = fishIn(world, { appetite: { start: 0.6, bites: 1 } });
         scatter(world, 760);
-        expect(runUntil(world, 40, () => fish.feed.sated > 0)).toBe(true);
-        expect(fish.feed.hunger).toBeLessThan(0.05);
-        expect(fish.feed.meal).toBeUndefined();
+        expect(runUntil(world, 40, () => fish.eating.sated > 0)).toBe(true);
+        expect(fish.eating.hunger).toBeLessThan(0.05);
+        expect(fish.eating.meal).toBeUndefined();
         advance(world, 1);
         expect(fish.pace).toBeLessThan(0.75);
     });
@@ -180,8 +180,12 @@ describe('feeding the fish', () => {
         const fish = fishIn(world, { line: 500, appetite: { bites: 99 } });
         const lane = fish.lane;
         scatter(world, 760);
-        expect(runUntil(world, 20, () => fish.feed.meal !== undefined && Math.abs(fish.lane - lane) > 0.1)).toBe(true);
-        expect(runUntil(world, 90, () => fish.feed.meal === undefined && Math.abs(fish.lane - lane) < 1e-6)).toBe(true);
+        expect(runUntil(world, 20, () => fish.eating.meal !== undefined && Math.abs(fish.lane - lane) > 0.1)).toBe(
+            true
+        );
+        expect(runUntil(world, 90, () => fish.eating.meal === undefined && Math.abs(fish.lane - lane) < 1e-6)).toBe(
+            true
+        );
     });
 
     it('keeps crumbs on the sand as it is drawn again', () => {

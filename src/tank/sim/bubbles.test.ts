@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
 import { GLYPHS } from '../glyphs.ts';
 import { bubbleLooks, setVents } from './bubbles.ts';
-import { addFish } from './enter.ts';
+import { addFish } from './entering.ts';
 import { TANK, run } from './fixture.ts';
 import { STEP } from './place.ts';
 import type { Bubble, Depth } from './types.ts';

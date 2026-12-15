@@ -278,7 +278,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/arrivals, tank/attention, tank/card, tank/download, tank/facts, tank/list, tank/own, tank/pointer, tank/render, tank/report, tank/school, tank/search, tank/tank, tank/words, tests/fixtures
 - **chance.ts** (58) — Chance for the whole tank: a seeded generator, so one seed gives one tank, and the few ways it is drawn from.
   - exports: seeded, Random, between, rangeDrawer, drawWeighted, drawUpTo, drawOne, shuffled
-  - ← e2e/picture, tank/cast, tank/decor, tank/descent-view, tank/descent, tank/exits, tank/glyphs, tank/launch, tank/light, tank/maker-fields, tank/maker-stage, tank/mix, tank/personality, tank/pixel-art/motifs, tank/postcard, tank/school, tank/seabed/budget, tank/seabed/compose, tank/seabed/figures, tank/seabed/ground, tank/seabed/life, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/sim/bubbles, tank/sim/enter, tank/sim/feeding, tank/sim/swim, tank/sim/types, tank/sim/world, tank/sky
+  - ← e2e/picture, tank/cast, tank/decor, tank/descent-view, tank/descent, tank/exits, tank/glyphs, tank/launch, tank/light, tank/maker-fields, tank/maker-stage, tank/mix, tank/personality, tank/pixel-art/motifs, tank/postcard, tank/school, tank/seabed/budget, tank/seabed/compose, tank/seabed/figures, tank/seabed/ground, tank/seabed/life, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/sim/bubbles, tank/sim/entering, tank/sim/feeding, tank/sim/swim, tank/sim/types, tank/sim/world, tank/sky
 - **chroma.ts** (51) — The chroma a fish's hue takes (docs/design.md, "Colours"; ADR 0025): every hue takes the theme's lightness (--fish-l), so each reads the ...
   - exports: vividChroma, hueSheet
   - → shared/fish
@@ -396,7 +396,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **personality.ts** (261) — A fish's personality: the ways of its own it keeps all its life, read from its id, so it is the same on every screen and after every visi...
   - exports: Body, GAITS, Gait, PATHS, MOVES, Move, Swim, Appetite, Personality, PLAIN_SWIM, PLAIN_APPETITE, personalityOf
   - → tank/chance, tank/turns
-  - ← tank/arrivals, tank/maker-stage, tank/render, tank/sim/enter, tank/sim/fixture, tank/sim/swim, tank/sim/types
+  - ← tank/arrivals, tank/maker-stage, tank/render, tank/sim/entering, tank/sim/fixture, tank/sim/swim, tank/sim/types
 - **pill.ts** (25) — A button built in the page, as every button reads (docs/design.md, "Buttons"): its words between brackets, an icon in pixels before them ...
   - exports: bracket, showIcon, pillIcon
   - → tank/pixel-art/rows, tank/pixel-art/svg
@@ -429,7 +429,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → shared/fish, shared/links, shared/search, core/lang, i18n/dictionaries, tank/cast, tank/data, tank/facts, tank/words
   - ← tank/list
 - **sim.ts** (16) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): its one entry.
-  - → tank/sim/bubbles, tank/sim/enter, tank/sim/leaving, tank/sim/feeding, tank/sim/meals, tank/sim/place, tank/sim/ripples, tank/sim/swim, tank/sim/turning, tank/sim/types, tank/sim/world
+  - → tank/sim/bubbles, tank/sim/entering, tank/sim/leaving, tank/sim/feeding, tank/sim/meals, tank/sim/place, tank/sim/ripples, tank/sim/swim, tank/sim/turning, tank/sim/types, tank/sim/world
   - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/bounds, tank/card, tank/cast, tank/exits, tank/hint, tank/light, tank/own, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes, tank/seabed/seabed, tank/tank
 - **sky.ts** (198) — The sky over the water as the page arrives (docs/adr/0036-the-page-arrives-from-above-the-water.md): the visitor's own hour sets the ligh...
   - exports: Rare, PHASE_START, WEATHER, RARE_CHANCE, SKY, PHONE_SHARE, SkyPiece, SkyPlan, phaseAt, bodyAt, moonAge, drawWeather, drawRare, cloudText, planSky
@@ -445,7 +445,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **turns.ts** (395) — A fish's half-turn: how each of its characters is drawn on the way from the straight fish to the fish turned round, in each style a fish'...
   - exports: TURN_STYLES, TurnStyle, TurnShape, Turn, Pose, drawTurn, aheadOf, poseOf
   - → shared/fish
-  - ← tank/personality, tank/render, tank/sim/enter, tank/sim/fixture, tank/sim/place, tank/sim/turning, tank/sim/types, tank/sim/world
+  - ← tank/personality, tank/render, tank/sim/entering, tank/sim/fixture, tank/sim/place, tank/sim/turning, tank/sim/types, tank/sim/world
 - **words.ts** (297) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
   - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, linkedHereText, searchFoundText, linkedGoneText, copiedText, madeText, linkErrorText, linksText, linksTabText, linksOfText
   - → shared/api, shared/fish, shared/links, shared/name, shared/time, core/lang, i18n/dictionaries, tank/cast, tank/colours, tank/data
@@ -533,8 +533,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **bubbles.ts** (111) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface.
   - exports: bubbleWait, bubbleLooks, blow, setVents, surfaceAt, blowVents, riseBubbles
   - → tank/chance, tank/glyphs, tank/sim/place, tank/sim/types
-  - ← tank/sim, tank/sim/enter, tank/sim/meals, tank/sim/swim, tank/sim/world
-- **enter.ts** (182) — A fish joins the world: in the emptiest stretch of water, or let into it from the maker (launch.ts), each way.
+  - ← tank/sim, tank/sim/entering, tank/sim/meals, tank/sim/swim, tank/sim/world
+- **entering.ts** (182) — A fish joins the world: in the emptiest stretch of water, or let into it from the maker (launch.ts), each way.
   - exports: cruiseOf, Launch, addFish
   - → tank/chance, tank/personality, tank/turns, tank/sim/bubbles, tank/sim/place, tank/sim/swim, tank/sim/types
   - ← tank/sim, tank/sim/fixture
@@ -544,7 +544,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/sim, tank/sim/meals, tank/sim/types
 - **fixture.ts** (49) — What the unit tests of the world share (sim/*.test.ts): a wide tank, a plain fish, and ways to run the world.
   - exports: TANK, plain, run, strokes, cruising
-  - → tank/personality, tank/turns, tank/sim/enter, tank/sim/place, tank/sim/types, tank/sim/world
+  - → tank/personality, tank/turns, tank/sim/entering, tank/sim/place, tank/sim/types, tank/sim/world
 - **leaving.ts** (57) — A fish swapped out leaves the tank its way (exits.ts draws it): past the wall nearer to it, up or down.
   - exports: Exit, sideTime, leaveBy, isOut
   - → tank/sim/swim, tank/sim/place, tank/sim/turning, tank/sim/types
@@ -556,7 +556,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **place.ts** (90) — Where a fish is: the walls, its lanes and its line, its bob about it, its shape for a turn.
   - exports: STEP, clamp, room, pastWall, inSight, heightTo, laneAt, lineOf, sway, bobReach, bobbed, shapeOf
   - → tank/launch, tank/turns, tank/sim/types
-  - ← tank/sim, tank/sim/bubbles, tank/sim/enter, tank/sim/fixture, tank/sim/leaving, tank/sim/meals, tank/sim/swim, tank/sim/turning, tank/sim/world
+  - ← tank/sim, tank/sim/bubbles, tank/sim/entering, tank/sim/fixture, tank/sim/leaving, tank/sim/meals, tank/sim/swim, tank/sim/turning, tank/sim/world
 - **ripples.ts** (17) — Rings on the water, where the pointer passed or tapped, or a fish broke the surface: the light field draws them.
   - exports: RIPPLE_LIFE, ripple, fadeRipples
   - → tank/sim/types
@@ -564,7 +564,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **swim.ts** (313) — How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking held, darting off a tap,...
   - exports: EXIT_RUSH, AROUND, ROAM_WAIT, splash, strideTime, moveWait, swim, hold, release, tap
   - → tank/chance, tank/personality, tank/launch, tank/sim/bubbles, tank/sim/meals, tank/sim/place, tank/sim/ripples, tank/sim/turning, tank/sim/types
-  - ← tank/sim, tank/sim/enter, tank/sim/leaving, tank/sim/world
+  - ← tank/sim, tank/sim/entering, tank/sim/leaving, tank/sim/world
 - **turning.ts** (81) — A fish's half-turn in the world (docs/adr/0027-a-fish-turns-round-in-its-own-way.md): started in its style or as a snap, given up, ended ...
   - exports: startTurn, dropTurn, endTurn, lineBox
   - → tank/turns, tank/sim/place, tank/sim/types
@@ -572,12 +572,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **types.ts** (200) — What the world is made of (world.ts): the tank, the fish, the bubbles, the ripples and the vents.
   - exports: Box, Tank, Depth, Swimmer, Stride, Bubble, World
   - → tank/chance, tank/sim/feeding, tank/personality, tank/turns
-  - ← tank/sim, tank/sim/bubbles, tank/sim/enter, tank/sim/fixture, tank/sim/leaving, tank/sim/meals, tank/sim/place, tank/sim/ripples, tank/sim/swim, tank/sim/turning, tank/sim/world
+  - ← tank/sim, tank/sim/bubbles, tank/sim/entering, tank/sim/fixture, tank/sim/leaving, tank/sim/meals, tank/sim/place, tank/sim/ripples, tank/sim/swim, tank/sim/turning, tank/sim/world
 - **world.ts** (102) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: createWorld, settleWorld, removeFish, resize, advance
   - → tank/chance, tank/turns, tank/sim/bubbles, tank/sim/meals, tank/sim/place, tank/sim/ripples, tank/sim/swim, tank/sim/turning, tank/sim/types
   - ← tank/sim, tank/sim/fixture
-- tests: bubbles.test.ts, enter.test.ts, feeding.test.ts, leaving.test.ts, meals.test.ts, place.test.ts, ripples.test.ts, seeds.test.ts, swim.test.ts, turning.test.ts, world.test.ts
+- tests: bubbles.test.ts, entering.test.ts, feeding.test.ts, leaving.test.ts, meals.test.ts, place.test.ts, ripples.test.ts, seeds.test.ts, swim.test.ts, turning.test.ts, world.test.ts
 
 ## src/ui
 - **bar.ts** (81) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...

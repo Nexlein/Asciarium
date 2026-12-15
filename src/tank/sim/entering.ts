@@ -134,7 +134,7 @@ export function addFish(
         pitch: dive ? -dive.nose : 0,
         dive,
         exit: undefined,
-        feed: { hunger: personality.appetite.start, meal: undefined, home: undefined, gulp: 0, sated: 0 }
+        eating: { hunger: personality.appetite.start, meal: undefined, home: undefined, gulp: 0, sated: 0 }
     };
     if (from?.way === 'dive') splash(world, swimmer, from.bubbles);
     swimmer.reach = aheadOf(personality.turn, shapeOf(tank, swimmer));

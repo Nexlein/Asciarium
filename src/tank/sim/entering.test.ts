@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addFish } from './enter.ts';
-import type { Launch } from './enter.ts';
+import { addFish } from './entering.ts';
+import type { Launch } from './entering.ts';
 import { TANK, plain, run, strokes } from './fixture.ts';
 import { STEP } from './place.ts';
 import { hold, release, tap } from './swim.ts';

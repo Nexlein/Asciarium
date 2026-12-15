@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addFish } from './enter.ts';
+import { addFish } from './entering.ts';
 import { TANK, run } from './fixture.ts';
 import { STEP } from './place.ts';
 import { hold } from './swim.ts';

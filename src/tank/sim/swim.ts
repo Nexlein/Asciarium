@@ -90,7 +90,7 @@ function rouse(random: Random, fish: Swimmer): void {
 /** The share of its speed a fish's gait and moves ask for now: its all going for a crumb or on its way out, none in a
  * pause. */
 function driveFor(fish: Swimmer): number {
-    if (fish.feed.meal !== undefined || fish.exit) return STRIDES.go;
+    if (fish.eating.meal !== undefined || fish.exit) return STRIDES.go;
     if (fish.move.now?.kind === 'pause') return 0;
     const { gait, strides } = fish.personality.swim;
     if (fish.stride.kind === 'go') return gait === 'strokes' ? strides.burst : STRIDES.go;
@@ -110,9 +110,9 @@ function roam(world: World, fish: Swimmer): void {
     const { path } = fish.personality.swim;
     // Any fish eases back to its lane after crumbs, till it is there, a turn's end on the way or not; a roamer alone
     // goes on to others
-    if (!fish.roam.now && fish.feed.home !== undefined) {
-        const took = Math.max(Math.abs(fish.feed.home - fish.lane) / HOME_CLIMB, 1);
-        fish.roam.now = { from: fish.lane, to: fish.feed.home, time: 0, took };
+    if (!fish.roam.now && fish.eating.home !== undefined) {
+        const took = Math.max(Math.abs(fish.eating.home - fish.lane) / HOME_CLIMB, 1);
+        fish.roam.now = { from: fish.lane, to: fish.eating.home, time: 0, took };
     }
     if (!fish.roam.now) {
         if (path.style !== 'roams') return;
@@ -129,7 +129,7 @@ function roam(world: World, fish: Swimmer): void {
     fish.line = lineOf(world.tank, fish.lane, fish.bob);
     if (done < 1) return;
     fish.roam.now = undefined;
-    if (to === fish.feed.home) fish.feed.home = undefined;
+    if (to === fish.eating.home) fish.eating.home = undefined;
 }
 
 /** A move under way goes on to its end; a fish free to (`may`) makes its next one when its wait is out: a sprint, a

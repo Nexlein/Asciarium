@@ -1,5 +1,6 @@
 // The page's arrival from above the water: the camera's way down, the rush of bubbles and how each fish of the first
-// cast comes in (src/tank/descent.ts). Played: e2e/tank-descent.spec.ts; the new ways swum: src/tank/sim/enter.test.ts.
+// cast comes in (src/tank/descent.ts). Played: e2e/tank-descent.spec.ts; the new ways swum:
+// src/tank/sim/entering.test.ts.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';

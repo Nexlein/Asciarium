@@ -29,8 +29,8 @@ export function sideTime(tank: Tank, fish: Pick<Swimmer, 'x' | 'width' | 'speed'
 export function leaveBy(world: World, fish: Swimmer, exit: Exit): void {
     const { tank } = world;
     if (exit.way === 'fade') return;
-    fish.feed.meal = undefined;
-    fish.feed.home = undefined;
+    fish.eating.meal = undefined;
+    fish.eating.home = undefined;
     fish.dash = 0;
     fish.roam.now = undefined;
     if (exit.way === 'side') {

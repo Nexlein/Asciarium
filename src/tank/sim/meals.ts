@@ -23,19 +23,19 @@ const NEWS_AFTER = 5;
 
 /** Hungry again in its own time; a gulp, and the slow swim of a fish full, wear off. */
 export function digest(fish: Swimmer): void {
-    fish.feed.hunger = Math.min(fish.feed.hunger + STEP / fish.personality.appetite.regrow, 1);
-    fish.feed.gulp = Math.max(fish.feed.gulp - STEP, 0);
-    fish.feed.sated = Math.max(fish.feed.sated - STEP, 0);
+    fish.eating.hunger = Math.min(fish.eating.hunger + STEP / fish.personality.appetite.regrow, 1);
+    fish.eating.gulp = Math.max(fish.eating.gulp - STEP, 0);
+    fish.eating.sated = Math.max(fish.eating.sated - STEP, 0);
 }
 
 /** The crumb a fish goes for, if it is still there. */
 export function mealOf(world: World, fish: Swimmer): Crumb | undefined {
-    return fish.feed.meal === undefined ? undefined : world.crumbs.find(({ id }) => id === fish.feed.meal);
+    return fish.eating.meal === undefined ? undefined : world.crumbs.find(({ id }) => id === fish.eating.meal);
 }
 
 /** The share of its pace a fish full swims at: SATED_SLOW slower at first, easing back over SATED_TIME seconds. */
 export function satedPace(fish: Swimmer): number {
-    return 1 - (SATED_SLOW * fish.feed.sated) / SATED_TIME;
+    return 1 - (SATED_SLOW * fish.eating.sated) / SATED_TIME;
 }
 
 /** Where a fish's mouth is: the middle of its head's character's edge. */
@@ -98,10 +98,10 @@ function eaterOf(world: World, fish: Swimmer): Eater {
 /** A fish takes the crumb at its mouth: its mouth opens and shuts on it, a bubble comes out, and its hunger goes down
  * a bite; full, it swims slower a while. */
 function eat(world: World, fish: Swimmer): void {
-    fish.feed.hunger = Math.max(fish.feed.hunger - 1 / fish.personality.appetite.bites, 0);
-    fish.feed.gulp = GULP_TIME;
-    if (fish.feed.hunger < FULL) fish.feed.sated = SATED_TIME;
-    fish.feed.meal = undefined;
+    fish.eating.hunger = Math.max(fish.eating.hunger - 1 / fish.personality.appetite.bites, 0);
+    fish.eating.gulp = GULP_TIME;
+    if (fish.eating.hunger < FULL) fish.eating.sated = SATED_TIME;
+    fish.eating.meal = undefined;
     const mouth = mouthOf(fish);
     blow(world, mouth.x, mouth.y - fish.height / 2, fish.marked, world.random);
 }
@@ -109,8 +109,8 @@ function eat(world: World, fish: Swimmer): void {
 /** A fish goes for a crumb: a move under way ends, and the lane it swam in is kept to go back to, or the one it was
  * going back to already. */
 function startChase(fish: Swimmer, crumb: Crumb): void {
-    fish.feed.meal = crumb.id;
-    fish.feed.home ??= fish.roam.now ? fish.roam.now.to : fish.lane;
+    fish.eating.meal = crumb.id;
+    fish.eating.home ??= fish.roam.now ? fish.roam.now.to : fish.lane;
     fish.roam.now = undefined;
     fish.move.now = undefined;
     fish.lift = 0;
@@ -123,11 +123,11 @@ export function feed(world: World): void {
     const eaten = new Set<number>();
     const chasers = new Map<number, number>();
     for (const fish of world.fish) {
-        if (fish.feed.meal === undefined) continue;
-        const crumb = world.crumbs.find(({ id }) => id === fish.feed.meal);
+        if (fish.eating.meal === undefined) continue;
+        const crumb = world.crumbs.find(({ id }) => id === fish.eating.meal);
         // Gone, on the sand, sunk out of its reach, or the fish no longer free to: given up
         if (!crumb || eaten.has(crumb.id) || !inWater(crumb) || !mayEat(world, fish)) {
-            fish.feed.meal = undefined;
+            fish.eating.meal = undefined;
             continue;
         }
         // Not as it turns round: its characters are spread
@@ -137,7 +137,7 @@ export function feed(world: World): void {
             continue;
         }
         if (!reaches(eaterOf(world, fish), crumb)) {
-            fish.feed.meal = undefined;
+            fish.eating.meal = undefined;
             continue;
         }
         chasers.set(crumb.id, (chasers.get(crumb.id) ?? 0) + 1);
@@ -145,8 +145,8 @@ export function feed(world: World): void {
     if (eaten.size > 0) world.crumbs = world.crumbs.filter(({ id }) => !eaten.has(id));
     for (const fish of world.fish) {
         // A gulp ends before the next crumb
-        const free = fish.feed.meal === undefined && fish.feed.gulp === 0 && mayEat(world, fish);
-        if (!free || fish.feed.hunger < fish.personality.appetite.want) continue;
+        const free = fish.eating.meal === undefined && fish.eating.gulp === 0 && mayEat(world, fish);
+        if (!free || fish.eating.hunger < fish.personality.appetite.want) continue;
         const crumb = mealFor(eaterOf(world, fish), world.crumbs, chasers);
         if (!crumb) continue;
         startChase(fish, crumb);

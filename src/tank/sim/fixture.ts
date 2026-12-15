@@ -3,7 +3,7 @@
 import { PLAIN_APPETITE, PLAIN_SWIM } from '../personality.ts';
 import type { Personality } from '../personality.ts';
 import type { TurnStyle } from '../turns.ts';
-import { addFish } from './enter.ts';
+import { addFish } from './entering.ts';
 import { STEP } from './place.ts';
 import type { Tank, World } from './types.ts';
 import { advance, createWorld } from './world.ts';

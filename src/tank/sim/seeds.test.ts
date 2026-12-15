@@ -82,11 +82,11 @@ function stateOf(fish: Swimmer) {
         fish.pitch,
         fish.dive,
         fish.exit,
-        fish.feed.hunger,
-        fish.feed.meal,
-        fish.feed.home,
-        fish.feed.gulp,
-        fish.feed.sated
+        fish.eating.hunger,
+        fish.eating.meal,
+        fish.eating.home,
+        fish.eating.gulp,
+        fish.eating.sated
     ];
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAIN_APPETITE, PLAIN_SWIM } from '../personality.ts';
 import type { Swim } from '../personality.ts';
-import { addFish } from './enter.ts';
+import { addFish } from './entering.ts';
 import { TANK, cruising, plain, run, strokes } from './fixture.ts';
 import { STEP } from './place.ts';
 import { hold, release, tap } from './swim.ts';
