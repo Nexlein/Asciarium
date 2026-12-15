@@ -19,6 +19,7 @@ import {
     linksOfText,
     linksTabText,
     linksText,
+    longDaysText,
     madeText,
     makeFailedText,
     marksText,
@@ -43,6 +44,58 @@ describe('the count', () => {
     it('says the tank is empty when no fish swims', () => {
         expect(countText(0, 'en')).toBe('No fish yet.');
         expect(countText(0, 'fr')).toBe("Aucun poisson pour l'instant.");
+    });
+});
+
+// Intl.PluralRules picks the form: French takes 0 as singular, but every count says 0 apart, and a French million
+// ("many") takes the plural
+describe('a count, in each language', () => {
+    const made = new Date(2026, 11, 3, 12).toISOString();
+
+    it.each([
+        ['en', 0, 'No fish yet.', 'No fish is hungry.', 'No fish has this link.', 'arrived today'],
+        ['en', 1, '1 fish', '1 fish comes to eat.', '1 fish has this link.', '1 day in the tank'],
+        ['en', 2, '2 fish', '2 fish come to eat.', '2 fish have this link.', '2 days in the tank'],
+        ['en', 1_000_000, '1000000 fish', '1000000 fish come to eat.', '1000000 fish have this link.', '1000000 days'],
+        ['fr', 0, "Aucun poisson pour l'instant.", "Aucun poisson n'a faim.", "Aucun poisson n'a ce lien.", 'arrivé'],
+        ['fr', 1, '1\u00a0poisson', '1\u00a0poisson vient manger.', 'Un poisson a ce lien.', '1\u00a0jour dans'],
+        [
+            'fr',
+            2,
+            '2\u00a0poissons',
+            '2\u00a0poissons viennent manger.',
+            '2\u00a0poissons ont ce lien.',
+            '2\u00a0jours'
+        ],
+        [
+            'fr',
+            1_000_000,
+            '1000000\u00a0poissons',
+            '1000000\u00a0poissons viennent',
+            '1000000\u00a0poissons ont',
+            '1000000\u00a0jours'
+        ]
+    ] as const)('%s, %i: %j', (lang, count, swim, fed, found, days) => {
+        expect(countText(count, lang)).toBe(swim);
+        expect(fedText(count, lang)).toContain(fed);
+        expect(searchFoundText(count, lang)).toContain(found);
+        expect(longDaysText(made, day(3 + count), lang)).toContain(days);
+    });
+
+    it.each([
+        ['en', 1, '1 fish swims in the tank: Nemo.'],
+        ['en', 2, '2 fish swim in the tank: Nemo and Nemo.'],
+        ['en', 1_000_000, '1000000 fish swim in the tank, including Nemo, Nemo and Nemo.'],
+        ['fr', 1, "1\u00a0poisson nage dans l'aquarium\u00a0: Nemo."],
+        ['fr', 2, "2\u00a0poissons nagent dans l'aquarium\u00a0: Nemo et Nemo."],
+        ['fr', 1_000_000, "1000000\u00a0poissons nagent dans l'aquarium, dont Nemo, Nemo et Nemo."]
+    ] as const)('%s, %i fish described: %j', (lang, count, described) => {
+        expect(
+            describedText(
+                Array.from({ length: count }, () => 'Nemo'),
+                lang
+            )
+        ).toBe(described);
     });
 });
 
