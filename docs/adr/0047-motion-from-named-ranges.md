@@ -12,7 +12,7 @@ The final audit of 2026-12-14 found the tank's motion fixed or inline: the water
 
 - **One shape of a range**: a pair, `Range = readonly [least, most]` (`src/tank/world/chance.ts`), drawn with `within`, a whole number with `drawCount`, each whole number as likely, the ends too. A pair had the fewer call sites to change and reads short in a block of ranges; a range with more beside it is an object holding it (`count` in `budget.ts`).
 - **Motion drawn, not set**: each motion constant becomes a named block of ranges beside its use, its unit in the name or a comment, drawn once a visit (the light, the decor's tempos) or once a piece (a bubble, a fade, a vent's burst, a star's flight).
-- **The middle stays**: each range's middle is the value it replaces, so the average tank looks as approved; a range widens only as the audit proposed, and motion stays calm.
+- **The middle stays**: each range's middle is the value it replaces, so the average tank looks as approved; a range widens only as the audit proposed, and motion stays calm. A phone's own range may sit lower where the wide one would leave its screen: its shooting star starts nearer its side and flies shorter, so it fades in sight.
 - **Surprise me draws any hue**: a fish drawn at random takes, for each part, a colour's band, each as likely, then any hue of it, or the theme's ink a tenth of the time (`drawColour` in `src/tank/maker/colours.ts`); the swatches stay what the maker offers. This supersedes, in [ADR 0034](0034-make-a-fish-on-the-fish.md), a fish drawn at random from the swatches only.
 - **Still stays still**: a drawn value never starts motion under reduced motion or the visitor's pause ([ADR 0010](0010-accessibility-and-motion.md)).
 

@@ -1,39 +1,52 @@
-// The shooting star's flight (descent-view.ts): either way, drawn within its ranges; the rain's drops, leaning alike
-// either way. The browser tests (e2e/tank-descent.spec.ts) fly it in the page.
+// The shooting star's flight (descent-view.ts): either way, drawn within its ranges, a phone's shorter; the rain's
+// drops, leaning alike either way. The browser
+// tests (e2e/tank-descent.spec.ts) fly it in the page.
 import { describe, expect, it } from 'vitest';
 import { dropGlyph, meteorFlight } from './descent-view.ts';
 import { seeded } from '../world/chance.ts';
+import type { Screen } from '../world/screen-kind.ts';
 
-describe('a shooting star', () => {
-    const flights = Array.from({ length: 200 }, (_, seed) => meteorFlight(seeded(seed)));
+/** Each screen's ranges: where a star starts from its side, and how far it flies, in rem. */
+const RANGES: Record<Screen, { across: [number, number]; along: [number, number] }> = {
+    wide: { across: [0.1, 0.6], along: [10, 18] },
+    phone: { across: [0.1, 0.5], along: [6, 10] }
+};
+
+/** The narrowest phone sky, in rem (360 px). */
+const PHONE_SKY = 22.5;
+
+describe.each(['wide', 'phone'] as const)('a shooting star on a %s screen', (screen) => {
+    const flights = Array.from({ length: 200 }, (_, seed) => meteorFlight(seeded(seed), screen));
 
     it('flies either way, its tail behind its head, its slant down the way it flies', () => {
-        const right = flights.filter(({ text }) => text === '----*');
-        const left = flights.filter(({ text }) => text === '*----');
-        expect(right.length + left.length).toBe(flights.length);
+        const right = flights.filter((flight) => !flight.left);
+        const left = flights.filter((flight) => flight.left);
         // About half each way
         expect(right.length).toBeGreaterThan(70);
         expect(left.length).toBeGreaterThan(70);
-        for (const { translate, rotate } of right) {
+        for (const { translate, rotate, text } of right) {
+            expect(text).toBe('----*');
             expect(translate).toMatch(/^\d/);
             expect(rotate).toBeGreaterThan(0);
         }
-        for (const { translate, rotate } of left) {
+        for (const { translate, rotate, text } of left) {
+            expect(text).toBe('*----');
             expect(translate).toMatch(/^-\d/);
             expect(rotate).toBeLessThan(0);
         }
     });
 
     it('starts from the side it leaves, mirrored, and flies within its ranges', () => {
-        for (const { across, top, wait, took, translate, rotate, text } of flights) {
+        const { across: start, along: far } = RANGES[screen];
+        for (const { left, across, top, wait, took, translate, rotate } of flights) {
             const [along, down] = translate.split(' ').map((rem) => Number.parseFloat(rem));
-            expect(Math.abs(along!)).toBeGreaterThanOrEqual(10);
-            expect(Math.abs(along!)).toBeLessThanOrEqual(18);
+            expect(Math.abs(along!)).toBeGreaterThanOrEqual(far[0]);
+            expect(Math.abs(along!)).toBeLessThanOrEqual(far[1]);
             expect(down).toBeGreaterThanOrEqual(2);
             expect(down).toBeLessThanOrEqual(6);
             // The slant matches the flight
             expect(Math.abs(rotate)).toBeCloseTo((Math.atan2(down!, Math.abs(along!)) * 180) / Math.PI, 1);
-            const [least, most] = text === '----*' ? [0.1, 0.6] : [0.4, 0.9];
+            const [least, most] = left ? [1 - start[1], 1 - start[0]] : start;
             expect(across).toBeGreaterThanOrEqual(least);
             expect(across).toBeLessThanOrEqual(most);
             expect(top).toBeGreaterThanOrEqual(8);
@@ -44,9 +57,25 @@ describe('a shooting star', () => {
             expect(took).toBeLessThanOrEqual(1);
         }
     });
+});
 
-    it('flies as it always did at the middle of each range: down to the right, 14 rem by 4, in 0.8 seconds', () => {
-        expect(meteorFlight(() => 0.5)).toMatchObject({ translate: '14.00rem 4.00rem', took: 0.8, text: '----*' });
+describe('a shooting star', () => {
+    it('flies as it always did at the middle of each range on a wide screen: down to the right, 14 rem by 4, in 0.8 seconds', () => {
+        expect(meteorFlight(() => 0.5, 'wide')).toMatchObject({
+            translate: '14.00rem 4.00rem',
+            took: 0.8,
+            text: '----*',
+            left: false
+        });
+    });
+
+    it('fades still in a phone sky, its whole flight from the side it leaves short of the far edge', () => {
+        for (let seed = 0; seed < 200; seed++) {
+            const { left, across, translate } = meteorFlight(seeded(seed), 'phone');
+            const from = left ? 1 - across : across;
+            const along = Math.abs(Number.parseFloat(translate));
+            expect(from * PHONE_SKY + along).toBeLessThan(PHONE_SKY);
+        }
     });
 });
 
