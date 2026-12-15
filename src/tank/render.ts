@@ -7,8 +7,6 @@ import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../shared/fish.ts';
 import { OVERHANG } from './bounds.ts';
 import type { Member } from './cast.ts';
-import { mouthOpen } from './feeding.ts';
-import type { Crumb } from './feeding.ts';
 import { GLYPHS, MONO } from './glyphs.ts';
 import { tint } from './hues.ts';
 import { LAUNCH } from './launch.ts';
@@ -18,8 +16,8 @@ import * as motifs from './pixel-art/motifs.ts';
 import { motifArt } from './pixel-art/svg.ts';
 import type { FishDrawer } from './school.ts';
 import { screen } from './screen.ts';
-import { clamp } from './sim.ts';
-import type { Bubble, Depth, Swimmer } from './sim.ts';
+import { clamp, mouthOpen } from './sim.ts';
+import type { Bubble, Crumb, Depth, Swimmer } from './sim.ts';
 import { poseOf } from './turns.ts';
 import type { Turn } from './turns.ts';
 
@@ -277,7 +275,7 @@ function paintSwimming(
  * not at each frame. A wave of about a pixel shows no steps. */
 const BEAT_PLACES = 12;
 
-/** Where a swimming fish's body's wave is drawn, its `beat` (radians, sim.ts) taken back to the last of its places
+/** Where a swimming fish's body's wave is drawn, its `beat` (radians, sim/swim.ts) taken back to the last of its places
  * in the beat: radians from 0 to a full beat. */
 export function beatPlace(beat: number): number {
     const step = (2 * Math.PI) / BEAT_PLACES;
@@ -565,7 +563,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 }
                 if (drawn.swims) swimAt(drawn.line, swimmer.beat, swimmer.pace);
                 // Its mouth, the head's last character, opens on a crumb and shuts: the other way's character a moment
-                const open = drawn.swims && !turn && mouthOpen(swimmer.gulp);
+                const open = drawn.swims && !turn && mouthOpen(swimmer.eating.gulp);
                 if (open !== drawn.open) {
                     const glyphs = drawn.line.querySelectorAll<HTMLElement>('.fish-glyph');
                     const mouth = facing === 'right' ? glyphs[glyphs.length - 1] : glyphs[0];

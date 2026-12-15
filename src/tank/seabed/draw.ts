@@ -55,7 +55,7 @@ export interface DrawnSeabed {
         tempo: number;
     };
     /** The top of what stands on the floor, sand or rock, in rows over the floor's foot, a column each from the
-     * plane's left; the layer they stand in, and its columns' width: crumbs of food rest there (sim.ts). */
+     * plane's left; the layer they stand in, and its columns' width: crumbs of food rest there (sim/meals.ts). */
     sand: { layer: HTMLElement; cell: number; tops: number[] };
     remove(): void;
 }

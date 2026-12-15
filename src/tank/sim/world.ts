@@ -1,0 +1,102 @@
+// The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test
+// runs it in Node. Every length is a CSS pixel of the tank; the renderer measures, the world only moves things.
+import { seeded } from '../chance.ts';
+import { aheadOf } from '../turns.ts';
+import { blowVents, riseBubbles } from './bubbles.ts';
+import { feed, restAt, sinkCrumbs } from './meals.ts';
+import { STEP, bobbed, clamp, lineOf, room, shapeOf } from './place.ts';
+import { fadeRipples } from './ripples.ts';
+import { release, swim } from './swim.ts';
+import { dropTurn, endTurn } from './turning.ts';
+import type { Tank, World } from './types.ts';
+
+/** The longest gap between two frames the world plays, in seconds. */
+const MAX_GAP = 0.25;
+
+/** Sets the vents' sequence apart from the world's. */
+const VENT_SALT = 0x5e_a7_e5_75;
+
+export function createWorld(seed: number, tank: Tank): World {
+    return {
+        tank,
+        t: 0,
+        fish: [],
+        held: undefined,
+        bubbles: [],
+        vents: [],
+        ripples: [],
+        bubbleId: 0,
+        random: seeded(seed),
+        ventRandom: seeded(seed ^ VENT_SALT),
+        pending: 0,
+        crumbs: [],
+        pinches: [],
+        crumbId: 0,
+        pinchId: 0
+    };
+}
+
+/** Ends every turn and every dive, fall or rise under way at once, brings in a fish still past a wall, at the wall,
+ * and levels every fish: for a tank held still, where no frame would finish them and every line is straight. */
+export function settleWorld(world: World): void {
+    const { tank } = world;
+    for (const fish of world.fish) {
+        endTurn(world, fish);
+        fish.dive = undefined;
+        fish.x = clamp(fish.x, tank.left, tank.left + room(tank, fish.width));
+        fish.y = bobbed(fish, world.t);
+        fish.pitch = 0;
+    }
+}
+
+/** Takes a fish out of the world (swapped for another): the lane it held is free again. */
+export function removeFish(world: World, id: string): void {
+    world.fish = world.fish.filter((fish) => fish.id !== id);
+    release(world, id);
+}
+
+/** The tank changed size (a resized window, a turned phone): every fish keeps its place relative to the walls. */
+export function resize(world: World, tank: Tank): void {
+    const before = world.tank;
+    world.tank = tank;
+    for (const fish of world.fish) {
+        fish.reach = aheadOf(fish.personality.turn, shapeOf(tank, fish));
+        // A turn drawn for the fish's old size would put its characters apart or on top of each other: dropped
+        if (fish.turn && (fish.turn.advance !== fish.width / fish.count || fish.turn.size !== fish.height))
+            dropTurn(fish);
+        const travel = room(before, fish.width);
+        const across = travel > 0 ? clamp((fish.x - before.left) / travel, 0, 1) : 0;
+        // One still past a wall stays as far out
+        const out = fish.x - clamp(fish.x, before.left, before.left + travel);
+        fish.x = tank.left + across * room(tank, fish.width) + out;
+        fish.line = lineOf(tank, fish.lane, fish.bob);
+        fish.y = bobbed(fish, world.t);
+    }
+    // Crumbs on the sand stay on it, as it is drawn now
+    for (const crumb of world.crumbs) if (crumb.rested !== undefined) crumb.y = restAt(tank, crumb.x);
+}
+
+/** One step of the world: the meals, then each fish, the crumbs, the vents, the bubbles and the ripples. */
+function step(world: World): void {
+    world.t += STEP;
+    feed(world);
+    for (const fish of world.fish) swim(world, fish);
+    sinkCrumbs(world);
+    blowVents(world);
+    riseBubbles(world);
+    fadeRipples(world);
+}
+
+/**
+ * Moves the world on by `seconds` of the page's time, in whole steps; the rest waits for the next call. A gap longer
+ * than MAX_GAP (a tab in the background, a debugger) moves it MAX_GAP only: the fish pick up where they were.
+ */
+export function advance(world: World, seconds: number): void {
+    // A frame time that is no time (NaN on a first frame, a clock that stepped back) would stop the world for good
+    if (!(seconds > 0)) return;
+    world.pending = Math.min(world.pending + seconds, MAX_GAP);
+    while (world.pending >= STEP) {
+        step(world);
+        world.pending -= STEP;
+    }
+}

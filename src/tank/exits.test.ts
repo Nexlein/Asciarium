@@ -1,5 +1,5 @@
-// The way a fish swapped out leaves the tank, drawn (src/tank/exits.ts). Swum in the world: src/tank/sim.test.ts; set
-// off by the school: src/tank/school.test.ts.
+// The way a fish swapped out leaves the tank, drawn (src/tank/exits.ts). Swum in the world:
+// src/tank/sim/leaving.test.ts; set off by the school: src/tank/school.test.ts.
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
 import { EXIT, planExit } from './exits.ts';

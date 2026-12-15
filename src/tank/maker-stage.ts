@@ -18,10 +18,10 @@ import { swimAt, swimmingSegments } from './render.ts';
 /** The way the preview's fish faces: the way it swims off once let go (maker.ts). */
 export const PREVIEW_FACING = 'right';
 
-/** How the fish swims on the spot: its pace (sim.ts), so its wave's beat and swing (swimAt); then, in milliseconds,
- * how long the eye shuts and how long it stays open, at least and at most; the parts lit in turn at the first look:
- * after how long, each how long after the last, for how long; a part changed settling; the die rolling, its faces
- * shown in turn. */
+/** How the fish swims on the spot: its pace (sim/swim.ts), so its wave's beat and swing (swimAt); then, in
+ * milliseconds, how long the eye shuts and how long it stays open, at least and at most; the parts lit in turn at the
+ * first look: after how long, each how long after the last, for how long; a part changed settling; the die rolling, its
+ * faces shown in turn. */
 const MOTION = {
     pace: 0.6,
     blink: { shut: 140, open: [2600, 5600] },

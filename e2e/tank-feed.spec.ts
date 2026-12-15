@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { MAX_CRUMBS } from '../src/tank/feeding.ts';
+import { MAX_CRUMBS } from '../src/tank/sim.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';

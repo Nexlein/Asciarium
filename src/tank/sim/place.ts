@@ -1,0 +1,90 @@
+// Where a fish is: the walls, its lanes and its line, its bob about it, its shape for a turn. Shared by every module
+// that moves a fish.
+import { diveAt } from '../launch.ts';
+import type { TurnShape } from '../turns.ts';
+import type { Swimmer, Tank, World } from './types.ts';
+
+/** One step of the world, in seconds: as often as most screens draw. */
+export const STEP = 1 / 60;
+/** How much of its bob a held fish keeps, about where it was caught: a float of a few pixels, so a mouse kept still
+ * stays on it. */
+const HELD_BOB = 0.2;
+
+/** This value kept between `low` and `high`; `low` when there is no room between them. */
+export function clamp(value: number, low: number, high: number): number {
+    return Math.max(low, Math.min(high, value));
+}
+
+/** How far a fish's left edge may travel: none in a tank narrower than the fish, which then stays at the left wall. */
+export function room(tank: Tank, width: number): number {
+    return Math.max(tank.right - width - tank.left, 0);
+}
+
+/** Whether a fish is still past a wall, coming in (addFish): out of the tank, and out of sight. */
+export function pastWall(tank: Tank, fish: Pick<Swimmer, 'x' | 'width'>): boolean {
+    return fish.x < tank.left || fish.x > tank.left + room(tank, fish.width);
+}
+
+/** Whether a fish swims in sight: past no wall, and done diving in or rising from the floor (addFish). */
+export function inSight(world: World, fish: Swimmer): boolean {
+    return !fish.dive && !pastWall(world.tank, fish);
+}
+
+/** A dive starts with its line's top this share of its height below the surface: just under it. */
+const DIVE_UNDER = 0.25;
+
+/** How far above a line at `level` a fish of this `height` is just under the surface, as a dive starts (`up`); below 0,
+ * how far below it the bottom of the water is (`down`). */
+export function heightTo(tank: Tank, height: number, level: number, way: 'up' | 'down'): number {
+    return way === 'up' ? Math.max(level - tank.surface - height * DIVE_UNDER, 0) : level - tank.bottom;
+}
+
+/** The lane whose line is nearest `y`: the top or the bottom one, from beyond the water. */
+export function laneAt(tank: Tank, y: number, bob: number): number {
+    const span = tank.bottom - tank.top - 2 * bob;
+    return span > 0 ? clamp((y - tank.top - bob) / span, 0, 1) : 0;
+}
+
+/** The line of a lane: its bob stays inside the tank, unless the tank is lower than the bob. */
+export function lineOf(tank: Tank, lane: number, bob: number): number {
+    return tank.top + bob + lane * Math.max(tank.bottom - tank.top - 2 * bob, 0);
+}
+
+/** Where in its bob a fish is at `t`, from -1 (top) to 1 (bottom): its path's wave, and a quicker one under it. */
+export function sway(fish: Pick<Swimmer, 'phase' | 'personality'>, t: number): number {
+    const { rate, wobble, kick } = fish.personality.swim.path;
+    const at = t * rate + fish.phase;
+    return (1 - wobble) * Math.sin(at) + wobble * Math.sin(kick * at + fish.phase);
+}
+
+/** How much of its bob a fish swims through, going this share of its speed: a little of it at rest. */
+export function bobReach(going: number): number {
+    return HELD_BOB + (1 - HELD_BOB) * going;
+}
+
+/** Where a fish is up and down at `t`: held, its bob shrinks about where it was caught, and grows back as it swims
+ * off; a hop lifts it, less as it brakes, so a fish held mid-hop stays under a mouse kept still; a dive has it above
+ * its line still, less and less (launch.ts), and a fall above that, faster and faster; a way out up or down takes it
+ * away from its line, faster and faster. */
+export function bobbed(
+    fish: Pick<Swimmer, 'line' | 'bob' | 'phase' | 'going' | 'rest' | 'lift' | 'personality' | 'dive' | 'exit'>,
+    t: number
+): number {
+    const reach = bobReach(fish.going);
+    const { dive, exit } = fish;
+    const falling = dive?.fall ? dive.fall.height * (1 - (dive.fall.time / dive.fall.took) ** 2) : 0;
+    // A way out up or down is a dive or a rise run backwards: slow from its line, faster and faster away
+    const going = exit && exit.way !== 'side' ? exit.height * diveAt(1 - exit.time / exit.took).drop : 0;
+    const above = (dive ? dive.height * diveAt(dive.time / dive.took).drop + falling : 0) + going;
+    return fish.line + fish.bob * (sway(fish, t) * reach + fish.rest * (1 - reach)) - fish.lift * reach - above;
+}
+
+/** A fish's shape, for its turns: how far a U may rise or sink, its line's bob and a hop's lift kept in the tank. */
+export function shapeOf(tank: Tank, fish: Swimmer): TurnShape {
+    return {
+        count: fish.count,
+        advance: fish.width / fish.count,
+        size: fish.height,
+        room: { up: fish.line - fish.bob - fish.lift - tank.top, down: tank.bottom - fish.line - fish.bob }
+    };
+}
