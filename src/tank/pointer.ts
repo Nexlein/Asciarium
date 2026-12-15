@@ -5,7 +5,7 @@
 // mouse pressed on the water lets go too, of a fish held for the visitor (a link's, attention.ts). Held
 // still (the pause, reduced motion), the water takes no ring or press: they would wait, and play out once it goes
 // again. A fish still shows. Feeding, a press on the water drops a pinch of food above it instead, over a fish too:
-// a mouse over a fish still holds it (feed.ts).
+// a mouse over a fish still holds it (feed-button.ts).
 import { holdStill } from '../ui/motion.ts';
 import type { Member } from './world/cast.ts';
 import { ripple, tap } from './world/sim.ts';
@@ -37,7 +37,7 @@ export interface PointerHandlers {
     hover(member: Member | undefined): void;
     /** A finger or a pen tapped this fish, or the water (undefined); a mouse pressed the water. */
     press(member: Member | undefined): void;
-    /** Whether a press on the water drops a pinch of food (feed.ts). */
+    /** Whether a press on the water drops a pinch of food (feed-button.ts). */
     feeding(): boolean;
     /** A pinch of food falls in above this point across, in the tank's pixels. */
     feed(x: number): void;

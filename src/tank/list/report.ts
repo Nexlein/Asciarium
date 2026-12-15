@@ -3,7 +3,7 @@
 // what became of it. Built with textContent.
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
-import type { ReportResult } from '../data.ts';
+import type { ReportResult } from '../client.ts';
 import { askText, reportText } from '../words.ts';
 
 /** The foot's parts in the list's pane (index.html): the pane, marked while it asks, the foot, the button that

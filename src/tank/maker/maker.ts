@@ -1,13 +1,13 @@
 // Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of
 // glass under the words, in the list's place (pane.ts), opened by the button beside the count while this browser has
 // no fish. Its fields (maker-fields.ts) start from a fish drawn at random. The pane sends the fish with a form token
-// the page times (data.ts), and the tank takes it (own.ts). Built with textContent.
+// the page times (client.ts), and the tank takes it (own.ts). Built with textContent.
 import type { OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
 import { deferred } from '../../core/deferred.ts';
 import type { Lang } from '../../core/lang.ts';
-import { createFishSender } from '../data.ts';
-import type { MakeOutcome } from '../data.ts';
+import { createFishSender } from '../client.ts';
+import type { MakeOutcome } from '../client.ts';
 import { LAUNCH } from '../world/launch.ts';
 import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
@@ -99,7 +99,7 @@ export function createMaker(parts: MakerParts, lang: Lang, panes: Panes, to: Mak
     // fish went; there, a name's or a link's refusal says which fish it is about. A name or a link refused takes the
     // focus to its field, a link's tab shown, unless the visitor put it elsewhere meanwhile; then, a link's field in a
     // tab not shown, the foot says to check the links. The name is always in sight. Any other refusal dropped the
-    // token, spent or not worth keeping (data.ts): a new one comes ahead, so the next try waits for nothing
+    // token, spent or not worth keeping (client.ts): a new one comes ahead, so the next try waits for nothing
     const afterSend = (made: MakeOutcome, from: MakerFields) => {
         if (made.outcome === 'made') to.made(made.fish);
         else if (made.outcome === 'has-fish') to.found(made.mine);

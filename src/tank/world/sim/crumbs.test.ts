@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
 import { GLYPHS } from '../glyphs.ts';
-import { CHASERS, PINCH, drawPinch, mealFor, moveCrumb } from './feeding.ts';
-import type { Crumb } from './feeding.ts';
+import { CHASERS, PINCH, drawPinch, mealFor, moveCrumb } from './crumbs.ts';
+import type { Crumb } from './crumbs.ts';
 import { STEP } from './place.ts';
 
 /** A crumb drawn for a test, sinking from `y`. */

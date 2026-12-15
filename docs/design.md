@@ -160,7 +160,7 @@ The landscape is thin lines of characters (`GRID` in `src/tank/seabed/grid.ts`),
 
 ## Fish on the page
 
-The tank asks `GET /api/fish` and `GET /api/me` together (`src/tank/data.ts`), puts the cast in the world (`src/tank/world/school.ts`) and draws each fish as a line of text (`src/tank/draw/render.ts`). When `/api/me` does not answer, the visitor's fish is unknown, never taken for none: it swims as anyone's, with no reports and no maker, until a quiet retry (after `RETRY_WAIT`, or when the network comes back) finds it.
+The tank asks `GET /api/fish` and `GET /api/me` together (`src/tank/client.ts`), puts the cast in the world (`src/tank/world/school.ts`) and draws each fish as a line of text (`src/tank/draw/render.ts`). When `/api/me` does not answer, the visitor's fish is unknown, never taken for none: it swims as anyone's, with no reports and no maker, until a quiet retry (after `RETRY_WAIT`, or when the network comes back) finds it.
 
 | What               | How                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -264,7 +264,7 @@ A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([
 
 ## Feeding the fish
 
-Food dropped in the water, for any visitor ([ADR 0038](adr/0038-feeding-the-fish.md)): `src/tank/panes/feed.ts` takes the button and says what came of it, `src/tank/world/sim/feeding.ts` draws a pinch and moves its crumbs, `src/tank/world/sim/meals.ts` sends the hungry fish to them.
+Food dropped in the water, for any visitor ([ADR 0038](adr/0038-feeding-the-fish.md)): `src/tank/panes/feed-button.ts` takes the button and says what came of it, `src/tank/world/sim/crumbs.ts` draws a pinch and moves its crumbs, `src/tank/world/sim/meals.ts` sends the hungry fish to them.
 
 | What            | How                                                                                                                                                                                                                                                                                                                                                                                |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

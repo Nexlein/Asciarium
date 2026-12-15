@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAIN_APPETITE, PLAIN_SWIM } from '../personality.ts';
 import type { Appetite } from '../personality.ts';
 import { addFish } from './entering.ts';
-import { GULP_TIME, MAX_CRUMBS, PINCH, mouthOpen } from './feeding.ts';
+import { GULP_TIME, MAX_CRUMBS, PINCH, mouthOpen } from './crumbs.ts';
 import { TANK } from './fixture.ts';
 import { full, pinchNews, scatter } from './meals.ts';
 import { STEP } from './place.ts';

@@ -62,7 +62,7 @@ export function hintParts(words: HTMLElement): HintParts | undefined {
 
 /** What the hint asks of the tank. */
 export interface HintHandlers {
-    /** Whether the button to feed shows (feed.ts): not with reduced motion. Paused, it shows, off for now, and the
+    /** Whether the button to feed shows (feed-button.ts): not with reduced motion. Paused, it shows, off for now, and the
      * hint still asks for it. */
     feeds(): boolean;
     /** It showed or folded: the words are laid out again. */

@@ -1,14 +1,14 @@
 // The fish and the crumbs (docs/adr/0038-feeding-the-fish.md): hunger, which fish goes for which crumb, its chase
-// and its gulp. What needs no fish, the pinch and a crumb's fall, is feeding.ts's.
-import { GULP_TIME, MAX_CRUMBS, atMouth, drawPinch, inWater, mealFor, moveCrumb, reaches } from './feeding.ts';
-import type { Crumb, Eater, Head } from './feeding.ts';
+// and its gulp. What needs no fish, the pinch and a crumb's fall, is crumbs.ts's.
+import { GULP_TIME, MAX_CRUMBS, atMouth, drawPinch, inWater, mealFor, moveCrumb, reaches } from './crumbs.ts';
+import type { Crumb, Eater, Head } from './crumbs.ts';
 import { blow, surfaceAt } from './bubbles.ts';
 import { STEP, clamp, laneAt, lineOf, pastWall } from './place.ts';
 import { ripple } from './ripples.ts';
 import type { Swimmer, Tank, World } from './types.ts';
 
 /** A fish going for a crumb climbs or dives toward it this many pixels a second, at most: faster than a crumb sinks
- * (KINDS in feeding.ts). Done, it goes back to its lane, this many lanes a second at most. One full swims SATED_SLOW
+ * (KINDS in crumbs.ts). Done, it goes back to its lane, this many lanes a second at most. One full swims SATED_SLOW
  * slower, easing back to its pace over SATED_TIME seconds; full is a hunger under FULL. */
 const CHASE_CLIMB = 80;
 export const HOME_CLIMB = 0.08;
@@ -43,7 +43,7 @@ function mouthOf(fish: Swimmer): { x: number; y: number } {
     return { x: fish.facing === 'right' ? fish.x + fish.width : fish.x, y: fish.y + fish.height / 2 };
 }
 
-/** A fish's head as feeding.ts sees it: its front half and a character ahead, its mouth's height. */
+/** A fish's head as crumbs.ts sees it: its front half and a character ahead, its mouth's height. */
 function headOf(fish: Swimmer): Head {
     const middle = fish.x + fish.width / 2;
     const character = fish.width / fish.count;
@@ -83,7 +83,7 @@ function mayEat(world: World, fish: Swimmer): boolean {
     return fish.depth > 0 && fish.id !== world.held && !fish.dive && !fish.exit && !pastWall(world.tank, fish);
 }
 
-/** A fish as feeding.ts sees it: its mouth, how soon and how far it sees a crumb, and the heights its mouth reaches. */
+/** A fish as crumbs.ts sees it: its mouth, how soon and how far it sees a crumb, and the heights its mouth reaches. */
 function eaterOf(world: World, fish: Swimmer): Eater {
     const { notice, sight } = fish.personality.appetite;
     const half = fish.height / 2;

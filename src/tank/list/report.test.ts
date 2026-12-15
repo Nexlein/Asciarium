@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { member, numbered } from '../../../tests/fixtures.ts';
 import type { Member } from '../world/cast.ts';
-import type { ReportResult } from '../data.ts';
+import type { ReportResult } from '../client.ts';
 import { createReporting } from './report.ts';
 import type { ReportParts } from './report.ts';
 

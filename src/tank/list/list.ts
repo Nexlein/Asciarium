@@ -9,7 +9,7 @@
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
-import type { ReportResult } from '../data.ts';
+import type { ReportResult } from '../client.ts';
 import { downloadFish } from '../card/download.ts';
 import { rowPieces } from '../card/facts.ts';
 import { linkList } from '../card/link-list.ts';

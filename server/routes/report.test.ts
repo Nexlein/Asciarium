@@ -79,7 +79,7 @@ describe('POST /api/report', () => {
         const target = await store.inner.create(newFish('Target'));
         const reporter = await store.inner.create(aged('A'));
         expect((await send(settings, target.id, reporter)).status).toBe(204);
-        // The page waits for this many (src/tank/data.ts): one more, and it could give up on a report taken
+        // The page waits for this many (src/tank/client.ts): one more, and it could give up on a report taken
         expect(store.calls).toEqual(['find', 'take', 'report']);
         expect(store.calls).toHaveLength(REPORT_STORE_CALLS);
     });

@@ -496,7 +496,7 @@
 }
 
 /* The tank's cursors (src/tank/pixel-art/cursors.ts, docs/adr/0041-the-tank-s-cursors.md), in pixels: a hook over a fish
-   (.fish), crumbs while feeding, a press there dropping a pinch (src/tank/panes/feed.ts), each theme's own (cursors.css).
+   (.fish), crumbs while feeding, a press there dropping a pinch (src/tank/panes/feed-button.ts), each theme's own (cursors.css).
    The system's cursors on the water, over the words, the panes and a card, as a visitor's larger cursor still serves
    there; and wherever cursors.css names none: in forced colours, in a browser that takes no image-set() in a cursor,
    and without the script, which sets the theme */
@@ -1248,7 +1248,7 @@ html:not(.js) .intro-fish {
 }
 
 /* Each line in words for the screen's pointer: a mouse points, a finger taps. The line for food only while the button
-   to feed shows (reduced motion hides it, feed.ts) */
+   to feed shows (reduced motion hides it, feed-button.ts) */
 .hint-touch {
     display: none;
 }

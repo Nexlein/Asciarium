@@ -9,7 +9,7 @@ import type { Lang } from '../../core/lang.ts';
 import { DICTIONARIES } from '../../i18n/dictionaries.ts';
 import { stranger } from '../world/cast.ts';
 import type { Member } from '../world/cast.ts';
-import type { Found } from '../data.ts';
+import type { Found } from '../client.ts';
 import { rowPieces } from '../card/facts.ts';
 import { searchFoundText, spokenText } from '../words.ts';
 
@@ -34,7 +34,7 @@ export function searchParts(pane: HTMLElement): SearchParts | undefined {
 
 /** What the search asks of the list. */
 export interface SearchHandlers {
-    /** The swimming fish with this link (data.ts: searchLink). */
+    /** The swimming fish with this link (client.ts: searchLink). */
     find(search: Search): Promise<Found>;
     /** The fish swimming now: a fish found among them shows its marks. */
     cast(): readonly Member[];

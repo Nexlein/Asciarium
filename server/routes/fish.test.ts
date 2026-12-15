@@ -324,7 +324,7 @@ describe('POST /api/fish', () => {
         const response = await make(settings, { changes: { cookie: cookieFor(lost, settings) } });
         expect(response.status).toBe(201);
         expect(response.headers.get('Set-Cookie')).not.toContain(lost);
-        // The page waits for this many (src/tank/data.ts): one more, and it could give up on a fish made
+        // The page waits for this many (src/tank/client.ts): one more, and it could give up on a fish made
         expect(store.calls).toEqual(['find', 'spendNonce', 'take', 'create']);
         expect(store.calls).toHaveLength(MAKE_STORE_CALLS);
     });

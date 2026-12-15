@@ -7,8 +7,8 @@ import {
     TOKEN_MIN_AGE_MS
 } from '../../shared/api.ts';
 import type { NewFish } from '../../shared/api.ts';
-import { TOKEN_KEEP_MS, createFishSender, loadFish, loadMe, saveLinks, searchLink, sendReport } from './data.ts';
-import type { Draft, FishSender } from './data.ts';
+import { TOKEN_KEEP_MS, createFishSender, loadFish, loadMe, saveLinks, searchLink, sendReport } from './client.ts';
+import type { Draft, FishSender } from './client.ts';
 import { NEMO, numbered } from '../../tests/fixtures.ts';
 
 type Answer = [number, unknown];

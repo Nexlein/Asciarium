@@ -1,7 +1,7 @@
 // What the world is made of (world.ts): the tank, the fish, the bubbles, the ripples and the vents. Plain data, no
 // DOM; the modules beside it move them.
 import type { Random } from '../chance.ts';
-import type { Crumb, Pinch } from './feeding.ts';
+import type { Crumb, Pinch } from './crumbs.ts';
 import type { Personality } from '../personality.ts';
 import type { Turn } from '../turns.ts';
 
@@ -120,7 +120,7 @@ export interface Swimmer {
     eating: {
         /** How hungry it is, from 0 (full) to 1 (starving): it grows back in its own time (`appetite.regrow`). */
         hunger: number;
-        /** The crumb it goes for, by id, if any (feeding.ts), and the lane it swam in before, to go back to after. */
+        /** The crumb it goes for, by id, if any (crumbs.ts), and the lane it swam in before, to go back to after. */
         meal: number | undefined;
         home: number | undefined;
         /** Seconds left of its gulp, its mouth open then shut on a crumb; seconds it still swims slower, full. */
