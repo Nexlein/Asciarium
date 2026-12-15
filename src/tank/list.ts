@@ -170,10 +170,11 @@ export function createList(parts: ListParts, lang: Lang, to: ListHandlers): List
         at = index;
         next.option.setAttribute('aria-selected', 'true');
         next.option.tabIndex = 0;
-        if (focus) next.option.focus();
         to.look(next.member);
         showLinks(next.member);
         reporting.follow();
+        // Focused once the links and the foot are in place: they shrink the rows, which could hide a row focused before
+        if (focus) next.option.focus();
     };
     // Download and Copy link are off with no fish chosen: the last one gone while the list was open
     const offer = () => {
