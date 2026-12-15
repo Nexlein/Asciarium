@@ -49,26 +49,26 @@ const TENTACLE = { swing: [6, 12], wave: [0.12, 0.26] } as const;
 const BOB = [4, 8] as const;
 /** The share of its round a snail or a shrimp rests at each end, from none to this. */
 const REST_AT_END = 0.25;
-/** Where on its way the crab stops, as a share of its crossing, and for how long, in milliseconds; and how long it
- * stays away between crossings. */
-const HALT = { at: [0.3, 0.7], for: 2600 } as const;
+/** Where on its way the crab stops, as a share of its crossing, and for how long, in milliseconds, drawn for each
+ * crossing; and how long it stays away between crossings. */
+const HALT = { at: [0.3, 0.7], for: [1800, 3400] } as const;
 const AWAY = [25_000, 60_000] as const;
 /** The crab's bursts, in steps, and its rests between them, in milliseconds. */
 const BURST = [3, 9] as const;
 const REST = [200, 900] as const;
 
 /** The crab's way across, a step a column: when it reaches each, and how long it rests there; and when its long stop
- * starts, `halt` of the way across. */
-function scuttle(count: number, step: number, halt: number) {
+ * starts, `halt.at` of the way across, for `halt.for` milliseconds. */
+function scuttle(count: number, step: number, halt: { at: number; for: number }) {
     const steps: { index: number; at: number; rest: number }[] = [];
-    const stop = Math.round((count - 1) * halt);
+    const stop = Math.round((count - 1) * halt.at);
     let time = 0;
     let burst = 0;
     let stopsAt = 0;
     for (let index = 0; index < count; index++) {
         let rest = 0;
         if (index === stop) {
-            rest = HALT.for;
+            rest = halt.for;
             stopsAt = time;
         } else if (--burst <= 0) {
             burst = drawCount(Math.random, BURST);
@@ -216,7 +216,8 @@ export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
         // across, either way: each crossing drawn anew. The first starts somewhere along its way
         let crossing: Animation[] = [];
         const cross = (path: Way, first: boolean) => {
-            const { steps, halt } = scuttle(path.length, paced(PACE.crabStep, crab), within(random, HALT.at));
+            const stop = { at: within(random, HALT.at), for: within(random, HALT.for) };
+            const { steps, halt } = scuttle(path.length, paced(PACE.crabStep, crab), stop);
             const end = steps.at(-1)!.at;
             const total = end + within(random, AWAY);
             const at = (time: number) => time / total;
@@ -242,8 +243,8 @@ export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
             };
             const next = [
                 endless(crab.element, keyframes, timing),
-                endless(crab.walk, stopped(at(halt), at(HALT.for), false), timing),
-                endless(crab.halt, stopped(at(halt), at(HALT.for), true), timing),
+                endless(crab.walk, stopped(at(halt), at(stop.for), false), timing),
+                endless(crab.halt, stopped(at(halt), at(stop.for), true), timing),
                 ...crab.steps.map((step, pose) => endless(step, legs[pose]!, timing))
             ];
             for (const animation of crossing) animation.cancel();

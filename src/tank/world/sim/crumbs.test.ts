@@ -61,6 +61,27 @@ describe('a crumb', () => {
         expect(falls.at(-1)!).toBeGreaterThan(falls[5]!);
     });
 
+    it('rests on the sand and fades each in a time of its own, within its ranges', () => {
+        const crumbs = Array.from({ length: 40 }, (_, seed) =>
+            drawPinch(seeded(seed), { x: 500, top: 30 }, 0, 0, Infinity)
+        ).flat();
+        for (const { rest, fade } of crumbs) {
+            expect(rest).toBeGreaterThanOrEqual(6);
+            expect(rest).toBeLessThanOrEqual(10);
+            expect(fade).toBeGreaterThanOrEqual(1.5);
+            expect(fade).toBeLessThanOrEqual(2.5);
+        }
+        expect(new Set(crumbs.map(({ rest }) => rest)).size).toBe(crumbs.length);
+        // On the sand, it shows whole for its rest, half way through its fade half, then goes
+        const crumb = { ...crumbAt(500, 580), rest: 7, fade: 2 };
+        crumb.rested = 0;
+        moveCrumb(crumb, 6.9, walls, sand);
+        expect(crumb.opacity).toBe(1);
+        moveCrumb(crumb, 1.1, walls, sand);
+        expect(crumb.opacity).toBeCloseTo(0.5);
+        expect(moveCrumb(crumb, 1, walls, sand)).toBe(false);
+    });
+
     it('rests on the sand where it lands, fades there, and goes', () => {
         const crumb = crumbAt(500, 580);
         let left = true;
