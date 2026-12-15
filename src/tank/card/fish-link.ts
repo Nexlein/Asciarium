@@ -3,7 +3,7 @@
 // its card or the list's foot, with a tick a moment in place of the button's icon.
 import { readFishNumber } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
-import { showIcon } from '../pill.ts';
+import { showIcon } from '../panes/pill.ts';
 import { COPIED, COPY } from '../pixel-art/icons.ts';
 import { copiedText } from '../words.ts';
 

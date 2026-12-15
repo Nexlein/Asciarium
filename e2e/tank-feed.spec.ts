@@ -1,4 +1,4 @@
-// Feeding the fish (src/tank/feed.ts), as the production build serves it: the button turned on by a mouse or a
+// Feeding the fish (src/tank/panes/feed.ts), as the production build serves it: the button turned on by a mouse or a
 // finger, a press on the water dropping crumbs; a key dropping them at once and the status line saying how many fish
 // came; Escape, a pane, the pause and reduced motion turning it off.
 import type { Page } from '@playwright/test';

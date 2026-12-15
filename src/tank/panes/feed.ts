@@ -6,11 +6,11 @@
 // eat some or the crumbs on the sand fade: the water loses its cursor for food, and the button, once off, reads as
 // unavailable. A moment after a pinch falls in, the status line says how many fish came to eat. Reduced motion hides
 // the button, the pause turns it off: no food falls in still water. Nothing is sent: the crumbs are this visit's only.
-import type { Lang } from '../core/lang.ts';
-import { holdStill, prefersReducedMotion } from '../ui/motion.ts';
-import { FOOD } from './pixel-art/icons.ts';
+import type { Lang } from '../../core/lang.ts';
+import { holdStill, prefersReducedMotion } from '../../ui/motion.ts';
+import { FOOD } from '../pixel-art/icons.ts';
 import { showIcon } from './pill.ts';
-import { fedText, fullText } from './words.ts';
+import { fedText, fullText } from '../words.ts';
 
 /** How long the status line keeps what it said, in milliseconds: emptied, it says the same again for the next pinch. */
 const SAID_FOR = 4000;

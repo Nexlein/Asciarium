@@ -13,8 +13,8 @@ import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
 import { PREVIEW_FACING } from './maker-stage.ts';
 import type { PreviewBox } from './maker-stage.ts';
-import { focusFree } from '../pane.ts';
-import type { Panes } from '../pane.ts';
+import { focusFree } from '../panes/pane.ts';
+import type { Panes } from '../panes/pane.ts';
 import { linkErrorText, makeFailedText, nameErrorText, notAddedText } from '../words.ts';
 
 /** What the maker asks of the page. */

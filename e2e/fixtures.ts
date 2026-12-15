@@ -1,11 +1,11 @@
 // A `page` that fails the test on any console error, uncaught exception or CSP violation, so every scenario also checks
 // that nothing broke silently; `allowedErrors` lets a test expect a message. The portfolio's own (e2e/fixtures.ts
 // there). The page's arrival from above the water (src/tank/draw/descent-view.ts) is landed at once, as a key pressed as the
-// page loads lands it, unless a test asks for `descent`; the hint a first visit finds (src/tank/hint.ts) is put away,
+// page loads lands it, unless a test asks for `descent`; the hint a first visit finds (src/tank/panes/hint.ts) is put away,
 // as a visitor who saw it finds the page, unless a test asks for `hint`: every other test starts with the tank as it
 // always was.
 import { test as base, expect } from '@playwright/test';
-import { HINT_KEY } from '../src/tank/hint.ts';
+import { HINT_KEY } from '../src/tank/panes/hint.ts';
 
 /** Firefox reports a font download cut short by a redirect (status NS_BINDING_ABORTED) as an error: it is not one. */
 const abortedByNavigation = (text: string) =>

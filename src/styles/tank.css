@@ -496,7 +496,7 @@
 }
 
 /* The tank's cursors (src/tank/pixel-art/cursors.ts, docs/adr/0041-the-tank-s-cursors.md), in pixels: a hook over a fish
-   (.fish), crumbs while feeding, a press there dropping a pinch (src/tank/feed.ts), each theme's own (cursors.css).
+   (.fish), crumbs while feeding, a press there dropping a pinch (src/tank/panes/feed.ts), each theme's own (cursors.css).
    The system's cursors on the water, over the words, the panes and a card, as a visitor's larger cursor still serves
    there; and wherever cursors.css names none: in forced colours, in a browser that takes no image-set() in a cursor,
    and without the script, which sets the theme */
@@ -868,10 +868,10 @@ html:not(.js) .intro-fish {
     rotate: 225deg;
 }
 
-/* The list of fish, the maker and the visitor's own links (src/tank/list/list.ts, src/tank/maker/maker.ts, src/tank/my-links.ts):
+/* The list of fish, the maker and the visitor's own links (src/tank/list/list.ts, src/tank/maker/maker.ts, src/tank/panes/my-links.ts):
    a pane of glass under the words, one at a time, what it holds scrolling inside, kept within the room the tank leaves
-   under them (--room, src/tank/pane.ts) less a gap above the floor, though never shorter than a few rows. It slides in,
-   unless motion is reduced. The hint hangs where a pane would (src/tank/hint.ts) */
+   under them (--room, src/tank/panes/pane.ts) less a gap above the floor, though never shorter than a few rows. It slides in,
+   unless motion is reduced. The hint hangs where a pane would (src/tank/panes/hint.ts) */
 .fish-list,
 .fish-maker,
 .links-pane,
@@ -1181,9 +1181,9 @@ html:not(.js) .intro-fish {
     margin-top: 6px;
 }
 
-/* The hint a first visit finds (src/tank/hint.ts): a small pane of glass where a pane hangs, a line for each thing to
+/* The hint a first visit finds (src/tank/panes/hint.ts): a small pane of glass where a pane hangs, a line for each thing to
    do, ticked as it is done, [ ] then [x], the x in --signal and the line muted. It rises once from the water, its
-   bubbles before it (src/tank/hint.ts), which are out of sight otherwise. An open pane covers it, measured all the
+   bubbles before it (src/tank/panes/hint.ts), which are out of sight otherwise. An open pane covers it, measured all the
    same: a fish's card keeps clear of it. No :has() here: it would leave the hint over a pane in Firefox before 121 */
 .hint {
     display: grid;
@@ -1193,7 +1193,7 @@ html:not(.js) .intro-fish {
     font: 400 0.875rem/1.5 var(--font-mono);
 }
 
-/* Under an open pane (data-pane-open, src/tank/pane.ts): out of sight and out of the Tab order, measured still */
+/* Under an open pane (data-pane-open, src/tank/panes/pane.ts): out of sight and out of the Tab order, measured still */
 .intro[data-pane-open] > .hint {
     visibility: hidden;
 }
@@ -1945,7 +1945,7 @@ html:not(.js) .intro-fish {
 }
 
 /* The name's and each link's error: always in the page, so screen readers hear it as it speaks
-   (src/tank/field-error.ts). Empty, it takes no room, out of the flow: no grid row nor gap, and none of the paragraph
+   (src/tank/panes/field-error.ts). Empty, it takes no room, out of the flow: no grid row nor gap, and none of the paragraph
    spacing a visitor's own text spacing adds (WCAG 1.4.12) */
 .maker-error:empty,
 .link-error:empty {

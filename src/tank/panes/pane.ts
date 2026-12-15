@@ -3,7 +3,7 @@
 // keeps within the room left there (--room, less --room-gap, in src/styles/tank.css). Also, for the maker and the tank
 // (own.ts, tank.ts): whether a late answer may move the focus; for any pane's Escape and the card's (attention.ts), a
 // key that belongs to a composition; and the box of the words with what hangs under them, the hint too (hint.ts).
-import type { Box } from './world/sim.ts';
+import type { Box } from '../world/sim.ts';
 
 /** The words an open pane hangs under, and the tank they sit in. Undefined while the pane is hidden. */
 function placeOf(pane: HTMLElement): { words: HTMLElement; tank: HTMLElement } | undefined {

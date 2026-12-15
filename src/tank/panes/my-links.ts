@@ -3,16 +3,16 @@
 // fields (links.ts) start from the links the fish has and keep what was typed from one opening to the next, as the
 // maker's do. Save sends them all, an empty field taking its link off (data.ts: saveLinks), and the tank takes the
 // fish as the API now keeps it (own.ts). Built with textContent.
-import type { Fish } from '../../shared/fish.ts';
-import type { Lang } from '../core/lang.ts';
-import { saveLinks } from './data.ts';
-import type { LinksOutcome } from './data.ts';
-import { linkFields } from './maker/link-fields.ts';
-import type { LinkFields } from './maker/link-fields.ts';
+import type { Fish } from '../../../shared/fish.ts';
+import type { Lang } from '../../core/lang.ts';
+import { saveLinks } from '../data.ts';
+import type { LinksOutcome } from '../data.ts';
+import { linkFields } from '../maker/link-fields.ts';
+import type { LinkFields } from '../maker/link-fields.ts';
 import { focusFree } from './pane.ts';
 import type { Panes } from './pane.ts';
-import { paint } from './draw/render.ts';
-import { linkErrorText, linksText } from './words.ts';
+import { paint } from '../draw/render.ts';
+import { linkErrorText, linksText } from '../words.ts';
 
 /** The pane's parts in the page (index.html): the button beside the count, and in the pane the fish and its name,
  * the place for the fields, the line that says what became of the links sent, and its two buttons. */

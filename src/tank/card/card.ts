@@ -13,7 +13,7 @@ import { downloadFish } from './download.ts';
 import { facts, piece } from './facts.ts';
 import { copier } from './fish-link.ts';
 import { linkList } from './link-list.ts';
-import { bracket, pillIcon } from '../pill.ts';
+import { bracket, pillIcon } from '../panes/pill.ts';
 import { DOWNLOAD } from '../pixel-art/icons.ts';
 import { glowLike } from '../draw/render.ts';
 import type { NameBox } from '../draw/render.ts';
