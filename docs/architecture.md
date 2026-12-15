@@ -44,6 +44,7 @@ Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
 
 - Every file in `api/` becomes a function: helpers and tests stay out of it.
 - Relative imports name the `.ts` file: `tsconfig.node.json` (`nodenext`) refuses an import without an extension, and `tests/imports.test.ts` refuses a `.js` one. Vercel runs `.ts` specifiers (checked on a preview), and plain `node` needs them, so the moderation script can import `server/`.
+- `src/tank/world/` is the engine without the page, tested in Node: it imports only itself and `shared/`, types included; its tests also Node, Vitest and the few modules `tests/imports.test.ts` lists, each free of the DOM.
 - What the page and the server must agree on lives once in `shared/`: the name rules, the fish parts, the API shapes ([API](api.md), [Design](design.md)). Neither side keeps a copy.
 - Unit tests sit next to their code; `tests/` holds the ones about the whole repo.
 - No inline code in the templates (the head script, `vite-plugins/head.ts`, is the one inline script in the built pages, allowed by its hash); styles from JavaScript go through the CSSOM; text into the page through `textContent` ([ADR 0005](adr/0005-strict-csp-no-third-party.md)).

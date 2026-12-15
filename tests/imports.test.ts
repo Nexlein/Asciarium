@@ -2,7 +2,7 @@
 // runs them for the scripts, Vite and Vitest resolve them. A .js specifier would work in some of these places only.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -24,6 +24,44 @@ describe('relative imports', () => {
                 .filter((specifier) => /\.[cm]?js$/.test(specifier))
                 .map((specifier) => `${file}: ${specifier}`)
         );
+        expect(wrong).toEqual([]);
+    });
+});
+
+/** What the world's tests may import from outside src/tank/world/ and shared/, type-only imports included: each is
+ * free of the DOM, and why the tests need it. The world's own code imports nothing else. */
+const WORLD_TESTS_MAY_IMPORT = new Map([
+    ['src/tank/seabed/compose.ts', 'glyphs.test.ts draws whole seabeds to check their characters'],
+    ['src/tank/seabed/grid.ts', 'the seabed grid and its sprites, for the same test'],
+    ['tests/fixtures.ts', 'the fish the unit tests share']
+]);
+/** Every specifier of a file: import or export ... from '...', import '...', import('...'). */
+const ANY_SPECIFIER =
+    /^\s*(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"\n]+)['"]|^\s*import\s*['"]([^'"\n]+)['"]|\bimport\(\s*['"]([^'"\n]+)['"]/gm;
+
+// The world is the engine without the page, tested in Node (docs/architecture.md): one import from the page, even of a
+// type, brings the DOM into it
+describe('the world (src/tank/world/)', () => {
+    const world = files.filter((file) => file.startsWith('src/tank/world/'));
+
+    it('finds the code', () => {
+        expect(world).toContain('src/tank/world/sim/world.ts');
+    });
+
+    it('imports only the world and shared/; its tests also Node, Vitest and the modules listed', () => {
+        const wrong = world.flatMap((file) => {
+            const test = /\.test\.ts$|\/fixture\.ts$/.test(file);
+            return [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(ANY_SPECIFIER)]
+                .map((match) => match[1] ?? match[2] ?? match[3] ?? '')
+                .filter((specifier) => {
+                    if (!specifier.startsWith('.'))
+                        return !(test && (specifier === 'vitest' || specifier.startsWith('node:')));
+                    const target = posix.join(posix.dirname(file), specifier);
+                    if (target.startsWith('src/tank/world/') || target.startsWith('shared/')) return false;
+                    return !(test && WORLD_TESTS_MAY_IMPORT.has(target));
+                })
+                .map((specifier) => `${file}: ${specifier}`);
+        });
         expect(wrong).toEqual([]);
     });
 });
