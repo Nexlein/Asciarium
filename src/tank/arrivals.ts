@@ -148,8 +148,8 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
             from: { way: 'fall', middle, facing, across, took, nose, bubbles, height, fell }
         };
     };
-    // The first cast comes in as the page arrives, the visitor's own fish first, and so after it too, for a list late to
-    // come; landed by the visitor, or not arriving at all, it is there at once
+    // The first cast comes in as the page arrives, the visitor's own fish first, and so after it too, for a list late
+    // to come; landed by the visitor, or not arriving at all, it is there at once
     const entrance = (me: Me | undefined, bringing: Fish | undefined, castSize: number): Entrance | undefined => {
         const plunge = descent?.plungeIn();
         if (plunge === undefined) return undefined;

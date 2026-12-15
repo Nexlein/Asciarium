@@ -1,9 +1,11 @@
-// The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and
-// draws it: the fish, the bubbles, the light, the planes' parallax, the card of the fish the visitor looks at, the list
-// of fish, the maker and the pane for the visitor's own links. A link to a fish (`?fish=`) brings it in first, held
-// for the visitor, its card open (docs/adr/0039-a-link-to-a-fish.md). A first visit finds a hint under the words
-// (docs/adr/0040-a-hint-for-a-first-visit.md). The loop runs only while the tank is on screen, the page visible, and
-// nothing holds it still (the pause, reduced motion); otherwise everything stays where it is.
+// The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
+// The page arrives from above the water (descent-view.ts, docs/adr/0036-the-page-arrives-from-above-the-water.md);
+// the world (sim.ts) runs from the frames (loop.ts) and is drawn: the fish, the bubbles, the crumbs, the light, the
+// planes' parallax, the seabed and the decor. The card of the fish the visitor looks at, and the fish a link names,
+// held for them (attention.ts, docs/adr/0039-a-link-to-a-fish.md); the list of fish and its search by link (list.ts,
+// search.ts); the maker and the visitor's own fish (own.ts), the pane for their links; food for the fish (feed.ts);
+// the hint a first visit finds (hint.ts). Fish come and go their ways (arrivals.ts), in the room the tank leaves them
+// (bounds.ts).
 import { fishOf } from '../../shared/api.ts';
 import type { Lang } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
@@ -27,13 +29,13 @@ import type { HintParts } from './hint.ts';
 import { FONT, createLight } from './light.ts';
 import { createList, listParts } from './list.ts';
 import type { ListParts } from './list.ts';
+import { relayoutOn, runWhileShown } from './loop.ts';
 import { createMaker } from './maker.ts';
 import { makerParts } from './maker-fields.ts';
 import type { MakerParts } from './maker-fields.ts';
 import { createMyLinks, myLinksParts } from './my-links.ts';
 import type { MyLinksParts } from './my-links.ts';
 import { createPanes, focusFree } from './pane.ts';
-import { relayoutOn, runWhileShown } from './loop.ts';
 import { createOwn } from './own.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
