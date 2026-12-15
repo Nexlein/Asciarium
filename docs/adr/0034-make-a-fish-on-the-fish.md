@@ -39,3 +39,7 @@ The hue slider was weighed against swatches:
 - The range of [ADR 0022](0022-make-a-fish-in-the-page.md), its painted track and its "No colour" box are gone: ADR 0022 is superseded on its colours, and ADR 0014 on the maker's slider. ADR 0014's rule for a colour stands.
 - The maker's top is taller: the room kept under the words for a pane at its least (`--maker-least` in `src/styles/tank.css`) grew to 21rem, so its buttons stay in the tank on a short screen.
 - Left out of the mock-ups: a die that suggests a name, bubbles from the fish's mouth, letters that scramble as a part changes.
+
+## Errata
+
+- 2026-12-15, Decision, The top, Tabs and Colours, and Consequences: `src/tank/maker-stage.ts`, `src/tank/tabs.ts`, `src/tank/colours.ts`, `src/tank/colours.test.ts` → `src/tank/maker/maker-stage.ts`, `src/tank/maker/tabs.ts`, `src/tank/maker/colours.ts`, `src/tank/maker/colours.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

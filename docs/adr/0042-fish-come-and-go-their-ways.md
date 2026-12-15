@@ -30,3 +30,4 @@ Every 25 to 40 seconds, one fish of the cast faded out where it swam as another 
 ## Errata
 
 - 2026-12-15, Decision, Past a wall, and Consequences, the tests: `src/tank/sim.ts`, `src/tank/sim.test.ts` → `src/tank/sim/swim.ts`, `src/tank/sim/leaving.test.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))
+- 2026-12-15, Decision, How often, Leaving, Past a wall, Coming in and Pure, and Consequences: `src/tank/school.ts`, `src/tank/exits.ts`, `src/tank/sim/swim.ts`, `src/tank/descent.ts`, `src/tank/exits.test.ts`, `src/tank/sim/leaving.test.ts`, `src/tank/school.test.ts` → `src/tank/world/school.ts`, `src/tank/world/exits.ts`, `src/tank/world/sim/swim.ts`, `src/tank/world/descent.ts`, `src/tank/world/exits.test.ts`, `src/tank/world/sim/leaving.test.ts`, `src/tank/world/school.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

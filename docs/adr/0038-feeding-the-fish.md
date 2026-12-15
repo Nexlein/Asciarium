@@ -30,3 +30,4 @@ Feeding was one of the last V1 ideas in the owner's notes. The owner asked for f
 ## Errata
 
 - 2026-12-15, Decision, The crumbs, and Consequences, the engine and its tests: `src/tank/feeding.ts`, `src/tank/sim.ts`, `src/tank/feeding.test.ts` → `src/tank/sim/feeding.ts`, `src/tank/sim/meals.ts`, `src/tank/sim/feeding.test.ts` and `meals.test.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))
+- 2026-12-15, Decision, The crumbs, and Consequences: `src/tank/sim/feeding.ts`, `src/tank/sim/meals.ts`, `src/tank/sim/feeding.test.ts`, `src/tank/sim/meals.test.ts` → `src/tank/world/sim/crumbs.ts`, `src/tank/world/sim/meals.ts`, `src/tank/world/sim/crumbs.test.ts`, `src/tank/world/sim/meals.test.ts`, src/tank/ sorted into folders by job, feeding.ts renamed crumbs.ts ([#118](https://github.com/Nexlein/Asciarium/pull/118))

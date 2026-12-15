@@ -47,3 +47,4 @@ Every fish swam the same way: the same wave through the body, the same beat, an 
 ## Errata
 
 - 2026-12-15, Consequences, where it goes and its tests: `src/tank/sim.ts`, `src/tank/sim.test.ts` → `src/tank/sim/swim.ts`, `src/tank/sim/swim.test.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))
+- 2026-12-15, Decision and Consequences: `src/tank/personality.ts`, `src/tank/sim/swim.ts`, `src/tank/render.ts`, `src/tank/personality.test.ts`, `src/tank/sim/swim.test.ts`, `src/tank/render.test.ts` → `src/tank/world/personality.ts`, `src/tank/world/sim/swim.ts`, `src/tank/draw/render.ts`, `src/tank/world/personality.test.ts`, `src/tank/world/sim/swim.test.ts`, `src/tank/draw/render.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

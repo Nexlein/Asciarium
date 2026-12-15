@@ -33,3 +33,7 @@ Lightness, not chroma, sets the contrast: at one OKLCH lightness, the WCAG ratio
 - A fish's colours now need the page's script, like the fish themselves: without it, there are no fish to colour.
 - A new theme sets `--fish-vivid` too, and passes the same test over 360 hues.
 - Revisit Display P3 once Firefox draws it: the test would then check the P3 chroma as well.
+
+## Errata
+
+- 2026-12-15, Decision, Drawn as and Computed: `src/tank/chroma.ts`, `src/tank/hues.ts` → `src/tank/draw/chroma.ts`, `src/tank/draw/hues.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

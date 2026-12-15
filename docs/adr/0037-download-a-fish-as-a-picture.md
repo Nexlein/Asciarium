@@ -24,3 +24,7 @@ The owner wanted visitors to take a fish away, above all their own, to share it 
 - A theme added later needs nothing here: the picture reads the page's tokens as the browser works them out.
 - The CSP stays as it is: a canvas, a `blob:` address followed by a link with `download`, and fonts from the site need no new source.
 - Tests: `src/tank/card/postcard.test.ts` (the bubbles' places and growth, the file's name), `e2e/tank-download.spec.ts` (the list by keyboard, the card by mouse and finger, the PNG's size, the fish's colours and the theme read back from the picture, in every browser).
+
+## Errata
+
+- 2026-12-15, Decision, The look and Made where, and Consequences: `src/tank/postcard.ts`, `src/tank/download.ts`, `src/tank/report.ts`, `src/tank/postcard.test.ts` → `src/tank/card/postcard.ts`, `src/tank/card/download.ts`, `src/tank/list/report.ts`, `src/tank/card/postcard.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

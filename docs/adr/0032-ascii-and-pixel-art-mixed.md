@@ -42,3 +42,7 @@ The seabed draws its landscape in characters and its small creatures in pixels (
 - The starfish in characters is one character; its arms are drawn only in pixels.
 - A floor's layout now depends on the mix, since a twin in pixels may take more or fewer columns than its characters: the same seed still draws the same floor.
 - Tests: `mix.test.ts`, both `motifs.test.ts`, `twins.test.ts`, and the seabed's rows in [Checks](../checks.md).
+
+## Errata
+
+- 2026-12-15, Decision: `src/tank/mix.ts` → `src/tank/world/mix.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

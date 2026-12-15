@@ -32,3 +32,4 @@ A visitor who knows someone made a fish, and knows their LinkedIn or GitHub, cou
 ## Errata
 
 - 2026-12-14, Decision, The store: "it decodes only a fish whose JSON holds the name" → "it matches each link as its JSON writes it, `"github":"<name>"`, as text, and decodes no fish"
+- 2026-12-15, Consequences: `src/tank/cast.ts`, `src/tank/cast.test.ts`, `src/tank/school.test.ts`, `src/tank/descent.test.ts` → `src/tank/world/cast.ts`, `src/tank/world/cast.test.ts`, `src/tank/world/school.test.ts`, `src/tank/world/descent.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

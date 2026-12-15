@@ -27,3 +27,7 @@ A visitor who made a fish wants to show it to someone: a link that opens the tan
 - `numbered` moves from the owner's store to the routes' (`server/store/store.ts`).
 - A shared link shows the site's share picture, not the fish's: a picture and a title for each fish need the page rendered on the server, noted for V2.
 - Tests: `server/routes/fish.test.ts` (the route, its caches and refusals), `server/router.test.ts`, `shared/fish.test.ts` (`readFishNumber`), `src/tank/client.test.ts` (asking for the fish), `src/tank/world/cast.test.ts` and `src/tank/world/school.test.ts` (first in the cast, kept, in sight), `src/tank/world/descent.test.ts` (never past a wall, the own fish after it), `src/tank/pointer.test.ts` (a press on the water), `src/tank/card/fish-link.test.ts` (the address), `src/tank/words.test.ts`, `e2e/tank-fish-link.spec.ts` (held, the list, Escape, missing, copying).
+
+## Errata
+
+- 2026-12-15, Consequences: `src/tank/cast.test.ts`, `src/tank/school.test.ts`, `src/tank/descent.test.ts`, `src/tank/fish-link.test.ts` → `src/tank/world/cast.test.ts`, `src/tank/world/school.test.ts`, `src/tank/world/descent.test.ts`, `src/tank/card/fish-link.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

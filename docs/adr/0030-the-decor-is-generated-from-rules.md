@@ -27,3 +27,4 @@ On the preview of the random seabed the owner still saw pieces repeat: a flower'
 ## Errata
 
 - 2026-12-15, Decision, Over the floor too: `bubbleLooks` in `sim.ts` → in `sim/bubbles.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))
+- 2026-12-15, Decision: `src/tank/glyphs.ts` → `src/tank/world/glyphs.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

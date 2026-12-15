@@ -30,3 +30,4 @@ The tank grew things no button shows: a fish's card comes from pointing at it or
 ## Errata
 
 - 2026-12-14, Consequences, the legal page: "on the portfolio's legal page until Asciarium has its own) must name the hint too, before the release" → "names the hint too, by its key, on Asciarium's own legal page (ADR 0044), checked by src/i18n/legal.test.ts"
+- 2026-12-15, Decision, How, and Consequences: `src/tank/pane.ts`, `src/tank/hint.test.ts`, `src/tank/pane.test.ts` → `src/tank/panes/pane.ts`, `src/tank/panes/hint.test.ts`, `src/tank/panes/pane.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

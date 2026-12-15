@@ -52,3 +52,4 @@
 - 2026-12-08, Context, the look: "four planes" → "five planes", the near fish among them (`DRIFT` in `src/tank/parallax.ts`)
 - 2026-12-08, Decision, Renderer: the erratum of 2026-12-06, listed only → made in the row
 - 2026-12-15, Decision, World: `src/tank/sim.ts` → `src/tank/sim.ts`, its modules in `src/tank/sim/`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))
+- 2026-12-15, Decision, World and Who swims: `src/tank/sim.ts`, `src/tank/sim/`, `src/tank/cast.ts` → `src/tank/world/sim.ts`, `src/tank/world/sim/`, `src/tank/world/cast.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))
