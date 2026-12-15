@@ -530,7 +530,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Member, OWN_DEPTH, stranger, firstCast, arrival, bringing, nextSwap
   - → shared/api, shared/fish, tank/world/chance, tank/world/sim
   - ← tank/arrivals, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/draw/render, tank/list/list, tank/list/report, tank/list/search, tank/own, tank/pointer, tank/tank, tank/words, tank/world/school, tests/fixtures
-- **chance.ts** (68) — Chance for the whole tank: a seeded generator, so one seed gives one tank, and the few ways it is drawn from.
+- **chance.ts** (72) — Chance for the whole tank: a seeded generator, so one seed gives one tank, and the few ways it is drawn from.
   - exports: seeded, Random, between, Range, within, drawCount, drawWeighted, drawUpTo, drawOne, shuffled
   - ← e2e/picture, tank/card/postcard, tank/draw/decor, tank/draw/descent-view, tank/draw/light, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/pixel-art/motifs, tank/seabed/budget, tank/seabed/compose, tank/seabed/figures, tank/seabed/ground, tank/seabed/life, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/world/cast, tank/world/descent, tank/world/exits, tank/world/glyphs, tank/world/launch, tank/world/mix, tank/world/personality, tank/world/school, tank/world/sim/bubbles, tank/world/sim/crumbs, tank/world/sim/entering, tank/world/sim/swim, tank/world/sim/types, tank/world/sim/world, tank/world/sky, tank/world/turns
 - **descent.ts** (218) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts over the sea and sinks ...

@@ -28,11 +28,15 @@ export function within(random: () => number, [least, most]: Range): number {
     return between(random, least, most);
 }
 
-/** A whole number drawn within a range, its ends rounded, each as likely, the ends too (no `Math.round` of a draw,
- * which makes each end half as likely as the numbers between). */
+/** A number rounded to the nearest whole, halves away from 0, so ends round alike either side of it. */
+const whole = (end: number) => Math.sign(end) * Math.round(Math.abs(end));
+
+/** A whole number drawn within a range of whole ends, each as likely, the ends too (no `Math.round` of a draw, which
+ * makes each end half as likely as the numbers between). Ends that are not whole round, halves away from 0; a range
+ * whose most falls short of its least gives its least. One draw, as `within`. */
 export function drawCount(random: () => number, [least, most]: Range): number {
-    const low = Math.round(least);
-    return low + drawUpTo(random, Math.round(most) - low);
+    const low = whole(least);
+    return low + drawUpTo(random, Math.max(0, whole(most) - low));
 }
 
 /** One entry of a list that is not empty, each as likely as its `weight`, drawn with `random`. */
