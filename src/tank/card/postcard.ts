@@ -3,7 +3,7 @@
 // it came, and the site's address in a corner; bubbles rise either side, drawn from ranges, so no two pictures are
 // the same. Pure: no page. download.ts paints it.
 import { foldName } from '../../../shared/name.ts';
-import { drawOne, rangeDrawer } from '../world/chance.ts';
+import { drawCount, drawOne, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
 
@@ -51,19 +51,18 @@ export interface Bubble {
 
 /** Bubbles for one picture, drawn with `random`: in trails either side of the fish, inside the picture. */
 export function bubbles(random: Random): Bubble[] {
-    const draw = rangeDrawer(random);
     return BUBBLES.bands.flatMap((band) =>
-        Array.from({ length: Math.round(draw(BUBBLES.trails)) }, () => {
-            const x = draw(band);
-            let y = draw(BUBBLES.start);
-            let size = draw(BUBBLES.size);
+        Array.from({ length: drawCount(random, BUBBLES.trails) }, () => {
+            const x = within(random, band);
+            let y = within(random, BUBBLES.start);
+            let size = within(random, BUBBLES.size);
             const first = ROUND.indexOf(drawOne(random, BUBBLES.glyphs.first));
             const last = ROUND.indexOf(BUBBLES.glyphs.last);
-            return Array.from({ length: Math.round(draw(BUBBLES.count)) }, (_, step) => {
+            return Array.from({ length: drawCount(random, BUBBLES.count) }, (_, step) => {
                 const glyph = ROUND[Math.min(first + step, last)] ?? BUBBLES.glyphs.last;
-                const bubble = { x: x + draw(BUBBLES.sway), y, size, glyph };
-                y -= draw(BUBBLES.rise);
-                size *= draw(BUBBLES.growth);
+                const bubble = { x: x + within(random, BUBBLES.sway), y, size, glyph };
+                y -= within(random, BUBBLES.rise);
+                size *= within(random, BUBBLES.growth);
                 return bubble;
             });
         }).flat()

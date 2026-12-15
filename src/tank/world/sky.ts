@@ -2,8 +2,8 @@
 // own hour sets the light (dawn, day, dusk or night) and where the sun or the moon stands, the date the moon's phase;
 // the weather and every piece of the sky are drawn at random, within ranges, so no two arrivals look alike. The hour is
 // the browser's: nothing about the visitor leaves the page. Pure: descent-view.ts paints it.
-import { between, drawOne, drawWeighted } from './chance.ts';
-import type { Random } from './chance.ts';
+import { drawCount, drawOne, drawWeighted, within } from './chance.ts';
+import type { Random, Range } from './chance.ts';
 import type { Screen } from './screen-kind.ts';
 
 type Phase = 'dawn' | 'day' | 'dusk' | 'night';
@@ -127,7 +127,7 @@ export function drawRare(random: Random, phase: Phase, weather: Weather): Rare |
 
 /** A cloud of `bumps` humps, each of its own length, in three lines of characters. */
 export function cloudText(random: Random, bumps: number): string {
-    const humps = Array.from({ length: bumps }, () => `.${'-'.repeat(Math.round(between(random, ...HUMP)))}.`);
+    const humps = Array.from({ length: bumps }, () => `.${'-'.repeat(drawCount(random, HUMP))}.`);
     const top = ` ${humps.join('')}`;
     return `${top}\n(${' '.repeat(top.length - 1)})\n \`${'-'.repeat(top.length - 3)}'`;
 }
@@ -138,9 +138,9 @@ function birdText(random: Random): string {
     return random() < WINGLESS ? 'v' : `${wing}v${wing}`;
 }
 
-/** A whole count drawn from a range, scaled by `share`. */
-function count(random: Random, range: readonly [number, number], share = 1): number {
-    return Math.round(between(random, ...range) * share);
+/** A whole count drawn from a range, its ends scaled by `share`. */
+function count(random: Random, [least, most]: Range, share = 1): number {
+    return drawCount(random, [least * share, most * share]);
 }
 
 /** The sky at `now`, for this screen, its weather and pieces drawn with `random`. */
@@ -154,33 +154,33 @@ export function planSky(now: Date, random: Random, screen: Screen): SkyPlan {
     const piece = (text: string, drift: number): SkyPiece => ({
         text,
         across: random(),
-        up: between(random, ...UP),
+        up: within(random, UP),
         drift
     });
     const clouds = Array.from({ length: count(random, SKY.clouds[weather], share) }, () =>
-        piece(cloudText(random, count(random, SKY.bumps[weather])), between(random, ...SKY.drift))
+        piece(cloudText(random, count(random, SKY.bumps[weather])), within(random, SKY.drift))
     );
     const birds =
         phase === 'night' || wet
             ? []
             : Array.from({ length: count(random, SKY.birds) }, () =>
-                  piece(birdText(random), between(random, ...SKY.fly) * (random() < 0.5 ? -1 : 1))
+                  piece(birdText(random), within(random, SKY.fly) * (random() < 0.5 ? -1 : 1))
               );
     const starRange =
         phase === 'night' ? SKY.stars[weather] : phase === 'day' || wet ? ([0, 0] as const) : SKY.twilightStars;
     const stars = Array.from({ length: count(random, starRange, share) }, () => ({
         glyph: drawOne(random, STAR_GLYPHS),
         across: random(),
-        up: between(random, ...STAR_UP),
-        twinkle: between(random, ...TWINKLE)
+        up: within(random, STAR_UP),
+        twinkle: within(random, TWINKLE)
     }));
     const rain =
         weather === 'rain'
             ? {
-                  slant: between(random, ...SKY.slant),
+                  slant: within(random, SKY.slant),
                   drops: Array.from({ length: count(random, SKY.drops, share) }, () => ({
                       across: random(),
-                      delay: between(random, ...DROP_DELAY)
+                      delay: within(random, DROP_DELAY)
                   }))
               }
             : undefined;

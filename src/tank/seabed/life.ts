@@ -4,7 +4,7 @@
 // gone; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../../ui/motion.ts';
 import { endless } from '../draw/decor.ts';
-import { between, drawOne } from '../world/chance.ts';
+import { between, drawCount, drawOne, within } from '../world/chance.ts';
 import type { Living } from './types.ts';
 import type { DrawnSeabed, Posed, Way } from './draw.ts';
 
@@ -44,18 +44,18 @@ const DRIFT = 35;
 const LEAN = { kelp: 4, grass: 7 } as const;
 /** An anemone's tentacles: how far they swing either way, in degrees, and how far each trails its neighbour, as a
  * share of the swing. */
-const TENTACLE = { swing: { least: 6, most: 12 }, wave: { least: 0.12, most: 0.26 } } as const;
+const TENTACLE = { swing: [6, 12], wave: [0.12, 0.26] } as const;
 /** How far a seahorse bobs, in pixels. */
-const BOB = { least: 4, most: 8 } as const;
+const BOB = [4, 8] as const;
 /** The share of its round a snail or a shrimp rests at each end, from none to this. */
 const REST_AT_END = 0.25;
 /** Where on its way the crab stops, as a share of its crossing, and for how long, in milliseconds; and how long it
  * stays away between crossings. */
-const HALT = { at: { least: 0.3, most: 0.7 }, for: 2600 } as const;
-const AWAY = { least: 25_000, most: 60_000 } as const;
+const HALT = { at: [0.3, 0.7], for: 2600 } as const;
+const AWAY = [25_000, 60_000] as const;
 /** The crab's bursts, in steps, and its rests between them, in milliseconds. */
-const BURST = { least: 3, most: 9 } as const;
-const REST = { least: 200, most: 900 } as const;
+const BURST = [3, 9] as const;
+const REST = [200, 900] as const;
 
 /** The crab's way across, a step a column: when it reaches each, and how long it rests there; and when its long stop
  * starts, `halt` of the way across. */
@@ -71,8 +71,8 @@ function scuttle(count: number, step: number, halt: number) {
             rest = HALT.for;
             stopsAt = time;
         } else if (--burst <= 0) {
-            burst = Math.round(between(Math.random, BURST.least, BURST.most));
-            rest = between(Math.random, REST.least, REST.most);
+            burst = drawCount(Math.random, BURST);
+            rest = within(Math.random, REST);
         }
         steps.push({ index, at: time, rest });
         time += rest + step;
@@ -162,8 +162,8 @@ export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
             if (!living.moves) continue;
             const duration = paced(PACE.tentacle, living);
             const phase = between(random, 0, 2 * duration);
-            const angle = between(random, TENTACLE.swing.least, TENTACLE.swing.most);
-            const wave = between(random, TENTACLE.wave.least, TENTACLE.wave.most);
+            const angle = within(random, TENTACLE.swing);
+            const wave = within(random, TENTACLE.wave);
             tentacles.forEach((tentacle, i) =>
                 swing(
                     tentacle,
@@ -205,10 +205,7 @@ export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
             if (living.moves)
                 swing(
                     element,
-                    [
-                        { transform: 'translateY(0)' },
-                        { transform: `translateY(${-between(random, BOB.least, BOB.most)}px)` }
-                    ],
+                    [{ transform: 'translateY(0)' }, { transform: `translateY(${-within(random, BOB)}px)` }],
                     paced(PACE.seahorse, living)
                 );
         const { crab } = drawn;
@@ -219,13 +216,9 @@ export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
         // across, either way: each crossing drawn anew. The first starts somewhere along its way
         let crossing: Animation[] = [];
         const cross = (path: Way, first: boolean) => {
-            const { steps, halt } = scuttle(
-                path.length,
-                paced(PACE.crabStep, crab),
-                between(random, HALT.at.least, HALT.at.most)
-            );
+            const { steps, halt } = scuttle(path.length, paced(PACE.crabStep, crab), within(random, HALT.at));
             const end = steps.at(-1)!.at;
-            const total = end + between(random, AWAY.least, AWAY.most);
+            const total = end + within(random, AWAY);
             const at = (time: number) => time / total;
             const keyframes: Keyframe[] = [];
             const legs: [Keyframe[], Keyframe[]] = [[], []];

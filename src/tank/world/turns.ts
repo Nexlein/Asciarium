@@ -4,6 +4,8 @@
 // where each character started: dx along the way the fish swam, dy down.
 
 import { BODIES, EYES, TAILS } from '../../../shared/fish.ts';
+import { within } from './chance.ts';
+import type { Range } from './chance.ts';
 
 export const TURN_STYLES = ['u', 'stack', 'depth', 'ribbon', 'pivot', 'snap', 'scramble', 'leap'] as const;
 export type TurnStyle = (typeof TURN_STYLES)[number];
@@ -16,9 +18,6 @@ export interface TurnShape {
     size: number;
     room?: { up: number; down: number };
 }
-
-/** A range a turn draws from at random: lowest, highest. */
-type Range = readonly [number, number];
 
 /** Every range a turn draws from: sizes in em (times the font's size), times in seconds, shares from 0 to 1. Each is
  * set so its ends still look right on the shortest fish and the longest (src/tank/world/turns.test.ts). */
@@ -146,10 +145,9 @@ export interface Pose {
     noise?: string;
 }
 
-const pick = (random: () => number, [low, high]: Range) => low + (high - low) * random();
-const within = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
+const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
 const smooth = (share: number) => {
-    const at = within(share, 0, 1);
+    const at = clamp(share, 0, 1);
     return at * at * (3 - 2 * at);
 };
 const sideOf = (random: () => number): 1 | -1 => (random() < 0.5 ? 1 : -1);
@@ -161,7 +159,7 @@ export function drawTurn(style: TurnStyle, random: () => number, shape: TurnShap
     const span = (count - 1) * advance;
     const base = { count, advance, size };
     if (style === 'u' || style === 'stack' || style === 'depth') {
-        const radius = pick(random, RANGES.curve[style]) * size;
+        const radius = within(random, RANGES.curve[style]) * size;
         let side = sideOf(random);
         if (style === 'u') {
             // Up or down, the way there is room for; in place, stacked, with room for neither
@@ -171,14 +169,14 @@ export function drawTurn(style: TurnStyle, random: () => number, shape: TurnShap
             if (!fits(side)) return drawTurn('stack', random, shape);
         }
         const length = count * advance + Math.PI * radius;
-        const seconds = within(length / (size * pick(random, RANGES.pace)), ...RANGES.train);
+        const seconds = clamp(length / (size * within(random, RANGES.pace)), ...RANGES.train);
         const deep =
             style === 'depth'
                 ? {
-                      near: pick(random, RANGES.near),
-                      far: pick(random, RANGES.far),
-                      drop: pick(random, RANGES.drop) * size,
-                      haze: pick(random, RANGES.haze)
+                      near: within(random, RANGES.near),
+                      far: within(random, RANGES.far),
+                      drop: within(random, RANGES.drop) * size,
+                      haze: within(random, RANGES.haze)
                   }
                 : { near: 1, far: 1, drop: 0, haze: 0 };
         const end = { dx: -count * advance, dy: style === 'u' ? -side * 2 * radius : 0 };
@@ -186,28 +184,28 @@ export function drawTurn(style: TurnStyle, random: () => number, shape: TurnShap
     }
     if (style === 'ribbon' || style === 'pivot') {
         const ribbon = style === 'ribbon';
-        const seconds = pick(random, ribbon ? RANGES.ribbon : RANGES.pivot);
-        const axis = pick(random, ribbon ? RANGES.ribbonAxis : RANGES.pivotAxis) * span;
-        const lag = ribbon ? pick(random, RANGES.ribbonLag) : 0;
+        const seconds = within(random, ribbon ? RANGES.ribbon : RANGES.pivot);
+        const axis = within(random, ribbon ? RANGES.ribbonAxis : RANGES.pivotAxis) * span;
+        const lag = ribbon ? within(random, RANGES.ribbonLag) : 0;
         const spin = sideOf(random);
-        const swell = ribbon ? 0 : pick(random, RANGES.swell);
+        const swell = ribbon ? 0 : within(random, RANGES.swell);
         const deep = ribbon ? RIBBON_DEPTH : PIVOT_DEPTH;
         return { ...base, style, seconds, end: { dx: -2 * axis, dy: 0 }, axis, lag, spin, deep, swell };
     }
     if (style === 'snap') {
-        const seconds = pick(random, RANGES.snap);
-        const hop = pick(random, RANGES.hop) * size;
-        const squash = pick(random, RANGES.squash);
+        const seconds = within(random, RANGES.snap);
+        const hop = within(random, RANGES.hop) * size;
+        const squash = within(random, RANGES.squash);
         return { ...base, style, seconds, end: { dx: -span, dy: 0 }, hop, squash };
     }
     if (style === 'scramble') {
-        const seconds = pick(random, RANGES.scramble);
+        const seconds = within(random, RANGES.scramble);
         // The place that will show the new head settles first, on the whole: the old tail's
         const settles = characters.map((_, fromHead) => {
-            const rank = count - 1 - fromHead + pick(random, RANGES.shuffle);
-            return seconds * (0.3 + 0.5 * within(rank / Math.max(count - 1, 1), 0, 1));
+            const rank = count - 1 - fromHead + within(random, RANGES.shuffle);
+            return seconds * (0.3 + 0.5 * clamp(rank / Math.max(count - 1, 1), 0, 1));
         });
-        const flickers = characters.map(() => pick(random, RANGES.flicker));
+        const flickers = characters.map(() => within(random, RANGES.flicker));
         const seed = Math.floor(random() * 2 ** 31);
         return {
             ...base,
@@ -220,10 +218,10 @@ export function drawTurn(style: TurnStyle, random: () => number, shape: TurnShap
             noise: NOISE
         };
     }
-    const jump = pick(random, RANGES.jump);
-    const gap = Math.min(pick(random, RANGES.gap), (LEAP_MOST - jump) / Math.max(count - 0.75, 1));
-    const starts = characters.map((_, fromHead) => (fromHead ? (fromHead + pick(random, RANGES.gapShift)) * gap : 0));
-    const arc = pick(random, RANGES.arc) * size;
+    const jump = within(random, RANGES.jump);
+    const gap = Math.min(within(random, RANGES.gap), (LEAP_MOST - jump) / Math.max(count - 0.75, 1));
+    const starts = characters.map((_, fromHead) => (fromHead ? (fromHead + within(random, RANGES.gapShift)) * gap : 0));
+    const arc = within(random, RANGES.arc) * size;
     const seconds = Math.max(...starts) + jump;
     return { ...base, style, seconds, end: { dx: -(2 * count - 1) * advance, dy: 0 }, starts, jump, arc };
 }
@@ -346,8 +344,8 @@ function twistPose(turn: TwistTurn, fromHead: number, share: number): Pose {
 function snapPose(turn: SnapTurn, fromHead: number, share: number): Pose {
     const { advance, count } = turn;
     // Hops, flips at the top, lands with a squash
-    const hop = Math.sin(Math.PI * within((share - 0.1) / 0.5, 0, 1));
-    const land = Math.sin(Math.PI * within((share - 0.6) / 0.25, 0, 1));
+    const hop = Math.sin(Math.PI * clamp((share - 0.1) / 0.5, 0, 1));
+    const land = Math.sin(Math.PI * clamp((share - 0.6) / 0.25, 0, 1));
     const pose = straight(fromHead, share >= 0.35);
     pose.dx = pose.turned ? 2 * fromHead * advance - (count - 1) * advance : 0;
     pose.dy = -turn.hop * hop + 0.08 * turn.size * land;
@@ -374,7 +372,7 @@ function leapPose(turn: LeapTurn, fromHead: number, seconds: number): Pose {
     const flight = smooth((seconds - start) / turn.jump);
     const distance = (2 * count - 1 - 2 * fromHead) * advance;
     const arc = turn.arc * (0.6 + (0.4 * distance) / ((2 * count - 1) * advance));
-    const land = Math.sin(Math.PI * within((flight - 0.85) / 0.15, 0, 1));
+    const land = Math.sin(Math.PI * clamp((flight - 0.85) / 0.15, 0, 1));
     const pose = straight(fromHead, flight > 0.5);
     pose.dx = -distance * flight;
     pose.dy = -arc * Math.sin(Math.PI * flight);

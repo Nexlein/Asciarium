@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawOne, drawUpTo, seeded, shuffled } from './chance.ts';
+import { drawCount, drawOne, drawUpTo, seeded, shuffled, within } from './chance.ts';
 
 describe('the random', () => {
     it('draws a whole number from 0 to the highest, and one of a list: none from an empty one', () => {
@@ -15,5 +15,29 @@ describe('the random', () => {
         expect(shuffled(list, () => 0)).toEqual(['b', 'c', 'd', 'a']);
         expect(shuffled(list, seeded(3)).toSorted()).toEqual(list);
         expect(list).toEqual(['a', 'b', 'c', 'd']);
+    });
+
+    it('draws a number within a range, its ends included', () => {
+        expect([0, 0.5, 0.999_999].map((roll) => within(() => roll, [2, 4]))).toEqual([2, 3, expect.closeTo(4, 4)]);
+        const random = seeded(7);
+        for (let i = 0; i < 2000; i++) {
+            const drawn = within(random, [-1.5, 2.5]);
+            expect(drawn).toBeGreaterThanOrEqual(-1.5);
+            expect(drawn).toBeLessThanOrEqual(2.5);
+        }
+    });
+
+    it('draws a whole count within a range, each as likely, the ends too, its ends rounded', () => {
+        const random = seeded(11);
+        const tally = new Map<number, number>();
+        for (let i = 0; i < 9000; i++) {
+            const drawn = drawCount(random, [2, 4]);
+            tally.set(drawn, (tally.get(drawn) ?? 0) + 1);
+        }
+        expect([...tally.keys()].toSorted((a, b) => a - b)).toEqual([2, 3, 4]);
+        // Each a third, give or take: a rounded draw would give 3 half the draws
+        for (const times of tally.values()) expect(times).toBeGreaterThan(2700);
+        expect([0, 0.999_999].map((roll) => drawCount(() => roll, [0.6, 2.4]))).toEqual([1, 2]);
+        expect(drawCount(() => 0.5, [5, 5])).toBe(5);
     });
 });

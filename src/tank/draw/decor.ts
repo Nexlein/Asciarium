@@ -11,7 +11,7 @@ import * as motifs from '../pixel-art/motifs.ts';
 import { motifArt } from '../pixel-art/svg.ts';
 import { screen } from '../screen.ts';
 import { stalk, turns } from '../seabed/pieces.ts';
-import { between } from '../world/chance.ts';
+import { between, drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 
 /** Snow specks on a wide screen and on a phone; a third of them in front, big and out of focus. */
@@ -24,14 +24,14 @@ const SNOW = { wide: 26, phone: 12 } as const;
  * its wave, in characters, which it drifts by (`startStill`). */
 const DRAWN = {
     far: {
-        rows: { least: 9, most: 16 },
+        rows: [9, 16],
         within: [
-            { least: 8, most: 42 },
-            { least: 58, most: 92 }
+            [8, 42],
+            [58, 92]
         ]
     },
-    front: { rows: { least: 8, most: 13 }, inset: { least: 8, most: 70 } },
-    ray: { first: 10, gap: 17, stray: 5, slant: { least: 8, most: 20 }, width: { least: 160, most: 260 } },
+    front: { rows: [8, 13], inset: [8, 70] },
+    ray: { first: 10, gap: 17, stray: 5, slant: [8, 20], width: [160, 260] },
     wave: 28
 } as const;
 
@@ -49,18 +49,17 @@ export function wave(random: Random): string {
 /** Draws the decor's looks over the page's own: each stalk's height, turns and place, each ray's place, slant and
  * width, the surface's wave. */
 function dress(tank: HTMLElement, random: Random): void {
-    const range = ({ least, most }: { least: number; most: number }) => between(random, least, most);
     [...tank.querySelectorAll('.kelp-far')]
         .filter((kelp) => kelp instanceof HTMLElement)
         .forEach((kelp, i) => {
-            kelp.textContent = stalk(Math.round(range(DRAWN.far.rows)), turns(random));
-            kelp.style.left = `${range(DRAWN.far.within[i % DRAWN.far.within.length]!).toFixed(1)}%`;
+            kelp.textContent = stalk(drawCount(random, DRAWN.far.rows), turns(random));
+            kelp.style.left = `${within(random, DRAWN.far.within[i % DRAWN.far.within.length]!).toFixed(1)}%`;
         });
     [...tank.querySelectorAll('.kelp-front')]
         .filter((kelp) => kelp instanceof HTMLElement)
         .forEach((kelp, i) => {
-            kelp.textContent = stalk(Math.round(range(DRAWN.front.rows)), turns(random));
-            const inset = range(DRAWN.front.inset).toFixed(0);
+            kelp.textContent = stalk(drawCount(random, DRAWN.front.rows), turns(random));
+            const inset = within(random, DRAWN.front.inset).toFixed(0);
             // The first at the left side, the second at the right, its own width in from it
             kelp.style.left = i === 0 ? `${inset}px` : `calc(100% - ${inset}px - 1ch)`;
         });
@@ -69,8 +68,8 @@ function dress(tank: HTMLElement, random: Random): void {
         .forEach((ray, i) => {
             const { first, gap, stray } = DRAWN.ray;
             ray.style.left = `${(first + gap * i + between(random, -stray, stray)).toFixed(1)}%`;
-            ray.style.rotate = `${range(DRAWN.ray.slant).toFixed(1)}deg`;
-            ray.style.width = `${range(DRAWN.ray.width).toFixed(0)}px`;
+            ray.style.rotate = `${within(random, DRAWN.ray.slant).toFixed(1)}deg`;
+            ray.style.width = `${within(random, DRAWN.ray.width).toFixed(0)}px`;
         });
     const surface = tank.querySelector('.tank-wave');
     if (surface?.textContent)

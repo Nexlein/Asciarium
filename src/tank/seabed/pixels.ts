@@ -3,8 +3,8 @@
 // (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if it faces a way, either way; the figures themselves are
 // drawn from rules in src/tank/seabed/figures.ts. Rows of palette letters, top first, '.' clear
 // (src/tank/pixel-art/rows.ts); src/tank/pixel-art/svg.ts draws them as SVG. Pure: no page.
-import { between, drawWeighted } from '../world/chance.ts';
-import type { Random } from '../world/chance.ts';
+import { between, drawWeighted, within } from '../world/chance.ts';
+import type { Random, Range } from '../world/chance.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import type { Palette, Pixels, Rows } from '../pixel-art/rows.ts';
 import { GRID } from './grid.ts';
@@ -18,7 +18,7 @@ interface Tone {
 /** Letters that share one hue, drawn within `hues` (in degrees; past 360 wraps round), each at its tone: a shell and
  * its outline, the glass of a bottle. */
 export interface Dye {
-    hues: readonly [readonly [number, number], ...(readonly [number, number])[]];
+    hues: readonly [Range, ...Range[]];
     tones: Readonly<Record<string, Tone>>;
 }
 
@@ -35,13 +35,13 @@ export interface Figure {
 
 /** How far a figure's colours stray from its tones as drawn: lighter or darker by up to `light`, more or less vivid by
  * the `vivid` factor. Within these the figures keep their contrast, in both themes. */
-const STRAY = { light: 0.04, vivid: { least: 0.75, most: 1.2 } } as const;
+const STRAY = { light: 0.04, vivid: [0.75, 1.2] } as const;
 
 /** A palette for a figure: each dye in a hue drawn within its ranges, each degree of them as likely, so a narrow
  * range is not drawn as often as a wide one; the whole a little lighter or darker, more or less vivid. */
 export function colour({ dyes, fixed }: Figure, random: Random): Palette {
     const light = between(random, -STRAY.light, STRAY.light);
-    const vivid = between(random, STRAY.vivid.least, STRAY.vivid.most);
+    const vivid = within(random, STRAY.vivid);
     const palette: Record<string, string> = { ...fixed };
     for (const { hues, tones } of dyes) {
         const { from, to } = drawWeighted(

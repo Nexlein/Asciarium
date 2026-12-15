@@ -3,7 +3,7 @@
 // still in it, and the fish comes in past a wall; or the fish swims off from the preview, slowly, shrinking to its
 // size, and the pane fades behind it; or the pane fades, and the fish dives in from the surface. Pure: arrivals.ts
 // draws the way and sets it off, maker.ts swims the preview, sim.ts the fish.
-import { drawOne, rangeDrawer } from './chance.ts';
+import { drawCount, drawOne, within } from './chance.ts';
 import type { Random } from './chance.ts';
 
 /** The launch's times, in seconds, and the ranges each way is drawn from. The pane fades; the preview, swum onto the
@@ -46,22 +46,26 @@ const FACINGS = ['right', 'left'] as const;
 /** A way into the water, each as likely, and how it goes: drawn with `random`. */
 export function planLaunch(random: Random): LaunchPlan {
     const way = drawOne(random, WAYS);
-    const draw = rangeDrawer(random);
     if (way === 'in')
-        return { way, side: drawOne(random, SIDES), height: draw(LAUNCH.height), after: draw(LAUNCH.in.after) };
+        return {
+            way,
+            side: drawOne(random, SIDES),
+            height: within(random, LAUNCH.height),
+            after: within(random, LAUNCH.in.after)
+        };
     if (way === 'swim') {
         const { took, drift, wait } = LAUNCH.swim;
-        return { way, took: draw(took), drift: draw(drift), wait: draw(wait) };
+        return { way, took: within(random, took), drift: within(random, drift), wait: within(random, wait) };
     }
     const { across, took, nose, bubbles } = LAUNCH.dive;
     return {
         way,
         facing: drawOne(random, FACINGS),
-        across: draw(across),
-        height: draw(LAUNCH.height),
-        took: draw(took),
-        nose: draw(nose),
-        bubbles: Math.round(draw(bubbles))
+        across: within(random, across),
+        height: within(random, LAUNCH.height),
+        took: within(random, took),
+        nose: within(random, nose),
+        bubbles: drawCount(random, bubbles)
     };
 }
 

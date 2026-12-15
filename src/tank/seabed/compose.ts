@@ -86,8 +86,7 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     // then one twice; one that would not fit beside those before it gives way to the next
     const count = clamp(
         Math.round(cols / budget.scenes.columnsEach + between(random, -0.7, 0.7)),
-        budget.scenes.least,
-        budget.scenes.most
+        ...budget.scenes.count
     );
     const edge = SIDE - budget.overhang;
     const inside = cols - 2 * edge;

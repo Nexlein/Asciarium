@@ -1,6 +1,6 @@
 // How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking
 // held, darting off a tap, turning at a wall (turning.ts), going for a crumb (meals.ts) or on its way out.
-import { between, drawOne } from '../chance.ts';
+import { between, drawCount, drawOne, within } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import type { Gait, Move } from '../personality.ts';
 import { diveAt } from '../launch.ts';
@@ -53,7 +53,7 @@ const MOVING = {
 export function splash(world: World, fish: Swimmer, bubbles: number): void {
     const middle = fish.x + fish.width / 2;
     ripple(world, middle, world.tank.surface);
-    for (let k = 0, at = fish.y; k < bubbles; k++, at += between(world.random, ...MOVING.bubbles.apart))
+    for (let k = 0, at = fish.y; k < bubbles; k++, at += within(world.random, MOVING.bubbles.apart))
         blow(world, middle, at, fish.marked, world.random);
 }
 
@@ -118,7 +118,7 @@ function roam(world: World, fish: Swimmer): void {
         if (path.style !== 'roams') return;
         fish.roam.next -= STEP;
         if (fish.roam.next > 0) return;
-        fish.roam.next = between(world.random, ...ROAM_WAIT);
+        fish.roam.next = within(world.random, ROAM_WAIT);
         const to = clamp(path.height + between(world.random, -AROUND, AROUND), 0, 1);
         fish.roam.now = { from: fish.lane, to, time: 0, took: Math.max(Math.abs(to - fish.lane) / path.climb, 1) };
     }
@@ -157,22 +157,22 @@ function moveOn(world: World, fish: Swimmer, may: boolean): void {
         kinds.filter((move) => move !== 'bubbles' || fish.depth > 0)
     );
     if (kind === 'sprint') {
-        fish.dash = between(random, ...MOVING.sprint);
+        fish.dash = within(random, MOVING.sprint);
         rouse(random, fish);
     }
     if (kind === 'pause') {
-        const took = between(random, ...MOVING.pause);
+        const took = within(random, MOVING.pause);
         fish.move.now = { kind, left: took, took, height: 0 };
     }
     if (kind === 'hop') {
-        const height = between(random, ...MOVING.hop.height) * fish.height;
+        const height = within(random, MOVING.hop.height) * fish.height;
         if (fish.line - fish.bob - height >= world.tank.top)
             fish.move.now = { kind, left: MOVING.hop.time, took: MOVING.hop.time, height };
     }
     if (kind === 'bubbles') {
         const head = fish.facing === 'right' ? fish.x + fish.width : fish.x - 8;
-        const count = Math.round(between(random, ...MOVING.bubbles.count));
-        for (let k = 0, y = fish.y - 2; k < count; k++, y -= between(random, ...MOVING.bubbles.apart))
+        const count = drawCount(random, MOVING.bubbles.count);
+        for (let k = 0, y = fish.y - 2; k < count; k++, y -= within(random, MOVING.bubbles.apart))
             blow(world, head, y, fish.marked, world.random);
     }
 }

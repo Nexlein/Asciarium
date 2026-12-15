@@ -20,9 +20,19 @@ export function between(random: () => number, low: number, high: number): number
     return low + random() * (high - low);
 }
 
-/** Draws numbers with `random`, each from a range given by its low and high ends. */
-export function rangeDrawer(random: () => number): (range: readonly [number, number]) => number {
-    return (range) => between(random, ...range);
+/** A range a number is drawn within, its least and its most: the one shape of a range in the tank. */
+export type Range = readonly [least: number, most: number];
+
+/** A number drawn within a range. */
+export function within(random: () => number, [least, most]: Range): number {
+    return between(random, least, most);
+}
+
+/** A whole number drawn within a range, its ends rounded, each as likely, the ends too (no `Math.round` of a draw,
+ * which makes each end half as likely as the numbers between). */
+export function drawCount(random: () => number, [least, most]: Range): number {
+    const low = Math.round(least);
+    return low + drawUpTo(random, Math.round(most) - low);
 }
 
 /** One entry of a list that is not empty, each as likely as its `weight`, drawn with `random`. */

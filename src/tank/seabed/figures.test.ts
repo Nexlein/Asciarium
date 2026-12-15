@@ -160,8 +160,8 @@ describe('every figure', () => {
 
     it('keeps a part within what holds it, by its ranges', () => {
         // A clam's pearl no taller than it gapes, an anchor's flukes three rows under its stock at least
-        expect(SHAPES.clam.pearl.most).toBeLessThanOrEqual(SHAPES.clam.gape.least);
-        expect(SHAPES.anchor.curve.most).toBeLessThanOrEqual(SHAPES.anchor.shank.least - 3);
+        expect(SHAPES.clam.pearl[1]).toBeLessThanOrEqual(SHAPES.clam.gape[0]);
+        expect(SHAPES.anchor.curve[1]).toBeLessThanOrEqual(SHAPES.anchor.shank[0] - 3);
     });
 
     it('closes its outline round what it is filled with', () => {
@@ -225,8 +225,8 @@ describe('the still things', () => {
     it('spines an urchin round its top, as many as it draws', () => {
         for (const { poses } of drawnBy('urchin')) {
             const spines = countIn(poses[0], 's');
-            expect(spines).toBeGreaterThanOrEqual(SHAPES.urchin.spines.least);
-            expect(spines).toBeLessThanOrEqual(SHAPES.urchin.spines.most * SHAPES.urchin.spine.most);
+            expect(spines).toBeGreaterThanOrEqual(SHAPES.urchin.spines[0]);
+            expect(spines).toBeLessThanOrEqual(SHAPES.urchin.spines[1] * SHAPES.urchin.spine[1]);
             // None under its foot row
             expect(poses[0].at(-1)).not.toContain('s');
         }
@@ -299,7 +299,7 @@ describe('the creatures', () => {
             const [stand, step] = poses.map((rows) => rows.join(''));
             const moved = Array.from(stand!).filter((letter, i) => letter !== step![i]);
             expect(moved.length).toBeGreaterThan(0);
-            expect(moved.length).toBeLessThanOrEqual(2 * SHAPES.shrimp.legs.most);
+            expect(moved.length).toBeLessThanOrEqual(2 * SHAPES.shrimp.legs[1]);
             expect(new Set(moved)).toEqual(new Set(moved.filter((letter) => letter === 'o' || letter === '.')));
         }
         for (const { poses, faces } of drawnBy('seahorse')) {

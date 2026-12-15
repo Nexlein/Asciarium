@@ -177,11 +177,11 @@ describe('composeSeabed', () => {
                 const seabed = floor(cols, screen, seed);
                 // Those that would not fit are left out: never none
                 expect(seabed.scenes.length).toBeGreaterThanOrEqual(1);
-                expect(seabed.scenes.length).toBeLessThanOrEqual(budget.scenes.most);
+                expect(seabed.scenes.length).toBeLessThanOrEqual(budget.scenes.count[1]);
                 expect(livingOf(seabed).filter((thing) => thing.moves).length).toBeLessThanOrEqual(budget.moving.most);
                 for (const stalk of seabed.kelp) {
-                    expect(stalk.height).toBeGreaterThanOrEqual(budget.kelp.height.least);
-                    expect(stalk.height).toBeLessThanOrEqual(budget.kelp.height.most);
+                    expect(stalk.height).toBeGreaterThanOrEqual(budget.kelp.height[0]);
+                    expect(stalk.height).toBeLessThanOrEqual(budget.kelp.height[1]);
                 }
             }
         }

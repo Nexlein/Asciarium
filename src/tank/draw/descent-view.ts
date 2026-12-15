@@ -7,7 +7,7 @@
 import { deferred } from '../../core/deferred.ts';
 import { holdStill } from '../../ui/motion.ts';
 import { partsIn } from '../../ui/parts.ts';
-import { between, drawOne, rangeDrawer } from '../world/chance.ts';
+import { between, drawOne, within } from '../world/chance.ts';
 import { DESCENT, unsetCamera } from '../world/descent.ts';
 import type { DescentPlan } from '../world/descent.ts';
 import type { Screen } from '../world/screen-kind.ts';
@@ -84,9 +84,6 @@ const LANDING = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as c
 /** Seconds the layers are emptied after the last bubble of the rush has risen, so none is cut short. */
 const AFTER_LAST = 0.1;
 
-/** A number drawn from a range, at random. */
-const pick = rangeDrawer(Math.random);
-
 /** A number of seconds as a CSS time, for the custom properties set below. */
 const seconds = (value: number) => `${value.toFixed(2)}s`;
 
@@ -118,11 +115,11 @@ function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
     for (const star of plan.stars) {
         const dot = put(element, 'sky-star', star.across, skyTop(star.up), star.glyph);
         moving.push(
-            dot.animate([{ opacity: pick(MOTION.twinkle.dim) }, { opacity: 1 }], {
+            dot.animate([{ opacity: within(Math.random, MOTION.twinkle.dim) }, { opacity: 1 }], {
                 duration: star.twinkle * 1000,
                 direction: 'alternate',
                 iterations: Infinity,
-                delay: pick(MOTION.twinkle.wait) * 1000
+                delay: within(Math.random, MOTION.twinkle.wait) * 1000
             })
         );
     }
@@ -132,7 +129,7 @@ function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
             { duration: MOTION.drift * 1000, fill: 'forwards' }
         );
     for (const cloud of plan.clouds) moving.push(drift(cloud, 'sky-cloud'));
-    for (const bird of plan.birds) moving.push(drift(bird, 'sky-bird', pick(MOTION.climb)));
+    for (const bird of plan.birds) moving.push(drift(bird, 'sky-bird', within(Math.random, MOTION.climb)));
     if (plan.rain) {
         const { slant } = plan.rain;
         // Drops lean as far as the rain slants: a slash either way, or straight down
@@ -144,7 +141,7 @@ function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
                 falling.animate(
                     [{ translate: '0 0' }, { translate: `${(fall * slant).toFixed(1)}px ${fall.toFixed(1)}px` }],
                     {
-                        duration: pick(MOTION.drop) * 1000,
+                        duration: within(Math.random, MOTION.drop) * 1000,
                         delay: drop.delay * 1000,
                         iterations: Infinity
                     }
@@ -156,7 +153,7 @@ function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
     if (plan.rare === 'rainbow') put(element, 'sky-rainbow', 1 - body.across, 100);
     if (plan.rare === 'shooting-star') {
         const { across, top, wait, took, flight } = MOTION.meteor;
-        const meteor = put(element, 'sky-meteor', pick(across), pick(top), '----*');
+        const meteor = put(element, 'sky-meteor', within(Math.random, across), within(Math.random, top), '----*');
         moving.push(
             meteor.animate(
                 [
@@ -164,7 +161,7 @@ function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
                     { opacity: 1, offset: 0.2 },
                     { translate: flight, opacity: 0 }
                 ],
-                { duration: took * 1000, delay: pick(wait) * 1000, fill: 'both' }
+                { duration: took * 1000, delay: within(Math.random, wait) * 1000, fill: 'both' }
             )
         );
     }
@@ -189,21 +186,21 @@ function paintSea(element: HTMLElement, plan: SkyPlan, screen: Screen): Animatio
         const sway = (SEA.sway.far + near * (SEA.sway.near - SEA.sway.far)) * (row % 2 ? 1 : -1);
         moving.push(
             line.animate([{ translate: '0 0' }, { translate: `${sway.toFixed(1)}px 0` }], {
-                duration: pick(SEA.swayFor) * 1000,
+                duration: within(Math.random, SEA.swayFor) * 1000,
                 direction: 'alternate',
                 iterations: Infinity,
                 easing: 'ease-in-out'
             })
         );
         if (plan.body.veiled) continue;
-        const wide = Math.round(1 + near * pick(SEA.glintWide));
+        const wide = Math.round(1 + near * within(Math.random, SEA.glintWide));
         const glint = Array.from({ length: wide }, () => drawOne(Math.random, SEA.glint)).join('');
         const across = plan.body.across + between(Math.random, -SEA.glintStray, SEA.glintStray);
         const shine = put(element, 'sea-glint', across, top, glint);
         shine.style.fontSize = line.style.fontSize;
         moving.push(
-            shine.animate([{ opacity: pick(SEA.glintDim) }, { opacity: 1 }], {
-                duration: pick(SEA.flickerFor) * 1000,
+            shine.animate([{ opacity: within(Math.random, SEA.glintDim) }, { opacity: 1 }], {
+                duration: within(Math.random, SEA.flickerFor) * 1000,
                 direction: 'alternate',
                 iterations: Infinity
             })
@@ -222,7 +219,7 @@ function rush(element: HTMLElement, plan: DescentPlan, now: number): Animation[]
         rising.style.top = `${(bubble.from * height).toFixed(1)}px`;
         rising.style.fontSize = `${bubble.size.toFixed(1)}px`;
         const { steps, sways, shown, clear, fade } = RISING;
-        const turns = pick(sways);
+        const turns = within(Math.random, sways);
         const frames = Array.from({ length: steps + 1 }, (_, step) => {
             const done = step / steps;
             const x = bubble.sway * Math.sin(done * Math.PI * turns);

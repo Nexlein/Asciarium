@@ -3,7 +3,7 @@
 // (src/tank/seabed/budget.ts bounds it per screen); a cell marked `tint` takes the piece's hue when it is laid out
 // (compose.ts). Each is built from rules, its characters drawn from their families (glyphs.ts), never picked from a
 // list of finished shapes. Pure: no page.
-import { between, drawOne } from '../world/chance.ts';
+import { between, drawCount, drawOne } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { GLYPHS, glyph, glyphs } from '../world/glyphs.ts';
 import { art, blank, edge, narrowed, trimmed } from './grid.ts';
@@ -201,7 +201,7 @@ export interface Flowers {
 }
 
 export function flowers(random: Random, size: number): Flowers {
-    const count = 1 + Math.round(between(random, size, 1 + size * 3));
+    const count = 1 + drawCount(random, [size, 1 + size * 3]);
     const stem = glyph(random, GLYPHS.stem);
     const family = random() < 0.2 ? GLYPHS.letter : random() < 0.5 ? GLYPHS.star : GLYPHS.head;
     const bloom = glyph(random, family);
