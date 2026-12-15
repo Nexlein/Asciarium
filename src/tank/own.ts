@@ -101,8 +101,8 @@ export function createOwn(from: OwnFrom): Own {
         myLinks.enable(swims);
     };
     // An answer said the visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say
-    // where it stands. Whether it was either: no answer, or one that says it swims, leaves nothing sure to say. Removed,
-    // it leaves the tank at once, and its card with it, held still too, when no frame would find it gone
+    // where it stands. Whether it was either: no answer, or one that says it swims, leaves nothing sure to say.
+    // Removed, it leaves the tank at once, and its card with it, held still too, when no frame would find it gone
     const gone = async () => {
         const me = await loadMe();
         if (me?.status !== 'hidden' && me?.status !== 'removed') return false;
