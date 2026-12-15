@@ -279,10 +279,13 @@ export function startTank(): void {
     // the visit, in the light coming down. Landed early, the fish still to come are in at once
     const sky = planSky(new Date(), Math.random, screen());
     tank.dataset['weather'] = sky.weather;
-    const descent = startDescent(tank, planDescent(Math.random, screen()), sky, screen(), () => {
+    // Every fade and swap ended at once, the world's and the school's: for a tank held still, whose frames would never
+    // end them
+    const settleAll = () => {
         settleWorld(world);
         school?.settle();
-    });
+    };
+    const descent = startDescent(tank, planDescent(Math.random, screen()), sky, screen(), settleAll);
     // The name under the held fish, if it is the visitor's: the card keeps clear of it
     let heldName: NameBox | undefined;
     const lang = pageLang();
@@ -318,7 +321,12 @@ export function startTank(): void {
         if (!member) return card.hide();
         hold(world, member.fish.id);
         heldName = drawer.nameBox(member.fish.id);
-        card.show(member, Date.now());
+        reshowCard();
+    };
+    // The held fish's card shows again, its fish changed (a report, new links) or its days counted anew
+    const reshowCard = () => {
+        if (!held) return;
+        card.show(held, Date.now());
         placeCard();
     };
 
@@ -444,10 +452,7 @@ export function startTank(): void {
         awaited = school.bring(fish);
         unlink();
         lookAt(undefined);
-        if (holdStill()) {
-            settleWorld(world);
-            school.settle();
-        }
+        if (holdStill()) settleAll();
         sayCast(school);
         keepLinked();
         meetLinked();
@@ -476,10 +481,7 @@ export function startTank(): void {
                 if (!(await ownGone())) return 'failed';
             } else return outcome;
             // The card shown takes the change
-            if (held) {
-                card.show(held, Date.now());
-                placeCard();
-            }
+            reshowCard();
             return outcome;
         }
     });
@@ -516,10 +518,7 @@ export function startTank(): void {
             if (own.fish.id !== fish.id) return joinOwn({ status: 'swimming', fish });
             own.fish = fish;
             list.refresh();
-            if (held === own) {
-                card.show(own, Date.now());
-                placeCard();
-            }
+            if (held === own) reshowCard();
         },
         async gone() {
             const ours = focusFree(linking.pane, linking.button);
@@ -555,12 +554,16 @@ export function startTank(): void {
     // without one, in an empty tank too
     const showOwn = (me: Me | undefined, line = me && ownText(me.status, lang)) => {
         if (line !== undefined) sayOwn(line);
-        if (school?.cast.length) list.enable(me?.status === 'swimming');
-        myLinks.enable(me?.status === 'swimming');
+        enableOwn(me?.status === 'swimming');
         if (me?.status === 'none') maker.enable();
     };
     // An answer said the visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say
     // where it stands. Whether it was either: no answer, or one that says it swims, leaves nothing sure to say
+    // The list's reports, with fish to report, and the links' button, for a fish of one's own that swims
+    const enableOwn = (swims: boolean) => {
+        if (school?.cast.length) list.enable(swims);
+        myLinks.enable(swims);
+    };
     const ownGone = async () => {
         const me = await loadMe();
         if (me?.status !== 'hidden' && me?.status !== 'removed') return false;
@@ -655,15 +658,11 @@ export function startTank(): void {
         else if (me.fish.number === asked) sayLinked('');
         if (held?.fish.id === me.fish.id) pick(undefined);
         into.arrive(me, from);
-        if (holdStill()) {
-            settleWorld(world);
-            into.settle();
-        }
+        if (holdStill()) settleAll();
         sayCast(into);
         // The first fish of an empty tank: now the hint has one to show
         offerHint();
-        list.enable(me.status === 'swimming');
-        myLinks.enable(me.status === 'swimming');
+        enableOwn(me.status === 'swimming');
         list.refresh();
         if (!from) return sayOwn(said);
         // Said already: the words are laid out again all the same, the count and the list's button changed since; the
@@ -709,8 +708,7 @@ export function startTank(): void {
         if (holdStill()) {
             descent?.land();
             maker.land();
-            settleWorld(world);
-            school?.settle();
+            settleAll();
             drawer.land();
             meetLinked();
         }
