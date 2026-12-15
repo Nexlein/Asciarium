@@ -200,8 +200,9 @@ test.describe('making a fish', () => {
         await expect(tail.getByRole('button', { name: en.maker.same })).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(tail.getByRole('radio', { name: en.maker.ink })).toBeFocused();
-        await page.keyboard.press('ArrowRight');
-        await expect(tail.getByRole('radio', { name: 'red' })).toBeChecked();
+        // Back from the ink, the last: WebKit's arrows do not wrap round to the first
+        await page.keyboard.press('ArrowLeft');
+        await expect(tail.getByRole('radio', { name: 'pink' })).toBeChecked();
         // Sent from the name, with Enter: once the token is old enough
         await name.press('Enter');
         await expect
@@ -213,7 +214,7 @@ test.describe('making a fish', () => {
                     body: '(',
                     eye: '°',
                     size: 2,
-                    colours: { tail: 28, body: 'ink', eye: 'ink' },
+                    colours: { tail: 353, body: 'ink', eye: 'ink' },
                     links: {},
                     website: '',
                     token: 'token-1'
