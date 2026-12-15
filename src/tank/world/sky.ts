@@ -36,8 +36,9 @@ export const SKY = {
     twilightStars: [0, 8],
     birds: [0, 3],
     drops: [50, 90],
-    /** Rain's slant, as much across as down: below 0, to the left. */
-    slant: [-0.35, 0.1],
+    /** Rain's slant, as much across as down, with the wind (below 0, against it); the wind blows either way, to the
+     * left at a draw of a half and above. */
+    slant: [-0.1, 0.35],
     /** Pixels a cloud drifts as the camera goes down, either way; a bird flies further. */
     drift: [-40, 40],
     fly: [40, 120]
@@ -177,7 +178,7 @@ export function planSky(now: Date, random: Random, screen: Screen): SkyPlan {
     const rain =
         weather === 'rain'
             ? {
-                  slant: within(random, SKY.slant),
+                  slant: within(random, SKY.slant) * (random() < 0.5 ? 1 : -1),
                   drops: Array.from({ length: count(random, SKY.drops, share) }, () => ({
                       across: random(),
                       delay: within(random, DROP_DELAY)

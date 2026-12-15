@@ -5,7 +5,7 @@
 // rest or move lasts, which move comes next and where its mood's cycles start, the world draws as they come
 // (sim/swim.ts). How it eats: how hungry it starts, how hungry it must be to go for a crumb, how quick it is to see one
 // and get there, and how soon it is full and hungry again (sim/meals.ts; docs/adr/0038-feeding-the-fish.md).
-import { drawOne, seeded, shuffled, within } from './chance.ts';
+import { drawCount, drawOne, seeded, shuffled, within } from './chance.ts';
 import type { Random, Range } from './chance.ts';
 import { TURN_STYLES } from './turns.ts';
 import type { TurnStyle } from './turns.ts';
@@ -150,7 +150,8 @@ export const PLAIN_SWIM: Swim = {
     strides: { burst: 1.3, glide: 0.3, ease: 1.6 }
 };
 
-/** What sets the appetite, the ranges each draw is taken in; a fish is full after `bites` crumbs, one of these. */
+/** What sets the appetite, the ranges each draw is taken in; a fish is full after `bites` crumbs, a whole number
+ * within its range. */
 const APPETITE = {
     start: [0.35, 1],
     want: [0.15, 0.85],
@@ -241,7 +242,7 @@ function drawAppetite(random: Random): Appetite {
         notice: within(random, APPETITE.notice),
         sight: within(random, APPETITE.sight),
         rush: within(random, APPETITE.rush),
-        bites: drawOne(random, APPETITE.bites),
+        bites: drawCount(random, APPETITE.bites),
         regrow: within(random, APPETITE.regrow)
     };
 }

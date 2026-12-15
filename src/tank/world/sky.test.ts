@@ -152,14 +152,24 @@ describe('planSky', () => {
         for (const plan of plans(12)) {
             expect(plan.rain !== undefined).toBe(plan.weather === 'rain');
             if (plan.rain) {
-                expect(plan.rain.slant).toBeGreaterThanOrEqual(SKY.slant[0]);
-                expect(plan.rain.slant).toBeLessThanOrEqual(SKY.slant[1]);
+                expect(Math.abs(plan.rain.slant)).toBeLessThanOrEqual(SKY.slant[1]);
                 expect(plan.rain.drops.length).toBeGreaterThanOrEqual(SKY.drops[0]);
             }
             if (plan.weather === 'overcast' || plan.weather === 'rain') expect(plan.birds).toEqual([]);
         }
         expect(plans(23).every((plan) => plan.birds.length === 0)).toBe(true);
         expect(plans(12).some((plan) => plan.birds.length > 0)).toBe(true);
+    });
+
+    it('slants the rain with a wind that blows either way, about as often', () => {
+        const slants = plans(12, 'wide', 2000).flatMap(({ rain }) => (rain ? [rain.slant] : []));
+        const left = slants.filter((slant) => slant < 0).length / slants.length;
+        expect(slants.length).toBeGreaterThan(100);
+        expect(left).toBeGreaterThan(0.35);
+        expect(left).toBeLessThan(0.65);
+        // Into the wind a little at most, as far as a third across with it
+        for (const slant of slants) expect(Math.abs(slant)).toBeLessThanOrEqual(0.35);
+        expect(slants.some((slant) => Math.abs(slant) > 0.3)).toBe(true);
     });
 
     it('draws as many clouds as the weather has, each piece in the sky and drifting a little', () => {
@@ -185,8 +195,11 @@ describe('planSky', () => {
         expect(ratio).toBeLessThan(PHONE_SHARE + 0.1);
     });
 
-    it('draws another sky on each visit', () => {
-        const skies = new Set(plans(12, 'wide', 20).map((plan) => JSON.stringify(plan)));
-        expect(skies.size).toBe(20);
+    it('draws another sky on each visit, all but a clear one with nothing in it', () => {
+        const drawn = plans(12, 'wide', 20).filter(
+            ({ clouds, birds, stars }) => clouds.length + birds.length + stars.length
+        );
+        expect(drawn.length).toBeGreaterThan(10);
+        expect(new Set(drawn.map((plan) => JSON.stringify(plan))).size).toBe(drawn.length);
     });
 });
