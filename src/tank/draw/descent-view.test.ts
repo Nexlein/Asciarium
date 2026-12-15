@@ -1,7 +1,7 @@
-// The shooting star's flight (descent-view.ts): either way, drawn within its ranges. The browser tests
-// (e2e/tank-descent.spec.ts) fly it in the page.
+// The shooting star's flight (descent-view.ts): either way, drawn within its ranges; the rain's drops, leaning alike
+// either way. The browser tests (e2e/tank-descent.spec.ts) fly it in the page.
 import { describe, expect, it } from 'vitest';
-import { meteorFlight } from './descent-view.ts';
+import { dropGlyph, meteorFlight } from './descent-view.ts';
 import { seeded } from '../world/chance.ts';
 
 describe('a shooting star', () => {
@@ -47,5 +47,19 @@ describe('a shooting star', () => {
 
     it('flies as it always did at the middle of each range: down to the right, 14 rem by 4, in 0.8 seconds', () => {
         expect(meteorFlight(() => 0.5)).toMatchObject({ translate: '14.00rem 4.00rem', took: 0.8, text: '----*' });
+    });
+});
+
+describe('a rain drop', () => {
+    it('leans alike either way, straight down between, and as it always did at the middle of the slant', () => {
+        for (const slant of [0, 0.05, 0.1, 0.12, 0.2, 0.35]) {
+            const [left, right] = [dropGlyph(-slant), dropGlyph(slant)];
+            expect(left === '|').toBe(right === '|');
+        }
+        expect(dropGlyph(0.1)).toBe('|');
+        expect(dropGlyph(0.2)).toBe('\\');
+        expect(dropGlyph(-0.2)).toBe('/');
+        // The middle of the old range, -0.125
+        expect(dropGlyph(-0.125)).toBe('/');
     });
 });

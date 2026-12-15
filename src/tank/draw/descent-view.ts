@@ -60,7 +60,7 @@ const HEIGHTS = { top: 16, span: 72 } as const;
 /** How long a cloud or a bird drifts, seconds, and how much a bird climbs or sinks meanwhile, pixels; how dim a
  * star gets as it twinkles, and how long before it starts, seconds; how long a rain drop falls, seconds, where it
  * starts (percent down, above the sky's top) and how far it falls (a share of the sky's height); how far the rain
- * slants before its drops lean (a slash to the left, below 0, or to the right); where a shooting star
+ * slants, either way, before its drops lean (a slash to the left, below 0, or to the right); where a shooting star
  * starts (a share across from the side it leaves, percent down), its wait and its flight, seconds, how far it goes
  * across and down, in rem (`meteorFlight`); how long the flash on the water lasts, seconds. */
 const MOTION = {
@@ -70,7 +70,7 @@ const MOTION = {
     drop: [0.45, 0.8],
     dropFrom: -8,
     dropPast: 1.1,
-    lean: { left: -0.12, right: 0.06 },
+    lean: 0.12,
     meteor: { across: [0.1, 0.6], top: [8, 30], wait: [0.3, 1.1], took: [0.6, 1], length: [10, 18], slant: [2, 6] },
     splash: 0.7
 } as const;
@@ -105,6 +105,13 @@ export function meteorFlight(random: Random): {
         rotate: (way * Math.atan2(down, along) * 180) / Math.PI,
         text: way > 0 ? METEOR.right : METEOR.left
     };
+}
+
+/** A rain drop's glyph as far as the rain slants: past `MOTION.lean` a slash leaning the way it falls, to the left
+ * below 0, else straight down; alike either way, as the wind blows either way. */
+export function dropGlyph(slant: number): string {
+    if (slant < -MOTION.lean) return '/';
+    return slant > MOTION.lean ? '\\' : '|';
 }
 
 /** A bubble of the rush: the steps of its way up, how many times it sways either way, and how clear it shows as it
@@ -165,8 +172,7 @@ function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
     for (const bird of plan.birds) moving.push(drift(bird, 'sky-bird', within(Math.random, MOTION.climb)));
     if (plan.rain) {
         const { slant } = plan.rain;
-        // Drops lean as far as the rain slants: a slash either way, or straight down
-        const glyph = slant < MOTION.lean.left ? '/' : slant > MOTION.lean.right ? '\\' : '|';
+        const glyph = dropGlyph(slant);
         const fall = element.clientHeight * MOTION.dropPast;
         for (const drop of plan.rain.drops) {
             const falling = put(element, 'sky-drop', drop.across, MOTION.dropFrom, glyph);
