@@ -1,6 +1,6 @@
 // Finding a fish by its maker's LinkedIn or GitHub link (docs/adr/0043-search-by-link.md), at the top of the list of
 // fish (list.ts): a field, the line that says what came of a search, and the fish found, a button each, as the list's
-// rows show them. The fish chosen comes into the tank (tank.ts). Built with textContent.
+// rows show them. The fish chosen comes into the tank (attention.ts). Built with textContent.
 import type { Fish } from '../../shared/fish.ts';
 import { LINK_INPUT_MAX } from '../../shared/links.ts';
 import { readSearch } from '../../shared/search.ts';

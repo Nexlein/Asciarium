@@ -59,7 +59,7 @@ function start(chosen: Member, outcome: ReportResult = 'reported', open = true) 
         chosen: () => chosen,
         send: async (reported) => {
             asked.sent.push(reported);
-            // As the page does: "no-fish" comes once it has taken the foot away (tank.ts)
+            // As the page does: "no-fish" comes once it has taken the foot away (own.ts)
             if (outcome === 'no-fish') reporting.enable(false);
             return outcome;
         },

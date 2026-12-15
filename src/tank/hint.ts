@@ -5,7 +5,7 @@
 // Each line has words for a mouse and for a finger: which of them shows is the stylesheet's choice (tank.css).
 import { holdStill } from '../ui/motion.ts';
 import { withStorage } from '../ui/storage.ts';
-import type { Box } from './card.ts';
+import type { Box } from './sim.ts';
 import { areaUnder } from './pane.ts';
 
 /** What the hint teaches, in its order. */

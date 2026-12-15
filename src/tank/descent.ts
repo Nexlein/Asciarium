@@ -2,7 +2,7 @@
 // over the sea and sinks into the tank, a rush of bubbles rises past as it breaks the surface, and the first fish come
 // in one by one, each its own way: past a wall, alone or in a small school, out of the water where it swims, falling
 // from the sky, or up from the floor. Every number is drawn within a range, so no two arrivals are alike. Pure:
-// descent-view.ts plays it, tank.ts lets the fish in (sim.ts swims them).
+// descent-view.ts plays it, arrivals.ts lets the fish in (sim.ts swims them).
 import { between, drawOne, drawWeighted, rangeDrawer } from './chance.ts';
 import type { Random } from './chance.ts';
 import { GLYPHS } from './glyphs.ts';
@@ -145,7 +145,7 @@ export function planDescent(random: Random, screen: Screen): DescentPlan {
 }
 
 /** A fish of the first cast that comes in alone, ahead of the rest: the visitor's own, or the one the page's link
- * names. That one comes in where it swims, so its card opens as soon as it is in (tank.ts): past a wall, its whole
+ * names. That one comes in where it swims, so its card opens as soon as it is in (attention.ts): past a wall, its whole
  * length to swim in would keep the card back for seconds. */
 export type First = 'own' | 'linked';
 

@@ -1,7 +1,7 @@
 // Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of
 // glass under the words, in the list's place (pane.ts), opened by the button beside the count while this browser has
 // no fish. Its fields (maker-fields.ts) start from a fish drawn at random. The pane sends the fish with a form token
-// the page times (data.ts), and the tank takes it (tank.ts). Built with textContent.
+// the page times (data.ts), and the tank takes it (own.ts). Built with textContent.
 import type { OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { deferred } from '../core/deferred.ts';
@@ -13,7 +13,8 @@ import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
 import { PREVIEW_FACING } from './maker-stage.ts';
 import type { PreviewBox } from './maker-stage.ts';
-import { createPane, focusFree } from './pane.ts';
+import { focusFree } from './pane.ts';
+import type { Panes } from './pane.ts';
 import { linkErrorText, makeFailedText, nameErrorText, notAddedText } from './words.ts';
 
 /** What the maker asks of the page. */
@@ -65,7 +66,7 @@ export interface FishMaker {
     land(): void;
 }
 
-export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): FishMaker {
+export function createMaker(parts: MakerParts, lang: Lang, panes: Panes, to: MakerHandlers): FishMaker {
     const { button, pane, surprise, trap, said, send, cancel } = parts;
     const sender = createFishSender();
     // Built at the first opening
@@ -76,7 +77,7 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
     const land = () => {
         for (const animation of moving) animation.finish();
     };
-    const glass = createPane(button, pane, {
+    const glass = panes.add(button, pane, {
         opening() {
             to.opens();
             fields ??= makerFields(parts, lang);
@@ -150,7 +151,7 @@ export function createMaker(parts: MakerParts, lang: Lang, to: MakerHandlers): F
             // Out of reach, every part lit and at its size (src/styles/tank.css), measured so
             pane.inert = true;
             const where = stage.where(frame);
-            // The words over the pane change as the fish is said and comes in (tank.ts), which would move it: it stays
+            // The words over the pane change as the fish is said and comes in (own.ts), which would move it: it stays
             // where it was, the preview with it, each time before the frame is drawn, till it closes; measured in
             // `frame`'s pixels, as the page may scroll meanwhile
             const above = () => pane.getBoundingClientRect().top - frame.getBoundingClientRect().y;

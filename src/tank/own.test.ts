@@ -1,0 +1,93 @@
+// The visitor's own fish (src/tank/own.ts), in a world without a page: an answer that says it swims no more is checked
+// with /api/me; removed, it leaves the tank, and the card of it held for the visitor goes at once, held still too,
+// when no frame would find it gone; so does the card of a fish a report finds gone. The browser tests
+// (e2e/tank-links.spec.ts, e2e/tank-fish-link.spec.ts, e2e/tank-report.spec.ts) run it in the page.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { numbered } from '../../tests/fixtures.ts';
+import { heldTank } from './attention-fixture.ts';
+import { loadMe, sendReport } from './data.ts';
+import { createOwn } from './own.ts';
+import { removeFish } from './sim.ts';
+import { ownText } from './words.ts';
+
+vi.mock('./data.ts', () => ({ loadMe: vi.fn(), sendReport: vi.fn() }));
+
+beforeEach(() => {
+    vi.stubGlobal('window', new EventTarget());
+});
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+/** An element the focus may go to. */
+const part = () => ({ hidden: false, focus: vi.fn() }) as unknown as HTMLElement;
+
+/** The visitor's own fish swimming, the one the page's link names, its card open; and the page's own-fish flow,
+ * with what it said on the line under the count. */
+function start() {
+    const { mine, world, cast, school, card, saidLinked, attention } = heldTank();
+    // Leaving, or removed: out of the cast and the world, as the school does
+    const leave = () => {
+        cast.splice(0, 1);
+        removeFish(world, mine.fish.id);
+        return true;
+    };
+    Object.assign(school, { ownStands: (status: string) => status === 'removed' && leave(), leave });
+    attention.awaitLinked(mine);
+    attention.meet();
+    const said = { own: [] as string[], linked: saidLinked };
+    const own = createOwn({
+        school: () => school,
+        attention,
+        arrivals: { launch: vi.fn() },
+        list: { enable: vi.fn(), refresh: vi.fn() },
+        maker: { end: vi.fn(), enable: vi.fn() },
+        myLinks: { enable: vi.fn() },
+        drawer: { showName: vi.fn() },
+        asked: 1,
+        focus: {
+            maker: { pane: part(), button: part() },
+            links: { pane: part(), button: part() },
+            listButton: part(),
+            ownLine: part()
+        },
+        sayOwn: (text) => said.own.push(text),
+        sayLinked: (text) => said.linked.push(text),
+        sayCast: vi.fn(),
+        settleIfStill: vi.fn(),
+        layout: vi.fn(),
+        lang: 'en'
+    });
+    return { mine, card, said, attention, own };
+}
+
+describe("the visitor's own fish gone", () => {
+    it('removed: its card held for the visitor goes at once, the link let go, and where it stands said', async () => {
+        const { card, said, attention, own } = start();
+        expect(attention.held()).toBeDefined();
+        vi.mocked(loadMe).mockResolvedValue({ status: 'removed' });
+        await expect(own.gone()).resolves.toBe(true);
+        expect(card.hide).toHaveBeenCalled();
+        expect([attention.held(), attention.linked(), said.linked.at(-1)]).toEqual([undefined, undefined, '']);
+        expect(said.own).toEqual([ownText('removed', 'en')]);
+    });
+
+    it('still swimming, as /api/me says: nothing sure to say, the card kept', async () => {
+        const { card, attention, own } = start();
+        vi.mocked(loadMe).mockResolvedValue({ status: 'swimming', fish: numbered(1) });
+        await expect(own.gone()).resolves.toBe(false);
+        expect(card.hide).not.toHaveBeenCalled();
+        expect(attention.held()).toBeDefined();
+    });
+});
+
+describe('a report', () => {
+    it('of a fish that swims no more: it leaves the tank, and its card held for the visitor goes at once', async () => {
+        const { mine, card, said, attention, own } = start();
+        vi.mocked(sendReport).mockResolvedValue('gone');
+        expect(attention.held()).toBe(mine);
+        await expect(own.report(mine)).resolves.toBe('gone');
+        expect(card.hide).toHaveBeenCalled();
+        expect([attention.held(), attention.linked(), said.linked.at(-1)]).toEqual([undefined, undefined, '']);
+    });
+});

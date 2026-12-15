@@ -4,7 +4,7 @@
 // comes from the screen's budget (budget.ts). The hues come from a sequence of their own, seeded from the floor's, so
 // a change to the colours never moves a thing; the twins' motifs and figures from another
 // (docs/adr/0032-ascii-and-pixel-art-mixed.md). Pure: no page; src/tank/seabed/draw.ts puts it in the page.
-import { OVERHANG } from '../render.ts';
+import { OVERHANG } from '../bounds.ts';
 import type { Screen } from '../screen.ts';
 import { clamp } from '../sim.ts';
 import { between, drawOne, seeded, shuffled } from '../chance.ts';

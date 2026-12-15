@@ -11,6 +11,14 @@ import { diveAt } from './launch.ts';
 import { aheadOf, drawTurn, poseOf } from './turns.ts';
 import type { Turn, TurnShape, TurnStyle } from './turns.ts';
 
+/** A box in the tank, in pixels from its top left corner: a fish's, the words', the list's. */
+export interface Box {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+}
+
 /**
  * Where a fish may swim, and where a bubble pops: pixels from the tank's top left corner. A fish's left edge stays
  * from `left`, its right edge up to `right`; its line's top from `top` to `bottom`, so the renderer sets `bottom` a
@@ -693,7 +701,7 @@ function endTurn(world: World, fish: Swimmer): void {
 
 /** Where a fish's characters are drawn, in pixels from the tank's top left corner: its line as it cruises, the box
  * its turn spreads them over while it turns, so the card keeps clear of them all. */
-export function lineBox(fish: Swimmer): { left: number; top: number; width: number; height: number } {
+export function lineBox(fish: Swimmer): Box {
     const { turn } = fish;
     if (!turn) return { left: fish.x, top: fish.y, width: fish.width, height: fish.height };
     const way = fish.facing === 'right' ? 1 : -1;

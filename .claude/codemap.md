@@ -172,11 +172,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **api.ts** (178) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
   - exports: FishList, readFishList, FOUND_PATH, SEARCH_PATH, FoundFish, readFoundFish, readMe, NewFish, SentLinks, LinksChange, Created, Me, OwnFish, fishOf, Report, LINKS_STORE_CALLS, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, REPORT_STORE_CALLS, Health, ERRORS, NameRefusal, LinkRefusal, ApiError
   - → shared/fish, shared/json, shared/links, shared/name, shared/time
-  - ← e2e/answers, server/form-token, server/http, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/search, server/store/redis, shared/search, tank/cast, tank/data, tank/links, tank/maker-fields, tank/maker, tank/school, tank/tank, tank/words
+  - ← e2e/answers, server/form-token, server/http, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/search, server/store/redis, shared/search, tank/arrivals, tank/cast, tank/data, tank/links, tank/maker-fields, tank/maker, tank/own, tank/school, tank/tank, tank/words
 - **fish.ts** (171) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, SHAPES, ShapedPart, SHAPED, COLOURED, ColouredPart, HUE_MAX, FishParts, Fish, FishSegment, fishSegments, drawFish, partsOf, readParts, readFish, linksOf, readFishNumber, isFishId
   - → shared/json, shared/links
-  - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, i18n/en, tank/cast, tank/chroma, tank/colours, tank/data, tank/download, tank/fish-link, tank/list, tank/maker-fields, tank/maker-stage, tank/maker, tank/my-links, tank/render, tank/school, tank/search, tank/tank, tank/turns, tank/words, tests/fixtures
+  - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, i18n/en, tank/arrivals, tank/attention, tank/cast, tank/chroma, tank/colours, tank/data, tank/download, tank/fish-link, tank/list, tank/maker-fields, tank/maker-stage, tank/maker, tank/my-links, tank/own, tank/render, tank/school, tank/search, tank/turns, tank/words, tests/fixtures
 - **json.ts** (23) — JSON from outside the code (a request body, an API answer, a backup file, Upstash's answer), read as untrusted: nothing here throws, and ...
   - exports: parseJson, fieldsOf, isOneOf
   - ← server/http, server/store/backup, server/store/redis, shared/api, shared/fish, shared/links, tank/data
@@ -205,7 +205,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/descent-view, tank/maker
 - **lang.ts** (14) — Languages and localized paths, as the portfolio has them: English at /, French at /fr/.
   - exports: Lang, LANGS, DEFAULT_LANG, localizedPath
-  - ← scripts/brand-images, i18n/dictionaries, tank/card, tank/download, tank/facts, tank/feed, tank/fish-link, tank/links, tank/list, tank/maker-fields, tank/maker, tank/my-links, tank/report, tank/search, tank/tank, tank/words, vite-plugins/pages
+  - ← scripts/brand-images, i18n/dictionaries, tank/attention, tank/card, tank/download, tank/facts, tank/feed, tank/fish-link, tank/links, tank/list, tank/maker-fields, tank/maker, tank/my-links, tank/own, tank/report, tank/search, tank/tank, tank/words, vite-plugins/pages
 - tests: deferred.test.ts, lang.test.ts
 
 ## src/i18n
@@ -253,14 +253,29 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/base.css
 
 ## src/tank
-- **card.ts** (219) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
-  - exports: Water, Box, withName, cardSpot, Card, createCard
+- **arrivals.ts** (176) — How fish come into the water and leave it (docs/adr/0035-three-ways-into-the-water.md, docs/adr/0036-the-page-arrives-from-above-the-wate...
+  - exports: Arrivals, createArrivals
+  - → shared/api, shared/fish, tank/bounds, tank/cast, tank/descent, tank/descent-view, tank/exits, tank/launch, tank/maker, tank/parallax, tank/personality, tank/render, tank/school, tank/sim
+  - ← tank/own, tank/tank
+- **attention-fixture.ts** (39) — What the unit tests of the held fish share (attention.test.ts, own.test.ts): the visitor's own fish swimming in a world without a page, a...
+  - exports: heldTank
+  - → tests/fixtures, tank/attention, tank/render, tank/school, tank/sim
+- **attention.ts** (240) — The fish the visitor looks at (docs/design.md, "The card"; docs/adr/0039-a-link-to-a-fish.md): the one held, which brakes, floats and sho...
+  - exports: Attention, createAttention
+  - → core/lang, shared/fish, tank/card, tank/cast, tank/hint, tank/pane, tank/parallax, tank/render, tank/school, tank/sim, tank/words
+  - ← tank/attention-fixture, tank/own, tank/tank
+- **bounds.ts** (79) — The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, the boxes the card keeps clear of, and the pag...
+  - exports: OVERHANG, SURFACE, OUT_BEYOND, bounds, barOver, ventsIn, boxOf
+  - → tank/sim
+  - ← tank/arrivals, tank/decor, tank/light, tank/render, tank/seabed/compose, tank/seabed/seabed, tank/tank
+- **card.ts** (214) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
+  - exports: Water, withName, cardSpot, Card, createCard
   - → core/lang, i18n/dictionaries, ui/motion, tank/cast, tank/download, tank/facts, tank/fish-link, tank/links, tank/pill, tank/pixel-art/icons, tank/render, tank/sim
-  - ← tank/hint, tank/light, tank/pane, tank/tank
+  - ← tank/attention, tank/tank
 - **cast.ts** (129) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Member, OWN_DEPTH, stranger, firstCast, arrival, bringing, nextSwap
   - → shared/api, shared/fish, tank/chance, tank/sim
-  - ← tank/card, tank/download, tank/facts, tank/list, tank/pointer, tank/render, tank/report, tank/school, tank/search, tank/tank, tank/words, tests/fixtures
+  - ← tank/arrivals, tank/attention, tank/card, tank/download, tank/facts, tank/list, tank/own, tank/pointer, tank/render, tank/report, tank/school, tank/search, tank/tank, tank/words, tests/fixtures
 - **chance.ts** (58) — Chance for the whole tank: a seeded generator, so one seed gives one tank, and the few ways it is drawn from.
   - exports: seeded, Random, between, rangeDrawer, drawWeighted, drawUpTo, drawOne, shuffled
   - ← e2e/picture, tank/cast, tank/decor, tank/descent-view, tank/descent, tank/exits, tank/feeding, tank/glyphs, tank/launch, tank/light, tank/maker-fields, tank/maker-stage, tank/mix, tank/personality, tank/pixel-art/motifs, tank/postcard, tank/school, tank/seabed/budget, tank/seabed/compose, tank/seabed/figures, tank/seabed/ground, tank/seabed/life, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/sim, tank/sky
@@ -275,19 +290,19 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **data.ts** (307) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish`, the visitor's own from `GET /api/me` and the fish a ...
   - exports: Catch, ReportResult, loadMe, loadFish, Found, searchLink, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender, LinksOutcome, saveLinks
   - → shared/api, shared/fish, shared/json, shared/links, shared/search, shared/name, shared/time
-  - ← tank/list, tank/maker, tank/my-links, tank/report, tank/search, tank/tank, tank/words
-- **decor.ts** (207) — The decor (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in index.html, still without JavaSc...
-  - exports: SURFACE, wave, endless, Decor, startDecor
-  - → ui/motion, tank/glyphs, tank/pixel-art/motifs, tank/pixel-art/svg, tank/render, tank/screen, tank/seabed/pieces, tank/chance
-  - ← tank/light, tank/seabed/life, tank/tank
+  - ← tank/list, tank/maker, tank/my-links, tank/own, tank/report, tank/search, tank/tank, tank/words
+- **decor.ts** (204) — The decor (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in index.html, still without JavaSc...
+  - exports: wave, endless, Decor, startDecor
+  - → ui/motion, tank/bounds, tank/glyphs, tank/pixel-art/motifs, tank/pixel-art/svg, tank/screen, tank/seabed/pieces, tank/chance
+  - ← tank/seabed/life, tank/tank
 - **descent-view.ts** (344) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md), in the page: the sky (sky.ts) and the sea...
-  - exports: startDescent
+  - exports: Descent, startDescent
   - → core/deferred, ui/motion, tank/chance, tank/descent, tank/screen, tank/sky
-  - ← tank/tank
+  - ← tank/arrivals, tank/tank
 - **descent.ts** (220) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts over the sea and sinks ...
   - exports: DESCENT, DescentPlan, ENTRY, Entry, unsetCamera, planDescent, First, planEntry, planEntries
   - → tank/chance, tank/glyphs, tank/launch, tank/screen
-  - ← tank/descent-view, tank/exits, tank/school, tank/tank
+  - ← tank/arrivals, tank/descent-view, tank/exits, tank/school, tank/tank
 - **download.ts** (235) — Downloading a fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the picture laid out ...
   - exports: downloadFish
   - → shared/fish, shared/site, core/lang, tank/cast, tank/hues, tank/postcard, tank/words
@@ -295,7 +310,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **exits.ts** (36) — How a fish swapped out leaves the tank (docs/adr/0042-fish-come-and-go-their-ways.md): a way drawn at each swap, so no two are alike.
   - exports: EXIT, planExit
   - → tank/chance, tank/descent, tank/sim
-  - ← tank/tank
+  - ← tank/arrivals
 - **facts.ts** (67) — A fish's facts, as its card (card.ts) and its row in the list of fish or a search's results (list.ts, search.ts) show them: its line of c...
   - exports: piece, Form, Facts, facts, rowPieces
   - → core/lang, tank/cast, tank/render, tank/words
@@ -315,14 +330,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: fishLink, linkedNumber, copier
   - → shared/fish, core/lang, tank/pill, tank/pixel-art/icons, tank/words
   - ← tank/card, tank/list, tank/tank
-- **glyphs.ts** (52) — The characters the decor's generators draw from, by family (docs/adr/0030-the-decor-is-generated-from-rules.md): a piece takes its charac...
-  - exports: GLYPHS, glyph, glyphs
+- **glyphs.ts** (55) — The characters the decor's generators draw from, by family (docs/adr/0030-the-decor-is-generated-from-rules.md): a piece takes its charac...
+  - exports: MONO, GLYPHS, glyph, glyphs
   - → tank/chance
-  - ← tank/decor, tank/descent, tank/feeding, tank/postcard, tank/render, tank/seabed/pieces, tank/seabed/scenes, tank/sim
+  - ← tank/decor, tank/descent, tank/feeding, tank/light, tank/postcard, tank/render, tank/seabed/pieces, tank/seabed/scenes, tank/sim
 - **hint.ts** (165) — The hint a first visit finds under the words (docs/design.md, "The first visit"; docs/adr/0040-a-hint-for-a-first-visit.md): what the vis...
   - exports: HintStep, HINT_KEY, hintPutAway, putHintAway, allDone, HintParts, hintParts, HintHandlers, Hint, createHint
-  - → ui/motion, ui/storage, tank/card, tank/pane
-  - ← e2e/fixtures, tank/tank
+  - → ui/motion, ui/storage, tank/sim, tank/pane
+  - ← e2e/fixtures, tank/attention, tank/tank
 - **hues.ts** (23) — A fish's hues in the page (ADR 0025): the chroma each hue takes (chroma.ts) in the theme as it is, in a style sheet of its own, filled ag...
   - exports: tint, showHues
   - → ui/themes, tank/chroma
@@ -333,10 +348,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **launch.ts** (148) — The visitor's fish, let go from the maker (docs/adr/0035-three-ways-into-the-water.md): one of three ways into the water, drawn at each l...
   - exports: LAUNCH, LaunchPlan, SIDES, planLaunch, Flight, swimPath, endSpeed, swimFrames, diveAt
   - → tank/chance
-  - ← tank/descent, tank/maker-stage, tank/maker, tank/render, tank/sim, tank/tank
-- **light.ts** (142) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
+  - ← tank/arrivals, tank/descent, tank/maker-stage, tank/maker, tank/render, tank/sim
+- **light.ts** (141) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
   - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
-  - → tank/card, tank/decor, tank/render, tank/screen, tank/sim, tank/chance
+  - → tank/bounds, tank/glyphs, tank/screen, tank/sim, tank/chance
   - ← tank/tank
 - **links.ts** (169) — A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the rows its card and the list show, each row a link to the address, and t...
   - exports: linkList, LinkFields, linkFields
@@ -345,39 +360,47 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **list.ts** (301) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, ListPane, createList
   - → shared/fish, core/lang, tank/cast, tank/data, tank/download, tank/facts, tank/links, tank/pane, tank/fish-link, tank/pill, tank/pixel-art/icons, tank/report, tank/search, tank/words
+  - ← tank/own, tank/tank
+- **loop.ts** (79) — When the tank moves and when it is laid out again (docs/adr/0018-tank-engine.md): its frames run only while it is on screen, the page vis...
+  - exports: runWhileShown, relayoutOn
+  - → ui/motion
   - ← tank/tank
 - **maker-fields.ts** (471) — The maker's form (maker.ts; docs/design.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): its parts in the page, and what i...
   - exports: randomParts, MakerParts, makerParts, MakerFields, makerFields
   - → shared/fish, shared/api, shared/links, shared/name, core/lang, i18n/dictionaries, tank/chance, tank/colours, tank/field-error, tank/hues, tank/links, tank/maker-stage, tank/pill, tank/pixel-art/icons, tank/tabs, tank/words
   - ← tank/maker, tank/tank
-- **maker-stage.ts** (241) — The top of the maker (docs/design.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): the fish as it is made, large, each par...
+- **maker-stage.ts** (254) — The top of the maker (docs/design.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): the fish as it is made, large, each par...
   - exports: PREVIEW_FACING, PreviewBox, Stage, createStage
   - → shared/fish, ui/motion, tank/chance, tank/launch, tank/personality, tank/pixel-art/icons, tank/pill, tank/render
   - ← tank/maker-fields, tank/maker
-- **maker.ts** (212) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
+- **maker.ts** (213) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
   - exports: LetGo, FishMaker, createMaker
   - → shared/api, shared/fish, core/deferred, core/lang, tank/data, tank/launch, tank/maker-fields, tank/maker-stage, tank/pane, tank/words
-  - ← tank/tank
+  - ← tank/arrivals, tank/own, tank/tank
 - **mix.ts** (80) — The visit's mix of ASCII and pixel art (docs/adr/0032-ascii-and-pixel-art-mixed.md): drawn once a visit, the share of what may be drawn e...
   - exports: Style, Mix, ASCII_ONLY, mixOf, styleOf, Styler, styler, partsOf, pixelParts
   - → tank/chance
   - ← tank/seabed/compose, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/tank
-- **my-links.ts** (132) — The links of the visitor's own fish (docs/design.md, "Your links"; docs/adr/0033-links-on-a-fish.md): a pane of glass under the words, in...
+- **my-links.ts** (133) — The links of the visitor's own fish (docs/design.md, "Your links"; docs/adr/0033-links-on-a-fish.md): a pane of glass under the words, in...
   - exports: MyLinksParts, myLinksParts, MyLinks, createMyLinks
   - → shared/fish, core/lang, tank/data, tank/links, tank/pane, tank/render, tank/words
+  - ← tank/own, tank/tank
+- **own.ts** (189) — The visitor's own fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands as the API says, and ...
+  - exports: Own, createOwn
+  - → shared/api, shared/fish, core/lang, ui/motion, tank/arrivals, tank/attention, tank/cast, tank/data, tank/list, tank/maker, tank/my-links, tank/pane, tank/render, tank/school, tank/sim, tank/words
   - ← tank/tank
-- **pane.ts** (142) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts), the maker (maker.ts) and the visi...
-  - exports: areaUnder, focusFree, composing, PaneHandlers, Pane, shownPane, createPane
-  - → tank/card
-  - ← tank/hint, tank/list, tank/maker, tank/my-links, tank/tank
+- **pane.ts** (157) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts), the maker (maker.ts) and the visi...
+  - exports: areaUnder, focusFree, composing, Pane, Panes, createPanes
+  - → tank/sim
+  - ← tank/attention, tank/hint, tank/list, tank/maker, tank/my-links, tank/own, tank/tank
 - **parallax.ts** (57) — The planes' parallax (docs/design.md, "The tank's look"): each plane of the tank drifts against a mouse, the near ones most, easing towar...
   - exports: DRIFT, PARALLAX, Parallax, createParallax
   - → tank/sim
-  - ← tank/tank
+  - ← tank/arrivals, tank/attention, tank/tank
 - **personality.ts** (261) — A fish's personality: the ways of its own it keeps all its life, read from its id, so it is the same on every screen and after every visi...
   - exports: Body, GAITS, Gait, PATHS, MOVES, Move, Swim, Appetite, Personality, PLAIN_SWIM, PLAIN_APPETITE, personalityOf
   - → tank/chance, tank/turns
-  - ← tank/maker-stage, tank/render, tank/sim, tank/tank
+  - ← tank/arrivals, tank/maker-stage, tank/render, tank/sim
 - **pill.ts** (25) — A button built in the page, as every button reads (docs/design.md, "Buttons"): its words between brackets, an icon in pixels before them ...
   - exports: bracket, showIcon, pillIcon
   - → tank/pixel-art/rows, tank/pixel-art/svg
@@ -390,10 +413,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: POSTCARD, LAYOUT, Bubble, bubbles, fileName
   - → shared/name, tank/chance, tank/glyphs
   - ← tank/download
-- **render.ts** (618) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
-  - exports: OVERHANG, MONO, NAME, nameShift, bubbleDrawer, crumbDrawer, fishSize, lineWidth, nameOverhang, paint, waveOf, leanOf, swimmingSegments, beatPlace, swingOf, swimAt, TurnCharacters, turnCharacters, GlyphLook, turnLooks, glowLike, NameBox, ShownFish, fishDrawer
-  - → shared/fish, tank/cast, tank/feeding, tank/glyphs, tank/hues, tank/launch, tank/personality, tank/pixel-art/motifs, tank/pixel-art/svg, tank/school, tank/screen, tank/sim, tank/turns
-  - ← tank/card, tank/decor, tank/facts, tank/light, tank/maker-stage, tank/my-links, tank/seabed/compose, tank/seabed/seabed, tank/tank
+- **render.ts** (613) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
+  - exports: NAME, nameShift, bubbleDrawer, crumbDrawer, fishSize, lineWidth, nameOverhang, paint, waveOf, leanOf, swimmingSegments, beatPlace, swingOf, swimAt, TurnCharacters, turnCharacters, GlyphLook, turnLooks, glowLike, NameBox, ShownFish, fishDrawer
+  - → shared/fish, tank/bounds, tank/cast, tank/feeding, tank/glyphs, tank/hues, tank/launch, tank/personality, tank/pixel-art/motifs, tank/pixel-art/svg, tank/school, tank/screen, tank/sim, tank/turns
+  - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card, tank/facts, tank/maker-stage, tank/my-links, tank/own, tank/tank
 - **report.ts** (132) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
   - exports: ReportParts, reportParts, Reporting, createReporting
   - → core/lang, tank/cast, tank/data, tank/words
@@ -401,7 +424,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **school.ts** (294) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, FADE, OUT_MOST, FishDrawer, School, Coming, Entrance, Ways, SchoolOptions, startSchool
   - → shared/api, shared/fish, tank/cast, tank/descent, tank/sim, tank/chance
-  - ← tank/render, tank/tank
+  - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/own, tank/render, tank/tank
 - **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
   - exports: PHONE, Screen, screen
   - ← tank/decor, tank/descent-view, tank/descent, tank/light, tank/render, tank/seabed/budget, tank/seabed/compose, tank/seabed/seabed, tank/sky, tank/tank
@@ -409,10 +432,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: SearchParts, searchParts, SearchHandlers, SearchField, createSearch
   - → shared/fish, shared/links, shared/search, core/lang, i18n/dictionaries, tank/cast, tank/data, tank/facts, tank/words
   - ← tank/list
-- **sim.ts** (1240) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
-  - exports: Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, EXIT_RUSH, clamp, inSight, cruiseOf, createWorld, Launch, addFish, bubbleLooks, setVents, lineBox, settleWorld, Exit, sideTime, leaveBy, isOut, removeFish, resize, hold, release, ripple, tap, full, scatter, pinchNews, advance
+- **sim.ts** (1248) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
+  - exports: Box, Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, EXIT_RUSH, clamp, inSight, cruiseOf, createWorld, Launch, addFish, bubbleLooks, setVents, lineBox, settleWorld, Exit, sideTime, leaveBy, isOut, removeFish, resize, hold, release, ripple, tap, full, scatter, pinchNews, advance
   - → tank/chance, tank/feeding, tank/glyphs, tank/personality, tank/launch, tank/turns
-  - ← tank/card, tank/cast, tank/exits, tank/light, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes, tank/seabed/seabed, tank/tank
+  - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/bounds, tank/card, tank/cast, tank/exits, tank/hint, tank/light, tank/own, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes, tank/seabed/seabed, tank/tank
 - **sky.ts** (198) — The sky over the water as the page arrives (docs/adr/0036-the-page-arrives-from-above-the-water.md): the visitor's own hour sets the ligh...
   - exports: Rare, PHASE_START, WEATHER, RARE_CHANCE, SKY, PHONE_SHARE, SkyPiece, SkyPlan, phaseAt, bodyAt, moonAge, drawWeather, drawRare, cloudText, planSky
   - → tank/chance, tank/screen
@@ -420,9 +443,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **tabs.ts** (75) — Tabs over a pane's fields (the maker's: maker-fields.ts), as the ARIA pattern has them: tabs that take one Tab stop, the arrows, Home and...
   - exports: tabAfter, Tabs, createTabs
   - ← tank/maker-fields
-- **tank.ts** (946) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+- **tank.ts** (500) — The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
   - exports: startTank
-  - → shared/api, shared/fish, core/lang, ui/motion, ui/themes, tank/card, tank/cast, tank/data, tank/decor, tank/descent, tank/descent-view, tank/exits, tank/hues, tank/keep-loading, tank/feed, tank/fish-link, tank/hint, tank/launch, tank/light, tank/list, tank/maker, tank/maker-fields, tank/my-links, tank/pane, tank/parallax, tank/pointer, tank/personality, tank/render, tank/school, tank/seabed/seabed, tank/mix, tank/sim, tank/screen, tank/sky, tank/words
+  - → shared/api, core/lang, ui/motion, ui/themes, tank/arrivals, tank/attention, tank/bounds, tank/card, tank/cast, tank/data, tank/decor, tank/descent, tank/descent-view, tank/hues, tank/keep-loading, tank/feed, tank/fish-link, tank/hint, tank/light, tank/list, tank/loop, tank/maker, tank/maker-fields, tank/my-links, tank/pane, tank/own, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/seabed, tank/mix, tank/sim, tank/screen, tank/sky, tank/words
   - ← pages/home
 - **turns.ts** (395) — A fish's half-turn: how each of its characters is drawn on the way from the straight fish to the fish turned round, in each style a fish'...
   - exports: TURN_STYLES, TurnStyle, TurnShape, Turn, Pose, drawTurn, aheadOf, poseOf
@@ -431,8 +454,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **words.ts** (297) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
   - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, linkedHereText, searchFoundText, linkedGoneText, copiedText, madeText, linkErrorText, linksText, linksTabText, linksOfText
   - → shared/api, shared/fish, shared/links, shared/name, shared/time, core/lang, i18n/dictionaries, tank/cast, tank/colours, tank/data
-  - ← tank/download, tank/facts, tank/feed, tank/fish-link, tank/links, tank/list, tank/maker-fields, tank/maker, tank/my-links, tank/report, tank/search, tank/tank
-- tests: card.test.ts, cast.test.ts, chroma.test.ts, colours.test.ts, data.test.ts, decor.test.ts, descent.test.ts, exits.test.ts, feeding.test.ts, fish-link.test.ts, glyphs.test.ts, hint.test.ts, keep-loading.test.ts, launch.test.ts, light.test.ts, list.test.ts, maker-fields.test.ts, mix.test.ts, pane.test.ts, personality.test.ts, pointer.test.ts, postcard.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, sky.test.ts, tabs.test.ts, turns.test.ts, words.test.ts
+  - ← tank/attention, tank/download, tank/facts, tank/feed, tank/fish-link, tank/links, tank/list, tank/maker-fields, tank/maker, tank/my-links, tank/own, tank/report, tank/search, tank/tank
+- tests: attention.test.ts, card.test.ts, cast.test.ts, chroma.test.ts, colours.test.ts, data.test.ts, decor.test.ts, descent.test.ts, exits.test.ts, feeding.test.ts, fish-link.test.ts, glyphs.test.ts, hint.test.ts, keep-loading.test.ts, launch.test.ts, light.test.ts, list.test.ts, loop.test.ts, maker-fields.test.ts, maker-stage.test.ts, mix.test.ts, own.test.ts, pane.test.ts, personality.test.ts, pointer.test.ts, postcard.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, sky.test.ts, tabs.test.ts, turns.test.ts, words.test.ts
 
 ## src/tank/pixel-art
 - **cursors.ts** (120) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse over a fish (a hook, as if to catch i...
@@ -463,7 +486,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/seabed/compose, tank/seabed/figures, tank/seabed/scenes
 - **compose.ts** (303) — The seabed, drawn at random for each visit (docs/adr/0028-the-seabed-is-drawn-at-random.md): sand of a drawn kind, a few scenes spread al...
   - exports: Living, Creature, Seabed, composeSeabed, livingOf
-  - → tank/render, tank/screen, tank/sim, tank/chance, tank/mix, tank/seabed/motifs, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/figures, tank/seabed/pixels, tank/pixel-art/rows, tank/seabed/pieces, tank/seabed/twins, tank/seabed/scenes
+  - → tank/bounds, tank/screen, tank/sim, tank/chance, tank/mix, tank/seabed/motifs, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/figures, tank/seabed/pixels, tank/pixel-art/rows, tank/seabed/pieces, tank/seabed/twins, tank/seabed/scenes
   - ← tank/seabed/draw, tank/seabed/life, tank/seabed/scenes, tank/seabed/seabed
 - **draw.ts** (397) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
   - exports: Way, Posed, DrawnSeabed, SeabedParts, drawSeabed
@@ -503,7 +526,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/seabed/compose
 - **seabed.ts** (80) — The seabed (docs/adr/0028-the-seabed-is-drawn-at-random.md): composed at random once per visit (compose.ts), drawn in place of the floor ...
   - exports: SeabedHandle, startSeabed
-  - → tank/render, tank/sim, tank/screen, tank/chance, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/life, tank/mix
+  - → tank/bounds, tank/sim, tank/screen, tank/chance, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/life, tank/mix
   - ← tank/tank
 - **twins.ts** (193) — The seabed's twins (docs/adr/0032-ascii-and-pixel-art-mixed.md): what may be drawn in characters or in pixels, or in characters with some...
   - exports: countOf, withMotifs, mixedWith, StarShape, starShape, starFigure, tubeFigure, tentacle, core, AnemoneDrawing, anemoneDrawing
@@ -519,7 +542,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **motion.ts** (61) — Whether anything may move by itself: the visitor's pause (remembered, marked on <html> as html.still) and their reduced-motion setting.
   - exports: prefersReducedMotion, PAUSE_KEY, motionPaused, pauseMotion, storedPause, holdStill, onStillChange
   - → ui/storage
-  - ← tank/card, tank/decor, tank/descent-view, tank/feed, tank/hint, tank/maker-stage, tank/pointer, tank/seabed/life, tank/tank, ui/bar
+  - ← tank/card, tank/decor, tank/descent-view, tank/feed, tank/hint, tank/loop, tank/maker-stage, tank/own, tank/pointer, tank/seabed/life, tank/tank, ui/bar
 - **storage.ts** (13) — The visitor's storage, which every page of the site shares and a browser may refuse (a setting, a private window): the page's scripts rea...
   - exports: withStorage
   - ← tank/hint, ui/bar, ui/motion
@@ -532,7 +555,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **fixtures.ts** (52) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
   - exports: NEMO, newFish, numbered, latest, member, isDrawing
   - → shared/fish, tank/cast
-  - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract
+  - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract, tank/attention-fixture
 - tests: api.test.ts, browser-floor.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins

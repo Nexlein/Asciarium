@@ -25,7 +25,7 @@ The page opened straight on the tank, every fish already swimming. The owner wan
 
 - The world takes two more ways in (`Launch` in `src/tank/sim.ts`): `fall`, which drops from above a dive's start, faster and faster, splashes in and dives; and `rise`, up from the bottom of the water, slower and slower. `settleWorld` ends both.
 - The school lets the first cast in at the times an `Entrance` gives (`src/tank/school.ts`): past a wall or from the sky whole, out of the water or from the floor fading in (`comesWhole`).
-- The water a fish comes into is measured from the layout, not the screen, so the words' way down moves none of it (`water` in `src/tank/tank.ts`).
+- The water a fish comes into is measured from the layout, not the screen, so the words' way down moves none of it (`water` in `src/tank/arrivals.ts`).
 - The sky, the sea, the splash and the rush are four empty layers in `index.html`, painted by `src/tank/descent-view.ts` and emptied once under the water.
 - Tests: `src/tank/sky.test.ts` (the light by the hour, the sun and the moon, the moon's phase, the weather's weights, the pieces), `src/tank/descent.test.ts` (every range, the schools, the visitor's fish first), `src/tank/sim.test.ts` (a fall and a rise in the world), `src/tank/school.test.ts` (the first cast coming in), `e2e/tank-descent.spec.ts`. Every other spec lands the descent as the page loads (`landed` in `e2e/fixtures.ts`); the visual tests run with motion reduced, so they never see it.
 - Revisit if the descent tires returning visitors (play it once a day, say), or to add a piece of the sky or a way in: a range in `SKY` or a row in `ENTRY`.

@@ -5,6 +5,9 @@
 // no page.
 import type { Random } from './chance.ts';
 
+/** The page's monospace with its fallbacks, as --font-mono in src/styles/tokens.css: the fish's, and the light's. */
+export const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+
 export const GLYPHS = {
     /** Round things, smallest first: a bubble grows through them. */
     round: '.·°ºo•O0@',

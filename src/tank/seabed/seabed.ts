@@ -1,7 +1,7 @@
 // The seabed (docs/adr/0028-the-seabed-is-drawn-at-random.md): composed at random once per visit (compose.ts), drawn
 // in place of the floor the page holds without JavaScript (draw.ts), and alive (life.ts). Laid out again only when
 // the floor's columns change: a new width or screen, or a column measured at another width.
-import { OVERHANG } from '../render.ts';
+import { OVERHANG } from '../bounds.ts';
 import type { Tank } from '../sim.ts';
 import { screen } from '../screen.ts';
 import { seeded } from '../chance.ts';

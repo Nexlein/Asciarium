@@ -1,9 +1,9 @@
 // A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts), the maker
 // (maker.ts) and the visitor's own links (my-links.ts), one open at a time. The tank hides what overflows it, so a pane
 // keeps within the room left there (--room, less --room-gap, in src/styles/tank.css). Also, for the maker and the tank
-// (tank.ts): whether a late answer may move the focus; for any pane's Escape and the tank's, a key that belongs to a
-// composition; and the box of the words with what hangs under them, the hint too (hint.ts).
-import type { Box } from './card.ts';
+// (own.ts, tank.ts): whether a late answer may move the focus; for any pane's Escape and the card's (attention.ts), a
+// key that belongs to a composition; and the box of the words with what hangs under them, the hint too (hint.ts).
+import type { Box } from './sim.ts';
 
 /** The words an open pane hangs under, and the tank they sit in. Undefined while the pane is hidden. */
 function placeOf(pane: HTMLElement): { words: HTMLElement; tank: HTMLElement } | undefined {
@@ -52,7 +52,7 @@ export function focusFree(pane: HTMLElement, button: HTMLElement): boolean {
 export const composing = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
 
 /** What a pane asks of the code that fills it. */
-export interface PaneHandlers {
+interface PaneHandlers {
     /** It is about to show: what it shows is built now, so it is measured whole. */
     opening(): void;
     /** It shows, measured: the focus goes in. */
@@ -75,17 +75,32 @@ export interface Pane {
     leave(): void;
 }
 
-/** The pane open now, if any: opening another closes it. */
-let shown: Pane | undefined;
+/** The panes under the words, one open at a time: opening one closes the one open. */
+export interface Panes {
+    /** The pane open now, if any. */
+    shown(): Pane | undefined;
+    /** A pane under the words that `button` opens and closes. Escape closes it, wherever the focus is: from inside,
+     * the focus goes back to its button; anywhere else, it stays where it is. Taken first by what handles Escape on
+     * the way down (a card the mouse brought, in attention.ts) or inside the pane (the report's question, report.ts);
+     * a key that ends a composition is the field's. */
+    add(button: HTMLElement, pane: HTMLElement, to: PaneHandlers): Pane;
+}
 
-/** The pane open under the words, if any. */
-export const shownPane = (): Pane | undefined => shown;
+/** The pane open in a group, if any. */
+interface Group {
+    shown?: Pane;
+}
 
-/** A pane under the words that `button` opens and closes. Escape closes it, wherever the focus is: from inside, the
- * focus goes back to its button; anywhere else, it stays where it is. Taken first by what handles Escape on the way
- * down (a card the mouse brought, in tank.ts) or inside the pane (the report's question, report.ts); a key that ends a
- * composition is the field's. */
-export function createPane(button: HTMLElement, pane: HTMLElement, to: PaneHandlers): Pane {
+export function createPanes(): Panes {
+    const group: Group = {};
+    return {
+        shown: () => group.shown,
+        add: (button, pane, to) => createPane(group, button, pane, to)
+    };
+}
+
+/** A pane of this group (Panes.add). */
+function createPane(group: Group, button: HTMLElement, pane: HTMLElement, to: PaneHandlers): Pane {
     let area: Box | undefined;
     // While it is open, the words over it may grow (a count on two lines, wider spacing), which moves it down: fitted
     // again in the room left. It grows with what it says (a maker's error, a report's answer): its box measured again,
@@ -107,7 +122,7 @@ export function createPane(button: HTMLElement, pane: HTMLElement, to: PaneHandl
             button.setAttribute('aria-expanded', 'false');
             watch.disconnect();
             area = undefined;
-            if (shown === self) shown = undefined;
+            if (group.shown === self) group.shown = undefined;
             pane.parentElement?.removeAttribute('data-pane-open');
             to.closed?.();
         },
@@ -117,11 +132,11 @@ export function createPane(button: HTMLElement, pane: HTMLElement, to: PaneHandl
         }
     };
     const open = () => {
-        shown?.close();
+        group.shown?.close();
         to.opening();
         pane.hidden = false;
         button.setAttribute('aria-expanded', 'true');
-        shown = self;
+        group.shown = self;
         // What hangs where the pane does (the hint, tank.css) goes under it
         pane.parentElement?.setAttribute('data-pane-open', '');
         self.measure();

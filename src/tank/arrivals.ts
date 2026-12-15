@@ -1,0 +1,176 @@
+// How fish come into the water and leave it (docs/adr/0035-three-ways-into-the-water.md,
+// docs/adr/0036-the-page-arrives-from-above-the-water.md): the plans drawn (launch.ts, descent.ts, exits.ts) made into
+// the world's ways (sim.ts Launch, Exit), in the open water under the words. The visitor's own fish let go from the
+// maker; the first cast as the page arrives; a fish swapped in or out after.
+import { fishOf } from '../../shared/api.ts';
+import type { Me } from '../../shared/api.ts';
+import type { Fish } from '../../shared/fish.ts';
+import { OUT_BEYOND } from './bounds.ts';
+import { OWN_DEPTH } from './cast.ts';
+import type { Member } from './cast.ts';
+import { planEntries, planEntry } from './descent.ts';
+import type { Entry, First } from './descent.ts';
+import type { Descent } from './descent-view.ts';
+import { planExit } from './exits.ts';
+import { endSpeed, planLaunch, swimFrames } from './launch.ts';
+import type { Flight } from './launch.ts';
+import type { LetGo } from './maker.ts';
+import type { Parallax } from './parallax.ts';
+import { personalityOf } from './personality.ts';
+import { fishSize, lineWidth, nameOverhang } from './render.ts';
+import type { Coming, Entrance, Ways } from './school.ts';
+import { clamp, cruiseOf, sideTime } from './sim.ts';
+import type { Launch, Swimmer, World } from './sim.ts';
+
+/** In past the wall on `side`, its line's middle at `middle`, facing the tank: as far out as nothing of it shows, and
+ * `extra` more (the name under it), `after` seconds of its swim further. */
+function fromSide(side: 'left' | 'right', middle: number, extra: number, after: number): Launch {
+    const facing = side === 'left' ? 'right' : 'left';
+    return { way: 'in', middle, facing, beyond: OUT_BEYOND + extra, after };
+}
+
+/** A dive from the surface as drawn, down to its line's middle at `middle`. */
+function fromDive(
+    {
+        facing,
+        across,
+        took,
+        nose,
+        bubbles
+    }: { facing: Swimmer['facing']; across: number; took: number; nose: number; bubbles: number },
+    middle: number
+): Launch {
+    return { way: 'dive', middle, facing, across, took, nose, bubbles };
+}
+
+/** What the fish's ways read: the world, the words over the water, the planes' drift, and the page's arrival, if it
+ * plays. */
+interface ArrivalsFrom {
+    world: World;
+    words: HTMLElement;
+    parallax: Parallax;
+    descent: Pick<Descent, 'plungeIn' | 'sky'> | undefined;
+}
+
+export interface Arrivals {
+    /** The visitor's fish let go from the maker: how it goes into the water, once the pane lets it. */
+    launch(fish: Fish, letGo: LetGo): Promise<Launch>;
+    /** How the first cast comes in as the page arrives; undefined, not arriving, it is there at once. */
+    entrance(me: Me | undefined, bringing: Fish | undefined, castSize: number): Entrance | undefined;
+    /** How a fish swapped in comes, and one swapped out goes, once the first cast is in. */
+    ways: Ways;
+}
+
+export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom): Arrivals {
+    // The open water under the calm pool behind the words (.intro::before), which veils what swims under it, for a fish
+    // at this depth: the highest and the lowest middle of its line there, its bob kept out of the pool and in the tank
+    // (sim.ts), and one `height` in between, 0 to 1; the lowest of all where the words leave none. From the layout, so
+    // the words' way down as the page arrives (descent.css) moves none of it
+    const water = (fish: Fish, depth: Member['depth']) => {
+        const { top, bottom } = world.tank;
+        const tall = fishSize(depth);
+        const bob = personalityOf(fish.id).swim.path.reach;
+        const pool =
+            words.offsetTop + words.offsetHeight - Number.parseFloat(getComputedStyle(words, '::before').bottom);
+        const low = bottom - bob + tall / 2;
+        const high = Math.min(Math.max(pool, top) + bob + tall / 2, low);
+        return { high, low, at: (height: number) => high + height * (low - high) };
+    };
+    // The visitor's fish let go from the maker goes into the water its way, drawn (launch.ts), in the open water under
+    // the words: the visitor's own fish must be seen.
+    // Past a wall, it comes in at once, as the pane fades; diving, once it has faded; swimming off, where the preview
+    // swam to once there, as fast, its plane's drift aside. Reads the page as the fish is let go
+    const launch = (fish: Fish, letGo: LetGo): Promise<Launch> => {
+        const plan = planLaunch(Math.random);
+        const { left, right } = world.tank;
+        const tall = fishSize(OWN_DEPTH);
+        const personality = personalityOf(fish.id);
+        const { high, low, at } = water(fish, OWN_DEPTH);
+        if (plan.way === 'in') {
+            void letGo.fade();
+            return Promise.resolve(fromSide(plan.side, at(plan.height), nameOverhang(fish, OWN_DEPTH), plan.after));
+        }
+        if (plan.way === 'dive') return letGo.fade().then(() => fromDive(plan, at(plan.height)));
+        // From the preview's nose as far as the fish's cruise takes it from rest in the swim's time, the wall allowing;
+        // down by its drift, in the water still; to the fish's size. The walls and the water are the world's, the
+        // preview where it shows, the fish's plane drifted with the pointer
+        const { box, facing } = letGo;
+        const way = facing === 'right' ? 1 : -1;
+        const drifted = parallax.shift(OWN_DEPTH);
+        const nose = facing === 'right' ? box.right : box.left;
+        const middle = box.y + box.height / 2;
+        const inWorld = { nose: nose - drifted.x, middle: middle - drifted.y };
+        const room = Math.max(facing === 'right' ? right - inWorld.nose : inWorld.nose - left, 0);
+        const flight: Flight = {
+            along: Math.min((cruiseOf(personality, OWN_DEPTH) * plan.took) / 2, room),
+            drop: clamp(inWorld.middle + plan.drift * tall, high, low) - inWorld.middle,
+            scale: lineWidth(fish, OWN_DEPTH) / letGo.width,
+            took: plan.took,
+            tilt: personality.swim.tilt
+        };
+        // Where the preview is by then, coasting on as fast as it ended
+        return letGo.swimOff(swimFrames(flight, facing), plan.took, plan.took * plan.wait).then((coasted) => {
+            const moved = parallax.shift(OWN_DEPTH);
+            return {
+                way: 'at',
+                middle: middle + flight.drop - moved.y,
+                facing,
+                nose: nose + way * (flight.along + endSpeed(flight) * coasted) - moved.x,
+                speed: endSpeed(flight)
+            };
+        });
+    };
+    // How a fish of the first cast comes in, its entry drawn (descent.ts), as the world has it: its time from now, as
+    // long after the camera breaks the surface; a fall from as high in the sky as it shows. Measured as the school
+    // starts: a resize in the seconds before it comes in moves its lane, as for any fish
+    const entryFor = (member: Member, entry: Entry, plunge: number): Coming => {
+        const at = world.t + plunge + entry.after;
+        if (entry.way === 'appear') return { at };
+        const { fish, depth } = member;
+        const middle = water(fish, depth).at(entry.height);
+        // Its name under it too, if it is the visitor's
+        if (entry.way === 'side')
+            return {
+                at: world.t,
+                from: fromSide(entry.side, middle, member.own ? nameOverhang(fish, depth) : 0, plunge + entry.after)
+            };
+        const { facing, across, took, nose } = entry;
+        if (entry.way === 'rise') return { at, from: { way: 'rise', middle, facing, across, took, nose } };
+        const { bubbles, fell } = entry;
+        // The camera at rest under the water by the time it would start falling, the sky out of sight: a dive from
+        // the surface, splashing in on time
+        const falling = plunge + entry.after - fell;
+        const skyLeft = descent?.sky(falling) ?? 0;
+        if (skyLeft === 0) return { at, from: fromDive(entry, middle) };
+        const height = entry.above * skyLeft;
+        return {
+            at: world.t + Math.max(falling, 0),
+            from: { way: 'fall', middle, facing, across, took, nose, bubbles, height, fell }
+        };
+    };
+    // The first cast comes in as the page arrives, the visitor's own fish first, and so after it too, for a list late
+    // to come; landed by the visitor, or not arriving at all, it is there at once
+    const entrance = (me: Me | undefined, bringing: Fish | undefined, castSize: number): Entrance | undefined => {
+        const plunge = descent?.plungeIn();
+        if (plunge === undefined) return undefined;
+        const mine = fishOf(me);
+        // The linked fish first, the visitor's own after it, each alone (firstCast's order); one fish if they are one
+        const first: First[] = [
+            ...(bringing ? ['linked' as const] : []),
+            ...(mine && mine.id !== bringing?.id ? ['own' as const] : [])
+        ];
+        const entries = planEntries(Math.random, castSize, first);
+        return (member, index) => {
+            const entry = entries[index];
+            return entry && entryFor(member, entry, plunge);
+        };
+    };
+    // Once the first cast is in, a fish swapped in comes one of its ways, the camera long at rest under the water: a
+    // fall from the sky is a dive from the surface. One swapped out goes out its way (exits.ts), past a wall as far out
+    // as one coming in starts
+    const ways: Ways = {
+        coming: (member, first) => entryFor(member, planEntry(Math.random, first), 0),
+        leaving: (swimmer) => planExit(Math.random, sideTime(world.tank, swimmer, OUT_BEYOND), OUT_BEYOND)
+    };
+    return { launch, entrance, ways };
+}

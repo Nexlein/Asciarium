@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { OVERHANG } from '../render.ts';
+import { OVERHANG } from '../bounds.ts';
 import { seeded } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import { ASCII_ONLY } from '../mix.ts';

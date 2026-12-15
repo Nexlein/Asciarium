@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HUE_MAX } from '../shared/fish.ts';
 import { vividChroma } from '../src/tank/chroma.ts';
+import { MONO } from '../src/tank/glyphs.ts';
 import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { THEMES } from '../src/ui/themes.ts';
 
@@ -335,12 +336,9 @@ describe('themes', () => {
 
 describe('fonts', () => {
     it("give the fish's measure and the light the page's monospace: MONO is --font-mono, quotes aside", () => {
-        // Read as text: render.ts draws with the DOM, which this side's typecheck does not know
-        const render = readFileSync(resolve(import.meta.dirname, '../src/tank/render.ts'), 'utf8');
-        const [, mono = ''] = /export const MONO = '([^']+)';/.exec(render) ?? [];
         const [, token = ''] = /--font-mono:\s*([^;]+);/.exec(css) ?? [];
-        expect(mono).toMatch(/monospace$/);
-        expect(token.replaceAll("'", '"')).toBe(mono);
+        expect(MONO).toMatch(/monospace$/);
+        expect(token.replaceAll("'", '"')).toBe(MONO);
     });
 
     it('draw a bubble on the line its pixel twin is measured against: BUBBLE_LINE is .bubble’s font', () => {

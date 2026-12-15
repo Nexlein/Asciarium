@@ -42,7 +42,7 @@
 }
 
 /* A plane overhangs the tank on every side, so the pointer's parallax never shows its edge (OVERHANG in
-   src/tank/render.ts) */
+   src/tank/bounds.ts) */
 .plane {
     position: absolute;
     inset: -24px;

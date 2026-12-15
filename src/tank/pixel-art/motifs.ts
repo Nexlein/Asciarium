@@ -11,7 +11,7 @@ import type { Rows } from './rows.ts';
 export const BUBBLE_LINE = 13;
 
 /** How many pixels round a bubble grows at most: as tall as its character, to the nearest pixel, so it keeps as
- * clear of the bar's controls as the character does (src/tank/tank.ts). */
+ * clear of the bar's controls as the character does (src/tank/bounds.ts). */
 const BUBBLE_MOST = Math.round((BUBBLE_LINE / PIXEL - 1) / 2);
 
 /** A speck of snow: a pixel, now and then two. */

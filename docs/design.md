@@ -112,19 +112,19 @@ flowchart LR
 
 The planes drift against the mouse, each by its share (`DRIFT` in `src/tank/parallax.ts`).
 
-| When                           | The tank                                                                                                                                                                                                                                       |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No JavaScript                  | the decor and the page's own floor, still, on a band of sand; no light field, snow or bubbles ([as it shows](../e2e/visual.spec.ts-snapshots/no-js-en-dark-wide.png))                                                                          |
-| Reduced motion                 | the decor and the seabed still, no crab, the light field drawn once; no snow or bubbles                                                                                                                                                        |
-| The pause                      | everything stops where it is, and goes on from there                                                                                                                                                                                           |
-| Off screen, or the page hidden | the loop stops: no bubbles, light or parallax until it shows again; the seabed rests                                                                                                                                                           |
-| A phone                        | `PHONE` in `screen.ts`: two rays, no far stalks, less snow (`SNOW` in `decor.ts`), a lighter seabed cut at its edges (`BUDGET` in `seabed/budget.ts`); the light field's canvas at fewer pixels (`light.ts`)                                   |
-| Forced colours                 | the seabed in the system's quiet grey on its own ground, the creatures as silhouettes; the footer's links in the system's colours                                                                                                              |
-| Print                          | the footer's links in ink, without the sand                                                                                                                                                                                                    |
-| A visitor's text spacing       | the seabed, a drawing, keeps its own: its characters stay on their shapes                                                                                                                                                                      |
-| A theme picked                 | the light field takes the new colour at once                                                                                                                                                                                                   |
-| A short window                 | the tank keeps a `min-height` (`.tank` in `src/styles/tank.css`), room for a pane under the words: on the smallest phones the floor is a short scroll away                                                                                     |
-| Larger text                    | the bar grows, on two rows if it must, and the words, card and fish keep under it (`src/tank/tank.ts` measures it); larger text or spacing (WCAG 1.4.12) makes the tank taller, and it is laid out again once it stops changing (`relayoutOn`) |
+| When                           | The tank                                                                                                                                                                                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No JavaScript                  | the decor and the page's own floor, still, on a band of sand; no light field, snow or bubbles ([as it shows](../e2e/visual.spec.ts-snapshots/no-js-en-dark-wide.png))                                                                                                |
+| Reduced motion                 | the decor and the seabed still, no crab, the light field drawn once; no snow or bubbles                                                                                                                                                                              |
+| The pause                      | everything stops where it is, and goes on from there                                                                                                                                                                                                                 |
+| Off screen, or the page hidden | the loop stops: no bubbles, light or parallax until it shows again; the seabed rests                                                                                                                                                                                 |
+| A phone                        | `PHONE` in `screen.ts`: two rays, no far stalks, less snow (`SNOW` in `decor.ts`), a lighter seabed cut at its edges (`BUDGET` in `seabed/budget.ts`); the light field's canvas at fewer pixels (`light.ts`)                                                         |
+| Forced colours                 | the seabed in the system's quiet grey on its own ground, the creatures as silhouettes; the footer's links in the system's colours                                                                                                                                    |
+| Print                          | the footer's links in ink, without the sand                                                                                                                                                                                                                          |
+| A visitor's text spacing       | the seabed, a drawing, keeps its own: its characters stay on their shapes                                                                                                                                                                                            |
+| A theme picked                 | the light field takes the new colour at once                                                                                                                                                                                                                         |
+| A short window                 | the tank keeps a `min-height` (`.tank` in `src/styles/tank.css`), room for a pane under the words: on the smallest phones the floor is a short scroll away                                                                                                           |
+| Larger text                    | the bar grows, on two rows if it must, and the words, card and fish keep under it (`src/tank/tank.ts` measures it); larger text or spacing (WCAG 1.4.12) makes the tank taller, and it is laid out again once it stops changing (`relayoutOn` in `src/tank/loop.ts`) |
 
 ## The seabed
 
@@ -238,7 +238,7 @@ A fish's picture, to keep or share ([ADR 0037](adr/0037-download-a-fish-as-a-pic
 
 ## A link to a fish
 
-An address that opens the tank on one fish ([ADR 0039](adr/0039-a-link-to-a-fish.md)): `src/tank/fish-link.ts` writes it, reads it and copies it, `src/tank/tank.ts` brings the fish in, `GET /api/fish/{number}` finds it ([API](api.md#routes)).
+An address that opens the tank on one fish ([ADR 0039](adr/0039-a-link-to-a-fish.md)): `src/tank/fish-link.ts` writes it, reads it and copies it, `src/tank/tank.ts` brings the fish in and `src/tank/attention.ts` holds it, `GET /api/fish/{number}` finds it ([API](api.md#routes)).
 
 | What        | How                                                                                                                                                                                                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -250,7 +250,7 @@ An address that opens the tank on one fish ([ADR 0039](adr/0039-a-link-to-a-fish
 
 ## Finding a fish by its link
 
-A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([ADR 0043](adr/0043-search-by-link.md)): `src/tank/search.ts` asks `GET /api/search/{kind}/{name}` ([API](api.md#searching)), `src/tank/tank.ts` brings the fish found in.
+A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([ADR 0043](adr/0043-search-by-link.md)): `src/tank/search.ts` asks `GET /api/search/{kind}/{name}` ([API](api.md#searching)), `src/tank/attention.ts` brings the fish found in.
 
 ![A search in Midnight: "@fish18" typed, one fish found, Fish 18, the visitor's own, in the list's room](../e2e/visual.spec.ts-snapshots/search-en-midnight-wide.png)
 

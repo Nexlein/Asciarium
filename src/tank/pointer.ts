@@ -2,7 +2,7 @@
 // rings of light, a press on the water startles the fish close by. Over a fish, a mouse holds it while it stays there,
 // or on its card, and a moment more to cross from one to the other (WCAG 1.4.13); a finger or a pen holds the fish
 // nearest it with a tap, and lets go with another tap, on it or on the water; a swipe takes nothing (WCAG 2.5.2). A
-// mouse pressed on the water lets go too, of a fish held for the visitor (a link's, tank.ts). Held
+// mouse pressed on the water lets go too, of a fish held for the visitor (a link's, attention.ts). Held
 // still (the pause, reduced motion), the water takes no ring or press: they would wait, and play out once it goes
 // again. A fish still shows. Feeding, a press on the water drops a pinch of food above it instead, over a fish too:
 // a mouse over a fish still holds it (feed.ts).

@@ -5,18 +5,15 @@
 // moves its own (src/tank/seabed/). The marine snow is made here: it is motion only. Reduced motion leaves the decor
 // still as drawn; the pause holds every animation where it is.
 import { motionPaused, prefersReducedMotion } from '../ui/motion.ts';
+import { OVERHANG } from './bounds.ts';
 import { GLYPHS, glyph } from './glyphs.ts';
 import * as motifs from './pixel-art/motifs.ts';
 import { motifArt } from './pixel-art/svg.ts';
-import { OVERHANG } from './render.ts';
 import { screen } from './screen.ts';
 import { stalk, turns } from './seabed/pieces.ts';
 import { between } from './chance.ts';
 import type { Random } from './chance.ts';
 
-/** The surface's height, in pixels from the tank's top (.tank-surface in src/styles/tank.css): bubbles pop under it,
- * and the light keeps off it. */
-export const SURFACE = 26;
 /** Snow specks on a wide screen and on a phone; a third of them in front, big and out of focus. */
 const SNOW = { wide: 26, phone: 12 } as const;
 
