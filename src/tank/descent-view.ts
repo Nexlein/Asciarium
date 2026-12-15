@@ -12,7 +12,7 @@ import type { DescentPlan } from './descent.ts';
 import type { Screen } from './screen.ts';
 import type { SkyPiece, SkyPlan } from './sky.ts';
 
-interface Descent {
+export interface Descent {
     /** Seconds from now until the camera breaks the surface: 0 once it has; undefined once the visitor landed it. */
     plungeIn(): number | undefined;
     /** How many pixels of sky a fish starting to fall `inSeconds` from now may fall from: as much as the camera shows
