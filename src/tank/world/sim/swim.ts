@@ -61,9 +61,10 @@ export function splash(world: World, fish: Swimmer, bubbles: number): void {
 /** Seconds a stride of a gait lasts: drawn for strokes and rests, for good at a steady gait. */
 export function strideTime(random: Random, gait: Gait, kind: Stride): number {
     if (gait === 'steady') return Infinity;
-    const [low, high] =
-        kind === 'go' ? STRIDES[gait].go : gait === 'strokes' ? STRIDES.strokes.glide : STRIDES.rests.rest;
-    return between(random, low, high);
+    return within(
+        random,
+        kind === 'go' ? STRIDES[gait].go : gait === 'strokes' ? STRIDES.strokes.glide : STRIDES.rests.rest
+    );
 }
 
 /** Seconds to a fish's next move: its wait, times a share drawn within `MOVING.wait`. */
