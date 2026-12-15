@@ -170,13 +170,13 @@ for i = 1, 2 do
 end
 return 'done'`;
 
-// A backup into an empty store (scripts/moderate.ts), in batches of fish. The first batch checks that the store holds no
-// fish, then sets the numbers taken, so a visitor's fish made meanwhile takes the next one, and `restoring` to the
+// A backup into an empty store (scripts/moderate.ts), in batches of fish. The first batch checks that the store holds
+// no fish, then sets the numbers taken, so a visitor's fish made meanwhile takes the next one, and `restoring` to the
 // backup's digest for a day. While it holds that digest, the same backup's batches go on: a cut import run again writes
-// only the fish not there yet, so what the owner or a visitor changed since stays. The last batch leaves `done:<digest>`
-// for a day, so a run whose answer was lost, run again, says done. KEYS: `fish-made`, the tank, `moderation`,
-// `restoring`, then this batch's fish. ARGV: the digest, the numbers taken, 1 on the first batch, 1 on the last, then
-// each fish's status, JSON (empty for a removed one), number, and 1 when it waits for the owner
+// only the fish not there yet, so what the owner or a visitor changed since stays. The last batch leaves
+// `done:<digest>` for a day, so a run whose answer was lost, run again, says done. KEYS: `fish-made`, the tank,
+// `moderation`, `restoring`, then this batch's fish. ARGV: the digest, the numbers taken, 1 on the first batch, 1 on
+// the last, then each fish's status, JSON (empty for a removed one), number, and 1 when it waits for the owner
 const LOAD = `
 local marker = redis.call('GET', KEYS[4])
 if marker == 'done:' .. ARGV[1] then return 'done' end
