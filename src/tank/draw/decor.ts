@@ -50,22 +50,28 @@ export function wave(random: Random): string {
  * width, the surface's wave. */
 function dress(tank: HTMLElement, random: Random): void {
     const range = ({ least, most }: { least: number; most: number }) => between(random, least, most);
-    tank.querySelectorAll<HTMLElement>('.kelp-far').forEach((kelp, i) => {
-        kelp.textContent = stalk(Math.round(range(DRAWN.far.rows)), turns(random));
-        kelp.style.left = `${range(DRAWN.far.within[i % DRAWN.far.within.length]!).toFixed(1)}%`;
-    });
-    tank.querySelectorAll<HTMLElement>('.kelp-front').forEach((kelp, i) => {
-        kelp.textContent = stalk(Math.round(range(DRAWN.front.rows)), turns(random));
-        const inset = range(DRAWN.front.inset).toFixed(0);
-        // The first at the left side, the second at the right, its own width in from it
-        kelp.style.left = i === 0 ? `${inset}px` : `calc(100% - ${inset}px - 1ch)`;
-    });
-    tank.querySelectorAll<HTMLElement>('.ray').forEach((ray, i) => {
-        const { first, gap, stray } = DRAWN.ray;
-        ray.style.left = `${(first + gap * i + between(random, -stray, stray)).toFixed(1)}%`;
-        ray.style.rotate = `${range(DRAWN.ray.slant).toFixed(1)}deg`;
-        ray.style.width = `${range(DRAWN.ray.width).toFixed(0)}px`;
-    });
+    [...tank.querySelectorAll('.kelp-far')]
+        .filter((kelp) => kelp instanceof HTMLElement)
+        .forEach((kelp, i) => {
+            kelp.textContent = stalk(Math.round(range(DRAWN.far.rows)), turns(random));
+            kelp.style.left = `${range(DRAWN.far.within[i % DRAWN.far.within.length]!).toFixed(1)}%`;
+        });
+    [...tank.querySelectorAll('.kelp-front')]
+        .filter((kelp) => kelp instanceof HTMLElement)
+        .forEach((kelp, i) => {
+            kelp.textContent = stalk(Math.round(range(DRAWN.front.rows)), turns(random));
+            const inset = range(DRAWN.front.inset).toFixed(0);
+            // The first at the left side, the second at the right, its own width in from it
+            kelp.style.left = i === 0 ? `${inset}px` : `calc(100% - ${inset}px - 1ch)`;
+        });
+    [...tank.querySelectorAll('.ray')]
+        .filter((ray) => ray instanceof HTMLElement)
+        .forEach((ray, i) => {
+            const { first, gap, stray } = DRAWN.ray;
+            ray.style.left = `${(first + gap * i + between(random, -stray, stray)).toFixed(1)}%`;
+            ray.style.rotate = `${range(DRAWN.ray.slant).toFixed(1)}deg`;
+            ray.style.width = `${range(DRAWN.ray.width).toFixed(0)}px`;
+        });
     const surface = tank.querySelector('.tank-wave');
     if (surface?.textContent)
         surface.textContent = wave(random).repeat(Math.round(surface.textContent.length / DRAWN.wave));

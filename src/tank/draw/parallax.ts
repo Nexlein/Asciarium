@@ -30,7 +30,9 @@ export interface Parallax {
 
 export function createParallax(tank: HTMLElement): Parallax {
     const planes = Object.entries(DRIFT).flatMap(([name, drift]) =>
-        [...tank.querySelectorAll<HTMLElement>(`.${name}`)].map((plane) => ({ plane, drift, moved: '' }))
+        [...tank.querySelectorAll(`.${name}`)]
+            .filter((plane) => plane instanceof HTMLElement)
+            .map((plane) => ({ plane, drift, moved: '' }))
     );
     // Where the mouse points from, -1 to 1 each way, and where the planes have got to
     const look = { x: 0, y: 0, toX: 0, toY: 0 };

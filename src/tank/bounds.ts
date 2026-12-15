@@ -60,7 +60,8 @@ export function barOver(bar: HTMLElement | null, tank: HTMLElement): Tank['bar']
  * top, in a tank this wide (offsets in their plane, which overhangs the tank); the page's own anemones, hidden until
  * the seabed is drawn, let none. */
 export function ventsIn(tank: HTMLElement, width: number): { x: number; y: number }[] {
-    return [...tank.querySelectorAll<HTMLElement>('.seabed .anemone, .seabed .seabed-chest')]
+    return [...tank.querySelectorAll('.seabed .anemone, .seabed .seabed-chest')]
+        .filter((vent) => vent instanceof HTMLElement)
         .filter((vent) => vent.offsetParent)
         .map((vent) => {
             const { x, y } = vent.classList.contains('anemone') ? VENT : { x: vent.offsetWidth / 2, y: 0 };
