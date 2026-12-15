@@ -134,8 +134,8 @@ test('a floor not shown as the page loads is laid out without an error, and draw
 });
 
 test('the seabed rests while the tank is out of sight, and moves again once back', async ({ page }) => {
-    // A floor where things move
-    await seedRandom(page, 0.5);
+    // A floor where things move in sight, on a phone too
+    await seedRandom(page, 0.3);
     await page.goto('/');
     await expect(page.locator('.seabed-grid')).toBeAttached();
     const states = () =>
