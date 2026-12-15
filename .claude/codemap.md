@@ -257,10 +257,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Arrivals, createArrivals
   - → shared/api, shared/fish, tank/bounds, tank/cast, tank/descent, tank/descent-view, tank/exits, tank/launch, tank/maker, tank/parallax, tank/personality, tank/render, tank/school, tank/sim
   - ← tank/own, tank/tank
+- **attention-fixture.ts** (39) — What the unit tests of the held fish share (attention.test.ts, own.test.ts): the visitor's own fish swimming in a world without a page, a...
+  - exports: heldTank
+  - → tests/fixtures, tank/attention, tank/render, tank/school, tank/sim
 - **attention.ts** (240) — The fish the visitor looks at (docs/design.md, "The card"; docs/adr/0039-a-link-to-a-fish.md): the one held, which brakes, floats and sho...
   - exports: Attention, createAttention
   - → core/lang, shared/fish, tank/card, tank/cast, tank/hint, tank/pane, tank/parallax, tank/render, tank/school, tank/sim, tank/words
-  - ← tank/own, tank/tank
+  - ← tank/attention-fixture, tank/own, tank/tank
 - **bounds.ts** (79) — The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, the boxes the card keeps clear of, and the pag...
   - exports: OVERHANG, SURFACE, OUT_BEYOND, bounds, barOver, ventsIn, boxOf
   - → tank/sim
@@ -413,7 +416,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **render.ts** (613) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
   - exports: NAME, nameShift, bubbleDrawer, crumbDrawer, fishSize, lineWidth, nameOverhang, paint, waveOf, leanOf, swimmingSegments, beatPlace, swingOf, swimAt, TurnCharacters, turnCharacters, GlyphLook, turnLooks, glowLike, NameBox, ShownFish, fishDrawer
   - → shared/fish, tank/bounds, tank/cast, tank/feeding, tank/glyphs, tank/hues, tank/launch, tank/personality, tank/pixel-art/motifs, tank/pixel-art/svg, tank/school, tank/screen, tank/sim, tank/turns
-  - ← tank/arrivals, tank/attention, tank/card, tank/facts, tank/maker-stage, tank/my-links, tank/own, tank/tank
+  - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card, tank/facts, tank/maker-stage, tank/my-links, tank/own, tank/tank
 - **report.ts** (132) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
   - exports: ReportParts, reportParts, Reporting, createReporting
   - → core/lang, tank/cast, tank/data, tank/words
@@ -421,7 +424,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **school.ts** (294) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, FADE, OUT_MOST, FishDrawer, School, Coming, Entrance, Ways, SchoolOptions, startSchool
   - → shared/api, shared/fish, tank/cast, tank/descent, tank/sim, tank/chance
-  - ← tank/arrivals, tank/attention, tank/own, tank/render, tank/tank
+  - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/own, tank/render, tank/tank
 - **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
   - exports: PHONE, Screen, screen
   - ← tank/decor, tank/descent-view, tank/descent, tank/light, tank/render, tank/seabed/budget, tank/seabed/compose, tank/seabed/seabed, tank/sky, tank/tank
@@ -432,7 +435,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **sim.ts** (1248) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: Box, Tank, Depth, Swimmer, Bubble, World, STEP, RIPPLE_LIFE, EXIT_RUSH, clamp, inSight, cruiseOf, createWorld, Launch, addFish, bubbleLooks, setVents, lineBox, settleWorld, Exit, sideTime, leaveBy, isOut, removeFish, resize, hold, release, ripple, tap, full, scatter, pinchNews, advance
   - → tank/chance, tank/feeding, tank/glyphs, tank/personality, tank/launch, tank/turns
-  - ← tank/arrivals, tank/attention, tank/bounds, tank/card, tank/cast, tank/exits, tank/hint, tank/light, tank/own, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes, tank/seabed/seabed, tank/tank
+  - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/bounds, tank/card, tank/cast, tank/exits, tank/hint, tank/light, tank/own, tank/pane, tank/parallax, tank/pointer, tank/render, tank/school, tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes, tank/seabed/seabed, tank/tank
 - **sky.ts** (198) — The sky over the water as the page arrives (docs/adr/0036-the-page-arrives-from-above-the-water.md): the visitor's own hour sets the ligh...
   - exports: Rare, PHASE_START, WEATHER, RARE_CHANCE, SKY, PHONE_SHARE, SkyPiece, SkyPlan, phaseAt, bodyAt, moonAge, drawWeather, drawRare, cloudText, planSky
   - → tank/chance, tank/screen
@@ -552,7 +555,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **fixtures.ts** (52) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
   - exports: NEMO, newFish, numbered, latest, member, isDrawing
   - → shared/fish, tank/cast
-  - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract
+  - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract, tank/attention-fixture
 - tests: api.test.ts, browser-floor.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins

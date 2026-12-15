@@ -3,12 +3,11 @@
 // when no frame would find it gone. The browser tests (e2e/tank-links.spec.ts, e2e/tank-fish-link.spec.ts) run it in
 // the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { member, numbered } from '../../tests/fixtures.ts';
-import { createAttention } from './attention.ts';
+import { numbered } from '../../tests/fixtures.ts';
+import { heldTank } from './attention-fixture.ts';
 import { loadMe } from './data.ts';
 import { createOwn } from './own.ts';
-import type { School } from './school.ts';
-import { addFish, createWorld, removeFish } from './sim.ts';
+import { removeFish } from './sim.ts';
 import { ownText } from './words.ts';
 
 vi.mock('./data.ts', () => ({ loadMe: vi.fn() }));
@@ -23,40 +22,22 @@ afterEach(() => {
 /** An element the focus may go to. */
 const part = () => ({ hidden: false, focus: vi.fn() }) as unknown as HTMLElement;
 
-/** The visitor's own fish swimming, the one the page's link names, its card open; and the page's own-fish flow. */
+/** The visitor's own fish swimming, the one the page's link names, its card open; and the page's own-fish flow,
+ * with what it said on the line under the count. */
 function start() {
-    const mine = member(numbered(1), { own: true });
-    const world = createWorld(1, { left: 16, right: 984, top: 100, bottom: 500, surface: 26 });
-    addFish(world, { id: mine.fish.id, width: 80, height: 18, count: 8, depth: mine.depth });
-    const cast = [mine];
+    const { mine, world, cast, school, card, saidLinked, attention } = heldTank();
     // Removed: out of the cast and the world, as the school does
-    const ownStands = (status: string) => {
-        if (status !== 'removed') return false;
-        cast.splice(0, 1);
-        removeFish(world, mine.fish.id);
-        return true;
-    };
-    const school = { cast, keep: vi.fn(), inSight: () => true, ownStands } as unknown as School;
-    const card = { show: vi.fn(), hide: vi.fn(), place: vi.fn(), measure: vi.fn(), tilt: vi.fn(), holds: () => false };
-    const said = { own: [] as string[], linked: [] as string[] };
-    const attention = createAttention({
-        world,
-        school: () => school,
-        card,
-        drawer: { highlight: vi.fn(), nameBox: () => undefined },
-        parallax: { shift: () => ({ x: 0, y: 0 }) },
-        size: { width: 1000, height: 700, top: 0 },
-        clear: () => undefined,
-        chosen: () => undefined,
-        hint: { did: vi.fn(), offer: vi.fn() },
-        arrived: () => true,
-        sayLinked: (text) => said.linked.push(text),
-        sayCast: vi.fn(),
-        settleIfStill: vi.fn(),
-        lang: 'en'
+    Object.assign(school, {
+        ownStands(status: string) {
+            if (status !== 'removed') return false;
+            cast.splice(0, 1);
+            removeFish(world, mine.fish.id);
+            return true;
+        }
     });
     attention.awaitLinked(mine);
     attention.meet();
+    const said = { own: [] as string[], linked: saidLinked };
     const own = createOwn({
         school: () => school,
         attention,
