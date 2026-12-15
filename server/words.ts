@@ -10,6 +10,8 @@
 //   several words in a row (Ass, A S S, BigAss, Fuc K, Dumbass; not Assia, Classic or Big Asset). Digits may stand around them (Ass2), not alone (Fish 455).
 // An allowed word excuses only a match that lies wholly inside it, within one word of the name: Twinkle and Therapist
 // swim; Twinklefuck, Shitanche and The Rapist do not. An allowed entry of several words matches them whole, in a row.
+// The lists cover English and French only, the site's two languages: a third needs its own list
+// ([ADR 0046](../docs/adr/0046-two-languages-and-a-binary-switch.md)).
 import { foldName } from '../shared/name.ts';
 import {
     ALLOWED,
