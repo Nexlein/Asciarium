@@ -82,7 +82,7 @@ function stride(world: World, fish: Swimmer): void {
 /** A fish darting off, from a tap or a sprint, goes at once: a pause ends, its gait starts a stroke anew, at full
  * drive, so the dash is not muted by a glide or a rest. */
 function rouse(random: Random, fish: Swimmer): void {
-    if (fish.move?.kind === 'pause') fish.move = undefined;
+    if (fish.move.now?.kind === 'pause') fish.move.now = undefined;
     fish.stride = { kind: 'go', left: strideTime(random, fish.personality.swim.gait, 'go') };
     fish.drive = Math.max(fish.drive, STRIDES.go);
 }
@@ -90,8 +90,8 @@ function rouse(random: Random, fish: Swimmer): void {
 /** The share of its speed a fish's gait and moves ask for now: its all going for a crumb or on its way out, none in a
  * pause. */
 function driveFor(fish: Swimmer): number {
-    if (fish.meal !== undefined || fish.exit) return STRIDES.go;
-    if (fish.move?.kind === 'pause') return 0;
+    if (fish.feed.meal !== undefined || fish.exit) return STRIDES.go;
+    if (fish.move.now?.kind === 'pause') return 0;
     const { gait, strides } = fish.personality.swim;
     if (fish.stride.kind === 'go') return gait === 'strokes' ? strides.burst : STRIDES.go;
     return fish.stride.kind === 'glide' ? strides.glide : STRIDES.rest;
@@ -110,47 +110,47 @@ function roam(world: World, fish: Swimmer): void {
     const { path } = fish.personality.swim;
     // Any fish eases back to its lane after crumbs, till it is there, a turn's end on the way or not; a roamer alone
     // goes on to others
-    if (!fish.roam && fish.home !== undefined) {
-        const took = Math.max(Math.abs(fish.home - fish.lane) / HOME_CLIMB, 1);
-        fish.roam = { from: fish.lane, to: fish.home, time: 0, took };
+    if (!fish.roam.now && fish.feed.home !== undefined) {
+        const took = Math.max(Math.abs(fish.feed.home - fish.lane) / HOME_CLIMB, 1);
+        fish.roam.now = { from: fish.lane, to: fish.feed.home, time: 0, took };
     }
-    if (!fish.roam) {
+    if (!fish.roam.now) {
         if (path.style !== 'roams') return;
-        fish.nextRoam -= STEP;
-        if (fish.nextRoam > 0) return;
-        fish.nextRoam = between(world.random, ...ROAM_WAIT);
+        fish.roam.next -= STEP;
+        if (fish.roam.next > 0) return;
+        fish.roam.next = between(world.random, ...ROAM_WAIT);
         const to = clamp(path.height + between(world.random, -AROUND, AROUND), 0, 1);
-        fish.roam = { from: fish.lane, to, time: 0, took: Math.max(Math.abs(to - fish.lane) / path.climb, 1) };
+        fish.roam.now = { from: fish.lane, to, time: 0, took: Math.max(Math.abs(to - fish.lane) / path.climb, 1) };
     }
-    const { from, to, took } = fish.roam;
-    fish.roam.time += STEP;
-    const done = Math.min(fish.roam.time / took, 1);
+    const { from, to, took } = fish.roam.now;
+    fish.roam.now.time += STEP;
+    const done = Math.min(fish.roam.now.time / took, 1);
     fish.lane = from + (to - from) * done * done * (3 - 2 * done);
     fish.line = lineOf(world.tank, fish.lane, fish.bob);
     if (done < 1) return;
-    fish.roam = undefined;
-    if (to === fish.home) fish.home = undefined;
+    fish.roam.now = undefined;
+    if (to === fish.feed.home) fish.feed.home = undefined;
 }
 
 /** A move under way goes on to its end; a fish free to (`may`) makes its next one when its wait is out: a sprint, a
  * pause, a hop if there is room above it, a few bubbles if it blows any. */
 function moveOn(world: World, fish: Swimmer, may: boolean): void {
     const { random } = world;
-    if (fish.move) {
-        fish.move.left = Math.max(fish.move.left - STEP, 0);
-        if (fish.move.kind === 'hop')
-            fish.lift = fish.move.height * Math.sin(Math.PI * (1 - fish.move.left / fish.move.took));
-        if (fish.move.left === 0) {
-            fish.move = undefined;
+    const { now } = fish.move;
+    if (now) {
+        now.left = Math.max(now.left - STEP, 0);
+        if (now.kind === 'hop') fish.lift = now.height * Math.sin(Math.PI * (1 - now.left / now.took));
+        if (now.left === 0) {
+            fish.move.now = undefined;
             fish.lift = 0;
         }
         return;
     }
     if (!may) return;
-    fish.nextMove -= STEP;
-    if (fish.nextMove > 0) return;
+    fish.move.next -= STEP;
+    if (fish.move.next > 0) return;
     const { kinds, every } = fish.personality.swim.moves;
-    fish.nextMove = moveWait(random, every);
+    fish.move.next = moveWait(random, every);
     // Far fish blow none: their bubbles would cross the planes in front of them, so they make their other move
     const kind: Move | undefined = drawOne(
         random,
@@ -162,12 +162,12 @@ function moveOn(world: World, fish: Swimmer, may: boolean): void {
     }
     if (kind === 'pause') {
         const took = between(random, ...MOVING.pause);
-        fish.move = { kind, left: took, took, height: 0 };
+        fish.move.now = { kind, left: took, took, height: 0 };
     }
     if (kind === 'hop') {
         const height = between(random, ...MOVING.hop.height) * fish.height;
         if (fish.line - fish.bob - height >= world.tank.top)
-            fish.move = { kind, left: MOVING.hop.time, took: MOVING.hop.time, height };
+            fish.move.now = { kind, left: MOVING.hop.time, took: MOVING.hop.time, height };
     }
     if (kind === 'bubbles') {
         const head = fish.facing === 'right' ? fish.x + fish.width : fish.x - 8;
@@ -211,7 +211,7 @@ export function swim(world: World, fish: Swimmer): void {
     // One past a wall swims in, never further out; once in, the walls hold it. It roams once in
     const coming = pastWall(tank, fish);
     if (loose) stride(world, fish);
-    if (loose && !fish.move && !coming && !meal) roam(world, fish);
+    if (loose && !fish.move.now && !coming && !meal) roam(world, fish);
     moveOn(world, fish, loose && fish.dash === 0 && !meal);
     fish.drive += (driveFor(fish) - fish.drive) * Math.min(STEP * fish.personality.swim.strides.ease, 1);
     let pace = fish.going * fish.drive * moodOf(fish, world.t);

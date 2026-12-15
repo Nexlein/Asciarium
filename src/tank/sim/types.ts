@@ -88,14 +88,12 @@ export interface Swimmer {
     moods: readonly [number, number];
     /** A pause or a hop under way: seconds left of how many, and how high a hop goes, in pixels. Seconds to the next
      * move. */
-    move: { kind: 'pause' | 'hop'; left: number; took: number; height: number } | undefined;
-    nextMove: number;
+    move: { now: { kind: 'pause' | 'hop'; left: number; took: number; height: number } | undefined; next: number };
     /** How far a hop lifts it now, in pixels. */
     lift: number;
     /** A roamer on its way to another height: from and to which lane, seconds into it and how long it takes. Seconds
      * to the next. */
-    roam: { from: number; to: number; time: number; took: number } | undefined;
-    nextRoam: number;
+    roam: { now: { from: number; to: number; time: number; took: number } | undefined; next: number };
     /** How far its nose is up, in degrees: below 0, down. */
     pitch: number;
     /** A dive in from the surface under way (addFish): from how many pixels above its line (below 0, below it: a rise
@@ -118,14 +116,17 @@ export interface Swimmer {
         | { way: 'side'; toward: Swimmer['facing']; beyond: number }
         | { way: 'up' | 'down'; height: number; nose: number; time: number; took: number }
         | undefined;
-    /** How hungry it is, from 0 (full) to 1 (starving): it grows back in its own time (`appetite.regrow`). */
-    hunger: number;
-    /** The crumb it goes for, by id, if any (feeding.ts), and the lane it swam in before, to go back to after. */
-    meal: number | undefined;
-    home: number | undefined;
-    /** Seconds left of its gulp, its mouth open then shut on a crumb; seconds it still swims slower, full. */
-    gulp: number;
-    sated: number;
+    /** What it eats, and when (meals.ts). */
+    feed: {
+        /** How hungry it is, from 0 (full) to 1 (starving): it grows back in its own time (`appetite.regrow`). */
+        hunger: number;
+        /** The crumb it goes for, by id, if any (feeding.ts), and the lane it swam in before, to go back to after. */
+        meal: number | undefined;
+        home: number | undefined;
+        /** Seconds left of its gulp, its mouth open then shut on a crumb; seconds it still swims slower, full. */
+        gulp: number;
+        sated: number;
+    };
 }
 
 /** Where a fish's gait has it: going, gliding (its body still) or at rest. */

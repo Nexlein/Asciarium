@@ -455,13 +455,13 @@ describe('a fish leaving past a wall', () => {
 
     it('is not startled by a tap, and goes for no crumb on its way', () => {
         const { world, fish } = leaving(1100, 'right');
-        fish.hunger = 1;
+        fish.feed.hunger = 1;
         tap(world, fish.x + fish.width / 2, fish.y);
         expect(fish.dash).toBe(0);
         expect(fish.facing).toBe('right');
         scatter(world, fish.x + 100);
         run(world, 6);
-        expect(fish.meal).toBeUndefined();
+        expect(fish.feed.meal).toBeUndefined();
     });
 
     it('goes out at once, its dash dropped, never pausing, roaming or hopping on its way', () => {
@@ -480,12 +480,14 @@ describe('a fish leaving past a wall', () => {
             count: 8,
             depth: 1
         });
-        Object.assign(fish, { x: 1000, facing: 'right', dash: 1, nextRoam: 0, nextMove: 0 });
+        Object.assign(fish, { x: 1000, facing: 'right', dash: 1 });
+        fish.roam.next = 0;
+        fish.move.next = 0;
         const lane = fish.lane;
         leaveBy(world, fish, { way: 'side', beyond: 30 });
         expect(fish.dash).toBe(0);
         run(world, sideTime(TANK, fish, 30), () => {
-            expect(fish.move).toBeUndefined();
+            expect(fish.move.now).toBeUndefined();
             expect(fish.lane).toBe(lane);
         });
         expect(isOut(world, fish)).toBe(true);
@@ -505,13 +507,13 @@ describe('a fish leaving past a wall', () => {
 
     it('lets go of the crumb it went for', () => {
         const { world, fish } = cruising();
-        fish.hunger = 1;
+        fish.feed.hunger = 1;
         scatter(world, fish.x + 60);
         run(world, 6, () => {
-            if (fish.meal !== undefined && !fish.exit) leaveBy(world, fish, { way: 'side', beyond: 30 });
+            if (fish.feed.meal !== undefined && !fish.exit) leaveBy(world, fish, { way: 'side', beyond: 30 });
         });
         expect(fish.exit).toBeDefined();
-        expect(fish.meal).toBeUndefined();
+        expect(fish.feed.meal).toBeUndefined();
     });
 });
 
@@ -1377,8 +1379,8 @@ describe("a fish's own swim", () => {
 
     it('held mid-hop, sinks back as it brakes, so it stays under a mouse kept still', () => {
         const { world, fish } = swimmer({ moves: { kinds: ['hop'], every: 1 } });
-        run(world, 30, () => fish.move?.kind !== 'hop' || fish.lift > 0);
-        while (!(fish.move?.kind === 'hop' && fish.move.left < fish.move.took * 0.8)) run(world, STEP);
+        run(world, 30, () => fish.move.now?.kind !== 'hop' || fish.lift > 0);
+        while (!(fish.move.now?.kind === 'hop' && fish.move.now.left < fish.move.now.took * 0.8)) run(world, STEP);
         const caught = fish.y;
         hold(world, 'a');
         const ys = trace(world, 2, () => fish.y);

@@ -29,10 +29,10 @@ export function sideTime(tank: Tank, fish: Pick<Swimmer, 'x' | 'width' | 'speed'
 export function leaveBy(world: World, fish: Swimmer, exit: Exit): void {
     const { tank } = world;
     if (exit.way === 'fade') return;
-    fish.meal = undefined;
-    fish.home = undefined;
+    fish.feed.meal = undefined;
+    fish.feed.home = undefined;
     fish.dash = 0;
-    fish.roam = undefined;
+    fish.roam.now = undefined;
     if (exit.way === 'side') {
         const { toward } = nearerWall(tank, fish, exit.beyond);
         fish.exit = { way: 'side', toward, beyond: exit.beyond };

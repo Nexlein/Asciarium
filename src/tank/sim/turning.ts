@@ -45,7 +45,7 @@ export function endTurn(world: World, fish: Swimmer): void {
     fish.x = clamp(landing(fish, fish.turn), tank.left, tank.left + room(tank, fish.width));
     fish.lane = laneAt(tank, fish.line + fish.turn.end.dy, fish.bob);
     fish.line = lineOf(tank, fish.lane, fish.bob);
-    fish.roam = undefined;
+    fish.roam.now = undefined;
     fish.facing = fish.facing === 'right' ? 'left' : 'right';
     dropTurn(fish);
     fish.going = 0;

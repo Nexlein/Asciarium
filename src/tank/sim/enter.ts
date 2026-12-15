@@ -128,19 +128,13 @@ export function addFish(
         stride: { kind: 'go', left: strideTime(random, ways.gait, 'go') },
         drive: 1,
         moods: [between(random, 0, 2 * Math.PI), between(random, 0, 2 * Math.PI)],
-        move: undefined,
-        nextMove: moveWait(random, ways.moves.every),
+        move: { now: undefined, next: moveWait(random, ways.moves.every) },
         lift: 0,
-        roam: undefined,
-        nextRoam: between(random, ...ROAM_WAIT),
+        roam: { now: undefined, next: between(random, ...ROAM_WAIT) },
         pitch: dive ? -dive.nose : 0,
         dive,
         exit: undefined,
-        hunger: personality.appetite.start,
-        meal: undefined,
-        home: undefined,
-        gulp: 0,
-        sated: 0
+        feed: { hunger: personality.appetite.start, meal: undefined, home: undefined, gulp: 0, sated: 0 }
     };
     if (from?.way === 'dive') splash(world, swimmer, from.bubbles);
     swimmer.reach = aheadOf(personality.turn, shapeOf(tank, swimmer));
