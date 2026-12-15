@@ -30,4 +30,4 @@ A visitor who made a fish wants to show it to someone: a link that opens the tan
 
 ## Errata
 
-- 2026-12-15, Consequences: `src/tank/cast.test.ts`, `src/tank/school.test.ts`, `src/tank/descent.test.ts`, `src/tank/fish-link.test.ts` → `src/tank/world/cast.test.ts`, `src/tank/world/school.test.ts`, `src/tank/world/descent.test.ts`, `src/tank/card/fish-link.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))
+- 2026-12-15, Consequences: `src/tank/cast.test.ts`, `src/tank/school.test.ts`, `src/tank/descent.test.ts`, `src/tank/fish-link.test.ts`, `src/tank/data.test.ts` → `src/tank/world/cast.test.ts`, `src/tank/world/school.test.ts`, `src/tank/world/descent.test.ts`, `src/tank/card/fish-link.test.ts`, `src/tank/client.test.ts`, src/tank/ sorted into folders by job, data.ts renamed client.ts ([#118](https://github.com/Nexlein/Asciarium/pull/118))
