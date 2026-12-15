@@ -18,6 +18,7 @@ import { DOWNLOAD } from './pixel-art/icons.ts';
 import { glowLike } from './render.ts';
 import type { NameBox } from './render.ts';
 import { clamp } from './sim.ts';
+import type { Box } from './sim.ts';
 
 /** In pixels: how far the card keeps from its fish (GAP) and from the tank's sides (SIDE); it stays below the bar
  * (`Water`) and above the bottom of the window (BOTTOM). */
@@ -39,12 +40,6 @@ interface Size {
 /** The tank as the card sees it: its size, and where the water shows under the bar that floats on it, in pixels from
  * the tank's top (taller with larger text, or on two rows). */
 export interface Water extends Size {
-    top: number;
-}
-
-/** A box in the tank, in pixels from its top left corner: a fish's, the words', the list's. */
-export interface Box extends Size {
-    left: number;
     top: number;
 }
 

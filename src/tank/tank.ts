@@ -10,12 +10,12 @@ import type { Fish } from '../../shared/fish.ts';
 import type { Lang } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
+import { OUT_BEYOND, barOver, bounds, boxOf, ventsIn } from './bounds.ts';
 import { createCard, withName } from './card.ts';
-import type { Box } from './card.ts';
 import { OWN_DEPTH } from './cast.ts';
 import type { Member } from './cast.ts';
 import { loadFish, loadMe, searchLink, sendReport } from './data.ts';
-import { SURFACE, startDecor } from './decor.ts';
+import { startDecor } from './decor.ts';
 import { planDescent, planEntries, planEntry } from './descent.ts';
 import type { Entry, First } from './descent.ts';
 import { startDescent } from './descent-view.ts';
@@ -42,7 +42,7 @@ import { composing, focusFree, shownPane } from './pane.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
 import { personalityOf } from './personality.ts';
-import { OVERHANG, bubbleDrawer, crumbDrawer, fishDrawer, fishSize, lineWidth, nameOverhang } from './render.ts';
+import { bubbleDrawer, crumbDrawer, fishDrawer, fishSize, lineWidth, nameOverhang } from './render.ts';
 import type { NameBox } from './render.ts';
 import { CAST_SIZE, startSchool } from './school.ts';
 import type { Coming, Entrance, School, Ways } from './school.ts';
@@ -64,7 +64,7 @@ import {
     settleWorld,
     sideTime
 } from './sim.ts';
-import type { Launch, Tank } from './sim.ts';
+import type { Box, Launch } from './sim.ts';
 import { screen } from './screen.ts';
 import { planSky } from './sky.ts';
 import { countText, describedText, linkedGoneText, linkedHereText, loadErrorText, madeText, ownText } from './words.ts';
@@ -72,19 +72,6 @@ import { countText, describedText, linkedGoneText, linkedHereText, loadErrorText
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
 
-/** How far the fish keep from the tank's sides, in pixels. */
-const SIDE_MARGIN = 16;
-/** How far past a wall a fish swims before nothing of it shows: the margin, and its glow (render.ts). */
-const OUT_BEYOND = SIDE_MARGIN + OVERHANG;
-/** How far the fish keep above the tank's floor: 190 pixels, or a share of its height in a short tank. */
-const FLOOR_BAND = { most: 190, share: 0.3 } as const;
-/** How far the fish keep below the tank's top: 130 pixels, or a share of its height in a short tank; further down
- * under a taller bar. */
-const SURFACE_BAND = { most: 130, share: 0.25 } as const;
-/** Where an anemone lets its bubbles out, from its box's top left corner, in pixels: just above its core. */
-const VENT = { x: 4, y: -20 } as const;
-/** How far round the bar's controls a bubble pops under them, in pixels: about a bubble's width. */
-const BAR_MARGIN = 8;
 /** How long the tank waits once it stops changing before it is laid out again, in milliseconds. */
 const RELAYOUT_WAIT = 120;
 /** The near fish's depth: their plane holds the bubbles and the crumbs. */
@@ -92,37 +79,6 @@ const NEAR = 2;
 /** How wide the water beside the words must be for a pinch asked for with a key to fall there, in pixels; past
  * them, anywhere. */
 const BESIDE_WORDS = 160;
-
-/** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
- * short tank (a phone on its side) keeps them in less room, so they still have some to swim in; a bar that larger
- * text makes taller, or puts on two rows, pushes them down. */
-function bounds(width: number, height: number, bar?: Tank['bar']): Tank {
-    const bottom = height - Math.min(FLOOR_BAND.most, height * FLOOR_BAND.share);
-    return {
-        left: SIDE_MARGIN,
-        right: width - SIDE_MARGIN,
-        // Never below the floor's line: a short tank under a tall bar leaves the fish one lane
-        top: Math.min(Math.max(Math.min(SURFACE_BAND.most, height * SURFACE_BAND.share), bar?.bottom ?? 0), bottom),
-        bottom,
-        surface: SURFACE,
-        bar
-    };
-}
-
-/** The stretch of water the bar's controls float on, in the tank's pixels, a bubble's width round them; undefined
- * without them. The bar and the tank both start at the page's top, so they scroll together. */
-function barOver(bar: HTMLElement | null, tank: HTMLElement): Tank['bar'] {
-    const boxes = [...(bar?.querySelector('.bar-controls')?.children ?? [])].map((control) =>
-        control.getBoundingClientRect()
-    );
-    if (boxes.length === 0) return undefined;
-    const origin = tank.getBoundingClientRect();
-    return {
-        left: Math.min(...boxes.map((box) => box.left)) - origin.left - BAR_MARGIN,
-        right: Math.max(...boxes.map((box) => box.right)) - origin.left + BAR_MARGIN,
-        bottom: Math.max(...boxes.map((box) => box.bottom)) - origin.top + BAR_MARGIN
-    };
-}
 
 /** The page's language, from <html lang>. */
 function pageLang(): Lang {
@@ -383,25 +339,8 @@ export function startTank(): void {
         // Bubbles rising under the bar's controls pop at their foot, never behind their words; crumbs rest on the sand
         // as drawn (sim.ts)
         resize(world, { ...bounds(width, height, barOver(bar, tank)), sand: seabed.sand() });
-        // The seabed's anemones in sight let bubbles out from just above their core, a chest from the middle of its top
-        // (offsets in their plane, which overhangs the tank); the page's own anemones, hidden until the seabed is
-        // drawn, let none
-        setVents(
-            world,
-            [...tank.querySelectorAll<HTMLElement>('.seabed .anemone, .seabed .seabed-chest')]
-                .filter((vent) => vent.offsetParent)
-                .map((vent) => {
-                    const { x, y } = vent.classList.contains('anemone') ? VENT : { x: vent.offsetWidth / 2, y: 0 };
-                    return { x: vent.offsetLeft - OVERHANG + x, y: vent.offsetTop - OVERHANG + y };
-                })
-                .filter(({ x }) => x >= 0 && x <= width)
-        );
-        wordsBox = {
-            left: words.offsetLeft,
-            top: words.offsetTop,
-            width: words.offsetWidth,
-            height: words.offsetHeight
-        };
+        setVents(world, ventsIn(tank, width));
+        wordsBox = boxOf(words);
         wordsArea = hint.area() ?? wordsBox;
         light?.layout(width, height, wordsBox);
         light?.draw(world);
@@ -660,7 +599,7 @@ export function startTank(): void {
                 way: 'in',
                 middle: at(plan.height),
                 facing,
-                beyond: SIDE_MARGIN + OVERHANG + nameOverhang(fish, OWN_DEPTH),
+                beyond: OUT_BEYOND + nameOverhang(fish, OWN_DEPTH),
                 after: plan.after
             });
         }
@@ -871,7 +810,7 @@ export function startTank(): void {
         const middle = water(fish, depth).at(entry.height);
         if (entry.way === 'side') {
             // Its name under it too, if it is the visitor's
-            const beyond = SIDE_MARGIN + OVERHANG + (member.own ? nameOverhang(fish, depth) : 0);
+            const beyond = OUT_BEYOND + (member.own ? nameOverhang(fish, depth) : 0);
             const facing = entry.side === 'left' ? 'right' : 'left';
             return { at: world.t, from: { way: 'in', middle, facing, beyond, after: plunge + entry.after } };
         }

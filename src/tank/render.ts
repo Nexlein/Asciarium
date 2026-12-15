@@ -5,6 +5,7 @@
 // its card and its row in the list too (paint, glowLike).
 import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../shared/fish.ts';
+import { MONO, OVERHANG } from './bounds.ts';
 import type { Member } from './cast.ts';
 import { mouthOpen } from './feeding.ts';
 import type { Crumb } from './feeding.ts';
@@ -22,15 +23,9 @@ import type { Bubble, Depth, Swimmer } from './sim.ts';
 import { poseOf } from './turns.ts';
 import type { Turn } from './turns.ts';
 
-/** How far a plane overhangs the tank on each side (.plane in src/styles/tank.css): world points sit this far in. */
-export const OVERHANG = 24;
-
 /** A fish's font size on each plane, far to near, in pixels: on a wide screen, on a phone (14 at least there, as
  * docs/adr/0010-accessibility-and-motion.md asks). */
 const FISH_SIZE = { wide: [14, 18, 23], phone: [14, 16, 19] } as const;
-
-/** The page's monospace with its fallbacks, as --font-mono in src/styles/tokens.css: the fish's, and the light's. */
-export const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 
 /** The fish's font, as .fish in src/styles/tank.css, at 100 px. */
 const MEASURED_FONT = `500 100px ${MONO}`;

@@ -335,9 +335,9 @@ describe('themes', () => {
 
 describe('fonts', () => {
     it("give the fish's measure and the light the page's monospace: MONO is --font-mono, quotes aside", () => {
-        // Read as text: render.ts draws with the DOM, which this side's typecheck does not know
-        const render = readFileSync(resolve(import.meta.dirname, '../src/tank/render.ts'), 'utf8');
-        const [, mono = ''] = /export const MONO = '([^']+)';/.exec(render) ?? [];
+        // Read as text: bounds.ts measures the DOM, which this side's typecheck does not know
+        const bounds = readFileSync(resolve(import.meta.dirname, '../src/tank/bounds.ts'), 'utf8');
+        const [, mono = ''] = /export const MONO = '([^']+)';/.exec(bounds) ?? [];
         const [, token = ''] = /--font-mono:\s*([^;]+);/.exec(css) ?? [];
         expect(mono).toMatch(/monospace$/);
         expect(token.replaceAll("'", '"')).toBe(mono);
