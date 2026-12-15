@@ -6,6 +6,7 @@
 // Styles through the CSSOM, text through textContent (docs/adr/0005-strict-csp-no-third-party.md).
 import { deferred } from '../../core/deferred.ts';
 import { holdStill } from '../../ui/motion.ts';
+import { partsIn } from '../../ui/parts.ts';
 import { between, drawOne, rangeDrawer } from '../world/chance.ts';
 import { DESCENT, unsetCamera } from '../world/descent.ts';
 import type { DescentPlan } from '../world/descent.ts';
@@ -242,13 +243,14 @@ function rush(element: HTMLElement, plan: DescentPlan, now: number): Animation[]
     });
 }
 
-/** The descent's parts in the tank (index.html). */
+/** The descent's parts in the tank (index.html), or undefined when one is missing. */
 function descentParts(tank: HTMLElement) {
-    const sky = tank.querySelector<HTMLElement>('.descent-sky');
-    const sea = tank.querySelector<HTMLElement>('.descent-sea');
-    const splash = tank.querySelector<HTMLElement>('.descent-splash');
-    const bubbles = tank.querySelector<HTMLElement>('.descent-rush');
-    return sky && sea && splash && bubbles ? { sky, sea, splash, bubbles } : undefined;
+    return partsIn(tank, {
+        sky: ['.descent-sky', HTMLElement],
+        sea: ['.descent-sea', HTMLElement],
+        splash: ['.descent-splash', HTMLElement],
+        bubbles: ['.descent-rush', HTMLElement]
+    });
 }
 
 /**

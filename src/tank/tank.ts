@@ -9,6 +9,7 @@
 import { fishOf } from '../../shared/api.ts';
 import type { Lang } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
+import { partsIn } from '../ui/parts.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createArrivals } from './arrivals.ts';
 import { createAttention } from './attention.ts';
@@ -22,19 +23,14 @@ import { startDescent } from './draw/descent-view.ts';
 import { showHues } from './draw/hues.ts';
 import { keepLoading } from './keep-loading.ts';
 import { createFeeder, feedParts } from './panes/feed-button.ts';
-import type { FeedParts } from './panes/feed-button.ts';
 import { linkedNumber } from './card/fish-link.ts';
 import { createHint, hintParts } from './panes/hint.ts';
-import type { HintParts } from './panes/hint.ts';
 import { FONT, createLight } from './draw/light.ts';
 import { createList, listParts } from './list/list.ts';
-import type { ListParts } from './list/list.ts';
 import { relayoutOn, runWhileShown } from './loop.ts';
 import { createMaker } from './maker/maker.ts';
 import { makerParts } from './maker/maker-fields.ts';
-import type { MakerParts } from './maker/maker-fields.ts';
 import { createMyLinks, myLinksParts } from './panes/my-links.ts';
-import type { MyLinksParts } from './panes/my-links.ts';
 import { createPanes } from './panes/pane.ts';
 import { createOwn } from './own.ts';
 import { createParallax } from './draw/parallax.ts';
@@ -69,110 +65,50 @@ function seed(): number {
     return Math.floor(Math.random() * 2 ** 32);
 }
 
-/** The tank's parts in the page (index.html): the tank, its light's canvas, its far, mid, floor and near planes, the
- * words with the count, the line that names the fish and the line about the visitor's own, the list's and the maker's
- * parts under the words, the hint's, and the bar that floats on the water, if any. */
-interface TankParts {
-    tank: HTMLElement;
-    canvas: HTMLCanvasElement;
-    far: HTMLElement;
-    mid: HTMLElement;
-    floor: HTMLElement;
-    near: HTMLElement;
-    words: HTMLElement;
-    count: HTMLElement;
-    described: HTMLElement;
-    ownLine: HTMLElement;
-    linkedLine: HTMLElement;
-    listing: ListParts;
-    making: MakerParts;
-    myLinksPane: MyLinksParts;
-    feeding: FeedParts;
-    hinting: HintParts;
-    bar: HTMLElement | null;
-}
-
-/** The tank's parts in the page, or undefined when one is missing (the bar may be). */
-function tankParts(): TankParts | undefined {
-    const tank = document.querySelector<HTMLElement>('.tank');
-    const canvas = tank?.querySelector<HTMLCanvasElement>('.tank-light');
-    const far = tank?.querySelector<HTMLElement>('.plane-far');
-    const mid = tank?.querySelector<HTMLElement>('.plane-mid');
-    const floor = tank?.querySelector<HTMLElement>('.plane-floor');
-    const near = tank?.querySelector<HTMLElement>('.plane-near');
-    const words = tank?.querySelector<HTMLElement>('.intro');
-    const count = words?.querySelector<HTMLElement>('.intro-count');
-    const described = words?.querySelector<HTMLElement>('.intro-described');
-    const ownLine = words?.querySelector<HTMLElement>('.intro-own');
-    const linkedLine = words?.querySelector<HTMLElement>('.intro-linked');
-    const listing = words && listParts(words);
-    const making = words && makerParts(words);
-    const myLinksPane = words && myLinksParts(words);
-    const feeding = tank && words && feedParts(tank, words);
-    const hinting = words && hintParts(words);
-    if (
-        !tank ||
-        !canvas ||
-        !far ||
-        !mid ||
-        !floor ||
-        !near ||
-        !words ||
-        !count ||
-        !described ||
-        !ownLine ||
-        !linkedLine ||
-        !listing ||
-        !making ||
-        !myLinksPane ||
-        !feeding ||
-        !hinting
-    )
-        return undefined;
-    const bar = document.querySelector<HTMLElement>('.bar');
+/** The tank's parts in the page (index.html), or undefined when one is missing: the tank, its light's canvas, its far,
+ * mid, floor and near planes, the words with the count, the line that names the fish and the line about the visitor's
+ * own, the list's and the maker's parts under the words, the hint's, and the bar that floats on the water, if any. */
+function tankParts() {
+    const tank = document.querySelector('.tank');
+    if (!(tank instanceof HTMLElement)) return undefined;
+    const found = partsIn(tank, {
+        canvas: ['.tank-light', HTMLCanvasElement],
+        far: ['.plane-far', HTMLElement],
+        mid: ['.plane-mid', HTMLElement],
+        floor: ['.plane-floor', HTMLElement],
+        near: ['.plane-near', HTMLElement],
+        words: ['.intro', HTMLElement],
+        count: ['.intro-count', HTMLElement],
+        described: ['.intro-described', HTMLElement],
+        ownLine: ['.intro-own', HTMLElement],
+        linkedLine: ['.intro-linked', HTMLElement]
+    });
+    if (!found) return undefined;
+    const { words } = found;
+    const listing = listParts(words);
+    const making = makerParts(words);
+    const myLinksPane = myLinksParts(words);
+    const feeding = feedParts(tank, words);
+    const hinting = hintParts(words);
+    if (!listing || !making || !myLinksPane || !feeding || !hinting) return undefined;
+    const bar = document.querySelector('.bar');
     return {
+        ...found,
         tank,
-        canvas,
-        far,
-        mid,
-        floor,
-        near,
-        words,
-        count,
-        described,
-        ownLine,
-        linkedLine,
         listing,
         making,
         myLinksPane,
         feeding,
         hinting,
-        bar
+        bar: bar instanceof HTMLElement ? bar : null
     };
 }
 
 export function startTank(): void {
     const found = tankParts();
     if (!found) return;
-    const {
-        tank,
-        canvas,
-        far,
-        mid,
-        floor,
-        near,
-        words,
-        count,
-        described,
-        ownLine,
-        linkedLine,
-        listing,
-        making,
-        myLinksPane,
-        feeding,
-        hinting,
-        bar
-    } = found;
+    const { tank, canvas, far, mid, floor, near, words, count, described, ownLine, linkedLine, bar } = found;
+    const { listing, making, myLinksPane, feeding, hinting } = found;
     const parallax = createParallax(tank);
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
     // another floor. The visit's mix of ASCII and pixel art comes from the floor's seed, so it holds as the floor does

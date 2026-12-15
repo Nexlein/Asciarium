@@ -15,6 +15,7 @@ import { drawOne } from '../world/chance.ts';
 import { SWATCHES } from './colours.ts';
 import { fieldError } from './field-error.ts';
 import { tint } from '../draw/hues.ts';
+import { partsIn } from '../../ui/parts.ts';
 import { linkFields } from './link-fields.ts';
 import { createStage } from './maker-stage.ts';
 import type { Stage } from './maker-stage.ts';
@@ -34,76 +35,30 @@ export function randomParts(random: () => number): FishParts {
     return { ...shapes, colours } as FishParts;
 }
 
-/** The maker's parts in the page (index.html): the button beside the count, and in the pane the fish's place, the
- * name's, the die that draws a fish again and the line, heard only, that says the fish it drew, the links' tab, each
- * icon's holder, the fields built here, the honeypot, the line that says what stopped a fish, and its two buttons. */
-export interface MakerParts {
-    button: HTMLButtonElement;
-    pane: HTMLFormElement;
-    preview: HTMLElement;
-    naming: HTMLElement;
-    surprise: HTMLButtonElement;
-    dieIcon: HTMLElement;
-    surpriseSaid: HTMLElement;
-    linksTab: HTMLButtonElement;
-    linksIcon: HTMLElement;
-    fields: HTMLElement;
-    trap: HTMLInputElement;
-    said: HTMLElement;
-    send: HTMLButtonElement;
-    cancel: HTMLButtonElement;
+/** The maker's parts under the words (index.html), or undefined when one is missing: the button beside the count, and
+ * in the pane the fish's place, the name's, the die that draws a fish again and the line, heard only, that says the
+ * fish it drew, the links' tab, each icon's holder, the fields built here, the honeypot, the line that says what
+ * stopped a fish, and its two buttons. */
+export function makerParts(words: HTMLElement) {
+    return partsIn(words, {
+        button: ['.intro-make', HTMLButtonElement],
+        pane: ['.fish-maker', HTMLFormElement],
+        preview: ['.maker-fish', HTMLElement],
+        naming: ['.maker-naming', HTMLElement],
+        surprise: ['.maker-surprise', HTMLButtonElement],
+        dieIcon: ['.maker-surprise .maker-icon', HTMLElement],
+        surpriseSaid: ['.maker-surprise-said', HTMLElement],
+        linksTab: ['.maker-links', HTMLButtonElement],
+        linksIcon: ['.maker-links .maker-icon', HTMLElement],
+        fields: ['.maker-fields', HTMLElement],
+        trap: ['.maker-trap input', HTMLInputElement],
+        said: ['.maker-said', HTMLElement],
+        send: ['.maker-send', HTMLButtonElement],
+        cancel: ['.maker-cancel', HTMLButtonElement]
+    });
 }
 
-/** The maker's parts under the words, or undefined when one is missing. */
-export function makerParts(words: HTMLElement): MakerParts | undefined {
-    const button = words.querySelector<HTMLButtonElement>('.intro-make');
-    const pane = words.querySelector<HTMLFormElement>('.fish-maker');
-    const preview = pane?.querySelector<HTMLElement>('.maker-fish');
-    const naming = pane?.querySelector<HTMLElement>('.maker-naming');
-    const surprise = pane?.querySelector<HTMLButtonElement>('.maker-surprise');
-    const dieIcon = surprise?.querySelector<HTMLElement>('.maker-icon');
-    const surpriseSaid = pane?.querySelector<HTMLElement>('.maker-surprise-said');
-    const linksTab = pane?.querySelector<HTMLButtonElement>('.maker-links');
-    const linksIcon = linksTab?.querySelector<HTMLElement>('.maker-icon');
-    const fields = pane?.querySelector<HTMLElement>('.maker-fields');
-    const trap = pane?.querySelector<HTMLInputElement>('.maker-trap input');
-    const said = pane?.querySelector<HTMLElement>('.maker-said');
-    const send = pane?.querySelector<HTMLButtonElement>('.maker-send');
-    const cancel = pane?.querySelector<HTMLButtonElement>('.maker-cancel');
-    if (
-        !button ||
-        !pane ||
-        !preview ||
-        !naming ||
-        !surprise ||
-        !dieIcon ||
-        !surpriseSaid ||
-        !linksTab ||
-        !linksIcon ||
-        !fields ||
-        !trap ||
-        !said ||
-        !send ||
-        !cancel
-    )
-        return undefined;
-    return {
-        button,
-        pane,
-        preview,
-        naming,
-        surprise,
-        dieIcon,
-        surpriseSaid,
-        linksTab,
-        linksIcon,
-        fields,
-        trap,
-        said,
-        send,
-        cancel
-    };
-}
+export type MakerParts = NonNullable<ReturnType<typeof makerParts>>;
 
 /** A tab's panel in the pane, with this id. */
 function panel(id: string, ...children: HTMLElement[]): HTMLElement {

@@ -5,6 +5,7 @@
 // Each line has words for a mouse and for a finger: which of them shows is the stylesheet's choice
 // (src/styles/tank/panes.css).
 import { holdStill } from '../../ui/motion.ts';
+import { partsIn } from '../../ui/parts.ts';
 import { withStorage } from '../../ui/storage.ts';
 import type { Box } from '../world/sim.ts';
 import { areaUnder } from './pane.ts';
@@ -39,27 +40,23 @@ export function allDone(done: ReadonlySet<HintStep>, feeds: boolean): boolean {
     return STEPS.every((step) => done.has(step) || (step === 'feed' && !feeds));
 }
 
-/** The hint's parts in the page (index.html): the hint, the bubbles over it, its line for each step, the button that
- * puts it away, and the row of the words' buttons before it. */
-export interface HintParts {
-    hint: HTMLElement;
-    bubbles: HTMLElement[];
-    lines: Record<HintStep, HTMLElement>;
-    close: HTMLButtonElement;
-    row: HTMLElement;
-}
-
-/** The hint's parts under these words, or undefined when one is missing. */
-export function hintParts(words: HTMLElement): HintParts | undefined {
-    const hint = words.querySelector<HTMLElement>('.hint');
-    const look = hint?.querySelector<HTMLElement>('.hint-look');
-    const feed = hint?.querySelector<HTMLElement>('.hint-feed');
-    const close = hint?.querySelector<HTMLButtonElement>('.hint-close');
-    const row = words.querySelector<HTMLElement>('.intro-fish');
-    if (!hint || !look || !feed || !close || !row) return undefined;
-    const bubbles = [...hint.querySelectorAll<HTMLElement>('.hint-bubbles span')];
+/** The hint's parts under these words (index.html), or undefined when one is missing: the hint, the bubbles over it,
+ * its line for each step, the button that puts it away, and the row of the words' buttons before it. */
+export function hintParts(words: HTMLElement) {
+    const found = partsIn(words, {
+        hint: ['.hint', HTMLElement],
+        look: ['.hint-look', HTMLElement],
+        feed: ['.hint-feed', HTMLElement],
+        close: ['.hint-close', HTMLButtonElement],
+        row: ['.intro-fish', HTMLElement]
+    });
+    if (!found) return undefined;
+    const { hint, look, feed, close, row } = found;
+    const bubbles = [...hint.querySelectorAll('.hint-bubbles span')].filter((span) => span instanceof HTMLElement);
     return { hint, bubbles, lines: { look, feed }, close, row };
 }
+
+export type HintParts = NonNullable<ReturnType<typeof hintParts>>;
 
 /** What the hint asks of the tank. */
 export interface HintHandlers {

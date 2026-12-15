@@ -11,26 +11,22 @@ import { stranger } from '../world/cast.ts';
 import type { Member } from '../world/cast.ts';
 import type { Found } from '../client.ts';
 import { rowPieces } from '../card/facts.ts';
+import { partsIn } from '../../ui/parts.ts';
 import { searchFoundText, spokenText } from '../words.ts';
 
-/** The search's parts in the list's pane (index.html): the pane, its form, its field, its line, the place for the fish
- * found. */
-export interface SearchParts {
-    pane: HTMLElement;
-    form: HTMLFormElement;
-    field: HTMLInputElement;
-    said: HTMLElement;
-    rows: HTMLElement;
+/** The search's parts in the list's pane (index.html), or undefined when one is missing: the pane, its form, its
+ * field, its line, the place for the fish found. */
+export function searchParts(pane: HTMLElement) {
+    const found = partsIn(pane, {
+        form: ['.fish-search', HTMLFormElement],
+        field: ['.fish-search-field', HTMLInputElement],
+        said: ['.fish-search-said', HTMLElement],
+        rows: ['.fish-search-rows', HTMLElement]
+    });
+    return found && { pane, ...found };
 }
 
-/** The search's parts in the list's pane, or undefined when one is missing. */
-export function searchParts(pane: HTMLElement): SearchParts | undefined {
-    const form = pane.querySelector<HTMLFormElement>('.fish-search');
-    const field = form?.querySelector<HTMLInputElement>('.fish-search-field');
-    const said = form?.querySelector<HTMLElement>('.fish-search-said');
-    const rows = form?.querySelector<HTMLElement>('.fish-search-rows');
-    return form && field && said && rows ? { pane, form, field, said, rows } : undefined;
-}
+type SearchParts = NonNullable<ReturnType<typeof searchParts>>;
 
 /** What the search asks of the list. */
 export interface SearchHandlers {

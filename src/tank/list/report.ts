@@ -4,33 +4,26 @@
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
 import type { ReportResult } from '../client.ts';
+import { partsIn } from '../../ui/parts.ts';
 import { askText, reportText } from '../words.ts';
 
-/** The foot's parts in the list's pane (index.html): the pane, marked while it asks, the foot, the button that
- * reports, the question asked then with its two answers, and the line that says what became of the report. */
-export interface ReportParts {
-    pane: HTMLElement;
-    foot: HTMLElement;
-    report: HTMLButtonElement;
-    ask: HTMLElement;
-    question: HTMLElement;
-    yes: HTMLButtonElement;
-    no: HTMLButtonElement;
-    said: HTMLElement;
+/** The foot's parts in the list's pane (index.html), or undefined when one is missing: the pane, marked while it asks,
+ * the foot, the button that reports, the question asked then with its two answers, and the line that says what became
+ * of the report. */
+export function reportParts(pane: HTMLElement) {
+    const found = partsIn(pane, {
+        foot: ['.fish-list-foot', HTMLElement],
+        report: ['.report', HTMLButtonElement],
+        ask: ['.report-ask', HTMLElement],
+        question: ['.report-question', HTMLElement],
+        yes: ['.report-yes', HTMLButtonElement],
+        no: ['.report-no', HTMLButtonElement],
+        said: ['.report-said', HTMLElement]
+    });
+    return found && { pane, ...found };
 }
 
-/** The foot's parts in the list's pane, or undefined when one is missing. */
-export function reportParts(pane: HTMLElement): ReportParts | undefined {
-    const foot = pane.querySelector<HTMLElement>('.fish-list-foot');
-    const report = foot?.querySelector<HTMLButtonElement>('.report');
-    const ask = foot?.querySelector<HTMLElement>('.report-ask');
-    const question = ask?.querySelector<HTMLElement>('.report-question');
-    const yes = ask?.querySelector<HTMLButtonElement>('.report-yes');
-    const no = ask?.querySelector<HTMLButtonElement>('.report-no');
-    const said = foot?.querySelector<HTMLElement>('.report-said');
-    if (!foot || !report || !ask || !question || !yes || !no || !said) return undefined;
-    return { pane, foot, report, ask, question, yes, no, said };
-}
+export type ReportParts = NonNullable<ReturnType<typeof reportParts>>;
 
 /** What the foot asks of the list. */
 interface ReportHandlers {

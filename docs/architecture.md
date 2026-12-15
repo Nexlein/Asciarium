@@ -47,6 +47,7 @@ Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
 - `src/tank/world/` is the engine without the page, tested in Node: it imports only itself and `shared/`, types included; its tests also Node, Vitest and the few modules `tests/imports.test.ts` lists, each free of the DOM.
 - What the page and the server must agree on lives once in `shared/`: the name rules, the fish parts, the API shapes ([API](api.md), [Design](design.md)). Neither side keeps a copy.
 - Unit tests sit next to their code; `tests/` holds the ones about the whole repo.
+- A module's parts in the page come from `partsIn` (`src/ui/parts.ts`), each checked by its kind: all of them or none, never a `querySelector<T>` cast.
 - No inline code in the templates (the head script, `vite-plugins/head.ts`, is the one inline script in the built pages, allowed by its hash); styles from JavaScript go through the CSSOM; text into the page through `textContent` ([ADR 0005](adr/0005-strict-csp-no-third-party.md)).
 
 ## Pages and languages
