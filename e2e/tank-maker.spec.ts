@@ -331,10 +331,14 @@ test.describe('making a fish', () => {
         desktopOnly
     }) => {
         desktopOnly('a keyboard');
+        // Every draw at random a half: a drawn hue may be no swatch's, this one, cyan, is
+        await seedRandom(page, 0.5);
         const { pane, name } = await openWith(page, { fish: BULLE });
-        // A choice in each group: a drawn hue may be no swatch's, so the first of each is chosen
         const chosen = (part: string, group: string) =>
-            pane.getByRole('tabpanel', { name: part }).getByRole('group', { name: group }).getByRole('radio').first();
+            pane
+                .getByRole('tabpanel', { name: part })
+                .getByRole('group', { name: group })
+                .getByRole('radio', { checked: true });
         // With no name, a send would say so and take the focus to the name: each control keeps it instead
         for (const [part, group] of [
             [en.maker.tail, en.maker.shape],
@@ -343,7 +347,6 @@ test.describe('making a fish', () => {
         ] as const) {
             await pane.getByRole('tab', { name: part }).click();
             const control = chosen(part, group);
-            await control.check({ force: true });
             await control.focus();
             await page.keyboard.press('Enter');
             await expect(control).toBeFocused();
