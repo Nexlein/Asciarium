@@ -1,6 +1,6 @@
-// The maker's stage (src/tank/maker/maker-stage.ts), on made-up elements without a DOM library: its fish swims on the spot
-// from requestAnimationFrame while the pane is open, and asks for no frame while the page is held still (the pause),
-// until it is let go. The browser tests (e2e/tank-maker.spec.ts) run it in the page.
+// The maker's stage (src/tank/maker/maker-stage.ts), on made-up elements without a DOM library: its fish swims on the
+// spot from requestAnimationFrame while the pane is open, and asks for no frame while the page is held still (the
+// pause), until it is let go. The browser tests (e2e/tank-maker.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStage } from './maker-stage.ts';
 

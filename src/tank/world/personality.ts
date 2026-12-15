@@ -114,7 +114,8 @@ const BODIES: readonly [BodyKind, ...BodyKind[]] = [
 ];
 
 /** What sets the swim, the ranges each draw is taken in. Speed, beat, how quickly it speeds up and how hard it darts
- * grow with the energy, from its calmest to its liveliest. A path's reach: a bob for one level or roaming, long waves for the waves. */
+ * grow with the energy, from its calmest to its liveliest. A path's reach: a bob for one level or roaming, long waves
+ * for the waves. */
 const DRAWN = {
     speed: [12, 44],
     beat: [4, 9],

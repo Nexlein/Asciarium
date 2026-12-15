@@ -26,8 +26,8 @@ export interface Descent {
 }
 
 /** The sea seen from above: rows of waves, nearer and larger toward the camera. Their font size in pixels, farthest
- * and nearest, and how many rows a wide screen or a phone has, each starting a share of the screen past its left edge, so its
- * sway never shows its end; how the rows crowd toward the horizon (the power of
+ * and nearest, and how many rows a wide screen or a phone has, each starting a share of the screen past its left edge,
+ * so its sway never shows its end; how the rows crowd toward the horizon (the power of
  * their spacing) and how far down the nearest stands, percent; how long a row is, in pixels; how faint the farthest
  * row is and how much nearer ones gain; how wide the nearest row's letters spread, em; how far and how fast a row
  * sways, in pixels and seconds; the characters of a wave and of the glint under the sun or the moon. */

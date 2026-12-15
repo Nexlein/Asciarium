@@ -1,6 +1,6 @@
 // A link to a fish (docs/adr/0039-a-link-to-a-fish.md): the page's address in its language with `?fish=` and the
-// fish's public number. Opened, the tank brings that fish in first and holds it, its card open (attention.ts); copied from
-// its card or the list's foot, with a tick a moment in place of the button's icon.
+// fish's public number. Opened, the tank brings that fish in first and holds it, its card open (attention.ts); copied
+// from its card or the list's foot, with a tick a moment in place of the button's icon.
 import { readFishNumber } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { showIcon } from '../panes/pill.ts';

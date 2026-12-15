@@ -1,7 +1,7 @@
 // The seabed's pixel motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md): the pixel twins of single characters, a
 // bead, a star, a flower, a bud, a shell, a plume, eyes, each drawn from rules with its own variants, as the characters
-// are drawn from their families (src/tank/world/glyphs.ts). One stands in a character's place, so it fits the columns the
-// character takes (FITS in grid.ts). Its letters name tones, not colours (TONES in src/tank/pixel-art/rows.ts): the
+// are drawn from their families (src/tank/world/glyphs.ts). One stands in a character's place, so it fits the columns
+// the character takes (FITS in grid.ts). Its letters name tones, not colours (TONES in src/tank/pixel-art/rows.ts): the
 // page draws them in the colour the character would take, lighter or darker, so a motif follows the theme, a hue's
 // drift and forced colours as the characters do. Pure: no page.
 import type { Random } from '../world/chance.ts';

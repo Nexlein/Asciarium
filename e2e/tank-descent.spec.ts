@@ -1,5 +1,5 @@
-// The page arriving from above the water (src/tank/draw/descent-view.ts, src/styles/descent.css), as the production build
-// serves it: the camera sinks from a sky of the visitor's hour, the first fish come in one by one, anything the
+// The page arriving from above the water (src/tank/draw/descent-view.ts, src/styles/descent.css), as the production
+// build serves it: the camera sinks from a sky of the visitor's hour, the first fish come in one by one, anything the
 // visitor does lands it at once, and nothing of it plays with motion reduced or the pause on. Every other spec lands
 // it as the page loads (e2e/fixtures.ts). The draws: src/tank/world/sky.test.ts, src/tank/world/descent.test.ts.
 import type { Page } from '@playwright/test';

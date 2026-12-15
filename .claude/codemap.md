@@ -6,7 +6,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## (root)
 - **404.html** (33) — The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html for every address that ma...
   - → styles/base.css, pages/not-found
-- **index.html** (621) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
+- **index.html** (626) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
   - → styles/base.css, styles/tank.css, styles/seabed.css, styles/descent.css, pages/home
 - **legal.html** (237) — The legal notice and privacy page, rendered once per language by vite-plugins/pages.ts (/legal.html, /fr/legal.html), listed and indexed;...
   - → styles/base.css, styles/legal.css, pages/legal
@@ -246,7 +246,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← legal.html
 - **seabed.css** (314) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (2097) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+- **tank.css** (2101) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - → styles/cursors.css
   - ← index.html
 - **tokens.css** (155) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
@@ -352,7 +352,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DRIFT, PARALLAX, Parallax, createParallax
   - → tank/world/sim
   - ← tank/arrivals, tank/attention, tank/tank
-- **render.ts** (611) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
+- **render.ts** (612) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
   - exports: NAME, nameShift, bubbleDrawer, crumbDrawer, fishSize, lineWidth, nameOverhang, paint, waveOf, leanOf, swimmingSegments, beatPlace, swingOf, swimAt, TurnCharacters, turnCharacters, GlyphLook, turnLooks, glowLike, NameBox, ShownFish, fishDrawer
   - → shared/fish, tank/bounds, tank/world/cast, tank/world/glyphs, tank/draw/hues, tank/world/launch, tank/world/personality, tank/pixel-art/motifs, tank/pixel-art/svg, tank/world/school, tank/screen, tank/world/sim, tank/world/turns
   - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card/card, tank/card/facts, tank/maker/maker-stage, tank/own, tank/panes/my-links, tank/tank
@@ -390,7 +390,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: PREVIEW_FACING, PreviewBox, Stage, createStage
   - → shared/fish, ui/motion, tank/world/chance, tank/world/launch, tank/world/personality, tank/pixel-art/icons, tank/panes/pill, tank/draw/render
   - ← tank/maker/maker-fields, tank/maker/maker
-- **maker.ts** (213) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
+- **maker.ts** (214) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
   - exports: LetGo, FishMaker, createMaker
   - → shared/api, shared/fish, core/deferred, core/lang, tank/client, tank/world/launch, tank/maker/maker-fields, tank/maker/maker-stage, tank/panes/pane, tank/words
   - ← tank/arrivals, tank/own, tank/tank
@@ -534,7 +534,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Style, Mix, ASCII_ONLY, mixOf, styleOf, Styler, styler, partsOf, pixelParts
   - → tank/world/chance
   - ← tank/seabed/compose, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/tank
-- **personality.ts** (261) — A fish's personality: the ways of its own it keeps all its life, read from its id, so it is the same on every screen and after every visi...
+- **personality.ts** (262) — A fish's personality: the ways of its own it keeps all its life, read from its id, so it is the same on every screen and after every visi...
   - exports: Body, GAITS, Gait, PATHS, MOVES, Move, Swim, Appetite, Personality, PLAIN_SWIM, PLAIN_APPETITE, personalityOf
   - → tank/world/chance, tank/world/turns
   - ← tank/arrivals, tank/draw/render, tank/maker/maker-stage, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/swim, tank/world/sim/types

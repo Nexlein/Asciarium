@@ -90,7 +90,8 @@ export function createMaker(parts: MakerParts, lang: Lang, panes: Panes, to: Mak
         },
         closed() {
             fields?.swim(false);
-            // Closed as the fish made leaves it (Escape, another pane): it lands at once, its way out gone with the pane
+            // Closed as the fish made leaves it (Escape, another pane): it lands at once, its way out gone
+            // with the pane
             land();
         }
     });
@@ -184,8 +185,8 @@ export function createMaker(parts: MakerParts, lang: Lang, panes: Panes, to: Mak
                         fill: 'forwards'
                     });
                     // From the next frame, the first to show the words as the fish let go leaves them: begun in the
-                    // task that lets it go, long on a slow device, the fade would run unseen and be over once drawn. Not
-                    // if the fish has landed meanwhile (land): played again, a finished fade would start over
+                    // task that lets it go, long on a slow device, the fade would run unseen and be over once drawn.
+                    // Not if the fish has landed meanwhile (land): played again, a finished fade would start over
                     fading.pause();
                     requestAnimationFrame(() => {
                         if (fading.playState === 'paused') fading.play();

@@ -4,8 +4,8 @@
 // End and a name's first letters move the choice; Escape closes the list. Each row is read aloud as one line (words.ts:
 // spokenText), as docs/adr/0010-accessibility-and-motion.md asks, in the words it shows
 // (docs/adr/0019-list-in-words.md). Over the rows, a search for a fish by its link (search.ts); under them, the links
-// of the fish chosen (link-list.ts); its foot downloads that fish's picture (download.ts) and reports it (report.ts). Built
-// with textContent.
+// of the fish chosen (link-list.ts); its foot downloads that fish's picture (download.ts) and reports it (report.ts).
+// Built with textContent.
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';

@@ -2,8 +2,8 @@
 // the page, and what is built into the pane, which starts from a fish drawn at random. The fish at the top is the
 // form's tabs (maker-stage.ts): a part touched shows its own panel under it, its shapes (and the body's sizes) and its
 // colours as native radio groups, a shape read by its name in words, a swatch by its colour's; the links' icon shows
-// theirs (link-fields.ts). The name is typed under the fish, and checked with the server's rules (shared/name.ts) once the
-// field is left or the fish sent. Built with textContent, styled through the CSSOM.
+// theirs (link-fields.ts). The name is typed under the fish, and checked with the server's rules (shared/name.ts) once
+// the field is left or the fish sent. Built with textContent, styled through the CSSOM.
 import { BODIES, COLOURED, EYES, SHAPED, SHAPES, SIZES, TAILS } from '../../../shared/fish.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../../shared/fish.ts';
 import type { SentLinks } from '../../../shared/api.ts';

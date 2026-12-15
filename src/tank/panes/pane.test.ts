@@ -1,6 +1,6 @@
-// A pane under the words (src/tank/panes/pane.ts), on made-up elements, without a DOM library: its button opens and closes
-// it, Escape closes it, one pane is open at a time, and it measures itself again when it grows. The browser tests
-// (e2e/tank-list.spec.ts, e2e/tank-maker.spec.ts) run it in the page.
+// A pane under the words (src/tank/panes/pane.ts), on made-up elements, without a DOM library: its button opens and
+// closes it, Escape closes it, one pane is open at a time, and it measures itself again when it grows. The browser
+// tests (e2e/tank-list.spec.ts, e2e/tank-maker.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPanes, focusFree } from './pane.ts';
 import type { Pane, Panes } from './pane.ts';

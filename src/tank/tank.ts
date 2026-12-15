@@ -3,9 +3,9 @@
 // the world (sim.ts) runs from the frames (loop.ts) and is drawn: the fish, the bubbles, the crumbs, the light, the
 // planes' parallax, the seabed and the decor. The card of the fish the visitor looks at, and the fish a link names,
 // held for them (attention.ts, docs/adr/0039-a-link-to-a-fish.md); the list of fish and its search by link (list.ts,
-// search.ts); the maker and the visitor's own fish (own.ts), the pane for their links; food for the fish (feed-button.ts);
-// the hint a first visit finds (hint.ts). Fish come and go their ways (arrivals.ts), in the room the tank leaves them
-// (bounds.ts).
+// search.ts); the maker and the visitor's own fish (own.ts), the pane for their links; food for the fish
+// (feed-button.ts); the hint a first visit finds (hint.ts). Fish come and go their ways (arrivals.ts), in the room the
+// tank leaves them (bounds.ts).
 import { fishOf } from '../../shared/api.ts';
 import type { Lang } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
@@ -327,8 +327,8 @@ export function startTank(): void {
         stopped: sayOwn
     });
 
-    // Food for the fish (feed-button.ts): a key drops it by chance in the water beside the words, where the fish swim free.
-    // A pane opening turns the button off
+    // Food for the fish (feed-button.ts): a key drops it by chance in the water beside the words, where the fish swim
+    // free. A pane opening turns the button off
     const feeder = createFeeder(feeding, lang, {
         spot() {
             const { left, right } = world.tank;

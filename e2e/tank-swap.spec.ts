@@ -1,5 +1,5 @@
-// Fish coming and going during a visit (src/tank/world/school.ts, src/tank/world/exits.ts), as the production build serves it:
-// now and then one leaves its way, past a wall or fading, and another comes in, about as many swimming.
+// Fish coming and going during a visit (src/tank/world/school.ts, src/tank/world/exits.ts), as the production build
+// serves it: now and then one leaves its way, past a wall or fading, and another comes in, about as many swimming.
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';

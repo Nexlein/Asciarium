@@ -1,5 +1,6 @@
-// Making a fish (src/tank/maker/maker.ts), as the production build serves it: by keyboard and by mouse, the name checked
-// before it goes, each refusal said, the new fish in the tank and the list at once, one pane under the words at a time.
+// Making a fish (src/tank/maker/maker.ts), as the production build serves it: by keyboard and by mouse, the name
+// checked before it goes, each refusal said, the new fish in the tank and the list at once, one pane under the words at
+// a time.
 import type { Locator, Page } from '@playwright/test';
 import { TOKEN_MIN_AGE_MS } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
@@ -37,8 +38,8 @@ async function errorAtFocus(page: Page): Promise<() => Promise<string[]>> {
     return () => page.evaluate(() => (window as unknown as { errorAtFocus: string[] }).errorAtFocus);
 }
 
-/** Every draw at random gives this, so the fish made goes into the water one way (src/tank/world/launch.ts): a third of the
- * draws each, in from a side (the left, under one half), swum off from the preview, dived from the surface (facing
+/** Every draw at random gives this, so the fish made goes into the water one way (src/tank/world/launch.ts): a third of
+ * the draws each, in from a side (the left, under one half), swum off from the preview, dived from the surface (facing
  * left, over one half). */
 const WAY = { in: 0.2, swim: 0.5, dive: 0.8 } as const;
 
@@ -57,9 +58,9 @@ interface Spot {
 
 /** What shows as the visitor's new fish comes into the water, as it is put there: the preview and the fish at rest,
  * the fish's tilt in degrees, and its name's ends in the tank's pixels and opacity. The words over the pane may have
- * changed then, which the pane makes up for before the frame is drawn (src/tank/maker/maker.ts): the preview is given where
- * the pane holds it, as high as it was when asked; and how far the pane has moved by then (`paneMoved`), read once
- * that frame is laid out, after the pane's own resize observer. Either undefined if the pane has closed by then: a
+ * changed then, which the pane makes up for before the frame is drawn (src/tank/maker/maker.ts): the preview is given
+ * where the pane holds it, as high as it was when asked; and how far the pane has moved by then (`paneMoved`), read
+ * once that frame is laid out, after the pane's own resize observer. Either undefined if the pane has closed by then: a
  * browser slow to draw may tell the swim's end only once the preview has coasted out. Ask before the fish is sent. */
 function arrival(page: Page): Promise<{
     preview: Spot | undefined;

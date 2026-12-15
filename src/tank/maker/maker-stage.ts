@@ -89,8 +89,8 @@ export interface Stage {
     /** Where the fish's characters are at rest, in `origin`'s pixels (the tank), which the page's scrolling leaves
      * alone: once every part has come to its look, its pop or its change of look ended at once. Reads the page. */
     where(origin: Element): PreviewBox;
-    /** The fish swims off: `swim`, for `seconds`, then `coast`, as it fades out over the fish let go (launch.ts), turned
-     * and scaled about its nose. Gives the two, the swim first, for the maker to follow and to end at once. */
+    /** The fish swims off: `swim`, for `seconds`, then `coast`, as it fades out over the fish let go (launch.ts),
+     * turned and scaled about its nose. Gives the two, the swim first, for the maker to follow and to end at once. */
     swimOff(swim: Keyframe[], coast: Keyframe[], seconds: number): [Animation, Animation];
 }
 

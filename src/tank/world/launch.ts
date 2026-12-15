@@ -1,8 +1,8 @@
 // The visitor's fish, let go from the maker (docs/adr/0035-three-ways-into-the-water.md): one of three ways into the
 // water, drawn at each let-go, and how it goes, drawn too, so no two launches are alike. The pane fades with the fish
-// still in it, and the fish comes in past a wall; or the fish swims off from the preview, slowly, shrinking to its size,
-// and the pane fades behind it; or the pane fades, and the fish dives in from the surface. Pure: arrivals.ts draws the way
-// and sets it off, maker.ts swims the preview, sim.ts the fish.
+// still in it, and the fish comes in past a wall; or the fish swims off from the preview, slowly, shrinking to its
+// size, and the pane fades behind it; or the pane fades, and the fish dives in from the surface. Pure: arrivals.ts
+// draws the way and sets it off, maker.ts swims the preview, sim.ts the fish.
 import { drawOne, rangeDrawer } from './chance.ts';
 import type { Random } from './chance.ts';
 

@@ -50,8 +50,8 @@ export interface School {
     /** This fish leaves at once and never comes back on this visit: it swims no more. True when the cast changed. */
     leave(id: string): boolean;
     /** The visitor's own fish arrives during the visit: made here, or found by the cookie once another tab made it. It
-     * fades in first, on the middle plane, as a full cast's fish leaves its way (`arrival`, cast.ts). Swimming already as
-     * anyone's, it leaves at once to come back as theirs: the own fish never swaps out, so leaving costs it nothing.
+     * fades in first, on the middle plane, as a full cast's fish leaves its way (`arrival`, cast.ts). Swimming already
+     * as anyone's, it leaves at once to come back as theirs: the own fish never swaps out, so leaving costs it nothing.
      * Let into the water `from` the maker (sim/entering.ts), it comes in its way, whole at once; but for a dive, which
      * fades in from the glare of the surface as it goes down (comesWhole). */
     arrive(mine: OwnFish, from?: Launch): void;
@@ -82,8 +82,8 @@ export interface Coming {
  * there at once. */
 export type Entrance = (member: Member, index: number) => Coming | undefined;
 
-/** How fish come and go during the visit (arrivals.ts): how a fish swapped or brought in comes in, `first` if it must be
- * in sight soon (descent.ts), and how one swapped out leaves (exits.ts). Without them, both fade where they swim. */
+/** How fish come and go during the visit (arrivals.ts): how a fish swapped or brought in comes in, `first` if it must
+ * be in sight soon (descent.ts), and how one swapped out leaves (exits.ts). Without them, both fade where they swim. */
 export interface Ways {
     coming(member: Member, first?: First): Coming;
     leaving(swimmer: Swimmer): Exit;

@@ -1,7 +1,7 @@
 // The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, as an
-// anemone takes it and as a fish does (src/tank/draw/chroma.ts), also on a fish's card of glass over the water and on the
-// row chosen in the list of fish, the bar reads on the water and its rays, and the no-JavaScript fallback for a light
-// system preference repeats Daylight's values exactly. The canvas draws in the page's monospace.
+// anemone takes it and as a fish does (src/tank/draw/chroma.ts), also on a fish's card of glass over the water and on
+// the row chosen in the list of fish, the bar reads on the water and its rays, and the no-JavaScript fallback for a
+// light system preference repeats Daylight's values exactly. The canvas draws in the page's monospace.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';

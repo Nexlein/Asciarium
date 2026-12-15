@@ -1,7 +1,7 @@
-// The hint a first visit finds under the words (src/tank/panes/hint.ts, docs/adr/0040-a-hint-for-a-first-visit.md), as the
-// production build serves it: shown once the fish are in, a line ticked as the visitor looks at a fish or feeds them,
-// folded for good once both are done or it is put away; held still, looking alone; words for a finger on a phone; an
-// open pane over it, a fish's card clear of it where it would fall on it; never while a link's fish is held for the
+// The hint a first visit finds under the words (src/tank/panes/hint.ts, docs/adr/0040-a-hint-for-a-first-visit.md), as
+// the production build serves it: shown once the fish are in, a line ticked as the visitor looks at a fish or feeds
+// them, folded for good once both are done or it is put away; held still, looking alone; words for a finger on a phone;
+// an open pane over it, a fish's card clear of it where it would fall on it; never while a link's fish is held for the
 // visitor, nor in an empty tank until the visitor's own fish swims there. Every other test starts with it put away
 // (fixtures.ts).
 import type { Page } from '@playwright/test';

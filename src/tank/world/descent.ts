@@ -72,8 +72,8 @@ export const ENTRY = {
         { way: 'rise', weight: 0.15 }
     ],
     /** Seconds after the camera breaks the surface a fish shows in the water; the first fish alone (`First`), first of
-     * all (`lead`), and a second one alone after it (`next`: the visitor's own after a linked fish). A fish falling from
-     * the sky splashes in from a while before to a little after, so it starts falling while the sky shows: at the
+     * all (`lead`), and a second one alone after it (`next`: the visitor's own after a linked fish). A fish falling
+     * from the sky splashes in from a while before to a little after, so it starts falling while the sky shows: at the
      * latest the shortest fall (`fall.fell`) and 0.2 s after the plunge, before the camera comes to rest (the last of
      * DESCENT.sink after the plunge, 0.24 s at least). */
     after: [0, 1.9],

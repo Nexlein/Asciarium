@@ -1,9 +1,9 @@
-// The chroma a fish's hue takes (docs/design.md, "Colours"; ADR 0025): every hue takes the theme's lightness (--fish-l),
-// so each reads the same against the page, and as much chroma as sRGB holds it at that lightness, up to the theme's
-// most (--fish-vivid). How much differs with the hue (a cyan at Midnight's lightness stops far sooner than a pink),
-// which CSS cannot work out. sRGB only: Firefox matches color-gamut: p3 yet draws in sRGB, clipping each channel, which
-// would take some Display P3 greens below AA (ADR 0025). No DOM here: tests/tokens.test.ts checks every hue at AA with
-// it, in Node; hues.ts puts it in the page.
+// The chroma a fish's hue takes (docs/design.md, "Colours"; ADR 0025): every hue takes the theme's lightness
+// (--fish-l), so each reads the same against the page, and as much chroma as sRGB holds it at that lightness, up to the
+// theme's most (--fish-vivid). How much differs with the hue (a cyan at Midnight's lightness stops far sooner than a
+// pink), which CSS cannot work out. sRGB only: Firefox matches color-gamut: p3 yet draws in sRGB, clipping each
+// channel, which would take some Display P3 greens below AA (ADR 0025). No DOM here: tests/tokens.test.ts checks every
+// hue at AA with it, in Node; hues.ts puts it in the page.
 import { HUE_MAX } from '../../../shared/fish.ts';
 
 type Rgb = [number, number, number];

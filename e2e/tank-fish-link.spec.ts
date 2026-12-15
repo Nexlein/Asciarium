@@ -1,6 +1,6 @@
-// A link to a fish (src/tank/card/fish-link.ts, docs/adr/0039-a-link-to-a-fish.md), as the production build serves it: the
-// fish it names comes in first, held for the visitor, its card open and its name said under the count; one no longer in
-// the tank is said so; a fish's link is copied from its card or from the list's foot.
+// A link to a fish (src/tank/card/fish-link.ts, docs/adr/0039-a-link-to-a-fish.md), as the production build serves it:
+// the fish it names comes in first, held for the visitor, its card open and its name said under the count; one no
+// longer in the tank is said so; a fish's link is copied from its card or from the list's foot.
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';

@@ -1,8 +1,8 @@
 // The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with
 // textContent, moved by its transform; a glyph is written only when it changes. A near or middle fish's characters
-// also bend with its body's wave, at twelve places a beat (docs/adr/0026-the-fish-swim-in-twelve-places-a-beat.md). Widths are measured on a canvas:
-// the page's layout is read only on a visitor's action (nameBox, nearest). A fish's line and glow are written here for
-// its card and its row in the list too (paint, glowLike).
+// also bend with its body's wave, at twelve places a beat (docs/adr/0026-the-fish-swim-in-twelve-places-a-beat.md).
+// Widths are measured on a canvas: the page's layout is read only on a visitor's action (nameBox, nearest). A fish's
+// line and glow are written here for its card and its row in the list too (paint, glowLike).
 import { drawFish, fishSegments } from '../../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../../shared/fish.ts';
 import { OVERHANG } from '../bounds.ts';
@@ -315,8 +315,8 @@ export function turnCharacters(fish: FishParts, facing: 'right' | 'left'): TurnC
 }
 
 /** A character of a turning fish as drawn: moved from its place in the line (pixels: across the screen, down), scaled,
- * behind the others (-1), level or in front (1), the character shown there in its part's colour, hazed into the water and glowing,
- * each from 0 to 1. */
+ * behind the others (-1), level or in front (1), the character shown there in its part's colour, hazed into the water
+ * and glowing, each from 0 to 1. */
 export interface GlyphLook {
     x: number;
     y: number;
@@ -387,7 +387,8 @@ function turnAt(glyphs: readonly HTMLElement[], looks: readonly GlyphLook[], bef
     });
 }
 
-/** Gives an element its fish's body colour to glow in: tinted with its hue (hues.ts), or .glow-ink for the text colour. */
+/** Gives an element its fish's body colour to glow in: tinted with its hue (hues.ts), or .glow-ink for the text
+ * colour. */
 export function glowLike(element: HTMLElement, fish: FishParts): void {
     const { body } = fish.colours;
     element.classList.toggle('glow-ink', body === 'ink');
@@ -587,8 +588,8 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 // Nose up as it climbs: turned the other way round facing left
                 place(drawn.element, swimmer.x, swimmer.y, swimmer.facing === 'right' ? -swimmer.pitch : swimmer.pitch);
                 if (!drawn.name) continue;
-                // Centred under its fish, the name moves along by a wall so it stays in the tank, as far as it overhangs
-                // its fish; written on a change
+                // Centred under its fish, the name moves along by a wall so it stays in the tank, as far as it
+                // overhangs its fish; written on a change
                 const { widths } = drawn;
                 const overhang = Math.max((widths.name - widths.line) / 2, 0);
                 const left = swimmer.x + (widths.line - widths.name) / 2;

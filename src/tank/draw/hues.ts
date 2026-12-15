@@ -1,5 +1,5 @@
-// A fish's hues in the page (ADR 0025): the chroma each hue takes (chroma.ts) in the theme as it is, in a style sheet of
-// its own, filled again when the theme changes. An element takes a hue through data-hue (tint).
+// A fish's hues in the page (ADR 0025): the chroma each hue takes (chroma.ts) in the theme as it is, in a style sheet
+// of its own, filled again when the theme changes. An element takes a hue through data-hue (tint).
 import { THEME_EVENT } from '../../ui/themes.ts';
 import { hueSheet } from './chroma.ts';
 

@@ -1,5 +1,5 @@
-// The list of fish (src/tank/list/list.ts), as the production build serves it: it reads each fish aloud, looks at the one
-// chosen, for the keyboard, a mouse and a finger.
+// The list of fish (src/tank/list/list.ts), as the production build serves it: it reads each fish aloud, looks at the
+// one chosen, for the keyboard, a mouse and a finger.
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { TYPED_WAIT } from '../src/tank/list/list.ts';
