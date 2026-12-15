@@ -401,7 +401,7 @@
    stacked as its turn says (src/tank/turns.ts); the side going back is hazed into the water (--haze), and a
    scrambled character glows as it settles. Each is a layer of its own while it turns, so a move does not paint its
    fish again (docs/adr/0027-a-fish-turns-round-in-its-own-way.md). Under the pause and reduced motion, a turn ends
-   at once (settleWorld in src/tank/sim.ts) */
+   at once (settleWorld in src/tank/sim/world.ts) */
 .fish-turning .fish-glyph {
     position: relative;
     will-change: transform;

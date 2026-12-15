@@ -277,7 +277,7 @@ function paintSwimming(
  * not at each frame. A wave of about a pixel shows no steps. */
 const BEAT_PLACES = 12;
 
-/** Where a swimming fish's body's wave is drawn, its `beat` (radians, sim.ts) taken back to the last of its places
+/** Where a swimming fish's body's wave is drawn, its `beat` (radians, sim/swim.ts) taken back to the last of its places
  * in the beat: radians from 0 to a full beat. */
 export function beatPlace(beat: number): number {
     const step = (2 * Math.PI) / BEAT_PLACES;

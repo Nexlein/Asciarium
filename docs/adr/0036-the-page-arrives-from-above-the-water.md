@@ -23,7 +23,7 @@ The page opened straight on the tank, every fish already swimming. The owner wan
 
 ## Consequences
 
-- The world takes two more ways in (`Launch` in `src/tank/sim.ts`): `fall`, which drops from above a dive's start, faster and faster, splashes in and dives; and `rise`, up from the bottom of the water, slower and slower. `settleWorld` ends both.
+- The world takes two more ways in (`Launch` in `src/tank/sim/enter.ts`): `fall`, which drops from above a dive's start, faster and faster, splashes in and dives; and `rise`, up from the bottom of the water, slower and slower. `settleWorld` ends both.
 - The school lets the first cast in at the times an `Entrance` gives (`src/tank/school.ts`): past a wall or from the sky whole, out of the water or from the floor fading in (`comesWhole`).
 - The water a fish comes into is measured from the layout, not the screen, so the words' way down moves none of it (`water` in `src/tank/arrivals.ts`).
 - The sky, the sea, the splash and the rush are four empty layers in `index.html`, painted by `src/tank/descent-view.ts` and emptied once under the water.

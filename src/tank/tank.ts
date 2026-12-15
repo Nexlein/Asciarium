@@ -232,7 +232,7 @@ export function startTank(): void {
         school?.refit();
         if (fontIn) seabed.layout(width);
         // Bubbles rising under the bar's controls pop at their foot, never behind their words; crumbs rest on the sand
-        // as drawn (sim.ts)
+        // as drawn (sim/bubbles.ts, sim/meals.ts)
         resize(world, { ...bounds(width, height, barOver(bar, tank)), sand: seabed.sand() });
         setVents(world, ventsIn(tank, width));
         wordsBox = boxOf(words);

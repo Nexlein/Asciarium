@@ -23,6 +23,6 @@ Feeding was one of the last V1 ideas in the owner's notes. The owner asked for f
 
 ## Consequences
 
-- The engine (`src/tank/sim.ts`) steers a fish going for a crumb: no other move, no roaming and no wall turn while the crumb is ahead; its line eases toward the crumb. `src/tank/feeding.ts` holds what needs no fish: the pinch, a crumb's fall, which crumb a fish sees.
+- The engine (`src/tank/sim/meals.ts`) steers a fish going for a crumb: no other move, no roaming and no wall turn while the crumb is ahead; its line eases toward the crumb. `src/tank/feeding.ts` holds what needs no fish: the pinch, a crumb's fall, which crumb a fish sees.
 - Hunger is the first need a fish has: a later fish with wants of its own (the owner's V2 notes) builds on it. The fauna eating what rests on the sand, and the water clouding when too much is given, wait in those notes too.
 - Tests: `src/tank/feeding.test.ts` (the pinch, a crumb's fall and rest, who goes for a crumb, eating, hunger, the status line's news), `src/tank/pixel-art/motifs.test.ts` (a crumb in pixels), `src/tank/pointer.test.ts` (a press feeds), `e2e/tank-feed.spec.ts` (the button by mouse and keyboard, the status line, the pause).
