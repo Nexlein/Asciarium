@@ -201,8 +201,9 @@ function run(
     return { hashes, news, fish: world.fish.length };
 }
 
-// Long runs, every frame hashed: seconds each, more on a busy machine than the default 5 allow
-describe('the world, frame by frame', { timeout: 20_000 }, () => {
+// Long runs, every frame hashed: a few seconds each, more on a busy machine than the default 5 allow; 10 still catches
+// a real slowdown
+describe('the world, frame by frame', { timeout: 10_000 }, () => {
     it('gives the same world for the same seed, as pinned', () => {
         const runs = [1, 2, 3, 42, 2026].map((seed) => run(seed, 2400));
         expect(runs).toMatchInlineSnapshot(`

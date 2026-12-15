@@ -11,6 +11,8 @@ const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 }
 const pool = latest(60);
 /** A fade's shortest and longest times, in seconds: each fade draws its own between. */
 const [SHORTEST, LONGEST] = FADE;
+/** A fade's time at the middle of its range, as every draw a half gives it. */
+const MIDDLE = (SHORTEST + LONGEST) / 2;
 /** A visitor without a fish. */
 const NONE: Me = { status: 'none' };
 
@@ -86,16 +88,16 @@ describe('the fish on the page', () => {
         const { drawer, built, opacity } = fakeDrawer();
         const school = startSchool(world, drawer, pool, NONE, 24);
         const before = new Set(school.cast.map((member) => member.fish.id));
+        // Every draw a half from here: the swap's fade takes the middle of its range
+        world.random = () => 0.5;
         while (!school.frame(true)) advance(world, 1 / 60);
         const coming = school.cast.find((member) => !before.has(member.fish.id))!.fish.id;
         const leaving = [...before].find((id) => !school.cast.some((member) => member.fish.id === id))!;
-        run(world, school, SHORTEST / 2);
-        for (const id of [coming, leaving]) {
-            expect(opacity.get(id)).toBeGreaterThan(0.2);
-            expect(opacity.get(id)).toBeLessThan(0.8);
-        }
+        run(world, school, MIDDLE / 2);
+        expect(opacity.get(coming)).toBeCloseTo(0.5, 1);
+        expect(opacity.get(leaving)).toBeCloseTo(0.5, 1);
         expect(world.fish).toHaveLength(25);
-        run(world, school, LONGEST - SHORTEST / 2 + 0.1);
+        run(world, school, MIDDLE / 2 + 0.1);
         expect(opacity.get(coming)).toBe(1);
         expect(world.fish.some((swimmer) => swimmer.id === leaving)).toBe(false);
         expect(built.has(leaving)).toBe(false);
@@ -297,7 +299,7 @@ describe("the visitor's fish, made during the visit", () => {
         school.arrive({ status: 'swimming', fish: numbered(60) });
         expect(world.fish).toHaveLength(25);
         // The fade began at 0 s: 1.2 s on, it is whole
-        world.t = (SHORTEST + LONGEST) / 2;
+        world.t = MIDDLE;
         school.frame(true);
         expect(world.fish).toHaveLength(24);
     });
@@ -614,13 +616,14 @@ describe('fish coming and going their ways', () => {
     it('fades a fish still in sight OUT_MOST seconds after it started out past a wall where it is', () => {
         // So far out that it never is
         const { world, school, opacity, leaving, swimmer } = firstSwap({ way: 'side', beyond: 1e6 });
+        // Every draw a half from here: the fade takes the middle of its range
+        world.random = () => 0.5;
         run(world, school, OUT_MOST - 0.1);
         expect(opacity.get(leaving)).toBe(1);
         expect(isOut(world, swimmer()!)).toBe(false);
-        run(world, school, 0.1 + SHORTEST / 2);
-        expect(opacity.get(leaving)).toBeGreaterThan(0.2);
-        expect(opacity.get(leaving)).toBeLessThan(0.8);
-        run(world, school, LONGEST - SHORTEST / 2 + 0.1);
+        run(world, school, 0.1 + MIDDLE / 2);
+        expect(opacity.get(leaving)).toBeCloseTo(0.5, 1);
+        run(world, school, MIDDLE / 2 + 0.1);
         expect(swimmer()).toBeUndefined();
     });
 

@@ -199,7 +199,7 @@ describe('planSky', () => {
         const drawn = plans(12, 'wide', 20).filter(
             ({ clouds, birds, stars }) => clouds.length + birds.length + stars.length
         );
-        expect(drawn.length).toBeGreaterThan(10);
+        expect(drawn.length).toBeGreaterThanOrEqual(15);
         expect(new Set(drawn.map((plan) => JSON.stringify(plan))).size).toBe(drawn.length);
     });
 });
