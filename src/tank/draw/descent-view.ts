@@ -8,6 +8,7 @@ import { deferred } from '../../core/deferred.ts';
 import { holdStill } from '../../ui/motion.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { between, drawOne, within } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import { DESCENT, unsetCamera } from '../world/descent.ts';
 import type { DescentPlan } from '../world/descent.ts';
 import type { Screen } from '../world/screen-kind.ts';
@@ -60,8 +61,8 @@ const HEIGHTS = { top: 16, span: 72 } as const;
  * star gets as it twinkles, and how long before it starts, seconds; how long a rain drop falls, seconds, where it
  * starts (percent down, above the sky's top) and how far it falls (a share of the sky's height); how far the rain
  * slants before its drops lean (a slash to the left, below 0, or to the right); where a shooting star
- * starts (a share across, percent down), its wait, its flight, seconds, and how far it goes; how long the flash on
- * the water lasts, seconds. */
+ * starts (a share across from the side it leaves, percent down), its wait and its flight, seconds, how far it goes
+ * across and down, in rem (`meteorFlight`); how long the flash on the water lasts, seconds. */
 const MOTION = {
     drift: 6,
     climb: [-12, 6],
@@ -70,9 +71,41 @@ const MOTION = {
     dropFrom: -8,
     dropPast: 1.1,
     lean: { left: -0.12, right: 0.06 },
-    meteor: { across: [0.1, 0.6], top: [8, 30], wait: [0.3, 1.1], took: 0.8, flight: '14rem 4rem' },
+    meteor: { across: [0.1, 0.6], top: [8, 30], wait: [0.3, 1.1], took: [0.6, 1], length: [10, 18], slant: [2, 6] },
     splash: 0.7
 } as const;
+
+/** A shooting star's text, flying right and flying left: its tail behind its head. */
+const METEOR = { right: '----*', left: '*----' } as const;
+
+/** A shooting star's flight, drawn within `MOTION.meteor`: either way, the start mirrored to the side it leaves; where
+ * it starts, as `put` takes it; how long it waits and flies, seconds; how far it goes, as a CSS `translate`; its slant
+ * to match, in degrees; and its text, the tail behind the head the way it flies. */
+export function meteorFlight(random: Random): {
+    across: number;
+    top: number;
+    wait: number;
+    took: number;
+    translate: string;
+    rotate: number;
+    text: string;
+} {
+    const { across, top, wait, took, length, slant } = MOTION.meteor;
+    // Rightward at a draw of a half and above, as it always flew
+    const way = random() < 0.5 ? -1 : 1;
+    const start = within(random, across);
+    const along = within(random, length);
+    const down = within(random, slant);
+    return {
+        across: way > 0 ? start : 1 - start,
+        top: within(random, top),
+        wait: within(random, wait),
+        took: within(random, took),
+        translate: `${(way * along).toFixed(2)}rem ${down.toFixed(2)}rem`,
+        rotate: (way * Math.atan2(down, along) * 180) / Math.PI,
+        text: way > 0 ? METEOR.right : METEOR.left
+    };
+}
 
 /** A bubble of the rush: the steps of its way up, how many times it sways either way, and how clear it shows as it
  * starts, then on its way, fading by `fade` to the top. */
@@ -152,16 +185,18 @@ function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
     // Opposite the sun, a rainbow; or a star shooting across, once
     if (plan.rare === 'rainbow') put(element, 'sky-rainbow', 1 - body.across, 100);
     if (plan.rare === 'shooting-star') {
-        const { across, top, wait, took, flight } = MOTION.meteor;
-        const meteor = put(element, 'sky-meteor', within(Math.random, across), within(Math.random, top), '----*');
+        const flight = meteorFlight(Math.random);
+        const meteor = put(element, 'sky-meteor', flight.across, flight.top, flight.text);
+        meteor.style.rotate = `${flight.rotate.toFixed(1)}deg`;
+        meteor.classList.toggle('sky-meteor-left', flight.rotate < 0);
         moving.push(
             meteor.animate(
                 [
                     { translate: '0 0', opacity: 0 },
                     { opacity: 1, offset: 0.2 },
-                    { translate: flight, opacity: 0 }
+                    { translate: flight.translate, opacity: 0 }
                 ],
-                { duration: took * 1000, delay: within(Math.random, wait) * 1000, fill: 'both' }
+                { duration: flight.took * 1000, delay: flight.wait * 1000, fill: 'both' }
             )
         );
     }
