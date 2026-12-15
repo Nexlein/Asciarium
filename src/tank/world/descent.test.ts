@@ -4,11 +4,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
+import type { Range } from './chance.ts';
 import { DESCENT, ENTRY, planDescent, planEntries, planEntry, unsetCamera } from './descent.ts';
 import type { Entry, First } from './descent.ts';
 
-/** Whether `value` is within `range`, its ends in. */
-const within = (value: number, [low, high]: readonly [number, number]) => value >= low && value <= high;
+/** Whether `value` is in `range`, its ends in. */
+const inRange = (value: number, [low, high]: Range) => value >= low && value <= high;
 
 describe('planDescent', () => {
     it('starts the camera above the surface and sinks it, every number within its range', () => {
@@ -16,17 +17,17 @@ describe('planDescent', () => {
         for (const screen of ['wide', 'phone'] as const)
             for (let visit = 0; visit < 200; visit++) {
                 const plan = planDescent(random, screen);
-                expect(within(plan.above, DESCENT.above[screen])).toBe(true);
-                expect(within(plan.start, DESCENT.start)).toBe(true);
-                expect(within(plan.sink, DESCENT.sink)).toBe(true);
+                expect(inRange(plan.above, DESCENT.above[screen])).toBe(true);
+                expect(inRange(plan.start, DESCENT.start)).toBe(true);
+                expect(inRange(plan.sink, DESCENT.sink)).toBe(true);
                 expect(plan.plunge).toBeGreaterThan(plan.start);
                 expect(plan.plunge).toBeLessThan(plan.start + plan.sink);
-                expect(within(plan.rush.length, DESCENT.rush.count[screen])).toBe(true);
+                expect(inRange(plan.rush.length, DESCENT.rush.count[screen])).toBe(true);
                 for (const bubble of plan.rush) {
                     expect(bubble.glyph).toHaveLength(1);
-                    expect(within(bubble.size, DESCENT.rush.size)).toBe(true);
-                    expect(within(Math.abs(bubble.sway), DESCENT.rush.sway)).toBe(true);
-                    expect(within(bubble.after, DESCENT.rush.after)).toBe(true);
+                    expect(inRange(bubble.size, DESCENT.rush.size)).toBe(true);
+                    expect(inRange(Math.abs(bubble.sway), DESCENT.rush.sway)).toBe(true);
+                    expect(inRange(bubble.after, DESCENT.rush.after)).toBe(true);
                 }
             }
     });
@@ -91,7 +92,7 @@ describe('planEntries', () => {
     it("lets the visitor's own fish in first, before the others", () => {
         for (const [own] of many(['own'])) {
             expect(own).toBeDefined();
-            expect(within(own!.after, ENTRY.lead)).toBe(true);
+            expect(inRange(own!.after, ENTRY.lead)).toBe(true);
         }
     });
 
@@ -99,7 +100,7 @@ describe('planEntries', () => {
         const firsts = many(['linked']).map(([first]) => first!);
         for (const first of firsts) {
             expect(first.way).not.toBe('side');
-            expect(within(first.after, ENTRY.lead)).toBe(true);
+            expect(inRange(first.after, ENTRY.lead)).toBe(true);
         }
         expect(new Set(firsts.map((first) => first.way))).toEqual(new Set(['appear', 'fall', 'rise']));
     });
@@ -110,8 +111,8 @@ describe('planEntries', () => {
         expect(entries[1]).toMatchObject({ way: 'fall' });
         expect(entries[2]!.way).toBe('side');
         for (const [linked, own] of many(['linked', 'own'])) {
-            expect(within(linked!.after, ENTRY.lead)).toBe(true);
-            expect(within(own!.after, ENTRY.next)).toBe(true);
+            expect(inRange(linked!.after, ENTRY.lead)).toBe(true);
+            expect(inRange(own!.after, ENTRY.next)).toBe(true);
             expect(own!.after).toBeGreaterThanOrEqual(linked!.after);
         }
     });
@@ -137,16 +138,16 @@ describe('planEntries', () => {
     it('draws every number of every way within its range, so no two fish come in alike', () => {
         const flat = many().flat();
         for (const entry of flat) {
-            if (entry.way === 'appear') expect(within(entry.after, ENTRY.after)).toBe(true);
-            else expect(within(entry.height, [0, 1])).toBe(true);
+            if (entry.way === 'appear') expect(inRange(entry.after, ENTRY.after)).toBe(true);
+            else expect(inRange(entry.height, [0, 1])).toBe(true);
             if (entry.way === 'fall') {
-                expect(within(entry.after, ENTRY.fallAfter)).toBe(true);
-                expect(within(entry.above, ENTRY.fall.above)).toBe(true);
-                expect(within(entry.fell, ENTRY.fall.fell)).toBe(true);
+                expect(inRange(entry.after, ENTRY.fallAfter)).toBe(true);
+                expect(inRange(entry.above, ENTRY.fall.above)).toBe(true);
+                expect(inRange(entry.fell, ENTRY.fall.fell)).toBe(true);
             }
             if (entry.way === 'rise') {
-                expect(within(entry.took, ENTRY.rise.took)).toBe(true);
-                expect(within(entry.nose, ENTRY.rise.nose)).toBe(true);
+                expect(inRange(entry.took, ENTRY.rise.took)).toBe(true);
+                expect(inRange(entry.nose, ENTRY.rise.nose)).toBe(true);
             }
         }
         const looks = new Set(flat.map((entry) => JSON.stringify(entry)));

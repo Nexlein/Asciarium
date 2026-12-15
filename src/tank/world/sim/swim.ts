@@ -1,10 +1,10 @@
 // How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking
 // held, darting off a tap, turning at a wall (turning.ts), going for a crumb (meals.ts) or on its way out.
-import { between, drawOne } from '../chance.ts';
+import { between, drawCount, drawOne, within } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import type { Gait, Move } from '../personality.ts';
 import { diveAt } from '../launch.ts';
-import { blow, bubbleWait } from './bubbles.ts';
+import { blow, bubbleMouth, bubbleWait } from './bubbles.ts';
 import { HOME_CLIMB, crumbBehind, digest, mealOf, satedPace, towardCrumb } from './meals.ts';
 import { STEP, bobbed, clamp, lineOf, pastWall, room, sway } from './place.ts';
 import { ripple } from './ripples.ts';
@@ -40,34 +40,36 @@ const STRIDES = {
     rests: { go: [5, 12], rest: [1.5, 4] }
 } as const;
 /** The moves: how long a sprint darts, how long a pause lasts, how long a hop takes and how high it goes (in the
- * fish's heights), how many bubbles at once and how far apart, in pixels. The next move comes in half to one and a
- * half times its fish's wait. */
+ * fish's heights), how many bubbles at once and how far apart, in pixels. The next move comes in `wait` times its
+ * fish's wait. */
 const MOVING = {
     sprint: [0.6, 1],
     pause: [1, 2.5],
     hop: { time: 1, height: [0.6, 1.2] },
-    bubbles: { count: [2, 3], apart: [8, 14] }
+    bubbles: { count: [2, 3], apart: [8, 14] },
+    wait: [0.5, 1.5]
 } as const;
 
 /** A fish breaks the surface: a ring on the water above it, and `bubbles` where it went in, rising back. */
 export function splash(world: World, fish: Swimmer, bubbles: number): void {
     const middle = fish.x + fish.width / 2;
     ripple(world, middle, world.tank.surface);
-    for (let k = 0, at = fish.y; k < bubbles; k++, at += between(world.random, ...MOVING.bubbles.apart))
+    for (let k = 0, at = fish.y; k < bubbles; k++, at += within(world.random, MOVING.bubbles.apart))
         blow(world, middle, at, fish.marked, world.random);
 }
 
 /** Seconds a stride of a gait lasts: drawn for strokes and rests, for good at a steady gait. */
 export function strideTime(random: Random, gait: Gait, kind: Stride): number {
     if (gait === 'steady') return Infinity;
-    const [low, high] =
-        kind === 'go' ? STRIDES[gait].go : gait === 'strokes' ? STRIDES.strokes.glide : STRIDES.rests.rest;
-    return between(random, low, high);
+    return within(
+        random,
+        kind === 'go' ? STRIDES[gait].go : gait === 'strokes' ? STRIDES.strokes.glide : STRIDES.rests.rest
+    );
 }
 
-/** Seconds to a fish's next move: half to one and a half times its wait. */
+/** Seconds to a fish's next move: its wait, times a share drawn within `MOVING.wait`. */
 export function moveWait(random: Random, every: number): number {
-    return every * between(random, 0.5, 1.5);
+    return every * within(random, MOVING.wait);
 }
 
 /** Moves a fish's gait on: a stride over, the next is drawn, a burst after a glide, a rest after going, and back. */
@@ -118,7 +120,7 @@ function roam(world: World, fish: Swimmer): void {
         if (path.style !== 'roams') return;
         fish.roam.next -= STEP;
         if (fish.roam.next > 0) return;
-        fish.roam.next = between(world.random, ...ROAM_WAIT);
+        fish.roam.next = within(world.random, ROAM_WAIT);
         const to = clamp(path.height + between(world.random, -AROUND, AROUND), 0, 1);
         fish.roam.now = { from: fish.lane, to, time: 0, took: Math.max(Math.abs(to - fish.lane) / path.climb, 1) };
     }
@@ -157,23 +159,23 @@ function moveOn(world: World, fish: Swimmer, may: boolean): void {
         kinds.filter((move) => move !== 'bubbles' || fish.depth > 0)
     );
     if (kind === 'sprint') {
-        fish.dash = between(random, ...MOVING.sprint);
+        fish.dash = within(random, MOVING.sprint);
         rouse(random, fish);
     }
     if (kind === 'pause') {
-        const took = between(random, ...MOVING.pause);
+        const took = within(random, MOVING.pause);
         fish.move.now = { kind, left: took, took, height: 0 };
     }
     if (kind === 'hop') {
-        const height = between(random, ...MOVING.hop.height) * fish.height;
+        const height = within(random, MOVING.hop.height) * fish.height;
         if (fish.line - fish.bob - height >= world.tank.top)
             fish.move.now = { kind, left: MOVING.hop.time, took: MOVING.hop.time, height };
     }
     if (kind === 'bubbles') {
-        const head = fish.facing === 'right' ? fish.x + fish.width : fish.x - 8;
-        const count = Math.round(between(random, ...MOVING.bubbles.count));
-        for (let k = 0, y = fish.y - 2; k < count; k++, y -= between(random, ...MOVING.bubbles.apart))
-            blow(world, head, y, fish.marked, world.random);
+        const mouth = bubbleMouth(fish, fish.facing === 'right');
+        const count = drawCount(random, MOVING.bubbles.count);
+        for (let k = 0, y = mouth.y; k < count; k++, y -= within(random, MOVING.bubbles.apart))
+            blow(world, mouth.x, y, fish.marked, world.random);
     }
 }
 
@@ -250,7 +252,8 @@ export function swim(world: World, fish: Swimmer): void {
         fish.nextBubble -= STEP;
         if (fish.nextBubble <= 0) {
             fish.nextBubble = bubbleWait(fish.marked, world.random);
-            blow(world, heading > 0 ? fish.x + fish.width : fish.x - 8, fish.y - 2, fish.marked, world.random);
+            const mouth = bubbleMouth(fish, heading > 0);
+            blow(world, mouth.x, mouth.y, fish.marked, world.random);
         }
     }
     if (fish.turn && fish.turning >= fish.turn.seconds) endTurn(world, fish);

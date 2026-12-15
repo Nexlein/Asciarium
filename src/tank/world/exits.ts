@@ -3,7 +3,7 @@
 // the glare of the surface or down to the floor as it fades, a dive or a rise backwards; or it fades where it swims.
 // Pure: school.ts sets it off, sim/leaving.ts swims it. The fish coming in takes one of the first cast's ways
 // (descent.ts).
-import { drawWeighted, rangeDrawer } from './chance.ts';
+import { drawWeighted, within } from './chance.ts';
 import type { Random } from './chance.ts';
 import { ENTRY } from './descent.ts';
 import type { Exit } from './sim.ts';
@@ -32,6 +32,5 @@ export function planExit(random: Random, sideTime: number, beyond: number): Exit
     const { way } = drawWeighted(random, ways);
     if (way === 'side') return { way, beyond };
     if (way === 'fade') return { way };
-    const draw = rangeDrawer(random);
-    return { way, took: draw(EXIT.took), nose: draw(EXIT.nose) };
+    return { way, took: within(random, EXIT.took), nose: within(random, EXIT.nose) };
 }

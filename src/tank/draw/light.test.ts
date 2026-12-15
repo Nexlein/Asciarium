@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createLight, glyphFor, lightAt } from './light.ts';
+import { createLight, drawWaves, glyphFor, lightAt } from './light.ts';
+import type { Waves } from './light.ts';
+import { seeded } from '../world/chance.ts';
 import { RIPPLE_LIFE } from '../world/sim.ts';
 
 /** A window of 1,440 by 900 CSS pixels in cells of 8.4 by 18 */
@@ -7,23 +9,84 @@ const COLUMNS = 170;
 const ROWS = 50;
 const RATIO = 18 / 8.4;
 
+/** The light as approved: each wave at the middle of its range. */
+const MIDDLE = drawWaves(() => 0.5);
+
 /** Every cell's light at time `t`, without rings, row by row. */
-function field(t: number): number[][] {
+function field(t: number, waves = MIDDLE): number[][] {
     return Array.from({ length: ROWS }, (_, row) =>
-        Array.from({ length: COLUMNS }, (__, column) => lightAt(column, row, t, RATIO, ROWS, []))
+        Array.from({ length: COLUMNS }, (__, column) => lightAt(column, row, t, RATIO, ROWS, [], waves))
     );
 }
+
+/** Visits' waves, each drawn from a seed of its own. */
+const VISITS: Waves[] = Array.from({ length: 40 }, (_, seed) => drawWaves(seeded(seed)));
+
+/** Draws in turn from these values, round and round. */
+const turns =
+    (...values: number[]) =>
+    () => {
+        const value = values[0]!;
+        values.push(values.shift()!);
+        return value;
+    };
+
+/** The light at its ranges' corners: every draw the least, every one the most, and each way in turn, the thickest
+ * lines and the busiest. */
+const CORNERS: Waves[] = [() => 0, () => 0.9999, turns(0, 0.9), turns(0.9, 0), turns(0, 0.9999)].map(drawWaves);
 
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 describe('the light field', () => {
-    it('lights thin lines: a tenth of the cells or so, at any time', () => {
-        for (const t of [0, 3, 10, 60]) {
-            const cells = field(t).flat();
-            const lit = cells.filter((light) => glyphFor(light) !== undefined).length / cells.length;
-            expect(lit).toBeGreaterThan(0.05);
-            expect(lit).toBeLessThan(0.2);
+    it('lights thin lines: a tenth of the cells or so, at any time, on any visit, at the corners of its ranges too', () => {
+        for (const waves of [MIDDLE, ...CORNERS, ...VISITS.slice(0, 8)])
+            for (const t of [0, 3, 10, 60]) {
+                const cells = field(t, waves).flat();
+                const lit = cells.filter((light) => glyphFor(light) !== undefined).length / cells.length;
+                expect(lit).toBeGreaterThan(0.05);
+                expect(lit).toBeLessThan(0.2);
+            }
+    });
+
+    it('draws each visit its own waves, each within its range, either way', () => {
+        const bounds = {
+            along: [0.048, 0.12],
+            sway: [0, 0.054],
+            swaySpeed: [0, 0.42],
+            drift: [0.24, 0.6]
+        } as const;
+        for (const waves of VISITS) {
+            for (const wave of [waves.across, waves.down, waves.slant])
+                for (const [key, [least, most]] of Object.entries(bounds)) {
+                    const value = Math.abs(wave[key as keyof typeof bounds]);
+                    expect(value).toBeGreaterThanOrEqual(least);
+                    expect(value).toBeLessThanOrEqual(most);
+                }
+            expect(waves.bend).toBeGreaterThanOrEqual(1.8);
+            expect(waves.bend).toBeLessThanOrEqual(2.6);
+            expect(waves.sharp).toBeGreaterThanOrEqual(14);
+            expect(waves.sharp).toBeLessThanOrEqual(18);
+            expect(waves.ring).toBeGreaterThanOrEqual(4);
+            expect(waves.ring).toBeLessThanOrEqual(6);
+            expect(waves.since).toBeGreaterThanOrEqual(0);
+            expect(waves.since).toBeLessThanOrEqual(600);
         }
+        // Each wave drifts both ways over the visits, and no two visits draw the same light
+        for (const kind of ['across', 'down', 'slant'] as const)
+            expect(new Set(VISITS.map((waves) => Math.sign(waves[kind].drift)))).toEqual(new Set([1, -1]));
+        expect(new Set(VISITS.map((waves) => waves.across.along)).size).toBe(VISITS.length);
+    });
+
+    it('keeps the approved light at the middle of each range', () => {
+        expect(MIDDLE.across).toEqual({
+            along: expect.closeTo(0.085),
+            sway: expect.closeTo(0.045),
+            swaySpeed: expect.closeTo(0.3),
+            drift: expect.closeTo(0.5)
+        });
+        expect(MIDDLE.down.drift).toBeCloseTo(-0.4);
+        expect(MIDDLE.down.swaySpeed).toBeCloseTo(-0.35);
+        expect([MIDDLE.bend, MIDDLE.sharp, MIDDLE.ring, MIDDLE.since]).toEqual([expect.closeTo(2.2), 16, 5, 300]);
     });
 
     it('fades with depth', () => {
@@ -40,8 +103,8 @@ describe('a ring', () => {
     const centre = { column: 80, row: 25 };
     /** What a ring of age `age` adds to the cell `columns` to the right of its centre. */
     const added = (columns: number, age: number) =>
-        lightAt(centre.column + columns, centre.row, 7, RATIO, ROWS, [{ ...centre, age }]) -
-        lightAt(centre.column + columns, centre.row, 7, RATIO, ROWS, []);
+        lightAt(centre.column + columns, centre.row, 7, RATIO, ROWS, [{ ...centre, age }], MIDDLE) -
+        lightAt(centre.column + columns, centre.row, 7, RATIO, ROWS, [], MIDDLE);
 
     it('lights its edge as it spreads, not its middle', () => {
         // 22 columns a second: 11 columns out after half a second

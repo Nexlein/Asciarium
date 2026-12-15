@@ -7,15 +7,15 @@ import { arrival, bringing, firstCast, nextSwap } from './cast.ts';
 import type { Member } from './cast.ts';
 import type { First } from './descent.ts';
 import { addFish, inSight, isOut, leaveBy, removeFish } from './sim.ts';
-import { between } from './chance.ts';
+import { within } from './chance.ts';
 import type { Exit, Launch, Swimmer, World } from './sim.ts';
 
 /** How many fish swim at once: on a wide screen, on a phone. */
 export const CAST_SIZE = { wide: 24, phone: 10 } as const;
 /** Seconds of the world's time between two swaps, drawn between these. */
-const SWAP_WAIT = { min: 15, max: 30 } as const;
-/** Seconds a fish takes to fade in or out. */
-export const FADE = 1.2;
+const SWAP_WAIT = [15, 30] as const;
+/** Seconds a fish takes to fade in or out, drawn for each fade. */
+export const FADE = [0.9, 1.5] as const;
 /** Seconds a fish leaving past a wall has to be out: past them (a tank grown wider meanwhile), it fades where it is. */
 export const OUT_MOST = 25;
 
@@ -121,7 +121,12 @@ export function startSchool(
     const cast = firstCast(pool, me, size, world.random, linked);
     // Fish coming in or leaving, by their ids
     const fades = new Map<string, Fade>();
-    const fading = (leaving: boolean, took = FADE): Fade => ({ kind: 'fade', since: world.t, leaving, took });
+    const fading = (leaving: boolean, took = within(world.random, FADE)): Fade => ({
+        kind: 'fade',
+        since: world.t,
+        leaving,
+        took
+    });
     const join = (member: Member, from?: Launch) =>
         addFish(world, { id: member.fish.id, ...drawer.add(member), depth: member.depth, marked: member.newest }, from);
     // A fish fading in joins the world at once; one fading out leaves it once faded (frame, settle)
@@ -163,7 +168,7 @@ export function startSchool(
         const exit: Exit = swimmer && ways ? ways.leaving(swimmer) : { way: 'fade' };
         if (swimmer) leaveBy(world, swimmer, exit);
         if (exit.way === 'side') fades.set(id, { kind: 'out', since: world.t, leaving: true });
-        else fades.set(id, fading(true, exit.way === 'fade' ? FADE : exit.took));
+        else fades.set(id, exit.way === 'fade' ? fading(true) : fading(true, exit.took));
     };
     // Out of the world and the page
     const drop = (id: string) => {
@@ -176,7 +181,7 @@ export function startSchool(
         cast.splice(cast.indexOf(leaving), 1);
         goOut(leaving);
     };
-    let swapAt = world.t + between(world.random, SWAP_WAIT.min, SWAP_WAIT.max);
+    let swapAt = world.t + within(world.random, SWAP_WAIT);
     let kept: string | undefined;
 
     const opacity = (id: string) => {
@@ -224,9 +229,9 @@ export function startSchool(
                 if (fade.leaving) drop(id);
             }
             // Held off while the list is open, and the shortest wait once it closes
-            if (!swapping) swapAt = Math.max(swapAt, world.t + SWAP_WAIT.min);
+            if (!swapping) swapAt = Math.max(swapAt, world.t + SWAP_WAIT[0]);
             else if (world.t >= swapAt) {
-                swapAt = world.t + between(world.random, SWAP_WAIT.min, SWAP_WAIT.max);
+                swapAt = world.t + within(world.random, SWAP_WAIT);
                 // A fish fading out swims still: a swap may bring it back once it is gone, not before
                 const waiting = pool.filter(({ id }) => !fades.get(id)?.leaving);
                 const swap = nextSwap(cast, waiting, [world.held, kept], world.random);

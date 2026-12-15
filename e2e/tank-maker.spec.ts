@@ -163,7 +163,7 @@ test.describe('making a fish', () => {
         desktopOnly
     }) => {
         desktopOnly('a keyboard');
-        // Every draw at random gives 0: the maker starts from the first shapes, in the first swatch's hue, red
+        // Every draw at random gives 0: the maker starts from the first shapes, in the theme's ink
         await seedRandom(page, 0);
         await answer(page, { fish: named() });
         const sent = await answerMaking(page, { fish: BULLE });
@@ -199,9 +199,10 @@ test.describe('making a fish', () => {
         await page.keyboard.press('Tab');
         await expect(tail.getByRole('button', { name: en.maker.same })).toBeFocused();
         await page.keyboard.press('Tab');
-        await expect(tail.getByRole('radio', { name: 'red' })).toBeFocused();
-        await page.keyboard.press('ArrowRight');
-        await expect(tail.getByRole('radio', { name: 'orange' })).toBeChecked();
+        await expect(tail.getByRole('radio', { name: en.maker.ink })).toBeFocused();
+        // Back from the ink, the last: WebKit's arrows do not wrap round to the first
+        await page.keyboard.press('ArrowLeft');
+        await expect(tail.getByRole('radio', { name: 'pink' })).toBeChecked();
         // Sent from the name, with Enter: once the token is old enough
         await name.press('Enter');
         await expect
@@ -213,7 +214,7 @@ test.describe('making a fish', () => {
                     body: '(',
                     eye: '°',
                     size: 2,
-                    colours: { tail: 63, body: 28, eye: 28 },
+                    colours: { tail: 353, body: 'ink', eye: 'ink' },
                     links: {},
                     website: '',
                     token: 'token-1'
@@ -276,7 +277,7 @@ test.describe('making a fish', () => {
     test('one colour everywhere: pressed, every part takes the colour shown, and a colour picked then goes to all', async ({
         page
     }) => {
-        // Every draw at random gives 0: every part in the first swatch's hue, red
+        // Every draw at random gives 0: every part in the theme's ink
         await seedRandom(page, 0);
         const { pane, name, sent } = await openWith(page, { fish: BULLE });
         const tail = pane.getByRole('tabpanel', { name: en.maker.tail });
@@ -313,7 +314,7 @@ test.describe('making a fish', () => {
         desktopOnly
     }) => {
         desktopOnly('a mouse');
-        // Every draw at random gives 0: the first tail, >< in red
+        // Every draw at random gives 0: the first tail, >< in the theme's ink
         await seedRandom(page, 0);
         const { pane } = await openWith(page);
         await expect.poll(() => fishText(pane)).toMatch(/^></);
@@ -330,6 +331,8 @@ test.describe('making a fish', () => {
         desktopOnly
     }) => {
         desktopOnly('a keyboard');
+        // Every draw at random a half: a drawn hue may be no swatch's, this one, cyan, is
+        await seedRandom(page, 0.5);
         const { pane, name } = await openWith(page, { fish: BULLE });
         const chosen = (part: string, group: string) =>
             pane
@@ -827,7 +830,7 @@ test.describe('making a fish', () => {
     });
 
     test('in French, the words and the swatches read in French', async ({ page }) => {
-        // Every draw at random gives 0: the maker starts from the first shapes, in the first swatch's hue, red
+        // Every draw at random gives 0: the maker starts from the first shapes, in the theme's ink
         await seedRandom(page, 0);
         await answer(page, { fish: named() });
         await answerMaking(page, { fish: BULLE });
@@ -836,7 +839,7 @@ test.describe('making a fish', () => {
         const tail = pane.getByRole('tabpanel', { name: fr.maker.tail });
         await expect(tail.getByRole('radio', { name: 'Fourchue' })).toBeChecked();
         // The tail's colours agree with "queue"
-        await expect(tail.getByRole('radio', { name: 'rouge' })).toBeChecked();
+        await expect(tail.getByRole('radio', { name: fr.maker.ink })).toBeChecked();
         await expect(tail.getByRole('radio', { name: 'verte' })).not.toBeChecked();
         await pane.getByRole('textbox', { name: fr.maker.name }).fill('Bulle');
         await pane.getByRole('button', { name: fr.maker.send }).click();

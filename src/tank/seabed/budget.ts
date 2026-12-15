@@ -1,25 +1,13 @@
 // How much the seabed holds, per screen (docs/adr/0028-the-seabed-is-drawn-at-random.md): every count, size and chance
 // of a piece the composer draws within, in one place, so the floor can be made fuller or quieter here alone; the draws
 // that only pick a side, a shape or a look stay where they are drawn. A phone's floor is narrower and lighter.
-import { between } from '../world/chance.ts';
-import type { Random } from '../world/chance.ts';
+import type { Range } from '../world/chance.ts';
 import type { Screen } from '../world/screen-kind.ts';
-
-/** A range a number is drawn within. */
-export interface Range {
-    least: number;
-    most: number;
-}
-
-/** A number drawn within a range. */
-export function within(random: Random, { least, most }: Range): number {
-    return between(random, least, most);
-}
 
 export interface Budget {
     /** How many scenes (a reef, a garden, a wreck, a meadow) are drawn for the floor: one per this many columns,
      * within the range. Those that would not fit are left out. */
-    scenes: Range & { columnsEach: number };
+    scenes: { count: Range; columnsEach: number };
     /** How far a scene may stand past each side of the floor, in columns: a phone's floor is cut at its edges. */
     overhang: number;
     /** The open sand on a reef's anemone side, in columns; its other side takes what its grass and snail need. */
@@ -27,9 +15,9 @@ export interface Budget {
     /** The reef's rock, by size (0 the smallest, 1 the largest a rock may be: src/tank/seabed/pieces.ts). */
     rock: Range;
     /** A garden's pieces, how many, and how large. */
-    garden: Range & { size: Range };
+    garden: { count: Range; size: Range };
     /** Stalks of kelp behind a reef's rock. */
-    kelp: Range & { height: Range };
+    kelp: { count: Range; height: Range };
     /** Small things on the open sand, per 100 columns, each where it fits. */
     trinkets: number;
     /** How likely each extra is, from 0 to 1. */
@@ -71,12 +59,12 @@ export interface Budget {
 
 export const BUDGET: Readonly<Record<Screen, Budget>> = {
     wide: {
-        scenes: { least: 2, most: 4, columnsEach: 65 },
+        scenes: { count: [2, 4], columnsEach: 65 },
         overhang: 0,
         reefMargin: 6,
-        rock: { least: 0.3, most: 0.9 },
-        garden: { least: 2, most: 3, size: { least: 0, most: 1 } },
-        kelp: { least: 1, most: 3, height: { least: 7, most: 12 } },
+        rock: [0.3, 0.9],
+        garden: { count: [2, 3], size: [0, 1] },
+        kelp: { count: [1, 3], height: [7, 12] },
         trinkets: 1.4,
         chance: {
             sideRock: 0.6,
@@ -101,12 +89,12 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
         moving: { share: 0.7, most: 24 }
     },
     phone: {
-        scenes: { least: 2, most: 3, columnsEach: 26 },
+        scenes: { count: [2, 3], columnsEach: 26 },
         overhang: 8,
         reefMargin: 4,
-        rock: { least: 0, most: 0.5 },
-        garden: { least: 2, most: 2, size: { least: 0, most: 0.4 } },
-        kelp: { least: 1, most: 2, height: { least: 6, most: 10 } },
+        rock: [0, 0.5],
+        garden: { count: [2, 2], size: [0, 0.4] },
+        kelp: { count: [1, 2], height: [6, 10] },
         trinkets: 1.6,
         chance: {
             sideRock: 0.2,

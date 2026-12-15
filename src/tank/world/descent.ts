@@ -3,7 +3,7 @@
 // in one by one, each its own way: past a wall, alone or in a small school, out of the water where it swims, falling
 // from the sky, or up from the floor. Every number is drawn within a range, so no two arrivals are alike. Pure:
 // descent-view.ts plays it, arrivals.ts lets the fish in (sim.ts swims them).
-import { between, drawOne, drawWeighted, rangeDrawer } from './chance.ts';
+import { between, drawCount, drawOne, drawWeighted, within } from './chance.ts';
 import type { Random } from './chance.ts';
 import { GLYPHS } from './glyphs.ts';
 import { LAUNCH, SIDES } from './launch.ts';
@@ -121,25 +121,24 @@ export function unsetCamera(plan: DescentPlan): DescentPlan {
 
 /** The camera's way down and its rush of bubbles, for this screen, drawn with `random`. */
 export function planDescent(random: Random, screen: Screen): DescentPlan {
-    const draw = rangeDrawer(random);
-    const start = draw(DESCENT.start);
-    const sink = draw(DESCENT.sink);
+    const start = within(random, DESCENT.start);
+    const sink = within(random, DESCENT.sink);
     const { rush } = DESCENT;
     const glyphs = Array.from(GLYPHS.round);
     return {
-        above: draw(DESCENT.above[screen]),
+        above: within(random, DESCENT.above[screen]),
         start,
         sink,
         plunge: start + sink * DESCENT.plunge,
-        rush: Array.from({ length: Math.round(draw(rush.count[screen])) }, () => ({
+        rush: Array.from({ length: drawCount(random, rush.count[screen]) }, () => ({
             glyph: drawOne(random, glyphs) ?? 'o',
             across: random(),
-            from: draw(rush.from),
-            size: draw(rush.size),
-            rise: draw(rush.rise),
-            sway: draw(rush.sway) * (random() < 0.5 ? -1 : 1),
-            took: draw(rush.took),
-            after: draw(rush.after)
+            from: within(random, rush.from),
+            size: within(random, rush.size),
+            rise: within(random, rush.rise),
+            sway: within(random, rush.sway) * (random() < 0.5 ? -1 : 1),
+            took: within(random, rush.took),
+            after: within(random, rush.after)
         }))
     };
 }
@@ -166,24 +165,23 @@ export function planEntry(random: Random, first?: First): Entry {
 /** How each of `count` fish comes in, in the cast's order, drawn with `random`: the first ones are `first`, in order,
  * each alone, the very first before the others and the second after it. */
 export function planEntries(random: Random, count: number, first: readonly First[] = []): Entry[] {
-    const draw = rangeDrawer(random);
     const entries: Entry[] = [];
     while (entries.length < count) {
         const alone = first[entries.length];
         const way = drawWay(random, alone);
         const lead = entries.length === 0 ? ENTRY.lead : ENTRY.next;
-        const after = draw(alone ? lead : way === 'fall' ? ENTRY.fallAfter : ENTRY.after);
+        const after = within(random, alone ? lead : way === 'fall' ? ENTRY.fallAfter : ENTRY.after);
         if (way === 'appear') {
             entries.push({ way, after });
             continue;
         }
-        const height = draw(ENTRY.height);
+        const height = within(random, ENTRY.height);
         if (way === 'school') {
             const { size, apart, spread } = ENTRY.school;
             const side = drawOne(random, SIDES);
-            const members = Math.min(Math.round(draw(size)), count - entries.length);
+            const members = Math.min(drawCount(random, size), count - entries.length);
             // One after another, each a gap drawn behind the one before
-            for (let member = 0, at = after; member < members; member++, at += draw(apart))
+            for (let member = 0, at = after; member < members; member++, at += within(random, apart))
                 entries.push({
                     way: 'side',
                     side,
@@ -196,24 +194,24 @@ export function planEntries(random: Random, count: number, first: readonly First
             entries.push({
                 way,
                 facing: drawOne(random, SIDES),
-                across: draw(LAUNCH.dive.across),
+                across: within(random, LAUNCH.dive.across),
                 height,
                 after,
-                above: draw(ENTRY.fall.above),
-                fell: draw(ENTRY.fall.fell),
-                took: draw(took),
-                nose: draw(nose),
-                bubbles: Math.round(draw(bubbles))
+                above: within(random, ENTRY.fall.above),
+                fell: within(random, ENTRY.fall.fell),
+                took: within(random, took),
+                nose: within(random, nose),
+                bubbles: drawCount(random, bubbles)
             });
         } else
             entries.push({
                 way,
                 facing: drawOne(random, SIDES),
-                across: draw(LAUNCH.dive.across),
+                across: within(random, LAUNCH.dive.across),
                 height,
                 after,
-                took: draw(ENTRY.rise.took),
-                nose: draw(ENTRY.rise.nose)
+                took: within(random, ENTRY.rise.took),
+                nose: within(random, ENTRY.rise.nose)
             });
     }
     return entries;

@@ -7,7 +7,7 @@
 import { OVERHANG } from '../bounds.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import { clamp } from '../world/sim.ts';
-import { between, drawOne, seeded, shuffled } from '../world/chance.ts';
+import { drawNear, drawOne, seeded, shuffled } from '../world/chance.ts';
 import { styler } from '../world/mix.ts';
 import type { Mix } from '../world/mix.ts';
 import * as motifs from './motifs.ts';
@@ -85,9 +85,8 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     // The scenes: about one per so many columns, of kinds in a drawn order so a floor has a little of each, now and
     // then one twice; one that would not fit beside those before it gives way to the next
     const count = clamp(
-        Math.round(cols / budget.scenes.columnsEach + between(random, -0.7, 0.7)),
-        budget.scenes.least,
-        budget.scenes.most
+        drawNear(random, [cols / budget.scenes.columnsEach - 0.7, cols / budget.scenes.columnsEach + 0.7]),
+        ...budget.scenes.count
     );
     const edge = SIDE - budget.overhang;
     const inside = cols - 2 * edge;

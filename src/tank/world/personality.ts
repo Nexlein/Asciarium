@@ -5,8 +5,8 @@
 // rest or move lasts, which move comes next and where its mood's cycles start, the world draws as they come
 // (sim/swim.ts). How it eats: how hungry it starts, how hungry it must be to go for a crumb, how quick it is to see one
 // and get there, and how soon it is full and hungry again (sim/meals.ts; docs/adr/0038-feeding-the-fish.md).
-import { between, drawOne, seeded, shuffled } from './chance.ts';
-import type { Random } from './chance.ts';
+import { drawCount, drawOne, seeded, shuffled, within } from './chance.ts';
+import type { Random, Range } from './chance.ts';
 import { TURN_STYLES } from './turns.ts';
 import type { TurnStyle } from './turns.ts';
 
@@ -93,9 +93,6 @@ export interface Personality {
     appetite: Appetite;
 }
 
-/** A setting's range, drawn within. */
-type Range = readonly [number, number];
-
 interface BodyKind {
     head: Range;
     growth: Range;
@@ -153,7 +150,8 @@ export const PLAIN_SWIM: Swim = {
     strides: { burst: 1.3, glide: 0.3, ease: 1.6 }
 };
 
-/** What sets the appetite, the ranges each draw is taken in; a fish is full after `bites` crumbs, one of these. */
+/** What sets the appetite, the ranges each draw is taken in; a fish is full after `bites` crumbs, a whole number
+ * within its range. */
 const APPETITE = {
     start: [0.35, 1],
     want: [0.15, 0.85],
@@ -180,10 +178,6 @@ function hashOf(text: string): number {
     let hash = 0x81_1c_9d_c5;
     for (let at = 0; at < text.length; at++) hash = Math.imul(hash ^ text.charCodeAt(at), 0x01_00_01_93);
     return hash >>> 0;
-}
-
-function within(random: Random, [low, high]: Range): number {
-    return between(random, low, high);
 }
 
 /** The point `share` of the way along a range, 0 its low end, 1 its high one. */
@@ -248,7 +242,7 @@ function drawAppetite(random: Random): Appetite {
         notice: within(random, APPETITE.notice),
         sight: within(random, APPETITE.sight),
         rush: within(random, APPETITE.rush),
-        bites: drawOne(random, APPETITE.bites),
+        bites: drawCount(random, APPETITE.bites),
         regrow: within(random, APPETITE.regrow)
     };
 }

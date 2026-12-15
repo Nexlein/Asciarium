@@ -2,6 +2,7 @@
 // world: src/tank/world/sim/entering.test.ts; drawn in the page: e2e/tank-maker.spec.ts.
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
+import type { Range } from './chance.ts';
 import { LAUNCH, diveAt, endSpeed, planLaunch, swimFrames, swimPath } from './launch.ts';
 import type { Flight, LaunchPlan } from './launch.ts';
 
@@ -11,7 +12,7 @@ function numbers(plan: LaunchPlan): [string, number][] {
 }
 
 /** The range each number of a way is drawn from. */
-const RANGES: Record<LaunchPlan['way'], Record<string, readonly [number, number]>> = {
+const RANGES: Record<LaunchPlan['way'], Record<string, Range>> = {
     in: { height: LAUNCH.height, after: LAUNCH.in.after },
     swim: LAUNCH.swim,
     dive: { ...LAUNCH.dive, height: LAUNCH.height }

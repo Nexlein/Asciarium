@@ -266,13 +266,14 @@ test('in forced colours, the list of fish has an edge and the fish stand out fro
 });
 
 // Forced colours would paint every swatch the system's one colour: they keep their own, and the one chosen is
-// ringed in the system's highlight
+// ringed in the system's highlight. A drawn hue may be no swatch's: one is chosen first
 test('in forced colours, the maker has an edge and its swatches keep their colours', async ({ page }) => {
     await answer(page, { fish: named() });
     await answerMaking(page);
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/');
-    await openMaker(page);
+    const { pane } = await openMaker(page);
+    await pane.locator('#maker-panel-tail .maker-swatch').first().click();
     const look = await page.evaluate(() => {
         const swatches = [...document.querySelectorAll('#maker-panel-tail .maker-swatch')];
         const chosen = document.querySelector('#maker-panel-tail input:checked + .maker-swatch');

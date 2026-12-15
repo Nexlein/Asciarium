@@ -145,10 +145,15 @@
     );
 }
 
+/* A shooting star fades along its tail, behind it the way it flies; its slant is drawn with its flight
+   (src/tank/draw/descent-view.ts) */
 .sky-meteor {
     color: #fff;
-    rotate: 16deg;
     mask-image: linear-gradient(to right, transparent, #000);
+}
+
+.sky-meteor-left {
+    mask-image: linear-gradient(to left, transparent, #000);
 }
 
 /* The sea seen from above, at the top of the tank while the camera is up: rows of waves, and the glint under the sun

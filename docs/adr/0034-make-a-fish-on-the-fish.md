@@ -1,6 +1,6 @@
 # ADR 0034: A fish is made on the fish, its colours from swatches
 
-- Status: Accepted
+- Status: Superseded by [ADR 0047](0047-motion-from-named-ranges.md), partly: the hues of a fish drawn at random
 - Date: 2026-12-12
 - Links: [ADR 0010](0010-accessibility-and-motion.md), [ADR 0014](0014-a-free-hue-per-part.md), [ADR 0022](0022-make-a-fish-in-the-page.md), [ADR 0032](0032-ascii-and-pixel-art-mixed.md), [ADR 0033](0033-links-on-a-fish.md)
 

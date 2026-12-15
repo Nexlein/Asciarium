@@ -1,5 +1,5 @@
 // A fish joins the world: in the emptiest stretch of water, or let into it from the maker (launch.ts), each way.
-import { between } from '../chance.ts';
+import { between, within } from '../chance.ts';
 import { personalityOf } from '../personality.ts';
 import type { Personality } from '../personality.ts';
 import { aheadOf } from '../turns.ts';
@@ -12,6 +12,8 @@ import type { Depth, Swimmer, Tank, World } from './types.ts';
 const DEPTH_SPEED = [0.55, 0.85, 1.15] as const;
 /** How many places across a new fish tries, at most, to start clear of the others. */
 const PLACES = 12;
+/** Where in the widest gap between the lanes taken a new fish starts, a share of the gap: about its middle. */
+const IN_GAP = [0.4, 0.6] as const;
 
 /** How fast a fish of these ways cruises on this plane, in pixels a second. */
 export function cruiseOf(personality: Personality, depth: Depth): number {
@@ -130,7 +132,7 @@ export function addFish(
         moods: [between(random, 0, 2 * Math.PI), between(random, 0, 2 * Math.PI)],
         move: { now: undefined, next: moveWait(random, ways.moves.every) },
         lift: 0,
-        roam: { now: undefined, next: between(random, ...ROAM_WAIT) },
+        roam: { now: undefined, next: within(random, ROAM_WAIT) },
         pitch: dive ? -dive.nose : 0,
         dive,
         exit: undefined,
@@ -178,5 +180,5 @@ function emptiestLane(world: World, likes: number): number {
         }
         previous = lane;
     }
-    return start + gap * between(world.random, 0.4, 0.6);
+    return start + gap * within(world.random, IN_GAP);
 }

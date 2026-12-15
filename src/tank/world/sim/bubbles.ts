@@ -1,6 +1,6 @@
 // The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the
 // surface.
-import { between, drawUpTo } from '../chance.ts';
+import { between, drawCount, within } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import { GLYPHS, glyph } from '../glyphs.ts';
 import { STEP } from './place.ts';
@@ -12,9 +12,41 @@ const ORDINARY_BUBBLES = 20;
 /** How long a popped bubble's star shows, in seconds. */
 const POP_TIME = 0.18;
 
+/** A bubble, each drawn as it is let out: how fast it rises, in pixels a second, and how much faster for each second
+ * it has risen (a share of its rise); how quickly it sways, in radians a second, and how fast across at most, in pixels
+ * a second. The seconds between a fish's bubbles: the newest fish's stream, the others' now and then. */
+const BUBBLE = {
+    rise: [34, 52],
+    speedUp: [0.05, 0.11],
+    swayRate: [2, 4],
+    swayAcross: [18, 30],
+    wait: { stream: [0.6, 1.4], now: [6, 18] }
+} as const;
+
+/** The floor's vents (anemones and chests): seconds between two bursts, drawn per vent; the first anywhere in `first`
+ * of its wait, each next in `next` of it; how many bubbles a burst lets out, how far apart up, and how far right of
+ * the vent each may start, in pixels. */
+const VENTS = {
+    every: [2.2, 4.2],
+    first: [0, 1.5],
+    next: [0.5, 1.5],
+    burst: [1, 4],
+    apart: [10, 20],
+    stray: [0, 6]
+} as const;
+
+/** Where a fish blows its bubbles from, in pixels: past its head, `behind` left of its left edge when it faces left
+ * (a bubble's x is its left edge), `up` above its top. */
+const MOUTH = { behind: 8, up: 2 } as const;
+
 /** Seconds to a fish's next bubble: the newest blows a stream, the others one now and then. */
 export function bubbleWait(marked: boolean, random: () => number): number {
-    return marked ? between(random, 0.6, 1.4) : between(random, 6, 18);
+    return within(random, marked ? BUBBLE.wait.stream : BUBBLE.wait.now);
+}
+
+/** Where a fish blows a bubble from, heading right or left. */
+export function bubbleMouth(fish: { x: number; y: number; width: number }, right: boolean): { x: number; y: number } {
+    return { x: right ? fish.x + fish.width : fish.x - MOUTH.behind, y: fish.y - MOUTH.up };
 }
 
 /** A bubble's looks: four round things, from one of the three smallest up a step or two each time, as far as the
@@ -35,8 +67,11 @@ export function bubbleLooks(random: Random): string {
 export function blow(world: World, x: number, y: number, marked: boolean, random: Random): void {
     const looks = bubbleLooks(random);
     const glow = random();
-    const rise = between(random, 34, 52);
+    const rise = within(random, BUBBLE.rise);
     const phase = between(random, 0, 2 * Math.PI);
+    const speedUp = within(random, BUBBLE.speedUp);
+    const swayRate = within(random, BUBBLE.swayRate);
+    const swayAcross = within(random, BUBBLE.swayAcross);
     if (world.bubbles.length >= (marked ? MAX_BUBBLES : ORDINARY_BUBBLES)) return;
     world.bubbles.push({
         id: world.bubbleId++,
@@ -49,17 +84,20 @@ export function blow(world: World, x: number, y: number, marked: boolean, random
         from: y,
         life: 0,
         rise,
+        speedUp,
         phase,
+        swayRate,
+        swayAcross,
         popping: undefined
     });
 }
 
-/** The floor's anemones and chests: each lets out a burst of one to four bubbles now and then, the first anywhere in
+/** The floor's anemones and chests: each lets out a burst of bubbles now and then (VENTS), the first anywhere in
  * its first wait and a half, so the tank never opens on every one at once. */
 export function setVents(world: World, spots: readonly { x: number; y: number }[]): void {
     world.vents = spots.map(({ x, y }) => {
-        const every = between(world.ventRandom, 2.2, 4.2);
-        return { x, y, every, next: between(world.ventRandom, 0, 1.5 * every) };
+        const every = within(world.ventRandom, VENTS.every);
+        return { x, y, every, next: every * within(world.ventRandom, VENTS.first) };
     });
 }
 
@@ -83,8 +121,8 @@ function moveBubble(world: World, bubble: Bubble): boolean {
         return bubble.popping > 0;
     }
     bubble.life += STEP;
-    bubble.y -= bubble.rise * (1 + bubble.life * 0.08) * STEP;
-    bubble.x += Math.sin(bubble.life * 3 + bubble.phase) * 24 * STEP;
+    bubble.y -= bubble.rise * (1 + bubble.life * bubble.speedUp) * STEP;
+    bubble.x += Math.sin(bubble.life * bubble.swayRate + bubble.phase) * bubble.swayAcross * STEP;
     const surface = surfaceAt(world.tank, bubble.x);
     if (bubble.y <= surface) {
         bubble.glyph = bubble.looks.at(-1)!;
@@ -93,15 +131,16 @@ function moveBubble(world: World, bubble: Bubble): boolean {
     return true;
 }
 
-/** Each vent's wait runs down; one done lets out a burst of one to four bubbles, from its own sequence. */
+/** Each vent's wait runs down; one done lets out a burst of bubbles, from its own sequence. */
 export function blowVents(world: World): void {
+    const random = world.ventRandom;
     for (const vent of world.vents) {
         vent.next -= STEP;
         if (vent.next > 0) continue;
-        vent.next = vent.every * (0.5 + world.ventRandom());
-        const burst = 1 + drawUpTo(world.ventRandom, 3);
-        for (let k = 0, y = vent.y; k < burst; k++, y -= between(world.ventRandom, 10, 20))
-            blow(world, vent.x + world.ventRandom() * 6, y, false, world.ventRandom);
+        vent.next = vent.every * within(random, VENTS.next);
+        const burst = drawCount(random, VENTS.burst);
+        for (let k = 0, y = vent.y; k < burst; k++, y -= within(random, VENTS.apart))
+            blow(world, vent.x + within(random, VENTS.stray), y, false, random);
     }
 }
 

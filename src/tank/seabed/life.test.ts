@@ -2,6 +2,7 @@
 // the pause and a seabed out of sight hold it, reduced motion stops it and sends the crab away, and each crossing of
 // the crab gives way to a new one. The browser tests (e2e/tank-seabed.spec.ts) run it in the page.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { seeded } from '../world/chance.ts';
 import type { Living } from './types.ts';
 import type { DrawnSeabed } from './draw.ts';
 import { startLife } from './life.ts';
@@ -17,8 +18,10 @@ class Motion {
     playState: 'running' | 'paused' | 'idle' = 'running';
     onfinish: (() => void) | null = null;
     readonly keyframes: Keyframe[];
-    constructor(keyframes: Keyframe[]) {
+    readonly duration: number;
+    constructor(keyframes: Keyframe[], options?: KeyframeAnimationOptions) {
         this.keyframes = keyframes;
+        this.duration = Number(options?.duration ?? 0);
     }
     pause() {
         this.playState = 'paused';
@@ -35,8 +38,8 @@ class Motion {
 class Part {
     hidden = true;
     readonly motions: Motion[] = [];
-    animate(keyframes: Keyframe[]) {
-        const animation = new Motion(keyframes);
+    animate(keyframes: Keyframe[], options?: KeyframeAnimationOptions) {
+        const animation = new Motion(keyframes, options);
         this.motions.push(animation);
         return animation;
     }
@@ -77,7 +80,7 @@ function seabed() {
         },
         remove: () => undefined
     } as unknown as DrawnSeabed;
-    return { drawn, moving: moving!, still: still!, tentacles, crab: element! };
+    return { drawn, moving: moving!, still: still!, tentacles, crab: element!, halt: halt! };
 }
 
 const all = (parts: Part[]) => parts.flatMap(({ live }) => live);
@@ -153,6 +156,24 @@ describe('startLife', () => {
                 'translate(63.0px, -24.0px)'
             ])
         );
+    });
+
+    it('stops the crab for a time of its own on each crossing, within its range', () => {
+        vi.spyOn(Math, 'random').mockImplementation(seeded(4));
+        const { drawn, crab, halt } = seabed();
+        startLife(drawn, () => true);
+        const stops = Array.from({ length: 60 }, () => {
+            // The claws up from the third keyframe's offset to the fourth's, shares of the crossing's time
+            const [up] = halt.live;
+            const [, , from, to] = up!.keyframes.map(({ offset }) => Number(offset));
+            const stop = (to! - from!) * up!.duration;
+            crab.live[0]!.onfinish!();
+            return stop;
+        });
+        vi.restoreAllMocks();
+        expect(Math.min(...stops)).toBeGreaterThanOrEqual(1800);
+        expect(Math.max(...stops)).toBeLessThanOrEqual(3400);
+        expect(Math.max(...stops) - Math.min(...stops)).toBeGreaterThan(800);
     });
 
     it('holds a new crossing begun out of sight', () => {

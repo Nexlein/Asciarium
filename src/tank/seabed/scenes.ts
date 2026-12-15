@@ -4,9 +4,8 @@
 // in characters or in pixels draws its style from the visit's mix (docs/adr/0032-ascii-and-pixel-art-mixed.md).
 // Pure: no page.
 import { clamp } from '../world/sim.ts';
-import { between, drawOne, seeded, shuffled } from '../world/chance.ts';
+import { between, drawCount, drawOne, seeded, shuffled, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { within } from './budget.ts';
 import type { Budget } from './budget.ts';
 import type { Creature, Seabed } from './types.ts';
 import { hasClass, tinted, widthOf } from './grid.ts';
@@ -79,6 +78,8 @@ const POLYP_SPREAD = 25;
 
 /** How far a bed of sea flowers strays from its hue, in degrees either side. */
 const FLOWER_SPREAD = 40;
+/** How many worms a rock's top holds, if it is wide enough. */
+const WORMS = [2, 4] as const;
 
 /** A hue, drawn from the hues' own sequence. */
 function hue({ paint }: Lay): number {
@@ -296,10 +297,10 @@ export function reef(lay: Lay): Part {
             ground.settle(start, rocks);
             const left = start + (side && sideLeft ? sideWidth : 0);
             const foot = ground.surface(left);
-            for (let i = 0, n = Math.round(within(random, budget.kelp)); i < n; i++)
+            for (let i = 0, n = drawCount(random, budget.kelp.count); i < n; i++)
                 seabed.kelp.push({
-                    ...alive(lay, left + Math.round(between(random, 3, rockWidth - 3)), foot + 1),
-                    height: Math.round(within(random, budget.kelp.height)),
+                    ...alive(lay, left + drawCount(random, [3, rockWidth - 3]), foot + 1),
+                    height: drawCount(random, budget.kelp.height),
                     far: random() < 0.4,
                     turns: turns(random)
                 });
@@ -319,8 +320,8 @@ export function reef(lay: Lay): Part {
             // On its top, round its peak: worms, as many as it holds, or a coral on a narrow foot
             const peak = left + main.profile.indexOf(Math.max(...main.profile));
             if (random() < budget.chance.worms) {
-                const count = Math.min(2 + Math.round(random() * 2), Math.floor((rockWidth - 3) / 2) + 1);
-                const from = peak - count + Math.round(between(random, -2, 2));
+                const count = Math.min(drawCount(random, WORMS), Math.floor((rockWidth - 3) / 2) + 1);
+                const from = peak - count + drawCount(random, [-2, 2]);
                 worms(lay, clamp(from, left + 1, left + rockWidth - 2 - 2 * (count - 1)), count);
             } else {
                 const small = coral(lay, drawOne(random, [BUSH, FAN] as const), 0);
@@ -369,7 +370,7 @@ function grown(lay: Lay, kind: Coral, size: number): { rows: number; part: Part 
 /** A coral garden: a few corals of different kinds side by side, the tallest in the middle, grass at its edges. */
 export function garden(lay: Lay): Part {
     const { random, budget } = lay;
-    const count = Math.round(within(random, budget.garden));
+    const count = drawCount(random, budget.garden.count);
     const corals = shuffled(CORALS, random)
         .slice(0, count)
         .map((kind) => grown(lay, kind, within(random, budget.garden.size)))

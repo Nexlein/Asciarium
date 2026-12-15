@@ -1,7 +1,7 @@
 // The visit's mix of ASCII and pixel art (docs/adr/0032-ascii-and-pixel-art-mixed.md): drawn once a visit, the share
 // of what may be drawn either way that comes in pixels, and how often a thing comes mixed, in characters and pixels at
 // once. Each thing then draws its own style from the mix, each mixed thing its own share of pixels. Pure: no page.
-import { between, seeded } from './chance.ts';
+import { seeded, within } from './chance.ts';
 import type { Random } from './chance.ts';
 
 /** How a thing is drawn: in characters, in pixels, or in characters with some of its parts in pixels. */
@@ -26,7 +26,7 @@ const SALT = 0x2f6b_9a1d;
 /** The visit's mix, from its seed: the same seed, the same mix. */
 export function mixOf(seed: number): Mix {
     const random = seeded(seed ^ SALT);
-    return { pixel: between(random, ...DRAWN.pixel), mixed: between(random, ...DRAWN.mixed) };
+    return { pixel: within(random, DRAWN.pixel), mixed: within(random, DRAWN.mixed) };
 }
 
 /** A thing's style, among those it may take (ASCII always among them): mixed by the mix's share of mixed things, else
@@ -73,7 +73,7 @@ export function partsOf(style: Style, random: Random, count: number): boolean[] 
 
 /** Which of a mixed thing's `count` parts come in pixels: each by a share the thing draws, one at least. */
 export function pixelParts(random: Random, count: number): boolean[] {
-    const share = between(random, ...DRAWN.parts);
+    const share = within(random, DRAWN.parts);
     const parts = Array.from({ length: count }, () => random() < share);
     if (count > 0 && !parts.includes(true)) parts[Math.floor(random() * count)] = true;
     return parts;

@@ -7,7 +7,8 @@
 import { deferred } from '../../core/deferred.ts';
 import { holdStill } from '../../ui/motion.ts';
 import { partsIn } from '../../ui/parts.ts';
-import { between, drawOne, rangeDrawer } from '../world/chance.ts';
+import { between, drawNear, drawOne, within } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import { DESCENT, unsetCamera } from '../world/descent.ts';
 import type { DescentPlan } from '../world/descent.ts';
 import type { Screen } from '../world/screen-kind.ts';
@@ -59,9 +60,10 @@ const HEIGHTS = { top: 16, span: 72 } as const;
 /** How long a cloud or a bird drifts, seconds, and how much a bird climbs or sinks meanwhile, pixels; how dim a
  * star gets as it twinkles, and how long before it starts, seconds; how long a rain drop falls, seconds, where it
  * starts (percent down, above the sky's top) and how far it falls (a share of the sky's height); how far the rain
- * slants before its drops lean (a slash to the left, below 0, or to the right); where a shooting star
- * starts (a share across, percent down), its wait, its flight, seconds, and how far it goes; how long the flash on
- * the water lasts, seconds. */
+ * slants, either way, before its drops lean (a slash to the left, below 0, or to the right); where a shooting star
+ * starts (a share across from the side it leaves, percent down), its wait and its flight, seconds, how far it goes
+ * across and down, in rem (`meteorFlight`), a phone's sky narrower: it starts nearer its side and flies less far,
+ * so it fades in sight; how long the flash on the water lasts, seconds. */
 const MOTION = {
     drift: 6,
     climb: [-12, 6],
@@ -69,10 +71,62 @@ const MOTION = {
     drop: [0.45, 0.8],
     dropFrom: -8,
     dropPast: 1.1,
-    lean: { left: -0.12, right: 0.06 },
-    meteor: { across: [0.1, 0.6], top: [8, 30], wait: [0.3, 1.1], took: 0.8, flight: '14rem 4rem' },
+    lean: 0.12,
+    meteor: {
+        across: { wide: [0.1, 0.6], phone: [0.1, 0.5] },
+        top: [8, 30],
+        wait: [0.3, 1.1],
+        took: [0.6, 1],
+        length: { wide: [10, 18], phone: [6, 10] },
+        slant: [2, 6]
+    },
     splash: 0.7
 } as const;
+
+/** A shooting star's text, flying right and flying left: its tail behind its head. */
+const METEOR = { right: '----*', left: '*----' } as const;
+
+/** A shooting star's flight on this screen, drawn within `MOTION.meteor`: either way, `left` when to the left, the
+ * start mirrored to the side it leaves; where it starts, as `put` takes it (a leftward star's right edge, so the view
+ * sets it back its own width); how long it waits and flies, seconds; how far it goes, as a CSS `translate`; its slant
+ * to match, in degrees; and its text, the tail behind the head the way it flies. */
+export function meteorFlight(
+    random: Random,
+    screen: Screen
+): {
+    left: boolean;
+    across: number;
+    top: number;
+    wait: number;
+    took: number;
+    translate: string;
+    rotate: number;
+    text: string;
+} {
+    const { across, top, wait, took, length, slant } = MOTION.meteor;
+    // Rightward at a draw of a half and above, as it always flew
+    const way = random() < 0.5 ? -1 : 1;
+    const start = within(random, across[screen]);
+    const along = within(random, length[screen]);
+    const down = within(random, slant);
+    return {
+        left: way < 0,
+        across: way > 0 ? start : 1 - start,
+        top: within(random, top),
+        wait: within(random, wait),
+        took: within(random, took),
+        translate: `${(way * along).toFixed(2)}rem ${down.toFixed(2)}rem`,
+        rotate: (way * Math.atan2(down, along) * 180) / Math.PI,
+        text: way > 0 ? METEOR.right : METEOR.left
+    };
+}
+
+/** A rain drop's glyph as far as the rain slants: past `MOTION.lean` a slash leaning the way it falls, to the left
+ * below 0, else straight down; alike either way, as the wind blows either way. */
+export function dropGlyph(slant: number): string {
+    if (slant < -MOTION.lean) return '/';
+    return slant > MOTION.lean ? '\\' : '|';
+}
 
 /** A bubble of the rush: the steps of its way up, how many times it sways either way, and how clear it shows as it
  * starts, then on its way, fading by `fade` to the top. */
@@ -83,9 +137,6 @@ const LANDING = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as c
 
 /** Seconds the layers are emptied after the last bubble of the rush has risen, so none is cut short. */
 const AFTER_LAST = 0.1;
-
-/** A number drawn from a range, at random. */
-const pick = rangeDrawer(Math.random);
 
 /** A number of seconds as a CSS time, for the custom properties set below. */
 const seconds = (value: number) => `${value.toFixed(2)}s`;
@@ -106,7 +157,7 @@ function put(parent: HTMLElement, kind: string, across: number, top: number, tex
 const skyTop = (up: number) => (1 - up) * HEIGHTS.span + HEIGHTS.top;
 
 /** Paints the sky; the animations of its pieces, every one to cancel once under the water. */
-function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
+function paintSky(element: HTMLElement, plan: SkyPlan, screen: Screen): Animation[] {
     const moving: Animation[] = [];
     const { body } = plan;
     const disc = put(element, `sky-body sky-${body.kind}`, body.across, skyTop(body.up));
@@ -118,11 +169,11 @@ function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
     for (const star of plan.stars) {
         const dot = put(element, 'sky-star', star.across, skyTop(star.up), star.glyph);
         moving.push(
-            dot.animate([{ opacity: pick(MOTION.twinkle.dim) }, { opacity: 1 }], {
+            dot.animate([{ opacity: within(Math.random, MOTION.twinkle.dim) }, { opacity: 1 }], {
                 duration: star.twinkle * 1000,
                 direction: 'alternate',
                 iterations: Infinity,
-                delay: pick(MOTION.twinkle.wait) * 1000
+                delay: within(Math.random, MOTION.twinkle.wait) * 1000
             })
         );
     }
@@ -132,11 +183,10 @@ function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
             { duration: MOTION.drift * 1000, fill: 'forwards' }
         );
     for (const cloud of plan.clouds) moving.push(drift(cloud, 'sky-cloud'));
-    for (const bird of plan.birds) moving.push(drift(bird, 'sky-bird', pick(MOTION.climb)));
+    for (const bird of plan.birds) moving.push(drift(bird, 'sky-bird', within(Math.random, MOTION.climb)));
     if (plan.rain) {
         const { slant } = plan.rain;
-        // Drops lean as far as the rain slants: a slash either way, or straight down
-        const glyph = slant < MOTION.lean.left ? '/' : slant > MOTION.lean.right ? '\\' : '|';
+        const glyph = dropGlyph(slant);
         const fall = element.clientHeight * MOTION.dropPast;
         for (const drop of plan.rain.drops) {
             const falling = put(element, 'sky-drop', drop.across, MOTION.dropFrom, glyph);
@@ -144,7 +194,7 @@ function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
                 falling.animate(
                     [{ translate: '0 0' }, { translate: `${(fall * slant).toFixed(1)}px ${fall.toFixed(1)}px` }],
                     {
-                        duration: pick(MOTION.drop) * 1000,
+                        duration: within(Math.random, MOTION.drop) * 1000,
                         delay: drop.delay * 1000,
                         iterations: Infinity
                     }
@@ -155,16 +205,21 @@ function paintSky(element: HTMLElement, plan: SkyPlan): Animation[] {
     // Opposite the sun, a rainbow; or a star shooting across, once
     if (plan.rare === 'rainbow') put(element, 'sky-rainbow', 1 - body.across, 100);
     if (plan.rare === 'shooting-star') {
-        const { across, top, wait, took, flight } = MOTION.meteor;
-        const meteor = put(element, 'sky-meteor', pick(across), pick(top), '----*');
+        const flight = meteorFlight(Math.random, screen);
+        const meteor = put(element, 'sky-meteor', flight.across, flight.top, flight.text);
+        meteor.style.rotate = `${flight.rotate.toFixed(1)}deg`;
+        // A leftward star's right edge where a rightward one's left edge would be: set back its own width, a character
+        // each in its monospace
+        if (flight.left) meteor.style.marginLeft = `-${flight.text.length}ch`;
+        meteor.classList.toggle('sky-meteor-left', flight.left);
         moving.push(
             meteor.animate(
                 [
                     { translate: '0 0', opacity: 0 },
                     { opacity: 1, offset: 0.2 },
-                    { translate: flight, opacity: 0 }
+                    { translate: flight.translate, opacity: 0 }
                 ],
-                { duration: took * 1000, delay: pick(wait) * 1000, fill: 'both' }
+                { duration: flight.took * 1000, delay: flight.wait * 1000, fill: 'both' }
             )
         );
     }
@@ -189,21 +244,21 @@ function paintSea(element: HTMLElement, plan: SkyPlan, screen: Screen): Animatio
         const sway = (SEA.sway.far + near * (SEA.sway.near - SEA.sway.far)) * (row % 2 ? 1 : -1);
         moving.push(
             line.animate([{ translate: '0 0' }, { translate: `${sway.toFixed(1)}px 0` }], {
-                duration: pick(SEA.swayFor) * 1000,
+                duration: within(Math.random, SEA.swayFor) * 1000,
                 direction: 'alternate',
                 iterations: Infinity,
                 easing: 'ease-in-out'
             })
         );
         if (plan.body.veiled) continue;
-        const wide = Math.round(1 + near * pick(SEA.glintWide));
+        const wide = drawNear(Math.random, [1 + near * SEA.glintWide[0], 1 + near * SEA.glintWide[1]]);
         const glint = Array.from({ length: wide }, () => drawOne(Math.random, SEA.glint)).join('');
         const across = plan.body.across + between(Math.random, -SEA.glintStray, SEA.glintStray);
         const shine = put(element, 'sea-glint', across, top, glint);
         shine.style.fontSize = line.style.fontSize;
         moving.push(
-            shine.animate([{ opacity: pick(SEA.glintDim) }, { opacity: 1 }], {
-                duration: pick(SEA.flickerFor) * 1000,
+            shine.animate([{ opacity: within(Math.random, SEA.glintDim) }, { opacity: 1 }], {
+                duration: within(Math.random, SEA.flickerFor) * 1000,
                 direction: 'alternate',
                 iterations: Infinity
             })
@@ -222,7 +277,7 @@ function rush(element: HTMLElement, plan: DescentPlan, now: number): Animation[]
         rising.style.top = `${(bubble.from * height).toFixed(1)}px`;
         rising.style.fontSize = `${bubble.size.toFixed(1)}px`;
         const { steps, sways, shown, clear, fade } = RISING;
-        const turns = pick(sways);
+        const turns = within(Math.random, sways);
         const frames = Array.from({ length: steps + 1 }, (_, step) => {
             const done = step / steps;
             const x = bubble.sway * Math.sin(done * Math.PI * turns);
@@ -289,7 +344,7 @@ export function startDescent(
         tank.style.setProperty('--sink-from', seconds(plan.start));
     }
     const moving = [
-        ...paintSky(parts.sky, sky),
+        ...paintSky(parts.sky, sky, screen),
         ...paintSea(parts.sea, sky, screen),
         ...rush(parts.bubbles, drawn, started),
         parts.splash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], {

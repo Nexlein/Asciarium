@@ -1,8 +1,8 @@
 // Feeding the fish (docs/adr/0038-feeding-the-fish.md): a pinch of crumbs, drawn from ranges, each sinking in its own
 // way to the sand, where it rests a while and fades; and which crumb each hungry fish goes for. The world
 // (meals.ts) steers the fish and lets them eat. Pure: no page.
-import { between, drawOne, drawUpTo } from '../chance.ts';
-import type { Random } from '../chance.ts';
+import { between, drawCount, drawOne, within } from '../chance.ts';
+import type { Random, Range } from '../chance.ts';
 import { GLYPHS, glyph } from '../glyphs.ts';
 
 /** A crumb in the water, from a pinch. Its place is the world's pixels, as a bubble's. */
@@ -27,8 +27,10 @@ export interface Crumb {
     rate: number;
     phase: number;
     drift: number;
-    /** Seconds on the sand, once it got there. */
+    /** Seconds on the sand, once it got there; how long it rests there before it fades, and how long it fades. */
     rested: number | undefined;
+    rest: number;
+    fade: number;
     /** How much of it shows, 0 to 1: it fades on the sand before it goes. */
     opacity: number;
 }
@@ -43,9 +45,6 @@ export interface Pinch {
 /** Crumbs at once, at most, in the water or on the sand: about four pinches. Past it a pinch drops only what there is
  * room for, then none, till the fish eat some or the crumbs on the sand fade; no crumb ever goes to make room. */
 export const MAX_CRUMBS = 24;
-
-/** A range a setting is drawn within. */
-type Range = readonly [number, number];
 
 /** A kind of crumb: how fast it sinks (pixels a second), how wide and how fast it sways (pixels either side, radians
  * a second), how it drifts across (pixels a second) and how big it is, against a bubble. */
@@ -69,9 +68,8 @@ const KINDS: readonly [CrumbKind, ...CrumbKind[]] = [
 
 /** A crumb falls in slowly, as a flake on the surface, and sinks at its own pace after this many seconds. */
 const SOAK = 0.8;
-/** Seconds a crumb rests on the sand, then seconds it takes to fade. */
-const REST = 8;
-const FADE = 2;
+/** Seconds a crumb rests on the sand, then seconds it takes to fade, drawn for each crumb. */
+const ON_SAND = { rest: [6, 10], fade: [1.5, 2.5] } as const;
 
 /** Seconds a fish's mouth takes to open on a crumb and close again. */
 export const GULP_TIME = 0.3;
@@ -89,25 +87,27 @@ export function drawPinch(
     room: number
 ): Crumb[] {
     const kind = drawOne(random, KINDS);
-    const count = Math.min(PINCH.count[0] + drawUpTo(random, PINCH.count[1] - PINCH.count[0]), room);
+    const count = Math.min(drawCount(random, PINCH.count), room);
     return Array.from({ length: count }, (_, k) => {
-        const centre = at.x + between(random, -1, 1) * between(random, ...PINCH.scatter);
+        const centre = at.x + between(random, -1, 1) * within(random, PINCH.scatter);
         return {
             id: firstId + k,
             pinch,
             x: centre,
             y: at.top,
             glyph: glyph(random, GLYPHS.crumb),
-            size: between(random, ...kind.size),
+            size: within(random, kind.size),
             wait: between(random, 0, PINCH.trickle),
             age: 0,
             centre,
-            sink: between(random, ...kind.sink),
-            sway: between(random, ...kind.sway),
-            rate: between(random, ...kind.rate),
+            sink: within(random, kind.sink),
+            sway: within(random, kind.sway),
+            rate: within(random, kind.rate),
             phase: between(random, 0, 2 * Math.PI),
-            drift: between(random, ...kind.drift),
+            drift: within(random, kind.drift),
             rested: undefined,
+            rest: within(random, ON_SAND.rest),
+            fade: within(random, ON_SAND.fade),
             opacity: 1
         };
     });
@@ -127,8 +127,8 @@ export function moveCrumb(
     }
     if (crumb.rested !== undefined) {
         crumb.rested += seconds;
-        crumb.opacity = Math.min(Math.max(1 - (crumb.rested - REST) / FADE, 0), 1);
-        return crumb.rested < REST + FADE;
+        crumb.opacity = Math.min(Math.max(1 - (crumb.rested - crumb.rest) / crumb.fade, 0), 1);
+        return crumb.rested < crumb.rest + crumb.fade;
     }
     crumb.age += seconds;
     crumb.centre = Math.min(Math.max(crumb.centre + crumb.drift * seconds, walls.left), walls.right);
