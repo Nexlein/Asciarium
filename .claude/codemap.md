@@ -253,7 +253,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/base.css
 
 ## src/styles/tank
-- **card.css** (112) — A fish's card (src/tank/card/card.ts), and the marks it and the list's rows show
+- **card.css** (117) — A fish's card (src/tank/card/card.ts), and the marks it and the list's rows show
   - ← styles/tank.css
 - **creatures.css** (267) — What moves through the water, made by src/tank/: the fish, bubbles, crumbs and pixel motifs, the tank's cursors, and forced colours for t...
   - ← styles/tank.css
@@ -263,7 +263,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/tank.css
 - **motion-and-phone.css** (120) — Imported last (tank.css): every reduced-motion or phone override goes here, after the rules it overrides in the other parts (tests/tank-c...
   - ← styles/tank.css
-- **panes.css** (442) — The panes under the words: what every pane shares, the list with its search and report, the lines under the count, and the hint a first v...
+- **panes.css** (440) — The panes under the words: what every pane shares, the list with its search and report, the lines under the count, and the hint a first v...
   - ← styles/tank.css
 - **water.css** (321) — The tank's water, first of the parts tank.css imports: its frame, the bar on it, the planes, the light from above and the floor, with its...
   - ← styles/tank.css

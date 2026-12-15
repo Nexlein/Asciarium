@@ -98,10 +98,15 @@
     font: 500 0.875rem/1 var(--font-mono);
 }
 
-.card-meta {
-    margin-top: 6px;
+/* A fish's details, on its card and in its row of the list (tank/panes.css) */
+.card-meta,
+.fish-row-meta {
     color: var(--muted);
     font: 400 0.8125rem/1.3 var(--font-mono);
+}
+
+.card-meta {
+    margin-top: 6px;
 }
 
 .card-marks {
