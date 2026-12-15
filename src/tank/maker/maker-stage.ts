@@ -19,12 +19,12 @@ import { swimAt, swimmingSegments } from '../draw/render.ts';
 export const PREVIEW_FACING = 'right';
 
 /** How the fish swims on the spot: its pace (world/sim/swim.ts), so its wave's beat and swing (swimAt); then, in
- * milliseconds, how long the eye shuts and how long it stays open, at least and at most; the parts lit in turn at the
- * first look: after how long, each how long after the last, for how long; a part changed settling; the die rolling, its
- * faces shown in turn. */
+ * milliseconds, how long the eye shuts and how long it stays open, at least and at most, the first time sooner (as
+ * soon as it always did at the middle); the parts lit in turn at the first look: after how long, each how long after
+ * the last, for how long; a part changed settling; the die rolling, its faces shown in turn. */
 const MOTION = {
     pace: 0.6,
-    blink: { shut: 140, open: [2600, 5600] },
+    blink: { shut: 140, open: [2600, 5600], first: [1800, 3400] },
     beckon: { delay: 350, step: 180, duration: 700 },
     settle: 380,
     roll: { duration: 500, faces: 6, each: 80 }
@@ -232,7 +232,7 @@ export function createStage(
                 line.style.removeProperty('--beat');
                 return;
             }
-            blinkAt = performance.now() + within(Math.random, MOTION.blink.open);
+            blinkAt = performance.now() + within(Math.random, MOTION.blink.first);
             frame = requestAnimationFrame(tick);
             if (holdStill()) return;
             COLOURED.forEach((part, at) =>
