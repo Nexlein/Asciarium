@@ -22,11 +22,24 @@ function field(t: number, waves = MIDDLE): number[][] {
 /** Visits' waves, each drawn from a seed of its own. */
 const VISITS: Waves[] = Array.from({ length: 40 }, (_, seed) => drawWaves(seeded(seed)));
 
+/** Draws in turn from these values, round and round. */
+const turns =
+    (...values: number[]) =>
+    () => {
+        const value = values[0]!;
+        values.push(values.shift()!);
+        return value;
+    };
+
+/** The light at its ranges' corners: every draw the least, every one the most, and each way in turn, the thickest
+ * lines and the busiest. */
+const CORNERS: Waves[] = [() => 0, () => 0.9999, turns(0, 0.9), turns(0.9, 0), turns(0, 0.9999)].map(drawWaves);
+
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 describe('the light field', () => {
-    it('lights thin lines: a tenth of the cells or so, at any time, on any visit', () => {
-        for (const waves of [MIDDLE, ...VISITS.slice(0, 8)])
+    it('lights thin lines: a tenth of the cells or so, at any time, on any visit, at the corners of its ranges too', () => {
+        for (const waves of [MIDDLE, ...CORNERS, ...VISITS.slice(0, 8)])
             for (const t of [0, 3, 10, 60]) {
                 const cells = field(t, waves).flat();
                 const lit = cells.filter((light) => glyphFor(light) !== undefined).length / cells.length;
@@ -51,8 +64,8 @@ describe('the light field', () => {
                 }
             expect(waves.bend).toBeGreaterThanOrEqual(1.8);
             expect(waves.bend).toBeLessThanOrEqual(2.6);
-            expect(waves.sharp).toBeGreaterThanOrEqual(12);
-            expect(waves.sharp).toBeLessThanOrEqual(20);
+            expect(waves.sharp).toBeGreaterThanOrEqual(14);
+            expect(waves.sharp).toBeLessThanOrEqual(18);
             expect(waves.ring).toBeGreaterThanOrEqual(4);
             expect(waves.ring).toBeLessThanOrEqual(6);
             expect(waves.since).toBeGreaterThanOrEqual(0);

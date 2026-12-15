@@ -48,7 +48,7 @@ const LIGHT = {
     down: { along: [0.08, 0.12], sway: [0.032, 0.048], swaySpeed: [0.28, 0.42], drift: [0.32, 0.48], way: -1 },
     slant: { along: [0.048, 0.072], drift: [0.24, 0.36], way: 1 },
     bend: [1.8, 2.6],
-    sharp: [12, 20],
+    sharp: [14, 18],
     fade: 0.5,
     ring: [4, 6],
     since: [0, 600]
