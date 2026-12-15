@@ -246,11 +246,29 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← legal.html
 - **seabed.css** (314) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (2101) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
-  - → styles/cursors.css
+- **tank.css** (16) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+  - → styles/cursors.css, styles/tank/water.css, styles/tank/creatures.css, styles/tank/card.css, styles/tank/words.css, styles/tank/panes.css, styles/tank/maker.css, styles/tank/links.css, styles/tank/motion-and-phone.css
   - ← index.html
 - **tokens.css** (155) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
   - ← styles/base.css
+
+## src/styles/tank
+- **card.css** (110) — A fish's marks, "Your fish" and "Newest": pills in --signal
+  - ← styles/tank.css
+- **creatures.css** (266) — What moves through the water: made by src/tank/
+  - ← styles/tank.css
+- **links.css** (200) — A fish's links (src/tank/card/link-rows.ts), on its card and under the list's rows: a row each, the whole row the link, its kind dim in a...
+  - ← styles/tank.css
+- **maker.css** (482) — The maker: its top, the fish as it is made and its name, and its foot, the button that sends it, stay in sight; the panel of the part tou...
+  - ← styles/tank.css
+- **motion-and-phone.css** (117) — Reduced motion, after the rules it overrides: the fish swim straight, the card stands straight and comes in at once, also one the mouse t...
+  - ← styles/tank.css
+- **panes.css** (429) — The list of fish, the maker and the visitor's own links (src/tank/list/list.ts, src/tank/maker/maker.ts, src/tank/panes/my-links.ts): a p...
+  - ← styles/tank.css
+- **water.css** (318) — The footer follows the tank.
+  - ← styles/tank.css
+- **words.css** (164) — The words, on a pool of calm water (::before) that hides the fish passing behind them; the pool lets the pointer through, so a fish at it...
+  - ← styles/tank.css
 
 ## src/tank
 - **arrivals.ts** (176) — How fish come into the water and leave it (docs/adr/0035-three-ways-into-the-water.md, docs/adr/0036-the-page-arrives-from-above-the-wate...

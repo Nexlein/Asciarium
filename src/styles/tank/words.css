@@ -1,0 +1,164 @@
+/* The words, on a pool of calm water (::before) that hides the fish passing behind them; the pool lets the pointer
+   through, so a fish at its edge can still be looked at. Under the bar, as tall as src/tank/tank.ts measures it;
+   without JavaScript, the surface's waves and the bar's one row (its padding and a control, base.css). In the tank's
+   flow, they keep room under them for a pane at its least, the maker's, and the gap a pane leaves above the floor
+   (--room-gap): the tank grows to hold them */
+.intro {
+    --intro-left: clamp(22px, 6vw, 88px);
+    --under-bar: var(--bar-height, calc(var(--surface-height) + 1.5rem + var(--target)));
+    --pane-top: 10px;
+    --maker-least: 21rem;
+    --room-gap: 12px;
+
+    position: relative;
+    z-index: 1;
+    width: fit-content;
+    max-width: 32ch;
+    margin: calc(var(--under-bar) + 24px) 0 calc(var(--pane-top) + var(--maker-least) + var(--room-gap))
+        var(--intro-left);
+}
+
+.intro::before {
+    content: '';
+    position: absolute;
+    inset: -80px -140px;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+        closest-side,
+        color-mix(in oklab, var(--water-top) 92%, var(--water-mid)) 62%,
+        transparent
+    );
+}
+
+.intro-title {
+    margin: 0;
+    font: 500 clamp(2rem, 4.6vw, 4rem) / 1 var(--font-mono);
+    letter-spacing: -0.035em;
+}
+
+/* The name drawn in ASCII (index.html), only wider than a phone: on a phone it would shrink past reading. There the
+   words make room for it, 51 columns at 17px at most, and the h1 stays for screen readers and search engines, clipped
+   out of sight */
+.intro-art {
+    display: none;
+    font: 500 clamp(11px, 1.55vw, 17px) / 1.2 var(--font-mono);
+}
+
+@media (width > 640px) {
+    .intro {
+        max-width: 33rem;
+    }
+
+    .intro-art {
+        display: block;
+    }
+
+    .intro-title {
+        position: absolute;
+        clip-path: inset(50%);
+    }
+}
+
+.intro-text {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 1.0625rem;
+    line-height: 1.45;
+}
+
+/* How many fish swim, the button to make one and the one to their list: a row kept from the start, so the words and
+   the light's blank around them never move; it wraps under them when all three show */
+.intro-fish {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    min-height: var(--target);
+    margin-top: 6px;
+}
+
+html:not(.js) .intro-fish {
+    display: none;
+}
+
+.intro-count {
+    margin: 0;
+    color: var(--muted);
+    font: 400 13px/1 var(--font-mono);
+}
+
+/* A control on the water or the glass, a button or a choice's face: a target's height, its words centred, muted
+   until hovered or chosen */
+.pill,
+.maker-face {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--target);
+    color: var(--muted);
+    cursor: pointer;
+    transition:
+        color 0.2s,
+        border-color 0.2s,
+        background-color 0.2s;
+}
+
+/* A button: its words between brackets, as the bar's (base.css); hovered, between > <. The strong one, for the answer
+   that acts, in ink between --signal brackets. The border shows only in forced colours, which paint it */
+.pill {
+    gap: 0.6ch;
+    padding: 0 6px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    background: transparent;
+    font: 500 0.875rem/1 var(--font-mono);
+}
+
+/* Off, or waiting for an answer (aria-disabled, so it keeps the focus) */
+.pill[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.intro-list[aria-expanded='true'],
+.intro-links[aria-expanded='true'],
+.intro-feed[aria-pressed='true'] {
+    --open: '>';
+    --close: '<';
+
+    color: var(--ink);
+}
+
+/* Only a pointer that hovers: after a tap, a touch screen keeps :hover until the next tap */
+@media (hover: hover) {
+    .pill:hover:not([aria-disabled='true']) {
+        --open: '>';
+        --close: '<';
+
+        color: var(--ink);
+    }
+}
+
+.pill-strong {
+    --bracket: var(--signal);
+
+    color: var(--ink);
+}
+
+.intro-list-chevron {
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-right: 1.5px solid;
+    border-bottom: 1.5px solid;
+    rotate: 45deg;
+    transition:
+        rotate 0.3s var(--ease-out),
+        margin 0.3s var(--ease-out);
+}
+
+.intro-list[aria-expanded='true'] .intro-list-chevron {
+    margin-top: 3px;
+    rotate: 225deg;
+}
