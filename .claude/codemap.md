@@ -287,9 +287,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/world/cast, tank/world/sim
   - ← tank/tank
-- **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
-  - exports: PHONE, Screen, screen
-  - ← tank/draw/decor, tank/draw/descent-view, tank/draw/light, tank/draw/render, tank/seabed/budget, tank/seabed/compose, tank/seabed/seabed, tank/tank, tank/world/descent, tank/world/sky
+- **screen.ts** (11) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank.css hides part of the decor at the same width.
+  - exports: PHONE, screen
+  - → tank/world/screen-kind
+  - ← tank/draw/decor, tank/draw/light, tank/draw/render, tank/seabed/seabed, tank/tank
 - **tank.ts** (500) — The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
   - exports: startTank
   - → shared/api, core/lang, ui/motion, ui/themes, tank/arrivals, tank/attention, tank/bounds, tank/card/card, tank/world/cast, tank/client, tank/draw/decor, tank/world/descent, tank/draw/descent-view, tank/draw/hues, tank/keep-loading, tank/panes/feed-button, tank/card/fish-link, tank/panes/hint, tank/draw/light, tank/list/list, tank/loop, tank/maker/maker, tank/maker/maker-fields, tank/panes/my-links, tank/panes/pane, tank/own, tank/draw/parallax, tank/pointer, tank/draw/render, tank/world/school, tank/seabed/seabed, tank/world/mix, tank/world/sim, tank/screen, tank/world/sky, tank/words
@@ -338,7 +339,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/seabed/life, tank/tank
 - **descent-view.ts** (344) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md), in the page: the sky (sky.ts) and the sea...
   - exports: Descent, startDescent
-  - → core/deferred, ui/motion, tank/world/chance, tank/world/descent, tank/screen, tank/world/sky
+  - → core/deferred, ui/motion, tank/world/chance, tank/world/descent, tank/world/screen-kind, tank/world/sky
   - ← tank/arrivals, tank/tank
 - **hues.ts** (23) — A fish's hues in the page (ADR 0025): the chroma each hue takes (chroma.ts) in the theme as it is, in a style sheet of its own, filled ag...
   - exports: tint, showHues
@@ -450,11 +451,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## src/tank/seabed
 - **budget.ts** (133) — How much the seabed holds, per screen (docs/adr/0028-the-seabed-is-drawn-at-random.md): every count, size and chance of a piece the compo...
   - exports: Range, within, Budget, BUDGET
-  - → tank/world/chance, tank/screen
+  - → tank/world/chance, tank/world/screen-kind
   - ← tank/seabed/compose, tank/seabed/figures, tank/seabed/scenes
 - **compose.ts** (244) — The seabed, drawn at random for each visit (docs/adr/0028-the-seabed-is-drawn-at-random.md): sand of a drawn kind, a few scenes spread al...
   - exports: composeSeabed, livingOf
-  - → tank/bounds, tank/screen, tank/world/sim, tank/world/chance, tank/world/mix, tank/seabed/motifs, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/figures, tank/seabed/pixels, tank/seabed/pieces, tank/seabed/scenes, tank/seabed/types
+  - → tank/bounds, tank/world/screen-kind, tank/world/sim, tank/world/chance, tank/world/mix, tank/seabed/motifs, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/figures, tank/seabed/pixels, tank/seabed/pieces, tank/seabed/scenes, tank/seabed/types
   - ← tank/seabed/seabed
 - **draw.ts** (397) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
   - exports: Way, Posed, DrawnSeabed, SeabedParts, drawSeabed
@@ -516,7 +517,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← e2e/picture, tank/card/postcard, tank/draw/decor, tank/draw/descent-view, tank/draw/light, tank/maker/maker-fields, tank/maker/maker-stage, tank/pixel-art/motifs, tank/seabed/budget, tank/seabed/compose, tank/seabed/figures, tank/seabed/ground, tank/seabed/life, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/pixels, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/world/cast, tank/world/descent, tank/world/exits, tank/world/glyphs, tank/world/launch, tank/world/mix, tank/world/personality, tank/world/school, tank/world/sim/bubbles, tank/world/sim/crumbs, tank/world/sim/entering, tank/world/sim/swim, tank/world/sim/types, tank/world/sim/world, tank/world/sky
 - **descent.ts** (220) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts over the sea and sinks ...
   - exports: DESCENT, DescentPlan, ENTRY, Entry, unsetCamera, planDescent, First, planEntry, planEntries
-  - → tank/world/chance, tank/world/glyphs, tank/world/launch, tank/screen
+  - → tank/world/chance, tank/world/glyphs, tank/world/launch, tank/world/screen-kind
   - ← tank/arrivals, tank/draw/descent-view, tank/tank, tank/world/exits, tank/world/school
 - **exits.ts** (37) — How a fish swapped out leaves the tank (docs/adr/0042-fish-come-and-go-their-ways.md): a way drawn at each swap, so no two are alike.
   - exports: EXIT, planExit
@@ -542,12 +543,15 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: CAST_SIZE, FADE, OUT_MOST, FishDrawer, School, Coming, Entrance, Ways, SchoolOptions, startSchool
   - → shared/api, shared/fish, tank/world/cast, tank/world/descent, tank/world/sim, tank/world/chance
   - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/draw/render, tank/own, tank/tank
+- **screen-kind.ts** (4) — Phone or wide screen: the kinds the world and the seabed size things for.
+  - exports: Screen
+  - ← tank/draw/descent-view, tank/screen, tank/seabed/budget, tank/seabed/compose, tank/world/descent, tank/world/sky
 - **sim.ts** (16) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): its one entry.
   - → tank/world/sim/bubbles, tank/world/sim/entering, tank/world/sim/leaving, tank/world/sim/crumbs, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types, tank/world/sim/world
   - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/bounds, tank/card/card, tank/draw/light, tank/draw/parallax, tank/draw/render, tank/own, tank/panes/hint, tank/panes/pane, tank/pointer, tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes, tank/seabed/seabed, tank/tank, tank/world/cast, tank/world/exits, tank/world/school
 - **sky.ts** (198) — The sky over the water as the page arrives (docs/adr/0036-the-page-arrives-from-above-the-water.md): the visitor's own hour sets the ligh...
   - exports: Rare, PHASE_START, WEATHER, RARE_CHANCE, SKY, PHONE_SHARE, SkyPiece, SkyPlan, phaseAt, bodyAt, moonAge, drawWeather, drawRare, cloudText, planSky
-  - → tank/world/chance, tank/screen
+  - → tank/world/chance, tank/world/screen-kind
   - ← tank/draw/descent-view, tank/tank
 - **turns.ts** (395) — A fish's half-turn: how each of its characters is drawn on the way from the straight fish to the fish turned round, in each style a fish'...
   - exports: TURN_STYLES, TurnStyle, TurnShape, Turn, Pose, drawTurn, aheadOf, poseOf

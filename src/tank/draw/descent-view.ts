@@ -9,7 +9,7 @@ import { holdStill } from '../../ui/motion.ts';
 import { between, drawOne, rangeDrawer } from '../world/chance.ts';
 import { DESCENT, unsetCamera } from '../world/descent.ts';
 import type { DescentPlan } from '../world/descent.ts';
-import type { Screen } from '../screen.ts';
+import type { Screen } from '../world/screen-kind.ts';
 import type { SkyPiece, SkyPlan } from '../world/sky.ts';
 
 export interface Descent {

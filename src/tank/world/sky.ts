@@ -4,7 +4,7 @@
 // the browser's: nothing about the visitor leaves the page. Pure: descent-view.ts paints it.
 import { between, drawOne, drawWeighted } from './chance.ts';
 import type { Random } from './chance.ts';
-import type { Screen } from '../screen.ts';
+import type { Screen } from './screen-kind.ts';
 
 type Phase = 'dawn' | 'day' | 'dusk' | 'night';
 type Weather = 'clear' | 'clouds' | 'overcast' | 'rain';

@@ -3,7 +3,7 @@
 // that only pick a side, a shape or a look stay where they are drawn. A phone's floor is narrower and lighter.
 import { between } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import type { Screen } from '../screen.ts';
+import type { Screen } from '../world/screen-kind.ts';
 
 /** A range a number is drawn within. */
 export interface Range {
