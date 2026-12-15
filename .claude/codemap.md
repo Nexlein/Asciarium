@@ -351,7 +351,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: vividChroma, hueSheet
   - → shared/fish
   - ← tank/draw/hues
-- **decor.ts** (241) — The decor (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in index.html, still without JavaSc...
+- **decor.ts** (242) — The decor (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in index.html, still without JavaSc...
   - exports: swayOf, fallOf, wave, endless, Decor, startDecor
   - → ui/motion, tank/bounds, tank/world/glyphs, tank/pixel-art/motifs, tank/pixel-art/svg, tank/screen, tank/seabed/pieces, tank/world/chance
   - ← tank/seabed/life, tank/tank

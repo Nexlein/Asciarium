@@ -14,8 +14,8 @@ import { stalk, turns } from '../seabed/pieces.ts';
 import { between, drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 
-/** How many snow specks fall, on a wide screen and on a phone, drawn each time the snow starts; a third of them in
- * front, big and out of focus. */
+/** How many snow specks fall, on a wide screen and on a phone, drawn once a visit, so a resize keeps them; a third of
+ * them in front, big and out of focus. */
 const SNOW = { wide: [22, 30], phone: [9, 15] } as const;
 
 /** What each visit draws the decor's looks from. Stalks: how many rows high, and where they stand: the far ones each
@@ -129,6 +129,7 @@ export function startDecor(tank: HTMLElement, pixelShare: number): Decor {
     let height = tank.clientHeight;
     let still: Animation[] = [];
     let snow: { element: HTMLElement; animation: Animation }[] = [];
+    const snowCount = { wide: drawCount(Math.random, SNOW.wide), phone: drawCount(Math.random, SNOW.phone) };
 
     const startStill = () => {
         // Kelp leans from its foot, each stalk at its own pace
@@ -181,7 +182,7 @@ export function startDecor(tank: HTMLElement, pixelShare: number): Decor {
         const mid = tank.querySelector('.plane-mid');
         const front = tank.querySelector('.plane-front');
         if (!mid || !front) return;
-        const count = drawCount(Math.random, SNOW[screen()]);
+        const count = snowCount[screen()];
         const { above, below } = MOTION.snow;
         for (let i = 0; i < count; i++) {
             const near = i % 3 === 0;

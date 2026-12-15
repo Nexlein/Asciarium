@@ -74,6 +74,18 @@ test('the decor moves, the light glints and the anemones let bubbles out', async
     await expect(page.locator('.tank .snow').first()).toBeAttached();
 });
 
+test('the snow keeps its count through a resize, its specks drawn again', async ({ page }) => {
+    await page.goto('/');
+    const snow = page.locator('.tank .snow');
+    await expect(snow.first()).toBeAttached();
+    const count = await snow.count();
+    await snow.first().evaluate((speck) => (speck.dataset['before'] = ''));
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: size.width - 10, height: size.height });
+    await expect(page.locator('.tank .snow[data-before]')).toHaveCount(0);
+    await expect(snow).toHaveCount(count);
+});
+
 test('the light takes the colour of the theme picked', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('/');
