@@ -15,7 +15,7 @@ import { createAttention } from './attention.ts';
 import { barOver, bounds, boxOf, ventsIn } from './bounds.ts';
 import { createCard } from './card.ts';
 import type { Member } from './cast.ts';
-import { loadFish, loadMe, searchLink, sendReport } from './data.ts';
+import { loadFish, loadMe, searchLink } from './data.ts';
 import { startDecor } from './decor.ts';
 import { planDescent } from './descent.ts';
 import { startDescent } from './descent-view.ts';
@@ -35,7 +35,7 @@ import { makerParts } from './maker-fields.ts';
 import type { MakerParts } from './maker-fields.ts';
 import { createMyLinks, myLinksParts } from './my-links.ts';
 import type { MyLinksParts } from './my-links.ts';
-import { createPanes, focusFree } from './pane.ts';
+import { createPanes } from './pane.ts';
 import { createOwn } from './own.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
@@ -302,25 +302,7 @@ export function startTank(): void {
         // Closed, the list looks at none: the linked fish, if still held, comes back
         look: (member) => (member ? attention.turnTo(member) : attention.lookAt(undefined)),
         linked: () => attention.linked(),
-        async report(member) {
-            const { id } = member.fish;
-            const outcome = await sendReport(id);
-            // Reported: marked so, and once a swap takes it out it does not come back this visit
-            if (outcome === 'reported') {
-                member.reported = true;
-                school?.keepOut(id);
-            } else if (outcome === 'gone') {
-                // It swims no more: it leaves the tank at once
-                if (school?.leave(id)) sayCast(school);
-                return outcome;
-            } else if (outcome === 'no-fish') {
-                // Neither hidden nor removed, or no answer: nothing sure to say, so the report failed
-                if (!(await own.gone())) return 'failed';
-            } else return outcome;
-            // The card shown takes the change
-            attention.reshow();
-            return outcome;
-        }
+        report: (member) => own.report(member)
     });
 
     // The maker, for a browser without a fish: the fish made or found comes in as the visitor's own (own.ts)
@@ -334,25 +316,11 @@ export function startTank(): void {
     });
 
     // The visitor's own links, while their fish swims: the pane changes them, and the fish as the API now keeps it
-    // takes the place of the one swimming, in its card and the list
-    const ownMember = () => school?.cast.find((member) => member.own);
+    // takes the place of the one swimming (own.ts)
     const myLinks = createMyLinks(linking, lang, panes, {
-        own: () => ownMember()?.fish,
-        saved(fish) {
-            const mine = ownMember();
-            if (!mine) return;
-            // Another fish than the one swimming here (another tab made one since): it comes in as theirs
-            if (mine.fish.id !== fish.id) return own.join({ status: 'swimming', fish });
-            mine.fish = fish;
-            list.refresh();
-            if (attention.held() === mine) attention.reshow();
-        },
-        async gone() {
-            const ours = focusFree(linking.pane, linking.button);
-            const stands = await own.gone();
-            if (stands && ours) ownLine.focus();
-            return stands;
-        },
+        own: () => own.member()?.fish,
+        saved: (fish) => own.saved(fish),
+        gone: () => own.linksGone(),
         stopped: sayOwn
     });
 
@@ -382,7 +350,12 @@ export function startTank(): void {
         myLinks,
         drawer,
         asked,
-        focus: { pane: making.pane, button: making.button, listButton: listing.button, ownLine },
+        focus: {
+            maker: { pane: making.pane, button: making.button },
+            links: { pane: linking.pane, button: linking.button },
+            listButton: listing.button,
+            ownLine
+        },
         sayOwn,
         sayLinked,
         sayCast,
@@ -502,8 +475,8 @@ export function startTank(): void {
             const mine = me ?? { status: 'none' };
             // The visitor's own fish as /api/me sees it, when the link names it: theirs to see while reports hide it,
             // and sure even when the edge still keeps a 404 from before it was made
-            const ours = fishOf(me);
-            const bringing = ours?.number === asked ? ours : answered === 'missing' ? undefined : answered;
+            const ownFish = fishOf(me);
+            const bringing = ownFish?.number === asked ? ownFish : answered === 'missing' ? undefined : answered;
             const castSize = CAST_SIZE[screen()];
             school = startSchool(world, drawer, pool, mine, castSize, {
                 entrance: arrivals.entrance(me, bringing, castSize),

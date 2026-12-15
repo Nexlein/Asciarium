@@ -1,13 +1,16 @@
 // The visitor's own fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands
 // as the API says, and what the page shows for it: the line under the count, the list's reports, the links' button
 // and the maker. One made here, or found once another tab made it, comes in as theirs; one let go from the maker's
-// open pane goes into the water its way (arrivals.ts).
+// open pane goes into the water its way (arrivals.ts). The reports it sends and the links it saves come back here.
 import type { Me, OwnFish } from '../../shared/api.ts';
+import type { Fish } from '../../shared/fish.ts';
 import type { Lang } from '../core/lang.ts';
 import { holdStill } from '../ui/motion.ts';
 import type { Arrivals } from './arrivals.ts';
 import type { Attention } from './attention.ts';
-import { loadMe } from './data.ts';
+import type { Member } from './cast.ts';
+import { loadMe, sendReport } from './data.ts';
+import type { ReportResult } from './data.ts';
 import type { ListPane } from './list.ts';
 import type { FishMaker, LetGo } from './maker.ts';
 import type { MyLinks } from './my-links.ts';
@@ -18,18 +21,24 @@ import type { Launch } from './sim.ts';
 import { madeText, ownText } from './words.ts';
 
 /** What the visitor's own fish moves: the school, once in, the fish held and linked, its way into the water, the
- * list, the maker and the links' pane, the fish drawn; the number the page's link asks for; the maker's pane and
- * button, the list's button and the line under the count, for the focus; the words under the count, the layout. */
+ * list, the maker and the links' pane, the fish drawn; the number the page's link asks for; the maker's and the links'
+ * panes and buttons, the list's button and the line under the count, for the focus; the words under the count, the
+ * layout. */
 interface OwnFrom {
     school: () => School | undefined;
-    attention: Pick<Attention, 'held' | 'linked' | 'unlink' | 'pick' | 'place' | 'offerHint'>;
+    attention: Pick<Attention, 'held' | 'linked' | 'unlink' | 'pick' | 'place' | 'reshow' | 'offerHint'>;
     arrivals: Pick<Arrivals, 'launch'>;
     list: Pick<ListPane, 'enable' | 'refresh'>;
     maker: Pick<FishMaker, 'end' | 'enable'>;
     myLinks: Pick<MyLinks, 'enable'>;
     drawer: Pick<ShownFish, 'showName'>;
     asked: number | undefined;
-    focus: { pane: HTMLElement; button: HTMLElement; listButton: HTMLElement; ownLine: HTMLElement };
+    focus: {
+        maker: { pane: HTMLElement; button: HTMLElement };
+        links: { pane: HTMLElement; button: HTMLElement };
+        listButton: HTMLElement;
+        ownLine: HTMLElement;
+    };
     /** Says this on the line under the count for the visitor's own fish ('' for nothing). */
     sayOwn: (text: string) => void;
     /** Says this under the count for the linked fish. */
@@ -53,6 +62,14 @@ export interface Own {
     gone(): Promise<boolean>;
     /** The visitor's own fish, known during the visit: it comes in as theirs if it swims or is hidden. */
     join(me: Me, line?: string, letGo?: LetGo): void;
+    /** The visitor's own fish in the cast, while it swims. */
+    member(): Member | undefined;
+    /** Its links saved: the fish as the API now keeps it. */
+    saved(fish: Fish): void;
+    /** The links' pane heard it swims no more: as `gone`, the focus on the line under the count if it was the pane's. */
+    linksGone(): Promise<boolean>;
+    /** Reports this fish, which takes a fish of one's own that swims: what came of it, shown in the tank. */
+    report(reported: Member): Promise<ReportResult>;
 }
 
 export function createOwn(from: OwnFrom): Own {
@@ -61,7 +78,7 @@ export function createOwn(from: OwnFrom): Own {
     // the words are laid out again. The focus goes to the list's button, or to that line when the list is not there,
     // unless the visitor put it elsewhere while the fish went
     const found = (me: Exclude<Me, { status: 'none' }>, letGo?: LetGo) => {
-        const ours = focusFree(focus.pane, focus.button);
+        const ours = focusFree(focus.maker.pane, focus.maker.button);
         maker.end();
         // A fish made or found swimming says so; any other status, where it stands (join's default)
         join(me, me.status === 'swimming' ? madeText(me.fish.name, lang) : undefined, letGo);
@@ -125,5 +142,42 @@ export function createOwn(from: OwnFrom): Own {
         into.draw();
         if (launched.way === 'at' && !holdStill()) from.drawer.showName(me.fish.id);
     };
-    return { found, show, gone, join };
+    const member = () => school()?.cast.find((swimming) => swimming.own);
+    // The fish as the API now keeps it takes the place of the one swimming, in its card and the list
+    const saved = (fish: Fish) => {
+        const mine = member();
+        if (!mine) return;
+        // Another fish than the one swimming here (another tab made one since): it comes in as theirs
+        if (mine.fish.id !== fish.id) return join({ status: 'swimming', fish });
+        mine.fish = fish;
+        list.refresh();
+        if (attention.held() === mine) attention.reshow();
+    };
+    const linksGone = async () => {
+        const ours = focusFree(focus.links.pane, focus.links.button);
+        const stands = await gone();
+        if (stands && ours) focus.ownLine.focus();
+        return stands;
+    };
+    const report = async (reported: Member): Promise<ReportResult> => {
+        const { id } = reported.fish;
+        const outcome = await sendReport(id);
+        const swimming = school();
+        // Reported: marked so, and once a swap takes it out it does not come back this visit
+        if (outcome === 'reported') {
+            reported.reported = true;
+            swimming?.keepOut(id);
+        } else if (outcome === 'gone') {
+            // It swims no more: it leaves the tank at once
+            if (swimming?.leave(id)) from.sayCast(swimming);
+            return outcome;
+        } else if (outcome === 'no-fish') {
+            // Neither hidden nor removed, or no answer: nothing sure to say, so the report failed
+            if (!(await gone())) return 'failed';
+        } else return outcome;
+        // The card shown takes the change
+        attention.reshow();
+        return outcome;
+    };
+    return { found, show, gone, join, member, saved, linksGone, report };
 }

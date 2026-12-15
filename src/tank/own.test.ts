@@ -66,7 +66,12 @@ function start() {
         myLinks: { enable: vi.fn() },
         drawer: { showName: vi.fn() },
         asked: 1,
-        focus: { pane: part(), button: part(), listButton: part(), ownLine: part() },
+        focus: {
+            maker: { pane: part(), button: part() },
+            links: { pane: part(), button: part() },
+            listButton: part(),
+            ownLine: part()
+        },
         sayOwn: (text) => said.own.push(text),
         sayLinked: (text) => said.linked.push(text),
         sayCast: vi.fn(),
