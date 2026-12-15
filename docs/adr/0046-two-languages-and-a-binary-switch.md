@@ -30,6 +30,12 @@ A third language is more than a dictionary. Beyond `Lang`, `LANGS`, `LOCALES` an
 - **The redirect** of the bare folder (`/fr` to `/fr/`) in `vercel.json`.
 - **The bar's switch**: `renderPage` in `vite-plugins/pages.ts` fills one "other" link, and `src/i18n/dictionaries.test.ts` checks it names English and French. More languages mean a menu in `src/ui/bar.html`.
 - **Plural forms**: `isOne` keeps "one" and "other" only; a language with more forms (few, many) needs more texts per count.
+- **The "one" texts** write 1 itself ("1 fish", "Un poisson" in `src/i18n/en.ts` and `fr.ts`): a language whose "one" covers other numbers (Icelandic's 21) needs `{count}` in them.
 - **Right to left**: the CSS uses physical sides (`left`, `margin-left`) in places, not logical ones.
 - **The name filter** (`server/words.ts`) checks the English and French lists only ([ADR 0004](0004-moderation.md)); a new language needs its own list, or its words pass.
 - **Numbers read aloud** as its screen readers read them ([ADR 0019](0019-list-in-words.md)).
+- **The portfolio link**: `link.portfolio` (`renderPage`) points to nexlein.dev in the same language, so the portfolio needs that language too.
+- **Lighthouse** checks `/` and `/fr/` only (`config/lighthouserc.json`).
+- **The tests and notes**: e2e specs name `/fr/` and French words, and `CLAUDE.md` says "EN + FR".
+- **Names** take Latin script only ([ADR 0004](0004-moderation.md)): a language in another script cannot name its fish in it.
+- **Fonts**: the head script preloads the Latin font subsets only (`vite-plugins/head.ts`); others load later, by `unicode-range`.
