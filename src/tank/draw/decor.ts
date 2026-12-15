@@ -14,14 +14,16 @@ import { stalk, turns } from '../seabed/pieces.ts';
 import { between, drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 
-/** Snow specks on a wide screen and on a phone; a third of them in front, big and out of focus. */
-const SNOW = { wide: 26, phone: 12 } as const;
+/** How many snow specks fall, on a wide screen and on a phone, drawn each time the snow starts; a third of them in
+ * front, big and out of focus. */
+const SNOW = { wide: [22, 30], phone: [9, 15] } as const;
 
 /** What each visit draws the decor's looks from. Stalks: how many rows high, and where they stand: the far ones each
  * in its part of the width, in percent, the near ones each this many pixels in from its side. Rays: the first `first`
  * percent in, each next `gap` further, as the page places them (src/styles/tank/water.css), up to `stray` percent off
  * its place, slanted and as wide as drawn. The surface: one length of
- * its wave, in characters, which it drifts by (`startStill`). */
+ * its wave, in characters, which it drifts by (`startStill`); a run of `~` is drawn at `runs` of the draws, else a
+ * ripple on its own, and a gap of spaces after each, as long as drawn. */
 const DRAWN = {
     far: {
         rows: [9, 16],
@@ -32,18 +34,49 @@ const DRAWN = {
     },
     front: { rows: [8, 13], inset: [8, 70] },
     ray: { first: 10, gap: 17, stray: 5, slant: [8, 20], width: [160, 260] },
-    wave: 28
+    wave: { length: 28, runs: 0.75, run: [1, 3], gap: [1, 2] }
 } as const;
+
+/** How the decor moves, drawn for each piece as it starts: kelp leans and rays swing either way by `swing` degrees,
+ * a ray from dim to bright, each over its own `period` each way, in milliseconds, from anywhere in its round trip;
+ * the surface drifts its wave's length in `period`. Snow falls at `near` or `far` pixels a second, from `above` pixels
+ * over the tank to `below` pixels under it, and drifts across by `drift` pixels. */
+const MOTION = {
+    kelp: { swing: [5, 10], period: [4500, 6900] },
+    ray: { swing: [3, 5], dim: 0.35, bright: 0.9, period: [14_000, 24_000] },
+    surface: { period: [24_000, 36_000] },
+    snow: { near: [9, 14], far: [5, 10], above: 30, below: 60, drift: [-20, 20] }
+} as const;
+
+/** A swaying piece's motion, drawn within MOTION: how far it leans or swings either way, in degrees, how long each
+ * way takes, in milliseconds, and its start, anywhere in its round trip (a delay of none down to two ways). */
+export function swayOf(random: Random, kind: 'kelp' | 'ray'): { angle: number; duration: number; delay: number } {
+    const { swing, period } = MOTION[kind];
+    const angle = within(random, swing);
+    const duration = within(random, period);
+    return { angle, duration, delay: -between(random, 0, 2 * duration) };
+}
+
+/** A snow speck's fall down a tank `height` pixels high, drawn within MOTION: how long it takes, in milliseconds, and
+ * how far it drifts across, in pixels. */
+export function fallOf(random: Random, near: boolean, height: number): { duration: number; drift: number } {
+    const { snow } = MOTION;
+    return {
+        duration: ((height + snow.below) / within(random, near ? snow.near : snow.far)) * 1000,
+        drift: within(random, snow.drift)
+    };
+}
 
 /** One length of the surface's wave: runs of one to three `~`, now and then another ripple on its own, a space or two
  * between them. */
 export function wave(random: Random): string {
+    const { length, runs, run, gap } = DRAWN.wave;
     let drawn = '';
-    while (drawn.length < DRAWN.wave) {
-        const run = random() < 0.75 ? '~'.repeat(1 + Math.floor(random() * 3)) : glyph(random, GLYPHS.wave);
-        drawn += run + ' '.repeat(1 + Math.floor(random() * 2));
+    while (drawn.length < length) {
+        drawn += random() < runs ? '~'.repeat(drawCount(random, run)) : glyph(random, GLYPHS.wave);
+        drawn += ' '.repeat(drawCount(random, gap));
     }
-    return drawn.slice(0, DRAWN.wave - 1) + ' ';
+    return drawn.slice(0, length - 1) + ' ';
 }
 
 /** Draws the decor's looks over the page's own: each stalk's height, turns and place, each ray's place, slant and
@@ -73,7 +106,7 @@ function dress(tank: HTMLElement, random: Random): void {
         });
     const surface = tank.querySelector('.tank-wave');
     if (surface?.textContent)
-        surface.textContent = wave(random).repeat(Math.round(surface.textContent.length / DRAWN.wave));
+        surface.textContent = wave(random).repeat(Math.round(surface.textContent.length / DRAWN.wave.length));
 }
 
 /** An endless animation, started paused while the visitor holds animations paused: the seabed's life runs on it too
@@ -100,30 +133,27 @@ export function startDecor(tank: HTMLElement, pixelShare: number): Decor {
     const startStill = () => {
         // Kelp leans from its foot, each stalk at its own pace
         for (const kelp of tank.querySelectorAll('.kelp')) {
-            const lean = between(Math.random, 5, 10);
+            const { angle, duration, delay } = swayOf(Math.random, 'kelp');
             still.push(
-                endless(kelp, [{ transform: `skewX(${-lean}deg)` }, { transform: `skewX(${lean}deg)` }], {
-                    duration: 5700,
-                    delay: -between(Math.random, 0, 11_400),
+                endless(kelp, [{ transform: `skewX(${-angle}deg)` }, { transform: `skewX(${angle}deg)` }], {
+                    duration,
+                    delay,
                     direction: 'alternate',
                     easing: 'ease-in-out'
                 })
             );
         }
+        const { dim, bright } = MOTION.ray;
         for (const ray of tank.querySelectorAll('.ray')) {
+            const { angle, duration, delay } = swayOf(Math.random, 'ray');
             still.push(
                 endless(
                     ray,
                     [
-                        { transform: 'rotate(-4deg)', opacity: 0.35 },
-                        { transform: 'rotate(4deg)', opacity: 0.9 }
+                        { transform: `rotate(${(-angle).toFixed(1)}deg)`, opacity: dim },
+                        { transform: `rotate(${angle.toFixed(1)}deg)`, opacity: bright }
                     ],
-                    {
-                        duration: between(Math.random, 14_000, 24_000),
-                        delay: -between(Math.random, 0, 20_000),
-                        direction: 'alternate',
-                        easing: 'ease-in-out'
-                    }
+                    { duration, delay, direction: 'alternate', easing: 'ease-in-out' }
                 )
             );
         }
@@ -131,9 +161,11 @@ export function startDecor(tank: HTMLElement, pixelShare: number): Decor {
         const surface = tank.querySelector('.tank-wave');
         if (surface)
             still.push(
-                endless(surface, [{ transform: 'translateX(0)' }, { transform: `translateX(-${DRAWN.wave}ch)` }], {
-                    duration: 30_000
-                })
+                endless(
+                    surface,
+                    [{ transform: 'translateX(0)' }, { transform: `translateX(-${DRAWN.wave.length}ch)` }],
+                    { duration: within(Math.random, MOTION.surface.period) }
+                )
             );
     };
 
@@ -149,7 +181,8 @@ export function startDecor(tank: HTMLElement, pixelShare: number): Decor {
         const mid = tank.querySelector('.plane-mid');
         const front = tank.querySelector('.plane-front');
         if (!mid || !front) return;
-        const count = SNOW[screen()];
+        const count = drawCount(Math.random, SNOW[screen()]);
+        const { above, below } = MOTION.snow;
         for (let i = 0; i < count; i++) {
             const near = i % 3 === 0;
             const element = document.createElement('span');
@@ -160,14 +193,13 @@ export function startDecor(tank: HTMLElement, pixelShare: number): Decor {
             (near ? front : mid).append(element);
             // Across the tank's width, in its plane, which overhangs the tank
             const x = OVERHANG + between(Math.random, 0, width);
-            // Pixels per second: the near specks fall faster
-            const duration =
-                ((height + 60) / (near ? between(Math.random, 9, 14) : between(Math.random, 5, 10))) * 1000;
+            // The near specks fall faster
+            const { duration, drift } = fallOf(Math.random, near, height);
             const animation = endless(
                 element,
                 [
-                    { transform: `translate(${x.toFixed(0)}px, -30px)` },
-                    { transform: `translate(${(x + between(Math.random, -20, 20)).toFixed(0)}px, ${height + 60}px)` }
+                    { transform: `translate(${x.toFixed(0)}px, -${above}px)` },
+                    { transform: `translate(${(x + drift).toFixed(0)}px, ${height + below}px)` }
                 ],
                 { duration, delay: -between(Math.random, 0, duration) }
             );
