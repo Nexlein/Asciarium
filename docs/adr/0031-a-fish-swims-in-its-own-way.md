@@ -43,3 +43,7 @@ Every fish swam the same way: the same wave through the body, the same beat, an 
 
 - The mechanics tests give their fish the plain swim, so they measure the world's own ways and not a personality.
 - Tests: `src/tank/personality.test.ts` (the same for the same id, a fair share of each turn, gait and path, heights all over the tank, energy, every setting in range), `src/tank/sim/swim.test.ts` (strokes, rests, mood, waves, roams, tilt, moves, habits, held mid-hop, a tap from a glide or a rest, levelled under the pause, no jump in a crowded tank), `src/tank/render.test.ts` (the wave of a body, the lean, the swing), `e2e/tank-fish.spec.ts` (no character leaning and no fish tilted under the pause and reduced motion).
+
+## Errata
+
+- 2026-12-15, Consequences, where it goes and its tests: `src/tank/sim.ts`, `src/tank/sim.test.ts` → `src/tank/sim/swim.ts`, `src/tank/sim/swim.test.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))

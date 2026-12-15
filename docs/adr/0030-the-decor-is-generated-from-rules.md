@@ -23,3 +23,7 @@ On the preview of the random seabed the owner still saw pieces repeat: a flower'
 - `pieces.test.ts` holds each generator to many shapes from many seeds: a generator that falls back to a few shapes fails it.
 - A character outside the font's files fails `glyphs.test.ts`, on the families and on whole floors.
 - The visual tests fix `Math.random`, so every drawn look stays the same there; `npm run gallery` shows real floors from many seeds, to judge the variety by eye.
+
+## Errata
+
+- 2026-12-15, Decision, Over the floor too: `bubbleLooks` in `sim.ts` → in `sim/bubbles.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))

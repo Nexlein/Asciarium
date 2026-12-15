@@ -51,3 +51,4 @@
 - 2026-12-06, Decision, Renderer: "each frame sets `style.transform` and nothing else" → "each frame sets `style.transform`, and `opacity` while a fish fades in or out (a swap)"
 - 2026-12-08, Context, the look: "four planes" → "five planes", the near fish among them (`DRIFT` in `src/tank/parallax.ts`)
 - 2026-12-08, Decision, Renderer: the erratum of 2026-12-06, listed only → made in the row
+- 2026-12-15, Decision, World: `src/tank/sim.ts` → `src/tank/sim.ts`, its modules in `src/tank/sim/`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))

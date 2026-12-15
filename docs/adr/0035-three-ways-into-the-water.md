@@ -28,3 +28,8 @@ A fish made joined the tank at once ([ADR 0022](0022-make-a-fish-in-the-page.md)
 - A resize while a fish comes in keeps it as far out; a tap leaves a fish past a wall alone.
 - Tests: `src/tank/launch.test.ts` (the draw, every range and its ends, the swim's path and frames, the dive), `src/tank/sim/entering.test.ts` (each way in the world, held, the pause, a resize), `src/tank/school.test.ts`, `src/tank/render.test.ts`, `e2e/tank-maker.spec.ts` (each way, its hand-off, the pause during each, Escape).
 - Revisit if a way looks wrong on a screen size or a browser, or to add a fourth way: a row in `LAUNCH`, a branch in `planLaunch` and `launch`.
+
+## Errata
+
+- 2026-12-15, Decision, The water: `launch` in `src/tank/tank.ts` → in `src/tank/arrivals.ts`, the boot split out of tank.ts ([#116](https://github.com/Nexlein/Asciarium/pull/116))
+- 2026-12-15, Decision, In, and Consequences, the world and its tests: `src/tank/sim.ts`, `src/tank/sim.test.ts` → `src/tank/sim/entering.ts`, `src/tank/sim/entering.test.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))

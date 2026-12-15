@@ -26,3 +26,7 @@ Every 25 to 40 seconds, one fish of the cast faded out where it swam as another 
 - Up to two fish may leave at once: a slow exit past a wall still under way when the next swap comes.
 - The visitor's own fish arriving pushes a fish out by the same ways.
 - Tests: `src/tank/exits.test.ts`, `src/tank/sim/leaving.test.ts`, `src/tank/school.test.ts`, `e2e/tank-swap.spec.ts`.
+
+## Errata
+
+- 2026-12-15, Decision, Past a wall, and Consequences, the tests: `src/tank/sim.ts`, `src/tank/sim.test.ts` → `src/tank/sim/swim.ts`, `src/tank/sim/leaving.test.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))

@@ -29,3 +29,8 @@ The page opened straight on the tank, every fish already swimming. The owner wan
 - The sky, the sea, the splash and the rush are four empty layers in `index.html`, painted by `src/tank/descent-view.ts` and emptied once under the water.
 - Tests: `src/tank/sky.test.ts` (the light by the hour, the sun and the moon, the moon's phase, the weather's weights, the pieces), `src/tank/descent.test.ts` (every range, the schools, the visitor's fish first), `src/tank/sim/entering.test.ts` (a fall and a rise in the world), `src/tank/school.test.ts` (the first cast coming in), `e2e/tank-descent.spec.ts`. Every other spec lands the descent as the page loads (`landed` in `e2e/fixtures.ts`); the visual tests run with motion reduced, so they never see it.
 - Revisit if the descent tires returning visitors (play it once a day, say), or to add a piece of the sky or a way in: a range in `SKY` or a row in `ENTRY`.
+
+## Errata
+
+- 2026-12-15, Consequences, the water: `water` in `src/tank/tank.ts` → in `src/tank/arrivals.ts`, the boot split out of tank.ts ([#116](https://github.com/Nexlein/Asciarium/pull/116))
+- 2026-12-15, Consequences, the world and its tests: `src/tank/sim.ts`, `src/tank/sim.test.ts` → `src/tank/sim/entering.ts`, `src/tank/sim/entering.test.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))

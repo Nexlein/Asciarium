@@ -34,3 +34,4 @@ A fish turned round by slowing to a stop and swapping its text for the mirrored 
 ## Errata
 
 - 2026-12-13, Decision, the world: `endTurns` → `settleWorld`, renamed as it also ends a dive and brings a fish past a wall into the tank ([ADR 0035](0035-three-ways-into-the-water.md))
+- 2026-12-15, Consequences, the world and its tests: `src/tank/sim.ts`, `src/tank/sim.test.ts` → `src/tank/sim/swim.ts` and `turning.ts`, `src/tank/sim/turning.test.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))
