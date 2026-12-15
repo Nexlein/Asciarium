@@ -5,41 +5,33 @@
 // the fish as the API now keeps it (own.ts). Built with textContent.
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
+import { partsIn } from '../../ui/parts.ts';
 import { saveLinks } from '../client.ts';
 import type { LinksOutcome } from '../client.ts';
 import { linkFields } from '../maker/link-fields.ts';
 import type { LinkFields } from '../maker/link-fields.ts';
-import { focusFree } from './pane.ts';
+import { busyWhile, focusFree } from './pane.ts';
 import type { Panes } from './pane.ts';
 import { paint } from '../draw/render.ts';
 import { linkErrorText, linksText } from '../words.ts';
 
-/** The pane's parts in the page (index.html): the button beside the count, and in the pane the fish and its name,
- * the place for the fields, the line that says what became of the links sent, and its two buttons. */
-export interface MyLinksParts {
-    button: HTMLButtonElement;
-    pane: HTMLFormElement;
-    fish: HTMLElement;
-    name: HTMLElement;
-    fields: HTMLElement;
-    said: HTMLElement;
-    save: HTMLButtonElement;
-    close: HTMLButtonElement;
+/** The pane's parts under the words (index.html), or undefined when one is missing: the button beside the count, and
+ * in the pane the fish and its name, the place for the fields, the line that says what became of the links sent, and
+ * its two buttons. */
+export function myLinksParts(words: HTMLElement) {
+    return partsIn(words, {
+        button: ['.intro-links', HTMLButtonElement],
+        pane: ['.links-pane', HTMLFormElement],
+        fish: ['.links-fish', HTMLElement],
+        name: ['.links-name', HTMLElement],
+        fields: ['.links-fields', HTMLElement],
+        said: ['.links-said', HTMLElement],
+        save: ['.links-save', HTMLButtonElement],
+        close: ['.links-close', HTMLButtonElement]
+    });
 }
 
-/** The pane's parts under the words, or undefined when one is missing. */
-export function myLinksParts(words: HTMLElement): MyLinksParts | undefined {
-    const button = words.querySelector<HTMLButtonElement>('.intro-links');
-    const pane = words.querySelector<HTMLFormElement>('.links-pane');
-    const fish = pane?.querySelector<HTMLElement>('.links-fish');
-    const name = pane?.querySelector<HTMLElement>('.links-name');
-    const fields = pane?.querySelector<HTMLElement>('.links-fields');
-    const said = pane?.querySelector<HTMLElement>('.links-said');
-    const save = pane?.querySelector<HTMLButtonElement>('.links-save');
-    const close = pane?.querySelector<HTMLButtonElement>('.links-close');
-    if (!button || !pane || !fish || !name || !fields || !said || !save || !close) return undefined;
-    return { button, pane, fish, name, fields, said, save, close };
-}
+type MyLinksParts = NonNullable<ReturnType<typeof myLinksParts>>;
 
 /** What the pane asks of the page. */
 interface MyLinksHandlers {
@@ -104,23 +96,17 @@ export function createMyLinks(parts: MyLinksParts, lang: Lang, panes: Panes, to:
         // Kept, or the fish gone (the tank says where it stands): nothing more to say under the count
         if (pane.hidden && result !== 'saved' && result !== 'no-fish') to.stopped(text);
     };
-    // One at a time: the button keeps the focus while the links go (aria-disabled), and a second press does nothing
-    let sending = false;
+    // One at a time: a second press while the links go does nothing (busyWhile)
     pane.addEventListener('submit', (event) => {
         event.preventDefault();
-        if (sending || !fields) return;
         const from = fields;
-        if (!from.check()) return;
-        sending = true;
-        save.setAttribute('aria-disabled', 'true');
-        said.textContent = '';
-        const sent = from.sent();
-        void saveLinks(sent)
-            .then((outcome) => afterSave(outcome, from, JSON.stringify(sent)))
-            .finally(() => {
-                sending = false;
-                save.removeAttribute('aria-disabled');
-            });
+        if (!from) return;
+        void busyWhile(save, () => {
+            if (!from.check()) return undefined;
+            said.textContent = '';
+            const sent = from.sent();
+            return saveLinks(sent).then((outcome) => afterSave(outcome, from, JSON.stringify(sent)));
+        });
     });
     close.addEventListener('click', () => glass.leave());
 

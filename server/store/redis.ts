@@ -170,13 +170,13 @@ for i = 1, 2 do
 end
 return 'done'`;
 
-// A backup into an empty store (scripts/moderate.ts), in batches of fish. The first batch checks that the store holds no
-// fish, then sets the numbers taken, so a visitor's fish made meanwhile takes the next one, and `restoring` to the
+// A backup into an empty store (scripts/moderate.ts), in batches of fish. The first batch checks that the store holds
+// no fish, then sets the numbers taken, so a visitor's fish made meanwhile takes the next one, and `restoring` to the
 // backup's digest for a day. While it holds that digest, the same backup's batches go on: a cut import run again writes
-// only the fish not there yet, so what the owner or a visitor changed since stays. The last batch leaves `done:<digest>`
-// for a day, so a run whose answer was lost, run again, says done. KEYS: `fish-made`, the tank, `moderation`,
-// `restoring`, then this batch's fish. ARGV: the digest, the numbers taken, 1 on the first batch, 1 on the last, then
-// each fish's status, JSON (empty for a removed one), number, and 1 when it waits for the owner
+// only the fish not there yet, so what the owner or a visitor changed since stays. The last batch leaves
+// `done:<digest>` for a day, so a run whose answer was lost, run again, says done. KEYS: `fish-made`, the tank,
+// `moderation`, `restoring`, then this batch's fish. ARGV: the digest, the numbers taken, 1 on the first batch, 1 on
+// the last, then each fish's status, JSON (empty for a removed one), number, and 1 when it waits for the owner
 const LOAD = `
 local marker = redis.call('GET', KEYS[4])
 if marker == 'done:' .. ARGV[1] then return 'done' end
@@ -279,10 +279,19 @@ export class RedisStore implements OwnerStore {
         return result;
     }
 
+    /** One command's answer that is a list of strings: members, ids. */
+    async #strings(command: Command): Promise<string[]> {
+        return (await this.#one(command)) as string[];
+    }
+
+    /** One command's answer that is a list of the tank's members: each a fish's JSON. */
+    async #fishList(command: Command): Promise<Fish[]> {
+        return (await this.#strings(command)).map(parseFish);
+    }
+
     async list(count: number): Promise<Fish[]> {
         if (count <= 0) return [];
-        const members = await this.#one(['ZREVRANGE', 'tank', 0, count - 1]);
-        return (members as string[]).map((member) => JSON.parse(member) as Fish);
+        return this.#fishList(['ZREVRANGE', 'tank', 0, count - 1]);
     }
 
     async find(id: string): Promise<FishState | undefined> {
@@ -369,7 +378,7 @@ export class RedisStore implements OwnerStore {
     }
 
     async waiting(now: number, windowMs: number): Promise<Waiting[]> {
-        const ids = (await this.#one(['SMEMBERS', 'moderation'])) as string[];
+        const ids = await this.#strings(['SMEMBERS', 'moderation']);
         if (ids.length === 0) return [];
         const results = await this.run(
             ids.flatMap((id) => [
@@ -387,13 +396,12 @@ export class RedisStore implements OwnerStore {
 
     /** The tank's sorted set scores each swimming fish by its number. */
     async numbered(number: number): Promise<Fish | undefined> {
-        const [member] = (await this.#one(['ZRANGE', 'tank', number, number, 'BYSCORE'])) as string[];
-        return member === undefined ? undefined : (JSON.parse(member) as Fish);
+        const [fish] = await this.#fishList(['ZRANGE', 'tank', number, number, 'BYSCORE']);
+        return fish;
     }
 
     async search({ kind, name }: Search, most: number): Promise<Fish[]> {
-        const members = await this.#one(evalCommand(SEARCH, ['tank'], [kind, name, most]));
-        return (members as string[]).map((member) => JSON.parse(member) as Fish);
+        return this.#fishList(evalCommand(SEARCH, ['tank'], [kind, name, most]));
     }
 
     async #change(script: string, id: string, ...more: number[]): Promise<OwnerOutcome> {
@@ -511,6 +519,11 @@ export class RedisStore implements OwnerStore {
 function stateOf(id: string, fields: unknown): FishState | undefined {
     const [status, json, number] = fields as (string | null)[];
     if (status === 'removed') return { status, id, number: Number(number) };
-    if ((status === 'swimming' || status === 'hidden') && json) return { status, fish: JSON.parse(json) as Fish };
+    if ((status === 'swimming' || status === 'hidden') && json) return { status, fish: parseFish(json) };
     return undefined;
+}
+
+/** A fish from its JSON, as the store keeps it. */
+function parseFish(json: string): Fish {
+    return JSON.parse(json) as Fish;
 }

@@ -67,7 +67,7 @@ test.describe('as the page arrives', () => {
         // The latest plunge, then the latest a fish shows after it (no school here): the world's seconds
         const last = DESCENT.start[1] + DESCENT.sink[1] * DESCENT.plunge + ENTRY.after[1];
         await expect(page.locator('.tank .fish')).toHaveCount(size, simWait(last));
-        const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+        const seen = await page.evaluate<number[]>('seen');
         expect(seen[0]).toBeLessThan(size);
         expect(seen.at(-1)).toBe(size);
     });

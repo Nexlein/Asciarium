@@ -8,6 +8,7 @@
 // the button, the pause turns it off: no food falls in still water. Nothing is sent: the crumbs are this visit's only.
 import type { Lang } from '../../core/lang.ts';
 import { holdStill, prefersReducedMotion } from '../../ui/motion.ts';
+import { partsIn } from '../../ui/parts.ts';
 import { FOOD } from '../pixel-art/icons.ts';
 import { showIcon } from './pill.ts';
 import { fedText, fullText } from '../words.ts';
@@ -15,20 +16,18 @@ import { fedText, fullText } from '../words.ts';
 /** How long the status line keeps what it said, in milliseconds: emptied, it says the same again for the next pinch. */
 const SAID_FOR = 4000;
 
-export interface FeedParts {
-    tank: HTMLElement;
-    button: HTMLButtonElement;
-    icon: HTMLElement;
-    said: HTMLElement;
+/** The Feed button's parts (index.html), or undefined when one is missing: the tank, the button under the words, its
+ * icon, and the status line. */
+export function feedParts(tank: HTMLElement, words: HTMLElement) {
+    const found = partsIn(words, {
+        button: ['.intro-feed', HTMLButtonElement],
+        icon: ['.intro-feed .pill-icon', HTMLElement],
+        said: ['.intro-fed', HTMLElement]
+    });
+    return found && { tank, ...found };
 }
 
-export function feedParts(tank: HTMLElement, words: HTMLElement): FeedParts | undefined {
-    const button = words.querySelector<HTMLButtonElement>('.intro-feed');
-    const icon = button?.querySelector<HTMLElement>('.pill-icon');
-    const said = words.querySelector<HTMLElement>('.intro-fed');
-    if (!button || !icon || !said) return undefined;
-    return { tank, button, icon, said };
-}
+type FeedParts = NonNullable<ReturnType<typeof feedParts>>;
 
 /** What the page does with the visitor's food. */
 export interface FeedHandlers {

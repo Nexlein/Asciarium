@@ -16,11 +16,11 @@ import { linkList } from '../card/link-rows.ts';
 import type { Panes } from '../panes/pane.ts';
 import { copier } from '../card/fish-link.ts';
 import { showIcon } from '../panes/pill.ts';
+import { partsIn } from '../../ui/parts.ts';
 import { DOWNLOAD } from '../pixel-art/icons.ts';
 import { createReporting, reportParts } from './report.ts';
-import type { ReportParts } from './report.ts';
 import { createSearch, searchParts } from './search.ts';
-import type { SearchHandlers, SearchParts } from './search.ts';
+import type { SearchHandlers } from './search.ts';
 import { linksOfText, spokenText } from '../words.ts';
 
 /** Letters typed less than this apart, in milliseconds, make one search. */
@@ -42,56 +42,30 @@ export function typedRow(names: readonly string[], from: number, typed: string, 
     return -1;
 }
 
-/** The list's parts in the page (index.html): the button, the pane, the search over the rows, the list of rows, the
- * place for the links of the fish chosen, and its foot, which downloads the picture of the fish chosen, copies its link
- * and reports it. */
-export interface ListParts {
-    button: HTMLButtonElement;
-    pane: HTMLElement;
-    search: SearchParts;
-    rows: HTMLElement;
-    links: HTMLElement;
-    download: HTMLButtonElement;
-    /** Download's icon, filled here. */
-    downloadIcon: HTMLElement;
-    copy: HTMLButtonElement;
-    /** Copy link's icon, filled here. */
-    copyIcon: HTMLElement;
-    /** The line that says what became of a copy, to screen readers. */
-    copied: HTMLElement;
-    foot: ReportParts;
+/** The list's parts under the words (index.html), or undefined when one is missing: the button, the pane, the search
+ * over the rows, the list of rows, the place for the links of the fish chosen, and its foot, which downloads the
+ * picture of the fish chosen, copies its link and reports it. */
+export function listParts(words: HTMLElement) {
+    const found = partsIn(words, {
+        button: ['.intro-list', HTMLButtonElement],
+        pane: ['.fish-list', HTMLElement],
+        rows: ['.fish-list-rows', HTMLElement],
+        links: ['.fish-list-links', HTMLElement],
+        download: ['.fish-download', HTMLButtonElement],
+        /** Download's icon, filled here. */
+        downloadIcon: ['.fish-download .pill-icon', HTMLElement],
+        copy: ['.fish-copy', HTMLButtonElement],
+        /** Copy link's icon, filled here. */
+        copyIcon: ['.fish-copy .pill-icon', HTMLElement],
+        /** The line that says what became of a copy, to screen readers. */
+        copied: ['.fish-copied', HTMLElement]
+    });
+    const search = found && searchParts(found.pane);
+    const foot = found && reportParts(found.pane);
+    return found && search && foot ? { ...found, search, foot } : undefined;
 }
 
-/** The list's parts under the words, or undefined when one is missing. */
-export function listParts(words: HTMLElement): ListParts | undefined {
-    const button = words.querySelector<HTMLButtonElement>('.intro-list');
-    const pane = words.querySelector<HTMLElement>('.fish-list');
-    const search = pane && searchParts(pane);
-    const rows = pane?.querySelector<HTMLElement>('.fish-list-rows');
-    const links = pane?.querySelector<HTMLElement>('.fish-list-links');
-    const footParts = pane && reportParts(pane);
-    const foot = footParts?.foot;
-    const download = foot?.querySelector<HTMLButtonElement>('.fish-download');
-    const downloadIcon = download?.querySelector<HTMLElement>('.pill-icon');
-    const copy = foot?.querySelector<HTMLButtonElement>('.fish-copy');
-    const copyIcon = copy?.querySelector<HTMLElement>('.pill-icon');
-    const copied = foot?.querySelector<HTMLElement>('.fish-copied');
-    if (
-        !button ||
-        !pane ||
-        !search ||
-        !rows ||
-        !links ||
-        !download ||
-        !downloadIcon ||
-        !copy ||
-        !copyIcon ||
-        !copied ||
-        !footParts
-    )
-        return undefined;
-    return { button, pane, search, rows, links, download, downloadIcon, copy, copyIcon, copied, foot: footParts };
-}
+type ListParts = NonNullable<ReturnType<typeof listParts>>;
 
 /** What the list asks of the page. */
 interface ListHandlers {

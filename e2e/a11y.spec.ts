@@ -18,6 +18,9 @@ import { answer, answerMaking, answerSearch, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { openMaker, reachedMiddle } from './tank.ts';
 
+/** The page's window, axe put in it. */
+type AxeWindow = typeof window & { axe: typeof axe };
+
 /** axe's tags for the WCAG 2.2 AA success criteria: those of 2.0, 2.1 and 2.2, levels A and AA. */
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -28,7 +31,7 @@ const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
  * them. */
 function violations(page: Page) {
     return page.evaluate(async (tags) => {
-        const found = await (window as unknown as { axe: typeof axe }).axe.run(
+        const found = await (window as AxeWindow).axe.run(
             { include: [document], exclude: [['.dunes'], ['.seabed']] },
             { runOnly: { type: 'tag', values: tags } }
         );

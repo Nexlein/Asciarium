@@ -557,7 +557,9 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                     drawn.turning = turn && {
                         turn,
                         characters: turnCharacters(drawn.member.fish, facing),
-                        glyphs: [...drawn.line.querySelectorAll<HTMLElement>('.fish-glyph')],
+                        glyphs: [...drawn.line.querySelectorAll('.fish-glyph')].filter(
+                            (glyph) => glyph instanceof HTMLElement
+                        ),
                         looks: [],
                         seconds: -1
                     };
@@ -566,7 +568,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 // Its mouth, the head's last character, opens on a crumb and shuts: the other way's character a moment
                 const open = drawn.swims && !turn && mouthOpen(swimmer.eating.gulp);
                 if (open !== drawn.open) {
-                    const glyphs = drawn.line.querySelectorAll<HTMLElement>('.fish-glyph');
+                    const glyphs = drawn.line.querySelectorAll('.fish-glyph');
                     const mouth = facing === 'right' ? glyphs[glyphs.length - 1] : glyphs[0];
                     if (mouth) mouth.textContent = mouth.textContent === '>' ? '<' : '>';
                     drawn.open = open;

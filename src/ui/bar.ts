@@ -31,7 +31,7 @@ export function initBar(): void {
         withStorage((storage) => storage.setItem(LANG_KEY, langLink.hreflang));
     });
 
-    const themes = [...bar.querySelectorAll<HTMLButtonElement>('[data-theme-id]')];
+    const themes = [...bar.querySelectorAll('[data-theme-id]')].filter((button) => button instanceof HTMLButtonElement);
     const applyTheme = (theme: Theme) => {
         root.dataset.theme = theme;
         paintThemeColor(theme);
