@@ -7,7 +7,7 @@
 import { OVERHANG } from '../bounds.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import { clamp } from '../world/sim.ts';
-import { drawNear, drawOne, seeded, shuffled } from '../world/chance.ts';
+import { drawCount, drawNear, drawOne, drawWeighted, seeded, shuffled } from '../world/chance.ts';
 import { styler } from '../world/mix.ts';
 import type { Mix } from '../world/mix.ts';
 import * as motifs from './motifs.ts';
@@ -18,18 +18,21 @@ import type { Sprite } from './grid.ts';
 import { createGround, farDunes } from './ground.ts';
 import { crab, hermit, shrimp } from './figures.ts';
 import { ROAM, dress } from './pixels.ts';
-import { SHELL_SHARE, trinket } from './pieces.ts';
+import { trinket } from './pieces.ts';
 import { ANEMONE, anemoneBed, creature, garden, meadow, posy, reef, star, trinketPart, wreck } from './scenes.ts';
 import type { Lay, Part } from './scenes.ts';
 import type { Living, Seabed } from './types.ts';
 
 /** The grid's rows: the highest a rock and what stands on it reach, over the highest dune. */
 const ROWS = 24;
-/** The footer's sediment, in rows. */
-const SEDIMENT = 10;
+/** The footer's sediment, in rows, and its grains: a dot at `dot` of the draws, else a colon at `colon`, else a tick. */
+const SEDIMENT = { rows: 10, dot: 0.6, colon: 0.6 } as const;
 /** How far the scenes keep from the floor's sides, less the budget's overhang, and from each other, in columns. */
 const SIDE = 3;
 const GAP = 2;
+
+/** The small things on the open sand, by their share in the budget (`trinkets.shares`), in the order they are drawn. */
+const SMALL = { star, posy, trinket: trinketPart } as const;
 
 /** Sets the twins' sequence apart from the hues', seeded the same. */
 const TWIN_SALT = 0x51ed_270b;
@@ -51,7 +54,7 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
         const part = make();
         return { ...part, spent: styles.spent() - before };
     };
-    const ground = createGround(cols, ROWS, random);
+    const ground = createGround(cols, ROWS, random, budget.grains.sand);
     const seabed: Seabed = {
         cols,
         column: Math.min(cell, GRID.narrowest),
@@ -84,8 +87,9 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
 
     // The scenes: about one per so many columns, of kinds in a drawn order so a floor has a little of each, now and
     // then one twice; one that would not fit beside those before it gives way to the next
+    const { columnsEach, stray } = budget.scenes;
     const count = clamp(
-        drawNear(random, [cols / budget.scenes.columnsEach - 0.7, cols / budget.scenes.columnsEach + 0.7]),
+        drawNear(random, [cols / columnsEach - stray, cols / columnsEach + stray]),
         ...budget.scenes.count
     );
     const edge = SIDE - budget.overhang;
@@ -156,10 +160,12 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     ] as const) {
         if (random() < chance) layOpen(measured(() => creature(lay, figure(random), list, roam)));
     }
-    // Small things: a starfish, a few flowers, pebbles or a shell
-    for (let i = 0, n = Math.round((cols / 100) * budget.trinkets); i < n; i++) {
-        const kind = random();
-        layOpen(measured(() => (kind < 0.25 ? star(lay) : kind < 0.55 ? posy(lay) : trinketPart(lay))));
+    // Small things: a starfish, a few flowers, pebbles or a shell, each by its share, in one draw
+    const { per100, shares } = budget.trinkets;
+    const small = (Object.keys(SMALL) as (keyof typeof SMALL)[]).map((kind) => ({ weight: shares[kind], kind }));
+    for (let i = 0, n = Math.round((cols / 100) * per100); i < n; i++) {
+        const { kind } = drawWeighted(random, small);
+        layOpen(measured(() => SMALL[kind](lay)));
     }
 
     if (random() < budget.chance.crab)
@@ -184,19 +190,20 @@ function spread(scenes: Part[], cols: number, edge: number, random: () => number
     });
 }
 
-/** The footer's sand: grains thickening downwards, and a shell or two buried in it, in characters or a motif in
+/** The footer's sand: grains thickening downwards, and a few shells buried in it, in characters or a motif in
  * pixels; one that would lie on another is left out, before its style is drawn. */
-function sediment(cols: number, { random, twin, style }: Lay): Sprite {
-    const sprite = blank(SEDIMENT, cols);
+function sediment(cols: number, { random, twin, style, budget }: Lay): Sprite {
+    const sprite = blank(SEDIMENT.rows, cols);
+    const { from, deeper } = budget.grains.sediment;
     sprite.forEach((line, row) =>
         line.forEach((_, col) => {
-            if (random() < 0.08 + row * 0.05)
-                line[col] = { ch: random() < 0.6 ? '.' : random() < 0.6 ? ':' : "'", cls: '' };
+            if (random() < from + row * deeper)
+                line[col] = { ch: random() < SEDIMENT.dot ? '.' : random() < SEDIMENT.colon ? ':' : "'", cls: '' };
         })
     );
-    for (let i = 0; i < 2 + Math.floor(random() * 2); i++) {
-        const [cells] = trinket(random, random() < SHELL_SHARE);
-        const line = sprite[1 + Math.floor(random() * (SEDIMENT - 1))]!;
+    for (let i = 0; i < drawCount(random, budget.buried); i++) {
+        const [cells] = trinket(random, random() < budget.chance.shell);
+        const line = sprite[1 + Math.floor(random() * (SEDIMENT.rows - 1))]!;
         const col = Math.floor(random() * (cols - cells!.length + 1));
         if (line.slice(col, col + cells!.length).some(({ cls }) => cls === 'fossil')) continue;
         if (style(['ascii', 'pixel']) === 'pixel') {

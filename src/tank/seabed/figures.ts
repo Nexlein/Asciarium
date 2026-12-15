@@ -108,7 +108,11 @@ export const SHAPES = {
 } as const satisfies Record<string, Record<string, Range>>;
 
 /** The share of a still thing's height the sand may cover at most: less than half, its top always out. */
-const SINKS = { cockle: 0.4, spiral: 0.375, scallop: 0.27, anchor: 0.18 } as const;
+const SINKS = { cockle: 0.4, spiral: 0.375, scallop: 0.27, anchor: 0.18, bottle: 1 / 3 } as const;
+
+/** How often a bottle takes a look, from 0 to 1: corked; holding a message, of those corked; part full, of all, never
+ * with a message. */
+const BOTTLE = { corked: 0.7, message: 0.5, full: 0.4 } as const;
 
 /** Pixels as drawn, by where they lie, a letter at each: where the figure's box falls comes after (`framed`). */
 type Sheet = Map<string, string>;
@@ -791,13 +795,14 @@ const MESSAGE = ['...pP', '..pP.', '.rr..', '.pP..', 'pP...', 'P....'];
  * holding a message. */
 export function bottle(random: Random): Figure {
     const shape = SHAPES.bottle;
-    const corked = random() < 0.7;
+    const corked = random() < BOTTLE.corked;
     const neck = drawCount(random, shape.neck);
     const body = drawCount(random, shape.body);
+    // One draw for what it holds: a message at its low end, part full at its high end
     const holds = random();
-    const message = corked && holds < 0.5;
+    const message = corked && holds < BOTTLE.message;
     // Part full: a row of it at least, never to its shoulder
-    const filled = !message && holds > 0.6 ? drawCount(random, [1, body - 1]) : 0;
+    const filled = !message && holds > 1 - BOTTLE.full ? drawCount(random, [1, body - 1]) : 0;
     // Its glass, a column of shine down the left; a full part darker
     const inside = Array.from({ length: body }, (_, i) => 'ol' + (i >= body - filled ? 'fffff' : 'ggggg') + 'o');
     if (message) {
@@ -831,7 +836,7 @@ export function bottle(random: Random): Figure {
         },
         faces: 'front',
         // Up to a third of it under the sand
-        sinks: Math.floor(rows.length / 3)
+        sinks: Math.floor(rows.length * SINKS.bottle)
     };
 }
 
