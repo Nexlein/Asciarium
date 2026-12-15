@@ -253,21 +253,21 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/base.css
 
 ## src/styles/tank
-- **card.css** (110) — A fish's marks, "Your fish" and "Newest": pills in --signal
+- **card.css** (112) — A fish's card (src/tank/card/card.ts), and the marks it and the list's rows show
   - ← styles/tank.css
-- **creatures.css** (266) — What moves through the water: made by src/tank/
+- **creatures.css** (267) — What moves through the water, made by src/tank/: the fish, bubbles, crumbs and pixel motifs, the tank's cursors, and forced colours for t...
   - ← styles/tank.css
-- **links.css** (195) — A fish's links (src/tank/card/link-rows.ts), on its card and under the list's rows: a row each, the whole row the link, its kind dim in a...
+- **links.css** (197) — A fish's links: shown on its card and under the list's rows, typed in the maker and in the links' pane
   - ← styles/tank.css
-- **maker.css** (477) — The maker: its top, the fish as it is made and its name, and its foot, the button that sends it, stay in sight; the panel of the part tou...
+- **maker.css** (480) — The maker (src/tank/maker/): its top with the fish and its parts' tabs, the name, and the panels of shapes and colours
   - ← styles/tank.css
-- **motion-and-phone.css** (117) — Reduced motion, after the rules it overrides: the fish swim straight, the card stands straight and comes in at once, also one the mouse t...
+- **motion-and-phone.css** (120) — Imported last (tank.css): every reduced-motion or phone override goes here, after the rules it overrides in the other parts (tests/tank-c...
   - ← styles/tank.css
-- **panes.css** (439) — The list of fish, the maker and the visitor's own links (src/tank/list/list.ts, src/tank/maker/maker.ts, src/tank/panes/my-links.ts): a p...
+- **panes.css** (442) — The panes under the words: what every pane shares, the list with its search and report, the lines under the count, and the hint a first v...
   - ← styles/tank.css
-- **water.css** (318) — The footer follows the tank.
+- **water.css** (321) — The tank's water, first of the parts tank.css imports: its frame, the bar on it, the planes, the light from above and the floor, with its...
   - ← styles/tank.css
-- **words.css** (164) — The words, on a pool of calm water (::before) that hides the fish passing behind them; the pool lets the pointer through, so a fish at it...
+- **words.css** (166) — The words on the water: the title, the name drawn in ASCII, the count, and the buttons under them (.pill)
   - ← styles/tank.css
 
 ## src/tank
@@ -305,7 +305,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/world/cast, tank/world/sim
   - ← tank/tank
-- **screen.ts** (11) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank/motion-and-phone.css hides part of the decor a...
+- **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank/motion-and-phone.css hides part of the decor a...
   - exports: PHONE, screen
   - → tank/world/screen-kind
   - ← tank/draw/decor, tank/draw/light, tank/draw/render, tank/seabed/seabed, tank/tank
@@ -649,7 +649,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: NEMO, newFish, numbered, latest, member, isDrawing
   - → shared/fish, tank/world/cast
   - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract, tank/attention-fixture
-- tests: api.test.ts, browser-floor.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, themes.test.ts, tokens.test.ts
+- tests: api.test.ts, browser-floor.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, tank-css.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins
 - **api.ts** (96) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
