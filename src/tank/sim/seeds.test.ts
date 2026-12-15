@@ -4,6 +4,7 @@ import {
     addFish,
     advance,
     createWorld,
+    full,
     hold,
     isOut,
     leaveBy,
@@ -32,6 +33,8 @@ const TANK: Tank = {
     bar: { left: 900, right: 1300, bottom: 60 },
     sand: { left: 0, step: 10, tops: Array.from({ length: 150 }, (_, i) => 720 + (i % 7) * 3) }
 };
+/** The same tank with no sand drawn yet: crumbs rest a little under the fish's lowest line. */
+const BARE: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30, bar: TANK.bar };
 /** The same tank, narrower and lower: a turned phone. */
 const SMALL: Tank = { ...TANK, right: 700, bottom: 560, sand: { left: 0, step: 10, tops: [600, 610, 620] } };
 
@@ -144,9 +147,38 @@ function events(world: World, frame: number, news: number[]): void {
     news.push(...pinchNews(world).map(({ fish }) => fish));
 }
 
-/** Runs a world of this seed: fish of every plane, the newest marked, then one let in each way. One hash per frame. */
-function run(seed: number, frames: number): { hashes: string; news: number[]; fish: number } {
-    const world = createWorld(seed, TANK);
+/** The fish held as they are swapped out, each its way, and pinch after pinch till the water holds MAX_CRUMBS: what
+ * each pinch dropped, and whether the water was full then, go in `dropped`. */
+function crowded(dropped: (number | boolean)[]) {
+    return (world: World, frame: number, news: number[]): void => {
+        const [first, second, third, fourth, fifth] = world.fish;
+        if (frame === 30 && first) hold(world, first.id);
+        if (frame >= 40 && frame <= 110 && frame % 10 === 0)
+            dropped.push(scatter(world, 200 + 15 * frame), full(world));
+        if (frame === 120 && first) leaveBy(world, first, { way: 'side', beyond: 30 });
+        if (frame === 125 && second) hold(world, second.id);
+        if (frame === 126 && second) leaveBy(world, second, { way: 'up', took: 2, nose: 25 });
+        if (frame === 130 && third) hold(world, third.id);
+        if (frame === 131 && third) leaveBy(world, third, { way: 'down', took: 2.5, nose: 20 });
+        if (frame === 140 && fourth) hold(world, fourth.id);
+        if (frame === 141 && fourth) removeFish(world, fourth.id);
+        if (frame === 150 && fifth) hold(world, fifth.id);
+        if (frame === 151 && fifth) leaveBy(world, fifth, { way: 'fade' });
+        if (frame === 900) dropped.push(scatter(world, 700), full(world));
+        for (const fish of world.fish) if (isOut(world, fish)) removeFish(world, fish.id);
+        news.push(...pinchNews(world).map(({ fish }) => fish));
+    };
+}
+
+/** Runs a world of this seed in `tank`: fish of every plane, the newest marked, then one let in each way; `visit`
+ * plays the visitor's events. One hash per frame. */
+function run(
+    seed: number,
+    frames: number,
+    tank = TANK,
+    visit = events
+): { hashes: string; news: number[]; fish: number } {
+    const world = createWorld(seed, tank);
     setVents(world, [
         { x: 200, y: 700 },
         { x: 800, y: 710 }
@@ -163,7 +195,7 @@ function run(seed: number, frames: number): { hashes: string; news: number[]; fi
     let hashes = hash(snapshot(world));
     for (let frame = 0; frame < frames; frame++) {
         advance(world, FRAMES[frame % FRAMES.length]!);
-        events(world, frame, news);
+        visit(world, frame, news);
         hashes = hash(hashes + snapshot(world));
     }
     return { hashes, news, fish: world.fish.length };
@@ -217,6 +249,112 @@ describe('the world, frame by frame', () => {
                 5,
                 4,
                 0,
+              ],
+            },
+          ]
+        `);
+    });
+
+    it('gives the same world for the same seed, as pinned: the crumbs at their cap, no sand, held fish swapped out', () => {
+        const runs = [7, 99, 2027].map((seed) => {
+            const dropped: (number | boolean)[] = [];
+            return Object.assign(run(seed, 1500, BARE, crowded(dropped)), { dropped });
+        });
+        expect(runs).toMatchInlineSnapshot(`
+          [
+            {
+              "dropped": [
+                6,
+                false,
+                5,
+                false,
+                8,
+                false,
+                4,
+                false,
+                1,
+                true,
+                0,
+                true,
+                0,
+                true,
+                0,
+                true,
+                4,
+                false,
+              ],
+              "fish": 13,
+              "hashes": "1d660a9e035e21",
+              "news": [
+                2,
+                1,
+                1,
+                1,
+                0,
+                2,
+              ],
+            },
+            {
+              "dropped": [
+                8,
+                false,
+                7,
+                false,
+                4,
+                false,
+                5,
+                true,
+                0,
+                true,
+                0,
+                true,
+                0,
+                true,
+                0,
+                true,
+                3,
+                false,
+              ],
+              "fish": 13,
+              "hashes": "a8e615fdc6a7b",
+              "news": [
+                4,
+                1,
+                0,
+                1,
+                2,
+              ],
+            },
+            {
+              "dropped": [
+                7,
+                false,
+                6,
+                false,
+                6,
+                false,
+                3,
+                false,
+                2,
+                true,
+                0,
+                true,
+                0,
+                true,
+                0,
+                true,
+                8,
+                false,
+              ],
+              "fish": 13,
+              "hashes": "1d96d5e62669b3",
+              "news": [
+                0,
+                2,
+                0,
+                0,
+                0,
+                3,
               ],
             },
           ]
