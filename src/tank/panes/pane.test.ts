@@ -287,8 +287,19 @@ describe('one send at a time from a button', () => {
         await expect(busyWith(() => Promise.resolve('sent'))).resolves.toBe('sent');
     });
 
-    it('marks nothing when the send declines', () => {
+    it('marks nothing when the send declines: the next press sends', async () => {
         expect(busyWith(() => undefined)).toBe(undefined);
         expect(button.attributes.has('aria-disabled')).toBe(false);
+        await expect(busyWith(() => Promise.resolve('sent'))).resolves.toBe('sent');
+    });
+
+    it('marks nothing when the send throws before it starts: the next press sends', async () => {
+        expect(() =>
+            busyWith(() => {
+                throw new Error('no fields');
+            })
+        ).toThrow('no fields');
+        expect(button.attributes.has('aria-disabled')).toBe(false);
+        await expect(busyWith(() => Promise.resolve('sent'))).resolves.toBe('sent');
     });
 });
