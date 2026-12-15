@@ -10,8 +10,8 @@ import type { Random } from './chance.ts';
 import { TURN_STYLES } from './turns.ts';
 import type { TurnStyle } from './turns.ts';
 
-/** How its body waves (.fish-glyph in src/styles/tank.css): the head's share of the tail's sway, how fast the share
- * grows toward the tail (a power), how many characters one wave spans, and the tail's sway, in em. Each character
+/** How its body waves (.fish-glyph in src/styles/tank/creatures.css): the head's share of the tail's sway, how fast the
+ * share grows toward the tail (a power), how many characters one wave spans, and the tail's sway, in em. Each character
  * leans with the wave's slope (`leanOf`, render.ts). */
 export interface Body {
     head: number;

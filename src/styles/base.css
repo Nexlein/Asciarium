@@ -199,8 +199,8 @@ html:not(.js) .bar-pause {
     display: none;
 }
 
-/* Frosted glass, for a fish's card and the panes under the words (tank.css), and the legal page's list (legal.css):
-   the surface seen through, its edge lit from above. Its ::before needs a positioned pane */
+/* Frosted glass, for a fish's card and the panes under the words (tank/card.css, tank/panes.css), and the legal page's
+   list (legal.css): the surface seen through, its edge lit from above. Its ::before needs a positioned pane */
 .glass {
     border-radius: 18px;
     background: var(--glass);
@@ -237,7 +237,7 @@ html:not(.js) .bar-pause {
         linear-gradient(#000 0 0);
 }
 
-/* The 404, between the bar and the footer (the home page lays the tank out itself, in tank.css) */
+/* The 404, between the bar and the footer (the home page lays the tank out itself, in tank/water.css) */
 .frame {
     display: grid;
     place-content: center;

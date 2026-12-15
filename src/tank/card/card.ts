@@ -29,7 +29,7 @@ const BOTTOM = 16;
 const TILT_REACH = 260;
 /** How far the card turns at most, in degrees: sideways (round its upright axis), and tipped back. */
 const TILT = { sideways: 10, back: 8 } as const;
-/** The custom properties the tilt writes on the pane (src/styles/tank.css). */
+/** The custom properties the tilt writes on the pane (src/styles/tank/card.css). */
 const TILT_PROPERTIES = ['--ry', '--rx', '--sheen-at'] as const;
 
 interface Size {
@@ -185,7 +185,8 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             const links = linkList(member.fish.links, lang, false);
             pane.replaceChildren(specimen, title, meta, ...(marks.length ? [box] : []), ...(links ? [links] : []));
             for (const property of TILT_PROPERTIES) pane.style.removeProperty(property);
-            // Shown from hidden, so it comes in again from one fish to the next (@starting-style in tank.css)
+            // Shown from hidden, so it comes in again from one fish to the next (@starting-style in
+            // src/styles/tank/card.css)
             if (!card.hidden) {
                 card.hidden = true;
                 flushStyles();

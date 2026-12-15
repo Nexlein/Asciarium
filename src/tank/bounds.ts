@@ -3,11 +3,12 @@
 // tank, and the surface's height. Reads the page only when the tank is laid out (tank.ts).
 import type { Box, Tank } from './world/sim.ts';
 
-/** How far a plane overhangs the tank on each side (.plane in src/styles/tank.css): world points sit this far in. */
+/** How far a plane overhangs the tank on each side (.plane in src/styles/tank/water.css): world points sit this
+ * far in. */
 export const OVERHANG = 24;
 
-/** The surface's height, in pixels from the tank's top (.tank-surface in src/styles/tank.css): bubbles pop under it,
- * and the light keeps off it. */
+/** The surface's height, in pixels from the tank's top (.tank-surface in src/styles/tank/water.css): bubbles pop under
+ * it, and the light keeps off it. */
 export const SURFACE = 26;
 
 /** How far the fish keep from the tank's sides, in pixels. */

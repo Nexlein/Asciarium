@@ -7,7 +7,7 @@ import type { Random } from '../world/chance.ts';
 import { PIXEL, clear, drawn } from './rows.ts';
 import type { Rows } from './rows.ts';
 
-/** A bubble's line, in CSS pixels: the height of its character (.bubble in src/styles/tank.css). */
+/** A bubble's line, in CSS pixels: the height of its character (.bubble in src/styles/tank/creatures.css). */
 export const BUBBLE_LINE = 13;
 
 /** How many pixels round a bubble grows at most: as tall as its character, to the nearest pixel, so it keeps as

@@ -1,8 +1,9 @@
 // A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts), the maker
 // (maker.ts) and the visitor's own links (my-links.ts), one open at a time. The tank hides what overflows it, so a pane
-// keeps within the room left there (--room, less --room-gap, in src/styles/tank.css). Also, for the maker and the tank
-// (own.ts, tank.ts): whether a late answer may move the focus; for any pane's Escape and the card's (attention.ts), a
-// key that belongs to a composition; and the box of the words with what hangs under them, the hint too (hint.ts).
+// keeps within the room left there (--room, less --room-gap, in src/styles/tank/panes.css). Also, for the maker and the
+// tank (own.ts, tank.ts): whether a late answer may move the focus; for any pane's Escape and the card's
+// (attention.ts), a key that belongs to a composition; and the box of the words with what hangs under them, the hint
+// too (hint.ts).
 import type { Box } from '../world/sim.ts';
 
 /** The words an open pane hangs under, and the tank they sit in. Undefined while the pane is hidden. */
@@ -137,7 +138,7 @@ function createPane(group: Group, button: HTMLElement, pane: HTMLElement, to: Pa
         pane.hidden = false;
         button.setAttribute('aria-expanded', 'true');
         group.shown = self;
-        // What hangs where the pane does (the hint, tank.css) goes under it
+        // What hangs where the pane does (the hint, src/styles/tank/panes.css) goes under it
         pane.parentElement?.setAttribute('data-pane-open', '');
         self.measure();
         watch.observe(pane);

@@ -123,7 +123,7 @@ The planes drift against the mouse, each by its share (`DRIFT` in `src/tank/draw
 | Print                          | the footer's links in ink, without the sand                                                                                                                                                                                                                          |
 | A visitor's text spacing       | the seabed, a drawing, keeps its own: its characters stay on their shapes                                                                                                                                                                                            |
 | A theme picked                 | the light field takes the new colour at once                                                                                                                                                                                                                         |
-| A short window                 | the tank keeps a `min-height` (`.tank` in `src/styles/tank.css`), room for a pane under the words: on the smallest phones the floor is a short scroll away                                                                                                           |
+| A short window                 | the tank keeps a `min-height` (`.tank` in `src/styles/tank/water.css`), room for a pane under the words: on the smallest phones the floor is a short scroll away                                                                                                     |
 | Larger text                    | the bar grows, on two rows if it must, and the words, card and fish keep under it (`src/tank/tank.ts` measures it); larger text or spacing (WCAG 1.4.12) makes the tank taller, and it is laid out again once it stops changing (`relayoutOn` in `src/tank/loop.ts`) |
 
 ## The seabed
@@ -278,7 +278,7 @@ Food dropped in the water, for any visitor ([ADR 0038](adr/0038-feeding-the-fish
 
 ## The first visit
 
-A hint under the words for a visitor who has not put it away ([ADR 0040](adr/0040-a-hint-for-a-first-visit.md)): `src/tank/panes/hint.ts` shows it, ticks it and folds it; `index.html` holds its slots, `hint` in `src/i18n/en.ts` its words, `src/styles/tank.css` its look.
+A hint under the words for a visitor who has not put it away ([ADR 0040](adr/0040-a-hint-for-a-first-visit.md)): `src/tank/panes/hint.ts` shows it, ticks it and folds it; `index.html` holds its slots, `hint` in `src/i18n/en.ts` its words, `src/styles/tank/panes.css` its look.
 
 | What  | How                                                                                                                                                                                                                      |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

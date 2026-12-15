@@ -109,7 +109,8 @@ describe('a held fish', () => {
                 advance(world, STEP);
                 heights.push(fish.y);
             }
-            // A mouse finds a fish 6 px above and below its text (.fish::before in tank.css), braking included
+            // A mouse finds a fish 6 px above and below its text (.fish::before in src/styles/tank/creatures.css),
+            // braking included
             for (const y of heights) expect(Math.abs(y - caught)).toBeLessThanOrEqual(6);
             expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(1);
         }
