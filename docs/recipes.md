@@ -26,7 +26,7 @@ A part (a fin) with its own list. A stored fish and the backups (`server/store/b
 
 1. `shared/fish.ts`: the list, its type in `FishParts`, its entry in `SHAPES`; in `COLOURED` too if it takes a colour. `readParts` reads it with a default, as `{ fin: DEFAULT, ...fields }` before its check over `SHAPED`.
 2. `src/i18n/en.ts` and `fr.ts`: the part's name and each shape's name.
-3. `src/tank/maker-fields.ts` (its group in the pane), `drawnText` in `src/tank/words.ts`, `fishSegments` in `shared/fish.ts` (where it is drawn).
+3. `src/tank/maker/maker-fields.ts` (its group in the pane), `drawnText` in `src/tank/words.ts`, `fishSegments` in `shared/fish.ts` (where it is drawn).
 4. `tests/fixtures.ts`: the part on each fish; `docs/design.md`: the parts tables and the count.
 
 | Fails until done                    | Why                                                                    |
@@ -44,7 +44,7 @@ A kind of link a fish may carry: Bluesky, Mastodon ([ADR 0033](adr/0033-links-on
 1. `shared/links.ts`: an entry in `LINKS`: `read` (what a visitor types, to the value kept or why not; a value kept reads back to itself), `href` (the https address, built from the value) and `shown` (what the card shows beside the kind's name, which `read` takes back).
 2. `src/i18n/en.ts` and `fr.ts`: in `links`, its name (`kinds`), a placeholder and the sentence when it is no address of that kind (`notA`).
 3. `shared/links.test.ts`: what it takes and refuses, and its entry in the tests that go over every kind.
-4. A kind that takes a free address, as a site does: the server's list of link shorteners (`isRefusedLink` in `server/links.ts`) and the field's `autocomplete` (`linkField` in `src/tank/links.ts`) treat the site alone.
+4. A kind that takes a free address, as a site does: the server's list of link shorteners (`isRefusedLink` in `server/links.ts`) and the field's `autocomplete` (`linkField` in `src/tank/maker/link-fields.ts`) treat the site alone.
 5. A kind a visitor may search a fish by, as LinkedIn and GitHub ([ADR 0043](adr/0043-search-by-link.md)): `KINDS`, `readSearch` (a text both sites take is a bare name: a third site makes that rule a choice) and `finds` in `shared/search.ts`, the same match in the Lua script `SEARCH` (`server/store/redis.ts`), a case in the store contract (`server/store/contract.ts`), and the search's words in `src/i18n` (`searchLabel`, `searchNotLink`).
 6. `docs/adr/0033-links-on-a-fish.md` and `docs/api.md`: the kinds named; the legal notice, if it names them (the owner signs it off).
 
@@ -68,12 +68,12 @@ Fails until done: a unit test that pins the number (`server/limits.test.ts` coun
 
 A piece of the floor, still or alive ([The seabed](design.md#the-seabed)).
 
-1. In characters, for the landscape: `src/tank/seabed/pieces.ts`, a function that draws it from `random` and a `size` from 0 to 1 (the characters of its poses, if it has some, beside it), each cell with its classes; `tint` on the cells that take the piece's own hue. Built from rules, its characters from the families in `src/tank/glyphs.ts` (a new character joins a family there), never picked from a few finished shapes ([ADR 0030](adr/0030-the-decor-is-generated-from-rules.md)).
+1. In characters, for the landscape: `src/tank/seabed/pieces.ts`, a function that draws it from `random` and a `size` from 0 to 1 (the characters of its poses, if it has some, beside it), each cell with its classes; `tint` on the cells that take the piece's own hue. Built from rules, its characters from the families in `src/tank/world/glyphs.ts` (a new character joins a family there), never picked from a few finished shapes ([ADR 0030](adr/0030-the-decor-is-generated-from-rules.md)).
    A small creature, in pixels ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md)): a generator in `src/tank/seabed/figures.ts` that draws a `Figure` (`pixels.ts`) from `random` and its ranges, named in `SHAPES`, never a drawing ([ADR 0045](adr/0045-pixel-creatures-from-rules.md)): its poses from the same drawn sizes, framed together (`framed`) so they stay the same size and stand on their foot row; its dyes (the tones its letters take and the hues they are drawn in) and fixed colours, the way it faces, and how deep it may sink if it lies still (`sinks`, less than half).
    Either way, by chance ([ADR 0032](adr/0032-ascii-and-pixel-art-mixed.md)): its styles drawn in `scenes.ts` with `lay.style` (a coral: `mixes` or `figure` in its `Coral` entry), its pixel twin from the same shape and hue (`src/tank/seabed/twins.ts`), or a motif in a character's place (`src/tank/seabed/motifs.ts`, `withMotifs`); what it draws held in its `Seabed` list (`compose.ts`) and put in the page by `draw.ts`; its row in ADR 0032's table.
 2. `src/styles/seabed.css`: a rule for each new class, `sb-` before its name, in both themes (`light-dark()`). A figure needs none.
 3. `src/tank/seabed/scenes.ts`: where it stands, in a scene (a `Part` of a row laid side by side, which measures the scene); or a new scene, in the kinds `composeSeabed` draws from (`compose.ts`). Its chance in `budget.ts`, for both screens.
-4. Alive: its poses in `draw.ts` (`Posed`), its pace in `life.ts` (`PACE`, `FIRST_POSE`), and its list in `Seabed` and `livingOf` (`compose.ts`), so the budget counts it among what moves: `compose.test.ts` fails until it is there.
+4. Alive: its poses in `draw.ts` (`Posed`), its pace in `life.ts` (`PACE`, `FIRST_POSE`), and its list in `Seabed` (`types.ts`) and `livingOf` (`compose.ts`), so the budget counts it among what moves: `compose.test.ts` fails until it is there.
 5. `src/tank/seabed/pieces.test.ts`: the piece among every piece, and its bounds if it takes a size; a figure's bounds and silhouette in `figures.test.ts` (`BOUNDS`, and `INSIDE` if it is outlined), and in what stands on the sand in `compose.test.ts` (`footed`). A twin: its shape in `twins.test.ts`, or a motif in the list of `motifs.test.ts`; in `compose.test.ts`, counted by `twinsOf` (and by `heldBack` if only the budget leaves it in characters), and among the twins drawn in each of their styles.
 
 | Fails until done                         | Why                                                                                                                                                             |

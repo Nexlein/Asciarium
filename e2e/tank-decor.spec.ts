@@ -3,9 +3,9 @@
 // hold what the code draws with, the pause stops every frame, and the words keep under the bar.
 import { en } from '../src/i18n/en.ts';
 import { OVERHANG, SURFACE } from '../src/tank/bounds.ts';
-import { FONT } from '../src/tank/light.ts';
-import { DRIFT, PARALLAX } from '../src/tank/parallax.ts';
-import { NAME } from '../src/tank/render.ts';
+import { FONT } from '../src/tank/draw/light.ts';
+import { DRIFT, PARALLAX } from '../src/tank/draw/parallax.ts';
+import { NAME } from '../src/tank/draw/render.ts';
 import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';

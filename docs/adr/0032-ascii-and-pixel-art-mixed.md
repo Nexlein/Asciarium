@@ -10,7 +10,7 @@ The seabed draws its landscape in characters and its small creatures in pixels (
 
 ## Decision
 
-- **The visit's mix** (`src/tank/mix.ts`): drawn once a visit from the floor's seed, so it holds as the floor does. The share of things drawn in pixels, 30 to 70 percent, so some visits lean one way and some the other, and the share of things drawn mixed, 10 to 35 percent. Each thing draws its own style from it (`styleOf`): mixed by the share of mixed things, else in pixels by the share of pixels; a thing with no pixel twin comes mixed by the share of pixels. A mixed thing draws the share of its parts in pixels, one at least (`pixelParts`).
+- **The visit's mix** (`src/tank/world/mix.ts`): drawn once a visit from the floor's seed, so it holds as the floor does. The share of things drawn in pixels, 30 to 70 percent, so some visits lean one way and some the other, and the share of things drawn mixed, 10 to 35 percent. Each thing draws its own style from it (`styleOf`): mixed by the share of mixed things, else in pixels by the share of pixels; a thing with no pixel twin comes mixed by the share of pixels. A mixed thing draws the share of its parts in pixels, one at least (`pixelParts`).
 - **What may be drawn which way**:
 
     | Thing                              | Styles                            | In pixels or mixed                                                                                                     |
@@ -42,3 +42,7 @@ The seabed draws its landscape in characters and its small creatures in pixels (
 - The starfish in characters is one character; its arms are drawn only in pixels.
 - A floor's layout now depends on the mix, since a twin in pixels may take more or fewer columns than its characters: the same seed still draws the same floor.
 - Tests: `mix.test.ts`, both `motifs.test.ts`, `twins.test.ts`, and the seabed's rows in [Checks](../checks.md).
+
+## Errata
+
+- 2026-12-15, Decision: `src/tank/mix.ts` → `src/tank/world/mix.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

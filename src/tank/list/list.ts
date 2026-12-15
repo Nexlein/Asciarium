@@ -1,0 +1,301 @@
+// The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who
+// would rather read than chase a fish. The button beside the count opens it; the fish chosen there brakes, floats and
+// shows its card, as one looked at, and a mouse over a row looks at that row's fish. One Tab stop: the arrows, Home,
+// End and a name's first letters move the choice; Escape closes the list. Each row is read aloud as one line (words.ts:
+// spokenText), as docs/adr/0010-accessibility-and-motion.md asks, in the words it shows
+// (docs/adr/0019-list-in-words.md). Over the rows, a search for a fish by its link (search.ts); under them, the links
+// of the fish chosen (link-rows.ts); its foot downloads that fish's picture (download.ts) and reports it (report.ts).
+// Built with textContent.
+import type { Fish } from '../../../shared/fish.ts';
+import type { Lang } from '../../core/lang.ts';
+import type { Member } from '../world/cast.ts';
+import type { ReportResult } from '../client.ts';
+import { downloadFish } from '../card/download.ts';
+import { rowPieces } from '../card/facts.ts';
+import { linkList } from '../card/link-rows.ts';
+import type { Panes } from '../panes/pane.ts';
+import { copier } from '../card/fish-link.ts';
+import { showIcon } from '../panes/pill.ts';
+import { DOWNLOAD } from '../pixel-art/icons.ts';
+import { createReporting, reportParts } from './report.ts';
+import type { ReportParts } from './report.ts';
+import { createSearch, searchParts } from './search.ts';
+import type { SearchHandlers, SearchParts } from './search.ts';
+import { linksOfText, spokenText } from '../words.ts';
+
+/** Letters typed less than this apart, in milliseconds, make one search. */
+export const TYPED_WAIT = 700;
+
+/** The list's order: the visitor's fish first, then the newest first. */
+export function listOrder(cast: readonly Member[]): Member[] {
+    return cast.toSorted((a, b) => Number(b.own) - Number(a.own) || b.fish.number - a.fish.number);
+}
+
+/** The row these typed letters lead to: the first whose name starts with them, from row `from` on and round again,
+ * accents and case aside. -1 when no name does. */
+export function typedRow(names: readonly string[], from: number, typed: string, lang: Lang): number {
+    const collator = new Intl.Collator(lang, { sensitivity: 'base' });
+    for (let step = 0; step < names.length; step += 1) {
+        const at = (from + step) % names.length;
+        if (collator.compare(names[at]?.slice(0, typed.length) ?? '', typed) === 0) return at;
+    }
+    return -1;
+}
+
+/** The list's parts in the page (index.html): the button, the pane, the search over the rows, the list of rows, the
+ * place for the links of the fish chosen, and its foot, which downloads the picture of the fish chosen, copies its link
+ * and reports it. */
+export interface ListParts {
+    button: HTMLButtonElement;
+    pane: HTMLElement;
+    search: SearchParts;
+    rows: HTMLElement;
+    links: HTMLElement;
+    download: HTMLButtonElement;
+    /** Download's icon, filled here. */
+    downloadIcon: HTMLElement;
+    copy: HTMLButtonElement;
+    /** Copy link's icon, filled here. */
+    copyIcon: HTMLElement;
+    /** The line that says what became of a copy, to screen readers. */
+    copied: HTMLElement;
+    foot: ReportParts;
+}
+
+/** The list's parts under the words, or undefined when one is missing. */
+export function listParts(words: HTMLElement): ListParts | undefined {
+    const button = words.querySelector<HTMLButtonElement>('.intro-list');
+    const pane = words.querySelector<HTMLElement>('.fish-list');
+    const search = pane && searchParts(pane);
+    const rows = pane?.querySelector<HTMLElement>('.fish-list-rows');
+    const links = pane?.querySelector<HTMLElement>('.fish-list-links');
+    const footParts = pane && reportParts(pane);
+    const foot = footParts?.foot;
+    const download = foot?.querySelector<HTMLButtonElement>('.fish-download');
+    const downloadIcon = download?.querySelector<HTMLElement>('.pill-icon');
+    const copy = foot?.querySelector<HTMLButtonElement>('.fish-copy');
+    const copyIcon = copy?.querySelector<HTMLElement>('.pill-icon');
+    const copied = foot?.querySelector<HTMLElement>('.fish-copied');
+    if (
+        !button ||
+        !pane ||
+        !search ||
+        !rows ||
+        !links ||
+        !download ||
+        !downloadIcon ||
+        !copy ||
+        !copyIcon ||
+        !copied ||
+        !footParts
+    )
+        return undefined;
+    return { button, pane, search, rows, links, download, downloadIcon, copy, copyIcon, copied, foot: footParts };
+}
+
+/** What the list asks of the page. */
+interface ListHandlers {
+    /** The fish swimming now. */
+    cast(): readonly Member[];
+    /** Looks at this fish, or at none (undefined). */
+    look(member: Member | undefined): void;
+    /** The fish the list opens on, if any swims: the one the page's link names, while it is held for the visitor.
+     * Otherwise the first row. */
+    linked(): Member | undefined;
+    /** Reports this fish: what became of it. A fish reported is marked so (Member.reported). */
+    report(member: Member): Promise<ReportResult>;
+    /** The swimming fish with a link (search.ts). */
+    find: SearchHandlers['find'];
+    /** Brings a fish found by its link into the tank, once the list closed, for the visitor to see it come. */
+    bring(fish: Fish): void;
+}
+
+/** The list of fish, as the page drives it: its rows and its foot, in a pane of `panes` it owns (pane.ts). Not a Pane
+ * itself: `panes.shown()` gives the pane open. */
+export interface ListPane {
+    /** The fish this element's row shows, if any. */
+    find(target: EventTarget | null): Member | undefined;
+    /** The fish chosen in the list, while it is open. */
+    chosen(): Member | undefined;
+    /** Whether the list is open. */
+    isOpen(): boolean;
+    /** The fish are in: the button shows, and Report in the foot while the visitor's own fish swims. */
+    enable(reports: boolean): void;
+    /** The fish swimming changed while it is open: the rows again, the choice and the focus kept. */
+    refresh(): void;
+}
+
+export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListHandlers): ListPane {
+    const { button, pane, rows, links, download, downloadIcon, copy, copyIcon, copied } = parts;
+    let shown: { option: HTMLElement; member: Member }[] = [];
+    // The chosen row, and the letters typed lately
+    let at = -1;
+    let typed = { letters: '', when: -Infinity };
+    /** Where the focus was when the last report was sent. */
+    let sentFrom: Element | null = null;
+
+    // A row: the fish, its name and number, its date and days in words, its marks and states; read aloud as one line
+    const row = (member: Member, now: number) => {
+        const option = document.createElement('li');
+        option.className = 'fish-row';
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        option.setAttribute('aria-label', spokenText(member, now, lang));
+        option.tabIndex = -1;
+        option.append(...rowPieces(member, now, lang));
+        return option;
+    };
+    // The links of the fish chosen, named after it; none, and the place goes
+    const showLinks = (member: Member | undefined) => {
+        const list = member && linkList(member.fish.links, lang, true);
+        if (list) list.setAttribute('aria-label', linksOfText(member.fish.name, lang));
+        links.replaceChildren(...(list ? [list] : []));
+        links.hidden = !list;
+    };
+    // Who swims now, their days counted to now
+    const build = () => {
+        const now = Date.now();
+        shown = listOrder(to.cast()).map((member) => ({ option: row(member, now), member }));
+        rows.replaceChildren(...shown.map(({ option }) => option));
+    };
+    // The choice follows the focus, and the eye the choice. `focus` false: the choice moves, the focus stays put
+    const choose = (index: number, focus = true) => {
+        const next = shown[index];
+        if (!next) return;
+        const last = shown[at];
+        if (last) {
+            last.option.setAttribute('aria-selected', 'false');
+            last.option.tabIndex = -1;
+        }
+        at = index;
+        next.option.setAttribute('aria-selected', 'true');
+        next.option.tabIndex = 0;
+        to.look(next.member);
+        showLinks(next.member);
+        reporting.follow();
+        // Focused once the links and the foot are in place: they shrink the rows, which could hide a row focused before
+        if (focus) next.option.focus();
+    };
+    // Download and Copy link are off with no fish chosen: the last one gone while the list was open
+    const offer = () => {
+        for (const action of [download, copy]) action.setAttribute('aria-disabled', String(!shown[at]));
+    };
+    // Built afresh on each opening, within the room under the words (pane.ts): its rows give way, its foot stays whole
+    const glass = panes.add(button, pane, {
+        opening() {
+            build();
+            reporting.open();
+        },
+        opened() {
+            at = -1;
+            const linked = to.linked();
+            choose(
+                Math.max(
+                    0,
+                    shown.findIndex(({ member }) => member === linked)
+                )
+            );
+            offer();
+        },
+        closed() {
+            shown = [];
+            at = -1;
+            rows.replaceChildren();
+            showLinks(undefined);
+            search.reset();
+            to.look(undefined);
+        }
+    });
+    // A fish found and chosen: the list closes, the focus back on its button, so the visitor sees the fish come
+    const search = createSearch(parts.search, lang, {
+        find: (asked) => to.find(asked),
+        cast: () => to.cast(),
+        bring(fish) {
+            glass.leave();
+            to.bring(fish);
+        }
+    });
+    // A report came back: the rows again, with their states, and the visitor's own fish as it now stands; the choice
+    // stays, and takes the focus from the list, or from where it was when the report was sent (Safari, and Firefox on
+    // a Mac, focus no button a click presses: it was on the page): a visitor who put it elsewhere meanwhile keeps it
+    // there. Closed meanwhile: the rows are built again on opening
+    const chosen = () => shown[at]?.member;
+    const refresh = () => {
+        if (pane.hidden) return false;
+        const was = chosen();
+        const focused = document.activeElement;
+        const inside = pane.contains(focused) || focused === sentFrom;
+        build();
+        at = -1;
+        const index = shown.findIndex((entry) => entry.member === was);
+        choose(Math.max(0, index), inside);
+        offer();
+        return true;
+    };
+    const reporting = createReporting(parts.foot, lang, {
+        chosen,
+        send: (member) => {
+            sentFrom = document.activeElement;
+            return to.report(member);
+        },
+        refresh
+    });
+
+    showIcon(downloadIcon, DOWNLOAD);
+    download.addEventListener('click', () => {
+        const member = chosen();
+        if (member) void downloadFish(member, lang);
+    });
+    const copyLink = copier(copyIcon, lang, (said) => {
+        copied.textContent = said;
+    });
+    copy.addEventListener('click', () => {
+        const member = chosen();
+        if (member) copyLink(member.fish.number);
+    });
+
+    rows.addEventListener('click', (event) => {
+        const index = shown.findIndex(({ option }) => option.contains(event.target as Node));
+        if (index >= 0) choose(index);
+    });
+    rows.addEventListener('keydown', (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const last = shown.length - 1;
+        const moves: Readonly<Record<string, number>> = {
+            ArrowDown: Math.min(at + 1, last),
+            ArrowUp: Math.max(at - 1, 0),
+            Home: 0,
+            End: last
+        };
+        const move = moves[event.key];
+        if (move !== undefined) {
+            event.preventDefault();
+            choose(move);
+            return;
+        }
+        // A character: the name's first letters. A new letter searches from the next row, more letters from this one;
+        // the same letter again goes on to the next name it starts
+        if (event.key.length !== 1) return;
+        event.preventDefault();
+        const letters = event.timeStamp - typed.when < TYPED_WAIT ? typed.letters + event.key : event.key;
+        typed = { letters, when: event.timeStamp };
+        const names = shown.map(({ member }) => member.fish.name);
+        const again = letters === event.key.repeat(letters.length);
+        const found = again ? typedRow(names, at + 1, event.key, lang) : typedRow(names, at, letters, lang);
+        if (found >= 0) choose(found);
+    });
+
+    return {
+        find(target) {
+            const option = target instanceof Element ? target.closest('.fish-row') : null;
+            return option ? shown.find((entry) => entry.option === option)?.member : undefined;
+        },
+        chosen,
+        isOpen: () => glass.isOpen(),
+        enable(reports) {
+            button.hidden = false;
+            reporting.enable(reports);
+        },
+        refresh
+    };
+}

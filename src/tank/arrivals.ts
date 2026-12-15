@@ -6,21 +6,21 @@ import { fishOf } from '../../shared/api.ts';
 import type { Me } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { OUT_BEYOND } from './bounds.ts';
-import { OWN_DEPTH } from './cast.ts';
-import type { Member } from './cast.ts';
-import { planEntries, planEntry } from './descent.ts';
-import type { Entry, First } from './descent.ts';
-import type { Descent } from './descent-view.ts';
-import { planExit } from './exits.ts';
-import { endSpeed, planLaunch, swimFrames } from './launch.ts';
-import type { Flight } from './launch.ts';
-import type { LetGo } from './maker.ts';
-import type { Parallax } from './parallax.ts';
-import { personalityOf } from './personality.ts';
-import { fishSize, lineWidth, nameOverhang } from './render.ts';
-import type { Coming, Entrance, Ways } from './school.ts';
-import { clamp, cruiseOf, sideTime } from './sim.ts';
-import type { Launch, Swimmer, World } from './sim.ts';
+import { OWN_DEPTH } from './world/cast.ts';
+import type { Member } from './world/cast.ts';
+import { planEntries, planEntry } from './world/descent.ts';
+import type { Entry, First } from './world/descent.ts';
+import type { Descent } from './draw/descent-view.ts';
+import { planExit } from './world/exits.ts';
+import { endSpeed, planLaunch, swimFrames } from './world/launch.ts';
+import type { Flight } from './world/launch.ts';
+import type { LetGo } from './maker/maker.ts';
+import type { Parallax } from './draw/parallax.ts';
+import { personalityOf } from './world/personality.ts';
+import { fishSize, lineWidth, nameOverhang } from './draw/render.ts';
+import type { Coming, Entrance, Ways } from './world/school.ts';
+import { clamp, cruiseOf, sideTime } from './world/sim.ts';
+import type { Launch, Swimmer, World } from './world/sim.ts';
 
 /** In past the wall on `side`, its line's middle at `middle`, facing the tank: as far out as nothing of it shows, and
  * `extra` more (the name under it), `after` seconds of its swim further. */
@@ -64,7 +64,7 @@ export interface Arrivals {
 export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom): Arrivals {
     // The open water under the calm pool behind the words (.intro::before), which veils what swims under it, for a fish
     // at this depth: the highest and the lowest middle of its line there, its bob kept out of the pool and in the tank
-    // (sim/place.ts), and one `height` in between, 0 to 1; the lowest of all where the words leave none. From the
+    // (world/sim/place.ts), and one `height` in between, 0 to 1; the lowest of all where the words leave none. From the
     // layout, so the words' way down as the page arrives (descent.css) moves none of it
     const water = (fish: Fish, depth: Member['depth']) => {
         const { top, bottom } = world.tank;

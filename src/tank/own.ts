@@ -8,16 +8,16 @@ import type { Lang } from '../core/lang.ts';
 import { holdStill } from '../ui/motion.ts';
 import type { Arrivals } from './arrivals.ts';
 import type { Attention } from './attention.ts';
-import type { Member } from './cast.ts';
-import { loadMe, sendReport } from './data.ts';
-import type { ReportResult } from './data.ts';
-import type { ListPane } from './list.ts';
-import type { FishMaker, LetGo } from './maker.ts';
-import type { MyLinks } from './my-links.ts';
-import { focusFree } from './pane.ts';
-import type { ShownFish } from './render.ts';
-import type { School } from './school.ts';
-import type { Launch } from './sim.ts';
+import type { Member } from './world/cast.ts';
+import { loadMe, sendReport } from './client.ts';
+import type { ReportResult } from './client.ts';
+import type { ListPane } from './list/list.ts';
+import type { FishMaker, LetGo } from './maker/maker.ts';
+import type { MyLinks } from './panes/my-links.ts';
+import { focusFree } from './panes/pane.ts';
+import type { ShownFish } from './draw/render.ts';
+import type { School } from './world/school.ts';
+import type { Launch } from './world/sim.ts';
 import { madeText, ownText } from './words.ts';
 
 /** What the visitor's own fish moves: the school, once in, the fish held and linked, its way into the water, the
@@ -35,7 +35,7 @@ interface OwnFrom {
     asked: number | undefined;
     focus: {
         maker: { pane: HTMLElement; button: HTMLElement };
-        links: { pane: HTMLElement; button: HTMLElement };
+        myLinks: { pane: HTMLElement; button: HTMLElement };
         listButton: HTMLElement;
         ownLine: HTMLElement;
     };
@@ -101,8 +101,8 @@ export function createOwn(from: OwnFrom): Own {
         myLinks.enable(swims);
     };
     // An answer said the visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say
-    // where it stands. Whether it was either: no answer, or one that says it swims, leaves nothing sure to say. Removed,
-    // it leaves the tank at once, and its card with it, held still too, when no frame would find it gone
+    // where it stands. Whether it was either: no answer, or one that says it swims, leaves nothing sure to say.
+    // Removed, it leaves the tank at once, and its card with it, held still too, when no frame would find it gone
     const gone = async () => {
         const me = await loadMe();
         if (me?.status !== 'hidden' && me?.status !== 'removed') return false;
@@ -158,7 +158,7 @@ export function createOwn(from: OwnFrom): Own {
         if (attention.held() === mine) attention.reshow();
     };
     const linksGone = async () => {
-        const ours = focusFree(focus.links.pane, focus.links.button);
+        const ours = focusFree(focus.myLinks.pane, focus.myLinks.button);
         const stands = await gone();
         if (stands && ours) focus.ownLine.focus();
         return stands;

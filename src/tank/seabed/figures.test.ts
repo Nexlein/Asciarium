@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { seeded } from '../chance.ts';
-import type { Random } from '../chance.ts';
+import { seeded } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 import * as figures from './figures.ts';
 import { tubeShape } from './pieces.ts';

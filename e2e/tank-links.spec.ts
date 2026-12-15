@@ -1,6 +1,6 @@
-// A fish's links (src/tank/links.ts, docs/adr/0033-links-on-a-fish.md), as the production build serves it: on its card
-// for a mouse, under the list's rows for the keyboard and screen readers, typed in the maker, and changed in the pane
-// of the visitor's own links while their fish swims. Each opens in a new tab, and says so.
+// A fish's links (src/tank/maker/link-fields.ts, docs/adr/0033-links-on-a-fish.md), as the production build serves it:
+// on its card for a mouse, under the list's rows for the keyboard and screen readers, typed in the maker, and changed
+// in the pane of the visitor's own links while their fish swims. Each opens in a new tab, and says so.
 import type { Page, Route } from '@playwright/test';
 import type { ApiError, Me } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';

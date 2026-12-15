@@ -4,7 +4,7 @@
 // (e2e/tank-card.spec.ts, e2e/tank-fish-link.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { heldTank } from './attention-fixture.ts';
-import { removeFish } from './sim.ts';
+import { removeFish } from './world/sim.ts';
 import { linkedHereText } from './words.ts';
 
 beforeEach(() => {

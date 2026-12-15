@@ -1,7 +1,7 @@
 // The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, the boxes the card keeps
 // clear of, and the page's measures that the world, the drawing and the light share: how far a plane overhangs the
 // tank, and the surface's height. Reads the page only when the tank is laid out (tank.ts).
-import type { Box, Tank } from './sim.ts';
+import type { Box, Tank } from './world/sim.ts';
 
 /** How far a plane overhangs the tank on each side (.plane in src/styles/tank.css): world points sit this far in. */
 export const OVERHANG = 24;

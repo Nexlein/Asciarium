@@ -5,12 +5,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { numbered } from '../../tests/fixtures.ts';
 import { heldTank } from './attention-fixture.ts';
-import { loadMe, sendReport } from './data.ts';
+import { loadMe, sendReport } from './client.ts';
 import { createOwn } from './own.ts';
-import { removeFish } from './sim.ts';
+import { removeFish } from './world/sim.ts';
 import { ownText } from './words.ts';
 
-vi.mock('./data.ts', () => ({ loadMe: vi.fn(), sendReport: vi.fn() }));
+vi.mock('./client.ts', () => ({ loadMe: vi.fn(), sendReport: vi.fn() }));
 
 beforeEach(() => {
     vi.stubGlobal('window', new EventTarget());
@@ -47,7 +47,7 @@ function start() {
         asked: 1,
         focus: {
             maker: { pane: part(), button: part() },
-            links: { pane: part(), button: part() },
+            myLinks: { pane: part(), button: part() },
             listButton: part(),
             ownLine: part()
         },

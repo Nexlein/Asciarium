@@ -5,11 +5,11 @@
 // a change to the colours never moves a thing; the twins' motifs and figures from another
 // (docs/adr/0032-ascii-and-pixel-art-mixed.md). Pure: no page; src/tank/seabed/draw.ts puts it in the page.
 import { OVERHANG } from '../bounds.ts';
-import type { Screen } from '../screen.ts';
-import { clamp } from '../sim.ts';
-import { between, drawOne, seeded, shuffled } from '../chance.ts';
-import { styler } from '../mix.ts';
-import type { Mix } from '../mix.ts';
+import type { Screen } from '../world/screen-kind.ts';
+import { clamp } from '../world/sim.ts';
+import { between, drawOne, seeded, shuffled } from '../world/chance.ts';
+import { styler } from '../world/mix.ts';
+import type { Mix } from '../world/mix.ts';
 import * as motifs from './motifs.ts';
 import { BUDGET } from './budget.ts';
 import type { Budget } from './budget.ts';
@@ -18,69 +18,10 @@ import type { Sprite } from './grid.ts';
 import { createGround, farDunes } from './ground.ts';
 import { crab, hermit, shrimp } from './figures.ts';
 import { ROAM, dress } from './pixels.ts';
-import type { Rows } from '../pixel-art/rows.ts';
-import type { Look } from './pixels.ts';
 import { SHELL_SHARE, trinket } from './pieces.ts';
-import type { AnemoneShape } from './pieces.ts';
-import type { AnemoneDrawing } from './twins.ts';
 import { ANEMONE, anemoneBed, creature, garden, meadow, posy, reef, star, trinketPart, wreck } from './scenes.ts';
 import type { Lay, Part } from './scenes.ts';
-
-/** Something alive: where it stands (its foot, in columns and rows from the grid's foot), whether it moves, and its
- * tempo, from 0 (slow) to 1 (quick), which src/tank/seabed/life.ts turns into its pace. */
-export interface Living {
-    col: number;
-    row: number;
-    moves: boolean;
-    tempo: number;
-}
-
-/** A pixel creature (pixels.ts): where it stands and how it moves, as any living thing, and how this floor draws it. */
-export interface Creature extends Living {
-    look: Look;
-}
-
-export interface Seabed {
-    cols: number;
-    /** How wide a column is taken to be, in pixels, for sizing the pixel figures: the page's, or narrower. */
-    column: number;
-    /** The still characters, top row first; living things are drawn apart, from the lists below. */
-    grid: Sprite;
-    /** The sand's height at each column, in rows: the solid sand under the characters. */
-    level: number[];
-    /** The far dunes' height at each column, in rows. */
-    back: number[];
-    /** Where each scene stands. */
-    scenes: { col: number; width: number }[];
-    /** Each rock's foot and height at each of its columns: the solid mass under its characters. */
-    rocks: { col: number; row: number; profile: number[] }[];
-    /** Kelp, some of it further back and darker, and the characters it winds with. */
-    kelp: (Living & { height: number; far: boolean; turns: string })[];
-    /** Anemones, each in its hues and shape, drawn in characters, in pixels or mixed. */
-    anemones: (Living & { hue: number; tip: number; shape: AnemoneShape; drawing: AnemoneDrawing })[];
-    grass: (Living & { sprite: Sprite })[];
-    /** Worms' plumes, each a character or, out and drawn in, motifs in pixels. */
-    plumes: (Living & { ch: string; hue: number; motifs?: { open: Rows; shut: Rows } })[];
-    clams: Creature[];
-    /** Pixel things that stand still: an anchor, a scallop, an urchin. */
-    props: { col: number; row: number; look: Look }[];
-    shrimps: Creature[];
-    /** Eyes in a cave, open, and as they blink: in characters, or in pixels. */
-    eyes: (Living & { open: string; shut: string; motifs?: { open: Rows; shut: Rows } })[];
-    snails: Creature[];
-    hermits: Creature[];
-    /** A garden's corals, whose hues drift: in characters, or sponge tubes in pixels. */
-    corals: (Living & ({ sprite: Sprite } | { look: Look }))[];
-    /** Sea flowers, open and shut. */
-    blooms: (Living & { open: Sprite; shut: Sprite })[];
-    seahorses: Creature[];
-    /** Treasure chests, which open now and then. */
-    chests: Creature[];
-    /** A crab that crosses the floor now and then, from one side or the other, stopping on the way. */
-    crab?: { tempo: number; leftward: boolean; look: Look };
-    /** The sand the footer lies in: grains, and a shell or two buried in it. */
-    sediment: Sprite;
-}
+import type { Living, Seabed } from './types.ts';
 
 /** The grid's rows: the highest a rock and what stands on it reach, over the highest dune. */
 const ROWS = 24;

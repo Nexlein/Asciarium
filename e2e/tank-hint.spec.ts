@@ -1,14 +1,14 @@
-// The hint a first visit finds under the words (src/tank/hint.ts, docs/adr/0040-a-hint-for-a-first-visit.md), as the
-// production build serves it: shown once the fish are in, a line ticked as the visitor looks at a fish or feeds them,
-// folded for good once both are done or it is put away; held still, looking alone; words for a finger on a phone; an
-// open pane over it, a fish's card clear of it where it would fall on it; never while a link's fish is held for the
+// The hint a first visit finds under the words (src/tank/panes/hint.ts, docs/adr/0040-a-hint-for-a-first-visit.md), as
+// the production build serves it: shown once the fish are in, a line ticked as the visitor looks at a fish or feeds
+// them, folded for good once both are done or it is put away; held still, looking alone; words for a finger on a phone;
+// an open pane over it, a fish's card clear of it where it would fall on it; never while a link's fish is held for the
 // visitor, nor in an empty tank until the visitor's own fish swims there. Every other test starts with it put away
 // (fixtures.ts).
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { HINT_KEY } from '../src/tank/hint.ts';
-import type { HintStep } from '../src/tank/hint.ts';
+import { HINT_KEY } from '../src/tank/panes/hint.ts';
+import type { HintStep } from '../src/tank/panes/hint.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer, answerFound, answerMaking, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
@@ -166,7 +166,7 @@ test('a fish’s card keeps clear of it', async ({ page, desktopOnly }) => {
     const covering = await page.evaluate(
         ({ width, height }) => {
             const shown = document.querySelector('.hint')!.getBoundingClientRect();
-            // GAP in src/tank/card.ts
+            // GAP in src/tank/card/card.ts
             const gap = 22;
             return [...document.querySelectorAll('.tank .fish')].findIndex((one) => {
                 const fish = one.getBoundingClientRect();

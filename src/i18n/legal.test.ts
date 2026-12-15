@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { COOKIE_MAX_AGE_S, REPORTER_MIN_AGE_MS, REPORTS } from '../../server/rules.ts';
 import { DAY_MS, DAY_S, HOUR_MS, HOUR_S } from '../../shared/time.ts';
-import { HINT_KEY } from '../tank/hint.ts';
+import { HINT_KEY } from '../tank/panes/hint.ts';
 import { LANG_KEY, THEME_KEY } from '../ui/bar.ts';
 import { PAUSE_KEY } from '../ui/motion.ts';
 import { en } from './en.ts';

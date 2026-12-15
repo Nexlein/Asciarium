@@ -2,8 +2,8 @@
 // of a speck of snow and of a crumb of food, each standing in its character's place. Their letters name tones (TONES
 // in rows.ts), so they take the colour their character would. The seabed's motifs are its own:
 // src/tank/seabed/motifs.ts. Pure: no page.
-import { drawOne, drawUpTo } from '../chance.ts';
-import type { Random } from '../chance.ts';
+import { drawOne, drawUpTo } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import { PIXEL, clear, drawn } from './rows.ts';
 import type { Rows } from './rows.ts';
 

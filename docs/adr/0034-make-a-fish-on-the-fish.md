@@ -20,22 +20,26 @@ The hue slider was weighed against swatches:
 
 ## Decision
 
-| Point       | Choice                                                                                                                                                                                                                    |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The top     | the fish, large, as it will swim; its tail, body and eye each a tab, its word over it (`src/tank/maker-stage.ts`); the mouth follows the body and is no tab. Under it the name, between the links' tab and the die        |
-| Tabs        | one tab list: the three parts, then the links, an icon by the name that the list owns (`aria-owns`); one Tab stop, the arrows, Home and End (`src/tank/tabs.ts`)                                                          |
-| The panels  | under the top, the panel of the tab shown: a part's shapes, the body's size, the part's colour; the links' fields ([ADR 0033](0033-links-on-a-fish.md))                                                                   |
-| Colours     | eight swatches, the middle hue of each named band (`SWATCHES` in `src/tank/colours.ts`), then No colour, the ink: native radios read by the colour's name. A fish drawn at random takes its hues from the swatches only   |
-| Same colour | a toggle in each colour group (`aria-pressed`): pressed, every part takes the colour shown, and a colour picked then goes to all; Surprise me lets it go                                                                  |
-| The name    | in the top, in sight in every tab; a pencil beside it, and as it is typed its count in the pencil's place                                                                                                                 |
-| Icons       | the links', the die and the same colour drawn in pixel art, in the colour of the text around them ([ADR 0032](0032-ascii-and-pixel-art-mixed.md); `src/tank/pixel-art/icons.ts`)                                          |
-| Motion      | the fish swims on the spot and blinks while the pane is open; a part changed pops; the die rolls. Held still, the fish stays straight; under reduced motion, nothing moves ([ADR 0010](0010-accessibility-and-motion.md)) |
-| The data    | unchanged: the API still takes any whole hue from 0 to 359, or `ink`; fish made before keep their hues                                                                                                                    |
+| Point       | Choice                                                                                                                                                                                                                        |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The top     | the fish, large, as it will swim; its tail, body and eye each a tab, its word over it (`src/tank/maker/maker-stage.ts`); the mouth follows the body and is no tab. Under it the name, between the links' tab and the die      |
+| Tabs        | one tab list: the three parts, then the links, an icon by the name that the list owns (`aria-owns`); one Tab stop, the arrows, Home and End (`src/tank/maker/tabs.ts`)                                                        |
+| The panels  | under the top, the panel of the tab shown: a part's shapes, the body's size, the part's colour; the links' fields ([ADR 0033](0033-links-on-a-fish.md))                                                                       |
+| Colours     | eight swatches, the middle hue of each named band (`SWATCHES` in `src/tank/maker/colours.ts`), then No colour, the ink: native radios read by the colour's name. A fish drawn at random takes its hues from the swatches only |
+| Same colour | a toggle in each colour group (`aria-pressed`): pressed, every part takes the colour shown, and a colour picked then goes to all; Surprise me lets it go                                                                      |
+| The name    | in the top, in sight in every tab; a pencil beside it, and as it is typed its count in the pencil's place                                                                                                                     |
+| Icons       | the links', the die and the same colour drawn in pixel art, in the colour of the text around them ([ADR 0032](0032-ascii-and-pixel-art-mixed.md); `src/tank/pixel-art/icons.ts`)                                              |
+| Motion      | the fish swims on the spot and blinks while the pane is open; a part changed pops; the die rolls. Held still, the fish stays straight; under reduced motion, nothing moves ([ADR 0010](0010-accessibility-and-motion.md))     |
+| The data    | unchanged: the API still takes any whole hue from 0 to 359, or `ink`; fish made before keep their hues                                                                                                                        |
 
 ## Consequences
 
 - Nine colours a part instead of 361: fish made by hand share hues more often. Revisit if visitors ask for finer shades, with a way to name them apart.
-- A new colour band in `HUE_NAMES` is a new swatch at once; `src/tank/colours.test.ts` checks each swatch falls in its own band.
+- A new colour band in `HUE_NAMES` is a new swatch at once; `src/tank/maker/colours.test.ts` checks each swatch falls in its own band.
 - The range of [ADR 0022](0022-make-a-fish-in-the-page.md), its painted track and its "No colour" box are gone: ADR 0022 is superseded on its colours, and ADR 0014 on the maker's slider. ADR 0014's rule for a colour stands.
 - The maker's top is taller: the room kept under the words for a pane at its least (`--maker-least` in `src/styles/tank.css`) grew to 21rem, so its buttons stay in the tank on a short screen.
 - Left out of the mock-ups: a die that suggests a name, bubbles from the fish's mouth, letters that scramble as a part changes.
+
+## Errata
+
+- 2026-12-15, Decision, The top, Tabs and Colours, and Consequences: `src/tank/maker-stage.ts`, `src/tank/tabs.ts`, `src/tank/colours.ts`, `src/tank/colours.test.ts` → `src/tank/maker/maker-stage.ts`, `src/tank/maker/tabs.ts`, `src/tank/maker/colours.ts`, `src/tank/maker/colours.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

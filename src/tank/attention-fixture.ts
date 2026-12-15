@@ -3,9 +3,9 @@
 import { vi } from 'vitest';
 import { member, numbered } from '../../tests/fixtures.ts';
 import { createAttention } from './attention.ts';
-import type { NameBox } from './render.ts';
-import type { School } from './school.ts';
-import { addFish, createWorld } from './sim.ts';
+import type { NameBox } from './draw/render.ts';
+import type { School } from './world/school.ts';
+import { addFish, createWorld } from './world/sim.ts';
 
 /** Fish 1, the visitor's own, swimming alone, and the attention on it: what the card and the line for the linked fish
  * were told, and the name under the fish as the page would measure it now. The school answers what attention asks

@@ -74,7 +74,7 @@ The token is spent before the limits count, on purpose: a replayed token never c
 | a check without Redis, `has-fish`, `fish-removed`       | not spent                                                                                                   |
 | a limit, after the token check: `too-many`, `tank-full` | spent: each attempt needs a fresh token, sent once it is old enough (`TOKEN_MIN_AGE_MS` in `shared/api.ts`) |
 
-The page (`createFishSender` in `src/tank/data.ts`) asks for a token as the maker opens and keeps it `TOKEN_KEEP_MS`, under the server's `TOKEN_MAX_AGE_MS`; it sends no sooner than `TOKEN_MIN_AGE_MS` after, on its own clock, and asks for a fresh one after any answer but `bad-name`. How it reads each answer, for a fish and for a report (`sendReport`):
+The page (`createFishSender` in `src/tank/client.ts`) asks for a token as the maker opens and keeps it `TOKEN_KEEP_MS`, under the server's `TOKEN_MAX_AGE_MS`; it sends no sooner than `TOKEN_MIN_AGE_MS` after, on its own clock, and asks for a fresh one after any answer but `bad-name`. How it reads each answer, for a fish and for a report (`sendReport`):
 
 | Answer                                                            | A new fish              | A report             |
 | ----------------------------------------------------------------- | ----------------------- | -------------------- |

@@ -172,7 +172,7 @@ for (const lang of LANGS) {
     }
 }
 
-// A first visit finds the hint under the words (src/tank/hint.ts), which every other test starts with put away
+// A first visit finds the hint under the words (src/tank/panes/hint.ts), which every other test starts with put away
 test.describe('a first visit', () => {
     test.use({ hint: true });
     for (const lang of LANGS)

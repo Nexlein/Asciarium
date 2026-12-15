@@ -1,18 +1,18 @@
 /*
  * The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts
- * --dive above the surface and sinks into the tank in --sink, after --sink-from (src/tank/descent-view.ts draws them).
- * Each layer starts lower by its share of the way (--k), the near ones most, so the depth shows; the light, the words
- * and the controls come in once under. Only with JavaScript on, motion allowed and the visitor's pause off: otherwise,
- * once it has arrived (.arrived), for a link to a part of the page (html.fragment, from the head script before the
- * first paint: WebKit matches :target only once the page is parsed) and for the skip link pressed on the way down
- * (:target), the page is as it always was. The sky's colours follow the visitor's hour (the tank's data-phase),
+ * --dive above the surface and sinks into the tank in --sink, after --sink-from (src/tank/draw/descent-view.ts draws
+ * them). Each layer starts lower by its share of the way (--k), the near ones most, so the depth shows; the light, the
+ * words and the controls come in once under. Only with JavaScript on, motion allowed and the visitor's pause off:
+ * otherwise, once it has arrived (.arrived), for a link to a part of the page (html.fragment, from the head script
+ * before the first paint: WebKit matches :target only once the page is parsed) and for the skip link pressed on the way
+ * down (:target), the page is as it always was. The sky's colours follow the visitor's hour (the tank's data-phase),
  * drowned in grey under a wet sky (data-weather), and the theme's colour scheme, in light-dark(), as the water's do
  * (tokens.css); the sea under it takes the sky's colours.
  */
 
 .tank {
-    /* The camera's numbers until the script draws its own: DESCENT.unset (src/tank/descent.ts), kept by a script late
-       to run */
+    /* The camera's numbers until the script draws its own: DESCENT.unset (src/tank/world/descent.ts), kept by a script
+       late to run */
     --dive: 50svh;
     --sink: 1.9s;
     --sink-from: 1.2s;

@@ -24,8 +24,8 @@
         <!-- bar -->
 
         <main class="tank" id="tank">
-            <!-- The decor: still without JavaScript; src/tank/decor.ts sets it moving. Planes back to front -->
-            <!-- The sky the page arrives from, out of sight above the water (src/tank/descent-view.ts) -->
+            <!-- The decor: still without JavaScript; src/tank/draw/decor.ts sets it moving. Planes back to front -->
+            <!-- The sky the page arrives from, out of sight above the water (src/tank/draw/descent-view.ts) -->
             <div class="descent-sky" aria-hidden="true"></div>
             <div class="tank-rays" aria-hidden="true">
                 <div class="ray"></div>
@@ -372,10 +372,11 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <p class="no-js">{{page.noScript}}</p>
                 <!-- The count, the button to make a fish or the one to change its links, and the one to the list of
                      fish: shown once the fish are in, the first only while this browser has none, the second while its
-                     fish swims (src/tank/maker.ts, src/tank/my-links.ts, src/tank/list.ts). The count is a status line,
-                     so screen readers hear the fish come in, or the line that says they could not. The one to feed the
-                     fish, shown with the script unless motion is reduced (src/tank/feed.ts), comes before the list's:
-                     the list's button stays next to its list, which Shift+Tab goes back from -->
+                     fish swims (src/tank/maker/maker.ts, src/tank/panes/my-links.ts, src/tank/list/list.ts). The count
+                     is a status line, so screen readers hear the fish come in, or the line that says they could not.
+                     The one to feed the fish, shown with the script unless motion is reduced
+                     (src/tank/panes/feed-button.ts), comes before the list's: the list's button stays next to its list,
+                     which Shift+Tab goes back from -->
                 <div class="intro-fish">
                     <p class="intro-count" role="status"></p>
                     <button
@@ -422,12 +423,13 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <!-- Where the visitor's own fish stands: just made, hidden by reports, or removed. It takes the focus
                      when the maker goes and the list's button is not there -->
                 <p class="intro-own" role="status" tabindex="-1"></p>
-                <!-- The fish the page's link names (?fish=, src/tank/fish-link.ts): here, or no longer in the tank -->
+                <!-- The fish the page's link names (?fish=, src/tank/card/fish-link.ts): here, or no longer in
+                     the tank -->
                 <p class="intro-linked" role="status"></p>
-                <!-- What a first visit can do that no button shows (src/tank/hint.ts), shown once the fish are in, where
-                     a pane hangs; an open pane covers it. Each line in words for a mouse and for a finger, one shown
-                     as the screen's pointer is; the line for food only while its button shows (hint.ts). A line
-                     ticks as the visitor does it, said "Done." to screen readers then -->
+                <!-- What a first visit can do that no button shows (src/tank/panes/hint.ts), shown once the fish are
+                     in, where a pane hangs; an open pane covers it. Each line in words for a mouse and for a finger,
+                     one shown as the screen's pointer is; the line for food only while its button shows (hint.ts). A
+                     line ticks as the visitor does it, said "Done." to screen readers then -->
                 <section class="hint glass" aria-label="{{hint.label}}" hidden>
                     <span class="hint-bubbles" aria-hidden="true"><span>°</span><span>o</span><span>O</span></span>
                     <ul class="hint-steps">
@@ -451,8 +453,8 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                     </button>
                 </section>
                 <div class="fish-list glass" hidden>
-                    <!-- Finding a fish by its maker's LinkedIn or GitHub link (src/tank/search.ts): the line says what
-                         came of a search, the fish found follow it, and the one chosen comes into the tank -->
+                    <!-- Finding a fish by its maker's LinkedIn or GitHub link (src/tank/list/search.ts): the line says
+                         what came of a search, the fish found follow it, and the one chosen comes into the tank -->
                     <form class="fish-search" role="search" novalidate>
                         <label class="fish-search-label" for="fish-search">{{tank.searchLabel}}</label>
                         <div class="fish-search-line">
@@ -482,7 +484,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                          sight (tank.css); tabindex="-1" here and on the rows keeps Firefox from adding a Tab stop for a
                          box that scrolls -->
                     <div class="fish-list-body" tabindex="-1">
-                        <!-- Its rows take the Tab stop (src/tank/list.ts) -->
+                        <!-- Its rows take the Tab stop (src/tank/list/list.ts) -->
                         <ul
                             class="fish-list-rows"
                             id="fish-list"
@@ -490,12 +492,12 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                             aria-label="{{tank.list}}"
                             tabindex="-1"
                         ></ul>
-                        <!-- The links of the fish chosen, when it has any (src/tank/links.ts) -->
+                        <!-- The links of the fish chosen, when it has any (src/tank/card/link-rows.ts) -->
                         <div class="fish-list-links" hidden></div>
                     </div>
-                    <!-- Downloading the picture of the fish chosen (src/tank/download.ts), copying its link
-                         (src/tank/fish-link.ts), said in the line after them; reporting it, while the visitor's own
-                         fish swims: asked again first -->
+                    <!-- Downloading the picture of the fish chosen (src/tank/card/download.ts), copying its link
+                         (src/tank/card/fish-link.ts), said in the line after them; reporting it, while the visitor's
+                         own fish swims: asked again first -->
                     <div class="fish-list-foot">
                         <div class="fish-list-actions">
                             <button type="button" class="pill fish-download">
@@ -535,7 +537,8 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                         <p class="visually-hidden fish-copied" role="status"></p>
                     </div>
                 </div>
-                <!-- Making the visitor's fish: the fields are built from the lists of parts (src/tank/maker-fields.ts) -->
+                <!-- Making the visitor's fish: the fields are built from the lists of parts
+                     (src/tank/maker/maker-fields.ts) -->
                 <form class="fish-maker glass" id="fish-maker" aria-label="{{maker.title}}" novalidate hidden>
                     <div class="maker-top">
                         <!-- Pixel icons (src/tank/pixel-art/icons.ts) either side of the name: the links' tab, first
@@ -545,7 +548,8 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                             <span class="maker-icon"></span>
                             <span class="bracket" aria-hidden="true"></span>
                         </button>
-                        <!-- The fish as it is made, a tab per part (src/tank/maker-stage.ts), its name under it -->
+                        <!-- The fish as it is made, a tab per part (src/tank/maker/maker-stage.ts), its name
+                             under it -->
                         <span class="maker-fish"></span>
                         <div class="maker-naming"></div>
                         <button
@@ -583,7 +587,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                     </div>
                 </form>
                 <!-- The links of the visitor's own fish, while it swims: the fields are built from the kinds of links
-                     (src/tank/my-links.ts) -->
+                     (src/tank/panes/my-links.ts) -->
                 <form class="links-pane glass" id="my-links" aria-label="{{links.edit}}" novalidate hidden>
                     <!-- The fish whose links they are: a picture, its words are the pane's -->
                     <div class="links-top" aria-hidden="true">
@@ -608,7 +612,8 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                     </div>
                 </form>
                 <p class="visually-hidden intro-described"></p>
-                <!-- How many fish came to a pinch of food, said a moment after it fell in (src/tank/feed.ts) -->
+                <!-- How many fish came to a pinch of food, said a moment after it fell in
+                     (src/tank/panes/feed-button.ts) -->
                 <p class="visually-hidden intro-fed" role="status"></p>
             </div>
         </main>

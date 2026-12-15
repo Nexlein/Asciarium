@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seeded } from '../chance.ts';
+import { seeded } from '../world/chance.ts';
 import type { Cell } from './grid.ts';
 import { createGround } from './ground.ts';
 

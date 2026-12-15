@@ -10,11 +10,11 @@ On the preview of the random seabed the owner still saw pieces repeat: a flower'
 
 ## Decision
 
-- **A piece is a generator**: rules and ranges (how many stems, where a branch forks, how wide a rim is), its characters drawn from families (`src/tank/glyphs.ts`): round things, stars, letters, specks, stems. No list of finished shapes.
+- **A piece is a generator**: rules and ranges (how many stems, where a branch forks, how wide a rim is), its characters drawn from families (`src/tank/world/glyphs.ts`): round things, stars, letters, specks, stems. No list of finished shapes.
 - **Rules keep it readable**: a flower stays a stem under a head, a coral's branches never meet, each piece within its bounds (`pieces.test.ts`).
 - **Colours drawn, not picked**: a pixel figure's letters share dyes, each a set of tones (oklch lightness and chroma, a turn off the dye's hue) and the hue ranges it is drawn in; the whole a little lighter or darker, more or less vivid (`colour` in `pixels.ts`). Colours that never change, an eye or a sheet of paper, stay fixed.
 - **Figures drawn too**: the bottle (its neck and body lengths, a cork, a message or something in it) and the pebbles (one to three, each its own oval) are generators, like the pieces in characters.
-- **Over the floor too**: each visit draws the far and front stalks (height, turns, place), the rays (place, slant, width), one length of the surface's wave, the snow's specks and the moment the light's waves start from (`DRAWN` in `decor.ts`); the page's HTML stays the look without JavaScript. Each bubble draws its own characters as it grows, its star and its halo (`bubbleLooks` in `sim/bubbles.ts`).
+- **Over the floor too**: each visit draws the far and front stalks (height, turns, place), the rays (place, slant, width), one length of the surface's wave, the snow's specks and the moment the light's waves start from (`DRAWN` in `decor.ts`); the page's HTML stays the look without JavaScript. Each bubble draws its own characters as it grows, its star and its halo (`bubbleLooks` in `world/sim/bubbles.ts`).
 - **Only characters the mono font holds**: every family lies in IBM Plex Mono's Latin and box-drawing files, checked against the font package's own ranges (`glyphs.test.ts`).
 
 ## Consequences
@@ -27,3 +27,4 @@ On the preview of the random seabed the owner still saw pieces repeat: a flower'
 ## Errata
 
 - 2026-12-15, Decision, Over the floor too: `bubbleLooks` in `sim.ts` → in `sim/bubbles.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))
+- 2026-12-15, Decision: `src/tank/glyphs.ts`, `sim/bubbles.ts` → `src/tank/world/glyphs.ts`, `world/sim/bubbles.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

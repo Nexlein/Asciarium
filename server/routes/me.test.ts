@@ -103,7 +103,7 @@ describe('PATCH /api/me', () => {
         const changed = { ...fish, links: KEPT };
         expect(await response.json()).toEqual({ status: 'swimming', fish: changed });
         expect(await store.inner.list(1)).toEqual([changed]);
-        // The page waits for this many (src/tank/data.ts): one more, and it could give up on a change still made
+        // The page waits for this many (src/tank/client.ts): one more, and it could give up on a change still made
         expect(store.calls).toEqual(['find', 'take', 'setLinks']);
         expect(store.calls).toHaveLength(LINKS_STORE_CALLS);
     });

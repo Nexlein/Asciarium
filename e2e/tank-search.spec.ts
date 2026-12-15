@@ -1,4 +1,4 @@
-// A search for a fish by its maker's link (src/tank/search.ts, docs/adr/0043-search-by-link.md), as the production
+// A search for a fish by its maker's link (src/tank/list/search.ts, docs/adr/0043-search-by-link.md), as the production
 // build serves it: at the top of the list, the fish found as rows; the one chosen comes into the tank as another
 // leaves, then is held for the visitor, its card open; none found, a text that is no link, too many searches and a
 // search that failed are said under the field, and an answer to an older search is moot.
@@ -53,7 +53,7 @@ test.describe('a search by link', () => {
         await expect(page.locator('.intro-linked')).toHaveText('Here is Wanda, #400.', COMES);
         await expect(page.locator('.card .card-name')).toHaveText('Wanda');
         // Another fish made room: the cast as large, Wanda in it. The one leaving may take a while to be out
-        // (OUT_MOST in src/tank/school.ts); held still, it is out at once (below)
+        // (OUT_MOST in src/tank/world/school.ts); held still, it is out at once (below)
         await expect(page.locator('.intro-described')).toHaveText(
             new RegExp(`^${swimming} fish swim in the tank, including Wanda, `)
         );

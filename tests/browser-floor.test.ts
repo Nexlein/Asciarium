@@ -49,7 +49,7 @@ const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^
 
 describe('browser floor', () => {
     it('finds the code', () => {
-        expect(files).toContain('src/tank/maker.ts');
+        expect(files).toContain('src/tank/maker/maker.ts');
     });
 
     it('uses no API newer than the floor', () => {

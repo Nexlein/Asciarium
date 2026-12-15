@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
-import { seeded } from '../chance.ts';
-import { GLYPHS } from '../glyphs.ts';
+import { seeded } from '../world/chance.ts';
+import { GLYPHS } from '../world/glyphs.ts';
 import { BUBBLE_LINE, bubble, crumb, pop, speck } from './motifs.ts';
 import { PIXEL } from './rows.ts';
 
@@ -34,7 +34,7 @@ describe('the tank’s pixel motifs', () => {
     });
 
     it('grows a bubble as tall as its character at most, to a pixel, so it keeps clear of the bar as its character does', () => {
-        // The biggest round character's twin, @, two characters a pixel more (src/tank/render.ts)
+        // The biggest round character's twin, @, two characters a pixel more (src/tank/draw/render.ts)
         const biggest = bubble(Math.floor((GLYPHS.round.length - 1) / 2));
         expect(Math.abs(biggest.length * PIXEL - BUBBLE_LINE)).toBeLessThanOrEqual(PIXEL / 2);
         expect(bubble(20)).toEqual(biggest);

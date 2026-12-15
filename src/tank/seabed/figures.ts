@@ -3,8 +3,8 @@
 // the end are (docs/adr/0030-the-decor-is-generated-from-rules.md): no two floors draw the same crab or the same
 // shell. A figure keeps its silhouette, its letters and its hues (src/tank/seabed/pixels.ts); its poses come from the
 // same drawn sizes, so a creature that moves stays itself. Pure: no page.
-import { between, drawUpTo } from '../chance.ts';
-import type { Random } from '../chance.ts';
+import { between, drawUpTo } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import { drawn } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 import { within } from './budget.ts';

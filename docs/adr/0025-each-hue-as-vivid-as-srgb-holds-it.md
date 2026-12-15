@@ -20,12 +20,12 @@ Lightness, not chroma, sets the contrast: at one OKLCH lightness, the WCAG ratio
 
 ## Decision
 
-| Point    | Rule                                                                                                                                                                                                                   |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drawn as | `oklch(L C hue)`: `L` is the theme's `--fish-l`; `C` is as much as sRGB holds that hue at `L`, up to the theme's `--fish-vivid`, so no hue turns neon (`src/tank/chroma.ts`)                                           |
-| Computed | in the page, once the stylesheet applies, for the theme, into a style sheet of its own (`src/tank/hues.ts`): one rule per hue for what carries its `data-hue`, and the maker's hue track; again when the theme changes |
-| Readable | every hue, at its chroma, reads at AA on the page, a card, a raised card and a card's glass over the water: `tests/tokens.test.ts` checks all 360 in both themes                                                       |
-| Decor    | the anemones keep one chroma per theme, `--fish-c`, which any hue takes: quieter than the fish                                                                                                                         |
+| Point    | Rule                                                                                                                                                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drawn as | `oklch(L C hue)`: `L` is the theme's `--fish-l`; `C` is as much as sRGB holds that hue at `L`, up to the theme's `--fish-vivid`, so no hue turns neon (`src/tank/draw/chroma.ts`)                                           |
+| Computed | in the page, once the stylesheet applies, for the theme, into a style sheet of its own (`src/tank/draw/hues.ts`): one rule per hue for what carries its `data-hue`, and the maker's hue track; again when the theme changes |
+| Readable | every hue, at its chroma, reads at AA on the page, a card, a raised card and a card's glass over the water: `tests/tokens.test.ts` checks all 360 in both themes                                                            |
+| Decor    | the anemones keep one chroma per theme, `--fish-c`, which any hue takes: quieter than the fish                                                                                                                              |
 
 ## Consequences
 
@@ -33,3 +33,7 @@ Lightness, not chroma, sets the contrast: at one OKLCH lightness, the WCAG ratio
 - A fish's colours now need the page's script, like the fish themselves: without it, there are no fish to colour.
 - A new theme sets `--fish-vivid` too, and passes the same test over 360 hues.
 - Revisit Display P3 once Firefox draws it: the test would then check the P3 chroma as well.
+
+## Errata
+
+- 2026-12-15, Decision, Drawn as and Computed: `src/tank/chroma.ts`, `src/tank/hues.ts` → `src/tank/draw/chroma.ts`, `src/tank/draw/hues.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))

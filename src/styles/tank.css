@@ -1,7 +1,7 @@
 /*
  * The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md). Light from
  * above, then planes back to front: far, middle (fish), floor, near (fish, bubbles), front (out of focus). Every
- * piece here is still; src/tank/decor.ts sets the decor moving, src/tank/tank.ts the rest. Colours: tokens.css.
+ * piece here is still; src/tank/draw/decor.ts sets the decor moving, src/tank/tank.ts the rest. Colours: tokens.css.
  */
 
 @import './cursors.css';
@@ -328,9 +328,9 @@
 /* What moves through the water: made by src/tank/ */
 
 /* A fish: one line of characters, each part in its own hue, at the theme's lightness and as much chroma as sRGB
-   holds it (--hue and --chroma, from a part's data-hue: src/tank/hues.ts; docs/design.md).
-   src/tank/render.ts sets its font size per plane and screen; the far ones are hazed into the water. A mouse finds it
-   through its planes, over a small margin (::before); a finger takes the fish nearest to it (src/tank/pointer.ts) */
+   holds it (--hue and --chroma, from a part's data-hue: src/tank/draw/hues.ts; docs/design.md).
+   src/tank/draw/render.ts sets its font size per plane and screen; the far ones are hazed into the water. A mouse finds
+   it through its planes, over a small margin (::before); a finger takes the fish nearest to it (src/tank/pointer.ts) */
 .fish {
     position: absolute;
     left: 0;
@@ -354,7 +354,7 @@
     pointer-events: none;
 }
 
-/* The fish the visitor looks at glows in its body's colour (src/tank/render.ts: glowLike) */
+/* The fish the visitor looks at glows in its body's colour (src/tank/draw/render.ts: glowLike) */
 .fish-held {
     filter: drop-shadow(0 0 10px oklch(var(--fish-l) var(--chroma) var(--hue) / 70%));
 }
@@ -377,15 +377,15 @@
     color: color-mix(in oklab, var(--tone) 55%, var(--water-mid));
 }
 
-/* A box, so it can swim off: the visitor's fish let go from the maker (src/tank/render.ts, launch) */
+/* A box, so it can swim off: the visitor's fish let go from the maker (src/tank/draw/render.ts, launch) */
 .fish-line {
     display: inline-block;
 }
 
-/* The swim (src/tank/render.ts, swimmingSegments): each character of a near or middle fish, and of the maker's preview,
-   rises and falls with its body's wave and leans with its slope, as far as its body sways (--sway, --lean, per fish:
-   src/tank/personality.ts) and as it swims now (--swing: less as it glides or rests). --beat is where the wave is,
-   written as it reaches its next place: before the first, and under the pause, the line stays straight */
+/* The swim (src/tank/draw/render.ts, swimmingSegments): each character of a near or middle fish, and of the maker's
+   preview, rises and falls with its body's wave and leans with its slope, as far as its body sways (--sway, --lean, per
+   fish: src/tank/world/personality.ts) and as it swims now (--swing: less as it glides or rests). --beat is where the
+   wave is, written as it reaches its next place: before the first, and under the pause, the line stays straight */
 .fish-glyph {
     display: inline-block;
     translate: 0 calc(var(--sway) * var(--swing, 1) * var(--reach) * sin(var(--beat) - var(--lag)));
@@ -397,11 +397,11 @@
     rotate: none;
 }
 
-/* A half-turn (src/tank/render.ts, turnAt): each character of a turning fish is a part of its own, moved, scaled and
-   stacked as its turn says (src/tank/turns.ts); the side going back is hazed into the water (--haze), and a
+/* A half-turn (src/tank/draw/render.ts, turnAt): each character of a turning fish is a part of its own, moved, scaled
+   and stacked as its turn says (src/tank/world/turns.ts); the side going back is hazed into the water (--haze), and a
    scrambled character glows as it settles. Each is a layer of its own while it turns, so a move does not paint its
    fish again (docs/adr/0027-a-fish-turns-round-in-its-own-way.md). Under the pause and reduced motion, a turn ends
-   at once (settleWorld in src/tank/sim/world.ts) */
+   at once (settleWorld in src/tank/world/sim/world.ts) */
 .fish-turning .fish-glyph {
     position: relative;
     will-change: transform;
@@ -439,7 +439,7 @@
 }
 
 /* The visitor's own fish carries its name under it, moved along by a wall to stay in the tank (--name-shift, set by
-   src/tank/render.ts, which measures the name in this font: NAME) */
+   src/tank/draw/render.ts, which measures the name in this font: NAME) */
 .fish-own {
     position: absolute;
     left: 50%;
@@ -459,7 +459,7 @@
     will-change: transform;
 }
 
-/* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/render.ts) */
+/* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/draw/render.ts) */
 .bubble {
     --halo: calc(3px + var(--glow, 0.5) * 6px);
 
@@ -483,8 +483,8 @@
     text-shadow: 0 0 5px var(--snow);
 }
 
-/* A crumb of food (src/tank/render.ts, docs/adr/0038-feeding-the-fish.md): its middle on its point, in characters as
-   big as the crumb (--size, from its kind's sizes), in the food's warm colour */
+/* A crumb of food (src/tank/draw/render.ts, docs/adr/0038-feeding-the-fish.md): its middle on its point, in characters
+   as big as the crumb (--size, from its kind's sizes), in the food's warm colour */
 .crumb {
     position: absolute;
     left: 0;
@@ -496,10 +496,10 @@
 }
 
 /* The tank's cursors (src/tank/pixel-art/cursors.ts, docs/adr/0041-the-tank-s-cursors.md), in pixels: a hook over a fish
-   (.fish), crumbs while feeding, a press there dropping a pinch (src/tank/feed.ts), each theme's own (cursors.css).
-   The system's cursors on the water, over the words, the panes and a card, as a visitor's larger cursor still serves
-   there; and wherever cursors.css names none: in forced colours, in a browser that takes no image-set() in a cursor,
-   and without the script, which sets the theme */
+   (.fish), crumbs while feeding, a press there dropping a pinch (src/tank/panes/feed-button.ts), each theme's own
+   (cursors.css). The system's cursors on the water, over the words, the panes and a card, as a visitor's larger cursor
+   still serves there; and wherever cursors.css names none: in forced colours, in a browser that takes no image-set() in
+   a cursor, and without the script, which sets the theme */
 .tank-feeding,
 .tank-feeding .fish {
     cursor: var(--cursor-food, crosshair);
@@ -609,9 +609,9 @@
     color: var(--muted);
 }
 
-/* The card of the fish the visitor looks at (src/tank/card.ts): a pane of glass that turns toward the mouse, a sheen
-   sliding across as it turns. It comes in tipped back, unless motion is reduced. It takes the pointer: a mouse on it
-   keeps its fish held (src/tank/pointer.ts) */
+/* The card of the fish the visitor looks at (src/tank/card/card.ts): a pane of glass that turns toward the mouse, a
+   sheen sliding across as it turns. It comes in tipped back, unless motion is reduced. It takes the pointer: a mouse on
+   it keeps its fish held (src/tank/pointer.ts) */
 .card {
     position: absolute;
     left: 0;
@@ -868,10 +868,11 @@ html:not(.js) .intro-fish {
     rotate: 225deg;
 }
 
-/* The list of fish, the maker and the visitor's own links (src/tank/list.ts, src/tank/maker.ts, src/tank/my-links.ts):
-   a pane of glass under the words, one at a time, what it holds scrolling inside, kept within the room the tank leaves
-   under them (--room, src/tank/pane.ts) less a gap above the floor, though never shorter than a few rows. It slides in,
-   unless motion is reduced. The hint hangs where a pane would (src/tank/hint.ts) */
+/* The list of fish, the maker and the visitor's own links (src/tank/list/list.ts, src/tank/maker/maker.ts,
+   src/tank/panes/my-links.ts): a pane of glass under the words, one at a time, what it holds scrolling inside, kept
+   within the room the tank leaves under them (--room, src/tank/panes/pane.ts) less a gap above the floor, though never
+   shorter than a few rows. It slides in, unless motion is reduced. The hint hangs where a pane would
+   (src/tank/panes/hint.ts) */
 .fish-list,
 .fish-maker,
 .links-pane,
@@ -1030,11 +1031,12 @@ html:not(.js) .intro-fish {
     font: 400 0.875rem/1.4 var(--font-sans);
 }
 
-/* The search at the top of the list (src/tank/search.ts), over a hairline: its label, the field and its button on one
-   line, the line that says what came of it, then the fish found, as the rows under it. While they show, they take the
-   room of the list's rows, links and foot, and scroll within it; the list comes back with a search that finds none, or
-   once the field is emptied. Keyed on the pane's data-found and data-asking (src/tank/search.ts, src/tank/report.ts),
-   not :has(): Firefox before 121 would show the fish found over the list, and its buttons would act on the list's */
+/* The search at the top of the list (src/tank/list/search.ts), over a hairline: its label, the field and its button on
+   one line, the line that says what came of it, then the fish found, as the rows under it. While they show, they take
+   the room of the list's rows, links and foot, and scroll within it; the list comes back with a search that finds none,
+   or once the field is emptied. Keyed on the pane's data-found and data-asking (src/tank/list/search.ts,
+   src/tank/list/report.ts), not :has(): Firefox before 121 would show the fish found over the list, and its buttons
+   would act on the list's */
 .fish-search {
     display: flex;
     flex: none;
@@ -1077,7 +1079,7 @@ html:not(.js) .intro-fish {
 
 /* A field as the links' (.link-field), filling the line, at 1rem so iOS does not zoom in on it; the browser's own look
    of a search field dropped, so its corners and border are the links', its clear button too: emptied, the field
-   brings the list back itself (src/tank/search.ts) */
+   brings the list back itself (src/tank/list/search.ts) */
 .fish-search-field {
     flex: 1;
     appearance: none;
@@ -1181,10 +1183,11 @@ html:not(.js) .intro-fish {
     margin-top: 6px;
 }
 
-/* The hint a first visit finds (src/tank/hint.ts): a small pane of glass where a pane hangs, a line for each thing to
-   do, ticked as it is done, [ ] then [x], the x in --signal and the line muted. It rises once from the water, its
-   bubbles before it (src/tank/hint.ts), which are out of sight otherwise. An open pane covers it, measured all the
-   same: a fish's card keeps clear of it. No :has() here: it would leave the hint over a pane in Firefox before 121 */
+/* The hint a first visit finds (src/tank/panes/hint.ts): a small pane of glass where a pane hangs, a line for each
+   thing to do, ticked as it is done, [ ] then [x], the x in --signal and the line muted. It rises once from the water,
+   its bubbles before it (src/tank/panes/hint.ts), which are out of sight otherwise. An open pane covers it, measured
+   all the same: a fish's card keeps clear of it. No :has() here: it would leave the hint over a pane in Firefox
+   before 121 */
 .hint {
     display: grid;
     gap: 2px;
@@ -1193,7 +1196,7 @@ html:not(.js) .intro-fish {
     font: 400 0.875rem/1.5 var(--font-mono);
 }
 
-/* Under an open pane (data-pane-open, src/tank/pane.ts): out of sight and out of the Tab order, measured still */
+/* Under an open pane (data-pane-open, src/tank/panes/pane.ts): out of sight and out of the Tab order, measured still */
 .intro[data-pane-open] > .hint {
     visibility: hidden;
 }
@@ -1248,7 +1251,7 @@ html:not(.js) .intro-fish {
 }
 
 /* Each line in words for the screen's pointer: a mouse points, a finger taps. The line for food only while the button
-   to feed shows (reduced motion hides it, feed.ts) */
+   to feed shows (reduced motion hides it, feed-button.ts) */
 .hint-touch {
     display: none;
 }
@@ -1301,8 +1304,8 @@ html:not(.js) .intro-fish {
     max-height: max(var(--maker-least), calc(var(--room, 100svh) - var(--room-gap)));
 }
 
-/* The top: the fish, large, its parts' words over it, in a pool of light (src/tank/maker-stage.ts); under it its name,
-   between the links' tab and the die, which keep the name from running into them however narrow */
+/* The top: the fish, large, its parts' words over it, in a pool of light (src/tank/maker/maker-stage.ts); under it its
+   name, between the links' tab and the die, which keep the name from running into them however narrow */
 .maker-top {
     display: grid;
     grid-template:
@@ -1326,7 +1329,7 @@ html:not(.js) .intro-fish {
 /* A part of the fish, a tab: its characters under its word, which a bracket drawn under it joins to them. The part
    shown is lit and a little larger, the others dim with the mouth, the body's; a dim part hovered comes back a
    little. Each part's characters are a box, so the one shown can grow; a part changed pops by its tab
-   (src/tank/maker-stage.ts) */
+   (src/tank/maker/maker-stage.ts) */
 .maker-part {
     position: relative;
     min-width: 24px; /* the eye, one character, still a 24 px target where the fish is drawn smaller (WCAG 2.5.8) */
@@ -1410,15 +1413,16 @@ html:not(.js) .intro-fish {
     outline-offset: 4px;
 }
 
-/* Let go, whichever way, the pane stays where it was at once, the words over it changing (src/tank/maker.ts) */
+/* Let go, whichever way, the pane stays where it was at once, the words over it changing (src/tank/maker/maker.ts) */
 .fish-maker.glass[inert]:not(.maker-let-go) {
     transition: none;
 }
 
-/* The fish made, swimming off from the preview (src/tank/maker.ts, src/tank/launch.ts): out of reach (inert), the
-   fish whole as it will swim, it swims out of the pane, and the glass clears round it and all but the fish fades,
-   once it is on its way (--let-go-wait); the fish let go then takes the preview's place in the water, and the pane
-   closes. The other ways in, the pane fades whole. Held still, by the pause or reduced motion, nothing is let go */
+/* The fish made, swimming off from the preview (src/tank/maker/maker.ts, src/tank/world/launch.ts): out of reach
+   (inert), the fish whole as it will swim, it swims out of the pane, and the glass clears round it and all but the fish
+   fades, once it is on its way (--let-go-wait); the fish let go then takes the preview's place in the water, and the
+   pane closes. The other ways in, the pane fades whole. Held still, by the pause or reduced motion, nothing is
+   let go */
 .fish-maker.maker-let-go {
     background-color: transparent;
     box-shadow: none;
@@ -1777,9 +1781,9 @@ html:not(.js) .intro-fish {
     margin-bottom: 12px;
 }
 
-/* A fish's links (src/tank/links.ts), on its card and under the list's rows: a row each, the whole row the link, its
-   kind dim in a column of its own, its address between brackets as the footer's links (seabed.css); hovered, between
-   > < as a button. The brackets are seen, not read out */
+/* A fish's links (src/tank/card/link-rows.ts), on its card and under the list's rows: a row each, the whole row the
+   link, its kind dim in a column of its own, its address between brackets as the footer's links (seabed.css); hovered,
+   between > < as a button. The brackets are seen, not read out */
 .fish-links {
     display: grid;
     margin: 0;
@@ -1887,8 +1891,8 @@ html:not(.js) .intro-fish {
     }
 }
 
-/* The links' fields (src/tank/links.ts), last in the maker and alone in the links' pane: a group, the line that says
-   who sees them, then a field per kind, its label over it, as the name's */
+/* The links' fields (src/tank/maker/link-fields.ts), last in the maker and alone in the links' pane: a group, the line
+   that says who sees them, then a field per kind, its label over it, as the name's */
 .link-group {
     display: grid;
     gap: 6px;
@@ -1945,8 +1949,8 @@ html:not(.js) .intro-fish {
 }
 
 /* The name's and each link's error: always in the page, so screen readers hear it as it speaks
-   (src/tank/field-error.ts). Empty, it takes no room, out of the flow: no grid row nor gap, and none of the paragraph
-   spacing a visitor's own text spacing adds (WCAG 1.4.12) */
+   (src/tank/maker/field-error.ts). Empty, it takes no room, out of the flow: no grid row nor gap, and none of the
+   paragraph spacing a visitor's own text spacing adds (WCAG 1.4.12) */
 .maker-error:empty,
 .link-error:empty {
     position: absolute;
@@ -2036,8 +2040,8 @@ html:not(.js) .intro-fish {
         left: -60px;
     }
 
-    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as src/tank/render.ts
-       measures .fish-own; in the panes and the card in rem, as the rest of their text */
+    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as
+       src/tank/draw/render.ts measures .fish-own; in the panes and the card in rem, as the rest of their text */
     .fish-own,
     .intro-count {
         font-size: 14px;

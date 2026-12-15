@@ -1,10 +1,10 @@
-// Feeding the fish (src/tank/feed.ts), as the production build serves it: the button turned on by a mouse or a
-// finger, a press on the water dropping crumbs; a key dropping them at once and the status line saying how many fish
-// came; Escape, a pane, the pause and reduced motion turning it off.
+// Feeding the fish (src/tank/panes/feed-button.ts), as the production build serves it: the button turned on by a mouse
+// or a finger, a press on the water dropping crumbs; a key dropping them at once and the status line saying how many
+// fish came; Escape, a pane, the pause and reduced motion turning it off.
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { MAX_CRUMBS } from '../src/tank/sim.ts';
+import { MAX_CRUMBS } from '../src/tank/world/sim.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';

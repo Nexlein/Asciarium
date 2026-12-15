@@ -18,8 +18,8 @@ export function reachedMiddle(fish: Element): { x: number; y: number } | undefin
 }
 
 /** How many times slower than the clock the tank's world may run in CI: it moves on by the time between frames, at
- * most MAX_GAP a frame (`advance`, src/tank/sim/world.ts), and WebKit there, short of frames, runs it at half speed or
- * less. A wait written in the clock's seconds for what the world counts in its own fails there. */
+ * most MAX_GAP a frame (`advance`, src/tank/world/sim/world.ts), and WebKit there, short of frames, runs it at half
+ * speed or less. A wait written in the clock's seconds for what the world counts in its own fails there. */
 const SLOWEST_WORLD = 3;
 
 /** An expect `timeout` for what the tank's world takes this many of its own seconds to do (a fish coming in, a
@@ -123,7 +123,7 @@ export const seedRandom = (page: Page, value = 0.5) =>
     }, value);
 
 /** A seeded random for the tank: its draws differ, as on a visit, and are the same on every run (mulberry32, as
- * `seeded` in src/tank/chance.ts). An init script: call it before `goto`. */
+ * `seeded` in src/tank/world/chance.ts). An init script: call it before `goto`. */
 export const seedSequence = (page: Page, seed: number) =>
     page.addInitScript((start) => {
         let state = start;

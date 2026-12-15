@@ -3,9 +3,9 @@
 // the world (sim.ts) runs from the frames (loop.ts) and is drawn: the fish, the bubbles, the crumbs, the light, the
 // planes' parallax, the seabed and the decor. The card of the fish the visitor looks at, and the fish a link names,
 // held for them (attention.ts, docs/adr/0039-a-link-to-a-fish.md); the list of fish and its search by link (list.ts,
-// search.ts); the maker and the visitor's own fish (own.ts), the pane for their links; food for the fish (feed.ts);
-// the hint a first visit finds (hint.ts). Fish come and go their ways (arrivals.ts), in the room the tank leaves them
-// (bounds.ts).
+// search.ts); the maker and the visitor's own fish (own.ts), the pane for their links; food for the fish
+// (feed-button.ts); the hint a first visit finds (hint.ts). Fish come and go their ways (arrivals.ts), in the room the
+// tank leaves them (bounds.ts).
 import { fishOf } from '../../shared/api.ts';
 import type { Lang } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
@@ -13,41 +13,41 @@ import { THEME_EVENT } from '../ui/themes.ts';
 import { createArrivals } from './arrivals.ts';
 import { createAttention } from './attention.ts';
 import { barOver, bounds, boxOf, ventsIn } from './bounds.ts';
-import { createCard } from './card.ts';
-import type { Member } from './cast.ts';
-import { loadFish, loadMe, searchLink } from './data.ts';
-import { startDecor } from './decor.ts';
-import { planDescent } from './descent.ts';
-import { startDescent } from './descent-view.ts';
-import { showHues } from './hues.ts';
+import { createCard } from './card/card.ts';
+import type { Member } from './world/cast.ts';
+import { loadFish, loadMe, searchLink } from './client.ts';
+import { startDecor } from './draw/decor.ts';
+import { planDescent } from './world/descent.ts';
+import { startDescent } from './draw/descent-view.ts';
+import { showHues } from './draw/hues.ts';
 import { keepLoading } from './keep-loading.ts';
-import { createFeeder, feedParts } from './feed.ts';
-import type { FeedParts } from './feed.ts';
-import { linkedNumber } from './fish-link.ts';
-import { createHint, hintParts } from './hint.ts';
-import type { HintParts } from './hint.ts';
-import { FONT, createLight } from './light.ts';
-import { createList, listParts } from './list.ts';
-import type { ListParts } from './list.ts';
+import { createFeeder, feedParts } from './panes/feed-button.ts';
+import type { FeedParts } from './panes/feed-button.ts';
+import { linkedNumber } from './card/fish-link.ts';
+import { createHint, hintParts } from './panes/hint.ts';
+import type { HintParts } from './panes/hint.ts';
+import { FONT, createLight } from './draw/light.ts';
+import { createList, listParts } from './list/list.ts';
+import type { ListParts } from './list/list.ts';
 import { relayoutOn, runWhileShown } from './loop.ts';
-import { createMaker } from './maker.ts';
-import { makerParts } from './maker-fields.ts';
-import type { MakerParts } from './maker-fields.ts';
-import { createMyLinks, myLinksParts } from './my-links.ts';
-import type { MyLinksParts } from './my-links.ts';
-import { createPanes } from './pane.ts';
+import { createMaker } from './maker/maker.ts';
+import { makerParts } from './maker/maker-fields.ts';
+import type { MakerParts } from './maker/maker-fields.ts';
+import { createMyLinks, myLinksParts } from './panes/my-links.ts';
+import type { MyLinksParts } from './panes/my-links.ts';
+import { createPanes } from './panes/pane.ts';
 import { createOwn } from './own.ts';
-import { createParallax } from './parallax.ts';
+import { createParallax } from './draw/parallax.ts';
 import { followPointer } from './pointer.ts';
-import { bubbleDrawer, crumbDrawer, fishDrawer } from './render.ts';
-import { CAST_SIZE, startSchool } from './school.ts';
-import type { School } from './school.ts';
+import { bubbleDrawer, crumbDrawer, fishDrawer } from './draw/render.ts';
+import { CAST_SIZE, startSchool } from './world/school.ts';
+import type { School } from './world/school.ts';
 import { startSeabed } from './seabed/seabed.ts';
-import { mixOf } from './mix.ts';
-import { advance, createWorld, full, pinchNews, resize, scatter, setVents, settleWorld } from './sim.ts';
-import type { Box } from './sim.ts';
+import { mixOf } from './world/mix.ts';
+import { advance, createWorld, full, pinchNews, resize, scatter, setVents, settleWorld } from './world/sim.ts';
+import type { Box } from './world/sim.ts';
 import { screen } from './screen.ts';
-import { planSky } from './sky.ts';
+import { planSky } from './world/sky.ts';
 import { countText, describedText, linkedGoneText, loadErrorText } from './words.ts';
 
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
@@ -86,7 +86,7 @@ interface TankParts {
     linkedLine: HTMLElement;
     listing: ListParts;
     making: MakerParts;
-    linking: MyLinksParts;
+    myLinksPane: MyLinksParts;
     feeding: FeedParts;
     hinting: HintParts;
     bar: HTMLElement | null;
@@ -107,7 +107,7 @@ function tankParts(): TankParts | undefined {
     const linkedLine = words?.querySelector<HTMLElement>('.intro-linked');
     const listing = words && listParts(words);
     const making = words && makerParts(words);
-    const linking = words && myLinksParts(words);
+    const myLinksPane = words && myLinksParts(words);
     const feeding = tank && words && feedParts(tank, words);
     const hinting = words && hintParts(words);
     if (
@@ -124,7 +124,7 @@ function tankParts(): TankParts | undefined {
         !linkedLine ||
         !listing ||
         !making ||
-        !linking ||
+        !myLinksPane ||
         !feeding ||
         !hinting
     )
@@ -144,7 +144,7 @@ function tankParts(): TankParts | undefined {
         linkedLine,
         listing,
         making,
-        linking,
+        myLinksPane,
         feeding,
         hinting,
         bar
@@ -168,7 +168,7 @@ export function startTank(): void {
         linkedLine,
         listing,
         making,
-        linking,
+        myLinksPane,
         feeding,
         hinting,
         bar
@@ -232,7 +232,7 @@ export function startTank(): void {
         school?.refit();
         if (fontIn) seabed.layout(width);
         // Bubbles rising under the bar's controls pop at their foot, never behind their words; crumbs rest on the sand
-        // as drawn (sim/bubbles.ts, sim/meals.ts)
+        // as drawn (world/sim/bubbles.ts, world/sim/meals.ts)
         resize(world, { ...bounds(width, height, barOver(bar, tank)), sand: seabed.sand() });
         setVents(world, ventsIn(tank, width));
         wordsBox = boxOf(words);
@@ -320,15 +320,15 @@ export function startTank(): void {
 
     // The visitor's own links, while their fish swims: the pane changes them, and the fish as the API now keeps it
     // takes the place of the one swimming (own.ts)
-    const myLinks = createMyLinks(linking, lang, panes, {
+    const myLinks = createMyLinks(myLinksPane, lang, panes, {
         own: () => own.member()?.fish,
         saved: (fish) => own.saved(fish),
         gone: () => own.linksGone(),
         stopped: sayOwn
     });
 
-    // Food for the fish (feed.ts): a key drops it by chance in the water beside the words, where the fish swim free.
-    // A pane opening turns the button off
+    // Food for the fish (feed-button.ts): a key drops it by chance in the water beside the words, where the fish swim
+    // free. A pane opening turns the button off
     const feeder = createFeeder(feeding, lang, {
         spot() {
             const { left, right } = world.tank;
@@ -341,7 +341,7 @@ export function startTank(): void {
             return scatter(world, x);
         }
     });
-    for (const { button } of [listing, making, linking]) button.addEventListener('click', () => feeder.stop());
+    for (const { button } of [listing, making, myLinksPane]) button.addEventListener('click', () => feeder.stop());
 
     // The visitor's own fish: where it stands, and how it comes in
     const own = createOwn({
@@ -355,7 +355,7 @@ export function startTank(): void {
         asked,
         focus: {
             maker: { pane: making.pane, button: making.button },
-            links: { pane: linking.pane, button: linking.button },
+            myLinks: { pane: myLinksPane.pane, button: myLinksPane.button },
             listButton: listing.button,
             ownLine
         },

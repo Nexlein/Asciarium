@@ -1,7 +1,7 @@
 // What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so
 // the tests cannot drift apart.
 import type { Fish, FishParts } from '../shared/fish.ts';
-import type { Member } from '../src/tank/cast.ts';
+import type { Member } from '../src/tank/world/cast.ts';
 
 /** The fish the tests make when its parts are not what they test: name it Nemo. */
 export const NEMO: FishParts = {

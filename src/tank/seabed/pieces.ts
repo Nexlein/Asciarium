@@ -3,9 +3,9 @@
 // (src/tank/seabed/budget.ts bounds it per screen); a cell marked `tint` takes the piece's hue when it is laid out
 // (compose.ts). Each is built from rules, its characters drawn from their families (glyphs.ts), never picked from a
 // list of finished shapes. Pure: no page.
-import { between, drawOne } from '../chance.ts';
-import type { Random } from '../chance.ts';
-import { GLYPHS, glyph, glyphs } from '../glyphs.ts';
+import { between, drawOne } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
+import { GLYPHS, glyph, glyphs } from '../world/glyphs.ts';
 import { art, blank, edge, narrowed, trimmed } from './grid.ts';
 import type { Sprite } from './grid.ts';
 
@@ -291,7 +291,7 @@ export function turns(random: Random): string {
 }
 
 /** A stalk of kelp, `height` characters that wind as they rise with the two of `winds`: the seabed's, and the decor's
- * far and near ones (src/tank/decor.ts). */
+ * far and near ones (src/tank/draw/decor.ts). */
 export function stalk(height: number, winds: string): string {
     return Array.from({ length: height }, (_, i) => winds[i % 2]).join('\n');
 }

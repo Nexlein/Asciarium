@@ -3,8 +3,8 @@
 // (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if it faces a way, either way; the figures themselves are
 // drawn from rules in src/tank/seabed/figures.ts. Rows of palette letters, top first, '.' clear
 // (src/tank/pixel-art/rows.ts); src/tank/pixel-art/svg.ts draws them as SVG. Pure: no page.
-import { between, drawWeighted } from '../chance.ts';
-import type { Random } from '../chance.ts';
+import { between, drawWeighted } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import type { Palette, Pixels, Rows } from '../pixel-art/rows.ts';
 import { GRID } from './grid.ts';

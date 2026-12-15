@@ -3,7 +3,7 @@
 // in the far plane, the living things each in an element of their own for src/tank/seabed/life.ts to move, and the
 // sediment under the footer's links. Every style goes through the CSSOM and every character through textContent
 // (docs/architecture.md#rules); the classes are in src/styles/seabed.css.
-import type { Creature, Living, Seabed } from './compose.ts';
+import type { Creature, Living, Seabed } from './types.ts';
 import { GRID } from './grid.ts';
 import { PLUME_IN, anglesOf, stalk } from './pieces.ts';
 import type { Sprite } from './grid.ts';
@@ -55,7 +55,7 @@ export interface DrawnSeabed {
         tempo: number;
     };
     /** The top of what stands on the floor, sand or rock, in rows over the floor's foot, a column each from the
-     * plane's left; the layer they stand in, and its columns' width: crumbs of food rest there (sim/meals.ts). */
+     * plane's left; the layer they stand in, and its columns' width: crumbs of food rest there (world/sim/meals.ts). */
     sand: { layer: HTMLElement; cell: number; tops: number[] };
     remove(): void;
 }
