@@ -59,7 +59,7 @@ The tail, the body and the eye each take their own colour; the mouth follows the
 
 ## How a fish swims
 
-`src/tank/sim.ts` moves every fish, bubble and ripple in whole steps (`STEP`, `src/tank/sim/world.ts`), without the page; the page only draws them.
+`src/tank/sim.ts` moves every fish, bubble and ripple in whole steps (`STEP` in `src/tank/sim/place.ts`, played by `advance` in `src/tank/sim/world.ts`), without the page; the page only draws them.
 
 ```mermaid
 stateDiagram-v2

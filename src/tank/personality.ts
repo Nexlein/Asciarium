@@ -4,7 +4,7 @@
 // for each, its settings drawn within that style's ranges, so no two fish swim quite alike. How long each stroke,
 // rest or move lasts, which move comes next and where its mood's cycles start, the world draws as they come
 // (sim/swim.ts). How it eats: how hungry it starts, how hungry it must be to go for a crumb, how quick it is to see one
-// and get there, and how soon it is full and hungry again (sim/feeding.ts; docs/adr/0038-feeding-the-fish.md).
+// and get there, and how soon it is full and hungry again (sim/meals.ts; docs/adr/0038-feeding-the-fish.md).
 import { between, drawOne, seeded, shuffled } from './chance.ts';
 import type { Random } from './chance.ts';
 import { TURN_STYLES } from './turns.ts';
