@@ -6,22 +6,22 @@
 // (docs/adr/0019-list-in-words.md). Over the rows, a search for a fish by its link (search.ts); under them, the links
 // of the fish chosen (link-list.ts); its foot downloads that fish's picture (download.ts) and reports it (report.ts). Built
 // with textContent.
-import type { Fish } from '../../shared/fish.ts';
-import type { Lang } from '../core/lang.ts';
-import type { Member } from './world/cast.ts';
-import type { ReportResult } from './data.ts';
-import { downloadFish } from './card/download.ts';
-import { rowPieces } from './card/facts.ts';
-import { linkList } from './card/link-list.ts';
-import type { Panes } from './pane.ts';
-import { copier } from './card/fish-link.ts';
-import { showIcon } from './pill.ts';
-import { DOWNLOAD } from './pixel-art/icons.ts';
+import type { Fish } from '../../../shared/fish.ts';
+import type { Lang } from '../../core/lang.ts';
+import type { Member } from '../world/cast.ts';
+import type { ReportResult } from '../data.ts';
+import { downloadFish } from '../card/download.ts';
+import { rowPieces } from '../card/facts.ts';
+import { linkList } from '../card/link-list.ts';
+import type { Panes } from '../pane.ts';
+import { copier } from '../card/fish-link.ts';
+import { showIcon } from '../pill.ts';
+import { DOWNLOAD } from '../pixel-art/icons.ts';
 import { createReporting, reportParts } from './report.ts';
 import type { ReportParts } from './report.ts';
 import { createSearch, searchParts } from './search.ts';
 import type { SearchHandlers, SearchParts } from './search.ts';
-import { linksOfText, spokenText } from './words.ts';
+import { linksOfText, spokenText } from '../words.ts';
 
 /** Letters typed less than this apart, in milliseconds, make one search. */
 export const TYPED_WAIT = 700;

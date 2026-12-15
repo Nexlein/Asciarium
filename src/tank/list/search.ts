@@ -1,17 +1,17 @@
 // Finding a fish by its maker's LinkedIn or GitHub link (docs/adr/0043-search-by-link.md), at the top of the list of
 // fish (list.ts): a field, the line that says what came of a search, and the fish found, a button each, as the list's
 // rows show them. The fish chosen comes into the tank (attention.ts). Built with textContent.
-import type { Fish } from '../../shared/fish.ts';
-import { LINK_INPUT_MAX } from '../../shared/links.ts';
-import { readSearch } from '../../shared/search.ts';
-import type { Search } from '../../shared/search.ts';
-import type { Lang } from '../core/lang.ts';
-import { DICTIONARIES } from '../i18n/dictionaries.ts';
-import { stranger } from './world/cast.ts';
-import type { Member } from './world/cast.ts';
-import type { Found } from './data.ts';
-import { rowPieces } from './card/facts.ts';
-import { searchFoundText, spokenText } from './words.ts';
+import type { Fish } from '../../../shared/fish.ts';
+import { LINK_INPUT_MAX } from '../../../shared/links.ts';
+import { readSearch } from '../../../shared/search.ts';
+import type { Search } from '../../../shared/search.ts';
+import type { Lang } from '../../core/lang.ts';
+import { DICTIONARIES } from '../../i18n/dictionaries.ts';
+import { stranger } from '../world/cast.ts';
+import type { Member } from '../world/cast.ts';
+import type { Found } from '../data.ts';
+import { rowPieces } from '../card/facts.ts';
+import { searchFoundText, spokenText } from '../words.ts';
 
 /** The search's parts in the list's pane (index.html): the pane, its form, its field, its line, the place for the fish
  * found. */

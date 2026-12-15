@@ -11,7 +11,7 @@ import type { Attention } from './attention.ts';
 import type { Member } from './world/cast.ts';
 import { loadMe, sendReport } from './data.ts';
 import type { ReportResult } from './data.ts';
-import type { ListPane } from './list.ts';
+import type { ListPane } from './list/list.ts';
 import type { FishMaker, LetGo } from './maker.ts';
 import type { MyLinks } from './my-links.ts';
 import { focusFree } from './pane.ts';

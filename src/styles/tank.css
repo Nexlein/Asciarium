@@ -868,7 +868,7 @@ html:not(.js) .intro-fish {
     rotate: 225deg;
 }
 
-/* The list of fish, the maker and the visitor's own links (src/tank/list.ts, src/tank/maker.ts, src/tank/my-links.ts):
+/* The list of fish, the maker and the visitor's own links (src/tank/list/list.ts, src/tank/maker.ts, src/tank/my-links.ts):
    a pane of glass under the words, one at a time, what it holds scrolling inside, kept within the room the tank leaves
    under them (--room, src/tank/pane.ts) less a gap above the floor, though never shorter than a few rows. It slides in,
    unless motion is reduced. The hint hangs where a pane would (src/tank/hint.ts) */
@@ -1030,10 +1030,10 @@ html:not(.js) .intro-fish {
     font: 400 0.875rem/1.4 var(--font-sans);
 }
 
-/* The search at the top of the list (src/tank/search.ts), over a hairline: its label, the field and its button on one
+/* The search at the top of the list (src/tank/list/search.ts), over a hairline: its label, the field and its button on one
    line, the line that says what came of it, then the fish found, as the rows under it. While they show, they take the
    room of the list's rows, links and foot, and scroll within it; the list comes back with a search that finds none, or
-   once the field is emptied. Keyed on the pane's data-found and data-asking (src/tank/search.ts, src/tank/report.ts),
+   once the field is emptied. Keyed on the pane's data-found and data-asking (src/tank/list/search.ts, src/tank/list/report.ts),
    not :has(): Firefox before 121 would show the fish found over the list, and its buttons would act on the list's */
 .fish-search {
     display: flex;
@@ -1077,7 +1077,7 @@ html:not(.js) .intro-fish {
 
 /* A field as the links' (.link-field), filling the line, at 1rem so iOS does not zoom in on it; the browser's own look
    of a search field dropped, so its corners and border are the links', its clear button too: emptied, the field
-   brings the list back itself (src/tank/search.ts) */
+   brings the list back itself (src/tank/list/search.ts) */
 .fish-search-field {
     flex: 1;
     appearance: none;

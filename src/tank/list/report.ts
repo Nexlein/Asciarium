@@ -1,10 +1,10 @@
 // Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims,
 // Report reports the fish chosen in the list, once asked again with its name; one report at a time, and a line says
 // what became of it. Built with textContent.
-import type { Lang } from '../core/lang.ts';
-import type { Member } from './world/cast.ts';
-import type { ReportResult } from './data.ts';
-import { askText, reportText } from './words.ts';
+import type { Lang } from '../../core/lang.ts';
+import type { Member } from '../world/cast.ts';
+import type { ReportResult } from '../data.ts';
+import { askText, reportText } from '../words.ts';
 
 /** The foot's parts in the list's pane (index.html): the pane, marked while it asks, the foot, the button that
  * reports, the question asked then with its two answers, and the line that says what became of the report. */

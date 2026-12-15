@@ -20,7 +20,7 @@ The owner wanted visitors to take a fish away, above all their own, to share it 
 
 ## Consequences
 
-- The list's foot shows for every visitor once the fish are in: Report hides alone (`enable` in `src/tank/report.ts`), not the whole foot.
+- The list's foot shows for every visitor once the fish are in: Report hides alone (`enable` in `src/tank/list/report.ts`), not the whole foot.
 - A theme added later needs nothing here: the picture reads the page's tokens as the browser works them out.
 - The CSP stays as it is: a canvas, a `blob:` address followed by a link with `download`, and fonts from the site need no new source.
 - Tests: `src/tank/card/postcard.test.ts` (the bubbles' places and growth, the file's name), `e2e/tank-download.spec.ts` (the list by keyboard, the card by mouse and finger, the PNG's size, the fish's colours and the theme read back from the picture, in every browser).

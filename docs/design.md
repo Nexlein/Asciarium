@@ -197,7 +197,7 @@ A fish looked at brakes to a stop, floats, and shows its card beside it, which f
 
 ## The list
 
-A button under the count opens the list of every fish swimming (`src/tank/list.ts`), on the card's glass: the tank for the keyboard and screen readers ([ADR 0010](adr/0010-accessibility-and-motion.md)), and for anyone who would rather read than chase a fish.
+A button under the count opens the list of every fish swimming (`src/tank/list/list.ts`), on the card's glass: the tank for the keyboard and screen readers ([ADR 0010](adr/0010-accessibility-and-motion.md)), and for anyone who would rather read than chase a fish.
 
 ![The list open in Midnight: Fish 18, the visitor's own, first; Fish 23 chosen, its card beside the list, Copy link and Download in its corners, its links on the card and under the rows, Download and Copy link under them; the question "Report Fish 23? Enough reports hide a fish until it is checked." with Report and Cancel](../e2e/visual.spec.ts-snapshots/list-en-midnight-wide.png)
 
@@ -216,7 +216,7 @@ A button under the count opens the list of every fish swimming (`src/tank/list.t
 | Room           | the pane fits under the words, never past the tank's floor: its rows give way first, then they scroll with the links under them, a wheel or a finger going on past the rows' end; its foot stays whole and in sight                                                                                                                   |
 | Download       | the foot, for every visitor: the picture of the fish chosen ([Downloading a fish](#downloading-a-fish))                                                                                                                                                                                                                               |
 | Copy link      | the foot, beside Download: the link of the fish chosen, said by a status line ([A link to a fish](#a-link-to-a-fish))                                                                                                                                                                                                                 |
-| Reporting      | in the foot (`src/tank/report.ts`), after Download and Copy link, while your fish swims: Report, off on yours and on one already reported, yet still in the Tab order; it asks again, Report or Cancel, Escape cancels; then `POST /api/report` ([API](api.md#reporting))                                                             |
+| Reporting      | in the foot (`src/tank/list/report.ts`), after Download and Copy link, while your fish swims: Report, off on yours and on one already reported, yet still in the Tab order; it asks again, Report or Cancel, Escape cancels; then `POST /api/report` ([API](api.md#reporting))                                                        |
 | After a report | thanks, also for a fish under a day old (the API takes it, counts nothing), and the row and card marked "Reported" for the visit; else too many reports, the fish gone (it leaves the tank and the list), or not sent. Said once the focus is back on the row. Your fish hidden or removed meanwhile: said at once, Report goes       |
 | Closes         | the button again, or Escape anywhere, once a card the mouse brought is put away; from inside, the focus goes back to the button                                                                                                                                                                                                       |
 | Swaps          | none while open, nor for `SWAP_WAIT.min` after; your new fish joins at once ([making a fish](#making-a-fish)), the choice and the focus kept                                                                                                                                                                                          |
@@ -250,7 +250,7 @@ An address that opens the tank on one fish ([ADR 0039](adr/0039-a-link-to-a-fish
 
 ## Finding a fish by its link
 
-A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([ADR 0043](adr/0043-search-by-link.md)): `src/tank/search.ts` asks `GET /api/search/{kind}/{name}` ([API](api.md#searching)), `src/tank/attention.ts` brings the fish found in.
+A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([ADR 0043](adr/0043-search-by-link.md)): `src/tank/list/search.ts` asks `GET /api/search/{kind}/{name}` ([API](api.md#searching)), `src/tank/attention.ts` brings the fish found in.
 
 ![A search in Midnight: "@fish18" typed, one fish found, Fish 18, the visitor's own, in the list's room](../e2e/visual.spec.ts-snapshots/search-en-midnight-wide.png)
 

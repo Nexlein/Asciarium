@@ -372,7 +372,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <p class="no-js">{{page.noScript}}</p>
                 <!-- The count, the button to make a fish or the one to change its links, and the one to the list of
                      fish: shown once the fish are in, the first only while this browser has none, the second while its
-                     fish swims (src/tank/maker.ts, src/tank/my-links.ts, src/tank/list.ts). The count is a status line,
+                     fish swims (src/tank/maker.ts, src/tank/my-links.ts, src/tank/list/list.ts). The count is a status line,
                      so screen readers hear the fish come in, or the line that says they could not. The one to feed the
                      fish, shown with the script unless motion is reduced (src/tank/feed.ts), comes before the list's:
                      the list's button stays next to its list, which Shift+Tab goes back from -->
@@ -451,7 +451,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                     </button>
                 </section>
                 <div class="fish-list glass" hidden>
-                    <!-- Finding a fish by its maker's LinkedIn or GitHub link (src/tank/search.ts): the line says what
+                    <!-- Finding a fish by its maker's LinkedIn or GitHub link (src/tank/list/search.ts): the line says what
                          came of a search, the fish found follow it, and the one chosen comes into the tank -->
                     <form class="fish-search" role="search" novalidate>
                         <label class="fish-search-label" for="fish-search">{{tank.searchLabel}}</label>
@@ -482,7 +482,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                          sight (tank.css); tabindex="-1" here and on the rows keeps Firefox from adding a Tab stop for a
                          box that scrolls -->
                     <div class="fish-list-body" tabindex="-1">
-                        <!-- Its rows take the Tab stop (src/tank/list.ts) -->
+                        <!-- Its rows take the Tab stop (src/tank/list/list.ts) -->
                         <ul
                             class="fish-list-rows"
                             id="fish-list"

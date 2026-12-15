@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { member, numbered } from '../../tests/fixtures.ts';
+import { member, numbered } from '../../../tests/fixtures.ts';
 import { listOrder, typedRow } from './list.ts';
 
 describe("the list's order", () => {

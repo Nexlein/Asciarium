@@ -1,8 +1,8 @@
-// The list of fish (src/tank/list.ts), as the production build serves it: it reads each fish aloud, looks at the one
+// The list of fish (src/tank/list/list.ts), as the production build serves it: it reads each fish aloud, looks at the one
 // chosen, for the keyboard, a mouse and a finger.
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { TYPED_WAIT } from '../src/tank/list.ts';
+import { TYPED_WAIT } from '../src/tank/list/list.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
@@ -72,7 +72,7 @@ test.describe('the list of fish', () => {
         // A name's first letters
         await page.keyboard.press('a');
         await chosen(2, 'Ada');
-        // Letters typed less than 0.7 s apart make one search (src/tank/list.ts): a new one, then two together
+        // Letters typed less than 0.7 s apart make one search (src/tank/list/list.ts): a new one, then two together
         await page.waitForTimeout(TYPED_WAIT + 100);
         await page.keyboard.type('ne');
         await chosen(1, 'Nemo');
