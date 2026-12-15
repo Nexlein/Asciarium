@@ -2,7 +2,7 @@
 // over the sea and sinks into the tank, a rush of bubbles rises past as it breaks the surface, and the first fish come
 // in one by one, each its own way: past a wall, alone or in a small school, out of the water where it swims, falling
 // from the sky, or up from the floor. Every number is drawn within a range, so no two arrivals are alike. Pure:
-// descent-view.ts plays it, tank.ts lets the fish in (sim.ts swims them).
+// descent-view.ts plays it, arrivals.ts lets the fish in (sim.ts swims them).
 import { between, drawOne, drawWeighted, rangeDrawer } from './chance.ts';
 import type { Random } from './chance.ts';
 import { GLYPHS } from './glyphs.ts';

@@ -246,7 +246,7 @@ export function creature(lay: Lay, figure: Figure, list: Creature[], roam = 0): 
 /** An anemone's foot, in columns either side of its core, and how far its tentacles reach either side. */
 export const ANEMONE = { foot: 1, reach: 4 } as const;
 
-/** An anemone on the sand at this column, in hues of its own: bubbles rise from it (src/tank/tank.ts). In characters,
+/** An anemone on the sand at this column, in hues of its own: bubbles rise from it (src/tank/bounds.ts). In characters,
  * in pixels, or its tentacles in characters with some of their beads in pixels. */
 function anemone(lay: Lay, col: number): void {
     lay.ground.settle(col - ANEMONE.foot, 2 * ANEMONE.foot + 1);

@@ -82,7 +82,7 @@ export interface Coming {
  * there at once. */
 export type Entrance = (member: Member, index: number) => Coming | undefined;
 
-/** How fish come and go during the visit (tank.ts): how a fish swapped or brought in comes in, `first` if it must be
+/** How fish come and go during the visit (arrivals.ts): how a fish swapped or brought in comes in, `first` if it must be
  * in sight soon (descent.ts), and how one swapped out leaves (exits.ts). Without them, both fade where they swim. */
 export interface Ways {
     coming(member: Member, first?: First): Coming;

@@ -286,7 +286,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
                 ) as [HTMLElement, HTMLElement]
             )
         }) satisfies Posed;
-    // A chest's poses in a box of their size, which the tank finds to let bubbles out from (src/tank/tank.ts)
+    // A chest's poses in a box of their size, which the tank finds to let bubbles out from (src/tank/bounds.ts)
     const chestOf = (living: Creature): Posed => {
         const box = placed('div', 'seabed-chest', layer, cell, living.col, living.row);
         const poses = stepsOf(living.look, box);
