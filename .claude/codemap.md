@@ -350,6 +350,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TYPED_WAIT, listOrder, typedRow, ListParts, listParts, ListPane, createList
   - → shared/fish, core/lang, tank/cast, tank/data, tank/download, tank/facts, tank/links, tank/pane, tank/fish-link, tank/pill, tank/pixel-art/icons, tank/report, tank/search, tank/words
   - ← tank/tank
+- **loop.ts** (73) — When the tank moves and when it is laid out again (docs/adr/0018-tank-engine.md): its frames run only while it is on screen, the page vis...
+  - exports: runWhileShown, relayoutOn
+  - → ui/motion
+  - ← tank/tank
 - **maker-fields.ts** (471) — The maker's form (maker.ts; docs/design.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): its parts in the page, and what i...
   - exports: randomParts, MakerParts, makerParts, MakerFields, makerFields
   - → shared/fish, shared/api, shared/links, shared/name, core/lang, i18n/dictionaries, tank/chance, tank/colours, tank/field-error, tank/hues, tank/links, tank/maker-stage, tank/pill, tank/pixel-art/icons, tank/tabs, tank/words
@@ -424,9 +428,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **tabs.ts** (75) — Tabs over a pane's fields (the maker's: maker-fields.ts), as the ARIA pattern has them: tabs that take one Tab stop, the arrows, Home and...
   - exports: tabAfter, Tabs, createTabs
   - ← tank/maker-fields
-- **tank.ts** (883) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
+- **tank.ts** (822) — The tank on the page (docs/adr/0018-tank-engine.md): measures it, runs the world from requestAnimationFrame, and draws it: the fish, the ...
   - exports: startTank
-  - → shared/api, shared/fish, core/lang, ui/motion, ui/themes, tank/bounds, tank/card, tank/cast, tank/data, tank/decor, tank/descent, tank/descent-view, tank/exits, tank/hues, tank/keep-loading, tank/feed, tank/fish-link, tank/hint, tank/launch, tank/light, tank/list, tank/maker, tank/maker-fields, tank/my-links, tank/pane, tank/parallax, tank/pointer, tank/personality, tank/render, tank/school, tank/seabed/seabed, tank/mix, tank/sim, tank/screen, tank/sky, tank/words
+  - → shared/api, shared/fish, core/lang, ui/motion, ui/themes, tank/bounds, tank/card, tank/cast, tank/data, tank/decor, tank/descent, tank/descent-view, tank/exits, tank/hues, tank/keep-loading, tank/feed, tank/fish-link, tank/hint, tank/launch, tank/light, tank/list, tank/maker, tank/maker-fields, tank/my-links, tank/pane, tank/loop, tank/parallax, tank/pointer, tank/personality, tank/render, tank/school, tank/seabed/seabed, tank/mix, tank/sim, tank/screen, tank/sky, tank/words
   - ← pages/home
 - **turns.ts** (395) — A fish's half-turn: how each of its characters is drawn on the way from the straight fish to the fish turned round, in each style a fish'...
   - exports: TURN_STYLES, TurnStyle, TurnShape, Turn, Pose, drawTurn, aheadOf, poseOf
@@ -436,7 +440,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, linkedHereText, searchFoundText, linkedGoneText, copiedText, madeText, linkErrorText, linksText, linksTabText, linksOfText
   - → shared/api, shared/fish, shared/links, shared/name, shared/time, core/lang, i18n/dictionaries, tank/cast, tank/colours, tank/data
   - ← tank/download, tank/facts, tank/feed, tank/fish-link, tank/links, tank/list, tank/maker-fields, tank/maker, tank/my-links, tank/report, tank/search, tank/tank
-- tests: card.test.ts, cast.test.ts, chroma.test.ts, colours.test.ts, data.test.ts, decor.test.ts, descent.test.ts, exits.test.ts, feeding.test.ts, fish-link.test.ts, glyphs.test.ts, hint.test.ts, keep-loading.test.ts, launch.test.ts, light.test.ts, list.test.ts, maker-fields.test.ts, mix.test.ts, pane.test.ts, personality.test.ts, pointer.test.ts, postcard.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, sky.test.ts, tabs.test.ts, turns.test.ts, words.test.ts
+- tests: card.test.ts, cast.test.ts, chroma.test.ts, colours.test.ts, data.test.ts, decor.test.ts, descent.test.ts, exits.test.ts, feeding.test.ts, fish-link.test.ts, glyphs.test.ts, hint.test.ts, keep-loading.test.ts, launch.test.ts, light.test.ts, list.test.ts, loop.test.ts, maker-fields.test.ts, mix.test.ts, pane.test.ts, personality.test.ts, pointer.test.ts, postcard.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, sky.test.ts, tabs.test.ts, turns.test.ts, words.test.ts
 
 ## src/tank/pixel-art
 - **cursors.ts** (120) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse over a fish (a hook, as if to catch i...
@@ -523,7 +527,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **motion.ts** (61) — Whether anything may move by itself: the visitor's pause (remembered, marked on <html> as html.still) and their reduced-motion setting.
   - exports: prefersReducedMotion, PAUSE_KEY, motionPaused, pauseMotion, storedPause, holdStill, onStillChange
   - → ui/storage
-  - ← tank/card, tank/decor, tank/descent-view, tank/feed, tank/hint, tank/maker-stage, tank/pointer, tank/seabed/life, tank/tank, ui/bar
+  - ← tank/card, tank/decor, tank/descent-view, tank/feed, tank/hint, tank/loop, tank/maker-stage, tank/pointer, tank/seabed/life, tank/tank, ui/bar
 - **storage.ts** (13) — The visitor's storage, which every page of the site shares and a browser may refuse (a setting, a private window): the page's scripts rea...
   - exports: withStorage
   - ← tank/hint, ui/bar, ui/motion

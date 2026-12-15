@@ -39,6 +39,7 @@ import type { MakerParts } from './maker-fields.ts';
 import { createMyLinks, myLinksParts } from './my-links.ts';
 import type { MyLinksParts } from './my-links.ts';
 import { composing, focusFree, shownPane } from './pane.ts';
+import { relayoutOn, runWhileShown } from './loop.ts';
 import { createParallax } from './parallax.ts';
 import { followPointer } from './pointer.ts';
 import { personalityOf } from './personality.ts';
@@ -72,8 +73,6 @@ import { countText, describedText, linkedGoneText, linkedHereText, loadErrorText
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
 
-/** How long the tank waits once it stops changing before it is laid out again, in milliseconds. */
-const RELAYOUT_WAIT = 120;
 /** The near fish's depth: their plane holds the bubbles and the crumbs. */
 const NEAR = 2;
 /** How wide the water beside the words must be for a pinch asked for with a key to fall there, in pixels; past
@@ -170,63 +169,6 @@ function tankParts(): TankParts | undefined {
         hinting,
         bar
     };
-}
-
-/** Runs `frame` from requestAnimationFrame, with the seconds since the last frame and the frame's time, only while
- * the tank is on screen, the page visible, and nothing holds it still (the pause, reduced motion). Returns `wake`,
- * which starts it again once it may run: called when what held it may have let go. */
-function runWhileShown(tank: HTMLElement, frame: (seconds: number, now: number) => void): () => void {
-    let seen = true;
-    let running = false;
-    let last = 0;
-    const tick = (now: number) => {
-        if (!seen || document.hidden || holdStill()) {
-            running = false;
-            return;
-        }
-        const seconds = last ? (now - last) / 1000 : 0;
-        last = now;
-        frame(seconds, now);
-        requestAnimationFrame(tick);
-    };
-    const wake = () => {
-        if (running || !seen || document.hidden || holdStill()) return;
-        running = true;
-        last = 0;
-        requestAnimationFrame(tick);
-    };
-    // One call may bring several changes, the oldest first: the last one says where the tank is now
-    new IntersectionObserver((entries) => {
-        seen = entries.at(-1)?.isIntersecting ?? seen;
-        wake();
-    }).observe(tank);
-    document.addEventListener('visibilitychange', wake);
-    return wake;
-}
-
-/** Lays the tank out again once it stops changing, not on every event: resizing the light's canvas clears it. The
- * tank changes with the window, and with the words it grows to hold (larger text, wider spacing); a font come in
- * changes the words, the name under the visitor's fish (render.ts measures it) and the card: laid out again too. */
-function relayoutOn(tank: HTMLElement, layout: () => void): void {
-    let resizing = 0;
-    const relayout = () => {
-        clearTimeout(resizing);
-        resizing = window.setTimeout(layout, RELAYOUT_WAIT);
-    };
-    new ResizeObserver(relayout).observe(tank);
-    document.fonts.addEventListener('loadingdone', relayout);
-    // The window moved to a screen of another pixel ratio, maybe at the same size: the light's canvas takes that
-    // screen's pixels (light.ts). The query names the ratio of its time, so a new one waits for the next change
-    const followRatio = (): void =>
-        window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener(
-            'change',
-            () => {
-                relayout();
-                followRatio();
-            },
-            { once: true }
-        );
-    followRatio();
 }
 
 export function startTank(): void {
@@ -673,31 +615,28 @@ export function startTank(): void {
     };
 
     let lightDue = 0;
-    const wake = runWhileShown(tank, (seconds, now) => {
-        advance(world, seconds);
-        // No swap while the list is open: it shows every fish swimming
-        if (school?.frame(!list.isOpen())) sayCast(school);
-        meetLinked();
-        drawBubbles(world.bubbles);
-        drawCrumbs(world.crumbs);
-        feeder.tell(pinchNews(world));
-        feeder.fill(full(world));
-        // The planes ease toward the pointer, the near ones furthest
-        parallax.ease(seconds);
-        placeCard();
-        if (now >= lightDue) {
-            light?.draw(world);
-            lightDue = now + LIGHT_EVERY;
-        }
-    });
-    // The seabed rests while the tank is off screen or the page hidden, as the fish do
-    let inSight = true;
-    const followSight = () => seabed.sync(inSight && !document.hidden);
-    new IntersectionObserver((entries) => {
-        inSight = entries.at(-1)?.isIntersecting ?? inSight;
-        followSight();
-    }).observe(tank);
-    document.addEventListener('visibilitychange', followSight);
+    const wake = runWhileShown(
+        tank,
+        (seconds, now) => {
+            advance(world, seconds);
+            // No swap while the list is open: it shows every fish swimming
+            if (school?.frame(!list.isOpen())) sayCast(school);
+            meetLinked();
+            drawBubbles(world.bubbles);
+            drawCrumbs(world.crumbs);
+            feeder.tell(pinchNews(world));
+            feeder.fill(full(world));
+            // The planes ease toward the pointer, the near ones furthest
+            parallax.ease(seconds);
+            placeCard();
+            if (now >= lightDue) {
+                light?.draw(world);
+                lightDue = now + LIGHT_EVERY;
+            }
+        },
+        // The seabed rests while the tank is off screen or the page hidden, as the fish do
+        (shown) => seabed.sync(shown)
+    );
     onStillChange(() => {
         decor.sync();
         seabed.sync();
