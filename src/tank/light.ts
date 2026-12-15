@@ -2,11 +2,11 @@
 // the pointer passed, drawn as characters on a canvas about 15 times a second. A canvas, because a <pre> of 8,500
 // characters cost a text layout per redraw. Decor only: aria-hidden, and blank under the words.
 import { SURFACE } from './bounds.ts';
-import { MONO } from './glyphs.ts';
+import { MONO } from './world/glyphs.ts';
 import { screen } from './screen.ts';
-import { RIPPLE_LIFE } from './sim.ts';
-import { between } from './chance.ts';
-import type { Box, World } from './sim.ts';
+import { RIPPLE_LIFE } from './world/sim.ts';
+import { between } from './world/chance.ts';
+import type { Box, World } from './world/sim.ts';
 
 /** A ring on the water, in character cells, and how long ago it started, in seconds. */
 export interface Ring {

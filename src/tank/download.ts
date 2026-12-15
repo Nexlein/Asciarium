@@ -6,7 +6,7 @@ import type { FishParts } from '../../shared/fish.ts';
 import { fishSegments } from '../../shared/fish.ts';
 import { SITE } from '../../shared/site.ts';
 import type { Lang } from '../core/lang.ts';
-import type { Member } from './cast.ts';
+import type { Member } from './world/cast.ts';
 import { tint } from './hues.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD } from './postcard.ts';
 import type { Bubble } from './postcard.ts';

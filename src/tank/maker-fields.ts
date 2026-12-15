@@ -11,7 +11,7 @@ import type { LinkKind } from '../../shared/links.ts';
 import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../shared/name.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
-import { drawOne } from './chance.ts';
+import { drawOne } from './world/chance.ts';
 import { SWATCHES } from './colours.ts';
 import { fieldError } from './field-error.ts';
 import { tint } from './hues.ts';

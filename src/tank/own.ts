@@ -8,7 +8,7 @@ import type { Lang } from '../core/lang.ts';
 import { holdStill } from '../ui/motion.ts';
 import type { Arrivals } from './arrivals.ts';
 import type { Attention } from './attention.ts';
-import type { Member } from './cast.ts';
+import type { Member } from './world/cast.ts';
 import { loadMe, sendReport } from './data.ts';
 import type { ReportResult } from './data.ts';
 import type { ListPane } from './list.ts';
@@ -16,8 +16,8 @@ import type { FishMaker, LetGo } from './maker.ts';
 import type { MyLinks } from './my-links.ts';
 import { focusFree } from './pane.ts';
 import type { ShownFish } from './render.ts';
-import type { School } from './school.ts';
-import type { Launch } from './sim.ts';
+import type { School } from './world/school.ts';
+import type { Launch } from './world/sim.ts';
 import { madeText, ownText } from './words.ts';
 
 /** What the visitor's own fish moves: the school, once in, the fish held and linked, its way into the water, the

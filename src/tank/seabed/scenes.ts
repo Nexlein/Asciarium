@@ -3,18 +3,18 @@
 // (compose.ts); placing it lays its still pieces on the ground and lists its living things. A piece that may be drawn
 // in characters or in pixels draws its style from the visit's mix (docs/adr/0032-ascii-and-pixel-art-mixed.md).
 // Pure: no page.
-import { clamp } from '../sim.ts';
-import { between, drawOne, seeded, shuffled } from '../chance.ts';
-import type { Random } from '../chance.ts';
+import { clamp } from '../world/sim.ts';
+import { between, drawOne, seeded, shuffled } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import { within } from './budget.ts';
 import type { Budget } from './budget.ts';
 import type { Creature, Seabed } from './compose.ts';
 import { hasClass, tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
-import { GLYPHS, glyph } from '../glyphs.ts';
-import { partsOf, pixelParts } from '../mix.ts';
-import type { Styler } from '../mix.ts';
+import { GLYPHS, glyph } from '../world/glyphs.ts';
+import { partsOf, pixelParts } from '../world/mix.ts';
+import type { Styler } from '../world/mix.ts';
 import * as motifs from './motifs.ts';
 import {
     SHELL_SHARE,

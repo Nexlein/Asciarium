@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Me } from '../../shared/api.ts';
-import { latest, numbered } from '../../tests/fixtures.ts';
+import type { Me } from '../../../shared/api.ts';
+import { latest, numbered } from '../../../tests/fixtures.ts';
 import { FADE, OUT_MOST, startSchool } from './school.ts';
 import type { FishDrawer, Ways } from './school.ts';
 import { advance, createWorld, isOut, settleWorld } from './sim.ts';

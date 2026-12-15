@@ -2,16 +2,16 @@
 // in place of the floor the page holds without JavaScript (draw.ts), and alive (life.ts). Laid out again only when
 // the floor's columns change: a new width or screen, or a column measured at another width.
 import { OVERHANG } from '../bounds.ts';
-import type { Tank } from '../sim.ts';
+import type { Tank } from '../world/sim.ts';
 import { screen } from '../screen.ts';
-import { seeded } from '../chance.ts';
+import { seeded } from '../world/chance.ts';
 import { composeSeabed } from './compose.ts';
 import { drawSeabed } from './draw.ts';
 import { GRID } from './grid.ts';
 import type { DrawnSeabed, SeabedParts } from './draw.ts';
 import { startLife } from './life.ts';
 import type { Life } from './life.ts';
-import type { Mix } from '../mix.ts';
+import type { Mix } from '../world/mix.ts';
 
 export interface SeabedHandle {
     /** The tank's new width: the floor is drawn again if its columns changed. */

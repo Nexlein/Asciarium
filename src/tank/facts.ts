@@ -2,7 +2,7 @@
 // them: its line of characters, its name and number, the day it was made, its days in the tank, and its marks and
 // states. Built with textContent; each lays the pieces out its own way, and words them its own way (Form).
 import type { Lang } from '../core/lang.ts';
-import type { Member } from './cast.ts';
+import type { Member } from './world/cast.ts';
 import { paint } from './render.ts';
 import { dateText, daysText, longDateText, longDaysText, marksText, numberText, statesText } from './words.ts';
 

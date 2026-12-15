@@ -6,7 +6,7 @@ import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { vividChroma } from '../src/tank/chroma.ts';
-import { CAST_SIZE } from '../src/tank/school.ts';
+import { CAST_SIZE } from '../src/tank/world/school.ts';
 import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';

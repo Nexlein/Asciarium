@@ -8,14 +8,14 @@ import type { Lang } from '../core/lang.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { withName } from './card.ts';
 import type { Card, Water } from './card.ts';
-import type { Member } from './cast.ts';
+import type { Member } from './world/cast.ts';
 import type { Hint } from './hint.ts';
 import { composing } from './pane.ts';
 import type { Parallax } from './parallax.ts';
 import type { NameBox, ShownFish } from './render.ts';
-import type { School } from './school.ts';
-import { hold, lineBox, release } from './sim.ts';
-import type { Box, World } from './sim.ts';
+import type { School } from './world/school.ts';
+import { hold, lineBox, release } from './world/sim.ts';
+import type { Box, World } from './world/sim.ts';
 import { linkedHereText } from './words.ts';
 
 /** What the visitor's attention moves: the world and its school, once in, the card and the fish drawn, the planes'

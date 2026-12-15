@@ -1,5 +1,5 @@
 // The sky over the water as the page arrives: the light and the sun or moon by the hour, the moon's phase by the date,
-// the weather and the pieces drawn (src/tank/sky.ts). Painted: e2e/tank-descent.spec.ts.
+// the weather and the pieces drawn (src/tank/world/sky.ts). Painted: e2e/tank-descent.spec.ts.
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
 import {

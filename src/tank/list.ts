@@ -8,7 +8,7 @@
 // with textContent.
 import type { Fish } from '../../shared/fish.ts';
 import type { Lang } from '../core/lang.ts';
-import type { Member } from './cast.ts';
+import type { Member } from './world/cast.ts';
 import type { ReportResult } from './data.ts';
 import { downloadFish } from './download.ts';
 import { rowPieces } from './facts.ts';

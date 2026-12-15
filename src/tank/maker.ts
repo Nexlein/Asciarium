@@ -8,7 +8,7 @@ import { deferred } from '../core/deferred.ts';
 import type { Lang } from '../core/lang.ts';
 import { createFishSender } from './data.ts';
 import type { MakeOutcome } from './data.ts';
-import { LAUNCH } from './launch.ts';
+import { LAUNCH } from './world/launch.ts';
 import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
 import { PREVIEW_FACING } from './maker-stage.ts';

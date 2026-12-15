@@ -6,21 +6,21 @@ import { fishOf } from '../../shared/api.ts';
 import type { Me } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { OUT_BEYOND } from './bounds.ts';
-import { OWN_DEPTH } from './cast.ts';
-import type { Member } from './cast.ts';
-import { planEntries, planEntry } from './descent.ts';
-import type { Entry, First } from './descent.ts';
+import { OWN_DEPTH } from './world/cast.ts';
+import type { Member } from './world/cast.ts';
+import { planEntries, planEntry } from './world/descent.ts';
+import type { Entry, First } from './world/descent.ts';
 import type { Descent } from './descent-view.ts';
-import { planExit } from './exits.ts';
-import { endSpeed, planLaunch, swimFrames } from './launch.ts';
-import type { Flight } from './launch.ts';
+import { planExit } from './world/exits.ts';
+import { endSpeed, planLaunch, swimFrames } from './world/launch.ts';
+import type { Flight } from './world/launch.ts';
 import type { LetGo } from './maker.ts';
 import type { Parallax } from './parallax.ts';
-import { personalityOf } from './personality.ts';
+import { personalityOf } from './world/personality.ts';
 import { fishSize, lineWidth, nameOverhang } from './render.ts';
-import type { Coming, Entrance, Ways } from './school.ts';
-import { clamp, cruiseOf, sideTime } from './sim.ts';
-import type { Launch, Swimmer, World } from './sim.ts';
+import type { Coming, Entrance, Ways } from './world/school.ts';
+import { clamp, cruiseOf, sideTime } from './world/sim.ts';
+import type { Launch, Swimmer, World } from './world/sim.ts';
 
 /** In past the wall on `side`, its line's middle at `middle`, facing the tank: as far out as nothing of it shows, and
  * `extra` more (the name under it), `after` seconds of its swim further. */

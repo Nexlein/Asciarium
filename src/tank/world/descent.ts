@@ -7,7 +7,7 @@ import { between, drawOne, drawWeighted, rangeDrawer } from './chance.ts';
 import type { Random } from './chance.ts';
 import { GLYPHS } from './glyphs.ts';
 import { LAUNCH, SIDES } from './launch.ts';
-import type { Screen } from './screen.ts';
+import type { Screen } from '../screen.ts';
 
 /** The camera's way down and the rush of bubbles, as ranges. */
 export const DESCENT = {

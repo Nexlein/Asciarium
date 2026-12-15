@@ -2,10 +2,10 @@
 // press, the tank neither paused nor in reduced motion.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { numbered } from '../../tests/fixtures.ts';
-import type { Member } from './cast.ts';
+import type { Member } from './world/cast.ts';
 import { followPointer } from './pointer.ts';
 import type { PointerHandlers } from './pointer.ts';
-import { createWorld } from './sim.ts';
+import { createWorld } from './world/sim.ts';
 
 beforeEach(() => {
     vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });

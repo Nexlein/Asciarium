@@ -77,7 +77,7 @@ test.describe("a fish's card", () => {
         expect(await cardCoversList(page)).toBe(false);
         await expect(fish).toHaveClass(/fish-held/);
         // It brakes to a stop, then floats a few pixels up and down: still under the mouse, its card shown. The page's
-        // clock stops first, so the frames run only for the time run here (past BRAKE_TIME in src/tank/sim/swim.ts),
+        // clock stops first, so the frames run only for the time run here (past BRAKE_TIME in src/tank/world/sim/swim.ts),
         // however few a slow engine draws
         const at = async () =>
             (/translate\(([-\d.]+)px, ([-\d.]+)px/.exec(await transform(fish)) ?? []).slice(1).map(Number);

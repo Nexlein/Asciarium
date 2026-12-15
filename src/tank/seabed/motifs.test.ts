@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
-import { seeded } from '../chance.ts';
-import type { Random } from '../chance.ts';
+import { seeded } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 import { FITS } from './grid.ts';
 import { bead, bud, eyes, flower, plume, shell, star } from './motifs.ts';

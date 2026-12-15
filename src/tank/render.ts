@@ -6,20 +6,20 @@
 import { drawFish, fishSegments } from '../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../shared/fish.ts';
 import { OVERHANG } from './bounds.ts';
-import type { Member } from './cast.ts';
-import { GLYPHS, MONO } from './glyphs.ts';
+import type { Member } from './world/cast.ts';
+import { GLYPHS, MONO } from './world/glyphs.ts';
 import { tint } from './hues.ts';
-import { LAUNCH } from './launch.ts';
-import { PLAIN_SWIM } from './personality.ts';
-import type { Body } from './personality.ts';
+import { LAUNCH } from './world/launch.ts';
+import { PLAIN_SWIM } from './world/personality.ts';
+import type { Body } from './world/personality.ts';
 import * as motifs from './pixel-art/motifs.ts';
 import { motifArt } from './pixel-art/svg.ts';
-import type { FishDrawer } from './school.ts';
+import type { FishDrawer } from './world/school.ts';
 import { screen } from './screen.ts';
-import { clamp, mouthOpen } from './sim.ts';
-import type { Bubble, Crumb, Depth, Swimmer } from './sim.ts';
-import { poseOf } from './turns.ts';
-import type { Turn } from './turns.ts';
+import { clamp, mouthOpen } from './world/sim.ts';
+import type { Bubble, Crumb, Depth, Swimmer } from './world/sim.ts';
+import { poseOf } from './world/turns.ts';
+import type { Turn } from './world/turns.ts';
 
 /** A fish's font size on each plane, far to near, in pixels: on a wide screen, on a phone (14 at least there, as
  * docs/adr/0010-accessibility-and-motion.md asks). */

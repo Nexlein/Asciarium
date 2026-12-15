@@ -1,8 +1,8 @@
 // How much the seabed holds, per screen (docs/adr/0028-the-seabed-is-drawn-at-random.md): every count, size and chance
 // of a piece the composer draws within, in one place, so the floor can be made fuller or quieter here alone; the draws
 // that only pick a side, a shape or a look stay where they are drawn. A phone's floor is narrower and lighter.
-import { between } from '../chance.ts';
-import type { Random } from '../chance.ts';
+import { between } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import type { Screen } from '../screen.ts';
 
 /** A range a number is drawn within. */

@@ -7,9 +7,9 @@
 // again. A fish still shows. Feeding, a press on the water drops a pinch of food above it instead, over a fish too:
 // a mouse over a fish still holds it (feed.ts).
 import { holdStill } from '../ui/motion.ts';
-import type { Member } from './cast.ts';
-import { ripple, tap } from './sim.ts';
-import type { World } from './sim.ts';
+import type { Member } from './world/cast.ts';
+import { ripple, tap } from './world/sim.ts';
+import type { World } from './world/sim.ts';
 
 /** The pointer leaves a ring of light every so far and so often: pixels, milliseconds. */
 const RING_GAP = 60;

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { fishSegments } from '../../shared/fish.ts';
 import type { FishParts } from '../../shared/fish.ts';
-import { PLAIN_SWIM } from './personality.ts';
+import { PLAIN_SWIM } from './world/personality.ts';
 import { nameShift, beatPlace, leanOf, swingOf, turnCharacters, turnLooks, waveOf } from './render.ts';
 import type { GlyphLook } from './render.ts';
-import { seeded } from './chance.ts';
-import { TURN_STYLES, drawTurn } from './turns.ts';
+import { seeded } from './world/chance.ts';
+import { TURN_STYLES, drawTurn } from './world/turns.ts';
 
 describe("the name under the visitor's own fish", () => {
     const room = 390;

@@ -1,4 +1,4 @@
-// Fish coming and going during a visit (src/tank/school.ts, src/tank/exits.ts), as the production build serves it:
+// Fish coming and going during a visit (src/tank/world/school.ts, src/tank/world/exits.ts), as the production build serves it:
 // now and then one leaves its way, past a wall or fading, and another comes in, about as many swimming.
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
@@ -74,7 +74,7 @@ test.describe('fish coming and going', () => {
         // Each left its way, as last seen a frame before it went: past a wall, little of it within the screen's edge (the
         // tank's margin, 16 px, and a little more); or faded nearly out (a fade of 1.2 s, a frame before its end)
         for (const box of gone) expect(box.right < 30 || box.left > width - 30 || box.opacity < 0.45).toBe(true);
-        // Past a wall at least once: the likeliest way (src/tank/exits.ts)
+        // Past a wall at least once: the likeliest way (src/tank/world/exits.ts)
         expect(gone.some((box) => box.opacity === 1)).toBe(true);
     });
 

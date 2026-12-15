@@ -6,10 +6,10 @@
 // (docs/adr/0032-ascii-and-pixel-art-mixed.md). Pure: no page; src/tank/seabed/draw.ts puts it in the page.
 import { OVERHANG } from '../bounds.ts';
 import type { Screen } from '../screen.ts';
-import { clamp } from '../sim.ts';
-import { between, drawOne, seeded, shuffled } from '../chance.ts';
-import { styler } from '../mix.ts';
-import type { Mix } from '../mix.ts';
+import { clamp } from '../world/sim.ts';
+import { between, drawOne, seeded, shuffled } from '../world/chance.ts';
+import { styler } from '../world/mix.ts';
+import type { Mix } from '../world/mix.ts';
 import * as motifs from './motifs.ts';
 import { BUDGET } from './budget.ts';
 import type { Budget } from './budget.ts';

@@ -1,8 +1,8 @@
 // The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one
 // swapped now and then, the leaving one going its way out as the new one comes its way in (Ways). No DOM here: a
 // FishDrawer draws.
-import type { Me, OwnFish } from '../../shared/api.ts';
-import type { Fish } from '../../shared/fish.ts';
+import type { Me, OwnFish } from '../../../shared/api.ts';
+import type { Fish } from '../../../shared/fish.ts';
 import { arrival, bringing, firstCast, nextSwap } from './cast.ts';
 import type { Member } from './cast.ts';
 import type { First } from './descent.ts';

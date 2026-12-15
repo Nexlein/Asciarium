@@ -384,7 +384,7 @@
 
 /* The swim (src/tank/render.ts, swimmingSegments): each character of a near or middle fish, and of the maker's preview,
    rises and falls with its body's wave and leans with its slope, as far as its body sways (--sway, --lean, per fish:
-   src/tank/personality.ts) and as it swims now (--swing: less as it glides or rests). --beat is where the wave is,
+   src/tank/world/personality.ts) and as it swims now (--swing: less as it glides or rests). --beat is where the wave is,
    written as it reaches its next place: before the first, and under the pause, the line stays straight */
 .fish-glyph {
     display: inline-block;
@@ -398,10 +398,10 @@
 }
 
 /* A half-turn (src/tank/render.ts, turnAt): each character of a turning fish is a part of its own, moved, scaled and
-   stacked as its turn says (src/tank/turns.ts); the side going back is hazed into the water (--haze), and a
+   stacked as its turn says (src/tank/world/turns.ts); the side going back is hazed into the water (--haze), and a
    scrambled character glows as it settles. Each is a layer of its own while it turns, so a move does not paint its
    fish again (docs/adr/0027-a-fish-turns-round-in-its-own-way.md). Under the pause and reduced motion, a turn ends
-   at once (settleWorld in src/tank/sim/world.ts) */
+   at once (settleWorld in src/tank/world/sim/world.ts) */
 .fish-turning .fish-glyph {
     position: relative;
     will-change: transform;
@@ -1415,7 +1415,7 @@ html:not(.js) .intro-fish {
     transition: none;
 }
 
-/* The fish made, swimming off from the preview (src/tank/maker.ts, src/tank/launch.ts): out of reach (inert), the
+/* The fish made, swimming off from the preview (src/tank/maker.ts, src/tank/world/launch.ts): out of reach (inert), the
    fish whole as it will swim, it swims out of the pane, and the glass clears round it and all but the fish fades,
    once it is on its way (--let-go-wait); the fish let go then takes the preview's place in the water, and the pane
    closes. The other ways in, the pane fades whole. Held still, by the pause or reduced motion, nothing is let go */

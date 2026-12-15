@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HUE_MAX } from '../shared/fish.ts';
 import { vividChroma } from '../src/tank/chroma.ts';
-import { MONO } from '../src/tank/glyphs.ts';
+import { MONO } from '../src/tank/world/glyphs.ts';
 import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { THEMES } from '../src/ui/themes.ts';
 

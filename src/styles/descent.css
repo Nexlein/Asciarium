@@ -11,7 +11,7 @@
  */
 
 .tank {
-    /* The camera's numbers until the script draws its own: DESCENT.unset (src/tank/descent.ts), kept by a script late
+    /* The camera's numbers until the script draws its own: DESCENT.unset (src/tank/world/descent.ts), kept by a script late
        to run */
     --dive: 50svh;
     --sink: 1.9s;

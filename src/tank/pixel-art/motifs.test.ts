@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
-import { seeded } from '../chance.ts';
-import { GLYPHS } from '../glyphs.ts';
+import { seeded } from '../world/chance.ts';
+import { GLYPHS } from '../world/glyphs.ts';
 import { BUBBLE_LINE, bubble, crumb, pop, speck } from './motifs.ts';
 import { PIXEL } from './rows.ts';
 

@@ -2,9 +2,9 @@
 // characters with some of its parts in pixels. A twin in pixels comes from the same shape its characters would draw,
 // in the same hues, and takes the same columns; a mixed one keeps its characters and draws some of them as motifs
 // (src/tank/seabed/motifs.ts). Pure: no page.
-import type { Random } from '../chance.ts';
-import { pixelParts } from '../mix.ts';
-import type { Style } from '../mix.ts';
+import type { Random } from '../world/chance.ts';
+import { pixelParts } from '../world/mix.ts';
+import type { Style } from '../world/mix.ts';
 import { clear, drawn } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 import { COLUMN, FITS, hasClass } from './grid.ts';

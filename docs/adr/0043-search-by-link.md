@@ -26,8 +26,8 @@ A visitor who knows someone made a fish, and knows their LinkedIn or GitHub, cou
 ## Consequences
 
 - The router's addresses with parts of their own become a list: a fish by its number, and a search.
-- The school takes one more way in (`School.bring`), from the same seams as a swap and an arrival: `bringing` in `src/tank/cast.ts` picks who makes room as they do (`free`), and `Ways.coming` takes the entry a linked fish gets.
-- Tests: `shared/search.test.ts` (reading a search, its address, the match), `server/store/contract.ts` (both stores, the Lua script against a real Redis in CI), `server/routes/search.test.ts` (the route, its cache, its refusals, the limit), `server/router.test.ts`, `src/tank/cast.test.ts` and `src/tank/school.test.ts` (bringing a fish), `src/tank/descent.test.ts` (one fish alone, in sight soon), `src/tank/data.test.ts` (asking), `src/tank/words.test.ts`, `e2e/tank-search.spec.ts` (found, brought and held, the list back, none, refused), `e2e/visual.spec.ts` (the search shot).
+- The school takes one more way in (`School.bring`), from the same seams as a swap and an arrival: `bringing` in `src/tank/world/cast.ts` picks who makes room as they do (`free`), and `Ways.coming` takes the entry a linked fish gets.
+- Tests: `shared/search.test.ts` (reading a search, its address, the match), `server/store/contract.ts` (both stores, the Lua script against a real Redis in CI), `server/routes/search.test.ts` (the route, its cache, its refusals, the limit), `server/router.test.ts`, `src/tank/world/cast.test.ts` and `src/tank/world/school.test.ts` (bringing a fish), `src/tank/world/descent.test.ts` (one fish alone, in sight soon), `src/tank/data.test.ts` (asking), `src/tank/words.test.ts`, `e2e/tank-search.spec.ts` (found, brought and held, the list back, none, refused), `e2e/visual.spec.ts` (the search shot).
 
 ## Errata
 

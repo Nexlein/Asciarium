@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { seeded } from '../chance.ts';
-import { GLYPHS } from '../glyphs.ts';
+import { seeded } from '../world/chance.ts';
+import { GLYPHS } from '../world/glyphs.ts';
 import { hasClass, textOf, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { anemoneShape, bush, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';

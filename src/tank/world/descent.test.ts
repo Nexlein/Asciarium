@@ -1,6 +1,6 @@
 // The page's arrival from above the water: the camera's way down, the rush of bubbles and how each fish of the first
-// cast comes in (src/tank/descent.ts). Played: e2e/tank-descent.spec.ts; the new ways swum:
-// src/tank/sim/entering.test.ts.
+// cast comes in (src/tank/world/descent.ts). Played: e2e/tank-descent.spec.ts; the new ways swum:
+// src/tank/world/sim/entering.test.ts.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
@@ -51,7 +51,7 @@ describe('unsetCamera', () => {
     });
 
     it('are the numbers descent.css gives the camera before the script runs', () => {
-        const css = readFileSync(new URL('../styles/descent.css', import.meta.url), 'utf8');
+        const css = readFileSync(new URL('../../styles/descent.css', import.meta.url), 'utf8');
         const value = (name: string) => Number(new RegExp(`${name}:\\s*([\\d.]+)`).exec(css)?.[1]);
         expect(value('--dive') / 100).toBe(DESCENT.unset.above);
         expect(value('--sink')).toBe(DESCENT.unset.sink);

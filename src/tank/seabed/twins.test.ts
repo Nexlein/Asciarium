@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seeded } from '../chance.ts';
+import { seeded } from '../world/chance.ts';
 import { FITS, GRID, art, widthOf } from './grid.ts';
 import { anemoneShape, anglesOf, tubeShape, tubes } from './pieces.ts';
 import { cellsOf, dress } from './pixels.ts';

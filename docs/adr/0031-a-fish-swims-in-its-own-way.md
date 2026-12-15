@@ -10,7 +10,7 @@ Every fish swam the same way: the same wave through the body, the same beat, an 
 
 ## Decision
 
-- **The personality** (`src/tank/personality.ts`) now holds a swim beside the turn, drawn from the same hash of the fish's id, so it is the same on every screen and visit. Each kind goes to a fair share of fish, and every number is drawn within a range (`BODIES`, `DRAWN`), so no two fish swim alike.
+- **The personality** (`src/tank/world/personality.ts`) now holds a swim beside the turn, drawn from the same hash of the fish's id, so it is the same on every screen and visit. Each kind goes to a fair share of fish, and every number is drawn within a range (`BODIES`, `DRAWN`), so no two fish swim alike.
 - **What it holds**:
     - an energy, 0 to 1, that sets the fish's speed and its beat: a lively fish goes quicker and beats faster, a far one slower as before (`DEPTH_SPEED`);
     - a body: supple (the wave through the whole fish), tail-only (the head still, the tail most), quiver (small and quick) or stiff (barely bending, beating quickly);
@@ -24,7 +24,7 @@ Every fish swam the same way: the same wave through the body, the same beat, an 
 
     These last two were drawn after a review of what in a fish's movement was still the same for every fish; they come last in the draw, so every fish keeps the swim it had before them.
 
-- **Where it goes, and how it swims, apart**: the world (`src/tank/sim/swim.ts`) decides where a fish goes (its line, its roam, a hop, its pace), the page (`src/tank/render.ts`) only how it looks (the wave of its body, the lean, the tilt). A fish that later decides for itself where to go, hungry or in a school, will replace the first part only.
+- **Where it goes, and how it swims, apart**: the world (`src/tank/world/sim/swim.ts`) decides where a fish goes (its line, its roam, a hop, its pace), the page (`src/tank/render.ts`) only how it looks (the wave of its body, the lean, the tilt). A fish that later decides for itself where to go, hungry or in a school, will replace the first part only.
 - **The page**: the wave follows the fish's body (`waveOf`); each character leans with the wave's slope (`leanOf`), less on a short fish, 15 degrees at most; the wave swings less as the fish slows and more as it darts (`swingOf`), written only as the wave moves to its next place; the whole line tilts with the pitch (`place`).
 - **Held, turning, a tap, the pause**: a held or turning fish neither roams, changes its gait nor starts a move, and levels out; held mid-hop, it sinks back as it brakes, so it stays under a mouse kept still. A tap or a sprint ends a pause and starts a stroke anew, so a gliding or resting fish darts off as hard as any. A roam waits for a move to end, and a turn counts a hop's lift, so a fish stays in the tank. Under the pause and reduced motion every line is straight, as before, the lean and the tilt too.
 - **The maker's preview** swims the plain way (`PLAIN_SWIM`) until the fish has an id, and so a personality.
@@ -42,7 +42,7 @@ Every fish swam the same way: the same wave through the body, the same beat, an 
     A phone shows fewer fish and loses nothing that stands out from the noise; a rotated character costs more to draw than a moved one. The lean on the near plane only, or no lean on a wide screen slowed down, are the next steps if a slow laptop says so.
 
 - The mechanics tests give their fish the plain swim, so they measure the world's own ways and not a personality.
-- Tests: `src/tank/personality.test.ts` (the same for the same id, a fair share of each turn, gait and path, heights all over the tank, energy, every setting in range), `src/tank/sim/swim.test.ts` (strokes, rests, mood, waves, roams, tilt, moves, habits, held mid-hop, a tap from a glide or a rest, levelled under the pause, no jump in a crowded tank), `src/tank/render.test.ts` (the wave of a body, the lean, the swing), `e2e/tank-fish.spec.ts` (no character leaning and no fish tilted under the pause and reduced motion).
+- Tests: `src/tank/world/personality.test.ts` (the same for the same id, a fair share of each turn, gait and path, heights all over the tank, energy, every setting in range), `src/tank/world/sim/swim.test.ts` (strokes, rests, mood, waves, roams, tilt, moves, habits, held mid-hop, a tap from a glide or a rest, levelled under the pause, no jump in a crowded tank), `src/tank/render.test.ts` (the wave of a body, the lean, the swing), `e2e/tank-fish.spec.ts` (no character leaning and no fish tilted under the pause and reduced motion).
 
 ## Errata
 

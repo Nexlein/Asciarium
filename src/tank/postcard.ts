@@ -3,9 +3,9 @@
 // it came, and the site's address in a corner; bubbles rise either side, drawn from ranges, so no two pictures are
 // the same. Pure: no page. download.ts paints it.
 import { foldName } from '../../shared/name.ts';
-import { drawOne, rangeDrawer } from './chance.ts';
-import type { Random } from './chance.ts';
-import { GLYPHS } from './glyphs.ts';
+import { drawOne, rangeDrawer } from './world/chance.ts';
+import type { Random } from './world/chance.ts';
+import { GLYPHS } from './world/glyphs.ts';
 
 /** The picture, in CSS pixels, drawn at `scale` device pixels each: a share picture's 1200x630, sharp on a phone. */
 export const POSTCARD = { width: 1200, height: 630, scale: 2 } as const;

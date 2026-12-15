@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EYES, SIZES, TAILS } from '../../shared/fish.ts';
 import { NAME_MAX } from '../../shared/name.ts';
-import { seeded } from './chance.ts';
-import { GLYPHS } from './glyphs.ts';
+import { seeded } from './world/chance.ts';
+import { GLYPHS } from './world/glyphs.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD } from './postcard.ts';
 
 /** The length of the longest part in this list. */

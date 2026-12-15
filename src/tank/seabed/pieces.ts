@@ -3,9 +3,9 @@
 // (src/tank/seabed/budget.ts bounds it per screen); a cell marked `tint` takes the piece's hue when it is laid out
 // (compose.ts). Each is built from rules, its characters drawn from their families (glyphs.ts), never picked from a
 // list of finished shapes. Pure: no page.
-import { between, drawOne } from '../chance.ts';
-import type { Random } from '../chance.ts';
-import { GLYPHS, glyph, glyphs } from '../glyphs.ts';
+import { between, drawOne } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
+import { GLYPHS, glyph, glyphs } from '../world/glyphs.ts';
 import { art, blank, edge, narrowed, trimmed } from './grid.ts';
 import type { Sprite } from './grid.ts';
 

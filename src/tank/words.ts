@@ -12,7 +12,7 @@ import { NAME_MAX } from '../../shared/name.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
-import type { Member } from './cast.ts';
+import type { Member } from './world/cast.ts';
 import { colourOf } from './colours.ts';
 import type { LinksOutcome, MakeOutcome, ReportResult } from './data.ts';
 

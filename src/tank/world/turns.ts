@@ -3,7 +3,7 @@
 // starts (drawTurn), the renderer asks where each character is at each frame (poseOf). Positions are in pixels from
 // where each character started: dx along the way the fish swam, dy down.
 
-import { BODIES, EYES, TAILS } from '../../shared/fish.ts';
+import { BODIES, EYES, TAILS } from '../../../shared/fish.ts';
 
 export const TURN_STYLES = ['u', 'stack', 'depth', 'ribbon', 'pivot', 'snap', 'scramble', 'leap'] as const;
 export type TurnStyle = (typeof TURN_STYLES)[number];
@@ -21,7 +21,7 @@ export interface TurnShape {
 type Range = readonly [number, number];
 
 /** Every range a turn draws from: sizes in em (times the font's size), times in seconds, shares from 0 to 1. Each is
- * set so its ends still look right on the shortest fish and the longest (src/tank/turns.test.ts). */
+ * set so its ends still look right on the shortest fish and the longest (src/tank/world/turns.test.ts). */
 const RANGES = {
     /** The trains: the curve's radius, by style; how fast the head goes round it (em a second); how long the whole
      * turn may take, so a long fish does not drag and a short one does not rush. */

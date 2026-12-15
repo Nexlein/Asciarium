@@ -6,9 +6,9 @@ import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
 import { ASCII_ONLY } from './mix.ts';
-import { composeSeabed } from './seabed/compose.ts';
-import { GRID } from './seabed/grid.ts';
-import type { Sprite } from './seabed/grid.ts';
+import { composeSeabed } from '../seabed/compose.ts';
+import { GRID } from '../seabed/grid.ts';
+import type { Sprite } from '../seabed/grid.ts';
 import { GLYPHS, glyph, glyphs } from './glyphs.ts';
 
 /** A WOFF file's character map: its cmap table, unpacked. */
@@ -49,7 +49,7 @@ function mapped(cmap: Buffer): Set<number> {
 /** The code points the page's mono font files hold: the Latin and box-drawing ones (src/styles/tokens.css). */
 const FONT = new Set<number>();
 for (const subset of ['latin', 'symbols2']) {
-    const file = `../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-${subset}-400-normal.woff`;
+    const file = `../../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-${subset}-400-normal.woff`;
     for (const point of mapped(cmapOf(readFileSync(new URL(file, import.meta.url))))) FONT.add(point);
 }
 

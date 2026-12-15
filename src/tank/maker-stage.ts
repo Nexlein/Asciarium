@@ -7,9 +7,9 @@
 import { COLOURED } from '../../shared/fish.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../shared/fish.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
-import { drawOne } from './chance.ts';
-import { LAUNCH } from './launch.ts';
-import { PLAIN_SWIM } from './personality.ts';
+import { drawOne } from './world/chance.ts';
+import { LAUNCH } from './world/launch.ts';
+import { PLAIN_SWIM } from './world/personality.ts';
 import { DIE_FACES, die } from './pixel-art/icons.ts';
 import type { DieFace } from './pixel-art/icons.ts';
 import { showIcon } from './pill.ts';

@@ -7,7 +7,7 @@ import { numbered } from '../../tests/fixtures.ts';
 import { heldTank } from './attention-fixture.ts';
 import { loadMe, sendReport } from './data.ts';
 import { createOwn } from './own.ts';
-import { removeFish } from './sim.ts';
+import { removeFish } from './world/sim.ts';
 import { ownText } from './words.ts';
 
 vi.mock('./data.ts', () => ({ loadMe: vi.fn(), sendReport: vi.fn() }));

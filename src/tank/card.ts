@@ -8,7 +8,7 @@
 import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES } from '../i18n/dictionaries.ts';
 import { prefersReducedMotion } from '../ui/motion.ts';
-import type { Member } from './cast.ts';
+import type { Member } from './world/cast.ts';
 import { downloadFish } from './download.ts';
 import { facts, piece } from './facts.ts';
 import { copier } from './fish-link.ts';
@@ -17,8 +17,8 @@ import { bracket, pillIcon } from './pill.ts';
 import { DOWNLOAD } from './pixel-art/icons.ts';
 import { glowLike } from './render.ts';
 import type { NameBox } from './render.ts';
-import { clamp } from './sim.ts';
-import type { Box } from './sim.ts';
+import { clamp } from './world/sim.ts';
+import type { Box } from './world/sim.ts';
 
 /** In pixels: how far the card keeps from its fish (GAP) and from the tank's sides (SIDE); it stays below the bar
  * (`Water`) and above the bottom of the window (BOTTOM). */

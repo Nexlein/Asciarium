@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Me, OwnFish } from '../../shared/api.ts';
-import type { Fish } from '../../shared/fish.ts';
+import type { Me, OwnFish } from '../../../shared/api.ts';
+import type { Fish } from '../../../shared/fish.ts';
 import { arrival, bringing, firstCast, nextSwap } from './cast.ts';
 import { seeded } from './chance.ts';
-import { latest, numbered } from '../../tests/fixtures.ts';
+import { latest, numbered } from '../../../tests/fixtures.ts';
 
 const numbers = (cast: { fish: Fish }[]) => cast.map((member) => member.fish.number);
 
