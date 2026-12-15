@@ -42,6 +42,8 @@ export const en = {
         days: '{count} d',
         daysToday: 'today',
         number: '#{number}',
+        // The day in a long date on the 1st: "1 December 2026"
+        firstOfMonth: '1',
         longDaysOne: '{count} day in the tank',
         longDaysOther: '{count} days in the tank',
         longDaysToday: 'arrived today',

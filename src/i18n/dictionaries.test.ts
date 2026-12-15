@@ -46,6 +46,10 @@ describe('the dictionaries', () => {
         expect(hint.feedTouch).toContain(tank.feed);
     });
 
+    it.each(LANGS)('%s: the first of the month is the digit 1, then any ordinal letters: "1", "1er"', (lang) => {
+        expect(DICTIONARIES[lang].tank.firstOfMonth).toMatch(/^1\p{L}*$/u);
+    });
+
     // The browser tests read the link's name from here, so only this catches a switch named in the wrong language
     it('the language switch names the other language in that language', () => {
         expect(DICTIONARIES.en.controls.otherLanguage).toBe('Français');

@@ -138,10 +138,11 @@ export function ownText(status: Me['status'], lang: Lang): string {
 }
 
 /** The day a fish was made, in words, in the visitor's time zone as the digits: "3 December 2026", "3 décembre 2026";
- * French says the first of the month "1er". */
+ * the first of the month as the language writes it, "1er" in French. */
 export function longDateText(createdAt: string, lang: Lang): string {
     const parts = new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: 'long' }).formatToParts(Date.parse(createdAt));
-    return parts.map(({ type, value }) => (lang === 'fr' && type === 'day' && value === '1' ? '1er' : value)).join('');
+    const first = DICTIONARIES[lang].tank.firstOfMonth;
+    return parts.map(({ type, value }) => (type === 'day' && value === '1' ? first : value)).join('');
 }
 
 /** A fish's days in the tank, in words: "3 days in the tank", "3 jours dans l'aquarium"; "day" for one; "arrived
