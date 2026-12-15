@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { seeded } from './chance.ts';
+import { seeded } from '../chance.ts';
 import { CHASERS, GULP_TIME, MAX_CRUMBS, PINCH, drawPinch, mealFor, mouthOpen, moveCrumb } from './feeding.ts';
 import type { Crumb } from './feeding.ts';
-import { GLYPHS } from './glyphs.ts';
-import { PLAIN_APPETITE, PLAIN_SWIM } from './personality.ts';
-import type { Appetite } from './personality.ts';
-import { STEP, addFish, advance, createWorld, full, hold, pinchNews, resize, scatter } from './sim.ts';
-import type { Depth, Swimmer, Tank, World } from './sim.ts';
+import { GLYPHS } from '../glyphs.ts';
+import { PLAIN_APPETITE, PLAIN_SWIM } from '../personality.ts';
+import type { Appetite } from '../personality.ts';
+import { STEP, addFish, advance, createWorld, full, hold, pinchNews, resize, scatter } from '../sim.ts';
+import type { Depth, Swimmer, Tank, World } from '../sim.ts';
 
 /** A wide tank: fish swim between 40 and 1400 px across, 120 and 700 px down; the surface at 30 px. */
 const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 };

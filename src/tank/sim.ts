@@ -5,6 +5,8 @@ export { addFish, cruiseOf } from './sim/enter.ts';
 export type { Launch } from './sim/enter.ts';
 export { isOut, leaveBy, sideTime } from './sim/leaving.ts';
 export type { Exit } from './sim/leaving.ts';
+export { MAX_CRUMBS, mouthOpen } from './sim/feeding.ts';
+export type { Crumb } from './sim/feeding.ts';
 export { full, pinchNews, scatter } from './sim/meals.ts';
 export { STEP, clamp, inSight } from './sim/place.ts';
 export { RIPPLE_LIFE, ripple } from './sim/ripples.ts';

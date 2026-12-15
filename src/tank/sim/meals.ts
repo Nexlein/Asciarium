@@ -1,7 +1,7 @@
 // The fish and the crumbs (docs/adr/0038-feeding-the-fish.md): hunger, which fish goes for which crumb, its chase
 // and its gulp. What needs no fish, the pinch and a crumb's fall, is feeding.ts's.
-import { GULP_TIME, MAX_CRUMBS, atMouth, drawPinch, inWater, mealFor, moveCrumb, reaches } from '../feeding.ts';
-import type { Crumb, Eater, Head } from '../feeding.ts';
+import { GULP_TIME, MAX_CRUMBS, atMouth, drawPinch, inWater, mealFor, moveCrumb, reaches } from './feeding.ts';
+import type { Crumb, Eater, Head } from './feeding.ts';
 import { blow, surfaceAt } from './bubbles.ts';
 import { STEP, clamp, laneAt, lineOf, pastWall } from './place.ts';
 import { ripple } from './ripples.ts';

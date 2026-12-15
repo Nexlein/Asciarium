@@ -1,7 +1,7 @@
 // What the world is made of (world.ts): the tank, the fish, the bubbles, the ripples and the vents. Plain data, no
 // DOM; the modules beside it move them.
 import type { Random } from '../chance.ts';
-import type { Crumb, Pinch } from '../feeding.ts';
+import type { Crumb, Pinch } from './feeding.ts';
 import type { Personality } from '../personality.ts';
 import type { Turn } from '../turns.ts';
 

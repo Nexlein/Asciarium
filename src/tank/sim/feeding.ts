@@ -1,9 +1,9 @@
 // Feeding the fish (docs/adr/0038-feeding-the-fish.md): a pinch of crumbs, drawn from ranges, each sinking in its own
 // way to the sand, where it rests a while and fades; and which crumb each hungry fish goes for. The world
-// (sim/meals.ts) steers the fish and lets them eat. Pure: no page.
-import { between, drawOne, drawUpTo } from './chance.ts';
-import type { Random } from './chance.ts';
-import { GLYPHS, glyph } from './glyphs.ts';
+// (meals.ts) steers the fish and lets them eat. Pure: no page.
+import { between, drawOne, drawUpTo } from '../chance.ts';
+import type { Random } from '../chance.ts';
+import { GLYPHS, glyph } from '../glyphs.ts';
 
 /** A crumb in the water, from a pinch. Its place is the world's pixels, as a bubble's. */
 export interface Crumb {
@@ -61,7 +61,7 @@ interface CrumbKind {
  * the first (seconds). */
 export const PINCH = { count: [3, 8], scatter: [10, 34], trickle: 0.35 } as const;
 /** A pinch's kinds, each crumb drawn within its kind's ranges: flakes, which sink slowly and sway wide; pellets, which
- * sink fast and nearly straight, yet slower than a fish climbs to them (CHASE_CLIMB in sim/meals.ts). */
+ * sink fast and nearly straight, yet slower than a fish climbs to them (CHASE_CLIMB in meals.ts). */
 const KINDS: readonly [CrumbKind, ...CrumbKind[]] = [
     { sink: [22, 34], sway: [6, 16], rate: [1.2, 2.4], drift: [-6, 6], size: [0.75, 1.1] },
     { sink: [40, 55], sway: [1, 4], rate: [2, 3.5], drift: [-2, 2], size: [1, 1.35] }

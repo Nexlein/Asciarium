@@ -264,7 +264,7 @@ A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([
 
 ## Feeding the fish
 
-Food dropped in the water, for any visitor ([ADR 0038](adr/0038-feeding-the-fish.md)): `src/tank/feed.ts` takes the button and says what came of it, `src/tank/feeding.ts` draws a pinch and moves its crumbs, `src/tank/sim/meals.ts` sends the hungry fish to them.
+Food dropped in the water, for any visitor ([ADR 0038](adr/0038-feeding-the-fish.md)): `src/tank/feed.ts` takes the button and says what came of it, `src/tank/sim/feeding.ts` draws a pinch and moves its crumbs, `src/tank/sim/meals.ts` sends the hungry fish to them.
 
 | What            | How                                                                                                                                                                                                                                                                                                                                                                                |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
