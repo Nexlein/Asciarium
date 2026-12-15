@@ -12,7 +12,7 @@ import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../
 import type { Lang } from '../../core/lang.ts';
 import { DICTIONARIES } from '../../i18n/dictionaries.ts';
 import { drawOne } from '../world/chance.ts';
-import { SWATCHES } from './colours.ts';
+import { SWATCHES, drawColour } from './colours.ts';
 import { fieldError } from './field-error.ts';
 import { tint } from '../draw/hues.ts';
 import { partsIn } from '../../ui/parts.ts';
@@ -27,11 +27,11 @@ import { colourText, drawnText, linksTabText, nameCountText, nameErrorText } fro
 /** A part's colour: a swatch's hue, or the theme's ink. */
 type Colour = FishParts['colours'][ColouredPart];
 
-/** A fish to start from: every shape, then a swatch's hue for each part that takes a colour, drawn at random in the
- * order of the lists (shared/fish.ts); never the theme's ink. */
+/** A fish to start from: every shape, then a colour for each part that takes one (`drawColour`: any hue, or now and
+ * then the theme's ink), drawn at random in the order of the lists (shared/fish.ts). */
 export function randomParts(random: () => number): FishParts {
     const shapes = Object.fromEntries(SHAPED.map((part) => [part, drawOne<unknown>(random, SHAPES[part])]));
-    const colours = Object.fromEntries(COLOURED.map((part) => [part, drawOne(random, SWATCHES)]));
+    const colours = Object.fromEntries(COLOURED.map((part) => [part, drawColour(random)]));
     return { ...shapes, colours } as FishParts;
 }
 

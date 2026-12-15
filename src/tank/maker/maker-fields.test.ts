@@ -9,33 +9,33 @@ const draws =
         values.shift() ?? 0;
 
 describe('the fish the maker starts from', () => {
-    it("takes the first shapes and the first swatch's hue, red's, from the lowest draws", () => {
+    it("takes the first shapes and the theme's ink from the lowest draws", () => {
         expect(randomParts(() => 0)).toEqual({
             tail: '><',
             body: '(',
             eye: '°',
             size: 2,
-            colours: { tail: 28, body: 28, eye: 28 }
+            colours: { tail: 'ink', body: 'ink', eye: 'ink' }
         });
     });
 
-    it("reaches the last shapes and the last swatch's hue, pink's, from the highest draws", () => {
+    it("reaches the last shapes and pink's last hue, across 0, from the highest draws", () => {
         expect(randomParts(() => 0.9999)).toEqual({
             tail: TAILS.at(-1),
             body: BODIES.at(-1),
             eye: EYES.at(-1),
             size: SIZES.at(-1),
-            colours: { tail: 353, body: 353, eye: 353 }
+            colours: { tail: 9, body: 9, eye: 9 }
         });
     });
 
-    it("draws the shapes, then the size, then a swatch's hue for each coloured part, never the ink", () => {
-        expect(randomParts(draws(0.2, 0.5, 0.7, 0.4, 0.1, 0.5, 0.75))).toEqual({
+    it('draws the shapes, then the size, then a colour for each coloured part: the ink, or a band and a hue in it', () => {
+        expect(randomParts(draws(0.2, 0.5, 0.7, 0.4, 0.05, 0.5, 0.5, 0.5, 0.95, 0, 0))).toEqual({
             tail: '}<',
             body: '#',
             eye: '@',
             size: 3,
-            colours: { tail: 28, body: 195, eye: 310 }
+            colours: { tail: 'ink', body: 195, eye: 10 }
         });
     });
 });
