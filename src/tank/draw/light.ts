@@ -5,7 +5,8 @@ import { SURFACE } from '../bounds.ts';
 import { MONO } from '../world/glyphs.ts';
 import { screen } from '../screen.ts';
 import { RIPPLE_LIFE } from '../world/sim.ts';
-import { between } from '../world/chance.ts';
+import { within } from '../world/chance.ts';
+import type { Random, Range } from '../world/chance.ts';
 import type { Box, World } from '../world/sim.ts';
 
 /** A ring on the water, in character cells, and how long ago it started, in seconds. */
@@ -18,19 +19,89 @@ export interface Ring {
 /** The glyphs, dimmest first: a cell lit less than a quarter shows nothing. */
 const RAMP = ['.', '·', ':'] as const;
 const DIMMEST = 0.25;
-/** How fast a ring spreads, in columns per second. */
+/** How fast a ring spreads, in columns per second, and how bright its edge is at its start. */
 const RING_SPEED = 22;
+const RING_LIGHT = 0.9;
 /** A cell's height, in CSS pixels; its width is the font's. */
 const CELL_HEIGHT = 18;
 /** The first row under the surface: the rows above it stay dark. */
 const FIRST_ROW = Math.ceil(SURFACE / CELL_HEIGHT);
+/** A cell's width, in CSS pixels, until the font is measured. */
+const CELL_WIDTH = 8.4;
+/** The dark margin round the words, in CSS pixels, across and down. */
+const WORDS_MARGIN = { across: 30, down: 20 } as const;
+/** A glyph's opacity: `base` at the faintest, up to `base + gain` at full light. */
+const ALPHA = { base: 0.45, gain: 0.55 } as const;
+
+/**
+ * What the light is drawn from, once a visit, so no two visits open on the same lines drifting the same way. Three
+ * waves cross the water: one along the columns, one down the rows, one on the slant. `along` is how fast each turns
+ * per cell, in radians; the first two sway, bent by `bend` radians as a slower wave of `sway` radians per cell passes
+ * across them, at `swaySpeed`; each drifts at `drift`. Speeds are in radians per second of the light's time, `pace`
+ * times the world's, and each comes either way (the way today's light took at a draw of 0.5 and above). The lines lie
+ * where the three cancel out, thinner as `sharp` grows; they fade by `fade` at the bottom. A ring is `ring` cells
+ * wide; the light starts `since` seconds into its waves. Each range's middle is the light as it was approved.
+ */
+const LIGHT = {
+    pace: 0.9,
+    across: { along: [0.068, 0.102], sway: [0.036, 0.054], swaySpeed: [0.24, 0.36], drift: [0.4, 0.6], way: 1 },
+    down: { along: [0.08, 0.12], sway: [0.032, 0.048], swaySpeed: [0.28, 0.42], drift: [0.32, 0.48], way: -1 },
+    slant: { along: [0.048, 0.072], drift: [0.24, 0.36], way: 1 },
+    bend: [1.8, 2.6],
+    sharp: [12, 20],
+    fade: 0.5,
+    ring: [4, 6],
+    since: [0, 600]
+} as const;
+
+/** A wave of the light, as drawn: radians per cell, radians per second of the light's time. */
+interface Wave {
+    along: number;
+    sway: number;
+    swaySpeed: number;
+    drift: number;
+}
+
+/** The light's waves for one visit, drawn within LIGHT. */
+export interface Waves {
+    across: Wave;
+    down: Wave;
+    slant: Wave;
+    bend: number;
+    sharp: number;
+    ring: number;
+    since: number;
+}
+
+/** A speed within `range`, its way `way` or, at a draw under a half, the other. */
+const speed = (random: Random, range: Range, way: number) => within(random, range) * (random() < 0.5 ? -way : way);
+
+/** Draws the light's waves for a visit, within LIGHT. */
+export function drawWaves(random: Random): Waves {
+    const wave = (kind: { along: Range; sway?: Range; swaySpeed?: Range; drift: Range; way: number }): Wave => ({
+        along: within(random, kind.along),
+        sway: kind.sway ? within(random, kind.sway) : 0,
+        swaySpeed: kind.swaySpeed ? speed(random, kind.swaySpeed, kind.way) : 0,
+        drift: speed(random, kind.drift, kind.way)
+    });
+    return {
+        across: wave(LIGHT.across),
+        down: wave(LIGHT.down),
+        slant: wave(LIGHT.slant),
+        bend: within(random, LIGHT.bend),
+        sharp: within(random, LIGHT.sharp),
+        ring: within(random, LIGHT.ring),
+        since: within(random, LIGHT.since)
+    };
+}
+
 /** The glyphs' font, the page's monospace with its fallbacks (MONO): the page loads it before the light measures a cell
  * (src/tank/tank.ts). */
 export const FONT = `400 14px ${MONO}`;
 
 /**
  * How lit one cell is, 0 to about 1: `column` and `row` count cells, `ratio` is a cell's height over its width, `rows`
- * the tank's height in cells (the light fades with depth), `t` the world's time.
+ * the tank's height in cells (the light fades with depth), `t` the world's time, `waves` the visit's.
  */
 export function lightAt(
     column: number,
@@ -38,18 +109,21 @@ export function lightAt(
     t: number,
     ratio: number,
     rows: number,
-    rings: readonly Ring[]
+    rings: readonly Ring[],
+    waves: Waves
 ): number {
+    const { across, down, slant, bend } = waves;
     const y = row * ratio;
-    const time = t * 0.9;
-    const a = column * 0.085 + Math.sin(y * 0.045 + time * 0.3) * 2.2 + time * 0.5;
-    const b = y * 0.1 + Math.sin(column * 0.04 - time * 0.35) * 2.2 - time * 0.4;
-    const c = (column - y) * 0.06 + time * 0.3;
+    const time = (t + waves.since) * LIGHT.pace;
+    const a = column * across.along + Math.sin(y * across.sway + time * across.swaySpeed) * bend + time * across.drift;
+    const b = y * down.along + Math.sin(column * down.sway + time * down.swaySpeed) * bend + time * down.drift;
+    const c = (column - y) * slant.along + time * slant.drift;
     // Bright only where the three waves almost cancel out: thin lines
-    let light = (1 - Math.abs((Math.sin(a) + Math.sin(b) + Math.sin(c)) / 3)) ** 16 * (1 - (0.5 * row) / rows);
+    let light =
+        (1 - Math.abs((Math.sin(a) + Math.sin(b) + Math.sin(c)) / 3)) ** waves.sharp * (1 - (LIGHT.fade * row) / rows);
     for (const ring of rings) {
         const off = Math.hypot(column - ring.column, (row - ring.row) * ratio) - ring.age * RING_SPEED;
-        light += Math.exp(-(off * off) / 5) * Math.max(0, 1 - ring.age / RIPPLE_LIFE) * 0.9;
+        light += Math.exp(-(off * off) / waves.ring) * Math.max(0, 1 - ring.age / RIPPLE_LIFE) * RING_LIGHT;
     }
     return light;
 }
@@ -82,11 +156,11 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
     if (!ctx) return undefined;
     let width = 0;
     let height = 0;
-    let cellWidth = 8.4;
+    let cellWidth = CELL_WIDTH;
     let blank: Cells = { left: 0, top: 0, right: -1, bottom: -1 };
     let colour = '';
-    // Where in its slow waves the light starts, in seconds: drawn each visit, so no two pages open on the same lines
-    const since = between(Math.random, 0, 600);
+    // Drawn each visit, so no two pages open on the same lines
+    const waves = drawWaves(Math.random);
 
     return {
         layout(w, h, words) {
@@ -103,10 +177,10 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
             cellWidth = ctx.measureText('x'.repeat(20)).width / 20;
             // The words' cells, with a margin, stay dark
             blank = {
-                left: Math.floor((words.left - 30) / cellWidth),
-                right: Math.ceil((words.left + words.width + 30) / cellWidth),
-                top: Math.floor((words.top - 20) / CELL_HEIGHT),
-                bottom: Math.ceil((words.top + words.height + 20) / CELL_HEIGHT)
+                left: Math.floor((words.left - WORDS_MARGIN.across) / cellWidth),
+                right: Math.ceil((words.left + words.width + WORDS_MARGIN.across) / cellWidth),
+                top: Math.floor((words.top - WORDS_MARGIN.down) / CELL_HEIGHT),
+                bottom: Math.ceil((words.top + words.height + WORDS_MARGIN.down) / CELL_HEIGHT)
             };
             colour = getComputedStyle(canvas).color;
         },
@@ -128,10 +202,10 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
                 const under = row >= blank.top && row <= blank.bottom;
                 for (let column = 0; column < columns; column++) {
                     if (under && column >= blank.left && column <= blank.right) continue;
-                    const light = lightAt(column, row, world.t + since, ratio, rows, rings);
+                    const light = lightAt(column, row, world.t, ratio, rows, rings, waves);
                     const glyph = glyphFor(light);
                     if (!glyph) continue;
-                    ctx.globalAlpha = 0.45 + Math.min(1, light) * 0.55;
+                    ctx.globalAlpha = ALPHA.base + Math.min(1, light) * ALPHA.gain;
                     ctx.fillText(glyph, column * cellWidth, row * CELL_HEIGHT);
                 }
             }

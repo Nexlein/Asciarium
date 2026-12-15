@@ -363,8 +363,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: tint, showHues
   - → ui/themes, tank/draw/chroma
   - ← tank/card/download, tank/draw/render, tank/maker/maker-fields, tank/tank
-- **light.ts** (141) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
-  - exports: Ring, FONT, lightAt, glyphFor, Light, createLight
+- **light.ts** (215) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
+  - exports: Ring, Waves, drawWaves, FONT, lightAt, glyphFor, Light, createLight
   - → tank/bounds, tank/world/glyphs, tank/screen, tank/world/sim, tank/world/chance
   - ← tank/tank
 - **parallax.ts** (59) — The planes' parallax (docs/design.md, "The tank's look"): each plane of the tank drifts against a mouse, the near ones most, easing towar...
