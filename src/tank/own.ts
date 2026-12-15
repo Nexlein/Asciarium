@@ -22,7 +22,7 @@ import { madeText, ownText } from './words.ts';
  * button, the list's button and the line under the count, for the focus; the words under the count, the layout. */
 interface OwnFrom {
     school: () => School | undefined;
-    attention: Pick<Attention, 'held' | 'linked' | 'unlink' | 'pick' | 'offerHint'>;
+    attention: Pick<Attention, 'held' | 'linked' | 'unlink' | 'pick' | 'place' | 'offerHint'>;
     arrivals: Pick<Arrivals, 'launch'>;
     list: Pick<ListPane, 'enable' | 'refresh'>;
     maker: Pick<FishMaker, 'end' | 'enable'>;
@@ -81,12 +81,16 @@ export function createOwn(from: OwnFrom): Own {
         myLinks.enable(swims);
     };
     // Ask again, show it and say where it stands. Whether it was either: no answer, or one that says it swims, leaves
-    // nothing sure to say
+    // nothing sure to say. Removed, it leaves the tank at once, and its card with it, held still too, when no frame
+    // would find it gone
     const gone = async () => {
         const me = await loadMe();
         if (me?.status !== 'hidden' && me?.status !== 'removed') return false;
         const swimming = school();
-        if (swimming?.ownStands(me.status)) from.sayCast(swimming);
+        if (swimming?.ownStands(me.status)) {
+            from.sayCast(swimming);
+            attention.place();
+        }
         show(me);
         return true;
     };
