@@ -13,7 +13,7 @@ import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
 import { PREVIEW_FACING } from './maker-stage.ts';
 import type { PreviewBox } from './maker-stage.ts';
-import { focusFree } from '../panes/pane.ts';
+import { busyWhile, focusFree } from '../panes/pane.ts';
 import type { Panes } from '../panes/pane.ts';
 import { linkErrorText, makeFailedText, nameErrorText, notAddedText } from '../words.ts';
 
@@ -121,23 +121,16 @@ export function createMaker(parts: MakerParts, lang: Lang, panes: Panes, to: Mak
             if (pane.hidden) to.stopped(why);
         }
     };
-    // One at a time: the button keeps the focus while the fish goes (aria-disabled), and a second press does nothing
-    let sending = false;
+    // One at a time: a second press while the fish goes does nothing (busyWhile)
     pane.addEventListener('submit', (event) => {
         event.preventDefault();
-        if (sending || !fields) return;
         const from = fields;
-        if (!from.check()) return;
-        sending = true;
-        send.setAttribute('aria-disabled', 'true');
-        said.textContent = '';
-        void sender
-            .send({ ...from.chosen(), website: trap.value })
-            .then((made) => afterSend(made, from))
-            .finally(() => {
-                sending = false;
-                send.removeAttribute('aria-disabled');
-            });
+        if (!from) return;
+        void busyWhile(send, () => {
+            if (!from.check()) return undefined;
+            said.textContent = '';
+            return sender.send({ ...from.chosen(), website: trap.value }).then((made) => afterSend(made, from));
+        });
     });
     cancel.addEventListener('click', () => glass.leave());
     surprise.addEventListener('click', () => fields?.surprise());

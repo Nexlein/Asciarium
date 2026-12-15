@@ -2,8 +2,8 @@
 // (maker.ts) and the visitor's own links (my-links.ts), one open at a time. The tank hides what overflows it, so a pane
 // keeps within the room left there (--room, less --room-gap, in src/styles/tank/panes.css). Also, for the maker and the
 // tank (own.ts, tank.ts): whether a late answer may move the focus; for any pane's Escape and the card's
-// (attention.ts), a key that belongs to a composition; and the box of the words with what hangs under them, the hint
-// too (hint.ts).
+// (attention.ts), a key that belongs to a composition; the box of the words with what hangs under them, the hint too
+// (hint.ts); and one send at a time from a pane's button (maker.ts, my-links.ts, report.ts).
 import type { Box } from '../world/sim.ts';
 
 /** The words an open pane hangs under, and the tank they sit in. Undefined while the pane is hidden. */
@@ -51,6 +51,24 @@ export function focusFree(pane: HTMLElement, button: HTMLElement): boolean {
 /** Whether this key ends a composition (an accent, a kana): it is the field's. Safari ends the composition before the
  * key comes, which it then marks 229. */
 export const composing = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
+
+/** The buttons whose send is on its way. */
+const busy = new WeakSet<Element>();
+
+/** One send at a time from `button`: `run` starts it, unless one is on its way already, and may decline (undefined).
+ * Till it ends, even by throwing, the button keeps the focus but reads as unavailable (aria-disabled). Undefined when
+ * nothing was sent. */
+export function busyWhile<T>(button: Element, run: () => Promise<T> | undefined): Promise<T> | undefined {
+    if (busy.has(button)) return undefined;
+    const sent = run();
+    if (!sent) return undefined;
+    busy.add(button);
+    button.setAttribute('aria-disabled', 'true');
+    return sent.finally(() => {
+        busy.delete(button);
+        button.removeAttribute('aria-disabled');
+    });
+}
 
 /** What a pane asks of the code that fills it. */
 interface PaneHandlers {

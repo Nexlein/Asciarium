@@ -4,6 +4,7 @@
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
 import type { ReportResult } from '../client.ts';
+import { busyWhile } from '../panes/pane.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { askText, reportText } from '../words.ts';
 
@@ -48,8 +49,7 @@ export interface Reporting {
 
 export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandlers): Reporting {
     const { pane, foot, report, ask, question, yes, no, said } = parts;
-    // A report on its way; whether the visitor may report
-    let sending = false;
+    // Whether the visitor may report
     let allowed = false;
 
     // The foot: the button, or the question in its place; the pane measures its new height itself (pane.ts). The pane
@@ -85,15 +85,14 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
     no.addEventListener('click', cancel);
     yes.addEventListener('click', async () => {
         const member = to.chosen();
-        if (!member || sending) return;
-        // One at a time: the answer waits, said so, until this one is done
-        sending = true;
-        yes.setAttribute('aria-disabled', 'true');
-        said.textContent = '';
-        const outcome = await to.send(member).finally(() => {
-            sending = false;
-            yes.removeAttribute('aria-disabled');
+        if (!member) return;
+        // One at a time: the answer waits, said so, until this one is done (busyWhile)
+        const sent = busyWhile(yes, () => {
+            said.textContent = '';
+            return to.send(member);
         });
+        if (!sent) return;
+        const outcome = await sent;
         // For "no-fish", the visitor's own fish swims no more: the page took the foot away already (enableOwn, own.ts)
         if (!to.refresh()) return;
         // Said once the focus has moved, which could cut it short; for "no-fish", the line under the count says why

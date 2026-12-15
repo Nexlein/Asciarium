@@ -2,7 +2,7 @@
 // closes it, Escape closes it, one pane is open at a time, and it measures itself again when it grows. The browser
 // tests (e2e/tank-list.spec.ts, e2e/tank-maker.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPanes, focusFree } from './pane.ts';
+import { busyWhile, createPanes, focusFree } from './pane.ts';
 import type { Pane, Panes } from './pane.ts';
 
 /** The element that has the focus. */
@@ -261,5 +261,34 @@ describe('a pane under the words', () => {
         const { told, shown } = start();
         shown.close();
         expect(told).toEqual([]);
+    });
+});
+
+describe('one send at a time from a button', () => {
+    const button = new Part();
+    const busyWith = (run: () => Promise<string> | undefined) => busyWhile(button as unknown as Element, run);
+
+    it('sends, reads as unavailable till the send ends, and ignores a second press meanwhile', async () => {
+        const answer = Promise.withResolvers<string>();
+        const first = busyWith(() => answer.promise);
+        expect(button.attributes.get('aria-disabled')).toBe('true');
+        const second = vi.fn(() => Promise.resolve('again'));
+        expect(busyWith(second)).toBe(undefined);
+        expect(second).not.toHaveBeenCalled();
+        answer.resolve('sent');
+        await expect(first).resolves.toBe('sent');
+        expect(button.attributes.has('aria-disabled')).toBe(false);
+        await expect(busyWith(second)).resolves.toBe('again');
+    });
+
+    it('is free again when the send throws', async () => {
+        await expect(busyWith(() => Promise.reject(new Error('offline')))).rejects.toThrow('offline');
+        expect(button.attributes.has('aria-disabled')).toBe(false);
+        await expect(busyWith(() => Promise.resolve('sent'))).resolves.toBe('sent');
+    });
+
+    it('marks nothing when the send declines', () => {
+        expect(busyWith(() => undefined)).toBe(undefined);
+        expect(button.attributes.has('aria-disabled')).toBe(false);
     });
 });

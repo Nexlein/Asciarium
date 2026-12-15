@@ -10,7 +10,7 @@ import { saveLinks } from '../client.ts';
 import type { LinksOutcome } from '../client.ts';
 import { linkFields } from '../maker/link-fields.ts';
 import type { LinkFields } from '../maker/link-fields.ts';
-import { focusFree } from './pane.ts';
+import { busyWhile, focusFree } from './pane.ts';
 import type { Panes } from './pane.ts';
 import { paint } from '../draw/render.ts';
 import { linkErrorText, linksText } from '../words.ts';
@@ -96,23 +96,17 @@ export function createMyLinks(parts: MyLinksParts, lang: Lang, panes: Panes, to:
         // Kept, or the fish gone (the tank says where it stands): nothing more to say under the count
         if (pane.hidden && result !== 'saved' && result !== 'no-fish') to.stopped(text);
     };
-    // One at a time: the button keeps the focus while the links go (aria-disabled), and a second press does nothing
-    let sending = false;
+    // One at a time: a second press while the links go does nothing (busyWhile)
     pane.addEventListener('submit', (event) => {
         event.preventDefault();
-        if (sending || !fields) return;
         const from = fields;
-        if (!from.check()) return;
-        sending = true;
-        save.setAttribute('aria-disabled', 'true');
-        said.textContent = '';
-        const sent = from.sent();
-        void saveLinks(sent)
-            .then((outcome) => afterSave(outcome, from, JSON.stringify(sent)))
-            .finally(() => {
-                sending = false;
-                save.removeAttribute('aria-disabled');
-            });
+        if (!from) return;
+        void busyWhile(save, () => {
+            if (!from.check()) return undefined;
+            said.textContent = '';
+            const sent = from.sent();
+            return saveLinks(sent).then((outcome) => afterSave(outcome, from, JSON.stringify(sent)));
+        });
     });
     close.addEventListener('click', () => glass.leave());
 
