@@ -1,8 +1,8 @@
 // The links of the visitor's own fish (docs/design.md, "Your links"; docs/adr/0033-links-on-a-fish.md): a pane of glass
 // under the words, in the list's place (pane.ts), opened by the button beside the count while that fish swims. Its
-// fields (links.ts) start from the links the fish has and keep what was typed from one opening to the next, as the
-// maker's do. Save sends them all, an empty field taking its link off (client.ts: saveLinks), and the tank takes the
-// fish as the API now keeps it (own.ts). Built with textContent.
+// fields (link-fields.ts) start from the links the fish has and keep what was typed from one opening to the next, as
+// the maker's do. Save sends them all, an empty field taking its link off (client.ts: saveLinks), and the tank takes
+// the fish as the API now keeps it (own.ts). Built with textContent.
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { saveLinks } from '../client.ts';
