@@ -146,6 +146,7 @@ describe("a fish's date", () => {
         expect(sinceText(new Date(2026, 11, 1, 9).toISOString(), 'fr')).toBe(
             "Dans l'aquarium depuis le 1er décembre 2026"
         );
+        expect(sinceText(new Date(2026, 11, 1, 9).toISOString(), 'en')).toBe('In the tank since 1 December 2026');
     });
 });
 

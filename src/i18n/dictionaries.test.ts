@@ -54,6 +54,10 @@ describe('the dictionaries', () => {
         expect(DICTIONARIES[lang].tank.firstOfMonth).toMatch(/^1\p{L}*$/u);
     });
 
+    it('English writes the first of the month as the bare digit, as en-GB dates do: "1 December", never "1st"', () => {
+        expect(DICTIONARIES.en.tank.firstOfMonth).toBe('1');
+    });
+
     // The browser tests read the link's name from here, so only this catches a switch named in the wrong language
     it('the language switch names the other language in that language', () => {
         expect(DICTIONARIES.en.controls.otherLanguage).toBe('Français');
