@@ -238,7 +238,7 @@ export function startTank(): void {
         school?.draw();
         panes.shown()?.measure();
         card.measure();
-        attention.place();
+        attention.measure();
         decor.resize(width, height);
     };
 

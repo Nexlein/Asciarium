@@ -51,8 +51,11 @@ export interface Attention {
     await(member: Member | undefined): void;
     /** This fish is held, its card shown; none: the one held swims on, and the card goes. */
     pick(member: Member | undefined): void;
-    /** The card follows its fish as its plane drifts: once a frame, and when the tank is laid out. */
+    /** The card follows its fish as its plane drifts: once a frame, and once the fish may have gone. */
     place(): void;
+    /** When the tank is laid out: the name under the held fish measured again, as a font come in changes it, then the
+     * card placed. */
+    measure(): void;
     /** The held fish's card shows again: its fish changed, or its days counted anew. */
     reshow(): void;
     /** The visitor looks at a fish, or away (undefined): a mouse passing over fish. */
@@ -213,6 +216,10 @@ export function createAttention(from: AttentionFrom): Attention {
         },
         pick,
         place,
+        measure() {
+            if (held) heldName = drawer.nameBox(held.fish.id);
+            place();
+        },
         reshow,
         lookAt,
         turnTo,

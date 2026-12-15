@@ -257,7 +257,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Arrivals, createArrivals
   - → shared/api, shared/fish, tank/bounds, tank/cast, tank/descent, tank/descent-view, tank/exits, tank/launch, tank/maker, tank/parallax, tank/personality, tank/render, tank/school, tank/sim
   - ← tank/own, tank/tank
-- **attention.ts** (230) — The fish the visitor looks at (docs/design.md, "The card"; docs/adr/0039-a-link-to-a-fish.md): the one held, which brakes, floats and sho...
+- **attention.ts** (237) — The fish the visitor looks at (docs/design.md, "The card"; docs/adr/0039-a-link-to-a-fish.md): the one held, which brakes, floats and sho...
   - exports: Attention, createAttention
   - → core/lang, shared/fish, ui/motion, tank/card, tank/cast, tank/hint, tank/pane, tank/parallax, tank/render, tank/school, tank/sim, tank/words
   - ← tank/own, tank/tank
@@ -382,7 +382,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: MyLinksParts, myLinksParts, MyLinks, createMyLinks
   - → shared/fish, core/lang, tank/data, tank/links, tank/pane, tank/render, tank/words
   - ← tank/own, tank/tank
-- **own.ts** (125) — The visitor's own fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands as the API says, and ...
+- **own.ts** (129) — The visitor's own fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands as the API says, and ...
   - exports: Own, createOwn
   - → shared/api, core/lang, ui/motion, tank/arrivals, tank/attention, tank/data, tank/list, tank/maker, tank/my-links, tank/pane, tank/render, tank/school, tank/sim, tank/words
   - ← tank/tank
@@ -452,7 +452,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, linkedHereText, searchFoundText, linkedGoneText, copiedText, madeText, linkErrorText, linksText, linksTabText, linksOfText
   - → shared/api, shared/fish, shared/links, shared/name, shared/time, core/lang, i18n/dictionaries, tank/cast, tank/colours, tank/data
   - ← tank/attention, tank/download, tank/facts, tank/feed, tank/fish-link, tank/links, tank/list, tank/maker-fields, tank/maker, tank/my-links, tank/own, tank/report, tank/search, tank/tank
-- tests: card.test.ts, cast.test.ts, chroma.test.ts, colours.test.ts, data.test.ts, decor.test.ts, descent.test.ts, exits.test.ts, feeding.test.ts, fish-link.test.ts, glyphs.test.ts, hint.test.ts, keep-loading.test.ts, launch.test.ts, light.test.ts, list.test.ts, loop.test.ts, maker-fields.test.ts, maker-stage.test.ts, mix.test.ts, pane.test.ts, personality.test.ts, pointer.test.ts, postcard.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, sky.test.ts, tabs.test.ts, turns.test.ts, words.test.ts
+- tests: attention.test.ts, card.test.ts, cast.test.ts, chroma.test.ts, colours.test.ts, data.test.ts, decor.test.ts, descent.test.ts, exits.test.ts, feeding.test.ts, fish-link.test.ts, glyphs.test.ts, hint.test.ts, keep-loading.test.ts, launch.test.ts, light.test.ts, list.test.ts, loop.test.ts, maker-fields.test.ts, maker-stage.test.ts, mix.test.ts, pane.test.ts, personality.test.ts, pointer.test.ts, postcard.test.ts, render.test.ts, report.test.ts, school.test.ts, sim.test.ts, sky.test.ts, tabs.test.ts, turns.test.ts, words.test.ts
 
 ## src/tank/pixel-art
 - **cursors.ts** (120) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse over a fish (a hook, as if to catch i...
