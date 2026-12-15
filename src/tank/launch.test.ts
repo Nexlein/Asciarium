@@ -1,5 +1,5 @@
 // The visitor's fish let go from the maker: the way drawn, and how it goes (src/tank/launch.ts). Swum in the world:
-// src/tank/sim.test.ts; drawn in the page: e2e/tank-maker.spec.ts.
+// src/tank/sim/enter.test.ts; drawn in the page: e2e/tank-maker.spec.ts.
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
 import { LAUNCH, diveAt, endSpeed, planLaunch, swimFrames, swimPath } from './launch.ts';

@@ -29,7 +29,7 @@ A fish turned round by slowing to a stop and swapping its text for the mirrored 
     The main thread works about a millisecond more a frame (script, style, layout), and a dev frame already takes about 17.5 ms on a phone slowed four times, so a little more loses whole frames. Writing the turns half as often, dropping the far fish's blur or the shadows while they turn did not help; a layer per character took the paints away (186 in 10 seconds on dev, 1,066 before, 408 after). Fewer turns at a time, or the far fish turning the plain way, are the next steps if a slow phone says so.
 
 - The personality may hold other ways of a fish later: a new field, read from the same hash.
-- Tests: `src/tank/turns.test.ts` (every style, both ends of its ranges, short and long fish), `src/tank/sim.test.ts` (each style from either wall, darting or caught by it, in a tank too narrow: no character past a wall, no jump; held, the pause, a tap, a new size, the card's box), `src/tank/render.test.ts` (a turn as drawn reads as the fish facing round), `e2e/tank-fish.spec.ts` (characters move as a fish turns; none moved under the pause).
+- Tests: `src/tank/turns.test.ts` (every style, both ends of its ranges, short and long fish), `src/tank/sim/turning.test.ts` (each style from either wall, darting or caught by it, in a tank too narrow: no character past a wall, no jump; held, the pause, a tap, a new size, the card's box), `src/tank/render.test.ts` (a turn as drawn reads as the fish facing round), `e2e/tank-fish.spec.ts` (characters move as a fish turns; none moved under the pause).
 
 ## Errata
 

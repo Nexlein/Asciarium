@@ -33,4 +33,4 @@ The style writes cost almost nothing: painting the lines again at every frame do
 
 - A frame now paints the near and middle fish whose wave moved to its next place: on a phone, frames stay at 16.7 ms (p95 16.8 ms, as on dev). On a wide screen, slowed four times, about a fifth of the frames are lost: worth watching if the Lighthouse check or a slow laptop says so; fewer places a beat, or the near plane only, are the next steps.
 - The tank's fish lines hold a span per character; the card's and the list's lines stay one span per colour (`paint`).
-- `e2e/tank-fish.spec.ts` checks that a fish's characters move, far ones whole, straight under the pause and reduced motion, and the preview's swim; `src/tank/sim.test.ts` and `src/tank/render.test.ts` the beat and the wave.
+- `e2e/tank-fish.spec.ts` checks that a fish's characters move, far ones whole, straight under the pause and reduced motion, and the preview's swim; `src/tank/sim/swim.test.ts` and `src/tank/render.test.ts` the beat and the wave.

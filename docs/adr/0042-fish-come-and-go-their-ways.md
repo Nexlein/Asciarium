@@ -25,4 +25,4 @@ Every 25 to 40 seconds, one fish of the cast faded out where it swam as another 
 - A swap is seen: about half leave by a side, at an even hurry, the rest go up, down or fade; the coming fish takes a second or two to be in sight.
 - Up to two fish may leave at once: a slow exit past a wall still under way when the next swap comes.
 - The visitor's own fish arriving pushes a fish out by the same ways.
-- Tests: `src/tank/exits.test.ts`, `src/tank/sim.test.ts`, `src/tank/school.test.ts`, `e2e/tank-swap.spec.ts`.
+- Tests: `src/tank/exits.test.ts`, `src/tank/sim/leaving.test.ts`, `src/tank/school.test.ts`, `e2e/tank-swap.spec.ts`.

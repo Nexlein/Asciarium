@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import { seeded } from '../chance.ts';
+import { GLYPHS } from '../glyphs.ts';
+import { bubbleLooks, setVents } from './bubbles.ts';
+import { addFish } from './enter.ts';
+import { TANK, run } from './fixture.ts';
+import { STEP } from './place.ts';
+import type { Bubble, Depth } from './types.ts';
+import { advance, createWorld } from './world.ts';
+
+describe('bubbles', () => {
+    it('sets vents and lets their bubbles out without changing the fish the world draws next', () => {
+        const calm = createWorld(7, TANK);
+        const vented = createWorld(7, TANK);
+        setVents(vented, [
+            { x: 100, y: 650 },
+            { x: 300, y: 650 }
+        ]);
+        // Long enough for every vent to blow, as it may before the fish list arrives
+        run(vented, 8);
+        expect(vented.bubbles.length).toBeGreaterThan(0);
+        expect(Array.from({ length: 5 }, () => vented.random())).toEqual(
+            Array.from({ length: 5 }, () => calm.random())
+        );
+    });
+
+    it('lets the fish swim the same whenever the page lays the vents out, however many bubbles they have out', () => {
+        const vents = Array.from({ length: 6 }, (_, i) => ({ x: 100 + 150 * i, y: 650 }));
+        // A minute of steps, the vents laid out again at one of them, as a font come in or a resize does
+        const swum = (relaidAt?: number) => {
+            const world = createWorld(7, TANK);
+            for (let i = 0; i < 8; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, count: 8, depth: 1 });
+            setVents(world, vents);
+            for (let step = 0; step < 60 / STEP; step++) {
+                if (step === relaidAt) setVents(world, vents);
+                advance(world, STEP);
+            }
+            return { fish: world.fish.map(({ x, y }) => [x, y]), next: world.random() };
+        };
+        expect(swum(12)).toEqual(swum());
+    });
+
+    it('grow as they rise, and pop at the surface', () => {
+        const world = createWorld(1, TANK);
+        setVents(world, [{ x: 300, y: 650 }]);
+        const glyphs: string[] = [];
+        let first: Bubble | undefined;
+        run(world, 30, () => {
+            first ??= world.bubbles[0];
+            if (first && world.bubbles.includes(first) && glyphs.at(-1) !== first.glyph) glyphs.push(first.glyph);
+        });
+        expect(glyphs.join('')).toBe(first!.looks);
+        expect(world.bubbles).not.toContain(first);
+    });
+
+    it('each draw their looks: round things growing a step or two at a time, then a star', () => {
+        const random = seeded(3);
+        const looks = Array.from({ length: 200 }, () => bubbleLooks(random));
+        const round = Array.from(GLYPHS.round);
+        for (const look of looks) {
+            const sizes = Array.from(look.slice(0, 4), (ch) => round.indexOf(ch));
+            expect(sizes[0]).toBeLessThan(3);
+            for (let i = 1; i < 4; i++) expect(sizes[i]! - sizes[i - 1]!).toBeOneOf([1, 2]);
+            expect(GLYPHS.star).toContain(look[4]);
+        }
+        expect(new Set(looks).size).toBeGreaterThan(30);
+    });
+
+    it.each([
+        [0.115, '.'],
+        [0.125, '°']
+    ])('show a bubble risen %s of the way as %s: the dot ends a little past a tenth', (risen, glyph) => {
+        const world = createWorld(1, TANK);
+        // No rise of its own: it stays where it is, 450 px under the surface at the start, `risen` of the way up
+        world.bubbles.push({
+            id: 1,
+            x: 300,
+            y: 480 - risen * 450,
+            glyph: '.',
+            looks: '.°oO*',
+            glow: 0.5,
+            marked: false,
+            from: 480,
+            life: 0,
+            rise: 0,
+            phase: 0,
+            popping: undefined
+        });
+        run(world, STEP);
+        expect(world.bubbles[0]?.glyph).toBe(glyph);
+    });
+
+    it("pop at the foot of the bar's controls where they rise beneath them, at the surface elsewhere", () => {
+        const world = createWorld(1, { ...TANK, bar: { left: 200, right: 400, bottom: 70 } });
+        setVents(world, [
+            { x: 300, y: 650 },
+            { x: 800, y: 650 }
+        ]);
+        const popped = new Map<number, { x: number; y: number }>();
+        run(world, 30, () => {
+            for (const { id, x, y, popping } of world.bubbles)
+                if (popping !== undefined && !popped.has(id)) popped.set(id, { x, y });
+        });
+        const under = [...popped.values()].filter(({ x }) => x < 500);
+        const open = [...popped.values()].filter(({ x }) => x >= 500);
+        expect(under.length).toBeGreaterThan(0);
+        expect(open.length).toBeGreaterThan(0);
+        for (const { y } of under) {
+            expect(y).toBeGreaterThan(60);
+            expect(y).toBeLessThanOrEqual(70);
+        }
+        for (const { y } of open) expect(y).toBeLessThanOrEqual(30);
+    });
+
+    it('come from middle and near fish, never from far ones', () => {
+        const far = createWorld(1, TANK);
+        for (let i = 0; i < 6; i++) addFish(far, { id: `f${i}`, width: 80, height: 18, count: 8, depth: 0 });
+        run(far, 60);
+        expect(far.bubbles).toEqual([]);
+
+        const near = createWorld(1, TANK);
+        for (let i = 0; i < 6; i++)
+            addFish(near, { id: `f${i}`, width: 80, height: 18, count: 8, depth: (1 + (i % 2)) as Depth });
+        let seen = 0;
+        run(near, 60, () => (seen = Math.max(seen, near.bubbles.length)));
+        expect(seen).toBeGreaterThan(0);
+    });
+
+    it('are 30 at most, and the newest fish always finds room for its own', () => {
+        const world = createWorld(1, TANK);
+        setVents(
+            world,
+            Array.from({ length: 20 }, (_, i) => ({ x: 60 + i * 60, y: 650 }))
+        );
+        for (let i = 0; i < 20; i++) addFish(world, { id: `f${i}`, width: 80, height: 18, count: 8, depth: 2 });
+        addFish(world, { id: 'newest', width: 80, height: 18, count: 8, depth: 1, marked: true });
+        // Marked bubbles that came in while the tank was too full for an ordinary one (20)
+        let squeezedIn = 0;
+        let before = 0;
+        run(world, 60, () => {
+            expect(world.bubbles.length).toBeLessThanOrEqual(30);
+            if (before >= 20)
+                squeezedIn += world.bubbles.filter((bubble) => bubble.marked && bubble.life <= STEP).length;
+            before = world.bubbles.length;
+        });
+        expect(squeezedIn).toBeGreaterThan(0);
+    });
+});
