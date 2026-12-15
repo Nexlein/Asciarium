@@ -3,7 +3,7 @@
 // once he sees the page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the sizes, the
 // missing page) and on 2026-12-13 (Download, the date on a fish's picture): awaits the owner's sign-off. The search
 // by link's signed off for V1 on 2026-12-14. The legal page's (legal), written on 2026-12-14, signed off the same
-// day.
+// day; accuracy fixes on 2026-12-14 after review.
 import type { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
 import type { LinkKind } from '../../shared/links.ts';
 
@@ -225,7 +225,7 @@ export const en = {
             fish: {
                 item: 'Your fish',
                 meta: 'public · until removed',
-                what: 'Its name, shapes, colours, size, number and the day it was made. Making a fish is up to you.',
+                what: 'Its name, shapes, colours, size, number, identifier, and the date and time it was made. Making a fish is up to you.',
                 after: 'Once it is removed, only its number and identifier stay: the number is never given again, and your browser learns its fish is gone.'
             },
             links: {
@@ -233,7 +233,7 @@ export const en = {
                 meta: 'public · until you take them off',
                 what: "If you add them: LinkedIn, GitHub, your own site, shown on your fish's card.",
                 own: 'Add only your own: no one checks them. The publisher may take a link off.',
-                change: 'Change or remove them at any time with Your links: a link taken off leaves the store at once.'
+                change: 'Change or remove them at any time with Your links: a link taken off leaves the store at once; others may still see it for about a minute, longer if the store is down.'
             },
             cookie: {
                 item: 'One cookie',
@@ -253,7 +253,7 @@ export const en = {
                 item: 'Your reports',
                 meta: 'the publisher · 24 hours',
                 what: "The fish reported, your fish's identifier, your range's code and the time, deleted after 24 hours.",
-                hide: 'Reports from 3 networks within 24 hours hide a fish until the publisher checks it, 5 fish a day at most. Yours count once your fish is a day old.',
+                hide: 'Reports from 3 network ranges within 24 hours hide a fish until the publisher checks it, 5 fish a day at most. Yours count once your fish is a day old.',
                 decision: 'No decision with a legal effect is automated.'
             },
             searches: {
@@ -308,7 +308,7 @@ export const en = {
             logsText: 'Vercel keeps its own (IP address, browser) under its own policy.',
             backup: 'Backup',
             backupText:
-                'the publisher keeps one backup of the fish, never codes or reports, on a personal computer; each new one replaces the last.',
+                'the publisher keeps one backup of the fish and their links, never codes or reports, on a personal computer; each new one replaces the last.',
             content: 'Content',
             contentText: 'the texts and drawings belong to their authors.'
         }

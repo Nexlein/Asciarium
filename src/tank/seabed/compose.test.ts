@@ -9,6 +9,7 @@ import { composeSeabed, livingOf } from './compose.ts';
 import type { Seabed } from './compose.ts';
 import { GRID, hasClass, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
+import * as figures from './figures.ts';
 import * as pixels from './pixels.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 import type { Look } from './pixels.ts';
@@ -16,18 +17,22 @@ import { ANEMONE } from './scenes.ts';
 
 const { ROAM, cellsOf } = pixels;
 
-// Every bottle the wrecks draw, to tell it from the things that are twins
-const { bottles } = vi.hoisted(() => ({ bottles: new WeakSet<object>() }));
-vi.mock('./pixels.ts', async (original) => {
-    const real = await original<typeof import('./pixels.ts')>();
-    return {
-        ...real,
-        bottle(random: Random) {
-            const figure = real.bottle(random);
-            bottles.add(figure);
-            return figure;
-        }
-    };
+// What each figure drawn for a floor is, by the generator that drew it: the wrecks' own things are never twins
+const { kinds } = vi.hoisted(() => ({ kinds: new WeakMap<object, string>() }));
+vi.mock('./figures.ts', async (original) => {
+    const real = await original<typeof import('./figures.ts')>();
+    return Object.fromEntries(
+        Object.entries(real).map(([name, value]) => [
+            name,
+            typeof value === 'function'
+                ? (random: Random) => {
+                      const figure = value(random);
+                      kinds.set(figure, name);
+                      return figure;
+                  }
+                : value
+        ])
+    );
 });
 
 /** A wide screen's floor and a phone's, in columns: 1440 and 390 pixels, and the overhang either side, over columns of
@@ -80,13 +85,13 @@ function motifsOf(sprite: Sprite): Rows[] {
  * share, a fossil by its cell, the rest by what they are. */
 function twinsOf(seabed: Seabed): number {
     // The wrecks' own things, which are never twins
-    const still = new Set<unknown>([pixels.ANCHOR, pixels.SCALLOP, pixels.URCHIN]);
+    const still = new Set<string | undefined>(['anchor', 'bottle', 'scallop', 'urchin']);
     return (
         seabed.anemones.filter(({ drawing }) => drawing.style !== 'ascii').length +
         seabed.eyes.filter(({ motifs }) => motifs).length +
         seabed.corals.filter((coral) => 'look' in coral || motifsIn([coral.sprite])).length +
         seabed.blooms.filter(({ open }) => motifsIn([open])).length +
-        seabed.props.filter(({ look }) => !still.has(look.figure) && !bottles.has(look.figure)).length +
+        seabed.props.filter(({ look }) => !still.has(kinds.get(look.figure))).length +
         new Set(seabed.plumes.flatMap(({ motifs }) => (motifs ? [motifs] : []))).size +
         new Set(motifsOf(seabed.grid)).size +
         motifsOf(seabed.sediment).length
@@ -273,16 +278,20 @@ describe('composeSeabed', () => {
                 ...(seabed.crab ? [seabed.crab] : [])
             ].map(({ look }) => look);
         });
-        const figures = new Set(Object.values(pixels).filter((value) => typeof value === 'object' && 'poses' in value));
-        // The figures drawn for a floor, bottles, pebbles, chests and the twins in pixels, together
-        const byFigure = Map.groupBy(looks, ({ figure }) => (figures.has(figure) ? figure : 'drawn'));
-        // Every figure shows on some floor
-        expect(byFigure.size).toBe(figures.size + 1);
-        for (const drawn of byFigure.values()) {
-            const { figure } = drawn[0]!;
-            expect(new Set(drawn.map(({ palette }) => JSON.stringify(palette))).size).toBeGreaterThan(1);
-            if (figure.faces !== 'front') expect(new Set(drawn.map(({ turned }) => turned)).size).toBe(2);
-            if (figure.sinks) expect(new Set(drawn.map(({ sunk }) => sunk)).size).toBeGreaterThan(1);
+        // By the generator that drew each, the twins in pixels together
+        const byKind = Map.groupBy(looks, ({ figure }) => kinds.get(figure) ?? 'twin');
+        // Every kind shows on some floor
+        const makers = Object.entries(figures).flatMap(([name, value]) => (typeof value === 'function' ? [name] : []));
+        expect([...byKind.keys()].toSorted()).toEqual([...makers, 'twin'].toSorted());
+        for (const [kind, drawn] of byKind) {
+            expect(new Set(drawn.map(({ palette }) => JSON.stringify(palette))).size, kind).toBeGreaterThan(1);
+            // Its shape drawn anew each time, but for the twins, drawn from their pieces in characters
+            if (kind !== 'twin')
+                expect(new Set(drawn.map(({ figure }) => JSON.stringify(figure.poses))).size, kind).toBeGreaterThan(1);
+            if (drawn[0]!.figure.faces !== 'front')
+                expect(new Set(drawn.map(({ turned }) => turned)).size, kind).toBe(2);
+            if (drawn.some(({ figure }) => figure.sinks))
+                expect(new Set(drawn.map(({ sunk }) => sunk)).size, kind).toBeGreaterThan(1);
         }
     });
 
@@ -301,7 +310,8 @@ describe('composeSeabed', () => {
             expect(seabed.plumes.some(({ motifs }) => motifs)).toBe(false);
             expect(seabed.eyes.some(({ motifs }) => motifs)).toBe(false);
             // Shells, pebbles and starfish on the sand in characters: the props left are the wrecks' pixel things
-            for (const { look } of seabed.props) expect([pixels.COCKLE, pixels.SPIRAL]).not.toContain(look.figure);
+            for (const { look } of seabed.props)
+                expect(['cockle', 'spiral', 'pebbles']).not.toContain(kinds.get(look.figure));
         }
     });
 
@@ -320,7 +330,7 @@ describe('composeSeabed', () => {
         expect(some(({ blooms }) => motifsIn(blooms.map(({ open }) => open)))).toBe(true);
         expect(some(({ grid }) => motifsIn([grid]))).toBe(true);
         expect(some(({ sediment }) => motifsIn([sediment]))).toBe(true);
-        expect(some(({ props }) => props.some(({ look }) => look.figure === pixels.COCKLE))).toBe(true);
+        expect(some(({ props }) => props.some(({ look }) => kinds.get(look.figure) === 'cockle'))).toBe(true);
         // A mixed bed of flowers shows the same flowers in pixels open and shut
         for (const { blooms } of floors)
             for (const { open, shut } of blooms)

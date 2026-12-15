@@ -4,7 +4,7 @@
 // agreement of its parts, the missing page), on 2026-12-12 (the maker's prompt, its parts' tabs, Forme, Même couleur
 // partout) and on 2026-12-13 (Télécharger, the date on a fish's picture): awaits the owner's sign-off. The search by
 // link's signed off for V1 on 2026-12-14. The legal page's (legal), written in French on 2026-12-14, not word for
-// word from the English, signed off the same day.
+// word from the English, signed off the same day; accuracy fixes on 2026-12-14 after review.
 import type { Dictionary } from './en.ts';
 
 // French puts a space before ":", "?", "!" and ";": a no-break one (\u00a0), so the sign never starts a line
@@ -202,7 +202,7 @@ export const fr: Dictionary = {
             fish: {
                 item: 'Votre poisson',
                 meta: "public · jusqu'à sa suppression",
-                what: 'Son nom, ses formes, ses couleurs, sa taille, son numéro et sa date de création. Rien ne vous oblige à en créer un.',
+                what: "Son nom, ses formes, ses couleurs, sa taille, son numéro, son identifiant, ainsi que la date et l'heure de sa création. Rien ne vous oblige à en créer un.",
                 after: "Une fois supprimé, seuls son numéro et son identifiant restent : ce numéro n'est jamais redonné, et votre navigateur apprend que son poisson n'est plus là."
             },
             links: {
@@ -210,14 +210,14 @@ export const fr: Dictionary = {
                 meta: "publics · jusqu'à ce que vous les retiriez",
                 what: 'Si vous en ajoutez : LinkedIn, GitHub, votre propre site, affichés sur la carte de votre poisson.',
                 own: "N'ajoutez que les vôtres : personne ne les vérifie. L'éditeur peut retirer un lien.",
-                change: 'Modifiez-les ou retirez-les quand vous voulez avec « Vos liens » : un lien retiré quitte la base aussitôt.'
+                change: "Modifiez-les ou retirez-les quand vous voulez avec « Vos liens » : un lien retiré quitte la base aussitôt ; d'autres peuvent encore le voir environ une minute, plus longtemps si la base est en panne."
             },
             cookie: {
                 item: 'Un cookie',
                 meta: 'votre navigateur · 400 jours',
                 what: "contient l'identifiant signé de votre poisson, posé quand vous en créez un.",
                 why: 'Il reconnaît votre poisson à votre retour, en refuse un second, et vous permet de signaler et de modifier vos liens.',
-                age: 'Il dure 400 jours, renouvelés à chaque visite, même après la suppression de votre poisson. Strictement nécessaire à un service que vous avez demandé, il est exempté de consentement.'
+                age: 'Il dure 400 jours et se renouvelle à chaque visite, même après la suppression de votre poisson. Strictement nécessaire à un service que vous avez demandé, il est exempté de consentement.'
             },
             network: {
                 item: 'Empreintes de réseau',
@@ -230,7 +230,7 @@ export const fr: Dictionary = {
                 item: 'Vos signalements',
                 meta: "l'éditeur · 24 heures",
                 what: "Le poisson signalé, l'identifiant de votre poisson, l'empreinte de votre plage et l'heure, effacés au bout de 24 heures.",
-                hide: "Des signalements venus de 3 réseaux en 24 heures masquent un poisson jusqu'à ce que l'éditeur le vérifie, 5 poissons par jour au plus. Les vôtres comptent une fois que votre poisson nage depuis un jour.",
+                hide: "Des signalements venus de 3 plages de réseau en 24 heures masquent un poisson jusqu'à ce que l'éditeur le vérifie, 5 poissons par jour au plus. Les vôtres comptent une fois que votre poisson nage depuis un jour.",
                 decision: "Aucune décision produisant un effet juridique n'est automatisée."
             },
             searches: {
@@ -285,7 +285,7 @@ export const fr: Dictionary = {
             logsText: 'Vercel garde les siens (adresse IP, navigateur) selon sa propre politique.',
             backup: 'Sauvegarde',
             backupText:
-                "l'éditeur garde une sauvegarde des poissons, jamais des empreintes ni des signalements, sur son ordinateur personnel ; chaque nouvelle remplace la précédente.",
+                "l'éditeur garde une sauvegarde des poissons et de leurs liens, jamais des empreintes ni des signalements, sur son ordinateur personnel ; chaque nouvelle remplace la précédente.",
             content: 'Contenus',
             contentText: 'les textes et les dessins appartiennent à leurs auteurs.'
         }

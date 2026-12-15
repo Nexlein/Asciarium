@@ -1,6 +1,6 @@
 # ADR 0030: The decor is generated from rules
 
-- Status: Accepted
+- Status: Superseded by [ADR 0045](0045-pixel-creatures-from-rules.md), partly: which pixel figures are generators, and how a hue is drawn
 - Date: 2026-12-11
 - Links: [ADR 0028](0028-the-seabed-is-drawn-at-random.md), [ADR 0029](0029-small-creatures-are-pixel-art.md)
 
