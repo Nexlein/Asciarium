@@ -534,6 +534,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/seabed/compose, tank/seabed/scenes
 - tests: compose.test.ts, figures.test.ts, grid.test.ts, ground.test.ts, life.test.ts, motifs.test.ts, pieces.test.ts, pixels.test.ts, twins.test.ts
 
+## src/tank/sim
+- tests: seeds.test.ts
+
 ## src/ui
 - **bar.ts** (81) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...
   - exports: THEME_KEY, LANG_KEY, initBar
