@@ -279,10 +279,19 @@ export class RedisStore implements OwnerStore {
         return result;
     }
 
+    /** One command's answer that is a list of strings: members, ids. */
+    async #strings(command: Command): Promise<string[]> {
+        return (await this.#one(command)) as string[];
+    }
+
+    /** One command's answer that is a list of the tank's members: each a fish's JSON. */
+    async #fishList(command: Command): Promise<Fish[]> {
+        return (await this.#strings(command)).map(parseFish);
+    }
+
     async list(count: number): Promise<Fish[]> {
         if (count <= 0) return [];
-        const members = await this.#one(['ZREVRANGE', 'tank', 0, count - 1]);
-        return (members as string[]).map((member) => JSON.parse(member) as Fish);
+        return this.#fishList(['ZREVRANGE', 'tank', 0, count - 1]);
     }
 
     async find(id: string): Promise<FishState | undefined> {
@@ -369,7 +378,7 @@ export class RedisStore implements OwnerStore {
     }
 
     async waiting(now: number, windowMs: number): Promise<Waiting[]> {
-        const ids = (await this.#one(['SMEMBERS', 'moderation'])) as string[];
+        const ids = await this.#strings(['SMEMBERS', 'moderation']);
         if (ids.length === 0) return [];
         const results = await this.run(
             ids.flatMap((id) => [
@@ -387,13 +396,12 @@ export class RedisStore implements OwnerStore {
 
     /** The tank's sorted set scores each swimming fish by its number. */
     async numbered(number: number): Promise<Fish | undefined> {
-        const [member] = (await this.#one(['ZRANGE', 'tank', number, number, 'BYSCORE'])) as string[];
-        return member === undefined ? undefined : (JSON.parse(member) as Fish);
+        const [fish] = await this.#fishList(['ZRANGE', 'tank', number, number, 'BYSCORE']);
+        return fish;
     }
 
     async search({ kind, name }: Search, most: number): Promise<Fish[]> {
-        const members = await this.#one(evalCommand(SEARCH, ['tank'], [kind, name, most]));
-        return (members as string[]).map((member) => JSON.parse(member) as Fish);
+        return this.#fishList(evalCommand(SEARCH, ['tank'], [kind, name, most]));
     }
 
     async #change(script: string, id: string, ...more: number[]): Promise<OwnerOutcome> {
@@ -511,6 +519,11 @@ export class RedisStore implements OwnerStore {
 function stateOf(id: string, fields: unknown): FishState | undefined {
     const [status, json, number] = fields as (string | null)[];
     if (status === 'removed') return { status, id, number: Number(number) };
-    if ((status === 'swimming' || status === 'hidden') && json) return { status, fish: JSON.parse(json) as Fish };
+    if ((status === 'swimming' || status === 'hidden') && json) return { status, fish: parseFish(json) };
     return undefined;
+}
+
+/** A fish from its JSON, as the store keeps it. */
+function parseFish(json: string): Fish {
+    return JSON.parse(json) as Fish;
 }
