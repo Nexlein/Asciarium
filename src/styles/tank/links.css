@@ -111,12 +111,7 @@
 /* The links' fields (src/tank/maker/link-fields.ts), last in the maker and alone in the links' pane: a group, the line
    that says who sees them, then a field per kind, its label over it, as the name's */
 .link-group {
-    display: grid;
     gap: 6px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
 }
 
 .link-group legend {

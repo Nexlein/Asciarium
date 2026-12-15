@@ -192,6 +192,16 @@
     border-bottom: 0;
 }
 
+/* A group of fields or choices, a part's or the links': a fieldset without its box */
+.maker-group,
+.link-group {
+    display: grid;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
 /* A label over a field or a group of choices: the search's, a part's colours', the links' and each link's */
 .fish-search-label,
 .maker-colour-legend,
