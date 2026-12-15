@@ -392,7 +392,9 @@ test.describe('reporting a fish', () => {
 
     for (const size of [undefined, { width: 1280, height: 640 }, { width: 360, height: 640 }])
         test(`in French, ${size ? `${size.width}×${size.height}` : 'at the default size'}, a fish with three links: Report and its answers can be seen and pressed`, async ({
-            page
+            page,
+            browserName,
+            isMobile
         }) => {
             if (size) await page.setViewportSize(size);
             const fish = named();
@@ -404,6 +406,22 @@ test.describe('reporting a fish', () => {
             await page.getByRole('option').nth(1).click();
             const links = page.locator('.fish-list-links .fish-link');
             await expect(links).toHaveCount(3);
+            // A wheel over the rows goes on, past their end, to the links under them. Not on WebKit on a phone, which
+            // has no wheel, nor in Chromium on a wide window, where a wheel sent to the rows stops at their end however
+            // they are set (it goes on in a page made of the same boxes alone): the box's scrollbar is the way there
+            await page.locator('.fish-list-body').scrollIntoViewIfNeeded();
+            const wide = (page.viewportSize()?.width ?? 0) > 640;
+            if (!(browserName === 'webkit' && isMobile) && !(browserName === 'chromium' && wide))
+                await expect(async () => {
+                    await wheelOver(page, page.locator('.fish-list-rows'));
+                    await expect(links.last()).toBeInViewport({ ratio: 1, timeout: 500 });
+                }).toPass();
+            // The box they scroll in is no Tab stop (Firefox would make it one): from the links back to the row
+            if (!isMobile) {
+                await links.first().focus();
+                await page.keyboard.press('Shift+Tab');
+                await expect(page.getByRole('option').nth(1)).toBeFocused();
+            }
             const report = page.getByRole('button', { name: fr.tank.report });
             await pressable(report);
             await report.click();
@@ -419,6 +437,13 @@ test.describe('reporting a fish', () => {
             await expect(links.last()).toBeInViewport({ ratio: 1 });
         });
 });
+
+/** A mouse's wheel turned once, down, over this part. */
+async function wheelOver(page: Page, part: Locator): Promise<void> {
+    const box = await part.boundingBox();
+    await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2);
+    await page.mouse.wheel(0, 200);
+}
 
 /** In sight and not under anything else, the tank's clip or the page's footer: a click at its centre lands on it. */
 async function pressable(button: Locator): Promise<void> {
