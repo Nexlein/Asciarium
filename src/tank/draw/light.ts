@@ -3,7 +3,7 @@
 // characters cost a text layout per redraw. Decor only: aria-hidden, and blank under the words.
 import { SURFACE } from '../bounds.ts';
 import { MONO } from '../world/glyphs.ts';
-import { screen } from '../screen.ts';
+import { device } from '../screen.ts';
 import { RIPPLE_LIFE } from '../world/sim.ts';
 import { within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
@@ -180,9 +180,9 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
         layout(w, h, words) {
             width = w;
             height = h;
-            // Pixels to match the screen's, up to 2 per CSS pixel; 1 on a phone, where faint dots need no more and a
-            // sharp screen would give four times the pixels to draw about 15 times a second
-            const dpr = screen() === 'phone' ? 1 : Math.min(2, window.devicePixelRatio || 1);
+            // Pixels to match the screen's, up to 2 per CSS pixel; 1 on a phone either way up, where faint dots need no
+            // more and a sharp screen would give four times the pixels to draw about 15 times a second
+            const dpr = device() === 'phone' ? 1 : Math.min(2, window.devicePixelRatio || 1);
             canvas.width = Math.round(w * dpr);
             canvas.height = Math.round(h * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

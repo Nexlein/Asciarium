@@ -7,15 +7,15 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { vividChroma } from '../src/tank/draw/chroma.ts';
 import { CAST_SIZE } from '../src/tank/world/school.ts';
-import { PHONE } from '../src/tank/screen.ts';
+import { HANDHELD, PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
 import { QUIET, countFrames, nextFrames, openMaker, reachedMiddle, simWait, transform } from './tank.ts';
 
-/** How many fish a screen of this width shows. */
+/** How many fish this device shows: a phone's either way up. */
 async function castSize(page: Page) {
-    const phone = await page.evaluate((query) => matchMedia(query).matches, PHONE);
+    const phone = await page.evaluate((query) => matchMedia(query).matches, HANDHELD);
     return CAST_SIZE[phone ? 'phone' : 'wide'];
 }
 
@@ -83,6 +83,33 @@ test.describe('the fish', () => {
         // Not for one frame only: the bobbing fish stay under it
         await page.waitForTimeout(2 * QUIET);
         expect(await clear()).toBeGreaterThanOrEqual(0);
+    });
+
+    test("a phone on its side keeps a phone's few fish and draws the light at one pixel per CSS pixel, turned round too", async ({
+        page,
+        mobileOnly
+    }) => {
+        mobileOnly('a finger, as on a phone');
+        const portrait = page.viewportSize()!;
+        await page.setViewportSize({ width: portrait.height, height: portrait.width });
+        await answer(page, { fish: latest(30) });
+        await page.goto('/');
+        await expect(page.locator('.tank .fish')).toHaveCount(CAST_SIZE.phone);
+        // Wide to the styles, on a sharp screen: the light could have drawn at 2 pixels per CSS pixel
+        const [phone, density] = await page.evaluate((query) => [matchMedia(query).matches, devicePixelRatio], PHONE);
+        expect(phone).toBe(false);
+        expect(density).toBeGreaterThanOrEqual(2);
+        // The light's canvas laid out to the tank, one pixel per CSS pixel, either way up
+        const scale = () =>
+            page.evaluate(() => {
+                const tank = document.querySelector('.tank')!;
+                const light = document.querySelector<HTMLCanvasElement>('.tank-light')!;
+                return [light.width / tank.clientWidth, light.height / tank.clientHeight];
+            });
+        await expect.poll(scale).toEqual([1, 1]);
+        await page.setViewportSize(portrait);
+        await expect.poll(scale).toEqual([1, 1]);
+        await expect(page.locator('.tank .fish')).toHaveCount(CAST_SIZE.phone);
     });
 
     test('in French, the words are French', async ({ page }) => {
