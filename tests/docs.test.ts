@@ -128,11 +128,23 @@ const pathsIn = (prose: string): string[] =>
 /** Tokens that name a file without its folder: `vercel.json`, `headers.test.ts`, `.lintstagedrc`. */
 const fileNamesIn = (prose: string): string[] => tokensIn(prose).filter(looksLikeFile);
 
-/** Link targets that stay in the repo: [text](target), images included. */
+/** Link targets that stay in the repo: [text](target), images included, and the HTML ones, `<img src>`, `<a href>`
+ * and each candidate of `<source srcset>`. */
 const localLinks = (prose: string): string[] =>
-    [...prose.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)]
-        .map(([, target = '']) => target)
-        .filter((target) => !/^[a-z]+:/i.test(target));
+    [
+        ...[...prose.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map(([, target = '']) => target),
+        ...[...prose.matchAll(/<(?:img|a|source)\b[^>]*?\b(?:src|href|srcset)="([^"]+)"/g)].flatMap(([, value = '']) =>
+            value.split(',').map((candidate) => candidate.trim().split(/\s+/)[0] ?? '')
+        )
+    ].filter((target) => target && !/^[a-z]+:/i.test(target));
+
+/** Images without a text for screen readers: `![](…)`, or an `<img>` with no `alt` or an empty one. */
+const imagesWithoutAlt = (prose: string): string[] => [
+    ...[...prose.matchAll(/!\[\s*\]\([^)]*\)/g)].map(([image]) => image),
+    ...[...prose.matchAll(/<img\b[^>]*>/g)]
+        .map(([image]) => image)
+        .filter((image) => !/\balt="[^"]*[^"\s][^"]*"/.test(image))
+];
 
 /** The parts shown in backticks on one row of the docs/design.md parts table. */
 function designRow(part: string): string[] {
@@ -168,6 +180,12 @@ describe('docs', () => {
             }
         }
         expect(broken).toEqual([]);
+    });
+
+    it('gives every image a text for screen readers', () => {
+        expect(
+            DOCS.flatMap((doc) => imagesWithoutAlt(split(read(doc)).prose).map((image) => `${doc}: ${image}`))
+        ).toEqual([]);
     });
 
     it('names only repo paths that exist', () => {
