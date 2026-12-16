@@ -1,23 +1,16 @@
 // The fish in the tank (src/tank/), as the production build serves it: the fish from the API swim, the visitor's with
 // its name, the tank says how many and who, and says so when it is empty or the list cannot be had.
-import type { Page } from '@playwright/test';
 import type { ApiError, FishList, Me } from '../shared/api.ts';
 import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { vividChroma } from '../src/tank/draw/chroma.ts';
 import { CAST_SIZE } from '../src/tank/world/school.ts';
-import { HANDHELD, PHONE } from '../src/tank/screen.ts';
+import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { QUIET, countFrames, nextFrames, openMaker, reachedMiddle, simWait, transform } from './tank.ts';
-
-/** How many fish this device shows: a phone's either way up. */
-async function castSize(page: Page) {
-    const phone = await page.evaluate((query) => matchMedia(query).matches, HANDHELD);
-    return CAST_SIZE[phone ? 'phone' : 'wide'];
-}
+import { QUIET, castSize, countFrames, nextFrames, openMaker, reachedMiddle, simWait, transform } from './tank.ts';
 
 test.describe('the fish', () => {
     test("swim from the API's list, the visitor's with its name, and the tank says how many and who", async ({
