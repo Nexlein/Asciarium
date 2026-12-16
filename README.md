@@ -14,7 +14,7 @@ Needs Git and [mise](https://mise.jdx.dev); Docker too for the visual and Redis 
 
 ```bash
 mise run setup   # Node and the hook tools (mise.toml), npm packages and Git hooks, Playwright's Chromium
-npm run dev      # http://localhost:5180
+npm run dev      # the dev server; its port is in vite.config.ts
 ```
 
 `git config core.hooksPath` should print `.husky/_`: the hooks are on. A new Git worktree needs `mise run setup` there too, or the hooks silently do not run ([Problems](docs/checks.md#problems)).
@@ -28,7 +28,7 @@ npm run dev      # http://localhost:5180
 | `docs/`                     | the docs below and the decisions (`docs/adr/`)                                                                       |
 | `scripts/`, `vite-plugins/` | the repo's scripts and the build's plugins                                                                           |
 
-Versions: Node and tools in [`mise.toml`](mise.toml), packages in [`package.json`](package.json). Every file: `.claude/codemap.md`.
+How the parts fit together: the diagram in [Architecture](docs/architecture.md). Versions: Node and tools in [`mise.toml`](mise.toml), packages in [`package.json`](package.json). Every file: `.claude/codemap.md`.
 
 ## Status
 
@@ -64,9 +64,9 @@ Versions: Node and tools in [`mise.toml`](mise.toml), packages in [`package.json
 
 | Command                 | Does                                                                                                             |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`           | dev server, port 5180 (the portfolio keeps 5173)                                                                 |
+| `npm run dev`           | dev server, on its own port (`vite.config.ts`), apart from the portfolio's                                       |
 | `npm run build`         | build to `dist/` (no typecheck: the hooks and CI run it)                                                         |
-| `npm run preview`       | serve `dist/` with the production page headers, port 4180                                                        |
+| `npm run preview`       | serve `dist/` with the production page headers, on its own port (`vite.config.ts`)                               |
 | `npm run check`         | audit, format, lint, tooling lint, dead code, typecheck, unit tests                                              |
 | `npm run check:fast`    | the same without `npm audit`: what the pre-push hook runs                                                        |
 | `npm test`              | unit tests (Vitest)                                                                                              |
