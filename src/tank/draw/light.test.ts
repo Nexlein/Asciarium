@@ -4,6 +4,7 @@ import type { Ring, Waves } from './light.ts';
 import type { World } from '../world/sim.ts';
 import { seeded } from '../world/chance.ts';
 import { RIPPLE_LIFE } from '../world/sim.ts';
+import { mediaOf } from '../screen-fixture.ts';
 
 /** A window of 1,440 by 900 CSS pixels in cells of 8.4 by 18 */
 const COLUMNS = 170;
@@ -133,12 +134,13 @@ describe('a glyph', () => {
 });
 
 /**
- * The light on a made-up canvas, on a screen of `density` pixels per CSS pixel. The function it returns lays it out
- * in a window of the size given, and reports the canvas's pixels and the scale it draws at.
+ * The light on a made-up canvas, on a screen of `density` pixels per CSS pixel, a finger its pointer when `touch`. The
+ * function it returns lays it out in a window of the size given, and reports the canvas's pixels and the scale it
+ * draws at.
  */
-function lightOn(density: number) {
-    let windowWidth = 0;
-    vi.stubGlobal('window', { devicePixelRatio: density, matchMedia: () => ({ matches: windowWidth <= 640 }) });
+function lightOn(density: number, touch = false) {
+    const size = { width: 0, height: 0, touch };
+    vi.stubGlobal('window', { devicePixelRatio: density, matchMedia: mediaOf(size) });
     vi.stubGlobal('getComputedStyle', () => ({ color: 'rgb(255, 255, 255)' }));
     let scale = 0;
     const context = {
@@ -151,7 +153,7 @@ function lightOn(density: number) {
     const light = createLight(canvas as unknown as HTMLCanvasElement);
     if (!light) throw new Error('no light');
     return (width: number, height: number) => {
-        windowWidth = width;
+        Object.assign(size, { width, height });
         light.layout(width, height, { left: 0, top: 0, width: 0, height: 0 });
         return `${canvas.width}x${canvas.height} at ${scale}`;
     };
@@ -173,6 +175,11 @@ describe('the canvas', () => {
         expect(layOut(1280, 800)).toBe('2560x1600 at 2');
         expect(layOut(412, 915)).toBe('412x915 at 1');
         expect(layOut(1280, 800)).toBe('2560x1600 at 2');
+    });
+
+    it('takes 1 pixel per CSS pixel on a phone on its side too, wide to the styles; a short window with a mouse stays sharp', () => {
+        expect(lightOn(2.625, true)(915, 412)).toBe('915x412 at 1');
+        expect(lightOn(2)(915, 412)).toBe('1830x824 at 2');
     });
 });
 

@@ -1,20 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { device, screen } from './screen.ts';
+import { mediaOf } from './screen-fixture.ts';
 
-/** A window of `width` by `height` CSS pixels, a finger its pointer when `touch`: its matchMedia reads the media
- * features screen.ts asks for, and fails on any other. */
+/** A window of `width` by `height` CSS pixels, a finger its pointer when `touch`: the screen and the device it reads. */
 function windowOf(width: number, height: number, touch: boolean) {
-    const holds = (feature: string) => {
-        const size = /^\((width|height) <= (\d+)px\)$/.exec(feature);
-        if (size) return (size[1] === 'width' ? width : height) <= Number(size[2]);
-        if (feature === '(pointer: coarse)') return touch;
-        throw new Error(`no stub for ${feature}`);
-    };
-    vi.stubGlobal('window', {
-        matchMedia: (query: string) => ({
-            matches: query.split(', ').some((list) => list.split(' and ').every(holds))
-        })
-    });
+    vi.stubGlobal('window', { matchMedia: mediaOf({ width, height, touch }) });
     return { screen: screen(), device: device() };
 }
 
