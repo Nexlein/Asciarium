@@ -24,7 +24,7 @@ const SNOW = { wide: [22, 30], phone: [9, 15] } as const;
  * its place, slanted and as wide as drawn. The surface: one length of
  * its wave, in characters, which it drifts by (`startStill`); a run of `~` is drawn at `runs` of the draws, else a
  * ripple on its own, and a gap of spaces after each, as long as drawn. */
-const DRAWN = {
+export const DRAWN = {
     far: {
         rows: [9, 16],
         within: [

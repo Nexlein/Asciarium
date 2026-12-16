@@ -2,12 +2,40 @@
 // details and characters are drawn, so no two floors are alike. `size` runs from 0, the smallest, to 1, the largest
 // (src/tank/seabed/budget.ts bounds it per screen); a cell marked `tint` takes the piece's hue when it is laid out
 // (compose.ts). Each is built from rules, its characters drawn from their families (glyphs.ts), never picked from a
-// list of finished shapes. Pure: no page.
-import { between, drawNear, drawOne } from '../world/chance.ts';
-import type { Random } from '../world/chance.ts';
+// list of finished shapes; the ranges and looks it is drawn within are named below (SHAPES, LOOKS). Pure: no page.
+import { drawCount, drawNear, drawOne, within } from '../world/chance.ts';
+import type { Random, Range } from '../world/chance.ts';
 import { GLYPHS, glyph, glyphs } from '../world/glyphs.ts';
 import { art, blank, edge, narrowed, trimmed } from './grid.ts';
 import type { Sprite } from './grid.ts';
+
+/** The ranges each piece is drawn within, in columns or rows unless said: a count is a whole number, each as likely,
+ * the ends included; a share or an angle any number between. A size's own part (`size`) adds to them where said. */
+const SHAPES = {
+    /** A rock: how far it leans (a share of its width), and its bump: where (a share across), how high (a share of
+     * its height, either way) and how wide (a share of its width). Its cave's mouth: how wide, and where under it (a
+     * share of the room left). */
+    rock: { lean: [-0.25, 0.25], bumpAt: [0.25, 0.75], bumpHeight: [-0.18, 0.18], bumpWidth: [0.1, 0.18] },
+    cave: { width: [4, 6], at: [0.25, 0.75] },
+    /** A coral bush: each branch's stem over its fork. */
+    bush: { rise: [0, 1] },
+    /** A sea fan: how wide its rays spread (columns a row), its lattice's share of the room between them, its rays. */
+    fan: { spread: [0.7, 1.15], lattice: [0.1, 0.4], rays: [3, 7] },
+    /** Sponge tubes: each pipe's width inside, and the middle one's height, `size` × 2 rows more. */
+    tubes: { inside: [0, 1], height: [2, 3.5] },
+    /** Sea flowers: how many more than one, the range's ends growing by `grows` × `size` (0 to 1). */
+    flowers: { count: [0, 1], grows: [1, 3] },
+    /** Seagrass: how much shorter each blade is than the tuft. */
+    grass: { shorter: [0, 1] },
+    /** A shell's rim, how wide inside; pebbles, how many. */
+    trinket: { rim: [0, 1], grains: [1, 2] },
+    /** An anemone: its tentacles, their spread (degrees from upright), each one's stem (rows). */
+    anemone: { tentacles: [5, 9], spread: [44, 66], length: [2, 3] }
+} as const satisfies Record<string, Record<string, Range>>;
+
+/** How often a piece takes a look, from 0 to 1: a coral bush's branch ends early in a polyp; sponge tubes are thick;
+ * sea flowers are letters, a stem forks; a blade of grass bends at its tip; a shell is a rim, not a character. */
+const LOOKS = { early: 0.15, thick: 0.3, letter: 0.2, fork: 0.3, bent: 0.4, rim: 0.3 } as const;
 
 /** A rock in the house style: a dome with `_.-'` shoulders and a `:` body lit from above and the left, leaning a
  * little, a bump on it; a cave at its foot if asked. `profile` gives its height in rows at each column, for the solid
@@ -22,11 +50,12 @@ export interface Rock {
 export function rock(random: Random, size: number, cave: boolean): Rock {
     const cols = Math.round(12 + size * 22);
     const rows = Math.min(2.6 + size * 4, cols / 3);
-    const lean = between(random, -0.25, 0.25);
+    const { lean: leaning, bumpAt, bumpHeight, bumpWidth } = SHAPES.rock;
+    const lean = within(random, leaning);
     const bump = {
-        at: between(random, 0.25, 0.75),
-        height: between(random, -0.18, 0.18),
-        width: between(random, 0.1, 0.18)
+        at: within(random, bumpAt),
+        height: within(random, bumpHeight),
+        width: within(random, bumpWidth)
     };
     const heights = Array.from({ length: cols }, (_, col) => {
         const across = (col + 0.5) / cols;
@@ -61,8 +90,9 @@ export function rock(random: Random, size: number, cave: boolean): Rock {
 /** A cave at a rock's foot: an arch over a dark mouth two rows high. */
 function carve(sprite: Sprite, random: Random): Rock['cave'] {
     const cols = sprite[0]!.length;
-    const width = 4 + Math.floor(random() * 3);
-    const col = drawNear(random, [(cols - width) * 0.25, (cols - width) * 0.75]);
+    const { width: wide, at } = SHAPES.cave;
+    const width = drawCount(random, wide);
+    const col = drawNear(random, [(cols - width) * at[0], (cols - width) * at[1]]);
     const foot = sprite.length - 1;
     for (let j = 0; j < width; j++)
         sprite[foot - 2]![col + j] = { ch: j === 0 || j === width - 1 ? '.' : '-', cls: 'rock' };
@@ -100,11 +130,11 @@ export function bush(random: Random, size: number): Sprite {
     };
     // Bottom up: a stretch of stem, then a fork, or a polyp at the end
     const grow = (col: number, row: number, level: number): void => {
-        const rise = level === 0 ? 1 : Math.floor(random() * 2);
+        const rise = level === 0 ? 1 : drawCount(random, SHAPES.bush.rise);
         for (let up = 0; up < rise; up++) put(row + up, col, '│', 'stem tint');
         const at = row + rise;
         const span = spans[level];
-        if (span === undefined || (level > 0 && random() < 0.15)) return put(at, col, tip, 'polyp tint');
+        if (span === undefined || (level > 0 && random() < LOOKS.early)) return put(at, col, tip, 'polyp tint');
         put(at, col, '┬', 'stem tint');
         for (let j = 1; j < span; j++) {
             put(at, col - j, '─', 'stem tint');
@@ -122,9 +152,9 @@ export function bush(random: Random, size: number): Sprite {
 /** A sea fan: rays spread from its foot, three to seven, a light lattice between them. */
 export function fan(random: Random, size: number): Sprite {
     const rows = 3 + Math.round(size * 2);
-    const spread = between(random, 0.7, 1.15);
-    const lattice = { share: between(random, 0.1, 0.4), ch: glyph(random, GLYPHS.lattice) };
-    const rays = 3 + Math.floor(random() * 5);
+    const spread = within(random, SHAPES.fan.spread);
+    const lattice = { share: within(random, SHAPES.fan.lattice), ch: glyph(random, GLYPHS.lattice) };
+    const rays = drawCount(random, SHAPES.fan.rays);
     const cols = Math.ceil(2 * rows * spread) + 3;
     const mid = Math.floor(cols / 2);
     const sprite = blank(rows, cols);
@@ -158,13 +188,14 @@ export interface TubeShape {
 export function tubeShape(random: Random, size: number): TubeShape {
     const count = 2 + Math.round(size * 2);
     const round = random() < 0.5;
-    const thick = random() < 0.3;
+    const thick = random() < LOOKS.thick;
+    const [low, high] = SHAPES.tubes.height;
     const pipes = Array.from({ length: count }, (_, i) => {
         // The middle pipe the tallest, the others 0.7 of it
         const share = i === Math.floor(count / 2) ? 1 : 0.7;
         return {
-            inside: Math.floor(random() * 2),
-            height: drawNear(random, [(2 + size * 2) * share, (3.5 + size * 2) * share])
+            inside: drawCount(random, SHAPES.tubes.inside),
+            height: drawNear(random, [(low + size * 2) * share, (high + size * 2) * share])
         };
     });
     return { pipes, round, thick };
@@ -206,9 +237,10 @@ export interface Flowers {
 
 export function flowers(random: Random, size: number): Flowers {
     // Its ends grow with the tuft's size
-    const count = 1 + drawNear(random, [size, 1 + size * 3]);
+    const { count: more, grows } = SHAPES.flowers;
+    const count = 1 + drawNear(random, [more[0] + size * grows[0], more[1] + size * grows[1]]);
     const stem = glyph(random, GLYPHS.stem);
-    const family = random() < 0.2 ? GLYPHS.letter : random() < 0.5 ? GLYPHS.star : GLYPHS.head;
+    const family = random() < LOOKS.letter ? GLYPHS.letter : random() < 0.5 ? GLYPHS.star : GLYPHS.head;
     const bloom = glyph(random, family);
     const bud = glyph(random, GLYPHS.speck);
     const tall = 2 + Math.round(size * 2);
@@ -217,8 +249,8 @@ export function flowers(random: Random, size: number): Flowers {
     const stems: { col: number; height: number; fork: boolean }[] = [];
     let cursor = 1;
     while (cursor + 1 < widest) {
-        const height = 1 + Math.floor(random() * tall);
-        const fork = height > 1 && height < tall && cursor + 3 < widest && random() < 0.3;
+        const height = drawCount(random, [1, tall]);
+        const fork = height > 1 && height < tall && cursor + 3 < widest && random() < LOOKS.fork;
         stems.push({ col: cursor + (fork ? 1 : 0), height, fork });
         cursor += fork ? 4 : 2;
     }
@@ -255,7 +287,7 @@ export function grass(random: Random, size: number): Sprite {
     for (let i = 0; i < count; i++) {
         const side = i - (count - 1) / 2;
         const lean = Math.abs(side) < 0.6 ? 0 : Math.sign(side);
-        const tall = Math.max(1, rows - Math.floor(random() * 2) - (Math.abs(side) > 1.5 ? 1 : 0));
+        const tall = Math.max(1, rows - drawCount(random, SHAPES.grass.shorter) - (Math.abs(side) > 1.5 ? 1 : 0));
         let col = mid + Math.round(side * 0.8);
         for (let up = 0; up < tall; up++) {
             if (up > 0) col += lean;
@@ -263,7 +295,7 @@ export function grass(random: Random, size: number): Sprite {
             if (sprite[rows - up]![col]?.ch === ' ') sprite[rows - up]![col] = { ch, cls: 'grass' };
         }
         // A tip that bends over, now and then
-        if (random() < 0.4 && sprite[rows - tall]?.[col + lean]?.ch === ' ')
+        if (random() < LOOKS.bent && sprite[rows - tall]?.[col + lean]?.ch === ' ')
             sprite[rows - tall]![col + lean] = { ch: lean < 0 ? '´' : '‚', cls: 'grass' };
     }
     return narrowed(trimmed(sprite));
@@ -275,18 +307,15 @@ export function starfish(random: Random): Sprite {
     return art(glyph(random, GLYPHS.star), () => 'star tint');
 }
 
-/** How often a small thing on the sand or in the sediment is a shell, not pebbles, whichever way it is drawn. */
-export const SHELL_SHARE = 0.4;
-
 /** Something small on the sand or buried in the sediment: a shell, or a pebble or two. A shell is one character, or
  * a rim open up or down, closed or a column across. */
 export function trinket(random: Random, shell: boolean): Sprite {
     if (shell) {
         const [left, right] = random() < 0.5 ? ['╭', '╮'] : ['╰', '╯'];
-        const rim = left + '─'.repeat(Math.floor(random() * 2)) + right;
-        return art(random() < 0.3 ? rim : glyph(random, GLYPHS.shell), () => 'shell');
+        const rim = left + '─'.repeat(drawCount(random, SHAPES.trinket.rim)) + right;
+        return art(random() < LOOKS.rim ? rim : glyph(random, GLYPHS.shell), () => 'shell');
     }
-    return art(glyphs(random, GLYPHS.grain, 1 + Math.floor(random() * 2)), () => 'pebble');
+    return art(glyphs(random, GLYPHS.grain, drawCount(random, SHAPES.trinket.grains)), () => 'pebble');
 }
 
 /** What a stalk of kelp winds with as it rises, one turn then the other. */
@@ -315,9 +344,9 @@ export interface AnemoneShape {
 
 export function anemoneShape(random: Random): AnemoneShape {
     return {
-        tentacles: 5 + Math.floor(random() * 5),
-        spread: between(random, 44, 66),
-        length: 2 + Math.floor(random() * 2),
+        tentacles: drawCount(random, SHAPES.anemone.tentacles),
+        spread: within(random, SHAPES.anemone.spread),
+        length: drawCount(random, SHAPES.anemone.length),
         bead: glyph(random, GLYPHS.bead),
         core: glyph(random, GLYPHS.core)
     };

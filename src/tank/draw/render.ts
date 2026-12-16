@@ -25,8 +25,9 @@ import type { Turn } from '../world/turns.ts';
  * docs/adr/0010-accessibility-and-motion.md asks). */
 const FISH_SIZE = { wide: [14, 18, 23], phone: [14, 16, 19] } as const;
 
-/** The fish's font, as .fish in src/styles/tank/creatures.css, at 100 px. */
-const MEASURED_FONT = `500 100px ${MONO}`;
+/** The fish's weight and font, as .fish in src/styles/tank/creatures.css, at 100 px. */
+export const FISH_WEIGHT = 500;
+const MEASURED_FONT = `${FISH_WEIGHT} 100px ${MONO}`;
 
 /** The name under the visitor's own fish, as .fish-own in src/styles/tank/creatures.css: its family (--font-sans in
  * tokens.css), its weight, its size in pixels on a wide screen and on a phone, and its letter spacing, in ems. */

@@ -2,7 +2,8 @@
 // characters with some of its parts in pixels. A twin in pixels comes from the same shape its characters would draw,
 // in the same hues, and takes the same columns; a mixed one keeps its characters and draws some of them as motifs
 // (src/tank/seabed/motifs.ts). Pure: no page.
-import type { Random } from '../world/chance.ts';
+import { drawCount, within } from '../world/chance.ts';
+import type { Random, Range } from '../world/chance.ts';
 import { pixelParts } from '../world/mix.ts';
 import type { Style } from '../world/mix.ts';
 import { clear, drawn } from '../pixel-art/rows.ts';
@@ -13,6 +14,10 @@ import * as motifs from './motifs.ts';
 import { anglesOf } from './pieces.ts';
 import type { AnemoneShape, TubeShape } from './pieces.ts';
 import type { Figure } from './pixels.ts';
+
+/** A starfish's pixel shape: how many pixels its arms reach from its heart, and how far round it they turn, in
+ * radians, up to the angle between two arms. */
+const STAR = { arm: [3, 5], turn: [0, (2 * Math.PI) / 5] } as const satisfies Record<string, Range>;
 
 /** How many cells of a drawing are of this class. */
 export function countOf(sprite: Sprite, cls: string): number {
@@ -69,7 +74,7 @@ export interface StarShape {
 
 /** A starfish's shape: arms three to five pixels long, turned any way. */
 export function starShape(random: Random): StarShape {
-    return { arm: 3 + Math.floor(random() * 3), turn: random() * ((2 * Math.PI) / 5) };
+    return { arm: drawCount(random, STAR.arm), turn: within(random, STAR.turn) };
 }
 
 /** A starfish in pixels, seen from above: five arms of its shape's length round a lit heart, turned its way, in its

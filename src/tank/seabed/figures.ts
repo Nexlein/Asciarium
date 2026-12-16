@@ -38,7 +38,8 @@ export const SHAPES = {
         half: [3, 4],
         high: [3, 4],
         spines: [6, 10],
-        spine: [2, 3]
+        spine: [2, 3],
+        turn: [-0.25, 0.25]
     },
     /** An anchor: its shank's length under the stock, its stock's half width, its arms' reach and how far they curve
      * up, their flukes three rows under the stock at least, and its ring's hole. */
@@ -108,7 +109,11 @@ export const SHAPES = {
 } as const satisfies Record<string, Record<string, Range>>;
 
 /** The share of a still thing's height the sand may cover at most: less than half, its top always out. */
-const SINKS = { cockle: 0.4, spiral: 0.375, scallop: 0.27, anchor: 0.18 } as const;
+const SINKS = { cockle: 0.4, spiral: 0.375, scallop: 0.27, anchor: 0.18, bottle: 1 / 3 } as const;
+
+/** How often a bottle takes a look, from 0 to 1: corked; holding a message, of those corked; part full, of all, never
+ * with a message. */
+const BOTTLE = { corked: 0.7, message: 0.5, full: 0.4 } as const;
 
 /** Pixels as drawn, by where they lie, a letter at each: where the figure's box falls comes after (`framed`). */
 type Sheet = Map<string, string>;
@@ -372,7 +377,7 @@ export function urchin(random: Random): Figure {
     const sheet = new Map(body);
     const step = Math.PI / spines;
     for (let k = 0; k < spines; k++) {
-        const angle = step * (k + 0.5) + between(random, -step / 4, step / 4);
+        const angle = step * (k + 0.5) + between(random, step * shape.turn[0], step * shape.turn[1]);
         const length = drawCount(random, shape.spine);
         const [dx, dy] = [Math.cos(angle), -Math.sin(angle)];
         const [fromX, fromY] = [dx * (half + 1.5), -0.5 + dy * (high + 0.5)];
@@ -791,13 +796,14 @@ const MESSAGE = ['...pP', '..pP.', '.rr..', '.pP..', 'pP...', 'P....'];
  * holding a message. */
 export function bottle(random: Random): Figure {
     const shape = SHAPES.bottle;
-    const corked = random() < 0.7;
+    const corked = random() < BOTTLE.corked;
     const neck = drawCount(random, shape.neck);
     const body = drawCount(random, shape.body);
+    // One draw for what it holds: a message at its low end, part full at its high end
     const holds = random();
-    const message = corked && holds < 0.5;
+    const message = corked && holds < BOTTLE.message;
     // Part full: a row of it at least, never to its shoulder
-    const filled = !message && holds > 0.6 ? drawCount(random, [1, body - 1]) : 0;
+    const filled = !message && holds > 1 - BOTTLE.full ? drawCount(random, [1, body - 1]) : 0;
     // Its glass, a column of shine down the left; a full part darker
     const inside = Array.from({ length: body }, (_, i) => 'ol' + (i >= body - filled ? 'fffff' : 'ggggg') + 'o');
     if (message) {
@@ -831,7 +837,7 @@ export function bottle(random: Random): Figure {
         },
         faces: 'front',
         // Up to a third of it under the sand
-        sinks: Math.floor(rows.length / 3)
+        sinks: Math.floor(rows.length * SINKS.bottle)
     };
 }
 

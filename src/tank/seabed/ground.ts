@@ -3,8 +3,9 @@
 // levelled under it, never on a slope, so it neither hangs in the water nor sinks unevenly. Rows count up from the
 // grid's foot. Pure: no page.
 import { clamp } from '../world/sim.ts';
-import { between, drawOne, within } from '../world/chance.ts';
-import type { Random } from '../world/chance.ts';
+import { drawOne, within } from '../world/chance.ts';
+import type { Random, Range } from '../world/chance.ts';
+import type { Budget } from './budget.ts';
 import { blank, edge, space } from './grid.ts';
 import type { Cell, Sprite } from './grid.ts';
 
@@ -34,6 +35,22 @@ function span(col: number, width: number): number[] {
 /** How many columns either side of a levelled patch ease back to the dunes. */
 const RAMP = 4;
 
+/** The ranges each kind of sand is drawn within, in rows unless said: a swell's height either way, a wave's length
+ * and a bank's or a hollow's width in columns, its middle as a share of the floor's width, how far it lifts a wave's
+ * crest over the swell; the far dunes' too. Every wave starts anywhere in its `phase`, in radians. */
+const SAND = {
+    phase: [0, 7],
+    swell: { wave: [110, 220] },
+    dunes: { swell: [0.5, 2], wave: [25, 65], lift: [0.15, 0.5] },
+    ripples: { swell: [0.2, 1], wave: [6, 16], lift: [0.25, 0.7] },
+    bank: { swell: [0, 0.6], at: [0.25, 0.75], wide: [5, 22], rise: [1, 3.5] },
+    hollow: { swell: [0, 0.6], at: [0.25, 0.75], wide: [8, 30], deep: [1, 3.2] },
+    far: { long: [130, 230], short: [45, 80], base: [2.6, 3.8], swell: [1.6, 3] }
+} as const satisfies Record<string, Range | Record<string, Range>>;
+
+/** The grains under the sand line: a dot at this share of the draws, else a colon. */
+const DOT = 0.75;
+
 /** The sand's height at a column, in rows from the grid's foot. */
 type Profile = (col: number) => number;
 /** A kind of sand: its profile across a floor `cols` wide, drawn with `random`. */
@@ -41,47 +58,47 @@ type Shape = (random: Random, cols: number) => Profile;
 
 /** A slow swell across the floor, `swell` rows either way. */
 function swellOf(random: Random, swell: number): Profile {
-    const k = (2 * Math.PI) / between(random, 110, 220);
-    const phase = random() * 7;
+    const k = (2 * Math.PI) / within(random, SAND.swell.wave);
+    const phase = within(random, SAND.phase);
     return (col) => swell * Math.sin(col * k + phase);
 }
 
 /** Dunes: a long swell and a shorter one over it. */
 function dunes(random: Random): Profile {
-    const swell = between(random, 0.5, 2);
+    const swell = within(random, SAND.dunes.swell);
     const long = swellOf(random, swell);
     const short = {
-        k: (2 * Math.PI) / between(random, 25, 65),
-        lift: between(random, 0.15, 0.5),
-        phase: random() * 7
+        k: (2 * Math.PI) / within(random, SAND.dunes.wave),
+        lift: within(random, SAND.dunes.lift),
+        phase: within(random, SAND.phase)
     };
     return (col) => swell + long(col) + short.lift * swell * Math.sin(col * short.k + short.phase);
 }
 
 /** Ripples: small even waves the current left, over a gentle swell. */
 function ripples(random: Random): Profile {
-    const long = swellOf(random, between(random, 0.2, 1));
-    const k = (2 * Math.PI) / between(random, 6, 16);
-    const lift = between(random, 0.25, 0.7);
-    const phase = random() * 7;
+    const long = swellOf(random, within(random, SAND.ripples.swell));
+    const k = (2 * Math.PI) / within(random, SAND.ripples.wave);
+    const lift = within(random, SAND.ripples.lift);
+    const phase = within(random, SAND.phase);
     return (col) => 1 + long(col) + lift * Math.sin(col * k + phase);
 }
 
 /** A bank: the sand rises in one slope to a higher shelf, on one side or the other. */
 function bank(random: Random, cols: number): Profile {
-    const long = swellOf(random, between(random, 0, 0.6));
-    const at = cols * between(random, 0.25, 0.75);
-    const wide = between(random, 5, 22);
-    const rise = (random() < 0.5 ? -1 : 1) * between(random, 1, 3.5);
+    const long = swellOf(random, within(random, SAND.bank.swell));
+    const at = cols * within(random, SAND.bank.at);
+    const wide = within(random, SAND.bank.wide);
+    const rise = (random() < 0.5 ? -1 : 1) * within(random, SAND.bank.rise);
     return (col) => 1.5 + long(col) + rise * (0.5 + 0.5 * Math.tanh((col - at) / wide));
 }
 
 /** A hollow: the sand dips between two rims. */
 function hollow(random: Random, cols: number): Profile {
-    const long = swellOf(random, between(random, 0, 0.6));
-    const at = cols * between(random, 0.25, 0.75);
-    const wide = between(random, 8, 30);
-    const deep = between(random, 1, 3.2);
+    const long = swellOf(random, within(random, SAND.hollow.swell));
+    const at = cols * within(random, SAND.hollow.at);
+    const wide = within(random, SAND.hollow.wide);
+    const deep = within(random, SAND.hollow.deep);
     return (col) => 1 + deep + long(col) - deep * Math.exp(-(((col - at) / wide) ** 2));
 }
 
@@ -92,8 +109,9 @@ const SHAPES: readonly [Shape, ...Shape[]] = [dunes, ripples, bank, hollow];
 /** How high the sand lies, in rows from the grid's foot: the lowest a floor's base may be, and the highest its sand. */
 const HEIGHT = { base: [1.2, 2.8], highest: 7 } as const;
 
-/** Sand `cols` wide and `rows` high, of a kind drawn with `random` (SHAPES), over a base height drawn too. */
-export function createGround(cols: number, rows: number, random: Random): Ground {
+/** Sand `cols` wide and `rows` high, of a kind drawn with `random` (SHAPES), over a base height drawn too, its
+ * `grains` as the budget has them. */
+export function createGround(cols: number, rows: number, random: Random, grains: Budget['grains']['sand']): Ground {
     const grid = blank(rows, cols);
     const shape = drawOne(random, SHAPES)(random, cols);
     const base = within(random, HEIGHT.base);
@@ -123,7 +141,8 @@ export function createGround(cols: number, rows: number, random: Random): Ground
         put(line, col, sandLine(col));
         // Grains, fewer near the surface
         for (let row = 0; row < line; row++)
-            if (random() < 0.1 + 0.1 * (line - row)) put(row, col, { ch: random() < 0.75 ? '.' : ':', cls: '' });
+            if (random() < grains.from + grains.deeper * (line - row))
+                put(row, col, { ch: random() < DOT ? '.' : ':', cls: '' });
     }
 
     return {
@@ -165,10 +184,11 @@ export function createGround(cols: number, rows: number, random: Random): Ground
 
 /** The far dunes: a slower swell, higher, behind everything, as high and as deep as drawn. */
 export function farDunes(cols: number, random: Random): number[] {
-    const long = { k: (2 * Math.PI) / between(random, 130, 230), phase: between(random, 0, 7) };
-    const short = { k: (2 * Math.PI) / between(random, 45, 80), phase: between(random, 0, 7) };
-    const base = between(random, 2.6, 3.8);
-    const swell = between(random, 1.6, 3);
+    const { far } = SAND;
+    const long = { k: (2 * Math.PI) / within(random, far.long), phase: within(random, SAND.phase) };
+    const short = { k: (2 * Math.PI) / within(random, far.short), phase: within(random, SAND.phase) };
+    const base = within(random, far.base);
+    const swell = within(random, far.swell);
     return Array.from(
         { length: cols },
         (_, col) => base + swell * Math.sin(col * long.k + long.phase) + 0.7 * Math.sin(col * short.k + short.phase)

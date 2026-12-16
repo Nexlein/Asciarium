@@ -202,7 +202,7 @@ html:not(.js) .bar-pause {
 /* Frosted glass, for a fish's card and the panes under the words (tank/card.css, tank/panes.css), and the legal page's
    list (legal.css): the surface seen through, its edge lit from above. Its ::before needs a positioned pane */
 .glass {
-    border-radius: 18px;
+    border-radius: var(--radius-glass);
     background: var(--glass);
     box-shadow:
         var(--glass-shadow),

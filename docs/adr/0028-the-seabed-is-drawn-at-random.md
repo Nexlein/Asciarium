@@ -1,6 +1,6 @@
 # ADR 0028: The seabed is drawn at random
 
-- Status: Accepted
+- Status: Superseded by [ADR 0048](0048-the-seabed-s-budget-and-its-pieces-ranges.md), partly: where a piece's shape ranges live
 - Date: 2026-12-10
 - Links: [ADR 0018](0018-tank-engine.md), [ADR 0027](0027-a-fish-turns-round-in-its-own-way.md), [ADR 0010](0010-accessibility-and-motion.md), [ADR 0005](0005-strict-csp-no-third-party.md), [ADR 0029](0029-small-creatures-are-pixel-art.md)
 
