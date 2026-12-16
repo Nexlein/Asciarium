@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-15
-- Links: [ADR 0028](0028-the-seabed-is-drawn-at-random.md), [ADR 0047](0047-motion-from-named-ranges.md), [ADR 0045](0045-pixel-creatures-from-rules.md), [ADR 0030](0030-the-decor-is-generated-from-rules.md)
+- Links: supersedes [ADR 0028](0028-the-seabed-is-drawn-at-random.md), partly, [ADR 0047](0047-motion-from-named-ranges.md), [ADR 0045](0045-pixel-creatures-from-rules.md), [ADR 0030](0030-the-decor-is-generated-from-rules.md)
 
 ## Context
 
