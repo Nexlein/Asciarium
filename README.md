@@ -6,14 +6,12 @@ A shared ASCII aquarium: every visitor adds one fish with a name, and everyone w
 
 **asciarium.nexlein.dev** serves a placeholder page in production (`main`); the tank runs on `dev` and goes live with the next release ([status](#status)).
 
-<img src="e2e/visual.spec.ts-snapshots/home-en-midnight-wide.png" width="560" alt="The tank at night: ASCII fish of many colours swim over the sand and the kelp, under the word Asciarium">
-
 ## Quick start
 
 Needs Git and [mise](https://mise.jdx.dev); Docker too for the visual and Redis tests (without it, CI runs them).
 
 ```bash
-mise run setup   # Node and the hook tools (mise.toml), npm packages and Git hooks, Playwright's Chromium
+mise run setup   # Node and the hook tools (mise.toml), npm packages, Git hooks, Chromium
 npm run dev      # the dev server; its port is in vite.config.ts
 ```
 
@@ -29,6 +27,8 @@ npm run dev      # the dev server; its port is in vite.config.ts
 | `scripts/`, `vite-plugins/` | the repo's scripts and the build's plugins                                                                           |
 
 How the parts fit together: the diagram in [Architecture](docs/architecture.md). Versions: Node and tools in [`mise.toml`](mise.toml), packages in [`package.json`](package.json). Every file: `.claude/codemap.md`.
+
+<img src="e2e/visual.spec.ts-snapshots/home-en-midnight-wide.png" width="560" alt="The tank at night: ASCII fish of many colours swim over the sand and the kelp, under the word Asciarium">
 
 ## Status
 
