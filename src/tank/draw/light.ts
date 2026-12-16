@@ -100,8 +100,8 @@ export function drawWaves(random: Random): Waves {
 export const FONT = `400 14px ${MONO}`;
 
 /**
- * How lit each cell is, 0 to about 1, in a field of `columns` by `rows` cells at the world's time `t`: `ratio` is a
- * cell's height over its width (the light fades with depth), `rings` the rings on the water, `waves` the visit's. What
+ * How lit each cell is, 0 to about 1, in a field of `columns` by `rows` cells (the light fades with depth) at the
+ * world's time `t`: `ratio` is a cell's height over its width, `rings` the rings on the water, `waves` the visit's. What
  * depends on the row alone or the column alone (two of the five sines, the fade) is worked out once here, not once a
  * cell; the function returned takes a cell by its column and row, both within the field.
  */

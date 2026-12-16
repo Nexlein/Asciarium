@@ -16,7 +16,8 @@ export function screen(): Screen {
 }
 
 /** The device the tank runs on now, for what costs the most to run (how many fish swim, the light's pixels): a phone
- * on its side is a phone still. A phone turned round stays one, and a tablet stays wide either way. */
+ * on its side is a phone still. A phone turned round stays one, and a tablet whose short side is wider than a phone
+ * stays wide either way. */
 export function device(): Screen {
     return window.matchMedia(HANDHELD).matches ? 'phone' : 'wide';
 }
