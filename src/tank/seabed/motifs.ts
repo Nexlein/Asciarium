@@ -4,16 +4,24 @@
 // the character takes (FITS in grid.ts). Its letters name tones, not colours (TONES in src/tank/pixel-art/rows.ts): the
 // page draws them in the colour the character would take, lighter or darker, so a motif follows the theme, a hue's
 // drift and forced colours as the characters do. Pure: no page.
-import type { Random } from '../world/chance.ts';
+import { drawCount } from '../world/chance.ts';
+import type { Random, Range } from '../world/chance.ts';
 import { drawn } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 
+/** The ranges the motifs are drawn within, in pixels: a plume's height, and how far apart two eyes are. */
+const SHAPES = { plume: [3, 5], apart: [1, 2] } as const satisfies Record<string, Range>;
+
+/** How often a motif takes a look, from 0 to 1: a bead lit, a bead three across a square; a star with straight arms,
+ * with slanted ones (from one draw, so some have both), an arm past its third missing; a barb by a plume's stem. */
+const LOOKS = { lit: 0.6, full: 0.4, straight: 0.7, slanted: 0.6, missing: 0.15, barb: 0.6 } as const;
+
 /** A round blob two or three pixels across, lit at its top left now and then: a bead, a polyp, a core, a grain. */
 export function bead(random: Random): Rows {
-    const lit = random() < 0.6;
+    const lit = random() < LOOKS.lit;
     if (random() < 0.5) return lit ? ['lo', 'oo'] : ['oo', 'oo'];
     // Three across: a plus, or a square cut at a corner or two
-    const full = random() < 0.4;
+    const full = random() < LOOKS.full;
     return drawn(3, 3, (x, y) => {
         const corner = x !== 1 && y !== 1;
         if (corner && (!full || random() < 0.5)) return '.';
@@ -25,15 +33,15 @@ export function bead(random: Random): Rows {
  * then. */
 export function star(random: Random): Rows {
     const kind = random();
-    const straight = kind < 0.7;
-    const slanted = kind > 0.4;
+    const straight = kind < LOOKS.straight;
+    const slanted = kind > 1 - LOOKS.slanted;
     let arms = 0;
     return drawn(3, 3, (x, y) => {
         if (x === 1 && y === 1) return 'l';
         const isStraight = x === 1 || y === 1;
         if (!(isStraight ? straight : slanted)) return '.';
         // Three arms at least: the first three always
-        if (arms++ >= 3 && random() < 0.15) return '.';
+        if (arms++ >= 3 && random() < LOOKS.missing) return '.';
         return 'o';
     });
 }
@@ -63,10 +71,10 @@ export function shell(random: Random): Rows {
 /** A worm's plume, out and drawn in: out, a stem three to five pixels high, its tip lit, barbs either side now and
  * then; drawn in, only its foot, where it stood. */
 export function plume(random: Random): { open: Rows; shut: Rows } {
-    const high = 3 + Math.floor(random() * 3);
+    const high = drawCount(random, SHAPES.plume);
     const open = drawn(3, high, (x, y) => {
         if (x === 1) return y === 0 ? 'l' : 'o';
-        return y > 0 && y < high - 1 && random() < 0.6 ? 'l' : '.';
+        return y > 0 && y < high - 1 && random() < LOOKS.barb ? 'l' : '.';
     });
     return { open, shut: open.map((row, y) => (y < high - 1 ? '.'.repeat(row.length) : row)) };
 }
@@ -75,7 +83,7 @@ export function plume(random: Random): { open: Rows; shut: Rows } {
  * shut, a dark line where their foot was. */
 export function eyes(random: Random): { open: Rows; shut: Rows } {
     const size = random() < 0.5 ? 1 : 2;
-    const gap = 1 + Math.floor(random() * 2);
+    const gap = drawCount(random, SHAPES.apart);
     const row = (eye: string) => eye + '.'.repeat(gap) + eye;
     const open = size === 1 ? [row('l')] : [row('ll'), row('lo')];
     return { open, shut: [...open.slice(1).map((line) => '.'.repeat(line.length)), row('d'.repeat(size))] };

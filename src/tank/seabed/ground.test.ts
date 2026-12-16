@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../world/chance.ts';
 import type { Cell } from './grid.ts';
+import { BUDGET } from './budget.ts';
 import { createGround } from './ground.ts';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 const COLS = 213;
+const GRAINS = BUDGET.wide.grains.sand;
 
 /** A floor's sand: how high it lies on average, and how far its highest and lowest columns are apart. */
 function sandOf(seed: number) {
-    const { level } = createGround(COLS, 24, seeded(seed));
+    const { level } = createGround(COLS, 24, seeded(seed), GRAINS);
     const mean = level.reduce((sum, height) => sum + height, 0) / level.length;
     return { level, mean, relief: Math.max(...level) - Math.min(...level) };
 }
@@ -31,11 +33,13 @@ describe('createGround', () => {
     });
 
     it('draws the same sand from the same seed', () => {
-        expect(createGround(COLS, 24, seeded(7)).level).toEqual(createGround(COLS, 24, seeded(7)).level);
+        expect(createGround(COLS, 24, seeded(7), GRAINS).level).toEqual(
+            createGround(COLS, 24, seeded(7), GRAINS).level
+        );
     });
 
     it('levels the sand under what stands on it, easing back to the dunes either side', () => {
-        const ground = createGround(COLS, 24, seeded(3));
+        const ground = createGround(COLS, 24, seeded(3), GRAINS);
         const before = [...ground.level];
         ground.settle(100, 6);
         const row = ground.surface(100);
@@ -45,7 +49,7 @@ describe('createGround', () => {
     });
 
     it('stamps a piece over the sand line, leaving the sand under it, but for a piece buried in it', () => {
-        const ground = createGround(COLS, 24, seeded(3));
+        const ground = createGround(COLS, 24, seeded(3), GRAINS);
         ground.settle(100, 3);
         const line = ground.surface(100);
         const shell: Cell = { ch: '@', cls: 'shell' };
@@ -67,7 +71,7 @@ describe('createGround', () => {
     });
 
     it('lets the water in a piece leave the sand line, and counts the highest thing drawn over a span', () => {
-        const ground = createGround(COLS, 24, seeded(3));
+        const ground = createGround(COLS, 24, seeded(3), GRAINS);
         ground.settle(60, 3);
         const line = ground.surface(60);
         const sand = ground.grid[24 - 1 - line]![61];

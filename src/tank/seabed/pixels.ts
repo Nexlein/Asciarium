@@ -3,7 +3,7 @@
 // (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if it faces a way, either way; the figures themselves are
 // drawn from rules in src/tank/seabed/figures.ts. Rows of palette letters, top first, '.' clear
 // (src/tank/pixel-art/rows.ts); src/tank/pixel-art/svg.ts draws them as SVG. Pure: no page.
-import { between, drawWeighted, within } from '../world/chance.ts';
+import { between, drawUpTo, drawWeighted, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import type { Palette, Pixels, Rows } from '../pixel-art/rows.ts';
@@ -76,7 +76,7 @@ export function dress(figure: Figure, random: Random): Look {
         figure,
         palette: colour(figure, random),
         turned: figure.faces !== 'front' && random() < 0.5,
-        sunk: figure.sinks ? Math.floor(random() * (figure.sinks + 1)) : 0
+        sunk: figure.sinks ? drawUpTo(random, figure.sinks) : 0
     };
 }
 

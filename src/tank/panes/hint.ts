@@ -4,7 +4,7 @@
 // covers it. Once every line is ticked, or the visitor puts it away, it folds for good in this browser, nothing sent.
 // Each line has words for a mouse and for a finger: which of them shows is the stylesheet's choice
 // (src/styles/tank/panes.css).
-import { holdStill } from '../../ui/motion.ts';
+import { easeOut, holdStill } from '../../ui/motion.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { withStorage } from '../../ui/storage.ts';
 import type { Box } from '../world/sim.ts';
@@ -93,8 +93,7 @@ export function createHint({ hint, bubbles, lines, close, row }: HintParts, to: 
     // nothing again. At the stylesheet's pace (--ease-out)
     const rise = () => {
         if (holdStill()) return;
-        const easing = getComputedStyle(hint).getPropertyValue('--ease-out').trim() || 'ease-out';
-        hint.animate({ opacity: [0, 1], translate: ['0 10px', '0 0'] }, { duration: RISING, easing });
+        hint.animate({ opacity: [0, 1], translate: ['0 10px', '0 0'] }, { duration: RISING, easing: easeOut(hint) });
         for (const [index, bubble] of bubbles.entries())
             bubble.animate(
                 [

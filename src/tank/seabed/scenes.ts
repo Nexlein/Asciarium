@@ -4,7 +4,7 @@
 // in characters or in pixels draws its style from the visit's mix (docs/adr/0032-ascii-and-pixel-art-mixed.md).
 // Pure: no page.
 import { clamp } from '../world/sim.ts';
-import { between, drawCount, drawOne, seeded, shuffled, within } from '../world/chance.ts';
+import { drawCount, drawOne, drawUpTo, seeded, shuffled, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import type { Budget } from './budget.ts';
 import type { Creature, Seabed } from './types.ts';
@@ -16,7 +16,6 @@ import { partsOf, pixelParts } from '../world/mix.ts';
 import type { Styler } from '../world/mix.ts';
 import * as motifs from './motifs.ts';
 import {
-    SHELL_SHARE,
     anemoneShape,
     bush,
     eyes,
@@ -78,8 +77,12 @@ const POLYP_SPREAD = 25;
 
 /** How far a bed of sea flowers strays from its hue, in degrees either side. */
 const FLOWER_SPREAD = 40;
-/** How many worms a rock's top holds, if it is wide enough. */
-const WORMS = [2, 4] as const;
+/** A worm's tube, in rows; how far worms stray from the rock's peak, in columns either way. */
+const WORM = { tube: [1, 2], stray: [-2, 2] } as const;
+/** How far in from a rock's sides a stalk of kelp behind it stands, in columns. */
+const KELP_IN = 3;
+/** How high a seahorse holds on in its stalk, in rows over the stalk's foot, under its top. */
+const HOLD = [3, 6] as const;
 
 /** A hue, drawn from the hues' own sequence. */
 function hue({ paint }: Lay): number {
@@ -102,7 +105,7 @@ function worms(lay: Lay, col: number, count: number): void {
     for (let i = 0; i < count; i++) {
         const x = col + 2 * i;
         const foot = ground.highest(x, 1);
-        const tall = 1 + Math.floor(random() * 2);
+        const tall = drawCount(random, WORM.tube);
         ground.stamp(
             Array.from({ length: tall }, () => [{ ch: '│', cls: 'worm' }]),
             x,
@@ -207,7 +210,7 @@ export function star(lay: Lay): Part {
 
 /** A few sea flowers stamped on the sand, open, in hues of their own. */
 export function posy(lay: Lay): Part {
-    const { open } = mixedFlowers(lay, flowers(lay.random, lay.random() * 0.5));
+    const { open } = mixedFlowers(lay, flowers(lay.random, within(lay.random, lay.budget.trinkets.posySize)));
     return stamped(lay, tinted(open, hue(lay), lay.paint, FLOWER_SPREAD));
 }
 
@@ -215,7 +218,7 @@ export function posy(lay: Lay): Part {
 export function trinketPart(lay: Lay): Part {
     const { random } = lay;
     const style = lay.style(['ascii', 'pixel']);
-    const shell = random() < SHELL_SHARE;
+    const shell = random() < lay.budget.chance.shell;
     if (style === 'ascii') return stamped(lay, trinket(random, shell));
     return prop(lay, (shell ? drawOne(random, [cockle, spiral] as const) : pebbles)(random));
 }
@@ -273,12 +276,13 @@ export function reef(lay: Lay): Part {
     const { ground, random, budget, seabed } = lay;
     const main = rock(random, within(random, budget.rock), random() < budget.chance.cave);
     const rockWidth = widthOf(main.sprite);
-    const side = random() < budget.chance.sideRock ? rock(random, between(random, 0, 0.25), false) : undefined;
+    const side =
+        random() < budget.chance.sideRock ? rock(random, within(random, budget.sideRockSize), false) : undefined;
     const sideLeft = random() < 0.5;
     // The side rock leans three columns into the main one
     const sideWidth = side ? widthOf(side.sprite) - 3 : 0;
     const rocks = rockWidth + sideWidth;
-    const tufts = grass(random, random());
+    const tufts = grass(random, within(random, budget.reefGrass));
     const crawler = random() < budget.chance.snail ? creature(lay, snail(random), seabed.snails, ROAM) : undefined;
     const drawnLeft = random() < 0.5;
     // The anemone's side, and the other: grass against the rock, the snail beyond it
@@ -299,9 +303,9 @@ export function reef(lay: Lay): Part {
             const foot = ground.surface(left);
             for (let i = 0, n = drawCount(random, budget.kelp.count); i < n; i++)
                 seabed.kelp.push({
-                    ...alive(lay, left + drawCount(random, [3, rockWidth - 3]), foot + 1),
+                    ...alive(lay, left + drawCount(random, [KELP_IN, rockWidth - KELP_IN]), foot + 1),
                     height: drawCount(random, budget.kelp.height),
-                    far: random() < 0.4,
+                    far: random() < budget.chance.farKelp,
                     turns: turns(random)
                 });
             ground.stamp(main.sprite, left, foot);
@@ -320,8 +324,8 @@ export function reef(lay: Lay): Part {
             // On its top, round its peak: worms, as many as it holds, or a coral on a narrow foot
             const peak = left + main.profile.indexOf(Math.max(...main.profile));
             if (random() < budget.chance.worms) {
-                const count = Math.min(drawCount(random, WORMS), Math.floor((rockWidth - 3) / 2) + 1);
-                const from = peak - count + drawCount(random, [-2, 2]);
+                const count = Math.min(drawCount(random, budget.wormCount), Math.floor((rockWidth - 3) / 2) + 1);
+                const from = peak - count + drawCount(random, WORM.stray);
                 worms(lay, clamp(from, left + 1, left + rockWidth - 2 - 2 * (count - 1)), count);
             } else {
                 const small = coral(lay, drawOne(random, [BUSH, FAN] as const), 0);
@@ -340,7 +344,7 @@ export function reef(lay: Lay): Part {
                 const figure = seahorse(random);
                 const horse = cellsOf(figure, seabed.column);
                 const row = Math.max(
-                    stalk.row + 3 + Math.floor(random() * 4),
+                    stalk.row + drawCount(random, HOLD),
                     ground.highest(stalk.col + 1, horse.cols) + 1
                 );
                 if (row + horse.rows <= stalk.row + stalk.height)
@@ -379,10 +383,10 @@ export function garden(lay: Lay): Part {
     const ordered: Part[] = [];
     corals.forEach(({ part }, i) => (i % 2 ? ordered.unshift(part) : ordered.push(part)));
     // Grass at its left edge now and then; at its right, sea flowers or grass now and then
-    const left = random() < budget.chance.grass ? grass(random, random() * 0.6) : undefined;
+    const left = random() < budget.chance.grass ? grass(random, within(random, budget.garden.edge)) : undefined;
     const right =
         random() < budget.chance.flowers
-            ? flowers(random, random() * 0.6)
+            ? flowers(random, within(random, budget.garden.edge))
             : random() < budget.chance.grass
               ? grass(random, 0)
               : undefined;
@@ -415,9 +419,13 @@ export function wreck(lay: Lay): Part {
 export function meadow(lay: Lay): Part {
     const { random, budget } = lay;
     // Flowers first, or grass
-    const start = Math.floor(random() * 2);
-    const [first, ...others] = Array.from({ length: 2 + Math.floor(random() * 2) }, (_, i) =>
-        bed(lay, i % 2 === start ? flowers(random, random() * 0.8) : grass(random, random() * 0.5))
+    const start = drawUpTo(random, 1);
+    const { beds, flowers: bloomSize, grass: grassSize } = budget.meadow;
+    const [first, ...others] = Array.from({ length: drawCount(random, beds) }, (_, i) =>
+        bed(
+            lay,
+            i % 2 === start ? flowers(random, within(random, bloomSize)) : grass(random, within(random, grassSize))
+        )
     );
     const spiny = random() < budget.chance.urchin;
     return sideBySide(lay, [first!, ...(spiny ? [prop(lay, urchin(random))] : []), ...others], 1, 1);

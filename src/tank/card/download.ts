@@ -21,11 +21,11 @@ const WEIGHT = { regular: 400, medium: 500 } as const;
 const GLOW = { fish: { blur: 36, share: 35 }, bubble: { blur: 8, share: 60 } } as const;
 
 /** How much of the ink a bubble takes, as on the tank (.bubble in src/styles/tank/creatures.css). */
-const BUBBLE_INK = 60;
+export const BUBBLE_INK = 60;
 
 /** The water's colours from the top down, and where each sits, as on the tank (.tank in src/styles/tank/water.css). The
  * page mixes them in oklab, a canvas in sRGB: each stretch between two is cut in this many steps, mixed by the page. */
-const WATER = [
+export const WATER = [
     { token: '--water-top', at: 0 },
     { token: '--water-mid', at: 0.55 },
     { token: '--water-deep', at: 1 }
