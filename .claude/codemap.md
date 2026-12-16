@@ -325,7 +325,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → core/lang, i18n/dictionaries, ui/motion, tank/world/cast, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-rows, tank/panes/pill, tank/pixel-art/icons, tank/draw/render, tank/world/sim
   - ← tank/attention, tank/tank
 - **download.ts** (235) — Downloading a fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the picture laid out ...
-  - exports: downloadFish
+  - exports: BUBBLE_INK, WATER, downloadFish
   - → shared/fish, shared/site, core/lang, tank/world/cast, tank/draw/hues, tank/card/postcard, tank/words
   - ← tank/card/card, tank/list/list
 - **facts.ts** (67) — A fish's facts, as its card (card.ts) and its row in the list of fish or a search's results (list.ts, search.ts) show them: its line of c...
@@ -371,8 +371,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DRIFT, PARALLAX, Parallax, createParallax
   - → tank/world/sim
   - ← tank/arrivals, tank/attention, tank/tank
-- **render.ts** (618) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
-  - exports: NAME, nameShift, bubbleDrawer, crumbDrawer, fishSize, lineWidth, nameOverhang, paint, waveOf, leanOf, swimmingSegments, beatPlace, swingOf, swimAt, TurnCharacters, turnCharacters, GlyphLook, turnLooks, glowLike, NameBox, ShownFish, fishDrawer
+- **render.ts** (619) — The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with textContent, moved by its ...
+  - exports: FISH_WEIGHT, NAME, nameShift, bubbleDrawer, crumbDrawer, fishSize, lineWidth, nameOverhang, paint, waveOf, leanOf, swimmingSegments, beatPlace, swingOf, swimAt, TurnCharacters, turnCharacters, GlyphLook, turnLooks, glowLike, NameBox, ShownFish, fishDrawer
   - → shared/fish, tank/bounds, tank/world/cast, tank/world/glyphs, tank/draw/hues, tank/world/launch, tank/world/personality, tank/pixel-art/motifs, tank/pixel-art/svg, tank/world/school, tank/screen, tank/world/sim, tank/world/turns
   - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card/card, tank/card/facts, tank/maker/maker-stage, tank/own, tank/panes/my-links, tank/tank
 - tests: chroma.test.ts, decor.test.ts, descent-view.test.ts, light.test.ts, render.test.ts
