@@ -150,7 +150,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: MemoryStore
   - → shared/fish, shared/links, shared/search, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
-- **redis.ts** (529) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+- **redis.ts** (530) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: RedisStore
   - → shared/api, shared/fish, shared/links, shared/search, shared/json, shared/time, server/network, server/store/store
   - ← scripts/moderate, server/settings
@@ -301,7 +301,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Own, createOwn
   - → shared/api, shared/fish, core/lang, ui/motion, tank/arrivals, tank/attention, tank/world/cast, tank/client, tank/list/list, tank/maker/maker, tank/panes/my-links, tank/panes/pane, tank/draw/render, tank/world/school, tank/world/sim, tank/words
   - ← tank/tank
-- **pointer.ts** (137) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
+- **pointer.ts** (136) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/world/cast, tank/world/sim
   - ← tank/tank
@@ -380,7 +380,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: chroma.test.ts, decor.test.ts, descent-view.test.ts, light.test.ts, render.test.ts
 
 ## src/tank/list
-- **list.ts** (276) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (273) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, listParts, ListPane, createList
   - → shared/fish, core/lang, tank/world/cast, tank/client, tank/card/download, tank/card/facts, tank/card/link-rows, tank/panes/pane, tank/card/fish-link, tank/panes/pill, ui/parts, tank/pixel-art/icons, tank/list/report, tank/list/search, tank/words
   - ← tank/own, tank/tank
@@ -424,7 +424,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: colours.test.ts, maker-fields.test.ts, maker-stage.test.ts, tabs.test.ts
 
 ## src/tank/panes
-- **feed-button.ts** (118) — Feeding the fish, the page's side (docs/adr/0038-feeding-the-fish.md): the Feed button.
+- **feed-button.ts** (115) — Feeding the fish, the page's side (docs/design.md, "Feeding the fish"; docs/adr/0038-feeding-the-fish.md): the Feed button and what the s...
   - exports: feedParts, FeedHandlers, Feeder, createFeeder
   - → core/lang, ui/motion, ui/parts, tank/pixel-art/icons, tank/panes/pill, tank/words
   - ← tank/tank
