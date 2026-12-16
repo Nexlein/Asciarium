@@ -9,13 +9,12 @@ import type { Random, Range } from '../world/chance.ts';
 import { drawn } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 
-/** The ranges the motifs are drawn within, in pixels: a plume's height, and how far apart two eyes are. A star's arms
- * come from one draw: below `both` straight ones only, above it slanted ones only, within it both. */
-const SHAPES = { plume: [3, 5], apart: [1, 2], both: [0.4, 0.7] } as const satisfies Record<string, Range>;
+/** The ranges the motifs are drawn within, in pixels: a plume's height, and how far apart two eyes are. */
+const SHAPES = { plume: [3, 5], apart: [1, 2] } as const satisfies Record<string, Range>;
 
-/** How often a motif takes a look, from 0 to 1: a bead lit, a bead three across a square; a star's arm past its
- * third missing; a barb by a plume's stem. */
-const LOOKS = { lit: 0.6, full: 0.4, missing: 0.15, barb: 0.6 } as const;
+/** How often a motif takes a look, from 0 to 1: a bead lit, a bead three across a square; a star with straight arms,
+ * with slanted ones (from one draw, so some have both), an arm past its third missing; a barb by a plume's stem. */
+const LOOKS = { lit: 0.6, full: 0.4, straight: 0.7, slanted: 0.6, missing: 0.15, barb: 0.6 } as const;
 
 /** A round blob two or three pixels across, lit at its top left now and then: a bead, a polyp, a core, a grain. */
 export function bead(random: Random): Rows {
@@ -34,8 +33,8 @@ export function bead(random: Random): Rows {
  * then. */
 export function star(random: Random): Rows {
     const kind = random();
-    const straight = kind < SHAPES.both[1];
-    const slanted = kind > SHAPES.both[0];
+    const straight = kind < LOOKS.straight;
+    const slanted = kind > 1 - LOOKS.slanted;
     let arms = 0;
     return drawn(3, 3, (x, y) => {
         if (x === 1 && y === 1) return 'l';

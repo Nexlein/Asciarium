@@ -7,7 +7,8 @@
 import { OVERHANG } from '../bounds.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import { clamp } from '../world/sim.ts';
-import { drawCount, drawNear, drawOne, drawWeighted, seeded, shuffled } from '../world/chance.ts';
+import { drawCount, drawNear, drawOne, drawUpTo, drawWeighted, seeded, shuffled, within } from '../world/chance.ts';
+import type { Range } from '../world/chance.ts';
 import { styler } from '../world/mix.ts';
 import type { Mix } from '../world/mix.ts';
 import * as motifs from './motifs.ts';
@@ -30,6 +31,8 @@ const SEDIMENT = { rows: 10, dot: 0.6, colon: 0.6 } as const;
 /** How far the scenes keep from the floor's sides, less the budget's overhang, and from each other, in columns. */
 const SIDE = 3;
 const GAP = 2;
+/** The share of the open sand each gap between the scenes and the sides takes, drawn for each, then scaled to fill. */
+const SHARE: Range = [0.5, 1.5];
 
 /** The small things on the open sand, by their share in the budget (`trinkets.shares`), in the order they are drawn. */
 const SMALL = { star, posy, trinket: trinketPart } as const;
@@ -179,7 +182,7 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
  * between two scenes at least GAP; `edge` columns in from each side. */
 function spread(scenes: Part[], cols: number, edge: number, random: () => number): number[] {
     const free = cols - 2 * edge - scenes.reduce((sum, scene) => sum + scene.width, 0) - GAP * (scenes.length - 1);
-    const shares = Array.from({ length: scenes.length + 1 }, () => 0.5 + random());
+    const shares = Array.from({ length: scenes.length + 1 }, () => within(random, SHARE));
     const total = shares.reduce((sum, share) => sum + share, 0);
     let col = edge;
     return scenes.map((scene, i) => {
@@ -203,8 +206,8 @@ function sediment(cols: number, { random, twin, style, budget }: Lay): Sprite {
     );
     for (let i = 0, n = drawCount(random, budget.buried); i < n; i++) {
         const [cells] = trinket(random, random() < budget.chance.shell);
-        const line = sprite[1 + Math.floor(random() * (SEDIMENT.rows - 1))]!;
-        const col = Math.floor(random() * (cols - cells!.length + 1));
+        const line = sprite[1 + drawUpTo(random, SEDIMENT.rows - 2)]!;
+        const col = drawUpTo(random, cols - cells!.length);
         if (line.slice(col, col + cells!.length).some(({ cls }) => cls === 'fossil')) continue;
         if (style(['ascii', 'pixel']) === 'pixel') {
             const motif = cells![0]!.cls === 'shell' ? motifs.shell(twin) : motifs.bead(twin);

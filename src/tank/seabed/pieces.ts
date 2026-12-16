@@ -23,6 +23,8 @@ const SHAPES = {
     fan: { spread: [0.7, 1.15], lattice: [0.1, 0.4], rays: [3, 7] },
     /** Sponge tubes: each pipe's width inside, and the middle one's height, `size` × 2 rows more. */
     tubes: { inside: [0, 1], height: [2, 3.5] },
+    /** Sea flowers: how many more than one, the range's ends growing by `grows` × `size` (0 to 1). */
+    flowers: { count: [0, 1], grows: [1, 3] },
     /** Seagrass: how much shorter each blade is than the tuft. */
     grass: { shorter: [0, 1] },
     /** A shell's rim, how wide inside; pebbles, how many. */
@@ -235,7 +237,8 @@ export interface Flowers {
 
 export function flowers(random: Random, size: number): Flowers {
     // Its ends grow with the tuft's size
-    const count = 1 + drawNear(random, [size, 1 + size * 3]);
+    const { count: more, grows } = SHAPES.flowers;
+    const count = 1 + drawNear(random, [more[0] + size * grows[0], more[1] + size * grows[1]]);
     const stem = glyph(random, GLYPHS.stem);
     const family = random() < LOOKS.letter ? GLYPHS.letter : random() < 0.5 ? GLYPHS.star : GLYPHS.head;
     const bloom = glyph(random, family);

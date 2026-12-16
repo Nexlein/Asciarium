@@ -188,13 +188,17 @@ describe('composeSeabed', () => {
     });
 
     it('writes its budget as ranges from least to most, and chances and shares from 0 to 1', () => {
+        // Every pair of numbers in the budget is a range, wherever it sits
+        const rangesIn = (value: unknown): (readonly [number, number])[] => {
+            if (Array.isArray(value))
+                return value.length === 2 && value.every(Number.isFinite) ? [[value[0], value[1]]] : [];
+            return value && typeof value === 'object' ? Object.values(value).flatMap(rangesIn) : [];
+        };
         for (const budget of Object.values(BUDGET)) {
-            const { scenes, rock, sideRock, reefGrass, worms, garden, meadow, kelp, trinkets, buried } = budget;
-            const ranges = [scenes.count, rock, sideRock, reefGrass, worms, buried, trinkets.per100, trinkets.posy];
-            ranges.push(garden.count, garden.size, garden.edge, meadow.beds, meadow.flowers, meadow.grass);
-            ranges.push(kelp.count, kelp.height);
+            const ranges = rangesIn(budget);
+            expect(ranges.length).toBeGreaterThan(10);
             for (const [least, most] of ranges) expect(least).toBeLessThanOrEqual(most);
-            const shares = Object.values(trinkets.shares);
+            const shares = Object.values(budget.trinkets.shares);
             const grains = Object.values(budget.grains).flatMap(({ from, deeper }) => [from, deeper]);
             for (const share of [...Object.values(budget.chance), ...shares, ...grains, budget.moving.share]) {
                 expect(share).toBeGreaterThanOrEqual(0);

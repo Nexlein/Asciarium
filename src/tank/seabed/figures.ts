@@ -38,7 +38,8 @@ export const SHAPES = {
         half: [3, 4],
         high: [3, 4],
         spines: [6, 10],
-        spine: [2, 3]
+        spine: [2, 3],
+        turn: [-0.25, 0.25]
     },
     /** An anchor: its shank's length under the stock, its stock's half width, its arms' reach and how far they curve
      * up, their flukes three rows under the stock at least, and its ring's hole. */
@@ -376,7 +377,7 @@ export function urchin(random: Random): Figure {
     const sheet = new Map(body);
     const step = Math.PI / spines;
     for (let k = 0; k < spines; k++) {
-        const angle = step * (k + 0.5) + between(random, -step / 4, step / 4);
+        const angle = step * (k + 0.5) + between(random, step * shape.turn[0], step * shape.turn[1]);
         const length = drawCount(random, shape.spine);
         const [dx, dy] = [Math.cos(angle), -Math.sin(angle)];
         const [fromX, fromY] = [dx * (half + 1.5), -0.5 + dy * (high + 0.5)];
