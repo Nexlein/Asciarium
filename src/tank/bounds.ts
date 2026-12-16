@@ -15,10 +15,10 @@ export const SURFACE = 26;
 const SIDE_MARGIN = 16;
 /** How far past a wall a fish swims before nothing of it shows: the margin, and its glow (render.ts). */
 export const OUT_BEYOND = SIDE_MARGIN + OVERHANG;
-/** How far the fish keep above the tank's floor: 190 pixels, or a share of its height in a short tank. */
+/** How far the fish keep above the tank's floor, in pixels: `most`, or a `share` of its height in a short tank. */
 const FLOOR_BAND = { most: 190, share: 0.3 } as const;
-/** How far the fish keep below the tank's top: 130 pixels, or a share of its height in a short tank; further down
- * under a taller bar. */
+/** How far the fish keep below the tank's top, in pixels: `most`, or a `share` of its height in a short tank;
+ * further down under a taller bar. */
 const SURFACE_BAND = { most: 130, share: 0.25 } as const;
 /** Where an anemone lets its bubbles out, from its box's top left corner, in pixels: just above its core. */
 const VENT = { x: 4, y: -20 } as const;

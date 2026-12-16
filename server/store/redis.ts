@@ -3,7 +3,8 @@
 // not interleave (a number for a new fish, a report that may hide one, the owner's changes) are Lua scripts, which
 // Redis runs whole.
 //
-// Keys: `fish:<id>` (hash: status, json, number), `tank` (sorted set of the swimming fish's JSON by number),
+// Keys: `fish:<id>` (hash: status, json, number; `restored`, when the owner last restored it; `unlinked`, once the
+// owner took its links off), `tank` (sorted set of the swimming fish's JSON by number),
 // `fish-made` (counter), `nonce:<nonce>`, the limit counters, `reports:<id>:by` and `reports:<id>:blocks` (hashes of
 // reporter or block to the report's time, each field expiring on its own after the window: a network hash is never kept
 // longer, ADR 0006), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner), `restoring` (while an

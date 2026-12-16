@@ -6,6 +6,7 @@ Community ASCII aquarium for https://asciarium.nexlein.dev (production still ser
 
 - `.claude/codemap.md`: every source file with purpose, exports, imports and "used by". Read it before searching. Configs: `docs/repo-map.md`.
 - `README.md`: commands, status of each step, docs index. Decisions in `docs/adr/`.
+- `docs/recipes.md`: small changes step by step (a fish part, a link, a seabed piece, a way in or out, a page, a theme), with the checks that fail until done.
 
 ## Rules
 

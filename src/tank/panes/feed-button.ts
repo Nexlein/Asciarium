@@ -1,11 +1,8 @@
-// Feeding the fish, the page's side (docs/adr/0038-feeding-the-fish.md): the Feed button. A mouse or a finger turns it
-// on, and each press on the water then drops a pinch of food above it; the button again, Escape, or a pane opening
-// turns it off. Off, it is a plain button to a key or an assistive tech's click: a pinch falls at once, where the page
-// chooses, as no pointer says where. On, it is a toggle button, pressed, and any click turns it off. With as many
-// crumbs as the water holds (MAX_CRUMBS in world/sim/crumbs.ts), nothing drops and the status line says why, till the
-// fish eat some or the crumbs on the sand fade: the water loses its cursor for food, and the button, once off, reads as
-// unavailable. A moment after a pinch falls in, the status line says how many fish came to eat. Reduced motion hides
-// the button, the pause turns it off: no food falls in still water. Nothing is sent: the crumbs are this visit's only.
+// Feeding the fish, the page's side (docs/design.md, "Feeding the fish"; docs/adr/0038-feeding-the-fish.md): the Feed
+// button and what the status line says of it. A mouse or a finger turns it on, a toggle, and each press on the water
+// drops a pinch where it points; to a key or an assistive tech's click it stays a plain button, and the page chooses
+// where the pinch falls, as no pointer says where. Reduced motion hides it and the pause turns it off: no food falls in
+// still water. Nothing is sent: the crumbs are this visit's only.
 import type { Lang } from '../../core/lang.ts';
 import { holdStill, prefersReducedMotion } from '../../ui/motion.ts';
 import { partsIn } from '../../ui/parts.ts';

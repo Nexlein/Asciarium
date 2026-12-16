@@ -1,6 +1,18 @@
 # Recipes
 
-Small changes, step by step. Each recipe names the files to touch and the checks that fail until it is done.
+Small changes, step by step. Each recipe names the files to touch and the checks that fail until it is done. A recipe that changes a decision ends with a new ADR: the one it changes becomes "Superseded by NNNN, partly" ([ADR 0000](adr/0000-record-decisions.md), [ADR 0016](adr/0016-errata-in-accepted-adrs.md)); the owner decides.
+
+| Recipe                                                  | For                                                         |
+| ------------------------------------------------------- | ----------------------------------------------------------- |
+| [Add a shape to a part](#add-a-shape-to-a-part)         | a tail, a body, an eye or a size                            |
+| [Add a new part](#add-a-new-part)                       | a part with its own list, such as a fin                     |
+| [Add a kind of link](#add-a-kind-of-link)               | a site a fish may link to, searchable or not                |
+| [Retune a limit](#retune-a-limit)                       | a limit, a wait or a cache                                  |
+| [Add a piece to the seabed](#add-a-piece-to-the-seabed) | a piece in characters or in pixels, still or alive, or sand |
+| [Add a way in or out](#add-a-way-in-or-out)             | how a fish goes into the water or leaves it                 |
+| [Add a page or a string](#add-a-page-or-a-string)       | a template, or words in both languages                      |
+| [Add a theme](#add-a-theme)                             | a third theme beside Midnight and Daylight                  |
+| [Add a language](#add-a-language)                       | not supported                                               |
 
 ## Add a shape to a part
 
@@ -9,16 +21,17 @@ A shape in a part's list (a tail, a body, an eye, a size). A list only grows, at
 1. `shared/fish.ts`: the shape at the end of its list (`TAILS`, `BODIES`, `EYES`, `SIZES`).
 2. `src/i18n/en.ts` and `fr.ts`: its name. Run `npx prettier --write` on both: a long line wraps.
 3. `shared/fish.test.ts`: the number of shapes.
-4. `docs/design.md`: the two parts tables (shapes, then read as) and the count under them.
+4. `docs/design.md`: the two parts tables (shapes, then read as), the count under them and the widest fish.
 
-Nothing else: the maker, `drawnText` and `tests/fixtures.ts` read the lists.
+The maker, `drawnText` and `tests/fixtures.ts` read the lists. A shape that makes the widest fish wider needs more:
 
-| Fails until done                    | Why                                                                    |
-| ----------------------------------- | ---------------------------------------------------------------------- |
-| `npm run typecheck`                 | the dictionaries lack the name                                         |
-| `shared/fish.test.ts`               | the number of shapes                                                   |
-| `tests/docs.test.ts`                | the two parts tables and the count                                     |
-| `npm run test:visual` (maker shots) | the pane shows one more radio; the tank's fish stay (`e2e/picture.ts`) |
+| Fails until done                    | Why                                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`                 | the dictionaries lack the name                                                                          |
+| `shared/fish.test.ts`               | the number of shapes; a fish wider than the widest it allows                                            |
+| `src/tank/card/postcard.test.ts`    | a wider fish reaches the picture's bubbles: move their bands (`BUBBLES` in `src/tank/card/postcard.ts`) |
+| `tests/docs.test.ts`                | the two parts tables, the count and the widest fish                                                     |
+| `npm run test:visual` (maker shots) | the pane shows one more radio; the tank's fish stay (`e2e/picture.ts`)                                  |
 
 ## Add a new part
 
@@ -33,20 +46,30 @@ A part (a fin) with its own list. A stored fish and the backups (`server/store/b
 | ----------------------------------- | ---------------------------------------------------------------------- |
 | `npm run typecheck`                 | `SHAPES`, the words, the maker's groups, `drawnText`, the fixtures     |
 | `shared/fish.test.ts`               | the number of shapes; a character that does not turn round cleanly     |
+| `src/tank/card/postcard.test.ts`    | a wider fish reaches the picture's bubbles (`BUBBLES`)                 |
 | `tests/docs.test.ts`                | the parts tables and their count                                       |
 | `server/store/backup.test.ts`       | the frozen backup lacks the part: read only with its default           |
 | `npm run test:visual` (maker shots) | the pane shows one more group; the tank's fish stay (`e2e/picture.ts`) |
 
 ## Add a kind of link
 
-A kind of link a fish may carry: Bluesky, Mastodon ([ADR 0033](adr/0033-links-on-a-fish.md)). Its order in `LINKS` is the order the card, the list and the fields show.
+A kind of link a fish may carry: Bluesky, Mastodon ([ADR 0033](adr/0033-links-on-a-fish.md)). Its order in `LINKS` is the order the card, the list and the fields show. A new kind is a new decision: a new ADR, and ADR 0033 "Superseded by NNNN, partly".
 
 1. `shared/links.ts`: an entry in `LINKS`: `read` (what a visitor types, to the value kept or why not; a value kept reads back to itself), `href` (the https address, built from the value) and `shown` (what the card shows beside the kind's name, which `read` takes back).
 2. `src/i18n/en.ts` and `fr.ts`: in `links`, its name (`kinds`), a placeholder and the sentence when it is no address of that kind (`notA`).
 3. `shared/links.test.ts`: what it takes and refuses, and its entry in the tests that go over every kind.
 4. A kind that takes a free address, as a site does: the server's list of link shorteners (`isRefusedLink` in `server/links.ts`) and the field's `autocomplete` (`linkField` in `src/tank/maker/link-fields.ts`) treat the site alone.
-5. A kind a visitor may search a fish by, as LinkedIn and GitHub ([ADR 0043](adr/0043-search-by-link.md)): `KINDS`, `readSearch` (a text both sites take is a bare name: a third site makes that rule a choice) and `finds` in `shared/search.ts`, the same match in the Lua script `SEARCH` (`server/store/redis.ts`), a case in the store contract (`server/store/contract.ts`), and the search's words in `src/i18n` (`searchLabel`, `searchNotLink`).
-6. `docs/adr/0033-links-on-a-fish.md` and `docs/api.md`: the kinds named; the legal notice, if it names them (the owner signs it off).
+5. `docs/api.md` names the kinds; the legal notice (`legal` in `src/i18n/en.ts` and `fr.ts`), if it names them: the owner signs it off.
+
+A kind a visitor may search a fish by, as LinkedIn and GitHub ([ADR 0043](adr/0043-search-by-link.md)), names its site in each of these places:
+
+| File                         | What                                                                                                                                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/search.ts`           | `KINDS`; `readSearch` (a text both sites take is a bare name: a third site makes that rule a choice); `readSearchPath`, which writes the kind's typed form back (`in/…`, `@…`), or its address answers 404; `finds` |
+| `server/store/redis.ts`      | the same match in the Lua script `SEARCH`                                                                                                                                                                           |
+| `server/store/contract.ts`   | a case in the store contract, so the memory and the Redis stores agree                                                                                                                                              |
+| `src/i18n/en.ts` and `fr.ts` | the search's words (`searchLabel`, `searchNotLink`) and the legal notice's line on searches                                                                                                                         |
+| `docs/design.md`             | [Finding a fish by its link](design.md#finding-a-fish-by-its-link) and the list's Search row name the sites                                                                                                         |
 
 To drop a kind, take its entry and words out: a stored fish's link of that kind is skipped as it is read (`readLinks`), so no fish breaks.
 
@@ -54,40 +77,57 @@ To drop a kind, take its entry and words out: a stored fish's link of that kind 
 | ----------------------------------- | --------------------------------------------------------------- |
 | `npm run typecheck`                 | the words lack the kind, or the tests' records of every kind do |
 | `shared/links.test.ts`              | its reads, address and what it shows                            |
+| `shared/search.test.ts`             | a search that reads back to another address                     |
+| `npm run test:redis`                | the Lua `SEARCH` against the contract (Docker; CI runs it)      |
 | `npm run test:visual` (maker shots) | the maker shows one more field                                  |
 
 ## Retune a limit
 
-1. Change the constant: `server/rules.ts` (limits, reports, caches), `shared/api.ts` (waits the page and the server share), `src/tank/*.ts` (the page's own).
+1. Change the constant: `server/rules.ts` (limits, reports, caches), `shared/api.ts` (waits the page and the server share), `src/tank/` (the page's own).
 2. Docs name the constant: search `docs/` for the old value, where a sentence keeps the number beside the name.
-3. An ADR that states the number: a changed decision gets a new ADR ([ADR 0000](adr/0000-record-decisions.md), [ADR 0016](adr/0016-errata-in-accepted-adrs.md)); the owner decides.
+3. An ADR that states the number: a changed decision gets a new ADR; the owner decides.
 
 Fails until done: a unit test that pins the number (`server/limits.test.ts` counts `LIMITS.tankPerDay` out); `npm run test:redis` when a window changes.
 
 ## Add a piece to the seabed
 
-A piece of the floor, still or alive ([The seabed](design.md#the-seabed)).
+A piece of the floor, still or alive ([The seabed](design.md#the-seabed)). Every piece is built from rules and ranges, never picked from a few finished shapes ([ADR 0030](adr/0030-the-decor-is-generated-from-rules.md)). Take the rows that apply: a piece in characters takes Characters; a small creature, Pixels ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md)); one drawn either way by chance, Twin or Motif too ([ADR 0032](adr/0032-ascii-and-pixel-art-mixed.md)); every piece, Held, Placed and Tests.
 
-1. In characters, for the landscape: `src/tank/seabed/pieces.ts`, a function that draws it from `random` and a `size` from 0 to 1 (the characters of its poses, if it has some, beside it), the ranges and looks it is drawn within named at the top of the file (`SHAPES`, `LOOKS`), each cell with its classes; `tint` on the cells that take the piece's own hue. Built from rules, its characters from the families in `src/tank/world/glyphs.ts` (a new character joins a family there), never picked from a few finished shapes ([ADR 0030](adr/0030-the-decor-is-generated-from-rules.md)).
-   A small creature, in pixels ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md)): a generator in `src/tank/seabed/figures.ts` that draws a `Figure` (`pixels.ts`) from `random` and its ranges, named in `SHAPES`, never a drawing ([ADR 0045](adr/0045-pixel-creatures-from-rules.md)): its poses from the same drawn sizes, framed together (`framed`) so they stay the same size and stand on their foot row; its dyes (the tones its letters take and the hues they are drawn in) and fixed colours, the way it faces, and how deep it may sink if it lies still (`sinks`, less than half).
-   Either way, by chance ([ADR 0032](adr/0032-ascii-and-pixel-art-mixed.md)): its styles drawn in `scenes.ts` with `lay.style` (a coral: `mixes` or `figure` in its `Coral` entry), its pixel twin from the same shape and hue (`src/tank/seabed/twins.ts`), or a motif in a character's place (`src/tank/seabed/motifs.ts`, `withMotifs`); what it draws held in its `Seabed` list (`compose.ts`) and put in the page by `draw.ts`; its row in ADR 0032's table.
-2. `src/styles/seabed.css`: a rule for each new class, `sb-` before its name, in both themes (`light-dark()`). A figure needs none.
-3. `src/tank/seabed/scenes.ts`: where it stands, in a scene (a `Part` of a row laid side by side, which measures the scene); or a new scene, in the kinds `composeSeabed` draws from (`compose.ts`). Its count, size and chance in `budget.ts`, for both screens; a new small thing on the open sand, its share in `trinkets.shares`.
-4. Alive: its poses in `draw.ts` (`Posed`), its pace in `life.ts` (`PACE`, `FIRST_POSE`), and its list in `Seabed` (`types.ts`) and `livingOf` (`compose.ts`), so the budget counts it among what moves: `compose.test.ts` fails until it is there.
-5. `src/tank/seabed/pieces.test.ts`: the piece among every piece, and its bounds if it takes a size; a figure's bounds and silhouette in `figures.test.ts` (`BOUNDS`, and `INSIDE` if it is outlined), and in what stands on the sand in `compose.test.ts` (`footed`). A twin: its shape in `twins.test.ts`, or a motif in the list of `motifs.test.ts`; in `compose.test.ts`, counted by `twinsOf` (and by `heldBack` if only the budget leaves it in characters), and among the twins drawn in each of their styles.
+| Row        | Files (in `src/tank/seabed/` but the CSS)                                                 | What                                                                                                                                                                                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Characters | `pieces.ts`                                                                               | a function that draws it from `random` and a `size` from 0 to 1, its poses beside it; its ranges and looks at the top (`SHAPES`, `LOOKS`); `tint` on the cells that take its hue; its characters from the families in `src/tank/world/glyphs.ts` |
+| Pixels     | `figures.ts`                                                                              | a generator that draws a `Figure` (`pixels.ts`) within its ranges in `SHAPES` ([ADR 0045](adr/0045-pixel-creatures-from-rules.md)); its poses `framed` together; its dyes, its facing, how deep it `sinks` lying still (under half)              |
+| Twin       | `twins.ts`, `scenes.ts`                                                                   | its pixel twin from the same shape and hue; its style drawn with `lay.style` (a coral: `mixes` or `figure` in its `Coral` entry); its name in design.md's Style row ([The seabed](design.md#the-seabed)), the list of twins                      |
+| Motif      | `motifs.ts`, `twins.ts`                                                                   | a drawing in a character's place, laid in by `withMotifs`                                                                                                                                                                                        |
+| Held       | `types.ts`, `compose.ts`, `draw.ts`                                                       | its list in `Seabed` (a still pixel figure: `props`), filled by `compose.ts`, put in the page by `draw.ts`. Alive: its poses in `draw.ts` (`Posed`), its pace in `life.ts` (`PACE`, `FIRST_POSE`), its list in `livingOf` (`compose.ts`)         |
+| Placed     | `scenes.ts`, `compose.ts`, `budget.ts`                                                    | where it stands: a `Part` of a scene's row; or a new scene, in the kinds `composeSeabed` draws from. Its count, size and chance in `BUDGET`, for both screens; a small thing on the open sand, its share in `trinkets.shares`                    |
+| CSS        | `src/styles/seabed.css`                                                                   | only for a class that needs a style of its own: `sb-` and its name, its colours in `light-dark()` for both themes. A tinted cell takes the `sb-tint` rule; a figure needs none                                                                   |
+| Tests      | `pieces.test.ts`, `figures.test.ts`, `compose.test.ts`, `twins.test.ts`, `motifs.test.ts` | the piece among every piece, its bounds if it takes a size; a figure's `BOUNDS` (and `INSIDE` if outlined); on the sand in `compose.test.ts` (`footed`); a twin counted by `twinsOf` (and `heldBack` if only the budget keeps it in characters)  |
 
 | Fails until done                         | Why                                                                                                                                                             |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run typecheck`                      | a chance missing on one screen, a pose kind without its pace                                                                                                    |
 | `src/tank/seabed/pieces.test.ts`         | the piece not a rectangle, past its bounds, or the same from every seed                                                                                         |
 | `src/tank/seabed/figures.test.ts`        | a figure without bounds, past them, the same from every seed, poses of other sizes, a pose over the sand, an outline open, a letter uncoloured, sunk too deeply |
-| `src/tank/seabed/compose.test.ts`        | the floor past its budget, a piece on sloping sand, scenes that overlap, a figure in one colour                                                                 |
+| `src/tank/seabed/compose.test.ts`        | the floor past its budget, a living piece not in `livingOf`, a piece on sloping sand, scenes that overlap, a figure in one colour                               |
 | `src/tank/seabed/motifs.test.ts`         | a motif past its character's place, or the same from every seed                                                                                                 |
 | `npm run test:visual` (the home's shots) | the floor at the visual tests' seed: a new draw moves every draw after it, so every home shot changes, not only where the piece shows: look, then update        |
 
 A new kind of sand: a `Shape` in `src/tank/seabed/ground.ts`, added to `SHAPES`; `ground.test.ts` fails if it leaves its rows.
 
-## Add a page or a language string
+## Add a way in or out
+
+How a fish goes into the water or leaves it ([Ways in and out](design.md#ways-in-and-out)). Each way is a plan drawn in `src/tank/world/` with no page, which `src/tank/arrivals.ts` makes into the world's `Launch` or `Exit`. A new way is a new decision: a new ADR beside [ADR 0035](adr/0035-three-ways-into-the-water.md), [ADR 0036](adr/0036-the-page-arrives-from-above-the-water.md) or [ADR 0042](adr/0042-fish-come-and-go-their-ways.md).
+
+| Way                                      | The plan                                                                                                                                                                                                            | In the world                                                                                                                                                                                                                                                                          | Tests                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Launch: the maker's fish                 | `src/tank/world/launch.ts`: its ranges in `LAUNCH`, its case in `LaunchPlan`, `WAYS`, `planLaunch`                                                                                                                  | `launch` in `arrivals.ts`, to a `Launch` (a plan neither `in` nor `dive` takes the swim-off branch); what the pane does in `LetGo` (`src/tank/maker/maker.ts`); in `src/tank/world/sim/entering.ts`, its case in `Launch`, where it starts (`launchX`), a way down or up (`diveFrom`) | `launch.test.ts` (names every way), `entering.test.ts`, `seeds.test.ts`, `e2e/tank-maker.spec.ts`         |
+| Entry: the first cast, a fish swapped in | `src/tank/world/descent.ts`: its weight in `ENTRY.ways`, its ranges in `ENTRY`, its case in `Entry`, its branch in `planEntries` (a way with none is drawn as another), `drawWay` if a linked fish must not take it | `entryFor` in `arrivals.ts`, to a `Launch` as above; `comesWhole` in `src/tank/world/school.ts`, whether it fades in                                                                                                                                                                  | `descent.test.ts`, `school.test.ts`, `seeds.test.ts`, `e2e/tank-descent.spec.ts`, `e2e/tank-swap.spec.ts` |
+| Exit: a fish swapped out                 | `src/tank/world/exits.ts`: its weight in `EXIT.ways`, `planExit`                                                                                                                                                    | in `src/tank/world/sim/leaving.ts`, its case in `Exit`, `leaveBy`, and `isOut` past a wall; its motion in `swim.ts` and `place.ts`; the fade in `school.ts`                                                                                                                           | `exits.test.ts`, `leaving.test.ts`, `seeds.test.ts`, `e2e/tank-swap.spec.ts`                              |
+
+A way under way is the swimmer's own state: `Swimmer.exit` (out) and `Swimmer.dive` (down or up) in `src/tank/world/sim/types.ts`, a case each for a new one. Held still, every way ends at once: `settleWorld` (`src/tank/world/sim/world.ts`) must end the new one too. `seeds.test.ts` goes over every way in and out by hand: add the new one there. Then the table in [Ways in and out](design.md#ways-in-and-out).
+
+## Add a page or a string
 
 | Change | Files                                                                                                                                                                              | Fails until done                                                                                                                                                         |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -97,8 +137,13 @@ A new kind of sand: a `Shape` in `src/tank/seabed/ground.ts`, added to `SHAPES`;
 ## Add a theme
 
 1. `src/ui/themes.ts`: its id in `THEMES`, its `--bg` in `THEME_COLORS`, its `--ink` in `THEME_INK`.
-2. `src/styles/tokens.css`: its block; `src/ui/bar.html`: its button; `src/styles/base.css`: its selector.
-3. `src/i18n/en.ts` and `fr.ts`: its name under `themes`.
-4. `npm run media:cursors`: the tank's cursors in its colours; commit `public/cursors/` and `src/styles/cursors.css`.
+2. `src/styles/tokens.css`: its block, with its `color-scheme`, `dark` or `light`. Every `light-dark()` pair (in `tokens.css`, `seabed.css`, `descent.css`) takes its side from it: a new theme shares Midnight's or Daylight's water, sand and sky unless those pairs change.
+3. `src/ui/bar.html`: its button; `src/styles/base.css`: its selector.
+4. `src/i18n/en.ts` and `fr.ts`: its name under `themes`.
+5. `npm run media:cursors`: the tank's cursors in its colours; commit `public/cursors/` and `src/styles/cursors.css`.
 
 Fails until done: `tests/themes.test.ts` (block, button, selector, `--bg`, `--ink`), `scripts/cursors.test.ts` (its cursors), `tests/tokens.test.ts` (its colours), the build (its name, `{{themes.<id>}}` in the bar). `e2e/a11y.spec.ts` and `e2e/visual.spec.ts` take it from `THEMES`: `npm run test:visual:update`, then look at the new shots.
+
+## Add a language
+
+Not supported: the site keeps exactly two languages, with one link to the other ([ADR 0046](adr/0046-two-languages-and-a-binary-switch.md)). A third starts with a new ADR; ADR 0046's Consequences list what it takes beyond a dictionary (the head script and its hash, the bar's switch, plural forms, the name filter, the portfolio's pages). `src/core/lang.test.ts` fails on a third language and points there.

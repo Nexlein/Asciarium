@@ -162,11 +162,11 @@ The variables list cannot make the integration's variables Secret ([Vercel](http
 
 ## Scheduled jobs
 
-| Job          | When               | Where                          |
-| ------------ | ------------------ | ------------------------------ |
-| Uptime check | every 6 hours      | `.github/workflows/uptime.yml` |
-| CodeQL       | Mondays, 04:30 UTC | `.github/workflows/codeql.yml` |
-| Renovate     | Mondays            | `renovate.json`                |
+| Job          | When, set in                                 |
+| ------------ | -------------------------------------------- |
+| Uptime check | `schedule` in `.github/workflows/uptime.yml` |
+| CodeQL       | `schedule` in `.github/workflows/codeql.yml` |
+| Renovate     | `schedule` in `renovate.json`                |
 
 GitHub stops scheduled workflows after 60 days without activity on a public repo; the Actions tab turns them back on ([GitHub docs](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-workflow-runs/disabling-and-enabling-a-workflow)).
 
@@ -181,11 +181,11 @@ GitHub stops scheduled workflows after 60 days without activity on a public repo
 | What              | How                                                                                                                                                                                                                                                                  |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | npm packages      | Renovate: one PR for minor and patch (merges itself into `dev`), one per major                                                                                                                                                                                       |
-| GitHub Actions    | Renovate, 7 days after a release, pinned by commit SHA                                                                                                                                                                                                               |
+| GitHub Actions    | Renovate, once a release is old enough (`minimumReleaseAge`, per rule in `renovate.json`), pinned by commit SHA                                                                                                                                                      |
 | Security fixes    | Renovate, from GitHub's Dependabot alerts, at once into `dev`: no schedule, no release-age wait ([`vulnerabilityAlerts`](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts))                                                                   |
-| mise tools        | Renovate, 3 days after a release                                                                                                                                                                                                                                     |
-| Redis test images | Renovate, one PR for Redis and SRH (`config/redis-test.yml`), 7 days after a release; Redis held on the newest version Upstash speaks (the rule in `renovate.json`)                                                                                                  |
-| Playwright        | Renovate, one PR for `@playwright/test` (pinned exactly in `package.json`) and Playwright's image (`scripts/playwright-image.ts`), merged once the package is 3 days old: the image carries that version's browsers; a new digest of the same tag waits for a review |
+| mise tools        | Renovate, once a release is old enough                                                                                                                                                                                                                               |
+| Redis test images | Renovate, one PR for Redis and SRH (`config/redis-test.yml`), once a release is old enough; Redis held on the newest version Upstash speaks (the rule in `renovate.json`)                                                                                            |
+| Playwright        | Renovate, one PR for `@playwright/test` (pinned exactly in `package.json`) and Playwright's image (`scripts/playwright-image.ts`), merged once the package is old enough: the image carries that version's browsers; a new digest of the same tag waits for a review |
 | Node              | `mise.toml` and `engines` take the major; a new major moves both and `@types/node`                                                                                                                                                                                   |
 
 Renovate reads `renovate.json` from `main`, the default branch: a change to it acts once released ([Renovate](https://docs.renovatebot.com/configuration-options/#locations-for-configuration-filenames)).
