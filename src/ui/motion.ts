@@ -1,6 +1,6 @@
 // Whether anything may move by itself: the visitor's pause (remembered, marked on <html> as html.still) and their
-// reduced-motion setting, as the portfolio's own (src/ui/motion.ts there); and the site's ease out, for what moves at
-// runtime.
+// reduced-motion setting, as the portfolio's own (src/ui/motion.ts there). Asciarium's own addition: the site's ease
+// out, for what moves at runtime.
 import { withStorage } from './storage.ts';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
@@ -62,7 +62,9 @@ export function onStillChange(fn: () => void): void {
 }
 
 /** The site's ease out (--ease-out in src/styles/tokens.css) as `element` reads it, so an animation started at runtime
- * keeps the stylesheet's pace; the browser's own ease out if the token is not there. */
+ * keeps the stylesheet's pace; the browser's own ease out if the token is not there or not an easing, which would make
+ * `animate` throw. */
 export function easeOut(element: Element): string {
-    return getComputedStyle(element).getPropertyValue('--ease-out').trim() || 'ease-out';
+    const token = getComputedStyle(element).getPropertyValue('--ease-out').trim();
+    return token && CSS.supports('animation-timing-function', token) ? token : 'ease-out';
 }

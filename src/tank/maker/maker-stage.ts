@@ -32,7 +32,7 @@ const MOTION = {
 
 /** A part changed settles into place with a pop: its tab, which no rule scales or filters, so the pop ends where the
  * part's own look (lit, dimmed) takes over. */
-function settle(part: Element): void {
+function settle(part: Element, easing: string): void {
     part.animate(
         [
             { scale: 1.35, filter: 'brightness(1.6)' },
@@ -40,7 +40,7 @@ function settle(part: Element): void {
         ],
         {
             duration: MOTION.settle,
-            easing: easeOut(part)
+            easing
         }
     );
 }
@@ -186,8 +186,10 @@ export function createStage(
             }
             if (snout) mouth.replaceChildren(snout);
             if (!changed || prefersReducedMotion()) return;
-            if (changed === 'all') for (const part of COLOURED) settle(tabs[part]);
-            else settle(tabs[changed === 'size' ? 'body' : changed]);
+            // The stylesheet's ease read once for every part that settles
+            const easing = easeOut(line);
+            if (changed === 'all') for (const part of COLOURED) settle(tabs[part], easing);
+            else settle(tabs[changed === 'size' ? 'body' : changed], easing);
         },
         roll() {
             if (prefersReducedMotion()) return turn();
