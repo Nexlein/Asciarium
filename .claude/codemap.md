@@ -29,9 +29,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/world/chance, ui/themes, tests/fixtures
   - ← scripts/brand-images
-- **tank.ts** (168) — What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and a fish's transform,...
-  - exports: reachedMiddle, simWait, QUIET, nextFrames, reach, transform, cardCoversList, animations, light, countFrames, useFixedDay, seedRandom, seedSequence, TEXT_SPACING, addRules, composedEscape, openMaker
-  - → i18n/en, e2e/fixtures
+- **tank.ts** (176) — What the tank's browser tests share (the tank-*.spec.ts files): how many fish the device shows, reading the page's animations, the light'...
+  - exports: castSize, reachedMiddle, simWait, QUIET, nextFrames, reach, transform, cardCoversList, animations, light, countFrames, useFixedDay, seedRandom, seedSequence, TEXT_SPACING, addRules, composedEscape, openMaker
+  - → i18n/en, tank/screen, tank/world/school, e2e/fixtures
 - tests: a11y.spec.ts, api.spec.ts, gallery.spec.ts, legal.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-cursor.spec.ts, tank-decor.spec.ts, tank-descent.spec.ts, tank-download.spec.ts, tank-feed.spec.ts, tank-fish-link.spec.ts, tank-fish.spec.ts, tank-hint.spec.ts, tank-links.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-report.spec.ts, tank-seabed.spec.ts, tank-search.spec.ts, tank-still.spec.ts, tank-swap.spec.ts, visual.spec.ts
 
 ## scripts
@@ -305,10 +305,12 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/world/cast, tank/world/sim
   - ← tank/tank
-- **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank/motion-and-phone.css hides part of the decor a...
-  - exports: PHONE, screen
+- **screen-fixture.ts** (14) — What the unit tests of the screen and the device share (screen.test.ts, draw/light.test.ts): a made-up matchMedia that reads the media fe...
+  - exports: mediaOf
+- **screen.ts** (23) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank/motion-and-phone.css hides part of the decor a...
+  - exports: PHONE, HANDHELD, screen, device
   - → tank/world/screen-kind
-  - ← tank/draw/decor, tank/draw/light, tank/draw/render, tank/seabed/seabed, tank/tank
+  - ← e2e/tank, tank/draw/decor, tank/draw/light, tank/draw/render, tank/seabed/seabed, tank/tank
 - **tank.ts** (431) — The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
   - exports: startTank
   - → shared/api, core/lang, ui/motion, ui/parts, ui/themes, tank/arrivals, tank/attention, tank/bounds, tank/card/card, tank/world/cast, tank/client, tank/draw/decor, tank/world/descent, tank/draw/descent-view, tank/draw/hues, tank/keep-loading, tank/panes/feed-button, tank/card/fish-link, tank/panes/hint, tank/draw/light, tank/list/list, tank/loop, tank/maker/maker, tank/maker/maker-fields, tank/panes/my-links, tank/panes/pane, tank/own, tank/draw/parallax, tank/pointer, tank/draw/render, tank/world/school, tank/seabed/seabed, tank/world/mix, tank/world/sim, tank/screen, tank/world/sky, tank/words
@@ -317,7 +319,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, linkedHereText, searchFoundText, linkedGoneText, copiedText, madeText, linkErrorText, linksText, linksTabText, linksOfText
   - → shared/api, shared/fish, shared/links, shared/name, shared/time, core/lang, i18n/dictionaries, tank/world/cast, tank/maker/colours, tank/client
   - ← tank/attention, tank/card/download, tank/card/facts, tank/card/fish-link, tank/list/list, tank/list/report, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/my-links, tank/tank
-- tests: attention.test.ts, client.test.ts, css-values.test.ts, keep-loading.test.ts, loop.test.ts, own.test.ts, pointer.test.ts, words.test.ts
+- tests: attention.test.ts, client.test.ts, css-values.test.ts, keep-loading.test.ts, loop.test.ts, own.test.ts, pointer.test.ts, screen.test.ts, words.test.ts
 
 ## src/tank/card
 - **card.ts** (215) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
@@ -363,8 +365,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: tint, showHues
   - → ui/themes, tank/draw/chroma
   - ← tank/card/download, tank/draw/render, tank/maker/maker-fields, tank/tank
-- **light.ts** (215) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
-  - exports: Ring, Waves, drawWaves, FONT, lightAt, glyphFor, Light, createLight
+- **light.ts** (230) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
+  - exports: Ring, Waves, drawWaves, FONT, lightField, glyphFor, Light, createLight
   - → tank/bounds, tank/world/glyphs, tank/screen, tank/world/sim, tank/world/chance
   - ← tank/tank
 - **parallax.ts** (59) — The planes' parallax (docs/design.md, "The tank's look"): each plane of the tank drifts against a mouse, the near ones most, easing towar...
@@ -560,7 +562,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **school.ts** (299) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, FADE, OUT_MOST, FishDrawer, School, Coming, Entrance, Ways, SchoolOptions, startSchool
   - → shared/api, shared/fish, tank/world/cast, tank/world/descent, tank/world/sim, tank/world/chance
-  - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/draw/render, tank/own, tank/tank
+  - ← e2e/tank, tank/arrivals, tank/attention-fixture, tank/attention, tank/draw/render, tank/own, tank/tank
 - **screen-kind.ts** (4) — Phone or wide screen: the kinds the world and the seabed size things for.
   - exports: Screen
   - ← tank/draw/descent-view, tank/screen, tank/seabed/budget, tank/seabed/compose, tank/world/descent, tank/world/sky

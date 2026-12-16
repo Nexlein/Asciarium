@@ -42,7 +42,7 @@ import { startSeabed } from './seabed/seabed.ts';
 import { mixOf } from './world/mix.ts';
 import { advance, createWorld, full, pinchNews, resize, scatter, setVents, settleWorld } from './world/sim.ts';
 import type { Box } from './world/sim.ts';
-import { screen } from './screen.ts';
+import { device, screen } from './screen.ts';
 import { planSky } from './world/sky.ts';
 import { countText, describedText, linkedGoneText, loadErrorText } from './words.ts';
 
@@ -410,7 +410,7 @@ export function startTank(): void {
             // and sure even when the edge still keeps a 404 from before it was made
             const ownFish = fishOf(me);
             const bringing = ownFish?.number === asked ? ownFish : answered === 'missing' ? undefined : answered;
-            const castSize = CAST_SIZE[screen()];
+            const castSize = CAST_SIZE[device()];
             school = startSchool(world, drawer, pool, mine, castSize, {
                 entrance: arrivals.entrance(me, bringing, castSize),
                 linked: bringing,

@@ -10,7 +10,7 @@ import { addFish, inSight, isOut, leaveBy, removeFish } from './sim.ts';
 import { within } from './chance.ts';
 import type { Exit, Launch, Swimmer, World } from './sim.ts';
 
-/** How many fish swim at once: on a wide screen, on a phone. */
+/** How many fish swim at once: on a wide screen, on a phone either way up (device() in src/tank/screen.ts). */
 export const CAST_SIZE = { wide: 24, phone: 10 } as const;
 /** Seconds of the world's time between two swaps, drawn between these. */
 const SWAP_WAIT = [15, 30] as const;

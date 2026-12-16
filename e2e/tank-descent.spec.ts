@@ -4,12 +4,10 @@
 // it as the page loads (e2e/fixtures.ts). The draws: src/tank/world/sky.test.ts, src/tank/world/descent.test.ts.
 import type { Page } from '@playwright/test';
 import { DESCENT, ENTRY } from '../src/tank/world/descent.ts';
-import { CAST_SIZE } from '../src/tank/world/school.ts';
-import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { seedRandom, simWait } from './tank.ts';
+import { castSize, seedRandom, simWait } from './tank.ts';
 
 /** The words' translate, as the camera's animation sets it: "none" once arrived. */
 const wordsTranslate = (page: Page) => page.locator('.intro').evaluate((words) => getComputedStyle(words).translate);
@@ -62,8 +60,7 @@ test.describe('as the page arrives', () => {
             }).observe(document, { childList: true, subtree: true });
         });
         await page.goto('/');
-        const phone = await page.evaluate((query) => matchMedia(query).matches, PHONE);
-        const size = CAST_SIZE[phone ? 'phone' : 'wide'];
+        const size = await castSize(page);
         // The latest plunge, then the latest a fish shows after it (no school here): the world's seconds
         const last = DESCENT.start[1] + DESCENT.sink[1] * DESCENT.plunge + ENTRY.after[1];
         await expect(page.locator('.tank .fish')).toHaveCount(size, simWait(last));
@@ -75,8 +72,7 @@ test.describe('as the page arrives', () => {
     test('lands at once on a key: every fish in, under the water', async ({ page }) => {
         await answer(page, { fish: latest(30) });
         await page.goto('/');
-        const phone = await page.evaluate((query) => matchMedia(query).matches, PHONE);
-        const size = CAST_SIZE[phone ? 'phone' : 'wide'];
+        const size = await castSize(page);
         await expect(page.locator('.tank .fish')).not.toHaveCount(0);
         await expect(page.locator('.tank')).not.toHaveClass(/\barrived\b/);
         await page.keyboard.press('Shift');

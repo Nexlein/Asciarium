@@ -1,5 +1,5 @@
-// What the tank's browser tests share (the tank-*.spec.ts files): reading the page's animations, the light's canvas and
-// a fish's transform, where a pointer reaches a fish and waiting till it can, waits in the tank's own time, a quiet time
+// What the tank's browser tests share (the tank-*.spec.ts files): how many fish the device shows, reading the page's
+// animations, the light's canvas and a fish's transform, where a pointer reaches a fish and waiting till it can, waits in the tank's own time, a quiet time
 // for what must not happen, counting animation frames and waiting for the next ones, whether a card covers the words,
 // text spaced out, an Escape that ends a composition, and opening the maker. Each of those tests answers the API itself
 // where it draws fish (answers.ts), as the preview's store is shared by every test, and fails on a console error or a
@@ -7,7 +7,15 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
+import { HANDHELD } from '../src/tank/screen.ts';
+import { CAST_SIZE } from '../src/tank/world/school.ts';
 import { expect } from './fixtures.ts';
+
+/** How many fish this device shows: a phone's either way up (device() in src/tank/screen.ts). */
+export async function castSize(page: Page): Promise<number> {
+    const phone = await page.evaluate((query) => matchMedia(query).matches, HANDHELD);
+    return CAST_SIZE[phone ? 'phone' : 'wide'];
+}
 
 /** The middle of a fish when a pointer reaches it there, with neither the words nor another fish over it; undefined
  * otherwise. For a fish's `evaluate`. */
