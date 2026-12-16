@@ -305,8 +305,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/world/cast, tank/world/sim
   - ← tank/tank
-- **screen.ts** (12) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank/motion-and-phone.css hides part of the decor a...
-  - exports: PHONE, screen
+- **screen.ts** (22) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank/motion-and-phone.css hides part of the decor a...
+  - exports: PHONE, HANDHELD, screen, device
   - → tank/world/screen-kind
   - ← tank/draw/decor, tank/draw/light, tank/draw/render, tank/seabed/seabed, tank/tank
 - **tank.ts** (431) — The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
@@ -363,8 +363,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: tint, showHues
   - → ui/themes, tank/draw/chroma
   - ← tank/card/download, tank/draw/render, tank/maker/maker-fields, tank/tank
-- **light.ts** (215) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
-  - exports: Ring, Waves, drawWaves, FONT, lightAt, glyphFor, Light, createLight
+- **light.ts** (230) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
+  - exports: Ring, Waves, drawWaves, FONT, lightField, glyphFor, Light, createLight
   - → tank/bounds, tank/world/glyphs, tank/screen, tank/world/sim, tank/world/chance
   - ← tank/tank
 - **parallax.ts** (59) — The planes' parallax (docs/design.md, "The tank's look"): each plane of the tank drifts against a mouse, the near ones most, easing towar...

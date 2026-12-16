@@ -100,32 +100,46 @@ export function drawWaves(random: Random): Waves {
 export const FONT = `400 14px ${MONO}`;
 
 /**
- * How lit one cell is, 0 to about 1: `column` and `row` count cells, `ratio` is a cell's height over its width, `rows`
- * the tank's height in cells (the light fades with depth), `t` the world's time, `waves` the visit's.
+ * How lit each cell is, 0 to about 1, in a field of `columns` by `rows` cells at the world's time `t`: `ratio` is a
+ * cell's height over its width (the light fades with depth), `rings` the rings on the water, `waves` the visit's. What
+ * depends on the row alone or the column alone (two of the five sines, the fade) is worked out once here, not once a
+ * cell; the function returned takes a cell by its column and row, both within the field.
  */
-export function lightAt(
-    column: number,
-    row: number,
+export function lightField(
     t: number,
     ratio: number,
+    columns: number,
     rows: number,
     rings: readonly Ring[],
     waves: Waves
-): number {
+): (column: number, row: number) => number {
     const { across, down, slant, bend } = waves;
-    const y = row * ratio;
     const time = (t + waves.since) * LIGHT.pace;
-    const a = column * across.along + Math.sin(y * across.sway + time * across.swaySpeed) * bend + time * across.drift;
-    const b = y * down.along + Math.sin(column * down.sway + time * down.swaySpeed) * bend + time * down.drift;
-    const c = (column - y) * slant.along + time * slant.drift;
-    // Bright only where the three waves almost cancel out: thin lines
-    let light =
-        (1 - Math.abs((Math.sin(a) + Math.sin(b) + Math.sin(c)) / 3)) ** waves.sharp * (1 - (LIGHT.fade * row) / rows);
-    for (const ring of rings) {
-        const off = Math.hypot(column - ring.column, (row - ring.row) * ratio) - ring.age * RING_SPEED;
-        light += Math.exp(-(off * off) / waves.ring) * Math.max(0, 1 - ring.age / RIPPLE_LIFE) * RING_LIGHT;
-    }
-    return light;
+    const drift = { across: time * across.drift, down: time * down.drift, slant: time * slant.drift };
+    // By row: its height in columns' widths, the across wave's sway, the down wave's run, the fade
+    const ys = Float64Array.from({ length: rows }, (_, row) => row * ratio);
+    const rowSway = ys.map((y) => Math.sin(y * across.sway + time * across.swaySpeed) * bend);
+    const rowRun = ys.map((y) => y * down.along);
+    const fades = Float64Array.from({ length: rows }, (_, row) => 1 - (LIGHT.fade * row) / rows);
+    // By column: the across wave's run, the down wave's sway
+    const columnRun = Float64Array.from({ length: columns }, (_, column) => column * across.along);
+    const columnSway = Float64Array.from(
+        { length: columns },
+        (_, column) => Math.sin(column * down.sway + time * down.swaySpeed) * bend
+    );
+    return (column, row) => {
+        const y = ys[row]!;
+        const a = columnRun[column]! + rowSway[row]! + drift.across;
+        const b = rowRun[row]! + columnSway[column]! + drift.down;
+        const c = (column - y) * slant.along + drift.slant;
+        // Bright only where the three waves almost cancel out: thin lines
+        let light = (1 - Math.abs((Math.sin(a) + Math.sin(b) + Math.sin(c)) / 3)) ** waves.sharp * fades[row]!;
+        for (const ring of rings) {
+            const off = Math.hypot(column - ring.column, (row - ring.row) * ratio) - ring.age * RING_SPEED;
+            light += Math.exp(-(off * off) / waves.ring) * Math.max(0, 1 - ring.age / RIPPLE_LIFE) * RING_LIGHT;
+        }
+        return light;
+    };
 }
 
 /** The glyph for a cell's light, or undefined when it stays dark. */
@@ -196,13 +210,14 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
                 row: y / CELL_HEIGHT,
                 age: world.t - t0
             }));
+            const lightAt = lightField(world.t, ratio, columns, rows, rings, waves);
             ctx.clearRect(0, 0, width, height);
             ctx.fillStyle = colour;
             for (let row = FIRST_ROW; row < rows; row++) {
                 const under = row >= blank.top && row <= blank.bottom;
                 for (let column = 0; column < columns; column++) {
                     if (under && column >= blank.left && column <= blank.right) continue;
-                    const light = lightAt(column, row, world.t, ratio, rows, rings, waves);
+                    const light = lightAt(column, row);
                     const glyph = glyphFor(light);
                     if (!glyph) continue;
                     ctx.globalAlpha = ALPHA.base + Math.min(1, light) * ALPHA.gain;
