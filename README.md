@@ -28,7 +28,7 @@ npm run dev      # the dev server; its port is in vite.config.ts
 
 How the parts fit together: the diagram in [Architecture](docs/architecture.md). Versions: Node and tools in [`mise.toml`](mise.toml), packages in [`package.json`](package.json). Every file: `.claude/codemap.md`.
 
-<img src="e2e/visual.spec.ts-snapshots/home-en-midnight-wide.png" width="560" alt="The tank at night: ASCII fish of many colours swim over the sand and the kelp, under the word Asciarium">
+<img src="docs/media/tank.gif" width="560" alt="The tank at night: ASCII fish of many colours swim and turn round over the sand and the kelp, under the word Asciarium, and a new fish comes in as another leaves">
 
 ## Status
 
