@@ -316,7 +316,7 @@ A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([
 
 Food dropped in the water, for any visitor ([ADR 0038](adr/0038-feeding-the-fish.md)): `src/tank/panes/feed-button.ts` takes the button and says what came of it, `src/tank/world/sim/crumbs.ts` draws a pinch and moves its crumbs, `src/tank/world/sim/meals.ts` sends the hungry fish to them.
 
-![Close on the water in Midnight: a pinch of crumbs sinks from above, and the hungry fish turn and gather under it, one eating a crumb](media/feeding.gif)
+![Close on the water in Midnight: a pinch of crumbs falls in at the surface and sinks, and the hungry fish turn and gather under it, one eating a crumb](media/feeding.gif)
 
 | What            | How                                                                                                                                                                                                                                                                                                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
