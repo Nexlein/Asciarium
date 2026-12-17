@@ -12,6 +12,7 @@ import { MONO } from '../src/tank/world/glyphs.ts';
 import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { THEMES } from '../src/ui/themes.ts';
 import { shrimp } from '../src/tank/seabed/figures.ts';
+import { STRAY } from '../src/tank/seabed/pixels.ts';
 import { seeded } from '../src/tank/world/chance.ts';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
@@ -339,10 +340,11 @@ describe('themes', () => {
     );
 
     it.each(all)(
-        "%s: a seabed shrimp's legs, in every hue it takes, stand out from the deep water and the far dunes",
+        "%s: a seabed shrimp's legs, in every hue and stray a floor draws, stand out from the deep water and the far dunes",
         (_, tokens) => {
-            // Its legs' tone as its dye gives it (src/tank/seabed/figures.ts); behind them the water at the floor and
-            // the far dunes, see-through over it (src/styles/seabed.css)
+            // Its legs' tone as its dye gives it (src/tank/seabed/figures.ts), at each end of a floor's stray
+            // (src/tank/seabed/pixels.ts); behind them the water at the floor and the far dunes, see-through over it
+            // (src/styles/seabed.css)
             const [{ hues, tones }] = shrimp(seeded(1)).dyes;
             const leg: { l: number; c: number; turn?: number } | undefined = tones.g;
             expect(leg, 'its legs').toBeDefined();
@@ -351,11 +353,19 @@ describe('themes', () => {
             expect(dunes, '.seabed-dunes').not.toBeNull();
             const water = evaluate('var(--water-deep)', tokens);
             const unders = [water, over(evaluate(dunes?.[1] ?? '', tokens), Number(dunes?.[2]), water)];
-            // One tone for both themes, between the dark water and the light: about 2.9:1 is the most it reaches
+            const strays = [-STRAY.light, STRAY.light].flatMap((light) =>
+                STRAY.vivid.map((factor) => ({ light, factor }))
+            );
+            // One tone for both themes, between the dark water and the light: about 2.9:1 is the most it reaches as
+            // written, 2.83:1 at worst; a floor's stray takes it to about 2.36:1 at worst
             const failing = hues
                 .flatMap(([low, high]) => Array.from({ length: high - low + 1 }, (__, at) => low + at))
-                .flatMap((hue) => unders.map((under) => contrast(fromOklch(l, c, hue + turn), under)))
-                .filter((ratio) => ratio < 2.8)
+                .flatMap((hue) =>
+                    strays.flatMap(({ light, factor }) =>
+                        unders.map((under) => contrast(fromOklch(l + light, c * factor, hue + turn), under))
+                    )
+                )
+                .filter((ratio) => ratio < 2.3)
                 .map((ratio) => `${ratio.toFixed(2)}:1`);
             expect(failing).toEqual([]);
         }

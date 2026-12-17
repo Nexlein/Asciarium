@@ -35,7 +35,7 @@ export interface Figure {
 
 /** How far a figure's colours stray from its tones as drawn: lighter or darker by up to `light`, more or less vivid by
  * the `vivid` factor. Within these the figures keep their contrast, in both themes. */
-const STRAY = { light: 0.04, vivid: [0.75, 1.2] } as const;
+export const STRAY = { light: 0.04, vivid: [0.75, 1.2] } as const;
 
 /** A palette for a figure: each dye in a hue drawn within its ranges, each degree of them as likely, so a narrow
  * range is not drawn as often as a wide one; the whole a little lighter or darker, more or less vivid. */
