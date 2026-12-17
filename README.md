@@ -8,7 +8,7 @@ A shared ASCII aquarium: every visitor adds one fish with a name, and everyone w
 
 ## Quick start
 
-Needs Git and [mise](https://mise.jdx.dev); Docker too for the visual and Redis tests (without it, CI runs them).
+Needs Git and [mise](https://mise.jdx.dev); Docker too for the visual and Redis tests (without it, CI runs them); ffmpeg for `npm run media:clips`.
 
 ```bash
 mise run setup   # Node and the hook tools (mise.toml), npm packages, Git hooks, Chromium
@@ -28,7 +28,7 @@ npm run dev      # the dev server; its port is in vite.config.ts
 
 How the parts fit together: the diagram in [Architecture](docs/architecture.md). Versions: Node and tools in [`mise.toml`](mise.toml), packages in [`package.json`](package.json). Every file: `.claude/codemap.md`.
 
-<img src="e2e/visual.spec.ts-snapshots/home-en-midnight-wide.png" width="560" alt="The tank at night: ASCII fish of many colours swim over the sand and the kelp, under the word Asciarium">
+<img src="docs/media/tank.gif" width="560" alt="The tank at night: ASCII fish of many colours swim and turn round over the sand and the kelp, under the word Asciarium, and a new fish comes in as another leaves">
 
 ## Status
 
@@ -83,6 +83,7 @@ How the parts fit together: the diagram in [Architecture](docs/architecture.md).
 | `npm run codemap`       | refresh `.claude/codemap.md` (the pre-commit hook does it)                                                       |
 | `npm run media:brand`   | build, then draw the share previews and the icons again (`scripts/brand-images.ts`); commit them                 |
 | `npm run media:cursors` | draw the tank's cursors and their stylesheet again (`scripts/cursors.ts`); commit them                           |
+| `npm run media:clips`   | build, record the docs' clips and the postcard into `docs/media/` (`scripts/clips.ts`, ffmpeg); commit them      |
 | `npm run moderate`      | the owner's moderation and the fish's backup, on production: [Operations](docs/operations.md#incidents-and-keys) |
 
 </details>

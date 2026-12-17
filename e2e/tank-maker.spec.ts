@@ -12,7 +12,18 @@ import { latest } from '../tests/fixtures.ts';
 import type { Refusal } from './answers.ts';
 import { answer, answerMaking, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { QUIET, TEXT_SPACING, addRules, composedEscape, nextFrames, openMaker, seedRandom, simWait } from './tank.ts';
+import {
+    QUIET,
+    TEXT_SPACING,
+    WAY,
+    addRules,
+    composedEscape,
+    nextFrames,
+    openMaker,
+    seedRandom,
+    settled,
+    simWait
+} from './tank.ts';
 
 /** The fish the API makes in these tests: number 4, after named()'s four. */
 const BULLE: Fish = {
@@ -37,11 +48,6 @@ async function errorAtFocus(page: Page): Promise<() => Promise<string[]>> {
     });
     return () => page.evaluate<string[]>('errorAtFocus');
 }
-
-/** Every draw at random gives this, so the fish made goes into the water one way (src/tank/world/launch.ts): a third of
- * the draws each, in from a side (the left, under one half), swum off from the preview, dived from the surface (facing
- * left, over one half). */
-const WAY = { in: 0.2, swim: 0.5, dive: 0.8 } as const;
 
 /** How long to wait for the pane to close after a fish goes its way drawn at random: the slowest way's time, swum off
  * from the preview and coasting out (src/tank/world/launch.ts). */
@@ -143,7 +149,7 @@ async function makeToGo(page: Page, way: keyof typeof WAY) {
     await seedRandom(page, WAY[way]);
     const opened = await openWith(page, { asSent: BULLE });
     await opened.name.fill('Bulle');
-    await opened.pane.evaluate((shown) => Promise.all(shown.getAnimations().map((each) => each.finished)));
+    await settled(opened.pane);
     return opened;
 }
 

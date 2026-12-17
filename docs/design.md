@@ -109,6 +109,8 @@ In the style of the fish's personality, read from its id (`personality.ts`, `tur
 - each turn draws its own chances within set ranges (`RANGES`): the way, the curve, the speed, which character goes when, how a snap or a leapfrog lands; its phases come at set shares of it (`POSE`)
 - each character moves on its own, a far fish's too, and the card keeps clear of them (`lineBox`)
 
+![Close on a few fish in Midnight: one turns round in a scramble, its characters jumbled for a moment, then set again facing the other way, while the others swim on](media/half-turn.gif)
+
 ## The tank's look
 
 The window is the glass: the tank fills it, seen at night, lit from the surface. `index.html` writes the decor at build time, so the page shows it without JavaScript; `src/tank/` draws its looks anew at each visit, from rules and ranges (`DRAWN` in `decor.ts`, [ADR 0030](adr/0030-the-decor-is-generated-from-rules.md)), sets it moving, and draws a new seabed in place of the page's floor ([The seabed](#the-seabed)).
@@ -206,6 +208,8 @@ The tank asks `GET /api/fish` and `GET /api/me` together (`src/tank/client.ts`),
 | Still              | under reduced motion or the pause, the fish are drawn once, or stop where they are                                                                                                                                                                                                                                                                                                                                                  |
 | A bad answer       | a fish whose shape is off is left out (`readFish` in `shared/fish.ts`); without "my fish", the tank swims all the same                                                                                                                                                                                                                                                                                                              |
 
+<img src="media/arriving.gif" width="560" alt="The page arriving at noon: the sun and clouds over the sea, the camera sinks under the surface, the words come down into place, and the first fish come in one by one"> <img src="media/swaps.gif" width="200" alt="On a phone in Midnight: ten fish swim under the words; one leaves and another comes in, so ten still swim">
+
 Every sentence the tank says, in both languages: `src/i18n/en.ts` and `fr.ts`.
 
 ## Ways in and out
@@ -271,6 +275,8 @@ A button under the count opens the list of every fish swimming (`src/tank/list/l
 
 A fish's picture, to keep or share ([ADR 0037](adr/0037-download-a-fish-as-a-picture.md)), from its card or the list's foot: `src/tank/card/postcard.ts` lays it out, `src/tank/card/download.ts` paints and saves it.
 
+<img src="media/postcard.png" width="600" alt="A fish's picture as downloaded, in Midnight: the fish drawn large in its colours on a glow, its name and number under it, the day it came into the tank, trails of bubbles either side, and asciarium.nexlein.dev in the corner">
+
 | What    | How                                                                                                                                                                                               |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Whose   | any fish swimming                                                                                                                                                                                 |
@@ -309,6 +315,8 @@ A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([
 ## Feeding the fish
 
 Food dropped in the water, for any visitor ([ADR 0038](adr/0038-feeding-the-fish.md)): `src/tank/panes/feed-button.ts` takes the button and says what came of it, `src/tank/world/sim/crumbs.ts` draws a pinch and moves its crumbs, `src/tank/world/sim/meals.ts` sends the hungry fish to them.
+
+![Close on the water in Midnight: a pinch of crumbs falls in at the surface and sinks, and the hungry fish turn and gather under it, one eating a crumb](media/feeding.gif)
 
 | What            | How                                                                                                                                                                                                                                                                                                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -390,6 +398,8 @@ A button beside the count opens the maker while this browser has no fish (`src/t
 - Each way ends below the words and their calm pool; the pane, out of reach, is held where it was till it closes.
 - The fish is first and newest, on the middle plane, one fish out of a full cast (never the one held); the count, the list and a status line follow; the focus goes to the list's button, unless the visitor moved it.
 - Held still, it is just there; paused on its way, it lands at once, and so does Escape or another pane during the swim.
+
+<img src="media/made-in.gif" width="290" alt="Bulle sent from the maker: the pane fades whole, and the fish swims in past the left wall, under the words, its name with it"> <img src="media/made-swim.gif" width="290" alt="Bulle sent from the maker: the preview swims off out of the pane, shrinking to the fish's size, as the glass clears round it, and the fish swims on in the tank"> <img src="media/made-dive.gif" width="290" alt="Bulle sent from the maker: the pane fades, then the fish dives nose down from just under the surface and levels out below the words">
 
 | Part | Shapes                        | Read as                                                                                                                            |
 | ---- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
