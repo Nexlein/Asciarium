@@ -87,7 +87,8 @@ export const SHAPES = {
     /** A shrimp: its head's radius and its tail's at its end; its spine's length, longer by up to `longer` as far as
      * it curls; how far it bends curled up (degrees), and how far a little curled, a share of that; its tail's
      * segments, and its fan's rows; its legs and their length; how far its feelers reach forward, rise over its head
-     * and arch back, or, curled up, rise `low` and sweep `forward` instead; the inner one that share as long. */
+     * and arch back, or, curled up, rise `low` and sweep `forward` instead; the inner one that share as long or, curled
+     * up, its far end `apart` rows under the outer one's. */
     shrimp: {
         head: [3.2, 3.6],
         tail: [1.2, 1.6],
@@ -104,7 +105,8 @@ export const SHAPES = {
         back: [10, 13],
         low: [3.5, 5],
         forward: [6, 9],
-        inner: [0.7, 0.8]
+        inner: [0.7, 0.8],
+        apart: [2, 3]
     },
     /** A bottle: its neck's rows, and its body's, room for its message (`MESSAGE`) and a row. */
     bottle: { neck: [3, 7], body: [7, 11] },
@@ -861,9 +863,11 @@ export function shrimp(random: Random): Figure {
         segments: drawCount(random, shape.segments),
         fan: drawCount(random, shape.fan)
     };
-    const legs = drawCount(random, shape.legs);
-    const leg = drawCount(random, shape.leg);
     const walks = way !== 'curled';
+    const legs = drawCount(random, shape.legs);
+    // Curled up it has no legs: that draw sets how far apart its feelers' far ends lie instead, so a floor draws as
+    // many numbers either way
+    const [leg, apart] = walks ? [drawCount(random, shape.leg), 0] : [0, drawCount(random, shape.apart)];
     // Its feelers' far end behind its face, arched back over its head; curled up, lower and ahead of it
     const feelers = {
         reach: within(random, shape.reach),
@@ -878,15 +882,29 @@ export function shrimp(random: Random): Figure {
     sheet.set(spot(eye.x, eye.y), 'K');
     sheet.set(spot(eye.x, eye.y + 1), 'k');
     // Its feelers from its face, out forward and up, then on to their far end; the inner one shorter, darker, so one
-    // of them shows on either theme's water. Its head's front and top lie as far from its middle
+    // of them shows on either theme's water, its far end a row higher. Curled up, the inner one runs straight from
+    // under its eye to `apart` rows under the outer one's far end, so the two spread and never run together as one
+    // beak. Its head's front and top lie as far from its middle
     const rim = Math.round(-head);
-    for (const [dx, higher, size, letter] of [
-        [0, 0, 1, 'a'],
-        [2, 1, inner, 'A']
+    const outer = {
+        from: { x: rim, y: eye.y },
+        pull: { x: rim - feelers.reach, y: rim - feelers.rise },
+        to: { x: rim + feelers.back, y: rim - feelers.rise }
+    };
+    const under = { from: { x: rim, y: eye.y + 1 }, to: { x: outer.to.x, y: outer.to.y + apart } };
+    for (const [{ from, pull, to }, letter] of [
+        [outer, 'a'],
+        [
+            walks
+                ? {
+                      from: { x: rim + 2, y: eye.y },
+                      pull: { x: rim - feelers.reach * inner + 2, y: rim - feelers.rise * inner },
+                      to: { x: rim + feelers.back * inner + 2, y: rim - feelers.rise * inner - 1 }
+                  }
+                : { ...under, pull: { x: (under.from.x + under.to.x) / 2, y: (under.from.y + under.to.y) / 2 } },
+            'A'
+        ]
     ] as const) {
-        const from = { x: rim + dx, y: eye.y };
-        const pull = { x: rim - feelers.reach * size + dx, y: rim - feelers.rise * size };
-        const to = { x: rim + feelers.back * size + dx, y: rim - feelers.rise * size - higher };
         for (let i = 0; i <= 100; i++) {
             const t = i / 100;
             const [a, b, c] = [(1 - t) ** 2, 2 * (1 - t) * t, t ** 2];

@@ -310,6 +310,14 @@ describe('the creatures', () => {
     });
 });
 
+/** How many rows the far end of a curled shrimp's inner feeler lies under its outer one's, in the frontmost column
+ * where both end. */
+function feelersApart(rows: Rows): number {
+    const front = Math.min(...rows.map((row) => row.indexOf('a')).filter((at) => at >= 0));
+    const down = rows.map((row) => row[front]);
+    return down.indexOf('A') - down.indexOf('a');
+}
+
 /** Rules a walking shrimp keeps in each pose: its feet the lowest row and only legs on it, each leg hanging from
  * its outline or the leg above, three rows of legs at most, and nothing of its body or tail lower than the
  * outline under its belly, just over its legs. */
@@ -357,7 +365,7 @@ describe('shrimp', () => {
                     if (way !== 'curled') {
                         walksOnItsLegs(rows);
                         expect(rows.length, way).toBeLessThan(rows[0]!.length);
-                    }
+                    } else expect([2, 3], way).toContain(feelersApart(rows));
                     expect(rows[0]!.length, way).toBeLessThanOrEqual(BOUNDS.shrimp!.wide);
                     expect(rows.length, way).toBeLessThanOrEqual(BOUNDS.shrimp!.high);
                 }
@@ -374,18 +382,19 @@ describe('shrimp', () => {
         }
     });
 
-    it('rests curled up in one still pose, without legs, its feelers swept forward, about one in five', () => {
+    it('rests curled up in one still pose, without legs, its feelers swept forward and apart, about one in five', () => {
         const curled = shrimps.filter(({ poses }) => poses.length === 1);
         for (const { poses } of curled) {
             expect(poses[0].join('')).not.toContain('g');
-            // Ahead of its face, the frontmost of it
+            // Ahead of its face, the frontmost of it, their far ends two or three rows apart, never one beak
             expect(poses[0].some((row) => row[0] === 'a')).toBe(true);
+            expect([2, 3]).toContain(feelersApart(poses[0]));
         }
         expect(curled.length / shrimps.length).toBeGreaterThan(0.14);
         expect(curled.length / shrimps.length).toBeLessThan(0.26);
     });
 
-    it('has one eye, two pixels tall, its top lighter, two feelers, the inner one shorter, and a banded tail', () => {
+    it('has one eye, two pixels tall, its top lighter, two feelers, and a banded tail', () => {
         for (const { poses } of shrimps) {
             const rows = poses[0];
             expect(countIn(rows, 'k')).toBe(1);
@@ -393,12 +402,14 @@ describe('shrimp', () => {
             const eye = topOf(rows, 'K');
             expect(rows[eye + 1]!.indexOf('k')).toBe(rows[eye]!.indexOf('K'));
             expect(countIn(rows, 'A')).toBeGreaterThan(0);
-            expect(countIn(rows, 'a')).toBeGreaterThan(countIn(rows, 'A'));
             expect(countIn(rows, 'q')).toBeGreaterThan(2);
             expect(countIn(rows, 'd')).toBeGreaterThan(2);
         }
-        // A walker's feelers arch over its head, the highest of it
-        for (const { poses } of walkers) expect(topOf(poses[0], 'a')).toBe(0);
+        // A walker's feelers arch over its head, the highest of it, the inner one shorter
+        for (const { poses } of walkers) {
+            expect(topOf(poses[0], 'a')).toBe(0);
+            expect(countIn(poses[0], 'a')).toBeGreaterThan(countIn(poses[0], 'A'));
+        }
     });
 
     it('stands its legs out from its outline and keeps them darker than its belly', () => {
