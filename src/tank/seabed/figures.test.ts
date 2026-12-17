@@ -308,26 +308,58 @@ describe('the creatures', () => {
     });
 });
 
+/** Rules a walking shrimp keeps in each pose: its feet the lowest row and only legs on it, each leg hanging from
+ * its outline or the leg above, three rows of legs at most, and nothing of its body or tail lower than the
+ * outline under its belly, just over its legs. */
+function walksOnItsLegs(rows: Rows): void {
+    const drawing = rows.join('\n');
+    expect(rows.at(-1), drawing).toMatch(/^[g.]+$/);
+    expect(countIn([rows.at(-1)!], 'g'), drawing).toBeGreaterThanOrEqual(2);
+    for (const [y, row] of rows.entries())
+        for (const [x, letter] of Array.from(row).entries())
+            if (letter === 'g' && y < rows.length - 1) expect(rows[y - 1]![x], drawing).toMatch(/[og]/);
+    const legged = rows.flatMap((row, y) => (row.includes('g') ? [y] : []));
+    expect(legged.length, drawing).toBeLessThanOrEqual(3);
+    const lowest = rows.findLastIndex((row) => /[^g.]/.test(row));
+    expect(lowest, drawing).toBe(legged[0]! - 1);
+}
+
 describe('shrimp', () => {
     /** Shrimps from more seeds, enough to count how often each way is drawn. */
     const shrimps = Array.from({ length: 400 }, (_, i) => figures.shrimp(seeded(i + 1)));
     const walkers = shrimps.filter(({ poses }) => poses.length > 1);
+    /** Shrimps drawn each way with every range at one of its ends, at random: the first draw picks the way. */
+    const extremes = (['long', 'bent', 'curled'] as const).map((way, at): [string, Figure[]] => [
+        way,
+        Array.from({ length: 150 }, (_, seed) => {
+            const pick = seeded(seed + 1);
+            let first = true;
+            return figures.shrimp(() => {
+                if (!first) return pick() < 0.5 ? 0 : 0.999_99;
+                first = false;
+                return [0, 0.6, 0.999_99][at]!;
+            });
+        })
+    ]);
 
-    it('walks on its legs, its feet the lowest row, all the rest a row over them at least', () => {
-        for (const { poses } of walkers)
-            for (const rows of poses) {
-                const drawing = rows.join('\n');
-                expect(rows.at(-1), drawing).toMatch(/^[g.]+$/);
-                expect(countIn([rows.at(-1)!], 'g'), drawing).toBeGreaterThanOrEqual(2);
-                expect(rows.slice(0, -1).join(''), drawing).toMatch(/[^g.]/);
-                // Each leg hangs from its outline or its leg above, three pixels at most
-                for (const [y, row] of rows.entries())
-                    for (const [x, letter] of Array.from(row).entries())
-                        if (letter === 'g' && y < rows.length - 1) expect(rows[y - 1]![x], drawing).toMatch(/[og]/);
-                for (let x = 0; x < rows[0]!.length; x++)
-                    expect(rows.filter((row) => row[x] === 'g').length, drawing).toBeLessThanOrEqual(3);
+    it('walks on its legs, its feet the lowest row, its tail no lower than its belly', () => {
+        for (const { poses } of walkers) for (const rows of poses) walksOnItsLegs(rows);
+    });
+
+    it('keeps its rules and its bounds with every range at its ends, never stood on end', () => {
+        for (const [way, drawn] of extremes)
+            for (const { poses } of drawn) {
+                expect(poses, way).toHaveLength(way === 'curled' ? 1 : 2);
+                for (const rows of poses) {
+                    // A walker lies along the sand, never stood on end
+                    if (way !== 'curled') {
+                        walksOnItsLegs(rows);
+                        expect(rows.length, way).toBeLessThan(rows[0]!.length);
+                    }
+                    expect(rows[0]!.length, way).toBeLessThanOrEqual(BOUNDS.shrimp!.wide);
+                    expect(rows.length, way).toBeLessThanOrEqual(BOUNDS.shrimp!.high);
+                }
             }
-        expect(SHAPES.shrimp.leg[1]).toBeLessThanOrEqual(3);
     });
 
     it('steps its feet a pixel back or forward, nothing else moved', () => {
@@ -342,7 +374,9 @@ describe('shrimp', () => {
 
     it('rests curled up in one still pose, without legs, about one in five', () => {
         const curled = shrimps.filter(({ poses }) => poses.length === 1);
-        for (const { poses } of curled) expect(poses[0].join('')).not.toContain('g');
+        for (const { poses } of curled) {
+            expect(poses[0].join('')).not.toContain('g');
+        }
         expect(curled.length / shrimps.length).toBeGreaterThan(0.14);
         expect(curled.length / shrimps.length).toBeLessThan(0.26);
     });
@@ -356,11 +390,11 @@ describe('shrimp', () => {
             expect(rows[eye + 1]!.indexOf('k')).toBe(rows[eye]!.indexOf('K'));
             expect(countIn(rows, 'A')).toBeGreaterThan(0);
             expect(countIn(rows, 'a')).toBeGreaterThan(countIn(rows, 'A'));
-            // Its feelers arch over its head, the highest of it
-            expect(topOf(rows, 'a')).toBe(0);
             expect(countIn(rows, 'q')).toBeGreaterThan(2);
             expect(countIn(rows, 'd')).toBeGreaterThan(2);
         }
+        // Its feelers arch over its head, the highest of it
+        for (const { poses } of shrimps) expect(topOf(poses[0], 'a')).toBe(0);
     });
 
     it('stands its legs out from its outline and keeps them darker than its belly', () => {

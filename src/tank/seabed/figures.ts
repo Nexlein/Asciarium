@@ -87,7 +87,7 @@ export const SHAPES = {
     /** A shrimp: its head's radius and its tail's at its end; its spine's length, longer by up to `longer` as far as
      * it curls; how far it bends curled up (degrees), and how far a little curled, a share of that; its tail's
      * segments, and its fan's rows; its legs and their length; how far its feelers reach forward, rise over its head
-     * and arch back, the inner one shorter by its share. */
+     * and arch back, the inner one that share as long. */
     shrimp: {
         head: [3.2, 3.6],
         tail: [1.2, 1.6],
@@ -127,6 +127,10 @@ const BOTTLE = { corked: 0.7, message: 0.5, full: 0.4 } as const;
 /** How often a shrimp is drawn each way, from 0 to 1: long and straight, a little curled, or curled up, which
  * rests where it lies. */
 const SHRIMP = { long: 0.4, bent: 0.4, curled: 0.2 } as const;
+
+/** How a walking shrimp's head end is lifted till its tail is no lower than its belly, in degrees: a step at a time,
+ * up to `most`. */
+const HEAD_LIFT = { step: 2, most: 50 } as const;
 
 /** Pixels as drawn, by where they lie, a letter at each: where the figure's box falls comes after (`framed`). */
 type Sheet = Map<string, string>;
@@ -804,10 +808,45 @@ function bottoms(sheet: Sheet): Map<number, number> {
     return out;
 }
 
+/** A walking shrimp's body as drawn, the lowest row it draws in each column, and its belly's under its head. */
+interface Standing {
+    body: Sheet;
+    bottom: Map<number, number>;
+    belly: number;
+}
+
+/** A walking shrimp's body, its head end lifted the least of `HEAD_LIFT`'s steps that keeps all of its body and tail
+ * no lower than its belly under its head, found by halves: a shrimp lifted more clears too. Tried without its outline,
+ * which lowers each column by a row alike. Should no step clear, it is drawn straight instead, never on end. */
+function standing(sizes: ShrimpSizes): Standing {
+    const liftedBy = (step: number) => {
+        const body = shrimpBody(sizes, (step * HEAD_LIFT.step * Math.PI) / 180);
+        return { body, bottom: bottoms(body) };
+    };
+    const level = liftedBy(0);
+    // Its belly's lowest under its head, which a lift leaves where it is
+    const belly = Math.max(level.bottom.get(-1)!, level.bottom.get(1)!);
+    const clear = ({ bottom }: { bottom: Map<number, number> }) => Math.max(...bottom.values()) <= belly;
+    if (clear(level)) return { ...level, belly };
+    let [low, high] = [0, HEAD_LIFT.most / HEAD_LIFT.step];
+    let best = liftedBy(high);
+    if (!clear(best)) {
+        const body = shrimpBody({ ...sizes, bend: 0 }, 0);
+        return { body, bottom: bottoms(body), belly };
+    }
+    while (high - low > 1) {
+        const middle = Math.floor((low + high) / 2);
+        const tried = liftedBy(middle);
+        if (clear(tried)) [high, best] = [middle, tried];
+        else low = middle;
+    }
+    return { ...best, belly };
+}
+
 /** A shrimp, its head on the left, cute rather than true: a thick body in segments, a dark eye, two long feelers
  * arched back over its head, a fan at its tail. Long or a little curled, it walks: its legs under its head, its feet
- * the lowest row, its head end lifted just enough to keep its tail a row over them. Curled up, it rests where it lies,
- * without legs. */
+ * the lowest row, its head end lifted just enough to keep its tail no lower than its belly. Curled up, it rests where
+ * it lies, without legs. */
 export function shrimp(random: Random): Figure {
     const shape = SHAPES.shrimp;
     const { way } = drawWeighted(
@@ -826,25 +865,15 @@ export function shrimp(random: Random): Figure {
     };
     const legs = drawCount(random, shape.legs);
     const leg = drawCount(random, shape.leg);
+    const walks = way !== 'curled';
     const feelers = {
         reach: within(random, shape.reach),
         rise: within(random, shape.rise),
         back: within(random, shape.back)
     };
     const inner = within(random, shape.inner);
-    // Its head end lifted two degrees at a time, if it walks, till all of it but its legs is a row over its feet:
-    // tried without its outline, which lowers each column by a row alike
-    const walks = way !== 'curled';
-    let body = shrimpBody(sizes, 0);
-    let bottom = bottoms(body);
-    // Its belly's lowest under its head, which a lift leaves where it is
-    const belly = Math.max(bottom.get(-1)!, bottom.get(1)!);
-    if (walks)
-        for (let lift = 2; Math.max(...bottom.values()) >= belly + leg && lift <= 90; lift += 2) {
-            body = shrimpBody(sizes, (lift * Math.PI) / 180);
-            bottom = bottoms(body);
-        }
-    const sheet = ring(body);
+    const stand = walks ? standing(sizes) : undefined;
+    const sheet = ring(stand?.body ?? shrimpBody(sizes, 0));
     // Its eye, its top lighter
     const eye = { x: Math.round(-head * 0.25), y: Math.round(-head * 0.35) };
     sheet.set(spot(eye.x, eye.y), 'K');
@@ -869,21 +898,18 @@ export function shrimp(random: Random): Figure {
             if (!sheet.has(key)) sheet.set(key, letter);
         }
     }
-    // Its legs every other column from under its eye back, where its belly is lowest, from its outline down `leg`
-    // rows to its feet, each foot a pixel back or forward in turn
-    const feet = belly + 1 + leg;
-    const under = Array.from({ length: legs }, (_, i) => 2 * i - 1).filter((x) => bottom.get(x) === belly);
-    const poses = walks
-        ? [false, true].map((stepped) => {
-              const pose = new Map(sheet);
-              for (const x of under)
-                  for (let y = belly + 2; y <= feet; y++)
-                      pose.set(spot(y === feet ? x + (stepped ? 1 : -1) : x, y), 'g');
-              return pose;
-          })
-        : [sheet];
+    // Its legs every other column from under its eye back, where its belly is lowest, from its outline down `leg` rows
+    // to its feet, each foot a pixel back or forward in turn
+    const legged = ({ bottom, belly }: Standing, stepped: boolean): Sheet => {
+        const pose = new Map(sheet);
+        const feet = belly + 1 + leg;
+        for (const x of Array.from({ length: legs }, (_, i) => 2 * i - 1).filter((at) => bottom.get(at) === belly))
+            for (let y = belly + 2; y <= feet; y++) pose.set(spot(y === feet ? x + (stepped ? 1 : -1) : x, y), 'g');
+        return pose;
+    };
+    const poses: [Sheet, ...Sheet[]] = stand ? [legged(stand, false), legged(stand, true)] : [sheet];
     return {
-        poses: framed([poses[0]!, ...poses.slice(1)]),
+        poses: framed(poses),
         dyes: [
             {
                 hues: [
