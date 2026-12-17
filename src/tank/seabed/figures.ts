@@ -819,7 +819,7 @@ interface Standing {
 
 /** A walking shrimp's body, its head end lifted the least of `HEAD_LIFT`'s steps that keeps all of its body and tail
  * no lower than its belly under its head, found by halves: a shrimp lifted more clears too. Tried without its outline,
- * which lowers each column by a row alike. Should no step clear, it is drawn straight instead, never on end. */
+ * which lowers each column by a row alike. Should no step clear, it is lifted `most`. */
 function standing(sizes: ShrimpSizes): Standing {
     const liftedBy = (step: number) => {
         const body = shrimpBody(sizes, (step * HEAD_LIFT.step * Math.PI) / 180);
@@ -832,10 +832,6 @@ function standing(sizes: ShrimpSizes): Standing {
     if (clear(level)) return { ...level, belly };
     let [low, high] = [0, HEAD_LIFT.most / HEAD_LIFT.step];
     let best = liftedBy(high);
-    if (!clear(best)) {
-        const body = shrimpBody({ ...sizes, bend: 0 }, 0);
-        return { body, bottom: bottoms(body), belly };
-    }
     while (high - low > 1) {
         const middle = Math.floor((low + high) / 2);
         const tried = liftedBy(middle);

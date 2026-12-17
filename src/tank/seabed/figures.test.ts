@@ -353,7 +353,7 @@ describe('shrimp', () => {
             for (const { poses } of drawn) {
                 expect(poses, way).toHaveLength(way === 'curled' ? 1 : 2);
                 for (const rows of poses) {
-                    // A walker lies along the sand, never stood on end
+                    // A walker lies along the sand, never stood on end, its head lifted enough at every end
                     if (way !== 'curled') {
                         walksOnItsLegs(rows);
                         expect(rows.length, way).toBeLessThan(rows[0]!.length);
