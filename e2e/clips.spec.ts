@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
+import { TOKEN_MIN_AGE_MS } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
 import { latest } from '../tests/fixtures.ts';
@@ -106,8 +107,12 @@ for (const way of ['in', 'swim', 'dive'] as const)
         const seconds = stopwatch();
         await open(page, MADE);
         const { pane, name } = await openMaker(page);
+        // The maker asks its form token as it opens; the fish goes once the token is old enough (`take` in
+        // src/tank/client.ts): sent before, the clip would show the pane waiting
+        const opened = Date.now();
         await name.fill(MADE.name);
         await pane.evaluate((shown) => Promise.all(shown.getAnimations().map((each) => each.finished)));
+        await page.waitForTimeout(Math.max(TOKEN_MIN_AGE_MS - (Date.now() - opened), 0));
         // The way's draw held as tank-maker.spec.ts holds it, until the fish is in the water; the tank's own draws
         // from the seed again then
         await page.evaluate((value) => (window as Held).hold(value), WAY[way]);
