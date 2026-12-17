@@ -362,6 +362,12 @@ describe('shrimp', () => {
             expect(countIn(rows, 'd')).toBeGreaterThan(2);
         }
     });
+
+    it('stands its legs out from its outline and keeps them darker than its belly', () => {
+        const { tones } = shrimps[0]!.dyes[0];
+        expect(tones.g!.l).toBeGreaterThan(tones.o!.l + 0.15);
+        expect(tones.g!.l).toBeLessThan(tones.d!.l);
+    });
 });
 
 describe('bottle', () => {

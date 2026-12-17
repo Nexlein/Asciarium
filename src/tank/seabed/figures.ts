@@ -849,8 +849,8 @@ export function shrimp(random: Random): Figure {
     const eye = { x: Math.round(-head * 0.25), y: Math.round(-head * 0.35) };
     sheet.set(spot(eye.x, eye.y), 'K');
     sheet.set(spot(eye.x, eye.y + 1), 'k');
-    // Its feelers from its face, out forward and up, then arched back over its head; the inner one shorter, paler.
-    // Its head's front and top lie as far from its middle
+    // Its feelers from its face, out forward and up, then arched back over its head; the inner one shorter, darker,
+    // so one of them shows on either theme's water. Its head's front and top lie as far from its middle
     const rim = Math.round(-head);
     for (const [dx, higher, size, letter] of [
         [0, 0, 1, 'a'],
@@ -897,8 +897,8 @@ export function shrimp(random: Random): Figure {
                     d: { l: 0.58, c: 0.17, turn: -8 },
                     q: { l: 0.62, c: 0.18, turn: -14 },
                     a: { l: 0.7, c: 0.15 },
-                    A: { l: 0.8, c: 0.11, turn: 6 },
-                    g: { l: 0.36, c: 0.09, turn: -10 },
+                    A: { l: 0.55, c: 0.12, turn: 6 },
+                    g: { l: 0.49, c: 0.08, turn: -10 },
                     k: { l: 0.2, c: 0.03, turn: -10 },
                     K: { l: 0.38, c: 0.04, turn: -10 }
                 }
