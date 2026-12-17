@@ -13,7 +13,7 @@ import type { Exit, Launch, Swimmer, World } from './sim.ts';
 /** How many fish swim at once: on a wide screen, on a phone either way up (device() in src/tank/screen.ts). */
 export const CAST_SIZE = { wide: 24, phone: 10 } as const;
 /** Seconds of the world's time between two swaps, drawn between these. */
-const SWAP_WAIT = [15, 30] as const;
+export const SWAP_WAIT = [15, 30] as const;
 /** Seconds a fish takes to fade in or out, drawn for each fade. */
 export const FADE = [0.9, 1.5] as const;
 /** Seconds a fish leaving past a wall has to be out: past them (a tank grown wider meanwhile), it fades where it is. */

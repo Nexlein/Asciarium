@@ -21,6 +21,7 @@ import {
     nextFrames,
     openMaker,
     seedRandom,
+    settled,
     simWait
 } from './tank.ts';
 
@@ -148,7 +149,7 @@ async function makeToGo(page: Page, way: keyof typeof WAY) {
     await seedRandom(page, WAY[way]);
     const opened = await openWith(page, { asSent: BULLE });
     await opened.name.fill('Bulle');
-    await opened.pane.evaluate((shown) => Promise.all(shown.getAnimations().map((each) => each.finished)));
+    await settled(opened.pane);
     return opened;
 }
 

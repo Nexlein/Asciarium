@@ -4,34 +4,41 @@
 // (answers.ts), the day fixed and the page's random seeded, so a run draws much the same; motion on, as a visitor's.
 // Each clip's moment is marked as it comes, in seconds of its recording; scripts/clips.ts cuts that much into a GIF in
 // docs/media/. The postcard is the download itself, saved there as it comes.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import { TOKEN_MIN_AGE_MS } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
+import { SWAP_WAIT } from '../src/tank/world/school.ts';
 import { latest } from '../tests/fixtures.ts';
 import type { Clip } from '../scripts/clips.ts';
 import { CLIPS, MEDIA } from '../scripts/clips.ts';
 import { answer, answerMaking } from './answers.ts';
 import { test } from './fixtures.ts';
 import { untilDrawn, varied } from './picture.ts';
-import { WAY, castSize, openMaker, seedSequence, useFixedDay } from './tank.ts';
+import { WAY, castSize, openMaker, seedSequence, settled, simWait, useFixedDay } from './tank.ts';
 
 /** The fish of every clip, of random parts and colours, more than a wide screen's cast, so swaps have some to bring
  * in; the newest named, for the postcard. */
 const FISH = varied(36);
-Object.assign(FISH[0] ?? {}, { name: 'Nemo' });
+Object.assign(FISH[0]!, { name: 'Nemo' });
 
 /** The visitor's fish, made in the maker's clips: the next number, its parts as chosen. */
 const MADE: Fish = { ...latest(FISH.length + 1)[0]!, name: 'Bulle' };
 
-/** How long a clip runs, in seconds, unless it says otherwise: time for a fish to come in or turn round, short enough
- * for the GIF's weight. */
+/** The seed of the page's random in every clip. */
+const SEED = 7;
+/** Seconds a clip shows after its moment, unless it says otherwise: time for a fish to come in or turn round, short
+ * enough for the GIF's weight. */
 const LENGTH = 4;
-/** The longest a swap may take to come: SWAP_WAIT's longest (src/tank/world/school.ts), the world's seconds, and room
- * to spare. */
-const SWAP_TIMEOUT = 60_000;
+/** Seconds a clip shows before its moment, the tank as it was; and after an end it waits for, the end seen. */
+const LEAD = 0.5;
+const TAIL = 0.5;
+/** Seconds the recording runs past a clip's end: the video's last frames are written late. */
+const MARGIN = 0.5;
+/** The longest a swap may take to come: the longest wait between two (src/tank/world/school.ts), in the world's time. */
+const SWAP_TIMEOUT = simWait(SWAP_WAIT[1]);
 /** A whole screen's GIF width, in pixels: about the width the README shows it at. A phone's, about as tall. */
 const WHOLE = 640;
 const PHONE_WHOLE = 320;
@@ -39,7 +46,7 @@ const PHONE_WHOLE = 320;
  * script's weight limit (MAX_BYTES in scripts/clips.ts). */
 const ARRIVAL_WHOLE = 560;
 
-/** The page's random, held by `open`. */
+/** The page's random, held by `prepare`. */
 type Held = typeof window & { hold: (value?: number) => void };
 
 // Motion on, as a visitor's. Each project records its screen's size (playwright.config.ts). The video starts with the
@@ -52,20 +59,19 @@ function stopwatch(): () => number {
     return () => (Date.now() - start) / 1000;
 }
 
-/** Writes what scripts/clips.ts cuts from this test's video into docs/media/<name>.gif. Playwright moves the video
- * into the test's own folder once the test has closed its page. */
-function keep(clip: Omit<Clip, 'video'>): void {
-    mkdirSync(CLIPS, { recursive: true });
+/** Once the recording has run past the clip's end, writes what scripts/clips.ts cuts from this test's video into
+ * docs/media/<name>.gif. Playwright moves the video into the test's own folder once the test has closed its page. */
+async function keep(page: Page, seconds: () => number, clip: Omit<Clip, 'video'>): Promise<void> {
+    await page.waitForTimeout(Math.max(clip.from + clip.length + MARGIN - seconds(), 0) * 1000);
     const video = test.info().outputPath('video.webm');
     writeFileSync(resolve(CLIPS, `${clip.name}.json`), JSON.stringify({ ...clip, video }));
 }
 
-/** The tank in Midnight, on the fixed day, its random drawn from one seed, the API answering `FISH`, and making `made`
- * as sent; once every fish of the first cast swims. `hold(value)` in the page makes every draw give `value` until
- * `hold()`. */
-async function open(page: Page, made?: Fish): Promise<void> {
+/** Before the page loads: Midnight, the fixed day, its random drawn from SEED, the API answering `FISH`, and making
+ * `made` as sent. `hold(value)` in the page makes every draw give `value` until `hold()`. */
+async function prepare(page: Page, made?: Fish): Promise<void> {
     await useFixedDay(page);
-    await seedSequence(page, 7);
+    await seedSequence(page, SEED);
     await page.addInitScript(() => {
         localStorage.setItem('theme', 'midnight');
         const seeded = Math.random;
@@ -75,32 +81,40 @@ async function open(page: Page, made?: Fish): Promise<void> {
     });
     await answer(page, { fish: FISH });
     if (made) await answerMaking(page, { asSent: made });
+}
+
+/** The tank prepared, once every fish of the first cast swims. */
+async function open(page: Page, made?: Fish): Promise<void> {
+    await prepare(page, made);
     await page.goto('/');
     await untilDrawn(page, await castSize(page));
 }
 
-/** Waits until a fish comes in that was not in the tank when asked: a swap's. */
-async function untilSwap(page: Page): Promise<void> {
-    await page.evaluate(() => {
-        const before = new Set(document.querySelectorAll('.tank .fish'));
-        Object.assign(window, {
-            swapped: () => [...document.querySelectorAll('.tank .fish')].some((f) => !before.has(f))
+/** A clip of the tank swimming as a swap comes: a fish in that was not in the tank once the cast was in. */
+function swapClip(title: string, details: { tag?: string }, name: string, width: number): void {
+    test(title, details, async ({ page }) => {
+        test.setTimeout(SWAP_TIMEOUT.timeout + 30_000);
+        const seconds = stopwatch();
+        await open(page);
+        await page.evaluate(() => {
+            const before = new Set(document.querySelectorAll('.tank .fish'));
+            Object.assign(window, {
+                swapped: () => [...document.querySelectorAll('.tank .fish')].some((f) => !before.has(f))
+            });
         });
-    });
-    await page.waitForFunction(() => (window as typeof window & { swapped: () => boolean }).swapped(), undefined, {
-        timeout: SWAP_TIMEOUT
+        await page.waitForFunction(
+            () => (window as typeof window & { swapped: () => boolean }).swapped(),
+            undefined,
+            SWAP_TIMEOUT
+        );
+        const at = seconds();
+        await keep(page, seconds, { name, from: at - LEAD, length: LEAD + LENGTH, width });
     });
 }
 
-test('the tank swimming, a swap coming', async ({ page }) => {
-    test.setTimeout(SWAP_TIMEOUT + 30_000);
-    const seconds = stopwatch();
-    await open(page);
-    await untilSwap(page);
-    const at = seconds();
-    await page.waitForTimeout(LENGTH * 1000);
-    keep({ name: 'tank', from: at - 1.5, length: LENGTH + 0.5, width: WHOLE });
-});
+swapClip('the tank swimming, a swap coming', {}, 'tank', WHOLE);
+// The phone's project (playwright.config.ts)
+swapClip('a swap on a phone', { tag: '@phone' }, 'swaps', PHONE_WHOLE);
 
 for (const way of ['in', 'swim', 'dive'] as const)
     test(`a made fish going into the water: ${way}`, async ({ page }) => {
@@ -111,7 +125,7 @@ for (const way of ['in', 'swim', 'dive'] as const)
         // src/tank/client.ts): sent before, the clip would show the pane waiting
         const opened = Date.now();
         await name.fill(MADE.name);
-        await pane.evaluate((shown) => Promise.all(shown.getAnimations().map((each) => each.finished)));
+        await settled(pane);
         await page.waitForTimeout(Math.max(TOKEN_MIN_AGE_MS - (Date.now() - opened), 0));
         // The way's draw held as tank-maker.spec.ts holds it, until the fish is in the water; the tank's own draws
         // from the seed again then
@@ -120,8 +134,7 @@ for (const way of ['in', 'swim', 'dive'] as const)
         await pane.getByRole('button', { name: en.maker.send }).click();
         await page.locator('.tank .fish-own').waitFor({ state: 'attached' });
         await page.evaluate(() => (window as Held).hold());
-        await page.waitForTimeout(LENGTH * 1000);
-        keep({ name: `made-${way}`, from: at - 0.5, length: LENGTH + 0.5, width: WHOLE });
+        await keep(page, seconds, { name: `made-${way}`, from: at - LEAD, length: LEAD + LENGTH, width: WHOLE });
     });
 
 test.describe('as the page arrives', () => {
@@ -129,29 +142,13 @@ test.describe('as the page arrives', () => {
 
     test('the page arriving from above the water', async ({ page }) => {
         const seconds = stopwatch();
-        await useFixedDay(page);
-        await seedSequence(page, 7);
-        await page.addInitScript(() => localStorage.setItem('theme', 'midnight'));
-        await answer(page, { fish: FISH });
+        await prepare(page);
         await page.goto('/', { waitUntil: 'commit' });
         await page.locator('.descent-sky > *').first().waitFor({ state: 'attached' });
         const at = seconds();
         await page.locator('.tank.arrived').waitFor({ timeout: 15_000 });
-        // The first cast swimming a moment
-        await page.waitForTimeout(500);
-        keep({ name: 'arriving', from: at, length: seconds() - at, width: ARRIVAL_WHOLE });
+        await keep(page, seconds, { name: 'arriving', from: at, length: seconds() + TAIL - at, width: ARRIVAL_WHOLE });
     });
-});
-
-// The phone's project (playwright.config.ts)
-test('a swap on a phone', { tag: '@phone' }, async ({ page }) => {
-    test.setTimeout(SWAP_TIMEOUT + 30_000);
-    const seconds = stopwatch();
-    await open(page);
-    await untilSwap(page);
-    const at = seconds();
-    await page.waitForTimeout(LENGTH * 1000);
-    keep({ name: 'swaps', from: at - 1, length: LENGTH + 0.5, width: PHONE_WHOLE });
 });
 
 test('a pinch eaten', async ({ page }) => {
@@ -183,14 +180,12 @@ test('a pinch eaten', async ({ page }) => {
         })
     ).jsonValue()) as DOMRect;
     const eaten = seconds();
-    await page.waitForTimeout(1000);
     // From the press to the crumb eaten; the crop from the surface, where the pinch falls in, down to that crumb
-    const from = at - 0.3;
     const middle = { x: (drop.x + box.x + box.width / 2) / 2, y: (tank.y + box.y + box.height / 2) / 2 };
-    keep({
+    await keep(page, seconds, {
         name: 'feeding',
-        from,
-        length: eaten + 0.8 - from,
+        from: at - LEAD,
+        length: eaten + TAIL - (at - LEAD),
         crop: around(page, middle, { width: 640, height: 360 })
     });
 });
@@ -199,22 +194,19 @@ test('a half-turn', async ({ page }) => {
     test.setTimeout(90_000);
     const seconds = stopwatch();
     await open(page);
-    // A near fish's, the biggest
+    // A near fish's, the biggest: one has turned within seconds in every run, a minute is room to spare
     const box = await (
         await page.waitForFunction(
             () => document.querySelector('.plane-near .fish-turning')?.getBoundingClientRect().toJSON(),
             undefined,
-            {
-                timeout: 60_000
-            }
+            { timeout: 60_000 }
         )
     ).jsonValue();
     const at = seconds();
-    await page.waitForTimeout(3000);
-    keep({
+    await keep(page, seconds, {
         name: 'half-turn',
-        from: at - 0.6,
-        length: 3.5,
+        from: at - LEAD,
+        length: LEAD + LENGTH,
         crop: around(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, { width: 480, height: 270 })
     });
 });

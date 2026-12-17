@@ -29,15 +29,15 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/world/chance, ui/themes, tests/fixtures
   - ← scripts/brand-images
-- **tank.ts** (182) — What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the device shows, reading t...
-  - exports: castSize, reachedMiddle, simWait, QUIET, nextFrames, reach, transform, cardCoversList, animations, light, countFrames, useFixedDay, seedRandom, seedSequence, WAY, TEXT_SPACING, addRules, composedEscape, openMaker
+- **tank.ts** (186) — What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the device shows, reading t...
+  - exports: castSize, reachedMiddle, simWait, QUIET, nextFrames, reach, transform, cardCoversList, animations, light, countFrames, useFixedDay, seedRandom, seedSequence, WAY, TEXT_SPACING, addRules, composedEscape, settled, openMaker
   - → i18n/en, tank/screen, tank/world/school, e2e/fixtures
 - tests: a11y.spec.ts, api.spec.ts, clips.spec.ts, gallery.spec.ts, legal.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-cursor.spec.ts, tank-decor.spec.ts, tank-descent.spec.ts, tank-download.spec.ts, tank-feed.spec.ts, tank-fish-link.spec.ts, tank-fish.spec.ts, tank-hint.spec.ts, tank-links.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-report.spec.ts, tank-seabed.spec.ts, tank-search.spec.ts, tank-still.spec.ts, tank-swap.spec.ts, visual.spec.ts
 
 ## scripts
 - **brand-images.ts** (62) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), the icon a...
   - → e2e/answers, e2e/picture, core/lang, ui/themes, vite-plugins/pages
-- **clips.ts** (94) — The docs' clips (e2e/clips.spec.ts): the production build in Chromium, each moment recorded by Playwright as the gallery's floors are dra...
+- **clips.ts** (96) — The docs' clips (e2e/clips.spec.ts): the production build in Chromium, each moment recorded by Playwright as the gallery's floors are dra...
   - exports: CLIPS, MEDIA, Clip
 - **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **cursors.ts** (33) — The tank's cursors (src/tank/pixel-art/cursors.ts) written out: each one in each theme at the page's size and at twice it, in public/curs...
@@ -562,7 +562,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → tank/world/chance, tank/world/turns
   - ← tank/arrivals, tank/draw/render, tank/maker/maker-stage, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/swim, tank/world/sim/types
 - **school.ts** (299) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
-  - exports: CAST_SIZE, FADE, OUT_MOST, FishDrawer, School, Coming, Entrance, Ways, SchoolOptions, startSchool
+  - exports: CAST_SIZE, SWAP_WAIT, FADE, OUT_MOST, FishDrawer, School, Coming, Entrance, Ways, SchoolOptions, startSchool
   - → shared/api, shared/fish, tank/world/cast, tank/world/descent, tank/world/sim, tank/world/chance
   - ← e2e/tank, tank/arrivals, tank/attention-fixture, tank/attention, tank/draw/render, tank/own, tank/tank
 - **screen-kind.ts** (4) — Phone or wide screen: the kinds the world and the seabed size things for.

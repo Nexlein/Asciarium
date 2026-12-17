@@ -76,7 +76,9 @@ if (import.meta.main) {
             'ffmpeg is not on the PATH: install it (https://ffmpeg.org/download.html), then run this again.'
         );
     }
+    // Each run's own: a run of one clip (--grep) cuts that one only, and a run with no clip to cut finds the folder
     rmSync(CLIPS, { recursive: true, force: true });
+    mkdirSync(CLIPS, { recursive: true });
     mkdirSync(MEDIA, { recursive: true });
     const run = spawnSync(
         process.execPath,

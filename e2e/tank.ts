@@ -2,9 +2,9 @@
 // device shows, reading the page's animations, the light's canvas and a fish's transform, where a pointer reaches a
 // fish and waiting till it can, waits in the tank's own time, a quiet time for what must not happen, counting animation
 // frames and waiting for the next ones, whether a card covers the words, text spaced out, an Escape that ends a
-// composition, opening the maker, and the draw that sends a made fish one way. Each of those tests answers the API
-// itself where it draws fish (answers.ts), as the preview's store is shared by every test, and fails on a console error
-// or a CSP violation (fixtures.ts).
+// composition, a pane slid in, opening the maker, and the draw that sends a made fish one way. Each of those tests
+// answers the API itself where it draws fish (answers.ts), as the preview's store is shared by every test, and fails on
+// a console error or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
@@ -170,6 +170,10 @@ export const composedEscape = (page: Page) =>
                 new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init })
             );
     });
+
+/** Waits until this pane has slid in: every animation on it finished. */
+export const settled = (pane: Locator) =>
+    pane.evaluate((shown) => Promise.all(shown.getAnimations().map((each) => each.finished)));
 
 /** Opens the maker with its button, in these words: the button, the pane and the name's field. */
 export async function openMaker(page: Page, words: Dictionary = en) {
