@@ -1,6 +1,6 @@
 // Keeps the docs true: relative links and #anchors resolve, files named in `code` exist, every `npm run <script>` is in
-// package.json, the indexes list every page, and docs/media/ holds only what a doc shows. External links stay out: the
-// pre-commit hook runs offline.
+// package.json, the indexes list every page, docs/media/ holds only what a doc shows, and the pictures sit centred.
+// External links stay out: the pre-commit hook runs offline.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
@@ -148,6 +148,48 @@ const imagesWithoutAlt = (prose: string): string[] => [
         .filter((image) => !/\balt="[^"]*[^"\s][^"]*"/.test(image))
 ];
 
+/** A picture's size in pixels: a PNG's or a GIF's from its header, an SVG's from its `width` and `height`. */
+function pixelSize(file: string): [number, number] {
+    const bytes = readFileSync(join(ROOT, file));
+    if (file.endsWith('.png')) return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+    if (file.endsWith('.gif')) return [bytes.readUInt16LE(6), bytes.readUInt16LE(8)];
+    const svg = bytes.toString('utf8');
+    return [Number(/\bwidth="(\d+)"/.exec(svg)?.[1]), Number(/\bheight="(\d+)"/.exec(svg)?.[1])];
+}
+
+/** A centred block of pictures: `<p align="center">` or `<table align="center">` (GitHub drops `style`). */
+const CENTRED = /<(p|table) align="center">([\s\S]*?)<\/\1>/g;
+const srcOf = (image: string) => /\bsrc="([^"]+)"/.exec(image)?.[1] ?? '';
+
+/** How a doc lays out its own pictures (the badge's link aside): every one an `<img>` in a centred `<p>` or `<table>`,
+ * with a width, never wider than its file; side by side in one block, the pictures share a height (to a pixel), SVG
+ * icons aside, shown at their own size. */
+function layoutFaults(doc: string): string[] {
+    const prose = split(read(doc)).prose;
+    const outside = prose.replace(CENTRED, '');
+    const faults = [
+        ...[...outside.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)]
+            .map(([, src = '']) => src)
+            .filter((src) => !/^[a-z]+:/i.test(src))
+            .map((src) => `${src}: Markdown, not <img>`),
+        ...[...outside.matchAll(/<img\b[^>]*>/g)].map(([image]) => `${srcOf(image)}: not in a centred block`)
+    ];
+    for (const [, , block = ''] of prose.matchAll(CENTRED)) {
+        const heights: number[] = [];
+        for (const [image] of block.matchAll(/<img\b[^>]*>/g)) {
+            const src = srcOf(image);
+            const width = Number(/\bwidth="(\d+)"/.exec(image)?.[1]);
+            const [fileWidth, fileHeight] = pixelSize(posix.join(posix.dirname(doc), src));
+            if (!width) faults.push(`${src}: no width`);
+            else if (width > fileWidth) faults.push(`${src}: ${width} wide, its file ${fileWidth}`);
+            else if (!src.endsWith('.svg')) heights.push((width * fileHeight) / fileWidth);
+        }
+        if (heights.length > 1 && Math.max(...heights) - Math.min(...heights) > 1)
+            faults.push(`heights ${heights.map(Math.round).join(', ')} side by side`);
+    }
+    return faults.map((fault) => `${doc}: ${fault}`);
+}
+
 /** The parts shown in backticks on one row of the docs/design.md parts table. */
 function designRow(part: string): string[] {
     const cell = new RegExp(`^\\| ${part} +\\|([^|]+)\\|`, 'm').exec(read('docs/design.md'))?.[1] ?? '';
@@ -202,6 +244,12 @@ describe('docs', () => {
         expect(
             DOCS.flatMap((doc) => imagesWithoutAlt(split(read(doc)).prose).map((image) => `${doc}: ${image}`))
         ).toEqual([]);
+    });
+
+    it('centres every picture in a block, with a width; pictures side by side share a height', () => {
+        const shown = DOCS.flatMap((doc) => split(read(doc)).prose.match(/<img\b[^>]*>/g) ?? []);
+        expect(shown.length).toBeGreaterThan(10);
+        expect(DOCS.flatMap(layoutFaults)).toEqual([]);
     });
 
     it('names only repo paths that exist', () => {
