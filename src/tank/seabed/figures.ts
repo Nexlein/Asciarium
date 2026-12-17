@@ -3,7 +3,7 @@
 // the end are (docs/adr/0030-the-decor-is-generated-from-rules.md): no two floors draw the same crab or the same
 // shell. A figure keeps its silhouette, its letters and its hues (src/tank/seabed/pixels.ts); its poses come from the
 // same drawn sizes, so a creature that moves stays itself. Pure: no page.
-import { between, drawCount, drawUpTo, within } from '../world/chance.ts';
+import { between, drawCount, drawUpTo, drawWeighted, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
 import { drawn } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';
@@ -84,16 +84,25 @@ export const SHAPES = {
         tail: [2, 3],
         curl: [1, 1.5]
     },
-    /** A shrimp: its curve's half width and half height, its body's thickness, where its tail ends (degrees under
-     * level), its legs and how long each is, and how far its feelers sweep back over it (degrees from level). */
+    /** A shrimp: its head's radius and its tail's at its end; its spine's length, longer by up to `longer` as far as
+     * it curls; how far it bends curled up (degrees), and how far a little curled, a share of that; its tail's
+     * segments, and its fan's rows; its legs and their length; how far its feelers reach forward, rise over its head
+     * and arch back, the inner one shorter by its share. */
     shrimp: {
-        wide: [9, 11],
-        high: [4, 5.5],
-        thick: [3, 4],
-        tail: [40, 70],
-        legs: [4, 6],
+        head: [3.2, 3.6],
+        tail: [1.2, 1.6],
+        length: [13, 15],
+        longer: [3, 5],
+        bend: [190, 215],
+        bent: [0.25, 0.45],
+        segments: [4, 6],
+        fan: [3, 4],
+        legs: [2, 3],
         leg: [2, 3],
-        feelers: [60, 110]
+        reach: [3, 5],
+        rise: [6, 8],
+        back: [10, 13],
+        inner: [0.7, 0.8]
     },
     /** A bottle: its neck's rows, and its body's, room for its message (`MESSAGE`) and a row. */
     bottle: { neck: [3, 7], body: [7, 11] },
@@ -114,6 +123,10 @@ const SINKS = { cockle: 0.4, spiral: 0.375, scallop: 0.27, anchor: 0.18, bottle:
 /** How often a bottle takes a look, from 0 to 1: corked; holding a message, of those corked; part full, of all, never
  * with a message. */
 const BOTTLE = { corked: 0.7, message: 0.5, full: 0.4 } as const;
+
+/** How often a shrimp is drawn each way, from 0 to 1: long and straight, a little curled, or curled up, which
+ * rests where it lies. */
+const SHRIMP = { long: 0.4, bent: 0.4, curled: 0.2 } as const;
 
 /** Pixels as drawn, by where they lie, a letter at each: where the figure's box falls comes after (`framed`). */
 type Sheet = Map<string, string>;
@@ -708,56 +721,169 @@ export function seahorse(random: Random): Figure {
     };
 }
 
-/** A shrimp, side on, facing left: its body a curve from its head round to its tail, its belly paler, its back
- * banded, its feelers swept back over it, its legs down from its belly one way, then the other. */
+/** A shrimp's sizes as drawn, its angles in radians. */
+interface ShrimpSizes {
+    head: number;
+    tail: number;
+    length: number;
+    bend: number;
+    segments: number;
+    fan: number;
+}
+
+/** A shrimp's body, its head round 0, 0 and its spine out to the right, the head end lifted by `lift` (radians):
+ * round and straight over its head and chest, then bent down by `bend` and thinning to its tail, its fan at the end;
+ * a pale back on every other segment, a darker belly, a line between segments and a cap over its head; its outline
+ * comes after. */
+function shrimpBody({ head, tail, length, bend, segments, fan }: ShrimpSizes, lift: number): Sheet {
+    // Its head and chest the first `fore` of its spine; its tail bends from `bends` on; `points` along it
+    const [fore, bends, points] = [0.3, 0.35, 80];
+    const spine: { x: number; y: number; radius: number; along: number; heading: number }[] = [];
+    let [x, y, heading] = [0, 0, lift];
+    for (let i = 0; i <= points; i++) {
+        const along = i / points;
+        if (along > bends) heading = lift - (bend * (along - bends)) / (1 - bends);
+        const radius = along < fore ? head : head + ((tail - head) * (along - fore)) / (1 - fore);
+        spine.push({ x, y, radius, along, heading });
+        x += (length / points) * Math.cos(heading);
+        y -= (length / points) * Math.sin(heading);
+    }
+    // Each pixel lit by the point of the spine it lies closest to, for that point's thickness; keyed by number here,
+    // this runs for each lift tried
+    const nearest = new Map<number, { px: number; py: number; share: number; point: (typeof spine)[number] }>();
+    for (const point of spine)
+        for (let py = Math.floor(point.y - point.radius); py <= Math.ceil(point.y + point.radius); py++)
+            for (let px = Math.floor(point.x - point.radius); px <= Math.ceil(point.x + point.radius); px++) {
+                const share = Math.sqrt((px - point.x) ** 2 + (py - point.y) ** 2) / point.radius;
+                if (share > 1) continue;
+                const held = nearest.get(py * 1000 + px);
+                if (!held || share < held.share) nearest.set(py * 1000 + px, { px, py, share, point });
+            }
+    const body: Sheet = new Map();
+    for (const { px, py, point } of nearest.values()) {
+        const key = spot(px, py);
+        // From its back, -1, to its belly, 1; and which segment of its tail, counted from its chest
+        const across =
+            ((px - point.x) * Math.sin(point.heading) + (py - point.y) * Math.cos(point.heading)) / point.radius;
+        const segment = ((point.along - fore) / (1 - fore)) * segments;
+        const tailward = point.along > fore;
+        if (across > 0.45) body.set(key, 'd');
+        else if (tailward && segment % 1 < 0.14) body.set(key, 'q');
+        else if (across < -0.3 && (!tailward || Math.floor(segment) % 2 === 0)) body.set(key, 'L');
+        else body.set(key, 'r');
+    }
+    // Its fan, wider each row out from its tail's end, banded at its edges
+    const end = spine.at(-1)!;
+    const [ux, uy, vx, vy] = [
+        Math.cos(end.heading),
+        -Math.sin(end.heading),
+        Math.sin(end.heading),
+        Math.cos(end.heading)
+    ];
+    for (let out = 0; out < fan; out++)
+        for (let side = -out - 1; side <= out + 1; side++) {
+            if (out === 0 && Math.abs(side) > 1) continue;
+            const key = spot(
+                Math.round(end.x + ux * (end.radius + out) + vx * side * 0.8),
+                Math.round(end.y + uy * (end.radius + out) + vy * side * 0.8)
+            );
+            if (!body.has(key)) body.set(key, Math.abs(side) === out + 1 ? 'q' : 'L');
+        }
+    // Its cap, over the top of its head
+    for (let cap = -2; cap <= 1; cap++) body.set(spot(cap, Math.round(-head)), 'r');
+    return body;
+}
+
+/** The lowest row a sheet draws in each of its columns. */
+function bottoms(sheet: Sheet): Map<number, number> {
+    const out = new Map<number, number>();
+    for (const key of sheet.keys()) {
+        const [x, y] = where(key);
+        out.set(x, Math.max(y, out.get(x) ?? y));
+    }
+    return out;
+}
+
+/** A shrimp, its head on the left, cute rather than true: a thick body in segments, a dark eye, two long feelers
+ * arched back over its head, a fan at its tail. Long or a little curled, it walks: its legs under its head, its feet
+ * the lowest row, its head end lifted just enough to keep its tail a row over them. Curled up, it rests where it lies,
+ * without legs. */
 export function shrimp(random: Random): Figure {
     const shape = SHAPES.shrimp;
-    const wide = within(random, shape.wide);
-    const high = within(random, shape.high);
-    const thick = drawCount(random, shape.thick);
-    const tail = (within(random, shape.tail) * Math.PI) / 180;
+    const { way } = drawWeighted(
+        random,
+        (Object.keys(SHRIMP) as (keyof typeof SHRIMP)[]).map((name) => ({ way: name, weight: SHRIMP[name] }))
+    );
+    const curl = way === 'long' ? 0 : way === 'curled' ? 1 : within(random, shape.bent);
+    const head = within(random, shape.head);
+    const sizes: ShrimpSizes = {
+        head,
+        tail: within(random, shape.tail),
+        length: within(random, shape.length) + curl * within(random, shape.longer),
+        bend: (curl * within(random, shape.bend) * Math.PI) / 180,
+        segments: drawCount(random, shape.segments),
+        fan: drawCount(random, shape.fan)
+    };
     const legs = drawCount(random, shape.legs);
     const leg = drawCount(random, shape.leg);
-    const sweep = (within(random, shape.feelers) * Math.PI) / 180;
-    // Round the curve's middle at 0, 0: the angle of a point round it, from level on the right, up positive
-    const angleOf = (x: number, y: number) => Math.atan2(-y / high, x / wide);
-    const radius = (x: number, y: number, inset: number) => Math.hypot(x / (wide - inset), y / (high - inset));
-    const inBody = (x: number, y: number) => radius(x, y, 0) <= 1 && radius(x, y, thick) > 1 && angleOf(x, y) >= -tail;
-    const side = Math.ceil(wide) + 1;
-    const body = painted(new Map(), [-side, -side, side, side], inBody, (x, y) => {
-        if (radius(x, y, thick - 1) <= 1.04) return 's';
-        // A paler band across its back every segment
-        return (((angleOf(x, y) + Math.PI) * 180) / Math.PI) % 26 < 5 ? 'L' : 'r';
-    });
-    // Its tail's fan, wider than its body at its end
-    const end = { x: Math.cos(-tail), y: -Math.sin(-tail) };
-    for (let r = -1; r <= thick + 1; r++)
-        body.set(spot(Math.round(end.x * (wide - r) + 1), Math.round(end.y * (high - r))), 'r');
-    const sheet = ring(body);
-    // Its eye at its head's top
-    const head = { x: -Math.round(wide - 1), y: -1 };
-    sheet.set(spot(head.x + 1, head.y), 'k');
-    sheet.set(spot(head.x + 2, head.y), 'w');
-    // Its feelers from its head, back over its curve
-    for (let angle = Math.PI; angle >= Math.PI - sweep; angle -= 0.04) {
-        const key = spot(Math.round(Math.cos(angle) * (wide + 2)), Math.round(-Math.sin(angle) * (high + 2) - 1));
-        if (!sheet.has(key)) sheet.set(key, 'a');
-    }
-    // Its legs down from its belly, under its front half, a pixel back or forward at their foot
-    const poses = [false, true].map((stepped) => {
-        const pose = new Map(sheet);
-        for (let i = 0; i < legs && 2 * i < wide; i++) {
-            const x = -Math.round(wide - thick) + 1 + 2 * i;
-            const belly = Math.ceil(-Math.sqrt(Math.max(0, 1 - (x / (wide - thick)) ** 2)) * (high - thick)) + 1;
-            for (let y = belly; y < belly + leg; y++) {
-                const key = spot(y === belly + leg - 1 ? x + (stepped ? 1 : -1) : x, y);
-                if (!pose.has(key)) pose.set(key, 'o');
-            }
+    const feelers = {
+        reach: within(random, shape.reach),
+        rise: within(random, shape.rise),
+        back: within(random, shape.back)
+    };
+    const inner = within(random, shape.inner);
+    // Its head end lifted two degrees at a time, if it walks, till all of it but its legs is a row over its feet:
+    // tried without its outline, which lowers each column by a row alike
+    const walks = way !== 'curled';
+    let body = shrimpBody(sizes, 0);
+    let bottom = bottoms(body);
+    // Its belly's lowest under its head, which a lift leaves where it is
+    const belly = Math.max(bottom.get(-1)!, bottom.get(1)!);
+    if (walks)
+        for (let lift = 2; Math.max(...bottom.values()) >= belly + leg && lift <= 90; lift += 2) {
+            body = shrimpBody(sizes, (lift * Math.PI) / 180);
+            bottom = bottoms(body);
         }
-        return pose;
-    });
+    const sheet = ring(body);
+    // Its eye, its top lighter
+    const eye = { x: Math.round(-head * 0.25), y: Math.round(-head * 0.35) };
+    sheet.set(spot(eye.x, eye.y), 'K');
+    sheet.set(spot(eye.x, eye.y + 1), 'k');
+    // Its feelers from its face, out forward and up, then arched back over its head; the inner one shorter, paler.
+    // Its head's front and top lie as far from its middle
+    const rim = Math.round(-head);
+    for (const [dx, higher, size, letter] of [
+        [0, 0, 1, 'a'],
+        [2, 1, inner, 'A']
+    ] as const) {
+        const from = { x: rim + dx, y: eye.y };
+        const pull = { x: rim - feelers.reach * size + dx, y: rim - feelers.rise * size };
+        const to = { x: rim + feelers.back * size + dx, y: rim - feelers.rise * size - higher };
+        for (let i = 0; i <= 100; i++) {
+            const t = i / 100;
+            const [a, b, c] = [(1 - t) ** 2, 2 * (1 - t) * t, t ** 2];
+            const key = spot(
+                Math.round(a * from.x + b * pull.x + c * to.x),
+                Math.round(a * from.y + b * pull.y + c * to.y)
+            );
+            if (!sheet.has(key)) sheet.set(key, letter);
+        }
+    }
+    // Its legs every other column from under its eye back, where its belly is lowest, from its outline down `leg`
+    // rows to its feet, each foot a pixel back or forward in turn
+    const feet = belly + 1 + leg;
+    const under = Array.from({ length: legs }, (_, i) => 2 * i - 1).filter((x) => bottom.get(x) === belly);
+    const poses = walks
+        ? [false, true].map((stepped) => {
+              const pose = new Map(sheet);
+              for (const x of under)
+                  for (let y = belly + 2; y <= feet; y++)
+                      pose.set(spot(y === feet ? x + (stepped ? 1 : -1) : x, y), 'g');
+              return pose;
+          })
+        : [sheet];
     return {
-        poses: framed([poses[0]!, poses[1]!]),
+        poses: framed([poses[0]!, ...poses.slice(1)]),
         dyes: [
             {
                 hues: [
@@ -765,16 +891,19 @@ export function shrimp(random: Random): Figure {
                     [205, 255]
                 ],
                 tones: {
-                    o: { l: 0.4, c: 0.099, turn: 4 },
-                    r: { l: 0.78, c: 0.133 },
-                    L: { l: 0.9, c: 0.057, turn: -23 },
-                    s: { l: 0.64, c: 0.14 },
-                    a: { l: 0.83, c: 0.098, turn: -3 },
-                    k: { l: 0.16, c: 0.034, turn: -10 }
+                    o: { l: 0.3, c: 0.08, turn: -10 },
+                    r: { l: 0.72, c: 0.16 },
+                    L: { l: 0.86, c: 0.1, turn: 8 },
+                    d: { l: 0.58, c: 0.17, turn: -8 },
+                    q: { l: 0.62, c: 0.18, turn: -14 },
+                    a: { l: 0.7, c: 0.15 },
+                    A: { l: 0.8, c: 0.11, turn: 6 },
+                    g: { l: 0.36, c: 0.09, turn: -10 },
+                    k: { l: 0.2, c: 0.03, turn: -10 },
+                    K: { l: 0.38, c: 0.04, turn: -10 }
                 }
             }
         ],
-        fixed: { w: '#ffffff' },
         faces: 'left'
     };
 }

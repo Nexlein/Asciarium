@@ -84,8 +84,8 @@ function motifsOf(sprite: Sprite): Rows[] {
 /** The twins a floor shows in pixels or mixed, each once: a piece of the grid or a worm's group by the motif its parts
  * share, a fossil by its cell, the rest by what they are. */
 function twinsOf(seabed: Seabed): number {
-    // The wrecks' own things, which are never twins
-    const still = new Set<string | undefined>(['anchor', 'bottle', 'scallop', 'urchin']);
+    // The wrecks' own things and a shrimp curled up, which are never twins
+    const still = new Set<string | undefined>(['anchor', 'bottle', 'scallop', 'urchin', 'shrimp']);
     return (
         seabed.anemones.filter(({ drawing }) => drawing.style !== 'ascii').length +
         seabed.eyes.filter(({ motifs }) => motifs).length +
@@ -330,7 +330,8 @@ describe('composeSeabed', () => {
             expect(seabed.anemones.every(({ drawing }) => drawing.style === 'ascii')).toBe(true);
             expect(seabed.plumes.some(({ motifs }) => motifs)).toBe(false);
             expect(seabed.eyes.some(({ motifs }) => motifs)).toBe(false);
-            // Shells, pebbles and starfish on the sand in characters: the props left are the wrecks' pixel things
+            // Shells, pebbles and starfish on the sand in characters: the props left are the wrecks' pixel things and a
+            // shrimp curled up
             for (const { look } of seabed.props)
                 expect(['cockle', 'spiral', 'pebbles']).not.toContain(kinds.get(look.figure));
         }
@@ -382,6 +383,14 @@ describe('composeSeabed', () => {
             // Floors the budget held back: the check above ran
             expect(full, screen).toBeGreaterThan(20);
         }
+    });
+
+    it('lets a shrimp walk, or lies one curled up still among the props', () => {
+        const floors = Array.from({ length: 200 }, (_, i) => floor(WIDE, 'wide', i + 1));
+        for (const { shrimps } of floors) for (const { look } of shrimps) expect(look.figure.poses).toHaveLength(2);
+        const curled = floors.flatMap(({ props }) => props.filter(({ look }) => kinds.get(look.figure) === 'shrimp'));
+        expect(curled.length).toBeGreaterThan(0);
+        for (const { look } of curled) expect(look.figure.poses).toHaveLength(1);
     });
 
     it('lays a treasure chest by a wreck now and then, rarely', () => {

@@ -17,10 +17,22 @@ import type { Budget } from './budget.ts';
 import { GRID, blank } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { createGround, farDunes } from './ground.ts';
-import { crab, hermit, shrimp } from './figures.ts';
-import { ROAM, dress } from './pixels.ts';
+import { crab, hermit } from './figures.ts';
+import { dress } from './pixels.ts';
 import { trinket } from './pieces.ts';
-import { ANEMONE, anemoneBed, creature, garden, meadow, posy, reef, star, trinketPart, wreck } from './scenes.ts';
+import {
+    ANEMONE,
+    anemoneBed,
+    creature,
+    garden,
+    meadow,
+    posy,
+    reef,
+    shrimpPart,
+    star,
+    trinketPart,
+    wreck
+} from './scenes.ts';
 import type { Lay, Part } from './scenes.ts';
 import type { Living, Seabed } from './types.ts';
 
@@ -156,13 +168,9 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
         taken.push({ col, width: thing.width });
         thing.put(col);
     };
-    // Now and then a shrimp, with room to scuttle either way, and a hermit crab, each somewhere it fits
-    for (const [figure, chance, roam, list] of [
-        [shrimp, budget.chance.shrimp, ROAM, seabed.shrimps],
-        [hermit, budget.chance.hermit, 0, seabed.hermits]
-    ] as const) {
-        if (random() < chance) layOpen(measured(() => creature(lay, figure(random), list, roam)));
-    }
+    // Now and then a shrimp, walking or curled up still, and a hermit crab, each somewhere it fits
+    if (random() < budget.chance.shrimp) layOpen(measured(() => shrimpPart(lay)));
+    if (random() < budget.chance.hermit) layOpen(measured(() => creature(lay, hermit(random), seabed.hermits)));
     // Small things: a starfish, a few flowers, pebbles or a shell, each by its share, in one draw
     const { per100, shares } = budget.trinkets;
     const small = (Object.keys(SMALL) as (keyof typeof SMALL)[]).map((kind) => ({ weight: shares[kind], kind }));
