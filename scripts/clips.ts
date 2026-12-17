@@ -1,18 +1,23 @@
 // The docs' clips (e2e/clips.spec.ts): the production build in Chromium, each moment recorded by Playwright as the
 // gallery's floors are drawn (scripts/gallery.ts), on this machine, then cut and turned into a GIF by ffmpeg, a palette
-// of its own made from each clip's frames, into docs/media/ (GitHub plays a GIF in a page, not a video); the spec saves
-// the download's postcard there too. These files are committed outputs, recorded again by hand when the look changes. A
-// Node script rather than a shell line in package.json: npm runs scripts in cmd.exe on Windows.
+// of its own made from each clip's frames, into docs/media/ (GitHub plays a GIF in a page, not a video). The spec saves
+// the download's postcard beside the videos; it goes to docs/media/ at the card's size in CSS pixels (POSTCARD in
+// src/tank/card/postcard.ts), half the download's, still sharp at the width the docs show it. These files are committed
+// outputs, recorded again by hand when the look changes. A Node script rather than a shell line in package.json: npm
+// runs scripts in cmd.exe on Windows.
 // Usage, after a build (npm run media:clips builds first): node scripts/clips.ts. Any argument goes to Playwright,
 // e.g. --grep feeding for one clip again. Needs ffmpeg on the PATH.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
+import { POSTCARD } from '../src/tank/card/postcard.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 /** Where the spec writes what to cut from each video (not tracked), and where the GIFs and the postcard go. */
 export const CLIPS = resolve(ROOT, 'clips');
 export const MEDIA = resolve(ROOT, 'docs/media');
+/** The postcard's file name, as the spec saves it in CLIPS and this script writes it to MEDIA. */
+export const POSTCARD_FILE = 'postcard.png';
 
 /** What to cut from a test's video, in seconds of it; for a close look, the box to keep, in its pixels; the GIF's
  * width, when narrower than what is kept, the height following. */
@@ -69,6 +74,18 @@ function cut(clip: Clip): number {
     return bytes;
 }
 
+/** Writes this still from CLIPS to MEDIA, `width` pixels wide, the height following. */
+function scaleDown(file: string, width: number): void {
+    const still = resolve(MEDIA, file);
+    const run = spawnSync(
+        'ffmpeg',
+        ['-v', 'error', '-y', '-i', resolve(CLIPS, file), '-vf', `scale=${width}:-2:flags=lanczos`, still],
+        { stdio: 'inherit' }
+    );
+    if (run.status !== 0) throw new Error(`ffmpeg could not scale ${file} into ${still}`);
+    console.log(`media: ${relative(ROOT, still)} ${(statSync(still).size / 1024).toFixed(0)} KB`);
+}
+
 if (import.meta.main) {
     // Before the recording, which takes minutes
     if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).error) {
@@ -87,10 +104,14 @@ if (import.meta.main) {
         { cwd: ROOT, env: { ...process.env, CLIPS: '1' }, stdio: 'inherit' }
     );
     if (run.status !== 0) throw new Error('The recording failed: no GIF written');
-    const heavy = readdirSync(CLIPS)
+    const weights = readdirSync(CLIPS)
+        .filter((file) => file.endsWith('.json'))
         .map((file) => JSON.parse(readFileSync(resolve(CLIPS, file), 'utf8')) as Clip)
-        .filter((clip) => cut(clip) > MAX_BYTES)
-        .map((clip) => clip.name);
+        .map((clip) => ({ name: clip.name, bytes: cut(clip) }));
+    if (existsSync(resolve(CLIPS, POSTCARD_FILE))) scaleDown(POSTCARD_FILE, POSTCARD.width);
+    // What was cut is in docs/media/ now; a failed cut above leaves the folder, to look into
+    rmSync(CLIPS, { recursive: true, force: true });
+    const heavy = weights.filter(({ bytes }) => bytes > MAX_BYTES).map(({ name }) => name);
     if (heavy.length)
         throw new Error(`Over ${MAX_BYTES / 1024 / 1024} MB, to cut shorter or smaller: ${heavy.join(', ')}`);
 }

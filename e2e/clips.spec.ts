@@ -3,7 +3,7 @@
 // eaten, a half-turn. Each one is the production build in Chromium, recorded by Playwright (`video`), the API answered
 // (answers.ts), the day fixed and the page's random seeded, so a run draws much the same; motion on, as a visitor's.
 // Each clip's moment is marked as it comes, in seconds of its recording; scripts/clips.ts cuts that much into a GIF in
-// docs/media/. The postcard is the download itself, saved there as it comes.
+// docs/media/. The postcard is the download itself, saved beside the videos for the script to size.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -13,7 +13,7 @@ import { en } from '../src/i18n/en.ts';
 import { SWAP_WAIT } from '../src/tank/world/school.ts';
 import { latest } from '../tests/fixtures.ts';
 import type { Clip } from '../scripts/clips.ts';
-import { CLIPS, MEDIA } from '../scripts/clips.ts';
+import { CLIPS, POSTCARD_FILE } from '../scripts/clips.ts';
 import { answer, answerMaking } from './answers.ts';
 import { test } from './fixtures.ts';
 import { untilDrawn, varied } from './picture.ts';
@@ -218,7 +218,7 @@ test("the newest fish's postcard", async ({ page }) => {
         page.waitForEvent('download'),
         page.getByRole('button', { name: en.tank.download, exact: true }).click()
     ]);
-    await saved.saveAs(resolve(MEDIA, 'postcard.png'));
+    await saved.saveAs(resolve(CLIPS, POSTCARD_FILE));
 });
 
 /** Where a crop of `length` about `middle` starts, moved inside `room` where it would cross an edge. */

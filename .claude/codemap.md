@@ -37,8 +37,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## scripts
 - **brand-images.ts** (62) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), the icon a...
   - → e2e/answers, e2e/picture, core/lang, ui/themes, vite-plugins/pages
-- **clips.ts** (96) — The docs' clips (e2e/clips.spec.ts): the production build in Chromium, each moment recorded by Playwright as the gallery's floors are dra...
-  - exports: CLIPS, MEDIA, Clip
+- **clips.ts** (117) — The docs' clips (e2e/clips.spec.ts): the production build in Chromium, each moment recorded by Playwright as the gallery's floors are dra...
+  - exports: CLIPS, MEDIA, POSTCARD_FILE, Clip
+  - → tank/card/postcard
 - **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **cursors.ts** (33) — The tank's cursors (src/tank/pixel-art/cursors.ts) written out: each one in each theme at the page's size and at twice it, in public/curs...
   - exports: CURSORS_OUT, cursorOutputs
@@ -347,7 +348,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **postcard.ts** (79) — A fish's picture to download (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the size of a share p...
   - exports: POSTCARD, LAYOUT, Bubble, bubbles, fileName
   - → shared/name, tank/world/chance, tank/world/glyphs
-  - ← tank/card/download
+  - ← scripts/clips, tank/card/download
 - tests: card.test.ts, fish-link.test.ts, postcard.test.ts
 
 ## src/tank/draw
