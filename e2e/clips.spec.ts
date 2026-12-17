@@ -37,14 +37,20 @@ const LEAD = 0.5;
 const TAIL = 0.5;
 /** Seconds the recording runs past a clip's end: the video's last frames are written late. */
 const MARGIN = 0.5;
+/** Seconds a made fish is seen swimming in the tank once wholly in sight. */
+const SEEN = 1.5;
 /** The longest a swap may take to come: the longest wait between two (src/tank/world/school.ts), in the world's time. */
 const SWAP_TIMEOUT = simWait(SWAP_WAIT[1]);
 /** A whole screen's GIF width, in pixels: about the width the README shows it at. A phone's, about as tall. */
 const WHOLE = 640;
 const PHONE_WHOLE = 320;
+/** A made fish's GIF width: the docs show the three side by side, and the way in from a side runs longest. */
+const MADE_WHOLE = 480;
 /** The arrival's GIF width: the longest clip, its sky and sea changing in every frame, narrower to stay under the
- * script's weight limit (MAX_BYTES in scripts/clips.ts). */
+ * script's weight limit (MAX_BYTES in scripts/clips.ts). The feeding's: it runs as long as the fish take to eat, its
+ * crumbs and the fish under them moving in every frame. */
 const ARRIVAL_WHOLE = 560;
+const FEEDING_WHOLE = 480;
 
 /** The page's random, held by `prepare`. */
 type Held = typeof window & { hold: (value?: number) => void };
@@ -134,7 +140,15 @@ for (const way of ['in', 'swim', 'dive'] as const)
         await pane.getByRole('button', { name: en.maker.send }).click();
         await page.locator('.tank .fish-own').waitFor({ state: 'attached' });
         await page.evaluate(() => (window as Held).hold());
-        await keep(page, seconds, { name: `made-${way}`, from: at - LEAD, length: LEAD + LENGTH, width: WHOLE });
+        // Until the fish is wholly in sight, placed (its transform drawn): in from a side, it cruises hidden a moment
+        // first (LAUNCH.in in src/tank/world/launch.ts), then comes in slowly
+        await page.waitForFunction(() => {
+            const fish = document.querySelector('.tank .fish-own')?.closest<HTMLElement>('.fish');
+            const box = fish?.getBoundingClientRect();
+            return !!box && fish?.style.transform !== '' && box.left >= 0 && box.right <= innerWidth;
+        });
+        const length = LEAD + Math.max(LENGTH, seconds() + SEEN - at);
+        await keep(page, seconds, { name: `made-${way}`, from: at - LEAD, length, width: MADE_WHOLE });
     });
 
 test.describe('as the page arrives', () => {
@@ -186,7 +200,8 @@ test('a pinch eaten', async ({ page }) => {
         name: 'feeding',
         from: at - LEAD,
         length: eaten + TAIL - (at - LEAD),
-        crop: around(page, middle, { width: 640, height: 360 })
+        crop: around(page, middle, { width: 640, height: 360 }),
+        width: FEEDING_WHOLE
     });
 });
 
