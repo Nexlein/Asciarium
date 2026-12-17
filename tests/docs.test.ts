@@ -157,12 +157,12 @@ function pixelSize(file: string): [number, number] {
     return [Number(/\bwidth="(\d+)"/.exec(svg)?.[1]), Number(/\bheight="(\d+)"/.exec(svg)?.[1])];
 }
 
-/** A centred block of pictures: `<p align="center">` or `<table align="center">` (GitHub drops `style`). */
-const CENTRED = /<(p|table) align="center">([\s\S]*?)<\/\1>/g;
+/** A centred block of pictures: `<p align="center">` (GitHub drops `style`). */
+const CENTRED = /<p align="center">([\s\S]*?)<\/p>/g;
 const srcOf = (image: string) => /\bsrc="([^"]+)"/.exec(image)?.[1] ?? '';
 
-/** How a doc lays out its own pictures (the badge's link aside): every one an `<img>` in a centred `<p>` or `<table>`,
- * with a width, never wider than its file; side by side in one block, the pictures share a height (to a pixel), SVG
+/** How a doc lays out its own pictures (the badge's link aside): every one an `<img>` in a centred `<p>`, with a
+ * width, never wider than its file; side by side in one block, the pictures share a height (to a pixel), SVG
  * icons aside, shown at their own size. */
 function layoutFaults(doc: string): string[] {
     const prose = split(read(doc)).prose;
@@ -174,7 +174,7 @@ function layoutFaults(doc: string): string[] {
             .map((src) => `${src}: Markdown, not <img>`),
         ...[...outside.matchAll(/<img\b[^>]*>/g)].map(([image]) => `${srcOf(image)}: not in a centred block`)
     ];
-    for (const [, , block = ''] of prose.matchAll(CENTRED)) {
+    for (const [, block = ''] of prose.matchAll(CENTRED)) {
         const heights: number[] = [];
         for (const [image] of block.matchAll(/<img\b[^>]*>/g)) {
             const src = srcOf(image);
