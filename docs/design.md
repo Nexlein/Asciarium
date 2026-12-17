@@ -417,13 +417,13 @@ A button beside the count opens the maker while this browser has no fish (`src/t
 - The fish is first and newest, on the middle plane, one fish out of a full cast (never the one held); the count, the list and a status line follow; the focus goes to the list's button, unless the visitor moved it.
 - Held still, it is just there; paused on its way, it lands at once, and so does Escape or another pane during the swim.
 
-<table align="center">
-    <tr>
-        <td align="center"><img src="media/made-in.gif" width="248" alt="Bulle sent from the maker: the pane fades whole, and the fish swims in past the left wall, under the words, its name with it"><br><sub>Past a wall</sub></td>
-        <td align="center"><img src="media/made-swim.gif" width="248" alt="Bulle sent from the maker: the preview swims off out of the pane, shrinking to the fish's size, as the glass clears round it, and the fish swims on in the tank"><br><sub>Swim off</sub></td>
-        <td align="center"><img src="media/made-dive.gif" width="248" alt="Bulle sent from the maker: the pane fades, then the fish dives nose down from just under the surface and levels out below the words"><br><sub>Dive</sub></td>
-    </tr>
-</table>
+<p align="center">
+    <img src="media/made-in.gif" width="248" alt="Bulle sent from the maker: the pane fades whole, and the fish swims in past the left wall, under the words, its name with it">
+    <img src="media/made-swim.gif" width="248" alt="Bulle sent from the maker: the preview swims off out of the pane, shrinking to the fish's size, as the glass clears round it, and the fish swims on in the tank">
+    <img src="media/made-dive.gif" width="248" alt="Bulle sent from the maker: the pane fades, then the fish dives nose down from just under the surface and levels out below the words">
+    <br>
+    <sub>Left to right: past a wall, swim off, dive.</sub>
+</p>
 
 | Part | Shapes                        | Read as                                                                                                                            |
 | ---- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
