@@ -124,6 +124,8 @@ swapClip('a swap on a phone', { tag: '@phone' }, 'swaps', PHONE_WHOLE);
 
 for (const way of ['in', 'swim', 'dive'] as const)
     test(`a made fish going into the water: ${way}`, async ({ page }) => {
+        // The maker's token wait, the way in from a side and the clip after it: about 20 s here
+        test.setTimeout(60_000);
         const seconds = stopwatch();
         await open(page, MADE);
         const { pane, name } = await openMaker(page);
@@ -141,12 +143,16 @@ for (const way of ['in', 'swim', 'dive'] as const)
         await page.locator('.tank .fish-own').waitFor({ state: 'attached' });
         await page.evaluate(() => (window as Held).hold());
         // Until the fish is wholly in sight, placed (its transform drawn): in from a side, it cruises hidden a moment
-        // first (LAUNCH.in in src/tank/world/launch.ts), then comes in slowly
-        await page.waitForFunction(() => {
-            const fish = document.querySelector('.tank .fish-own')?.closest<HTMLElement>('.fish');
-            const box = fish?.getBoundingClientRect();
-            return !!box && fish?.style.transform !== '' && box.left >= 0 && box.right <= innerWidth;
-        });
+        // first (LAUNCH.in in src/tank/world/launch.ts), then comes in slowly: about 7 s here, 20 to spare
+        await page.waitForFunction(
+            () => {
+                const fish = document.querySelector('.tank .fish-own')?.closest<HTMLElement>('.fish');
+                const box = fish?.getBoundingClientRect();
+                return !!box && fish?.style.transform !== '' && box.left >= 0 && box.right <= innerWidth;
+            },
+            undefined,
+            { timeout: 20_000 }
+        );
         const length = LEAD + Math.max(LENGTH, seconds() + SEEN - at);
         await keep(page, seconds, { name: `made-${way}`, from: at - LEAD, length, width: MADE_WHOLE });
     });
@@ -194,13 +200,15 @@ test('a pinch eaten', async ({ page }) => {
         })
     ).jsonValue()) as DOMRect;
     const eaten = seconds();
-    // From the press to the crumb eaten; the crop from the surface, where the pinch falls in, down to that crumb
-    const middle = { x: (drop.x + box.x + box.width / 2) / 2, y: (tank.y + box.y + box.height / 2) / 2 };
+    // From the press to the crumb eaten; the crop across between the drop and that crumb, down from the surface, where
+    // the pinch falls in, whatever depth the crumb was eaten at
+    const size = { width: 640, height: 360 };
+    const middle = { x: (drop.x + box.x + box.width / 2) / 2, y: tank.y + size.height / 2 };
     await keep(page, seconds, {
         name: 'feeding',
         from: at - LEAD,
         length: eaten + TAIL - (at - LEAD),
-        crop: around(page, middle, { width: 640, height: 360 }),
+        crop: around(page, middle, size),
         width: FEEDING_WHOLE
     });
 });
