@@ -8,16 +8,18 @@ const CI = !!process.env.CI;
 const VISUAL = !!process.env.VISUAL_TESTS;
 // Set by scripts/gallery.ts (npm run gallery): the gallery of floors only, for the eye
 const GALLERY = !!process.env.GALLERY;
+// Set by scripts/clips.ts (npm run media:clips): the docs' clips and the postcard only, one at a time
+const CLIPS = !!process.env.CLIPS;
 
 /**
  * Browser tests against the production build (`dist/`), served by `vite preview`
  * with the same security headers as Vercel (see vite.config.ts).
  * Run locally with `npm run test:e2e` (builds first); the visual tests with `npm run test:visual`; the gallery of
- * floors with `npm run gallery`.
+ * floors with `npm run gallery`; the docs' clips with `npm run media:clips`.
  */
 export default defineConfig({
     testDir: 'e2e',
-    testIgnore: ['visual.spec.ts', 'gallery.spec.ts'],
+    testIgnore: ['visual.spec.ts', 'gallery.spec.ts', 'clips.spec.ts'],
     fullyParallel: true,
     forbidOnly: CI,
     retries: 0, // a test that needs a second try is a bug to fix, not noise to hide
@@ -94,6 +96,30 @@ export default defineConfig({
         ? {
               testIgnore: [],
               projects: [{ name: 'gallery', testMatch: 'gallery.spec.ts', use: { ...devices['Desktop Chrome'] } }]
+          }
+        : {}),
+    ...(CLIPS
+        ? {
+              testIgnore: [],
+              workers: 1,
+              // Each recorded the screen's size, a fish's characters sharp; the phone's clips tagged so
+              projects: [
+                  {
+                      name: 'clips',
+                      testMatch: 'clips.spec.ts',
+                      grepInvert: /@phone/,
+                      use: {
+                          ...devices['Desktop Chrome'],
+                          video: { mode: 'on', size: devices['Desktop Chrome'].viewport }
+                      }
+                  },
+                  {
+                      name: 'clips-phone',
+                      testMatch: 'clips.spec.ts',
+                      grep: /@phone/,
+                      use: { ...devices['Pixel 7'], video: { mode: 'on', size: devices['Pixel 7'].viewport } }
+                  }
+              ]
           }
         : {})
 });

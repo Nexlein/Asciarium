@@ -1,9 +1,10 @@
-// What the tank's browser tests share (the tank-*.spec.ts files): how many fish the device shows, reading the page's
-// animations, the light's canvas and a fish's transform, where a pointer reaches a fish and waiting till it can, waits in the tank's own time, a quiet time
-// for what must not happen, counting animation frames and waiting for the next ones, whether a card covers the words,
-// text spaced out, an Escape that ends a composition, and opening the maker. Each of those tests answers the API itself
-// where it draws fish (answers.ts), as the preview's store is shared by every test, and fails on a console error or a
-// CSP violation (fixtures.ts).
+// What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the
+// device shows, reading the page's animations, the light's canvas and a fish's transform, where a pointer reaches a
+// fish and waiting till it can, waits in the tank's own time, a quiet time for what must not happen, counting animation
+// frames and waiting for the next ones, whether a card covers the words, text spaced out, an Escape that ends a
+// composition, opening the maker, and the draw that sends a made fish one way. Each of those tests answers the API
+// itself where it draws fish (answers.ts), as the preview's store is shared by every test, and fails on a console error
+// or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
@@ -142,6 +143,11 @@ export const seedSequence = (page: Page, seed: number) =>
             return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
         };
     }, seed);
+
+/** Every draw at random gives this, so the fish made goes into the water one way (src/tank/world/launch.ts): a third of
+ * the draws each, in from a side (the left, under one half), swum off from the preview, dived from the surface (facing
+ * left, over one half). */
+export const WAY = { in: 0.2, swim: 0.5, dive: 0.8 } as const;
 
 /** WCAG 1.4.12's text spacing, as a visitor's own style sheet sets it. */
 export const TEXT_SPACING =

@@ -83,6 +83,7 @@ How the parts fit together: the diagram in [Architecture](docs/architecture.md).
 | `npm run codemap`       | refresh `.claude/codemap.md` (the pre-commit hook does it)                                                       |
 | `npm run media:brand`   | build, then draw the share previews and the icons again (`scripts/brand-images.ts`); commit them                 |
 | `npm run media:cursors` | draw the tank's cursors and their stylesheet again (`scripts/cursors.ts`); commit them                           |
+| `npm run media:clips`   | build, record the docs' clips and the postcard into `docs/media/` (`scripts/clips.ts`, ffmpeg); commit them      |
 | `npm run moderate`      | the owner's moderation and the fish's backup, on production: [Operations](docs/operations.md#incidents-and-keys) |
 
 </details>
