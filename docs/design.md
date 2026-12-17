@@ -109,15 +109,18 @@ In the style of the fish's personality, read from its id (`personality.ts`, `tur
 - each turn draws its own chances within set ranges (`RANGES`): the way, the curve, the speed, which character goes when, how a snap or a leapfrog lands; its phases come at set shares of it (`POSE`)
 - each character moves on its own, a far fish's too, and the card keeps clear of them (`lineBox`)
 
-![Close on a few fish in Midnight: one turns round in a scramble, its characters jumbled for a moment, then set again facing the other way, while the others swim on](media/half-turn.gif)
+<p align="center">
+    <img src="media/half-turn.gif" width="480" alt="Close on a few fish in Midnight: one turns round in a scramble, its characters jumbled for a moment, then set again facing the other way, while the others swim on">
+</p>
 
 ## The tank's look
 
 The window is the glass: the tank fills it, seen at night, lit from the surface. `index.html` writes the decor at build time, so the page shows it without JavaScript; `src/tank/` draws its looks anew at each visit, from rules and ranges (`DRAWN` in `decor.ts`, [ADR 0030](adr/0030-the-decor-is-generated-from-rules.md)), sets it moving, and draws a new seabed in place of the page's floor ([The seabed](#the-seabed)).
 
-![The tank in Midnight: deep blue water, rays from the surface, fish of many colours over the sand](../e2e/visual.spec.ts-snapshots/home-en-midnight-wide.png)
-
-![The tank in Daylight: clear blue water, light at the surface and bluer below, the same fish in darker inks over warm sand](../e2e/visual.spec.ts-snapshots/home-en-daylight-wide.png)
+<p align="center">
+    <img src="../e2e/visual.spec.ts-snapshots/home-en-midnight-wide.png" width="412" alt="The tank in Midnight: deep blue water, rays from the surface, fish of many colours over the sand">
+    <img src="../e2e/visual.spec.ts-snapshots/home-en-daylight-wide.png" width="412" alt="The tank in Daylight: clear blue water, light at the surface and bluer below, the same fish in darker inks over warm sand">
+</p>
 
 ```mermaid
 flowchart LR
@@ -188,7 +191,9 @@ flowchart LR
 
 The landscape is thin lines of characters (`GRID` in `src/tank/seabed/grid.ts`), a column as wide as the page draws the font (`seabed.ts`); the small creatures are pixel art ([ADR 0029](adr/0029-small-creatures-are-pixel-art.md)); some things come in either style or both, by chance (the table in [ADR 0032](adr/0032-ascii-and-pixel-art-mixed.md)). The footer lies in the same sand, deeper (`.foot` in `src/styles/seabed.css`). A new piece: [Recipes](recipes.md#add-a-piece-to-the-seabed).
 
-![A phone's lighter floor, in French and Daylight: a few pieces on the sand, an anemone in the middle, the footer's links in the sand below; the hint over the water](../e2e/visual.spec.ts-snapshots/home-fr-daylight-phone.png)
+<p align="center">
+    <img src="../e2e/visual.spec.ts-snapshots/home-fr-daylight-phone.png" width="181" alt="A phone's lighter floor, in French and Daylight: a few pieces on the sand, an anemone in the middle, the footer's links in the sand below; the hint over the water">
+</p>
 
 ## Fish on the page
 
@@ -208,7 +213,10 @@ The tank asks `GET /api/fish` and `GET /api/me` together (`src/tank/client.ts`),
 | Still              | under reduced motion or the pause, the fish are drawn once, or stop where they are                                                                                                                                                                                                                                                                                                                                                  |
 | A bad answer       | a fish whose shape is off is left out (`readFish` in `shared/fish.ts`); without "my fish", the tank swims all the same                                                                                                                                                                                                                                                                                                              |
 
-<img src="media/arriving.gif" width="560" alt="The page arriving at noon: the sun and clouds over the sea, the camera sinks under the surface, the words come down into place, and the first fish come in one by one"> <img src="media/swaps.gif" width="200" alt="On a phone in Midnight: ten fish swim under the words; one leaves and another comes in, so ten still swim">
+<p align="center">
+    <img src="media/arriving.gif" width="558" alt="The page arriving at noon: the sun and clouds over the sea, the camera sinks under the surface, the words come down into place, and the first fish come in one by one">
+    <img src="media/swaps.gif" width="155" alt="On a phone in Midnight: ten fish swim under the words; one leaves and another comes in, so ten still swim">
+</p>
 
 Every sentence the tank says, in both languages: `src/i18n/en.ts` and `fr.ts`.
 
@@ -247,9 +255,10 @@ A fish looked at brakes to a stop, floats, and shows its card beside it, which f
 
 A button under the count opens the list of every fish swimming (`src/tank/list/list.ts`), on the card's glass: the tank for the keyboard and screen readers ([ADR 0010](adr/0010-accessibility-and-motion.md)), and for anyone who would rather read than chase a fish.
 
-![The list open in Midnight: Fish 18, the visitor's own, first; Fish 23 chosen, its card beside the list, Copy link and Download in its corners, its links on the card and under the rows, Download and Copy link under them; the question "Report Fish 23? Enough reports hide a fish until it is checked." with Report and Cancel](../e2e/visual.spec.ts-snapshots/list-en-midnight-wide.png)
-
-![The same on a phone, in French and Daylight: the list takes the width, and no card shows](../e2e/visual.spec.ts-snapshots/list-fr-daylight-phone.png)
+<p align="center">
+    <img src="../e2e/visual.spec.ts-snapshots/list-en-midnight-wide.png" width="644" alt="The list open in Midnight: Fish 18, the visitor's own, first; Fish 23 chosen, its card beside the list, Copy link and Download in its corners, its links on the card and under the rows, Download and Copy link under them; the question &quot;Report Fish 23? Enough reports hide a fish until it is checked.&quot; with Report and Cancel">
+    <img src="../e2e/visual.spec.ts-snapshots/list-fr-daylight-phone.png" width="181" alt="The same on a phone, in French and Daylight: the list takes the width, and no card shows">
+</p>
 
 | What           | How                                                                                                                                                                                                                                                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -275,7 +284,9 @@ A button under the count opens the list of every fish swimming (`src/tank/list/l
 
 A fish's picture, to keep or share ([ADR 0037](adr/0037-download-a-fish-as-a-picture.md)), from its card or the list's foot: `src/tank/card/postcard.ts` lays it out, `src/tank/card/download.ts` paints and saves it.
 
-<img src="media/postcard.png" width="600" alt="A fish's picture as downloaded, in Midnight: the fish drawn large in its colours on a glow, its name and number under it, the day it came into the tank, trails of bubbles either side, and asciarium.nexlein.dev in the corner">
+<p align="center">
+    <img src="media/postcard.png" width="600" alt="A fish's picture as downloaded, in Midnight: the fish drawn large in its colours on a glow, its name and number under it, the day it came into the tank, trails of bubbles either side, and asciarium.nexlein.dev in the corner">
+</p>
 
 | What    | How                                                                                                                                                                                               |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -302,7 +313,9 @@ An address that opens the tank on one fish ([ADR 0039](adr/0039-a-link-to-a-fish
 
 A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([ADR 0043](adr/0043-search-by-link.md)): `src/tank/list/search.ts` asks `GET /api/search/{kind}/{name}` ([API](api.md#searching)), `src/tank/attention.ts` brings the fish found in.
 
-![A search in Midnight: "@fish18" typed, one fish found, Fish 18, the visitor's own, in the list's room](../e2e/visual.spec.ts-snapshots/search-en-midnight-wide.png)
+<p align="center">
+    <img src="../e2e/visual.spec.ts-snapshots/search-en-midnight-wide.png" width="644" alt="A search in Midnight: &quot;@fish18&quot; typed, one fish found, Fish 18, the visitor's own, in the list's room">
+</p>
 
 | What      | How                                                                                                                                                                                                                                                                                                                                                                             |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -316,7 +329,9 @@ A field at the top of the list finds a fish by its maker's LinkedIn or GitHub ([
 
 Food dropped in the water, for any visitor ([ADR 0038](adr/0038-feeding-the-fish.md)): `src/tank/panes/feed-button.ts` takes the button and says what came of it, `src/tank/world/sim/crumbs.ts` draws a pinch and moves its crumbs, `src/tank/world/sim/meals.ts` sends the hungry fish to them.
 
-![Close on the water in Midnight: a pinch of crumbs falls in at the surface and sinks, and the hungry fish turn and gather under it, one eating a crumb](media/feeding.gif)
+<p align="center">
+    <img src="media/feeding.gif" width="480" alt="Close on the water in Midnight: a pinch of crumbs falls in at the surface and sinks, and the hungry fish turn and gather under it, one eating a crumb">
+</p>
 
 | What            | How                                                                                                                                                                                                                                                                                                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -344,11 +359,14 @@ A hint under the words for a visitor who has not put it away ([ADR 0040](adr/004
 
 A button beside the count opens the maker while this browser has no fish (`src/tank/maker/maker.ts`, its form `src/tank/maker/maker-fields.ts`, its top `src/tank/maker/maker-stage.ts`, [ADR 0022](adr/0022-make-a-fish-in-the-page.md), [ADR 0034](adr/0034-make-a-fish-on-the-fish.md)): a pane in the list's place, so the tank stays in sight.
 
-![The maker open in Midnight: the fish >=####*> large on top, the words Tail, Body and Eye over its parts, Tail chosen and lit, the others dimmed; under it the name Bulle with 5/16, between the links' icon and the die; the tail's six shapes, the fourth chosen; Colour, cyan and the same-colour fish icon over nine swatches, cyan raised; Add to the tank and Cancel at the foot](../e2e/visual.spec.ts-snapshots/maker-en-midnight-wide.png)
+<p align="center">
+    <img src="../e2e/visual.spec.ts-snapshots/maker-en-midnight-wide.png" width="644" alt="The maker open in Midnight: the fish &gt;=####*&gt; large on top, the words Tail, Body and Eye over its parts, Tail chosen and lit, the others dimmed; under it the name Bulle with 5/16, between the links' icon and the die; the tail's six shapes, the fourth chosen; Colour, cyan and the same-colour fish icon over nine swatches, cyan raised; Add to the tank and Cancel at the foot">
+    <img src="../e2e/visual.spec.ts-snapshots/maker-fr-daylight-phone.png" width="181" alt="The same on a phone, in French and Daylight: the pane takes the width, Queue, Corps and Œil over the fish, and the part's panel scrolls between the top and the foot">
+</p>
 
-![The same on a phone, in French and Daylight: the pane takes the width, Queue, Corps and Œil over the fish, and the part's panel scrolls between the top and the foot](../e2e/visual.spec.ts-snapshots/maker-fr-daylight-phone.png)
-
-![The maker on its links' tab in Midnight: the links' icon pressed, > icon <, the fish in full colour; who sees the links, then LinkedIn, GitHub with bulle typed and focused, and Website a scroll away](../e2e/visual.spec.ts-snapshots/maker-links-en-midnight-wide.png)
+<p align="center">
+    <img src="../e2e/visual.spec.ts-snapshots/maker-links-en-midnight-wide.png" width="644" alt="The maker on its links' tab in Midnight: the links' icon pressed, &gt; icon &lt;, the fish in full colour; who sees the links, then LinkedIn, GitHub with bulle typed and focused, and Website a scroll away">
+</p>
 
 | What             | How                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -399,7 +417,13 @@ A button beside the count opens the maker while this browser has no fish (`src/t
 - The fish is first and newest, on the middle plane, one fish out of a full cast (never the one held); the count, the list and a status line follow; the focus goes to the list's button, unless the visitor moved it.
 - Held still, it is just there; paused on its way, it lands at once, and so does Escape or another pane during the swim.
 
-<img src="media/made-in.gif" width="290" alt="Bulle sent from the maker: the pane fades whole, and the fish swims in past the left wall, under the words, its name with it"> <img src="media/made-swim.gif" width="290" alt="Bulle sent from the maker: the preview swims off out of the pane, shrinking to the fish's size, as the glass clears round it, and the fish swims on in the tank"> <img src="media/made-dive.gif" width="290" alt="Bulle sent from the maker: the pane fades, then the fish dives nose down from just under the surface and levels out below the words">
+<p align="center">
+    <img src="media/made-in.gif" width="248" alt="Bulle sent from the maker: the pane fades whole, and the fish swims in past the left wall, under the words, its name with it">
+    <img src="media/made-swim.gif" width="248" alt="Bulle sent from the maker: the preview swims off out of the pane, shrinking to the fish's size, as the glass clears round it, and the fish swims on in the tank">
+    <img src="media/made-dive.gif" width="248" alt="Bulle sent from the maker: the pane fades, then the fish dives nose down from just under the surface and levels out below the words">
+    <br>
+    <sub>In order: past a wall, swim off, dive.</sub>
+</p>
 
 | Part | Shapes                        | Read as                                                                                                                            |
 | ---- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -413,9 +437,10 @@ A button beside the count opens the maker while this browser has no fish (`src/t
 
 A button beside the count opens a pane for the links of your fish while it swims (`src/tank/panes/my-links.ts`, [ADR 0033](adr/0033-links-on-a-fish.md)): in the list's place, as the maker. A new kind of link: [Recipes](recipes.md#add-a-kind-of-link).
 
-![Your links open in Midnight: your fish and its name on top, its GitHub and Website fields filled, LinkedIn left empty, then Save links and Close](../e2e/visual.spec.ts-snapshots/links-en-midnight-wide.png)
-
-![The same on a phone, in French and Daylight: the pane takes the width](../e2e/visual.spec.ts-snapshots/links-fr-daylight-phone.png)
+<p align="center">
+    <img src="../e2e/visual.spec.ts-snapshots/links-en-midnight-wide.png" width="644" alt="Your links open in Midnight: your fish and its name on top, its GitHub and Website fields filled, LinkedIn left empty, then Save links and Close">
+    <img src="../e2e/visual.spec.ts-snapshots/links-fr-daylight-phone.png" width="181" alt="The same on a phone, in French and Daylight: the pane takes the width">
+</p>
 
 | What             | How                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -454,7 +479,10 @@ The tank has its own cursors, in pixels like its icons ([ADR 0041](adr/0041-the-
 | Forced colours  | the system's own everywhere, which follow the visitor's colours                                                        |
 | Without script  | the system's own everywhere: the theme is set by the script                                                            |
 
-![The hook, in Midnight's ink](../public/cursors/fish-midnight-2x.svg) ![The three crumbs, in Midnight's ink](../public/cursors/food-midnight-2x.svg)
+<p align="center">
+    <img src="../public/cursors/fish-midnight-2x.svg" width="28" alt="The hook, in Midnight's ink">
+    <img src="../public/cursors/food-midnight-2x.svg" width="32" alt="The three crumbs, in Midnight's ink">
+</p>
 
 Each in the theme's `--ink`, outlined in its `--bg` so that it reads on the water and on a fish, about the size of a system cursor (their drawings in `src/tank/pixel-art/cursors.ts`); a file at the page's size and one at twice it (`image-set()`), for screens of high density. A touch screen shows no cursor. The panes' scrollbars are the browser's, thin, in the ink, clearer under a mouse.
 
@@ -468,6 +496,8 @@ Each in the theme's `--ink`, outlined in its `--bg` so that it reads on the wate
 | `public/apple-touch-icon.png` | 180x180  | the icon on a phone's home screen: `favicon.svg` on Midnight's water                                                       |
 | `public/favicon.png`          | 48x48    | `favicon.svg`, transparent, for Safari before 26 ([no SVG icon](https://caniuse.com/link-icon-svg)); linked before the SVG |
 
-![The English share preview: the tank in Midnight, the word Asciarium in ASCII over its line, fish of many colours over the kelp and anemones](../public/og-image.png)
+<p align="center">
+    <img src="../public/og-image.png" width="600" alt="The English share preview: the tank in Midnight, the word Asciarium in ASCII over its line, fish of many colours over the kelp and anemones">
+</p>
 
 The files are committed; draw them again when the look changes. The script starts Vite through Node, so it runs on Windows too.

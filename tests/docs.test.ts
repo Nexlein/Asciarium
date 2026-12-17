@@ -1,6 +1,6 @@
 // Keeps the docs true: relative links and #anchors resolve, files named in `code` exist, every `npm run <script>` is in
-// package.json, the indexes list every page, and docs/media/ holds only what a doc shows. External links stay out: the
-// pre-commit hook runs offline.
+// package.json, the indexes list every page, docs/media/ holds only what a doc shows, and the pictures sit centred.
+// External links stay out: the pre-commit hook runs offline.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
@@ -130,6 +130,10 @@ const pathsIn = (prose: string): string[] =>
 /** Tokens that name a file without its folder: `vercel.json`, `headers.test.ts`, `.lintstagedrc`. */
 const fileNamesIn = (prose: string): string[] => tokensIn(prose).filter(looksLikeFile);
 
+/** An `<img>` tag, and a target outside the repo (it has a scheme: `https:`, `mailto:`). */
+const IMG = /<img\b[^>]*>/g;
+const isRemote = (target: string) => /^[a-z]+:/i.test(target);
+
 /** Link targets that stay in the repo: [text](target), images included, and the HTML ones, `<img src>`, `<a href>`
  * and each candidate of `<source srcset>`. */
 const localLinks = (prose: string): string[] =>
@@ -138,15 +142,75 @@ const localLinks = (prose: string): string[] =>
         ...[...prose.matchAll(/<(?:img|a|source)\b[^>]*?\b(?:src|href|srcset)="([^"]+)"/g)].flatMap(([, value = '']) =>
             value.split(',').map((candidate) => candidate.trim().split(/\s+/)[0] ?? '')
         )
-    ].filter((target) => target && !/^[a-z]+:/i.test(target));
+    ].filter((target) => target && !isRemote(target));
 
 /** Images without a text for screen readers: `![](…)`, or an `<img>` with no `alt` or an empty one. */
 const imagesWithoutAlt = (prose: string): string[] => [
     ...[...prose.matchAll(/!\[\s*\]\([^)]*\)/g)].map(([image]) => image),
-    ...[...prose.matchAll(/<img\b[^>]*>/g)]
-        .map(([image]) => image)
-        .filter((image) => !/\balt="[^"]*[^"\s][^"]*"/.test(image))
+    ...[...prose.matchAll(IMG)].map(([image]) => image).filter((image) => !/\balt="[^"]*[^"\s][^"]*"/.test(image))
 ];
+
+/** A picture's size in pixels: a PNG's or a GIF's from its header, an SVG's from its root tag's `width` and `height`;
+ * NaN when the SVG has none. */
+function pixelSize(file: string): [number, number] {
+    const bytes = readFileSync(join(ROOT, file));
+    if (file.endsWith('.png')) return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+    if (file.endsWith('.gif')) return [bytes.readUInt16LE(6), bytes.readUInt16LE(8)];
+    if (!file.endsWith('.svg')) throw new Error(`${file}: not PNG, GIF or SVG`);
+    const root = /<svg\b[^>]*>/.exec(bytes.toString('utf8'))?.[0] ?? '';
+    return [Number(/\swidth="(\d+)"/.exec(root)?.[1]), Number(/\sheight="(\d+)"/.exec(root)?.[1])];
+}
+
+/** A centred block of pictures: `<p align="center">` (GitHub drops `style`). */
+const CENTRED = /<p align="center">([\s\S]*?)<\/p>/g;
+/** The widest row of pictures side by side, in px: it fits GitHub's file view at 1280 with the file tree open (861). */
+const ROW_MAX = 830;
+const srcOf = (image: string) => /\bsrc="([^"]+)"/.exec(image)?.[1] ?? '';
+
+/** How a doc lays out its own pictures: every one an `<img>` in a centred `<p>`, with a width and no height, never
+ * wider than its file; side by side in one block, at most `ROW_MAX` px, the pictures share a height (to a pixel). SVG
+ * icons are shown at their own size. Remote pictures (the badge) stay out of blocks, unchecked. */
+function layoutFaults(doc: string): string[] {
+    const prose = split(read(doc)).prose;
+    const outside = prose.replace(CENTRED, '');
+    const faults = [
+        ...[...prose.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)]
+            .map(([, src = '']) => src)
+            .filter((src) => !isRemote(src))
+            .map((src) => `${src}: Markdown, not <img>`),
+        ...[...outside.matchAll(IMG)]
+            .map(([image]) => srcOf(image))
+            .filter((src) => !isRemote(src))
+            .map((src) => `${src || '<img>'}: not in a centred block`)
+    ];
+    for (const [, block = ''] of prose.matchAll(CENTRED)) {
+        const heights: number[] = [];
+        let row = 0;
+        for (const [image] of block.matchAll(IMG)) {
+            const src = srcOf(image);
+            if (!src || isRemote(src)) {
+                faults.push(`${src || '<img>'}: not a repo file`);
+                continue;
+            }
+            const width = Number(/\swidth="(\d+)"/.exec(image)?.[1]);
+            const [fileWidth, fileHeight] = pixelSize(posix.join(posix.dirname(doc), src));
+            const icon = src.endsWith('.svg');
+            if (!fileWidth || !fileHeight) faults.push(`${src}: no size in its file`);
+            else if (/\sheight=/.test(image)) faults.push(`${src}: a height, where only a width goes`);
+            else if (!width) faults.push(`${src}: no width`);
+            else if (icon ? width !== fileWidth : width > fileWidth)
+                faults.push(`${src}: ${width} wide, its file ${fileWidth}`);
+            else {
+                row += width;
+                if (!icon) heights.push((width * fileHeight) / fileWidth);
+            }
+        }
+        if (row > ROW_MAX) faults.push(`${row} px in one row, over ${ROW_MAX}`);
+        if (heights.length > 1 && Math.max(...heights) - Math.min(...heights) > 1)
+            faults.push(`heights ${heights.map(Math.round).join(', ')} side by side`);
+    }
+    return faults.map((fault) => `${doc}: ${fault}`);
+}
 
 /** The parts shown in backticks on one row of the docs/design.md parts table. */
 function designRow(part: string): string[] {
@@ -202,6 +266,13 @@ describe('docs', () => {
         expect(
             DOCS.flatMap((doc) => imagesWithoutAlt(split(read(doc)).prose).map((image) => `${doc}: ${image}`))
         ).toEqual([]);
+    });
+
+    it('centres every picture in a block, with a width; pictures side by side share a height', () => {
+        const shown = DOCS.flatMap((doc) => split(read(doc)).prose.match(IMG) ?? []);
+        expect(shown.length).toBeGreaterThan(10);
+        expect(DOCS.flatMap(layoutFaults)).toEqual([]);
+        expect(read('CLAUDE.md')).toContain(`at most ${ROW_MAX} px a row`);
     });
 
     it('names only repo paths that exist', () => {
