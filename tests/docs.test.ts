@@ -1,9 +1,11 @@
 // Keeps the docs true: relative links and #anchors resolve, files named in `code` exist, every `npm run <script>` is in
-// package.json, and the indexes list every page. External links stay out: the pre-commit hook runs offline.
+// package.json, the indexes list every page, and docs/media/ holds only what a doc shows. External links stay out: the
+// pre-commit hook runs offline.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { MAX_BYTES } from '../scripts/clips.ts';
 import { ERRORS } from '../shared/api.ts';
 import { BODIES, EYES, SIZES, TAILS, drawFish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
@@ -180,6 +182,20 @@ describe('docs', () => {
             }
         }
         expect(broken).toEqual([]);
+    });
+
+    it(`keeps in docs/media/ only files a doc shows, each under the clips' limit (MAX_BYTES, scripts/clips.ts)`, () => {
+        const shown = new Set(
+            DOCS.flatMap((doc) =>
+                localLinks(split(read(doc)).prose).map((target) =>
+                    posix.join(posix.dirname(doc), target.split('#')[0] ?? '')
+                )
+            )
+        );
+        const media = FILES.filter((file) => file.startsWith('docs/media/'));
+        expect(media.length).toBeGreaterThan(0);
+        expect(media.filter((file) => !shown.has(file))).toEqual([]);
+        expect(media.filter((file) => statSync(join(ROOT, file)).size > MAX_BYTES)).toEqual([]);
     });
 
     it('gives every image a text for screen readers', () => {

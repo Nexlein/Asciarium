@@ -31,10 +31,11 @@ export interface Clip {
 }
 
 /** Frames a second and colours: a fish swims smoothly at this rate, and the tank's inks fit in this many. The most a
- * GIF may weigh: a page of the docs loads every one it shows. */
+ * GIF may weigh: a page of the docs loads every one it shows; tests/docs.test.ts holds every file in docs/media/ to
+ * it. */
 const FPS = 12;
 const COLOURS = 128;
-const MAX_BYTES = 1.5 * 1024 * 1024;
+export const MAX_BYTES = 1.5 * 1024 * 1024;
 
 /** The ffmpeg filter for a clip: its frames, cropped and scaled, the video's flicker smoothed out (a frame then
  * changes only where something moved), then one palette made from them all and laid over them, undithered, each
