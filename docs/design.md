@@ -422,7 +422,7 @@ A button beside the count opens the maker while this browser has no fish (`src/t
     <img src="media/made-swim.gif" width="248" alt="Bulle sent from the maker: the preview swims off out of the pane, shrinking to the fish's size, as the glass clears round it, and the fish swims on in the tank">
     <img src="media/made-dive.gif" width="248" alt="Bulle sent from the maker: the pane fades, then the fish dives nose down from just under the surface and levels out below the words">
     <br>
-    <sub>Left to right: past a wall, swim off, dive.</sub>
+    <sub>In order: past a wall, swim off, dive.</sub>
 </p>
 
 | Part | Shapes                        | Read as                                                                                                                            |
