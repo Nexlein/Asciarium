@@ -87,7 +87,7 @@ export const SHAPES = {
     /** A shrimp: its head's radius and its tail's at its end; its spine's length, longer by up to `longer` as far as
      * it curls; how far it bends curled up (degrees), and how far a little curled, a share of that; its tail's
      * segments, and its fan's rows; its legs and their length; how far its feelers reach forward, rise over its head
-     * and arch back, the inner one that share as long. */
+     * and arch back, or, curled up, rise `low` and sweep `forward` instead; the inner one that share as long. */
     shrimp: {
         head: [3.2, 3.6],
         tail: [1.2, 1.6],
@@ -102,6 +102,8 @@ export const SHAPES = {
         reach: [3, 5],
         rise: [6, 8],
         back: [10, 13],
+        low: [3.5, 5],
+        forward: [6, 9],
         inner: [0.7, 0.8]
     },
     /** A bottle: its neck's rows, and its body's, room for its message (`MESSAGE`) and a row. */
@@ -846,7 +848,7 @@ function standing(sizes: ShrimpSizes): Standing {
 /** A shrimp, its head on the left, cute rather than true: a thick body in segments, a dark eye, two long feelers
  * arched back over its head, a fan at its tail. Long or a little curled, it walks: its legs under its head, its feet
  * the lowest row, its head end lifted just enough to keep its tail no lower than its belly. Curled up, it rests where
- * it lies, without legs. */
+ * it lies, without legs, its feelers swept forward. */
 export function shrimp(random: Random): Figure {
     const shape = SHAPES.shrimp;
     const { way } = drawWeighted(
@@ -866,10 +868,11 @@ export function shrimp(random: Random): Figure {
     const legs = drawCount(random, shape.legs);
     const leg = drawCount(random, shape.leg);
     const walks = way !== 'curled';
+    // Its feelers' far end behind its face, arched back over its head; curled up, lower and ahead of it
     const feelers = {
         reach: within(random, shape.reach),
-        rise: within(random, shape.rise),
-        back: within(random, shape.back)
+        rise: within(random, walks ? shape.rise : shape.low),
+        back: walks ? within(random, shape.back) : -within(random, shape.forward)
     };
     const inner = within(random, shape.inner);
     const stand = walks ? standing(sizes) : undefined;
@@ -878,8 +881,8 @@ export function shrimp(random: Random): Figure {
     const eye = { x: Math.round(-head * 0.25), y: Math.round(-head * 0.35) };
     sheet.set(spot(eye.x, eye.y), 'K');
     sheet.set(spot(eye.x, eye.y + 1), 'k');
-    // Its feelers from its face, out forward and up, then arched back over its head; the inner one shorter, darker,
-    // so one of them shows on either theme's water. Its head's front and top lie as far from its middle
+    // Its feelers from its face, out forward and up, then on to their far end; the inner one shorter, darker, so one
+    // of them shows on either theme's water. Its head's front and top lie as far from its middle
     const rim = Math.round(-head);
     for (const [dx, higher, size, letter] of [
         [0, 0, 1, 'a'],

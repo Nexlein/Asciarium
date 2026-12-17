@@ -37,7 +37,7 @@ const BOUNDS: Readonly<Record<string, { wide: number; high: number }>> = {
     pebbles: { wide: 23, high: 6 },
     scallop: { wide: 17, high: 11 },
     seahorse: { wide: 10, high: 18 },
-    shrimp: { wide: 28, high: 24 },
+    shrimp: { wide: 28, high: 21 },
     snail: { wide: 16, high: 12 },
     spiral: { wide: 11, high: 11 },
     urchin: { wide: 17, high: 9 }
@@ -294,7 +294,9 @@ describe('the creatures', () => {
         }
         for (const { poses, faces } of drawnBy('shrimp')) {
             expect(faces).toBe('left');
-            expect(column(poses[0], 'k')).toBeLessThan(poses[0][0]!.length / 3);
+            // Its eye in the front half of its body, its feelers aside
+            const body = poses[0].flatMap((row) => Array.from(row).flatMap((letter, x) => (letter === 'o' ? [x] : [])));
+            expect(column(poses[0], 'k')).toBeLessThan((Math.min(...body) + Math.max(...body)) / 2);
         }
         for (const { poses, faces } of drawnBy('seahorse')) {
             expect(faces).toBe('right');
@@ -372,10 +374,12 @@ describe('shrimp', () => {
         }
     });
 
-    it('rests curled up in one still pose, without legs, about one in five', () => {
+    it('rests curled up in one still pose, without legs, its feelers swept forward, about one in five', () => {
         const curled = shrimps.filter(({ poses }) => poses.length === 1);
         for (const { poses } of curled) {
             expect(poses[0].join('')).not.toContain('g');
+            // Ahead of its face, the frontmost of it
+            expect(poses[0].some((row) => row[0] === 'a')).toBe(true);
         }
         expect(curled.length / shrimps.length).toBeGreaterThan(0.14);
         expect(curled.length / shrimps.length).toBeLessThan(0.26);
@@ -393,8 +397,8 @@ describe('shrimp', () => {
             expect(countIn(rows, 'q')).toBeGreaterThan(2);
             expect(countIn(rows, 'd')).toBeGreaterThan(2);
         }
-        // Its feelers arch over its head, the highest of it
-        for (const { poses } of shrimps) expect(topOf(poses[0], 'a')).toBe(0);
+        // A walker's feelers arch over its head, the highest of it
+        for (const { poses } of walkers) expect(topOf(poses[0], 'a')).toBe(0);
     });
 
     it('stands its legs out from its outline and keeps them darker than its belly', () => {
