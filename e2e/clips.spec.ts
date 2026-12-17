@@ -159,7 +159,8 @@ test('a pinch eaten', async ({ page }) => {
     await open(page);
     await page.getByRole('button', { name: en.tank.feed }).click();
     const tank = (await page.locator('.tank').boundingBox())!;
-    // Low and to the right, clear of the words
+    // A press on the water to the right, clear of the words: the pinch falls in at the surface above it, a ring on the
+    // water (`scatter` in src/tank/world/sim/meals.ts), and sinks
     const drop = { x: Math.round(tank.x + tank.width * 0.7), y: Math.round(tank.y + tank.height * 0.5) };
     // Each crumb's box at every frame, and the first gone: eaten, before any could fade on the sand
     await page.evaluate(() => {
@@ -183,9 +184,9 @@ test('a pinch eaten', async ({ page }) => {
     ).jsonValue()) as DOMRect;
     const eaten = seconds();
     await page.waitForTimeout(1000);
-    // From the drop, or the crumbs sinking when the fish took longer; the crop between the drop and the crumb eaten
-    const from = Math.max(at - 0.3, eaten - LENGTH);
-    const middle = { x: (drop.x + box.x + box.width / 2) / 2, y: (drop.y + box.y + box.height / 2) / 2 };
+    // From the press to the crumb eaten; the crop from the surface, where the pinch falls in, down to that crumb
+    const from = at - 0.3;
+    const middle = { x: (drop.x + box.x + box.width / 2) / 2, y: (tank.y + box.y + box.height / 2) / 2 };
     keep({
         name: 'feeding',
         from,
