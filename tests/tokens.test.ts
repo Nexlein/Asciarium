@@ -1,8 +1,8 @@
 // The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, as an
 // anemone takes it and as a fish does (src/tank/draw/chroma.ts), also on a fish's card of glass over the water and on
 // the row chosen in the list of fish, the bar reads on the water and its rays, and the no-JavaScript fallback for a
-// light system preference repeats Daylight's values exactly. The canvas draws in the page's monospace, and the ease
-// out is a cubic-bezier.
+// light system preference repeats Daylight's values exactly; a seabed shrimp's legs stand out from the water behind
+// them. The canvas draws in the page's monospace, and the ease out is a cubic-bezier.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -11,10 +11,14 @@ import { vividChroma } from '../src/tank/draw/chroma.ts';
 import { MONO } from '../src/tank/world/glyphs.ts';
 import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { THEMES } from '../src/ui/themes.ts';
+import { shrimp } from '../src/tank/seabed/figures.ts';
+import { STRAY } from '../src/tank/seabed/pixels.ts';
+import { seeded } from '../src/tank/world/chance.ts';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
 const waterCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/water.css'), 'utf8');
 const creaturesCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/creatures.css'), 'utf8');
+const seabedCss = readFileSync(resolve(import.meta.dirname, '../src/styles/seabed.css'), 'utf8');
 
 /** The custom properties and colour scheme declared in the first block that follows `selector`. */
 function block(selector: string): Record<string, string> {
@@ -331,6 +335,38 @@ describe('themes', () => {
             const failing = texts
                 .filter(([, text]) => contrast(text, raised(tokens)) < 4.5)
                 .map(([name, text]) => `${name}: ${contrast(text, raised(tokens)).toFixed(2)}:1`);
+            expect(failing).toEqual([]);
+        }
+    );
+
+    it.each(all)(
+        "%s: a seabed shrimp's legs, in every hue and stray a floor draws, stand out from the deep water and the far dunes",
+        (_, tokens) => {
+            // Its legs' tone as its dye gives it (src/tank/seabed/figures.ts), at each end of a floor's stray
+            // (src/tank/seabed/pixels.ts); behind them the water at the floor and the far dunes, see-through over it
+            // (src/styles/seabed.css)
+            const [{ hues, tones }] = shrimp(seeded(1)).dyes;
+            const leg: { l: number; c: number; turn?: number } | undefined = tones.g;
+            expect(leg, 'its legs').toBeDefined();
+            const { l, c, turn = 0 } = leg ?? { l: 0, c: 0 };
+            const dunes = /\.seabed-dunes \{[^}]*background: ([^;]+);[^}]*opacity: ([\d.]+);/.exec(seabedCss);
+            expect(dunes, '.seabed-dunes').not.toBeNull();
+            const water = evaluate('var(--water-deep)', tokens);
+            const unders = [water, over(evaluate(dunes?.[1] ?? '', tokens), Number(dunes?.[2]), water)];
+            const strays = [-STRAY.light, STRAY.light].flatMap((light) =>
+                STRAY.vivid.map((factor) => ({ light, factor }))
+            );
+            // One tone for both themes, between the dark water and the light: about 2.9:1 is the most it reaches as
+            // written, 2.83:1 at worst; a floor's stray takes it to about 2.36:1 at worst
+            const failing = hues
+                .flatMap(([low, high]) => Array.from({ length: high - low + 1 }, (__, at) => low + at))
+                .flatMap((hue) =>
+                    strays.flatMap(({ light, factor }) =>
+                        unders.map((under) => contrast(fromOklch(l + light, c * factor, hue + turn), under))
+                    )
+                )
+                .filter((ratio) => ratio < 2.3)
+                .map((ratio) => `${ratio.toFixed(2)}:1`);
             expect(failing).toEqual([]);
         }
     );

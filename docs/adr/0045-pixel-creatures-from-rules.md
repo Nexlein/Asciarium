@@ -1,6 +1,6 @@
 # ADR 0045: Pixel creatures from rules
 
-- Status: Accepted
+- Status: Superseded by [ADR 0049](0049-a-cuter-shrimp-that-walks-on-its-legs.md), partly: the shrimp's look and size
 - Date: 2026-12-15
 - Links: [ADR 0029](0029-small-creatures-are-pixel-art.md), [ADR 0030](0030-the-decor-is-generated-from-rules.md), [ADR 0028](0028-the-seabed-is-drawn-at-random.md)
 

@@ -42,7 +42,7 @@ export interface Seabed {
     /** Worms' plumes, each a character or, out and drawn in, motifs in pixels. */
     plumes: (Living & { ch: string; hue: number; motifs?: { open: Rows; shut: Rows } })[];
     clams: Creature[];
-    /** Pixel things that stand still: an anchor, a scallop, an urchin. */
+    /** Pixel things that stand still: an anchor, a scallop, an urchin, a shrimp curled up. */
     props: { col: number; row: number; look: Look }[];
     shrimps: Creature[];
     /** Eyes in a cave, open, and as they blink: in characters, or in pixels. */

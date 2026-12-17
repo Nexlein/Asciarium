@@ -30,7 +30,20 @@ import {
     turns
 } from './pieces.ts';
 import type { Flowers } from './pieces.ts';
-import { anchor, bottle, chest, clam, cockle, pebbles, scallop, seahorse, snail, spiral, urchin } from './figures.ts';
+import {
+    anchor,
+    bottle,
+    chest,
+    clam,
+    cockle,
+    pebbles,
+    scallop,
+    seahorse,
+    shrimp,
+    snail,
+    spiral,
+    urchin
+} from './figures.ts';
 import { ROAM, cellsOf, dress } from './pixels.ts';
 import type { Figure } from './pixels.ts';
 import { anemoneDrawing, countOf, mixedWith, starFigure, starShape, tubeFigure, withMotifs } from './twins.ts';
@@ -245,6 +258,13 @@ export function creature(lay: Lay, figure: Figure, list: Creature[], roam = 0): 
             list.push({ ...alive(lay, col + roam, lay.ground.surface(col)), look: dress(figure, lay.paint) });
         }
     };
+}
+
+/** A shrimp on the open sand: one that walks, with room to scuttle either way, a living thing; one curled up, still
+ * where it rests. */
+export function shrimpPart(lay: Lay): Part {
+    const figure = shrimp(lay.random);
+    return figure.poses.length > 1 ? creature(lay, figure, lay.seabed.shrimps, ROAM) : prop(lay, figure);
 }
 
 /** An anemone's foot, in columns either side of its core, and how far its tentacles reach either side. */
