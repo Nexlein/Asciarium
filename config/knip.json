@@ -3,5 +3,5 @@
     "entry": ["api/**/*.ts"],
     // Only CSS imports the fonts (src/styles/tokens.css, vite-plugins/head.ts preloads their files): knip reads no CSS
     "ignoreDependencies": ["@fontsource/ibm-plex-mono", "@fontsource-variable/schibsted-grotesk"],
-    "ignoreBinaries": ["actionlint", "shellcheck", "zizmor"]
+    "ignoreBinaries": ["actionlint", "ffmpeg", "shellcheck", "zizmor"]
 }
