@@ -8,7 +8,7 @@ A shared ASCII aquarium: every visitor adds one fish with a name, and everyone w
 
 ## Quick start
 
-Needs Git and [mise](https://mise.jdx.dev); Docker too for the visual and Redis tests (without it, CI runs them).
+Needs Git and [mise](https://mise.jdx.dev); Docker too for the visual and Redis tests (without it, CI runs them); ffmpeg for `npm run media:clips`.
 
 ```bash
 mise run setup   # Node and the hook tools (mise.toml), npm packages, Git hooks, Chromium
