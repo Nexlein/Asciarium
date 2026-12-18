@@ -69,6 +69,9 @@ export interface Store {
     report(input: ReportInput): Promise<ReportOutcome>;
     /** True while a hidden or reported fish waits for the owner. Also proves the store answers. */
     needsOwner(): Promise<boolean>;
+    /** True when this instance saw the store refuse a write for the plan's data size within `WRITES_REFUSED_SHOWN_MS`
+     * (server/rules.ts) of `now`: health says `full`, at no command. Reads still answer then, so nothing else tells. */
+    writesRefused(now: number): boolean;
     /** Drops what this instance keeps beside the store once its window ends: each request asks it first, so a network
      * hash kept in memory goes at the first request past its window
      * ([ADR 0006](../../docs/adr/0006-ip-hash-24-hours.md)). */

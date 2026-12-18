@@ -71,6 +71,9 @@ export const LIST_CACHE = 's-maxage=15, stale-while-revalidate=45, stale-if-erro
  * link given meanwhile is found within a minute ([ADR 0043](../docs/adr/0043-search-by-link.md)). */
 export const MISSING_CACHE = 's-maxage=15, stale-while-revalidate=45';
 export const HEALTH_CACHE = 's-maxage=300';
+/** How long health says `full` after this instance last saw Upstash refuse a write for the plan's data size: past four
+ * uptime checks, at no command ([ADR 0053](../docs/adr/0053-signs-the-store-outgrows-its-plan.md)). */
+export const WRITES_REFUSED_SHOWN_MS = DAY_MS;
 /** A search answers this many fish at most, the latest: enough to tell a few that share a link apart
  * ([ADR 0043](../docs/adr/0043-search-by-link.md)). */
 export const SEARCH_MOST = 10;

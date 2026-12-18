@@ -17,10 +17,11 @@
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { inspect, parseEnv } from 'node:util';
+import type { Fish } from '../shared/fish.ts';
 import { drawFish, isFishId } from '../shared/fish.ts';
 import { LINK_KINDS, LINKS } from '../shared/links.ts';
 import { REPORTS } from '../server/rules.ts';
-import { readBackup, summary } from '../server/store/backup.ts';
+import { oddNames, readBackup, summary } from '../server/store/backup.ts';
 import { RedisStore } from '../server/store/redis.ts';
 import type { Backup, FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
 
@@ -122,12 +123,29 @@ async function replaceQuestion(file: string, backup: Backup, io: Io): Promise<st
     return undefined;
 }
 
+/** The most odd names printed: a stricter rule may list thousands. */
+const ODD_SHOWN = 20;
+
+/** "2 names", "1 name". */
+const names = (count: number) => `${count} ${count === 1 ? 'name' : 'names'}`;
+
+/** The fish whose names today's rules would refuse or change (`oddNames`), one a line under `heading`, the first
+ * `ODD_SHOWN` only. JSON quotes each name, and a backup holds no control or separator character (backup.ts), so each
+ * stays on its own line as it reads. */
+function printOdd(odd: readonly Fish[], heading: string, io: Io): void {
+    if (odd.length === 0) return;
+    io.print(heading);
+    for (const fish of odd.slice(0, ODD_SHOWN)) io.print(`  #${fish.number} ${JSON.stringify(fish.name)} ${fish.id}`);
+    if (odd.length > ODD_SHOWN) io.print(`  and ${odd.length - ODD_SHOWN} more`);
+}
+
 /** Writes every fish to the file, which it replaces: one backup, so a fish deleted since leaves it. */
 async function exportTo(store: OwnerStore, file: string, io: Io): Promise<number> {
     const backup = await store.backup();
     const text = `${JSON.stringify(backup, undefined, 2)}\n`;
     // A fish that changed between two reads (made, hidden, swapped) can make a backup that would not load back
-    if (!readBackup(text, Date.now())) {
+    const written = readBackup(text, Date.now());
+    if (!written) {
         io.print('The database changed during the export: nothing written. Run it again.');
         return 1;
     }
@@ -138,6 +156,9 @@ async function exportTo(store: OwnerStore, file: string, io: Io): Promise<number
     }
     await io.write(file, text);
     io.print(`Saved ${summary(backup)}, to ${file}.`);
+    const odd = oddNames(written);
+    const kept = odd.length === 1 ? 'kept as it is' : 'kept as they are';
+    printOdd(odd, `${names(odd.length)} today's name rules would refuse or change, ${kept}:`, io);
     return 0;
 }
 
@@ -148,7 +169,11 @@ async function importFrom(store: OwnerStore, file: string, io: Io): Promise<numb
         io.print(`${file}: not a backup from \`npm run moderate -- export\`.`);
         return 1;
     }
-    if (!(await io.ask(`Load ${summary(backup)}, into this database?`))) {
+    const odd = oddNames(backup);
+    printOdd(odd, `${names(odd.length)} today's name rules would refuse or change:`, io);
+    // "those 2 names as they are", "that name as it is": said with the question, then once they are loaded
+    const asIs = odd.length === 1 ? 'that name as it is' : `those ${names(odd.length)} as they are`;
+    if (!(await io.ask(`Load ${summary(backup)}, into this database${odd.length === 0 ? '' : `, ${asIs}`}?`))) {
         io.print('Nothing done.');
         return 0;
     }
@@ -156,7 +181,11 @@ async function importFrom(store: OwnerStore, file: string, io: Io): Promise<numb
         io.print('This database already holds fish: nothing done. Import only into an empty one.');
         return 1;
     }
-    io.print(OUTCOMES.done);
+    io.print(
+        odd.length === 0
+            ? OUTCOMES.done
+            : `Done, ${asIs}. Delete any you would not keep: npm run moderate -- delete <id>.`
+    );
     return 0;
 }
 

@@ -46,7 +46,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → tank/pixel-art/cursors
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
 - **gallery.ts** (17) — A gallery of real floors, to judge the decor's variety by eye (e2e/gallery.spec.ts): the production build in Chromium, a floor from each ...
-- **moderate.ts** (281) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
+- **moderate.ts** (310) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
   - exports: Io, moderate, errorText, writeWhole, readEnv
   - → shared/fish, shared/links, server/rules, server/store/backup, server/store/redis, server/store/store
 - **playwright-image.ts** (99) — Playwright's Docker image, pinned by digest here and nowhere else: the browser tests (.github/workflows/ci.yml) and the visual tests (scr...
@@ -70,7 +70,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: json, PRIVATE, noContent, fail, refuseUncached, checkOrigin, checkJsonType, readBody, readWrite
   - → shared/api, shared/json, server/rules
   - ← server/limits, server/links, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/routes/search, server/serve
-- **instance-limit.ts** (50) — The first guard of every route, before any Redis call ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)): how many requests one...
+- **instance-limit.ts** (61) — The first guard of every route, before any Redis call ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)): how many requests one...
   - exports: InstanceLimit
   - → server/limits, server/network, server/rules, shared/time
   - ← server/router, server/routes/search, server/serve, vite-plugins/api
@@ -86,17 +86,17 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Network, networksOf, clientNetworks, utcDay, utcHour, hashNetwork
   - → server/sign
   - ← server/instance-limit, server/limits, server/routes/fish, server/routes/me, server/routes/report, server/routes/search, server/serve, server/store/memory, server/store/redis
-- **router.ts** (79) — Every route of the API, one table: `api/index.ts` answers all of them as one Vercel Function (vercel.json rewrites every address under /a...
+- **router.ts** (78) — Every route of the API, one table: `api/index.ts` answers all of them as one Vercel Function (vercel.json rewrites every address under /a...
   - exports: ROUTES, answer
   - → shared/api, server/http, server/instance-limit, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/routes/search, server/serve, server/settings
   - ← api/index, vite-plugins/api
-- **rules.ts** (84) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
-  - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, MISSING_CACHE, HEALTH_CACHE, SEARCH_MOST, SEARCH_LIMITS
+- **rules.ts** (87) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+  - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, MISSING_CACHE, HEALTH_CACHE, WRITES_REFUSED_SHOWN_MS, SEARCH_MOST, SEARCH_LIMITS
   - → shared/time
-  - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/routes/search, server/store/contract
-- **serve.ts** (47) — Runs a route of the API (router.ts) with the settings of this function instance, once the store has forgotten what it kept past its windo...
-  - exports: Route, Context, serve
-  - → server/http, server/instance-limit, server/network, server/settings, server/store/store
+  - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/routes/search, server/serve, server/store/contract, server/store/redis
+- **serve.ts** (61) — Runs a route of the API (router.ts) with the settings of this function instance, once the store has forgotten what it kept past its windo...
+  - exports: Route, Context, SEARCHES, forgetPast, serve
+  - → server/http, server/instance-limit, server/network, server/rules, server/settings, server/store/store
   - ← server/router, server/routes/search
 - **settings.ts** (100) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
   - exports: Settings, SettingsResult, testSettings, readSettings, logProblems, settings
@@ -116,14 +116,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: listFish, findFish, createFish
   - → shared/api, shared/fish, shared/name, server/cookie, server/form-token, server/http, server/limits, server/links, server/network, server/rules, server/settings, server/store/store, server/words
   - ← server/router
-- **fixtures.ts** (158) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
+- **fixtures.ts** (163) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
   - exports: NOW, ISSUED, WatchedStore, RemovedStore, FailedCreateStore, watched, cookieFor, request, newFishBody
   - → server/cookie, server/form-token, server/settings, server/store/memory, server/store/store, shared/fish, shared/links, shared/search, shared/site, tests/fixtures
 - **form-token.ts** (9) — GET /api/form-token: a token for the form, fetched when it opens; no Redis ([ADR 0007](../../docs/adr/0007-no-captcha.md)).
   - exports: formToken
   - → shared/api, server/form-token, server/http, server/settings
   - ← server/router
-- **health.ts** (24) — GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold and the store answers, and whether someth...
+- **health.ts** (27) — GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold, the store answers and takes writes, and ...
   - exports: misconfigured, health
   - → shared/api, server/http, server/rules, server/settings
   - ← server/router
@@ -135,29 +135,29 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: report
   - → shared/fish, shared/time, server/cookie, server/http, server/limits, server/network, server/rules, server/settings
   - ← server/router
-- **search.ts** (24) — GET /api/search/{kind}/{name}, the swimming fish with a link ([API](../../docs/api.md), [ADR 0043](../../docs/adr/0043-search-by-link.md)).
+- **search.ts** (26) — GET /api/search/{kind}/{name}, the swimming fish with a link ([API](../../docs/api.md), [ADR 0043](../../docs/adr/0043-search-by-link.md)).
   - exports: searchFish
   - → shared/api, shared/search, server/http, server/instance-limit, server/network, server/rules, server/serve
   - ← server/router
 - tests: fish.test.ts, form-token.test.ts, health.test.ts, me.test.ts, report.test.ts, search.test.ts
 
 ## server/store
-- **backup.ts** (66) — A backup file of `npm run moderate -- export`, read back for `import` ([ADR 0017](../../docs/adr/0017-backup-the-fish-only.md)): the file...
-  - exports: readBackup, summary
+- **backup.ts** (91) — A backup file of `npm run moderate -- export`, read back for `import` ([ADR 0017](../../docs/adr/0017-backup-the-fish-only.md)): the file...
+  - exports: BACKUP_NAME_MAX, readBackup, oddNames, summary
   - → shared/fish, shared/json, shared/name, shared/time, server/store/store
   - ← scripts/moderate
 - **contract.ts** (552) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
   - exports: storeContract
   - → shared/fish, shared/time, server/rules, server/store/store, tests/fixtures
-- **memory.ts** (247) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
+- **memory.ts** (252) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
   - → shared/fish, shared/links, shared/search, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
-- **redis.ts** (530) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+- **redis.ts** (563) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: RedisStore
-  - → shared/api, shared/fish, shared/links, shared/search, shared/json, shared/time, server/network, server/store/store
+  - → shared/api, shared/fish, shared/links, shared/search, shared/json, shared/time, server/network, server/rules, server/store/store
   - ← scripts/moderate, server/settings
-- **store.ts** (154) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
+- **store.ts** (157) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
   - exports: FishState, Counter, ReportInput, ReportOutcome, Store, Waiting, OwnerOutcome, Backup, LoadOutcome, OwnerStore, idAndNumber, byNumber, cleanFish, LOADED_TTL_S, AUTO_HIDDEN_TTL_S, StoreUnavailable
   - → shared/fish, shared/links, shared/search, shared/time
   - ← scripts/moderate, server/limits, server/routes/fish, server/routes/fixtures, server/serve, server/settings, server/store/backup, server/store/contract, server/store/memory, server/store/redis
@@ -172,7 +172,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← server/words
 
 ## shared
-- **api.ts** (178) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
+- **api.ts** (179) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
   - exports: FishList, readFishList, FOUND_PATH, SEARCH_PATH, FoundFish, readFoundFish, readMe, NewFish, SentLinks, LinksChange, Created, Me, OwnFish, fishOf, Report, LINKS_STORE_CALLS, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, REPORT_STORE_CALLS, Health, ERRORS, NameRefusal, LinkRefusal, ApiError
   - → shared/fish, shared/json, shared/links, shared/name, shared/time
   - ← e2e/answers, server/form-token, server/http, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/search, server/store/redis, shared/search, tank/arrivals, tank/client, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/tank, tank/words, tank/world/cast, tank/world/school
@@ -187,7 +187,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: LINK_INPUT_MAX, LINK_ERRORS, LinkError, LinkResult, LINKS, LinkKind, LINK_KINDS, Links, readLink, checkLinks, readLinks
   - → shared/json
   - ← scripts/moderate, server/links, server/routes/fixtures, server/store/memory, server/store/redis, server/store/store, shared/api, shared/fish, shared/search, i18n/en, tank/card/link-rows, tank/client, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/words
-- **name.ts** (76) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
+- **name.ts** (77) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
   - exports: NAME_INPUT_MAX, NAME_MAX, NAME_ERRORS, NameError, nameLength, foldName, normalName, checkName
   - ← server/routes/fish, server/store/backup, server/words, shared/api, tank/card/postcard, tank/client, tank/maker/maker-fields, tank/words
 - **search.ts** (52) — A search for a fish by its link (docs/adr/0043-search-by-link.md), for the page and the server alike: what a visitor types read to one se...

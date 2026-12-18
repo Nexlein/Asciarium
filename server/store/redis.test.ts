@@ -243,6 +243,46 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             expect(Math.max(...sizes)).toBeLessThan(1_000_000);
         });
 
+        it('exports thousands of fish in a few commands: the swimming ones by pages of the tank, the others one by one', async () => {
+            const clean = await fresh();
+            const fish = Array.from({ length: 2500 }, (_, number): FishState => {
+                const made = cleanFish(newFish(`Fish ${number}`), number);
+                if (number === 7) return { status: 'removed', id: made.id, number };
+                return number === 11 ? { status: 'hidden', fish: made } : { status: 'swimming', fish: made };
+            });
+            const waiting = fish.flatMap((state) => (state.status === 'hidden' ? [state.fish.id] : []));
+            const backup: Backup = { version: 1, made: 2500, fish, waiting };
+            expect(await clean.load(backup)).toBe('done');
+            let commands = 0;
+            const store = new RedisStore(url, token, (input, init) => {
+                commands += (JSON.parse(typeof init?.body === 'string' ? init.body : '[]') as unknown[]).length;
+                return fetch(input, init);
+            });
+            expect(await store.backup()).toEqual(backup);
+            // 3 pages of the tank, a few SCAN pages, the 2 fish not swimming, then the count and the waiting list
+            expect(commands).toBeLessThan(20);
+        });
+
+        it('reads again from its own key a fish hidden after its page of the tank was read', async () => {
+            const clean = await fresh();
+            const fish = await clean.create(newFish('Nemo'));
+            let hidden = false;
+            const store = new RedisStore(url, token, async (input, init) => {
+                const response = await fetch(input, init);
+                if (!hidden && typeof init?.body === 'string' && init.body.includes('ZRANGE')) {
+                    hidden = true;
+                    await clean.hide(fish.id);
+                }
+                return response;
+            });
+            expect(await store.backup()).toEqual({
+                version: 1,
+                made: 1,
+                fish: [{ status: 'hidden', fish }],
+                waiting: [fish.id]
+            });
+        });
+
         it('says done when the last batch ran but its answer was lost, and again the same day', async () => {
             const clean = await fresh();
             const fish = Array.from({ length: 1500 }, (_, number): FishState => ({
@@ -366,6 +406,34 @@ describe('redis: the REST calls', () => {
         await expect(new RedisStore('https://x.test', 't', fetchFn).needsOwner()).rejects.toBeInstanceOf(
             StoreUnavailable
         );
+    });
+
+    describe('a write refused for the data size', () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it.each([
+            ['on a command', answer(200, [{ error: 'ERR DB capacity quota exceeded' }])],
+            ['on the whole request', answer(400, { error: 'ERR DB capacity quota exceeded' })]
+        ])('is remembered %s for a day after the last one, at no command', async (_label, fetchFn) => {
+            vi.useFakeTimers({ now: Date.UTC(2026, 11, 18, 9, 0), toFake: ['Date'] });
+            const store = new RedisStore('https://x.test', 't', fetchFn);
+            expect(store.writesRefused(Date.now())).toBe(false);
+            await expect(store.spendNonce('n', 60)).rejects.toBeInstanceOf(StoreUnavailable);
+            expect(store.writesRefused(Date.UTC(2026, 11, 19, 8, 59))).toBe(true);
+            expect(store.writesRefused(Date.UTC(2026, 11, 19, 9, 0))).toBe(false);
+        });
+
+        it.each([
+            ['the month spent', answer(200, [{ error: 'ERR max requests limit exceeded' }])],
+            ['no answer', () => Promise.reject(new TypeError('fetch failed'))],
+            ['a command error', answer(200, [{ error: 'ERR wrong number of arguments' }])]
+        ])('is not said for %s', async (_label, fetchFn) => {
+            const store = new RedisStore('https://x.test', 't', fetchFn);
+            await expect(store.spendNonce('n', 60)).rejects.toBeInstanceOf(Error);
+            expect(store.writesRefused(Date.now())).toBe(false);
+        });
     });
 
     it.each([

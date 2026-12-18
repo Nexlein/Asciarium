@@ -1,6 +1,6 @@
 # ADR 0002: Upstash Redis in the EU, called over REST with fetch
 
-- Status: Superseded by [ADR 0020](0020-command-budget-per-network.md), partly: health's guards; by [ADR 0024](0024-keep-the-list-when-the-store-fails.md), partly: the list's cache
+- Status: Superseded by [ADR 0020](0020-command-budget-per-network.md), partly: health's guards; by [ADR 0024](0024-keep-the-list-when-the-store-fails.md), partly: the list's cache; by [ADR 0053](0053-signs-the-store-outgrows-its-plan.md), partly: health's `full`, answered before its read
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 

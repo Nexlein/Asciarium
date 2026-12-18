@@ -188,14 +188,15 @@ The list's search field ([The list](design.md#the-list)) looks for a fish by its
 
 ## Health
 
-`GET /api/health` answers `{ "status": "<status>" }`, never the error shape but for the [cache guard](#routes) (400 `bad-request`) and the count per network (429 `too-many`). Only the 200 answers are kept at the edge. The uptime check has two jobs ([Operations](operations.md#incidents-and-keys)): one fails when production is down, the other also when something waits for moderation.
+`GET /api/health` answers `{ "status": "<status>" }`, never the error shape but for the [cache guard](#routes) (400 `bad-request`) and the count per network (429 `too-many`). Only the 200 answers are kept at the edge. The uptime check has two jobs ([Operations](operations.md#incidents-and-keys)): one fails when production is down or its store refuses writes, the other also when something waits for moderation.
 
-| Status          | HTTP | When                                                                                             | Uptime check                                     |
-| --------------- | ---- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| `ok`            | 200  | the functions and the store answer                                                               | passes                                           |
-| `moderation`    | 200  | a hidden fish or a report waits for the owner; it says nothing more in public                    | its moderation job fails: GitHub mails the owner |
-| `unavailable`   | 503  | the store does not answer                                                                        | fails                                            |
-| `misconfigured` | 500  | a required setting is missing in production ([ADR 0011](adr/0011-environments-and-local-api.md)) | fails                                            |
+| Status          | HTTP | When                                                                                                                                  | Uptime check                                     |
+| --------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `ok`            | 200  | the functions and the store answer                                                                                                    | passes                                           |
+| `moderation`    | 200  | a hidden fish or a report waits for the owner; it says nothing more in public                                                         | its moderation job fails: GitHub mails the owner |
+| `full`          | 503  | this instance saw the store refuse a write for its data size within a day ([ADR 0053](adr/0053-signs-the-store-outgrows-its-plan.md)) | fails                                            |
+| `unavailable`   | 503  | the store does not answer                                                                                                             | fails                                            |
+| `misconfigured` | 500  | a required setting is missing in production ([ADR 0011](adr/0011-environments-and-local-api.md))                                      | fails                                            |
 
 The edge keeps an `ok` or `moderation` answer for a few minutes (`HEALTH_CACHE` in `server/rules.ts`, [ADR 0002](adr/0002-upstash-redis-over-rest.md)): a fish hidden just now shows as `moderation` only once that copy expires, and the next uptime run after that mails the owner. After the owner's changes, `moderation` lingers the same way.
 
@@ -229,13 +230,14 @@ A cookie whose fish the store no longer holds adds one command to a new fish. Re
 
 The worst cases, at today's values in `server/rules.ts`:
 
-| Who                                   | Commands a day | How                                                                                                                                                                                                         |
-| ------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| one address, in one function instance | about 1,610    | `LIMITS.fishPerAddress.day` fish at 19, `LIMITS.reportsPerAddress` reports at 24, `LIMITS.linksPerAddress` changes of links at 16, the rest of `INSTANCE_LIMITS.perAddressDay` at 2; 1,040 without the fish |
-| one block, in one function instance   | about 6,200    | the same with `fishPerBlock.day`, `reportsPerBlock`, `linksPerBlock` and `perBlockDay`; 4,300 without the fish                                                                                              |
-| the tank at its cap                   | 9,500          | `LIMITS.tankPerDay` fish at 19                                                                                                                                                                              |
-| the Free plan                         | about 16,700   | 500K a month over 30 days                                                                                                                                                                                   |
-| everything but new fish               | about 7,200    | what the cap leaves: some 3,600 visits with a fish (the list and `/api/me`), twice that without; the edge answers most lists (`LIST_CACHE`)                                                                 |
+| Who                                   | Commands a day | How                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| one address, in one function instance | about 1,610    | `LIMITS.fishPerAddress.day` fish at 19, `LIMITS.reportsPerAddress` reports at 24, `LIMITS.linksPerAddress` changes of links at 16, the rest of `INSTANCE_LIMITS.perAddressDay` at 2; 1,040 without the fish                                                                                                                          |
+| one block, in one function instance   | about 6,200    | the same with `fishPerBlock.day`, `reportsPerBlock`, `linksPerBlock` and `perBlockDay`; 4,300 without the fish                                                                                                                                                                                                                       |
+| the tank at its cap                   | 9,500          | `LIMITS.tankPerDay` fish at 19                                                                                                                                                                                                                                                                                                       |
+| the Free plan                         | about 16,700   | 500K a month over 30 days                                                                                                                                                                                                                                                                                                            |
+| everything but new fish               | about 7,200    | what the cap leaves: some 3,600 visits with a fish (the list and `/api/me`), twice that without; each region's edge answers most lists (`LIST_CACHE`), but see the next row                                                                                                                                                          |
+| the list, in each edge region         | up to 5,760    | one command per `s-maxage` of `LIST_CACHE` in each region whose edge serves it: Vercel keeps a copy per region ([CDN cache](https://vercel.com/docs/caching/cdn-cache)), maybe one per `Accept-Encoding` too ([ADR 0020](adr/0020-command-budget-per-network.md)). Two busy regions and the tank at its cap pass the Free plan's day |
 
 ## Errors
 

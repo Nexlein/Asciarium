@@ -121,10 +121,11 @@ export const MAKE_STORE_CALLS = 4;
 export const REPORT_STORE_CALLS = 3;
 
 /** `GET /api/health`: 200 with "ok", or with "moderation" while a hidden fish or a report waits for the owner; 503
- * with "unavailable" when the store does not answer; 500 with "misconfigured" when a required setting is missing in
- * production. Never the error shape. Anything but "ok" fails the uptime check. */
+ * with "full" while this instance saw the store refuse a write for its data size, or "unavailable" when the store does
+ * not answer; 500 with "misconfigured" when a required setting is missing in production. Never the error shape.
+ * Anything but "ok" fails the uptime check. */
 export interface Health {
-    status: 'ok' | 'moderation' | 'unavailable' | 'misconfigured';
+    status: 'ok' | 'moderation' | 'full' | 'unavailable' | 'misconfigured';
 }
 
 /** Every error code and its HTTP status. */

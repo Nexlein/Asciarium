@@ -25,13 +25,24 @@ export class InstanceLimit {
         this.#limits = limits;
     }
 
+    /** How many counts it keeps (a network's each), for the tests: none from a past day once `forget` ran. */
+    get kept(): number {
+        return this.#counts.size;
+    }
+
+    /** Drops every count once the UTC day changed. `admit` runs it, and every request runs it on both counts, the
+     * requests' and the searches' (`forgetPast` in serve.ts), whatever its route: no count outlives its day past this
+     * instance's next request, as the legal page says. */
+    forget(now: number): void {
+        const day = utcDay(now);
+        if (day === this.#day) return;
+        this.#day = day;
+        this.#counts.clear();
+    }
+
     /** Counts a request: undefined when it may go on, or the 429 to send. */
     admit(network: Network, ipKey: Uint8Array, now: number): Response | undefined {
-        const day = utcDay(now);
-        if (day !== this.#day) {
-            this.#day = day;
-            this.#counts.clear();
-        }
+        this.forget(now);
         const own = [
             { key: `block:${hashNetwork(ipKey, network.block, now)}`, max: this.#limits.perBlockDay },
             { key: `address:${hashNetwork(ipKey, network.address, now)}`, max: this.#limits.perAddressDay }

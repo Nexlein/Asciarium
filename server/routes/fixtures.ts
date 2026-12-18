@@ -80,6 +80,11 @@ export class WatchedStore implements Store {
         return this.inner.needsOwner();
     }
 
+    /** No call recorded: it costs no command. */
+    writesRefused(now: number): boolean {
+        return this.inner.writesRefused(now);
+    }
+
     forget(now: number): void {
         this.forgotten.push(now);
         this.inner.forget();

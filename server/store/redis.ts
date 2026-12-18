@@ -17,6 +17,7 @@ import type { Search } from '../../shared/search.ts';
 import { fieldsOf, parseJson } from '../../shared/json.ts';
 import { windowEnd } from '../../shared/time.ts';
 import { utcDay } from '../network.ts';
+import { WRITES_REFUSED_SHOWN_MS } from '../rules.ts';
 import type {
     Backup,
     Counter,
@@ -211,8 +212,9 @@ return 'done'`;
 /** Fish per request of an import: about 300 bytes each, far under Upstash's 10 MB a request. */
 const LOAD_BATCH = 1000;
 
-/** How many keys a SCAN page asks for: an export reads each page's fish in one request. */
-const SCAN_COUNT = 1000;
+/** How many fish, or keys, an export reads per request: a page of the tank is some 400 KB at most, so the export's
+ * memory in Upstash and each answer stay small however large the tank grows. */
+const EXPORT_PAGE = 1000;
 
 function evalCommand(script: string, keys: string[], args: (string | number)[]): Command {
     return ['EVAL', script, keys.length, ...keys, ...args];
@@ -222,7 +224,13 @@ function evalCommand(script: string, keys: string[], args: (string | number)[]):
  * then unavailable, not broken (https://upstash.com/docs/redis/troubleshooting/max_requests_limit,
  * https://upstash.com/docs/redis/troubleshooting/db_capacity_quota_exceeded). */
 function isQuota(message: string): boolean {
-    return /max (requests|commands).*limit|capacity quota exceeded/i.test(message);
+    return /max (requests|commands).*limit/i.test(message) || isFull(message);
+}
+
+/** Whether an error from Upstash refuses a write for the plan's data size: reads and deletes still answer
+ * (https://upstash.com/docs/redis/troubleshooting/db_capacity_quota_exceeded). */
+function isFull(message: string): boolean {
+    return /capacity quota exceeded/i.test(message);
 }
 
 export class RedisStore implements OwnerStore {
@@ -233,6 +241,8 @@ export class RedisStore implements OwnerStore {
      * as a refused attempt counts nowhere: asked again, it answers without a command
      * ([ADR 0020](../../docs/adr/0020-command-budget-per-network.md)). */
     readonly #full = new Map<string, number>();
+    /** When this instance last saw Upstash refuse a write for the data size (ms): health tells it, at no command. */
+    #refusedAt = Number.NEGATIVE_INFINITY;
 
     constructor(url: string, token: string, fetchFn: typeof fetch = fetch) {
         this.#url = url.replace(/\/+$/, '');
@@ -263,12 +273,14 @@ export class RedisStore implements OwnerStore {
         if (!response.ok) {
             const message = fieldsOf(body)?.error;
             const error = `Upstash answered ${response.status}${typeof message === 'string' ? `: ${message}` : ''}`;
+            if (isFull(error)) this.#refusedAt = Date.now();
             if (response.status >= 500 || response.status === 429 || isQuota(error)) throw new StoreUnavailable(error);
             throw new Error(error);
         }
         if (!Array.isArray(body) || body.length !== commands.length) throw new Error('Upstash: unexpected answer');
         return body.map((item: { result?: unknown; error?: unknown }) => {
             if (typeof item.error === 'string') {
+                if (isFull(item.error)) this.#refusedAt = Date.now();
                 throw isQuota(item.error) ? new StoreUnavailable(item.error) : new Error(`Redis: ${item.error}`);
             }
             return item.result;
@@ -288,6 +300,10 @@ export class RedisStore implements OwnerStore {
     /** One command's answer that is a list of the tank's members: each a fish's JSON. */
     async #fishList(command: Command): Promise<Fish[]> {
         return (await this.#strings(command)).map(parseFish);
+    }
+
+    writesRefused(now: number): boolean {
+        return now - this.#refusedAt < WRITES_REFUSED_SHOWN_MS;
     }
 
     async list(count: number): Promise<Fish[]> {
@@ -449,38 +465,55 @@ export class RedisStore implements OwnerStore {
     }
 
     async backup(): Promise<Backup> {
-        // SCAN may name a key twice: the map keeps one state per id
         const states = new Map<string, FishState>();
+        // The swimming fish, from the tank by pages of numbers: one command a page, not one a fish
+        let after = Number.NEGATIVE_INFINITY;
+        for (;;) {
+            const from = after === Number.NEGATIVE_INFINITY ? '-inf' : `(${after}`;
+            // oxlint-disable-next-line no-await-in-loop -- each page starts past the last number of the one before
+            const page = await this.#fishList(['ZRANGE', 'tank', from, '+inf', 'BYSCORE', 'LIMIT', 0, EXPORT_PAGE]);
+            for (const fish of page) states.set(fish.id, { status: 'swimming', fish });
+            const last = page.at(-1);
+            // A page that does not move past the last one would come back for ever
+            if (!last || page.length < EXPORT_PAGE || last.number <= after) break;
+            after = last.number;
+        }
+        // Then every fish's key: only those the tank did not hold are read, the hidden and deleted ones, and a fish
+        // made meanwhile. SCAN may name a key twice: the map keeps one state per id
         let cursor = '0';
         do {
             // oxlint-disable-next-line no-await-in-loop -- each page names the next
-            const [next, keys] = (await this.#one(['SCAN', cursor, 'MATCH', 'fish:*', 'COUNT', SCAN_COUNT])) as [
+            const [next, keys] = (await this.#one(['SCAN', cursor, 'MATCH', 'fish:*', 'COUNT', EXPORT_PAGE])) as [
                 string,
                 string[]
             ];
             cursor = next;
-            const fields =
-                keys.length === 0
-                    ? []
-                    : // oxlint-disable-next-line no-await-in-loop -- one request per page keeps each one small
-                      await this.run(keys.map((key) => ['HMGET', key, 'status', 'json', 'number']));
-            for (const [at, key] of keys.entries()) {
-                const id = key.slice('fish:'.length);
-                const state = stateOf(id, fields[at]);
-                if (state) states.set(id, state);
-            }
+            const others = keys.map((key) => key.slice('fish:'.length)).filter((id) => !states.has(id));
+            // oxlint-disable-next-line no-await-in-loop -- one request per page keeps each one small
+            await this.#readInto(others, states);
         } while (cursor !== '0');
         // Read last: a fish made meanwhile is left out, but its number stays taken
-        const [made, waiting] = await this.run([
+        const [made, read] = await this.run([
             ['GET', 'fish-made'],
             ['SMEMBERS', 'moderation']
         ]);
-        return {
-            version: 1,
-            made: Number(made ?? 0),
-            fish: [...states.values()].toSorted(byNumber),
-            waiting: (waiting as string[]).toSorted()
-        };
+        const waiting = (read as string[]).toSorted();
+        // A fish hidden after its page of the tank was read waits for the owner: its own key says so
+        await this.#readInto(
+            waiting.filter((id) => states.get(id)?.status === 'swimming'),
+            states
+        );
+        return { version: 1, made: Number(made ?? 0), fish: [...states.values()].toSorted(byNumber), waiting };
+    }
+
+    /** Reads these fish's own keys, in one request, into `states`: a key that holds no fish leaves its id out. */
+    async #readInto(ids: readonly string[], states: Map<string, FishState>): Promise<void> {
+        if (ids.length === 0) return;
+        const fields = await this.run(ids.map((id) => ['HMGET', `fish:${id}`, 'status', 'json', 'number']));
+        for (const [at, id] of ids.entries()) {
+            const state = stateOf(id, fields[at]);
+            if (state) states.set(id, state);
+        }
     }
 
     async load(backup: Backup): Promise<LoadOutcome> {

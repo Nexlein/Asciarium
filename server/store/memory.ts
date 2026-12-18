@@ -95,6 +95,11 @@ export class MemoryStore implements OwnerStore {
     /** Nothing kept beside the store: a preview's counters are the store itself, and expire as Redis's keys do. */
     forget(): void {}
 
+    /** The memory store has no data size to fill. */
+    writesRefused(_now: number): boolean {
+        return false;
+    }
+
     take(counters: readonly Counter[]): Promise<number> {
         const full = counters.findIndex(({ key, max }) => (this.#alive(key) ?? 0) >= max);
         if (full === -1) this.#countNow(counters);

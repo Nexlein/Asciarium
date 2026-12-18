@@ -135,7 +135,7 @@ export function readParts(value: unknown): FishParts | undefined {
 
 /** A fish from an untrusted value (an API answer, a backup file): its parts in their lists, a fish id, a whole number
  * from 0, a name, and the date as the server writes it (ISO 8601, UTC). Undefined when anything is off; whoever trusts
- * less checks more (server/store/backup.ts: the name rules, the clock). */
+ * less checks more (server/store/backup.ts: the name's length, the clock). */
 export function readFish(value: unknown): Fish | undefined {
     const parts = readParts(value);
     const fields = fieldsOf(value);

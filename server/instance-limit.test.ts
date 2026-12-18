@@ -63,6 +63,15 @@ describe('InstanceLimit', () => {
         expect(send(limit, '192.0.2.1', 4, Date.UTC(2026, 11, 6))).toBe(3);
     });
 
+    it("forgets a past day's counts when asked, as every request asks it, and keeps today's", () => {
+        const limit = new InstanceLimit();
+        send(limit, '203.0.113.7', 2);
+        limit.forget(noon + HOUR_S * 1000);
+        expect(limit.kept).toBe(2);
+        limit.forget(Date.UTC(2026, 11, 6));
+        expect(limit.kept).toBe(0);
+    });
+
     it('a refused request counts nothing', () => {
         const limit = new InstanceLimit();
         send(limit, '203.0.113.7', INSTANCE_LIMITS.perAddressDay + 50);
