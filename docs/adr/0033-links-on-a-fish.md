@@ -1,6 +1,6 @@
 # ADR 0033: Links on a fish
 
-- Status: Accepted
+- Status: Superseded by [ADR 0050](0050-names-and-links-that-pass-for-the-site.md), partly: what a link may hold
 - Date: 2026-12-12
 - Links: [ADR 0003](0003-one-fish-per-browser-signed-cookie.md), [ADR 0004](0004-moderation.md), [ADR 0005](0005-strict-csp-no-third-party.md), [ADR 0010](0010-accessibility-and-motion.md), [ADR 0017](0017-backup-the-fish-only.md), [ADR 0019](0019-list-in-words.md)
 

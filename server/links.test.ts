@@ -21,6 +21,79 @@ describe('isRefusedLink', () => {
         expect(isRefusedLink('site', 'https://example.com/%E0%A4%A')).toBe(false);
     });
 
+    it.each([
+        'https://www.pornhub.com',
+        'https://pornhub.org/x',
+        'https://xvideos.com',
+        'https://xnxx.com',
+        'https://xhamster46.desi',
+        'https://onlyfans.com/x',
+        'https://chaturbate.com',
+        'https://erome.com',
+        'https://redtube.com',
+        'https://youporn.com',
+        'https://spankbang.com',
+        'https://bongacams.com',
+        'https://fansly.com',
+        'https://hqporner.com',
+        'https://beeg.com',
+        'https://txxx.com',
+        'https://manyvids.com',
+        'https://cam4.com',
+        'https://tube8.com'
+    ])('refuses a well-known adult site: %s', (site) => expect(isRefusedLink('site', site)).toBe(true));
+
+    it.each([
+        'https://asciarium.nexlein.dev.evil.com/claim',
+        'https://nexlein.dev.example.com',
+        'https://nexle1n.dev',
+        'https://nexiein.dev',
+        'https://nexlein-dev.com',
+        'https://asciarium.com',
+        'https://asc1arium.example.org',
+        'https://www.nexlein.devs.io'
+    ])('refuses a host that passes for the site’s: %s', (site) => expect(isRefusedLink('site', site)).toBe(true));
+
+    it('refuses an account whose name passes for the site’s', () => {
+        expect(isRefusedLink('github', 'asciarium')).toBe(true);
+        expect(isRefusedLink('github', 'asciarium-staff')).toBe(true);
+        expect(isRefusedLink('github', 'nexle1n')).toBe(true);
+        expect(isRefusedLink('linkedin', 'asciarium-official')).toBe(true);
+        // The owner's GitHub name is his account there only: on LinkedIn it would be someone else's
+        expect(isRefusedLink('linkedin', 'nexlein')).toBe(true);
+    });
+
+    it('takes the owner’s own accounts', () => {
+        expect(isRefusedLink('github', 'Nexlein')).toBe(false);
+        expect(isRefusedLink('github', 'nexlein')).toBe(false);
+        expect(isRefusedLink('linkedin', 'nielsen-cb')).toBe(false);
+    });
+
+    it('reads a number of 7 digits or more as an id, not a word; a shorter one may pad a code', () => {
+        expect(isRefusedLink('site', 'https://x.com/someone/status/1814886012345678901')).toBe(false);
+        expect(isRefusedLink('site', 'https://example.com/p/2148812')).toBe(false);
+        expect(isRefusedLink('site', 'https://example.com/1488')).toBe(true);
+        expect(isRefusedLink('site', 'https://example.com/14888')).toBe(true);
+        expect(isRefusedLink('site', 'https://example.com/a148814')).toBe(true);
+        // The cost: a short id that holds a code
+        expect(isRefusedLink('site', 'https://example.com/item/21488')).toBe(true);
+    });
+
+    it('takes innocent words that a new entry could be read across', () => {
+        expect(isRefusedLink('site', 'https://maxhamster.com')).toBe(false);
+        expect(isRefusedLink('site', 'https://six-hamsters.fr')).toBe(false);
+        expect(isRefusedLink('site', 'https://example.com/ratons-laveurs')).toBe(false);
+    });
+
+    it('takes the site’s own hosts, and hosts that only hold a staff word or the old name', () => {
+        expect(isRefusedLink('site', 'https://nexlein.dev/projects')).toBe(false);
+        expect(isRefusedLink('site', 'https://asciarium.nexlein.dev')).toBe(false);
+        expect(isRefusedLink('site', 'https://staff.example.edu/ada')).toBe(false);
+        expect(isRefusedLink('site', 'https://admin.example.com')).toBe(false);
+        expect(isRefusedLink('site', 'https://my-aquarium.fr')).toBe(false);
+        expect(isRefusedLink('site', 'https://jerome.example.com')).toBe(false);
+    });
+
     it('takes a reserved name, the owner’s own site, and words that only hold a listed one', () => {
         expect(isRefusedLink('site', 'https://nexlein.dev')).toBe(false);
         expect(isRefusedLink('github', 'Nexlein')).toBe(false);

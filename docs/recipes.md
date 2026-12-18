@@ -58,7 +58,7 @@ A kind of link a fish may carry: Bluesky, Mastodon ([ADR 0033](adr/0033-links-on
 1. `shared/links.ts`: an entry in `LINKS`: `read` (what a visitor types, to the value kept or why not; a value kept reads back to itself), `href` (the https address, built from the value) and `shown` (what the card shows beside the kind's name, which `read` takes back).
 2. `src/i18n/en.ts` and `fr.ts`: in `links`, its name (`kinds`), a placeholder and the sentence when it is no address of that kind (`notA`).
 3. `shared/links.test.ts`: what it takes and refuses, and its entry in the tests that go over every kind.
-4. A kind that takes a free address, as a site does: the server's list of link shorteners (`isRefusedLink` in `server/links.ts`) and the field's `autocomplete` (`linkField` in `src/tank/maker/link-fields.ts`) treat the site alone.
+4. A kind that takes a free address, as a site does: the server's list of link shorteners and its check of look-alike hosts (`isRefusedLink` in `server/links.ts`) and the field's `autocomplete` (`linkField` in `src/tank/maker/link-fields.ts`) treat the site alone. Any other kind's name may not hold the site's or the owner's name (`passesForTheSite`), unless it is one of the owner's own accounts there.
 5. `docs/api.md` names the kinds; the legal notice (`legal` in `src/i18n/en.ts` and `fr.ts`), if it names them: the owner signs it off.
 
 A kind a visitor may search a fish by, as LinkedIn and GitHub ([ADR 0043](adr/0043-search-by-link.md)), names its site in each of these places:
