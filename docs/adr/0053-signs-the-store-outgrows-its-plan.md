@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-18
-- Links: supersedes [ADR 0043](0043-search-by-link.md), partly; [ADR 0002](0002-upstash-redis-over-rest.md), [ADR 0004](0004-moderation.md), [ADR 0052](0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md)
+- Links: supersedes [ADR 0043](0043-search-by-link.md) and [ADR 0002](0002-upstash-redis-over-rest.md), partly; [ADR 0004](0004-moderation.md), [ADR 0052](0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md)
 
 ## Context
 
@@ -24,5 +24,5 @@
 - Health costs what it did: one command each time the edge misses, none when it says `full`. Its 503 is kept by no cache, so the next uptime run sees it.
 - The alert lasts up to a day after the last refused write, also once the plan is raised; a write that passes does not clear it.
 - A quiet tank may refuse no write for a while, so health may say `ok` on a full database until a visitor tries; Upstash's console shows the data size.
-- ADR 0043 is superseded in part: when the index by link comes.
+- ADR 0043 is superseded in part: when the index by link comes. ADR 0002 too: while health says `full`, it answers before its read, so for that day it shows neither a dead store nor moderation; the uptime check fails all the same.
 - Revisit if Upstash documents its script limits, or the fish move to a paid plan.
