@@ -11,7 +11,19 @@ export const RESERVED_WORDS: readonly string[] = ['admin', 'owner'];
 
 /** Short words too strong to pass even inside another one ("fishfuck"), at the cost of a rare innocent name. Every
  * other word of 4 letters or fewer counts only as a whole word, so Butterfly, Spoon, Grape or Peacock swim. */
-export const ANYWHERE_EVEN_SHORT: readonly string[] = ['fuck', 'shit', 'cunt', 'twat', 'wank', 'jizz', 'slut'];
+export const ANYWHERE_EVEN_SHORT: readonly string[] = [
+    'fuck',
+    'shit',
+    'cunt',
+    'twat',
+    'wank',
+    'jizz',
+    'slut',
+    // Hate codes of digits, which no whole word could hold alone (a name needs a letter): 14 words and 88, Heil Hitler,
+    // and its reverse (https://www.adl.org/resources/hate-symbol/1488). Fish 21488 is refused with them
+    '1488',
+    '8814'
+];
 
 /** The owner's own words, added to the lists: spellings the lists miss, hate, and French and English abbreviations.
  * Those of 4 letters or fewer count as whole words only. The repo is public: no person's name here; hide a fish that
@@ -48,6 +60,65 @@ export const OWNER_WORDS: readonly string[] = [
     'youpin',
     'bamboula',
     'tarlouze',
+    'niqqa',
+    'nibba',
+    'nigguh',
+    'niga',
+    'kikes',
+    'dyke',
+    'phag',
+    'retarded',
+    'gasthejews',
+    'holohoax',
+    'fuhrer',
+    'fuehrer',
+    'klan',
+    'pedo',
+    'paedo',
+    'tafiole',
+    'tantouze',
+    'fiotte',
+    'lopette',
+    'ratonnade',
+    'chinetoque',
+    'niakoue',
+    'salearabe',
+    'salejuif',
+    // Hate codes with letters: 88 with SS or HH, 14 words, white pride world wide
+    // (https://www.adl.org/resources/hate-symbols/search)
+    'ss88',
+    'hh88',
+    'ss1488',
+    '14words',
+    'wpww',
+    // Self-harm incitement
+    'killyourself',
+    'killurself',
+    'killyoself',
+    'killyaself',
+    'hangyourself',
+    'neckyourself',
+    'drinkbleach',
+    'suicidetoi',
+    'vatesuicider',
+    'vatependre',
+    // Sexual words the lists miss: one couille, porn with two letters swapped
+    'couille',
+    'pron',
+    // Well-known adult sites, so none is a fish's site: the adult category of Similarweb's top websites, December 2026
+    // (https://www.similarweb.com/top-websites/adult/), and two of the oldest, redtube and youporn
+    'pornhub',
+    'xvideos',
+    'xhamster',
+    'xnxx',
+    'ixxx',
+    'stripchat',
+    'eporner',
+    'chaturbate',
+    'onlyfans',
+    'faphouse',
+    'tnaflix',
+    'youporn',
     // French insults and slang
     'batard',
     'zob',
@@ -57,7 +128,33 @@ export const OWNER_WORDS: readonly string[] = [
 
 /** The owner's words refused only as a whole word, at any length: run together, as a name reads in lower case
  * ("mydick" is the known limit), their letters could stand across two innocent words (Big Asset, Fat Assassin). */
-export const WHOLE_WORDS: readonly string[] = ['dumbass', 'jackass', 'fatass', 'smartass', 'bigass'];
+export const WHOLE_WORDS: readonly string[] = [
+    'dumbass',
+    'jackass',
+    'fatass',
+    'smartass',
+    'bigass',
+    // Slurs, hate and self-harm incitement that names read across (Sara Howard, Bayou Treasure, Chin Tokyo,
+    // Tortue Toinette)
+    'raton',
+    'ratons',
+    'youtre',
+    'chintok',
+    'rahowa',
+    '88ss',
+    'tuetoi',
+    'pendstoi',
+    // Insults and sexual words that names read across (Bacon Asset, Monique Rose, Jasper Martin, Tess Eggs)
+    'conasse',
+    'niquer',
+    'sperm',
+    'seggs',
+    // Adult sites, which names read across (Jerome, Miss Avril, Fred Tuber, Live Jasmine)
+    'erome',
+    'missav',
+    'redtube',
+    'livejasmin'
+];
 
 /** Innocent words that hold a listed one. A match is excused only when it lies wholly inside one of them, within one
  * word of the name ("Twinklefuck" and "The Rapist" are still refused); an entry of several words matches them whole,
@@ -79,6 +176,13 @@ export const ALLOWED: readonly string[] = [
     'salopette',
     'pussycat',
     'moby dick',
+    // French for raccoon; Raton alone stays refused, as the slur
+    'raton laveur',
+    'sperm whale',
+    'van dyke',
+    // Flotte, Flotteur: a fleet, a float; to picnic, in French
+    'flotte',
+    'pique niquer',
     // Common words, or the stem of a family: Saltwater, Smartwatch, Nightwatch, Connect, Connexion, Amusement, Aboutissement,
     // Électrique, Symétrique, Specialist, Socialism, Chatterbox, Bitterling, Bitten, Chiller, Tilt, Trapping
     'saltwater',

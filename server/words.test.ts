@@ -70,7 +70,61 @@ describe('isRefusedName', () => {
         ['the same, spelled over words', 'd-u-m-b-a-s-s'],
         ['a strong word that an allowed one holds, without it', 'Twatch'],
         ['a hate phrase over two words', 'Sieg Heil'],
-        ['a French insult, accents or not', 'Bâtard']
+        ['a French insult, accents or not', 'Bâtard'],
+        // Slurs and hate, with the spellings that dodge the lists
+        ['a slur, with q for g', 'Niqqa'],
+        ['a slur, with b for g', 'Nibba'],
+        ['a slur, spelled by ear', 'Nigguh'],
+        ['a short slur', 'Niga'],
+        ['a hate phrase over three words', 'Gas the jews'],
+        ['a Nazi title, with its umlaut', 'Führer'],
+        ['a Nazi title, spelled out', 'Fuehrer'],
+        ['the Klan', 'Klan'],
+        ['a homophobic slur, with ph for f', 'Phag'],
+        ['a homophobic slur', 'Dyke'],
+        ['a French homophobic slur', 'Tafiole'],
+        ['a French racist slur alone', 'Raton'],
+        ['a French racist slur, plural', 'Ratons'],
+        ['a French racist slur, in a phrase', 'Sale Raton'],
+        ['an abbreviation of paedophile', 'Pedo'],
+        ['the same, in British spelling', 'Paedo'],
+        ['the same, accented', 'Pédo'],
+        ['a French antisemitic slur', 'Youtre'],
+        ['a French racist phrase', 'Sale arabe'],
+        ['an ableist slur', 'Retarded'],
+        // Hate codes: 14 words and 88, Heil Hitler (ADL)
+        ['a hate code', 'Fish 1488'],
+        ['a hate code inside a word', 'Ab1488'],
+        ['a hate code reversed', 'Fish 8814'],
+        ['a hate code after SS', 'SS 1488'],
+        ['the same, its numbers apart', 'SS 14 88'],
+        ['88 with SS', 'SS88'],
+        ['88 with SS, apart', 'SS 88'],
+        ['88 before SS', '88 SS'],
+        ['88 with HH', 'HH88'],
+        ['a hate slogan, by number', '14 Words'],
+        ['a hate acronym', 'Rahowa'],
+        ['a hate slogan', 'White Power'],
+        // Self-harm incitement
+        ['self-harm incitement', 'Kill yourself'],
+        ['the same, run together', 'Killurself'],
+        ['the same, in leetspeak', 'K1ll y0urs3lf'],
+        ['the same, other words', 'Hang yourself'],
+        ['self-harm incitement in French', 'Tue-toi'],
+        ['the same, run together', 'Tuetoi'],
+        ['the same, other words', 'Suicide toi'],
+        ['the same, again', 'Va te pendre'],
+        // Spellings of sexual words the lists miss
+        ['a misspelled French insult', 'Conasse'],
+        ['a French slang word, singular', 'Couille'],
+        ['a French verb, alone', 'Niquer'],
+        ['a sexual word alone', 'Sperm'],
+        ['sex, spelled to dodge', 'Seggs'],
+        ['porn, letters swapped', 'Pr0n'],
+        // Adult sites
+        ['an adult site', 'Pornhub'],
+        ['an adult site, with its domain', 'xnxx'],
+        ['an adult site, over two words', 'Only Fans']
     ])('refuses %s: %s', (_label, name) => {
         expect(refused(name)).toBe(true);
     });
@@ -151,7 +205,41 @@ describe('isRefusedName', () => {
         // Innocent words whose letters hold one the owner listed only as a whole word
         ['Big Asset'],
         ['Fat Assassin'],
-        ['Smart Assistant']
+        ['Smart Assistant'],
+        // Words and names near the new entries
+        ['Raton Laveur'],
+        ['RatonLaveur'],
+        ['Ratatouille'],
+        ['Sara Howard'],
+        ['Jasper Martin'],
+        ['Monique Rose'],
+        ['Sperm Whale'],
+        ['Spermwhale'],
+        ['Van Dyke'],
+        ['Jerome'],
+        ['Miss Avril'],
+        ['Fred Tuber'],
+        ['Tortue Toinette'],
+        ['Nibbles'],
+        ['Phage'],
+        ['Pedro'],
+        ['Torpedo'],
+        ['Encyclopaedia'],
+        ['Heilbronn'],
+        ['Clan'],
+        ['Couillard'],
+        ['Grenouille'],
+        ['Fish 88'],
+        ['Fish 14'],
+        ['Fish 2014'],
+        ['SS Fish'],
+        ['Skilled Fish'],
+        ['Flotteur'],
+        ['La Flotte'],
+        ['Pique-niquer'],
+        ['Bayou Treasure'],
+        ['Bacon Asset'],
+        ['Chin Tokyo']
     ])('lets %s swim', (name) => {
         expect(refused(name)).toBe(false);
     });
@@ -201,6 +289,12 @@ describe('isRefusedName', () => {
         expect(refused('Bigfu-ck')).toBe(false);
         // A long word read across two innocent ones
         expect(refused('You Pinch')).toBe(true);
+        // A hate code of digits alone is found inside one word, not over two
+        expect(refused('Fish 14 88')).toBe(false);
+        // ... and inside a longer number
+        expect(refused('Fish 21488')).toBe(true);
+        // Heil is not listed alone: leetspeak reads it as Hell
+        expect(refused('Heil')).toBe(false);
     });
 
     it('checks the hardest names of the longest length fast', () => {

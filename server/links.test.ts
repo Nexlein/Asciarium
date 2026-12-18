@@ -21,6 +21,19 @@ describe('isRefusedLink', () => {
         expect(isRefusedLink('site', 'https://example.com/%E0%A4%A')).toBe(false);
     });
 
+    it.each([
+        'https://www.pornhub.com',
+        'https://pornhub.org/x',
+        'https://xvideos.com',
+        'https://xnxx.com',
+        'https://xhamster46.desi',
+        'https://onlyfans.com/x',
+        'https://chaturbate.com',
+        'https://erome.com',
+        'https://redtube.com',
+        'https://youporn.com'
+    ])('refuses a well-known adult site: %s', (site) => expect(isRefusedLink('site', site)).toBe(true));
+
     it('takes a reserved name, the owner’s own site, and words that only hold a listed one', () => {
         expect(isRefusedLink('site', 'https://nexlein.dev')).toBe(false);
         expect(isRefusedLink('github', 'Nexlein')).toBe(false);
