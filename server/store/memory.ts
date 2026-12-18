@@ -130,6 +130,12 @@ export class MemoryStore implements OwnerStore {
         return Promise.resolve('hidden');
     }
 
+    flag(target: string): Promise<'flagged' | 'gone'> {
+        if (this.#fish.get(target)?.status !== 'swimming') return Promise.resolve('gone');
+        this.#moderation.add(target);
+        return Promise.resolve('flagged');
+    }
+
     /** Adds one to each counter, kept `ttl` seconds from its first: the take's, or the day's automatic hides. */
     #countNow(counters: readonly { key: string; ttl: number }[]): number[] {
         return counters.map(({ key, ttl }) => {

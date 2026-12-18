@@ -85,6 +85,13 @@ redis.call('HSET', KEYS[1], 'status', 'hidden')
 redis.call('ZREM', KEYS[2], redis.call('HGET', KEYS[1], 'json'))
 return 'hidden'`;
 
+// A report from a fish under a day old: the fish waits for the owner, if it swims. KEYS: the fish, `moderation`;
+// ARGV[1]: its id
+const FLAG = `
+if redis.call('HGET', KEYS[1], 'status') ~= 'swimming' then return 'gone' end
+redis.call('SADD', KEYS[2], ARGV[1])
+return 'flagged'`;
+
 // The owner's changes (scripts/moderate.ts). KEYS: the fish, the tank, `moderation`, its two report keys; ARGV[1]: its
 // id. A fish hidden by the owner waits for him like one hidden by reports
 const HIDE = `
@@ -388,6 +395,10 @@ export class RedisStore implements OwnerStore {
             AUTO_HIDDEN_TTL_S
         ];
         return (await this.#one(evalCommand(REPORT, keys, args))) as ReportOutcome;
+    }
+
+    async flag(target: string): Promise<'flagged' | 'gone'> {
+        return (await this.#one(evalCommand(FLAG, [`fish:${target}`, 'moderation'], [target]))) as 'flagged' | 'gone';
     }
 
     async needsOwner(): Promise<boolean> {

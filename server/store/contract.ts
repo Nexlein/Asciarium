@@ -280,6 +280,30 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect((await store.waiting(noon + DAY_MS, DAY_MS)).map(({ reporters }) => reporters)).toEqual([[], []]);
         });
 
+        it("puts a swimming fish a young fish reported in the owner's list, and counts no report", async () => {
+            const store = await fresh();
+            const fish = await store.create(newFish());
+            expect(await store.flag(fish.id)).toBe('flagged');
+            expect(await store.flag(fish.id)).toBe('flagged');
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish });
+            expect(await store.needsOwner()).toBe(true);
+            expect(await store.waiting(noon, DAY_MS)).toEqual([
+                { state: { status: 'swimming', fish }, blocks: 0, reporters: [] }
+            ]);
+            // Hiding it still takes reports from 3 blocks
+            expect(await store.report(report(fish.id, 'n1'))).toBe('counted');
+            expect(await store.report(report(fish.id, 'n2'))).toBe('counted');
+            // The owner keeps it: it leaves the list
+            expect(await store.restore(fish.id, noon)).toBe('done');
+            expect(await store.needsOwner()).toBe(false);
+            expect(await store.flag(randomUUID())).toBe('gone');
+            await store.hide(fish.id);
+            expect(await store.flag(fish.id)).toBe('gone');
+            await store.remove(fish.id);
+            expect(await store.flag(fish.id)).toBe('gone');
+            expect(await store.needsOwner()).toBe(false);
+        });
+
         it('finds a swimming fish by its number, and no hidden or deleted one', async () => {
             const store = await fresh();
             const first = await store.create(newFish('First'));

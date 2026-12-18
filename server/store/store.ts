@@ -67,6 +67,9 @@ export interface Store {
      * index (the first in order); otherwise -1. A refused attempt never counts against the limits. */
     take(counters: readonly Counter[]): Promise<number>;
     report(input: ReportInput): Promise<ReportOutcome>;
+    /** A report from a fish under a day old: the fish, if it swims, joins the owner's list, and no report counts
+     * ([ADR 0054](../../docs/adr/0054-a-young-fish-s-report-reaches-the-owner.md)). Nothing of the reporter is kept. */
+    flag(target: string): Promise<'flagged' | 'gone'>;
     /** True while a hidden or reported fish waits for the owner. Also proves the store answers. */
     needsOwner(): Promise<boolean>;
     /** True when this instance saw the store refuse a write for the plan's data size within `WRITES_REFUSED_SHOWN_MS`
