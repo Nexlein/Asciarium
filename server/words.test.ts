@@ -19,6 +19,16 @@ function refused(raw: string): boolean {
     return isRefusedName(result.name);
 }
 
+/** How long checking these names takes: the fastest of a few rounds, so a busy moment counts in none of them. */
+function timeChecks(names: readonly string[]): number {
+    const rounds = Array.from({ length: 5 }, () => {
+        const start = performance.now();
+        for (let run = 0; run < 20; run += 1) for (const name of names) isRefusedName(name);
+        return performance.now() - start;
+    });
+    return Math.min(...rounds);
+}
+
 describe('isRefusedName', () => {
     it.each([
         ['a listed word', 'Bastard'],
@@ -391,12 +401,12 @@ describe('isRefusedName', () => {
         expect(refused('Grossecouille')).toBe(false);
     });
 
-    it('checks the hardest names of the longest length fast', () => {
-        const names = ['aaaaaaaaaaaaaaab', 'a b c d e f g h', 'aBaBaBaBaBaBaBaB', 's.h.i.t.a.n.c.h'];
-        const start = performance.now();
-        for (let run = 0; run < 1000; run += 1) for (const name of names) isRefusedName(name);
-        // Guards against catastrophic backtracking, which takes minutes, not seconds: the margin is for a busy shared
-        // runner, so a slow machine never fails it
-        expect(performance.now() - start).toBeLessThan(5000);
+    it('checks the hardest names of the longest length about as fast as plain names', () => {
+        const hardest = ['aaaaaaaaaaaaaaab', 'a b c d e f g h', 'aBaBaBaBaBaBaBaB', 's.h.i.t.a.n.c.h'];
+        const plain = ['Bubbles the fish', 'Nemo and Dory ok', 'Captain Finnegan', 'Little Blue Tang'];
+        timeChecks(plain);
+        // They take about as long as plain names of the same length; catastrophic backtracking makes them many times
+        // slower. Both are measured on the same machine in the same run, so a slow or busy machine never fails it
+        expect(timeChecks(hardest)).toBeLessThan(3 * timeChecks(plain));
     });
 });
