@@ -78,10 +78,12 @@ export interface Store {
     forget(now: number): void;
 }
 
-/** A fish that waits for the owner, and how many blocks reported it within the window. */
+/** A fish that waits for the owner, how many blocks reported it within the window, and the fish that did, by number: a
+ * deleted one keeps its number and id. A brigade shows there, and one `hide` or `delete` of its fish ends it. */
 export interface Waiting {
     state: FishState;
     blocks: number;
+    reporters: FishState[];
 }
 
 /** What an owner's change found: done, or why not (`changed`: a fish changed meanwhile, so nothing was done). */

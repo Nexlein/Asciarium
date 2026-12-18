@@ -239,11 +239,45 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const store = await fresh();
             expect(await store.waiting(noon, DAY_MS)).toEqual([]);
             const fish = await hidden(store);
-            expect(await store.waiting(noon, DAY_MS)).toEqual([{ state: { status: 'hidden', fish }, blocks: 3 }]);
+            expect(await store.waiting(noon, DAY_MS)).toEqual([
+                { state: { status: 'hidden', fish }, blocks: 3, reporters: [] }
+            ]);
             // A day later the reports are out of the window: the fish still waits, its blocks no longer count
             expect(await store.waiting(noon + DAY_MS, DAY_MS)).toEqual([
-                { state: { status: 'hidden', fish }, blocks: 0 }
+                { state: { status: 'hidden', fish }, blocks: 0, reporters: [] }
             ]);
+        });
+
+        it('lists who reported each fish that waits within the window, by number, deleted ones too', async () => {
+            const store = await fresh();
+            const target = await store.create(newFish('Target'));
+            const [a, b, c] = [
+                await store.create(newFish('A')),
+                await store.create(newFish('B')),
+                await store.create(newFish('C'))
+            ];
+            for (const [reporter, block] of [
+                [c, 'n1'],
+                [a, 'n2'],
+                [b, 'n3']
+            ] as const) {
+                await store.report(report(target.id, block, { reporter: reporter.id }));
+            }
+            // A reporter that names no fish is left out
+            await store.report(report(target.id, 'n4'));
+            await store.hide(b.id);
+            await store.remove(c.id);
+            const waits = await store.waiting(noon, DAY_MS);
+            expect(waits.find(({ state }) => state.status === 'hidden' && state.fish.id === target.id)).toEqual({
+                state: { status: 'hidden', fish: target },
+                blocks: 3,
+                reporters: [
+                    { status: 'swimming', fish: a },
+                    { status: 'hidden', fish: b },
+                    { status: 'removed', id: c.id, number: 3 }
+                ]
+            });
+            expect((await store.waiting(noon + DAY_MS, DAY_MS)).map(({ reporters }) => reporters)).toEqual([[], []]);
         });
 
         it('finds a swimming fish by its number, and no hidden or deleted one', async () => {
@@ -307,7 +341,9 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.find(fish.id)).toEqual({ status: 'hidden', fish });
             expect(await store.list(60)).toEqual([]);
             expect(await store.needsOwner()).toBe(true);
-            expect(await store.waiting(noon, DAY_MS)).toEqual([{ state: { status: 'hidden', fish }, blocks: 0 }]);
+            expect(await store.waiting(noon, DAY_MS)).toEqual([
+                { state: { status: 'hidden', fish }, blocks: 0, reporters: [] }
+            ]);
         });
 
         it('deletes a fish for good: a record keeps its number, nothing waits, its reports go', async () => {
@@ -356,7 +392,9 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             for (const block of ['n1', 'n2', 'n3']) {
                 await store.report(report(fish.id, block, { autoHidePerDay: 0 }));
             }
-            expect(await store.waiting(noon, DAY_MS)).toEqual([{ state: { status: 'swimming', fish }, blocks: 3 }]);
+            expect(await store.waiting(noon, DAY_MS)).toEqual([
+                { state: { status: 'swimming', fish }, blocks: 3, reporters: [] }
+            ]);
             expect(await store.restore(fish.id, noon)).toBe('done');
             expect(await store.needsOwner()).toBe(false);
             expect(await store.list(60)).toEqual([fish]);
@@ -501,7 +539,7 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await copy.find(c)).toEqual(stateC);
             // The list puts the highest number first: D, swapped to #0, last
             expect(await copy.numbered(0)).toEqual(listed.at(-1));
-            expect(await copy.waiting(noon, DAY_MS)).toEqual([{ state: stateB, blocks: 0 }]);
+            expect(await copy.waiting(noon, DAY_MS)).toEqual([{ state: stateB, blocks: 0, reporters: [] }]);
             expect((await copy.create(newFish('E'))).number).toBe(4);
         });
 

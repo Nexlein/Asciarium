@@ -2,7 +2,7 @@
 // (KV_REST_API_URL and KV_REST_API_TOKEN, copied from the Upstash console; ignored by Git) and talks to Upstash
 // directly. No route of the site can do any of this. Each change shows the fish and asks before it is made.
 //
-//   npm run moderate -- list                the fish that wait for you, with their ids
+//   npm run moderate -- list                the fish that wait for you, with their ids and who reported them
 //   npm run moderate -- find <number>...    swimming fish by their public number, with their ids
 //   npm run moderate -- hide <id>...        takes fish out of the tank until you decide; numbers too
 //   npm run moderate -- delete <id>...      deletes them for good, numbers too; their numbers stay taken
@@ -101,21 +101,33 @@ export interface Io {
     write: (file: string, text: string) => Promise<void>;
 }
 
-/** One line per fish: its number, name, drawing, state and id; under it, the addresses of its links, one a line. */
-function line(state: FishState): string {
-    if (state.status === 'removed') return `#${state.number}  (deleted)  ${state.id}`;
+/** One line per fish: its number, name, drawing, state and id, then `more`; under it, the addresses of its links, one
+ * a line, then `under`. */
+function line(state: FishState, more = '', under: readonly string[] = []): string {
+    if (state.status === 'removed') return `#${state.number}  (deleted)  ${state.id}${more}`;
     const { fish } = state;
     const links = LINK_KINDS.flatMap((kind) => {
         const value = fish.links?.[kind];
         return value === undefined ? [] : [LINKS[kind].href(value)];
     });
-    return [`#${fish.number}  ${fish.name}  ${drawFish(fish)}  ${state.status}  ${fish.id}`, ...links].join('\n    ');
+    const head = `#${fish.number}  ${fish.name}  ${drawFish(fish)}  ${state.status}  ${fish.id}${more}`;
+    return [head, ...links, ...under].join('\n    ');
 }
 
+/** A reporter, on one line: its number, name, state and id. */
+function reporterLine(state: FishState): string {
+    if (state.status === 'removed') return `reported by #${state.number}  (deleted)  ${state.id}`;
+    return `reported by #${state.fish.number}  ${state.fish.name}  ${state.status}  ${state.fish.id}`;
+}
+
+/** Each fish that waits, with the fish that reported it within the window: a brigade shows, and one `hide` or
+ * `delete` of its fish ends it. */
 async function list(store: OwnerStore, io: Io): Promise<number> {
     const waiting = await store.waiting(Date.now(), REPORTS.windowMs);
     if (waiting.length === 0) io.print('Nothing waits for you.');
-    for (const { state, blocks } of waiting) io.print(`${line(state)}  reported from ${blocks} blocks`);
+    for (const { state, blocks, reporters } of waiting) {
+        io.print(line(state, `  reported from ${blocks} blocks`, reporters.map(reporterLine)));
+    }
     return 0;
 }
 

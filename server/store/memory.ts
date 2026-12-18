@@ -150,8 +150,14 @@ export class MemoryStore implements OwnerStore {
         return Promise.resolve(
             [...this.#moderation].flatMap((id) => {
                 const state = this.#fish.get(id);
-                const times = [...(this.#reports.get(id)?.blocks.values() ?? [])];
-                return state ? [{ state, blocks: times.filter((at) => at > now - windowMs).length }] : [];
+                const reports = this.#reports.get(id);
+                const times = [...(reports?.blocks.values() ?? [])];
+                const reporters = [...(reports?.by ?? [])].flatMap(([by, at]) => {
+                    const reporter = at > now - windowMs ? this.#fish.get(by) : undefined;
+                    return reporter ? [reporter] : [];
+                });
+                const blocks = times.filter((at) => at > now - windowMs).length;
+                return state ? [{ state, blocks, reporters: reporters.toSorted(byNumber) }] : [];
             })
         );
     }

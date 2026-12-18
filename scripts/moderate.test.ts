@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawFish } from '../shared/fish.ts';
 import { DAY_MS } from '../shared/time.ts';
+import { REPORTS } from '../server/rules.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import type { Io } from './moderate.ts';
 import { errorText, moderate, readEnv, writeWhole } from './moderate.ts';
@@ -63,6 +64,39 @@ describe('npm run moderate', () => {
         const io = terminal();
         expect(await moderate(['list'], store, io)).toBe(0);
         expect(io.printed).toEqual([`#0  Nemo  ${drawFish(fish)}  hidden  ${fish.id}  reported from 0 blocks`]);
+    });
+
+    it('lists who reported each fish that waits, under its links: number, name, state, id', async () => {
+        const store = new MemoryStore();
+        const target = await store.create({ ...newFish('Target'), links: { github: 'Nexlein' } });
+        const troll = await store.create(newFish('Troll'));
+        const gone = await store.create(newFish('Gone'));
+        for (const [reporter, block] of [
+            [troll, 'n1'],
+            [gone, 'n2']
+        ] as const) {
+            const blockYesterday = `${block}-yesterday`;
+            await store.report({
+                target: target.id,
+                reporter: reporter.id,
+                block,
+                blockYesterday,
+                now: Date.now(),
+                ...REPORTS
+            });
+        }
+        await store.hide(target.id);
+        await store.remove(gone.id);
+        const io = terminal();
+        expect(await moderate(['list'], store, io)).toBe(0);
+        expect(io.printed).toEqual([
+            [
+                `#0  Target  ${drawFish(target)}  hidden  ${target.id}  reported from 2 blocks`,
+                '    https://github.com/Nexlein',
+                `    reported by #1  Troll  swimming  ${troll.id}`,
+                `    reported by #2  (deleted)  ${gone.id}`
+            ].join('\n')
+        ]);
     });
 
     it('finds swimming fish by their number, with their ids, and asks nothing', async () => {

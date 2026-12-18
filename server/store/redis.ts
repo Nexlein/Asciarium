@@ -400,14 +400,23 @@ export class RedisStore implements OwnerStore {
         const results = await this.run(
             ids.flatMap((id) => [
                 ['HMGET', `fish:${id}`, 'status', 'json', 'number'],
-                ['HVALS', `reports:${id}:blocks`]
+                ['HVALS', `reports:${id}:blocks`],
+                ['HGETALL', `reports:${id}:by`]
             ])
         );
+        // Each value is the time of the block's or the reporter's report: count only those inside the window
+        const inWindow = (time: string | undefined) => Number(time) > now - windowMs;
+        const reportersOf = ids.map((_, at) => {
+            const entries = results[3 * at + 2] as string[];
+            return entries.filter((_entry, field) => field % 2 === 0 && inWindow(entries[field + 1]));
+        });
+        const reporters = new Map<string, FishState>();
+        await this.#readInto([...new Set(reportersOf.flat())], reporters);
         return ids.flatMap((id, at) => {
-            const state = stateOf(id, results[2 * at]);
-            // Each value is the time of the block's report: count only those inside the window
-            const times = (results[2 * at + 1] as string[]).map(Number);
-            return state ? [{ state, blocks: times.filter((time) => time > now - windowMs).length }] : [];
+            const state = stateOf(id, results[3 * at]);
+            const blocks = (results[3 * at + 1] as string[]).filter(inWindow).length;
+            const by = reportersOf[at]?.flatMap((reporter) => reporters.get(reporter) ?? []) ?? [];
+            return state ? [{ state, blocks, reporters: by.toSorted(byNumber) }] : [];
         });
     }
 
