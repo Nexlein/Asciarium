@@ -11,8 +11,8 @@ name: Uptime check
 
 on:
     schedule:
-        # Every hour for launch week, then back to '23 */6 * * *' (docs/operations.md, first release of the tank); off the
-        # hour, so it avoids the busiest minute
+        # Every hour for launch week, then back to '23 */6 * * *' (docs/operations.md, first release of the tank);
+        # off the hour, so it avoids the busiest minute
         - cron: '23 * * * *'
     workflow_dispatch:
 

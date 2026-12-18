@@ -12,10 +12,10 @@
 //   npm run moderate -- export <file>       writes every fish to the file, replacing it: the backup (ADR 0017)
 //   npm run moderate -- import <file>       loads that file into an empty database, after asking
 //
-// Several ids take one answer, so a wave of spam goes in one run. Where a number goes, a range goes too: `140-239`, at
-// most `RANGE_MOST` numbers, so a typo cannot reach the whole tank (a `#` before a number is taken, but a shell may read
-// it as a comment). A swimming fish's id is also in `/api/fish` (the latest only: `find` reaches the older ones by
-// number), and your own fish's in `/api/me`.
+// Several ids take one answer, so a wave of spam goes in one run. Where a number goes, a range goes too: `140-239`,
+// at most `RANGE_MOST` numbers, so a typo cannot reach the whole tank; a range leaves your fish #0 out. A `#` before a
+// number is taken, but a shell may read it as a comment. A swimming fish's id is also in `/api/fish` (the latest
+// only: `find` reaches the older ones by number), and your own fish's in `/api/me`.
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { inspect, parseEnv } from 'node:util';
@@ -149,8 +149,8 @@ async function find(store: OwnerStore, args: readonly string[], io: Io): Promise
     return found.includes(undefined) ? 1 : 0;
 }
 
-/** What each argument names: an id, or the numbers of a number or a range, as `takes` allows. Undefined, once said, when
- * one names nothing it takes, or is a range past `RANGE_MOST`. */
+/** What each argument names: an id, or the numbers of a number or a range, as `takes` allows. Undefined, once said,
+ * when one names nothing it takes, or is a range past `RANGE_MOST`. */
 function readNamed(
     args: readonly string[],
     takes: { ids: boolean; numbers: boolean },
@@ -178,7 +178,7 @@ const numbersOf = (named: readonly (string | number[])[]) =>
     named.flatMap((item) => (typeof item === 'string' ? [] : item));
 
 /** The ids the arguments name, each once, in order: a number names the fish that swims with it, or a hidden one that
- * waits (`list`); a number with neither (deleted, or not made yet) is said and left out. */
+ * waits (`list`); a number with neither (deleted, or not made yet), or #0 in a range, is said and left out. */
 async function idsOf(store: OwnerStore, named: readonly (string | number[])[], io: Io): Promise<string[]> {
     const numbers = [...new Set(numbersOf(named))];
     const ids = new Map<number, string>();
@@ -196,11 +196,17 @@ async function idsOf(store: OwnerStore, named: readonly (string | number[])[], i
         if (typeof item === 'string') found.add(item);
         else {
             for (const number of item) {
-                const id = ids.get(number);
+                // Your fish is #0 (ADR 0012): in a range, it is more likely a slip than a wish to change it
+                const mineInRange = number === 0 && item.length > 1;
+                const id = mineInRange ? undefined : ids.get(number);
                 if (id !== undefined) found.add(id);
                 else if (!leftOut.has(number)) {
                     leftOut.add(number);
-                    io.print(`#${number}: no fish swims or waits with that number, left out`);
+                    io.print(
+                        mineInRange
+                            ? '#0: your fish, left out of a range: name it alone to change it'
+                            : `#${number}: no fish swims or waits with that number, left out`
+                    );
                 }
             }
         }

@@ -137,6 +137,7 @@ describe('npm run moderate', () => {
 
     it('hides and deletes a wave by its numbers, hidden fish too, after showing each; a number no fish has is left out', async () => {
         const store = new MemoryStore();
+        const mine = await store.create(newFish('Mine'));
         const spam = [
             await store.create(newFish('Spam')),
             await store.create(newFish('Spam')),
@@ -145,7 +146,7 @@ describe('npm run moderate', () => {
         const keep = await store.create(newFish('Dory'));
         await store.hide(spam[1]?.id ?? '');
         const io = terminal();
-        expect(await moderate(['delete', '0-2', '7'], store, io)).toBe(0);
+        expect(await moderate(['delete', '1-3', '7'], store, io)).toBe(0);
         expect(io.printed.slice(0, 4)).toEqual([
             '#7: no fish swims or waits with that number, left out',
             ...spam.map(
@@ -154,8 +155,23 @@ describe('npm run moderate', () => {
             )
         ]);
         expect(io.asked).toEqual(['Delete these 3 fish for good?']);
-        expect(await store.list(60)).toEqual([keep]);
+        expect(await store.list(60)).toEqual([keep, mine]);
         expect(await store.waiting(Date.now(), DAY_MS)).toEqual([]);
+    });
+
+    it('leaves your fish #0 out of a range, and changes it only when named alone', async () => {
+        const store = new MemoryStore();
+        const mine = await store.create(newFish('Mine'));
+        const other = await store.create(newFish('Other'));
+        const io = terminal();
+        expect(await moderate(['hide', '0-1'], store, io)).toBe(0);
+        expect(io.printed[0]).toBe('#0: your fish, left out of a range: name it alone to change it');
+        expect(io.asked).toEqual(['Hide it?']);
+        expect(await store.list(60)).toEqual([mine]);
+        expect(await moderate(['hide', '0'], store, io)).toBe(0);
+        expect(io.asked).toEqual(['Hide it?', 'Hide it?']);
+        expect((await store.find(other.id))?.status).toBe('hidden');
+        expect((await store.find(mine.id))?.status).toBe('hidden');
     });
 
     it('takes ids and numbers together, each fish once', async () => {
