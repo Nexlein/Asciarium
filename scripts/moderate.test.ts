@@ -253,6 +253,19 @@ describe('npm run moderate', () => {
         expect(await empty.backup()).toEqual(await source.backup());
     });
 
+    it("names the fish whose names today's rules would refuse or change, and loads them as they are", async () => {
+        const io = terminal();
+        const source = new MemoryStore();
+        const old = await source.create({ ...newFish(), name: 'Bartholomew Finnegan' });
+        await moderate(['export', 'fish.json'], source, io);
+        const empty = new MemoryStore();
+        expect(await moderate(['import', 'fish.json'], empty, io)).toBe(0);
+        expect(io.printed).toContain(
+            `1 name today's name rules would refuse or change, loaded as it is: #0 "Bartholomew Finnegan" (${old.id}).`
+        );
+        expect(await empty.backup()).toEqual(await source.backup());
+    });
+
     it('imports nothing into a database that holds a fish', async () => {
         const io = terminal();
         await moderate(['export', 'fish.json'], await threeFish(), io);

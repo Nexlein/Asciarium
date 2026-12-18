@@ -20,7 +20,7 @@ import { inspect, parseEnv } from 'node:util';
 import { drawFish, isFishId } from '../shared/fish.ts';
 import { LINK_KINDS, LINKS } from '../shared/links.ts';
 import { REPORTS } from '../server/rules.ts';
-import { readBackup, summary } from '../server/store/backup.ts';
+import { oddNames, readBackup, summary } from '../server/store/backup.ts';
 import { RedisStore } from '../server/store/redis.ts';
 import type { Backup, FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
 
@@ -147,6 +147,15 @@ async function importFrom(store: OwnerStore, file: string, io: Io): Promise<numb
     if (!backup) {
         io.print(`${file}: not a backup from \`npm run moderate -- export\`.`);
         return 1;
+    }
+    const odd = oddNames(backup);
+    if (odd.length > 0) {
+        const names = odd.map((fish) => `#${fish.number} ${JSON.stringify(fish.name)} (${fish.id})`).join(', ');
+        io.print(
+            odd.length === 1
+                ? `1 name today's name rules would refuse or change, loaded as it is: ${names}.`
+                : `${odd.length} names today's name rules would refuse or change, loaded as they are: ${names}.`
+        );
     }
     if (!(await io.ask(`Load ${summary(backup)}, into this database?`))) {
         io.print('Nothing done.');

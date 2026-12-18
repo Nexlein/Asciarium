@@ -1,10 +1,11 @@
 // A backup file of `npm run moderate -- export`, read back for `import` ([ADR 0017](../../docs/adr/0017-backup-the-fish-only.md)):
-// the file sits on the owner's machine, so nothing in it is trusted before every fish is whole. The word list is not
-// applied again: a name it let through must still load once the list grows (ADR 0004).
+// the file sits on the owner's machine, so nothing in it is trusted before every fish is whole. Neither the word list
+// nor the name rules are applied again: a name they let through must still load once they grow stricter (ADR 0004,
+// [ADR 0052](../../docs/adr/0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md)); `oddNames` lists the ones they now refuse.
 import type { Fish } from '../../shared/fish.ts';
 import { isFishId, readFish } from '../../shared/fish.ts';
 import { fieldsOf, parseJson } from '../../shared/json.ts';
-import { checkName } from '../../shared/name.ts';
+import { checkName, NAME_INPUT_MAX } from '../../shared/name.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Backup, FishState } from './store.ts';
 import { idAndNumber } from './store.ts';
@@ -19,13 +20,11 @@ const CLOCK_MARGIN_MS = DAY_MS;
 const isCount = (value: unknown): value is number =>
     typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value < MAX_COUNT;
 
-/** A fish as the site makes it: whole (readFish), a number Redis keeps exactly, a name the name check keeps as it is,
- * a date before the import (give or take the owner's clock). */
+/** A fish as the site makes it: whole (readFish), a number Redis keeps exactly, a name no longer than the site's
+ * input (the page shows it as text), a date before the import (give or take the owner's clock). */
 function backedUpFish(value: unknown, now: number): Fish | undefined {
     const fish = readFish(value);
-    if (!fish || !isCount(fish.number)) return undefined;
-    const checked = checkName(fish.name);
-    if (!checked.ok || checked.name !== fish.name) return undefined;
+    if (!fish || !isCount(fish.number) || fish.name.length > NAME_INPUT_MAX) return undefined;
     return Date.parse(fish.createdAt) > now + CLOCK_MARGIN_MS ? undefined : fish;
 }
 
@@ -54,6 +53,16 @@ export function readBackup(text: string, now: number): Backup | undefined {
     // The site never hides a fish without telling the owner: a hidden fish that did not wait would stay out of sight
     if (states.some((state) => state.status === 'hidden' && !waits.has(state.fish.id))) return undefined;
     return { version, made, fish: states, waiting: waiting as string[] };
+}
+
+/** The fish whose names today's name rules (`checkName`) would refuse or change: an import loads them as they are,
+ * and names them to the owner. */
+export function oddNames(backup: Backup): Fish[] {
+    return backup.fish.flatMap((state) => {
+        if (state.status === 'removed') return [];
+        const checked = checkName(state.fish.name);
+        return checked.ok && checked.name === state.fish.name ? [] : [state.fish];
+    });
 }
 
 /** "3 fish (1 swimming, 1 hidden, 1 deleted), the next one #4". */
