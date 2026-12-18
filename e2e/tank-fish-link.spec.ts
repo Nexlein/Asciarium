@@ -154,11 +154,12 @@ test.describe('a link to a fish', () => {
             await expect(page.locator('.card .card-name')).toHaveText('Ada');
         });
 
-        test('says it is no longer in the tank when the list holds none either', async ({ page }) => {
+        test('says nothing when the list holds none either: the fish may swim all the same', async ({ page }) => {
             await failNumbers(page);
             await page.goto('/?fish=9');
-            await expect(page.locator('.intro-linked')).toHaveText('Fish #9 is no longer in the tank.');
             await expect(page.locator('.intro-count')).toHaveText('4 fish');
+            await expect(page.locator('.intro-linked')).toBeEmpty();
+            await expect(page.locator('.card')).toBeHidden();
         });
     });
 

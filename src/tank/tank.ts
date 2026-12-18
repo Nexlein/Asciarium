@@ -402,8 +402,9 @@ export function startTank(): void {
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
     // is said, and asked again (keep-loading.ts), slowly for as long as the page stays open. The visitor's own fish not
     // known yet swims as anyone's; late, it joins once its answer comes. The fish the page's link names comes first,
-    // awaited until it swims in sight; its own answer lost, the list's copy comes. None swims with its number, or none
-    // can be had, and that is said. The visitor's own fish while reports hide it is theirs to see, by a link too
+    // awaited until it swims in sight; its own answer lost, the list's copy comes. None swims with its number, and that
+    // is said; an answer lost says nothing. The visitor's own fish while reports hide it is theirs to see, by a link
+    // too
     keepLoading(
         () => Promise.all([loadFish(asked), ready]),
         ([{ pool, me, meLater, linked: answered }]) => {
@@ -425,7 +426,7 @@ export function startTank(): void {
             own.show(me);
             // Once the words' buttons are in: the hint, if offered, is measured under them
             attention.keepLinked();
-            if (!bringing && asked !== undefined) sayLinked(linkedGoneText(asked, lang));
+            if (answered === 'missing' && !bringing && asked !== undefined) sayLinked(linkedGoneText(asked, lang));
             attention.meet();
             if (me) return;
             if (meLater) void meLater.then((late) => (late ? own.join(late) : askOwn()));

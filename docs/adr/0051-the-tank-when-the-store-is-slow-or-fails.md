@@ -18,13 +18,12 @@ Vercel Hobby's monthly CDN requests are the first limit a launch meets (the same
 
 | Point                    | Choice                                                                                                                                                                                                                                                                                                              |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The linked fish's answer | lost: the list's copy comes, first and held as ever. Not in the list either: the line says "Fish #42 is no longer in the tank.", as for a fish that swims no more. This replaces "an answer that cannot be had says nothing" ([ADR 0039](0039-a-link-to-a-fish.md))                                                 |
+| The linked fish's answer | lost: the list's copy comes, first and held as ever. Not in the list either: nothing is said, as before ([ADR 0039](0039-a-link-to-a-fish.md)): the fish may swim, older than the list, and "no longer in the tank" is said only when the API answers that none swims with its number                               |
 | The list                 | past its quick tries, asked again slowly until it comes: 2 minutes, then each wait twice the last, up to 30 (`SLOW_WAIT`, `SLOW_WAIT_MAX` in `src/tank/keep-loading.ts`). A try due while the page is hidden waits until it shows. A tab open on the error: 5 requests its first hour, 2 an hour after, none hidden |
 | The visitor's own fish   | waited for `ME_WAIT` at most from the first request (`src/tank/client.ts`), or as long as the list takes. Later, the fish come without it, and the same request, once answered, brings it in as theirs (`meLater`): no request more                                                                                 |
 
 ## Consequences
 
 - A shared link works through an outage when its fish is among the latest `LIST_SIZE`.
-- The missing line may be said of a fish that swims but is older than the list, while its answer cannot be had: the page cannot tell them apart, and a line beats silence for a visitor who came for that fish.
 - The own fish, late, comes in after the first cast, as one made in another tab does, not alone before it ([ADR 0036](0036-the-page-arrives-from-above-the-water.md)). A link to it, its answer late, brings it as anyone's, or says it missing while reports hide it; once it joins as theirs, the link and its line are let go, as when `/api/me` fails.
-- Tests: `src/tank/client.test.ts` (a late `/api/me`), `src/tank/keep-loading.test.ts` (asked slowly), `e2e/tank-fish-link.spec.ts` (the list's copy, missing).
+- Tests: `src/tank/client.test.ts` (a late `/api/me`), `src/tank/keep-loading.test.ts` (asked slowly), `e2e/tank-fish-link.spec.ts` (the list's copy, nothing said without it).
