@@ -1,18 +1,22 @@
-// What the tank needs asked until it comes (src/tank/keep-loading.ts), on made-up timers and a made-up network: each
-// request waits until the test answers it.
+// What the tank needs asked until it comes (src/tank/keep-loading.ts), on made-up timers, a made-up network and a
+// made-up page shown or hidden: each request waits until the test answers it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keepLoading } from './keep-loading.ts';
 
 /** The window's `online` events. */
 let network: EventTarget;
+/** The page, shown or hidden, and its `visibilitychange` events. */
+let page: EventTarget & { hidden: boolean };
 
 beforeEach(() => {
     vi.useFakeTimers();
     network = new EventTarget();
+    page = Object.assign(new EventTarget(), { hidden: false });
     vi.stubGlobal('window', {
         setTimeout: (run: () => void, wait: number) => setTimeout(run, wait),
         addEventListener: (type: string, listener: () => void) => network.addEventListener(type, listener)
     });
+    vi.stubGlobal('document', page);
 });
 afterEach(() => {
     vi.useRealTimers();
@@ -29,17 +33,25 @@ interface Uncaught {
 }
 const { process } = globalThis as unknown as { process: Uncaught };
 
+/** The page hidden, or shown again. */
+const show = (shown: boolean) => {
+    page.hidden = !shown;
+    page.dispatchEvent(new Event('visibilitychange'));
+};
+
 /** Starts asking: the requests made so far, each answered or failed by hand, and what was said. */
-function start(failedOnce?: boolean) {
+function start(failedOnce?: boolean, slowly?: boolean) {
     const requests: { answer: (fish: string) => void; fail: () => void }[] = [];
     const said: string[] = [];
     keepLoading(
         () => new Promise<string>((answer, fail) => requests.push({ answer, fail: () => fail(new Error('503')) })),
         (fish) => said.push(fish),
-        { failed: () => said.push('failed'), failedOnce }
+        { failed: () => said.push('failed'), failedOnce, slowly }
     );
     return { requests, said };
 }
+
+const MINUTE = 60_000;
 
 describe('the list asked until it comes', () => {
     it('hands the answer over, then asks no more, the network back or not', async () => {
@@ -160,5 +172,57 @@ describe('an answer that failed once already, elsewhere', () => {
         await vi.runAllTimersAsync();
         expect(said).toEqual(['fish']);
         expect(requests).toHaveLength(1);
+    });
+});
+
+/** Asked slowly, its first request and both quick retries failed. */
+async function failedQuickly() {
+    const asking = start(false, true);
+    for (let at = 0; at < 3; at++) {
+        await vi.advanceTimersByTimeAsync(at ? 10_000 : 0);
+        asking.requests[at]?.fail();
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    return asking;
+}
+
+describe('what the tank cannot swim without, asked slowly past the quick retries', () => {
+    it('waits 2 minutes, then twice as long each time, 30 minutes at most, for as long as it fails', async () => {
+        const { requests } = await failedQuickly();
+        for (const wait of [2, 4, 8, 16, 30, 30]) {
+            const before = requests.length;
+            await vi.advanceTimersByTimeAsync(wait * MINUTE - 1);
+            expect(requests).toHaveLength(before);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(requests).toHaveLength(before + 1);
+            requests.at(-1)?.fail();
+            await vi.advanceTimersByTimeAsync(0);
+        }
+    });
+
+    it('asks no more once it comes', async () => {
+        const { requests, said } = await failedQuickly();
+        await vi.advanceTimersByTimeAsync(2 * MINUTE);
+        requests.at(-1)?.answer('fish');
+        await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE);
+        show(false);
+        show(true);
+        expect(requests).toHaveLength(4);
+        expect(said.at(-1)).toBe('fish');
+    });
+
+    it('asks nothing while the page is hidden: a try due then waits until it shows', async () => {
+        const { requests } = await failedQuickly();
+        show(false);
+        await vi.advanceTimersByTimeAsync(60 * MINUTE);
+        expect(requests).toHaveLength(3);
+        show(true);
+        expect(requests).toHaveLength(4);
+        // Shown again before the next try is due: nothing more
+        requests.at(-1)?.fail();
+        await vi.advanceTimersByTimeAsync(0);
+        show(false);
+        show(true);
+        expect(requests).toHaveLength(4);
     });
 });

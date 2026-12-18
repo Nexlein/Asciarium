@@ -1,7 +1,9 @@
 // A link to a fish (src/tank/card/fish-link.ts, docs/adr/0039-a-link-to-a-fish.md), as the production build serves it:
-// the fish it names comes in first, held for the visitor, its card open and its name said under the count; one no
-// longer in the tank is said so; a fish's link is copied from its card or from the list's foot.
+// the fish it names comes in first, held for the visitor, its card open and its name said under the count, from the
+// list when its own answer fails; one no longer in the tank is said so; a fish's link is copied from its card or from
+// the list's foot.
 import type { Page } from '@playwright/test';
+import type { ApiError } from '../shared/api.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { answer, answerFound, named } from './answers.ts';
@@ -36,6 +38,14 @@ const openWater = (page: Page) =>
         return undefined;
     });
 
+/** Answers the list with Nemo, Ada, Bubbles and Dory, and fails every fish asked by its number. */
+async function failNumbers(page: Page): Promise<void> {
+    await answer(page, { fish: named() });
+    await page.route(/\/api\/fish\/\d+$/, (route) =>
+        route.fulfill({ status: 503, json: { error: 'unavailable' } satisfies ApiError })
+    );
+}
+
 test.describe('a link to a fish', () => {
     test('brings the fish it names in first, held, its card open; the list opens on it; Escape lets it go', async ({
         page,
@@ -51,6 +61,8 @@ test.describe('a link to a fish', () => {
         await expect(line).toHaveText('Here is Ada, #2.');
         await expect(card.locator('.card-name')).toHaveText('Ada');
         expect(asked).toEqual([2]);
+        // The other language brings it too
+        await expect(page.locator('.bar-lang')).toHaveAttribute('href', /\/fr\/\?fish=2$/);
         // Its name first among those the count names
         await expect(page.locator('.intro-described')).toHaveText(/^4 fish swim in the tank, including Ada, /);
         // The list opens on it, and keeps it held once closed
@@ -129,6 +141,25 @@ test.describe('a link to a fish', () => {
             await expect(page.locator('.intro-linked')).toHaveText(
                 "Le poisson n°\u00a09\u00a0n'est plus dans l'aquarium."
             );
+        });
+    });
+
+    test.describe('whose own answer cannot be had', () => {
+        test.use({ allowedErrors: [statusOf(503)] });
+
+        test("brings the list's copy, held, its card open", async ({ page }) => {
+            await failNumbers(page);
+            await page.goto('/?fish=2');
+            await expect(page.locator('.intro-linked')).toHaveText('Here is Ada, #2.');
+            await expect(page.locator('.card .card-name')).toHaveText('Ada');
+        });
+
+        test('says nothing when the list holds none either: the fish may swim all the same', async ({ page }) => {
+            await failNumbers(page);
+            await page.goto('/?fish=9');
+            await expect(page.locator('.intro-count')).toHaveText('4 fish');
+            await expect(page.locator('.intro-linked')).toBeEmpty();
+            await expect(page.locator('.card')).toBeHidden();
         });
     });
 

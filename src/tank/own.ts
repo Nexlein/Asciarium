@@ -102,7 +102,8 @@ export function createOwn(from: OwnFrom): Own {
     };
     // An answer said the visitor's own fish swims no more, hidden or removed meanwhile: ask again, show it and say
     // where it stands. Whether it was either: no answer, or one that says it swims, leaves nothing sure to say.
-    // Removed, it leaves the tank at once, and its card with it, held still too, when no frame would find it gone
+    // Removed, it leaves the tank at once, and its card with it, held still too, when no frame would find it gone;
+    // hidden, its card held shows it so
     const gone = async () => {
         const me = await loadMe();
         if (me?.status !== 'hidden' && me?.status !== 'removed') return false;
@@ -111,6 +112,7 @@ export function createOwn(from: OwnFrom): Own {
             from.sayCast(swimming);
             attention.place();
         }
+        attention.reshow();
         show(me);
         return true;
     };
@@ -133,6 +135,8 @@ export function createOwn(from: OwnFrom): Own {
         else if (me.fish.number === from.asked) from.sayLinked('');
         if (attention.held()?.fish.id === me.fish.id) attention.pick(undefined);
         into.arrive(me, launched);
+        // The fish theirs before, another (a new cookie), left at once: its card with it, held still too
+        attention.place();
         from.settleIfStill();
         from.sayCast(into);
         // The first fish of an empty tank: now the hint has one to show
@@ -178,8 +182,8 @@ export function createOwn(from: OwnFrom): Own {
             attention.place();
             return outcome;
         } else if (outcome === 'no-fish') {
-            // Neither hidden nor removed, or no answer: nothing sure to say, so the report failed
-            if (!(await gone())) return 'failed';
+            // Shown as it stands (gone); neither hidden nor removed, or no answer: nothing sure to say, so it failed
+            return (await gone()) ? outcome : 'failed';
         } else return outcome;
         // The card shown takes the change
         attention.reshow();

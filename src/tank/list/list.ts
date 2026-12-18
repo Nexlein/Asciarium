@@ -78,6 +78,8 @@ interface ListHandlers {
     report(member: Member): Promise<ReportResult>;
     /** The swimming fish with a link (search.ts). */
     find: SearchHandlers['find'];
+    /** Whether the visitor reported this fish on this visit (search.ts). */
+    reported: SearchHandlers['reported'];
     /** Brings a fish found by its link into the tank, once the list closed, for the visitor to see it come. */
     bring(fish: Fish): void;
 }
@@ -182,6 +184,7 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
     const search = createSearch(parts.search, lang, {
         find: (asked) => to.find(asked),
         cast: () => to.cast(),
+        reported: (id) => to.reported(id),
         bring(fish) {
             glass.leave();
             to.bring(fish);

@@ -1,5 +1,6 @@
 // The bar's back-button resync (src/ui/bar.ts): a page the browser restores from its back/forward cache takes the
-// pause and the theme chosen on another page since, and tells the tank (the events it fires on window). Playwright's Chromium runs with that cache off, so this runs the
+// pause and the theme chosen on another page since, and tells the tank (the events it fires on window); and its
+// language link, which keeps the address's query. Playwright's Chromium runs with that cache off, so this runs the
 // bar on a made-up page, without a DOM library, as vite-plugins/head.test.ts does: the bar touches only what is faked
 // here.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,8 +17,9 @@ function guard(): void {
 let pageshow: (event: { persisted: boolean }) => void = () => undefined;
 const ignore = () => undefined;
 
-/** Opens a page in `theme`, paused or not, as the head script drew it, and runs the bar on it. */
-function open(theme: string, paused: boolean) {
+/** Opens a page in `theme`, paused or not, as the head script drew it, at an address with this query, and runs the bar
+ * on it. */
+function open(theme: string, paused: boolean, search = '') {
     const classes = new Set(paused ? ['still'] : []);
     const root = {
         dataset: { theme } as Record<string, string | undefined>,
@@ -31,8 +33,14 @@ function open(theme: string, paused: boolean) {
         setAttribute: (name: string, value: string) => attributes.set(name, value),
         addEventListener: ignore
     };
+    // The language link as the build wrote it: a URL is what the bar touches of an anchor
+    const lang = Object.assign(new URL('https://asciarium.nexlein.dev/fr/'), {
+        hreflang: 'fr',
+        addEventListener: ignore
+    });
+    const parts: Record<string, unknown> = { '.bar-pause': pause, '.bar-lang': lang };
     const bar = {
-        querySelector: (selector: string) => (selector === '.bar-pause' ? pause : null),
+        querySelector: (selector: string) => parts[selector] ?? null,
         querySelectorAll: () => []
     };
     vi.stubGlobal('document', {
@@ -41,6 +49,7 @@ function open(theme: string, paused: boolean) {
         querySelectorAll: () => []
     });
     const fired: string[] = [];
+    vi.stubGlobal('location', { search });
     vi.stubGlobal('window', {
         matchMedia: () => ({ matches: false, addEventListener: ignore }),
         addEventListener: (type: string, listener: typeof pageshow) => {
@@ -55,7 +64,8 @@ function open(theme: string, paused: boolean) {
         fired,
         still: () => classes.has('still'),
         pressed: () => attributes.get('aria-pressed'),
-        theme: () => root.dataset.theme
+        theme: () => root.dataset.theme,
+        lang: () => lang.href
     };
 }
 
@@ -126,5 +136,15 @@ describe('the bar, when the back button restores a page', () => {
         expect(page.pressed()).toBe('false');
         expect(page.theme()).toBe('midnight');
         expect(page.fired).toEqual([]);
+    });
+});
+
+describe('the language link', () => {
+    it("keeps the address's query, so a link to a fish brings it in the other language too", () => {
+        expect(open('midnight', false, '?fish=42').lang()).toBe('https://asciarium.nexlein.dev/fr/?fish=42');
+    });
+
+    it('stays as the build wrote it on an address without one', () => {
+        expect(open('midnight', false).lang()).toBe('https://asciarium.nexlein.dev/fr/');
     });
 });

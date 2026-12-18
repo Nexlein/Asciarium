@@ -34,6 +34,8 @@ export interface SearchHandlers {
     find(search: Search): Promise<Found>;
     /** The fish swimming now: a fish found among them shows its marks. */
     cast(): readonly Member[];
+    /** Whether the visitor reported this fish on this visit: a fish found that swims no more shows that mark. */
+    reported(id: string): boolean;
     /** Brings this fish into the tank, for the visitor to see. */
     bring(fish: Fish): void;
 }
@@ -50,9 +52,13 @@ export function createSearch(parts: SearchParts, lang: Lang, to: SearchHandlers)
     let turn = 0;
     field.maxLength = LINK_INPUT_MAX;
 
-    // A fish found: as its row in the list, the marks of a swimming one with it. Not swimming, it is nobody's here
+    // A fish found: as its row in the list, the marks of a swimming one with it. Not swimming, it is nobody's here,
+    // reported if the visitor reported it before a swap took it out
     const row = (fish: Fish, now: number) => {
-        const member = to.cast().find((swimming) => swimming.fish.id === fish.id) ?? stranger(fish);
+        const member = to.cast().find((swimming) => swimming.fish.id === fish.id) ?? {
+            ...stranger(fish),
+            reported: to.reported(fish.id)
+        };
         const item = document.createElement('li');
         const button = document.createElement('button');
         button.type = 'button';
