@@ -245,7 +245,7 @@ Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one 
 | -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `bad-request`  | 400    | a body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, the [cache guard](#routes) on the list or health                        |
 | `bad-name`     | 400    | the name is refused                                                                                                                                                            |
-| `bad-link`     | 400    | a link is refused: `kind` says which, `reason` why (`too-long`, `not-a-link`, `not-https`, or `refused`: a listed word, a link shortener or a host that passes for the site's) |
+| `bad-link`     | 400    | a link is refused: `kind` says which, `reason` why (`too-long`, `not-a-link`, `not-https`, or `refused`: a listed word, a link shortener or a link that passes for the site's) |
 | `bad-origin`   | 403    | on a write: no Origin, or not one of this environment's                                                                                                                        |
 | `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                                                                          |
 | `no-fish`      | 403    | reporting, or changing links, without a fish of your own that swims (a hidden or removed fish can do neither)                                                                  |

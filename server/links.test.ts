@@ -59,6 +59,8 @@ describe('isRefusedLink', () => {
         expect(isRefusedLink('github', 'asciarium-staff')).toBe(true);
         expect(isRefusedLink('github', 'nexle1n')).toBe(true);
         expect(isRefusedLink('linkedin', 'asciarium-official')).toBe(true);
+        // The owner's GitHub name is his account there only: on LinkedIn it would be someone else's
+        expect(isRefusedLink('linkedin', 'nexlein')).toBe(true);
     });
 
     it('takes the owner’s own accounts', () => {
@@ -67,10 +69,14 @@ describe('isRefusedLink', () => {
         expect(isRefusedLink('linkedin', 'nielsen-cb')).toBe(false);
     });
 
-    it('reads a number of 5 digits or more as an id, not a word', () => {
+    it('reads a number of 7 digits or more as an id, not a word; a shorter one may pad a code', () => {
         expect(isRefusedLink('site', 'https://x.com/someone/status/1814886012345678901')).toBe(false);
-        expect(isRefusedLink('site', 'https://example.com/item/21488')).toBe(false);
+        expect(isRefusedLink('site', 'https://example.com/p/2148812')).toBe(false);
         expect(isRefusedLink('site', 'https://example.com/1488')).toBe(true);
+        expect(isRefusedLink('site', 'https://example.com/14888')).toBe(true);
+        expect(isRefusedLink('site', 'https://example.com/a148814')).toBe(true);
+        // The cost: a short id that holds a code
+        expect(isRefusedLink('site', 'https://example.com/item/21488')).toBe(true);
     });
 
     it('takes innocent words that a new entry could be read across', () => {
