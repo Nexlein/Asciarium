@@ -30,8 +30,9 @@ export class InstanceLimit {
         return this.#counts.size;
     }
 
-    /** Drops every count once the UTC day changed. `admit` runs it, and serve runs it on the search count at every
-     * request, so no count outlives its day past this instance's next request, as the legal page says. */
+    /** Drops every count once the UTC day changed. `admit` runs it, and every request runs it on both counts, the
+     * requests' and the searches' (`forgetPast` in serve.ts), whatever its route: no count outlives its day past this
+     * instance's next request, as the legal page says. */
     forget(now: number): void {
         const day = utcDay(now);
         if (day === this.#day) return;

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { InstanceLimit } from './instance-limit.ts';
 import { answer } from './router.ts';
 import { INSTANCE_LIMITS } from './rules.ts';
-import { INSTANCE, SEARCHES } from './serve.ts';
+import { SEARCHES } from './serve.ts';
 import { WatchedStore } from './routes/fixtures.ts';
 import type { SettingsResult } from './settings.ts';
 import { readSettings, testSettings } from './settings.ts';
@@ -95,14 +96,17 @@ describe('the router', () => {
         ['a method the route does not take', '/api/health', 'POST']
     ])('forgets past days at %s too: every request does', async (_label, path, method) => {
         vi.useFakeTimers({ now: Date.UTC(2027, 0, 5, 9, 0), toFake: ['Date'] });
-        await at('/api/search/name/nemo');
-        expect(INSTANCE.kept).toBeGreaterThan(0);
+        const limit = new InstanceLimit();
+        const headers = { 'x-vercel-forwarded-for': '192.0.2.18' };
+        await answer(new Request(`${SITE}/api/search/name/nemo`, { headers }), read, limit);
+        expect(limit.kept).toBeGreaterThan(0);
         expect(SEARCHES.kept).toBeGreaterThan(0);
         vi.setSystemTime(Date.UTC(2027, 0, 6, 10, 0));
         const store = new WatchedStore();
         const watching = (): SettingsResult => ({ ok: true, settings: testSettings(store, [SITE], '__Host-fish') });
-        expect((await answer(new Request(`${SITE}${path}`, { method }), watching)).status).toBeGreaterThanOrEqual(404);
-        expect(INSTANCE.kept).toBe(0);
+        const response = await answer(new Request(`${SITE}${path}`, { method }), watching, limit);
+        expect(response.status).toBeGreaterThanOrEqual(404);
+        expect(limit.kept).toBe(0);
         expect(SEARCHES.kept).toBe(0);
         expect(store.forgotten).toEqual([Date.UTC(2027, 0, 6, 10, 0)]);
     });

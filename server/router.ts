@@ -72,7 +72,7 @@ export function answer(
     if (handler) return handler(request, read, limit);
     // No route runs serve, so this request forgets the past itself, as every request does
     const result = read();
-    if (result.ok) forgetPast(result.settings, Date.now());
+    if (result.ok) forgetPast(result.settings, Date.now(), limit);
     if (!handlers) return Promise.resolve(fail({ error: 'not-found' }));
     return Promise.resolve(new Response(null, { status: 405, headers: { Allow: Object.keys(handlers).join(', ') } }));
 }
