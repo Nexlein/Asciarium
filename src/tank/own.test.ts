@@ -1,8 +1,8 @@
 // The visitor's own fish (src/tank/own.ts), in a world without a page: an answer that says it swims no more is checked
 // with /api/me; removed, it leaves the tank, and the card of it held for the visitor goes at once, held still too,
 // when no frame would find it gone; so does the card of a fish a report finds gone, and of the one theirs before
-// another of their own came in. The browser tests (e2e/tank-links.spec.ts, e2e/tank-fish-link.spec.ts,
-// e2e/tank-report.spec.ts) run it in the page.
+// another of their own came in. Hidden, its card held shows it so. The browser tests (e2e/tank-links.spec.ts,
+// e2e/tank-fish-link.spec.ts, e2e/tank-report.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { numbered } from '../../tests/fixtures.ts';
 import { heldTank } from './attention-fixture.ts';
@@ -84,6 +84,22 @@ describe("the visitor's own fish gone", () => {
         await expect(own.gone()).resolves.toBe(false);
         expect(card.hide).not.toHaveBeenCalled();
         expect(attention.held()).toBeDefined();
+    });
+});
+
+describe("the visitor's own fish hidden, as the links' pane hears", () => {
+    it('shows its card again, held for the visitor, marked hidden', async () => {
+        const { mine, card, own } = start();
+        // No focus in the page: nothing for the pane to give back
+        vi.stubGlobal('document', { activeElement: null });
+        vi.mocked(loadMe).mockResolvedValue({ status: 'hidden', fish: numbered(1) });
+        card.show.mockClear();
+        await expect(own.linksGone()).resolves.toBe(true);
+        expect(card.show).toHaveBeenCalledWith(
+            expect.objectContaining({ fish: mine.fish, hidden: true }),
+            expect.any(Number)
+        );
+        expect(card.hide).not.toHaveBeenCalled();
     });
 });
 
