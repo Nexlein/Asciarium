@@ -307,11 +307,14 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.needsOwner()).toBe(false);
         });
 
-        it('lets a young report bring back a kept fish once its maker changed its links', async () => {
+        it('lets a young report bring back a kept fish after its maker changes links, not after unlink', async () => {
             const store = await fresh();
             const fish = await store.create(newFish());
-            expect(await store.restore(fish.id, noon)).toBe('done');
+            const unlinked = await store.create({ ...newFish('Unlinked'), links: { github: 'Nexlein' } });
+            for (const kept of [fish, unlinked]) expect(await store.restore(kept.id, noon)).toBe('done');
+            expect(await store.unlink(unlinked.id)).toBe('done');
             await store.flag(fish.id);
+            await store.flag(unlinked.id);
             expect(await store.needsOwner()).toBe(false);
             const changed = await store.setLinks(fish, { github: 'Nexlein' });
             expect(changed).toMatchObject({ links: { github: 'Nexlein' } });
