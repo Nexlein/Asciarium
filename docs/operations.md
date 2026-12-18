@@ -48,7 +48,8 @@ Once it is in production:
 2. The first export (step 12).
 3. The same `access-control-allow-origin` check on production ([ADR 0007](adr/0007-no-captcha.md)).
 4. The sitemap in Search Console (step 14), then the Portfolio's link (step 15).
-5. Launch week: [watch Vercel's usage](#watch-vercels-usage) once a day.
+5. Launch week: the uptime check runs every hour (`schedule` in `.github/workflows/uptime.yml`), so a fish that waits for you mails you within the hour. A week after the launch post, set it back to every 6 hours (`'23 */6 * * *'`) in a PR into `dev`: it acts once released, scheduled workflows run from `main`. Hourly runs cost nothing: standard GitHub-hosted runners are free in public repositories ([GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-actions)).
+6. Launch week: [watch Vercel's usage](#watch-vercels-usage) once a day.
 
 ## Incidents and keys
 
