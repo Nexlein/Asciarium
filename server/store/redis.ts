@@ -466,7 +466,7 @@ export class RedisStore implements OwnerStore {
 
     async backup(): Promise<Backup> {
         const states = new Map<string, FishState>();
-        // The swimming fish, from the tank by pages of numbers: one command a page, where a fish's own key costs one each
+        // The swimming fish, from the tank by pages of numbers: one command a page, not one a fish
         let after = Number.NEGATIVE_INFINITY;
         for (;;) {
             const from = after === Number.NEGATIVE_INFINITY ? '-inf' : `(${after}`;
@@ -478,8 +478,8 @@ export class RedisStore implements OwnerStore {
             if (!last || page.length < EXPORT_PAGE || last.number <= after) break;
             after = last.number;
         }
-        // Then every fish's key: only those the tank did not hold are read, the hidden and deleted ones, and a fish made
-        // meanwhile. SCAN may name a key twice: the map keeps one state per id
+        // Then every fish's key: only those the tank did not hold are read, the hidden and deleted ones, and a fish
+        // made meanwhile. SCAN may name a key twice: the map keeps one state per id
         let cursor = '0';
         do {
             // oxlint-disable-next-line no-await-in-loop -- each page names the next

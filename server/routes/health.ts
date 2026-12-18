@@ -1,6 +1,7 @@
-// GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold, the store answers and
-// takes writes, and whether something waits for the owner ([API](../../docs/api.md#health)). Never the error shape, but
-// for a request that would get past the edge cache (refuseUncached), or one past its network's count, like every route.
+// GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold, the store answers
+// and takes writes, and whether something waits for the owner ([API](../../docs/api.md#health)). Never the error shape,
+// but for a request that would get past the edge cache (refuseUncached), or one past its network's count, like every
+// route.
 import type { Health } from '../../shared/api.ts';
 import { json, refuseUncached } from '../http.ts';
 import { HEALTH_CACHE } from '../rules.ts';

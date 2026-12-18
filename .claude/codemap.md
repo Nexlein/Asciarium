@@ -123,7 +123,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: formToken
   - → shared/api, server/form-token, server/http, server/settings
   - ← server/router
-- **health.ts** (26) — GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold, the store answers and takes writes, and ...
+- **health.ts** (27) — GET /api/health, for the uptime check (.github/workflows/uptime.yml): whether the settings hold, the store answers and takes writes, and ...
   - exports: misconfigured, health
   - → shared/api, server/http, server/rules, server/settings
   - ← server/router
