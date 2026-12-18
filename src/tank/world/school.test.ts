@@ -523,6 +523,18 @@ describe('fish that must not come back this visit', () => {
         expect(swims(school, reported)).toBe(false);
         expect(swamIn(world, school, reported, 900)).toBe(false);
     });
+
+    it('a fish reported, swapped out, then brought back by its link, is still marked reported', () => {
+        const { world, school } = crowded();
+        const reported = school.cast[5]!.fish;
+        expect(school.reported(reported.id)).toBe(false);
+        school.keepOut(reported.id);
+        expect(school.reported(reported.id)).toBe(true);
+        for (let second = 0; swims(school, reported.id) && second < 3600; second++) run(world, school, 1);
+        expect(swims(school, reported.id)).toBe(false);
+        run(world, school, LONGEST);
+        expect(school.bring(reported)).toMatchObject({ fish: reported, reported: true });
+    });
 });
 
 describe('a tank held still', () => {

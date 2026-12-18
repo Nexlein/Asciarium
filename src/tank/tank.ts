@@ -233,6 +233,7 @@ export function startTank(): void {
         find: searchLink,
         bring: (fish) => attention.bring(fish),
         cast: () => school?.cast ?? [],
+        reported: (id) => school?.reported(id) ?? false,
         // Closed, the list looks at none: the linked fish, if still held, comes back
         look: (member) => (member ? attention.turnTo(member) : attention.lookAt(undefined)),
         linked: () => attention.linked(),

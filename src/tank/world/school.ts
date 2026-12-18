@@ -59,8 +59,11 @@ export interface School {
      * sight soon, as a linked fish's; a full cast's fish leaves its way. Swimming already, it stays; still leaving
      * from a swap, it is gone at once, to come back. The member it swims as: kept from swaps by the caller (keep). */
     bring(fish: Fish): Member;
-    /** This fish swims on, but never comes back once a swap takes it out: the visitor reported it. */
+    /** This fish swims on, but never comes back once a swap takes it out, and brought back by its link it is marked
+     * so: the visitor reported it. */
     keepOut(id: string): void;
+    /** Whether the visitor reported this fish on this visit (keepOut). */
+    reported(id: string): boolean;
     /** No swap nor arrival takes this fish out, as the held one: the fish the page's link names, awaited or held for
      * the visitor even while they look at another; undefined, none. */
     keep(id: string | undefined): void;
@@ -199,13 +202,16 @@ export function startSchool(
     const over = (id: string, fade: Fade) =>
         fade.kind === 'fade' ? world.t - fade.since >= fade.took : outOfSight(id);
     const draw = () => drawer.draw(world.fish, opacity);
-    const keepOut = (id: string) => {
+    // Out of the fish a swap may bring in
+    const unpool = (id: string) => {
         const index = pool.findIndex((fish) => fish.id === id);
         if (index >= 0) pool.splice(index, 1);
     };
+    // The fish the visitor reported on this visit: marked so when their link brings one back
+    const reportedIds = new Set<string>();
     // Out of the cast, the world and the page at once, not faded out: no frame runs while the tank is held still
     const leave = (id: string) => {
-        keepOut(id);
+        unpool(id);
         const index = cast.findIndex((member) => member.fish.id === id);
         // Swapped out, it swims on while it fades, out of the cast already: it goes at once all the same
         if (index < 0 && !fades.get(id)?.leaving) return false;
@@ -276,12 +282,17 @@ export function startSchool(
                 drop(fish.id);
             }
             const { coming, leaving } = bringing(cast, fish, size, [world.held, kept], world.random);
+            coming.reported = reportedIds.has(fish.id);
             makeRoom(leaving);
             cast.unshift(coming);
             enter(coming, 'linked');
             return coming;
         },
-        keepOut,
+        keepOut(id) {
+            reportedIds.add(id);
+            unpool(id);
+        },
+        reported: (id) => reportedIds.has(id),
         keep(id) {
             kept = id;
         },
