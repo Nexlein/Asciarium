@@ -2,8 +2,9 @@
 // own rules (shared/links.ts), then what the page cannot be trusted with, the word list and the link shorteners.
 import type { LinkKind, Links } from '../shared/links.ts';
 import { LINKS, checkLinks } from '../shared/links.ts';
+import { OWNER_GITHUB, OWNER_SITE } from '../shared/site.ts';
 import { fail } from './http.ts';
-import { isRefusedLinkText } from './words.ts';
+import { holdsSiteName, isRefusedLinkText } from './words.ts';
 
 /** Hosts that only send a visitor on elsewhere: a site link must say where it leads. */
 const SHORTENERS = [
@@ -34,16 +35,35 @@ function decoded(text: string): string {
     }
 }
 
-/** Whether a link the kind keeps is still refused: a shortener's address, or a listed word in what the card shows.
- * A site's path keeps letters percent-encoded: its words are checked as the address bar shows them ("f%75ck"), and
- * with each code a gap, so an encoded space joins no words ("a%20b"). */
+const OWNER_HOST = new URL(OWNER_SITE).hostname;
+
+/** Whether a link holds the site's or its owner's name, dressed up or not, without being his: a site's host
+ * (nexle1n-dev.com), or an account's name (GitHub asciarium-staff). His are his site and its subdomains, and his GitHub
+ * account: a LinkedIn profile with that name is someone else's. */
+function passesForTheSite(kind: LinkKind, value: string): boolean {
+    if (kind !== 'site') {
+        const his = kind === 'github' && value.toLowerCase() === OWNER_GITHUB.toLowerCase();
+        return !his && holdsSiteName(value);
+    }
+    const host = new URL(value).hostname;
+    return host !== OWNER_HOST && !host.endsWith(`.${OWNER_HOST}`) && holdsSiteName(host);
+}
+
+/** Whether a link the kind keeps is still refused: a shortener's address, a link that passes for the site, or a
+ * listed word in what the card shows. A site's path keeps letters percent-encoded: its words are checked as the
+ * address bar shows them ("f%75ck"), and with each code a gap, so an encoded space joins no words ("a%20b"). A number
+ * of 7 digits or more is a gap too: an id, not a word, so a hate code of digits inside one refuses no link
+ * (x.com/someone/status/1814886012345678901). A shorter one may be a code padded (14888), so it counts. */
 export function isRefusedLink(kind: LinkKind, value: string): boolean {
     if (kind === 'site') {
         const host = new URL(value).hostname;
         if (SHORTENERS.some((shortener) => host === shortener || host.endsWith(`.${shortener}`))) return true;
     }
+    if (passesForTheSite(kind, value)) return true;
     const shown = LINKS[kind].shown(value);
-    return [decoded(shown), shown.replaceAll(/%[\da-f]{2}/gi, ' ')].some((text) => isRefusedLinkText(text));
+    return [decoded(shown), shown.replaceAll(/%[\da-f]{2}/gi, ' ')]
+        .map((text) => text.replaceAll(/\d{7,}/g, ' '))
+        .some((text) => isRefusedLinkText(text));
 }
 
 /** The links of a request's body, `{ kind: text }` with an empty text for none: the links to keep, or the answer that
