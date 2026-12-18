@@ -281,6 +281,17 @@ describe('npm run moderate', () => {
         expect(await empty.backup()).toEqual(await source.backup());
     });
 
+    it('names one odd name in the singular', async () => {
+        const io = terminal();
+        const source = new MemoryStore();
+        const old = await source.create({ ...newFish(), name: ' Dory' });
+        await moderate(['export', 'fish.json'], source, io);
+        expect(io.printed.slice(1)).toEqual([
+            "1 name today's name rules would refuse or change, kept as it is:",
+            `  #0 " Dory" ${old.id}`
+        ]);
+    });
+
     it('names 20 odd names at most, then says how many more', async () => {
         const io = terminal();
         const source = new MemoryStore();

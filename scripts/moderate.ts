@@ -157,7 +157,8 @@ async function exportTo(store: OwnerStore, file: string, io: Io): Promise<number
     await io.write(file, text);
     io.print(`Saved ${summary(backup)}, to ${file}.`);
     const odd = oddNames(written);
-    printOdd(odd, `${names(odd.length)} today's name rules would refuse or change, kept as they are:`, io);
+    const kept = odd.length === 1 ? 'kept as it is' : 'kept as they are';
+    printOdd(odd, `${names(odd.length)} today's name rules would refuse or change, ${kept}:`, io);
     return 0;
 }
 
