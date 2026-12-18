@@ -21,7 +21,7 @@
 
 ## Consequences
 
-- An export costs about one command per 1,000 swimming fish, one per 1,000 keys of any kind, one per hidden or deleted fish, and two or three more: a year at the cap (183,000 fish, a few hundred hidden or deleted) takes under a thousand commands, where it took 183,000. ADR 0017's cost line is superseded by this one.
+- An export costs about one command per 1,000 swimming fish, one per 1,000 keys of any kind, one per hidden or deleted fish, one per swimming fish that waits for the owner, and two or three more: a year at the cap (183,000 fish, a few hundred hidden or deleted) takes under a thousand commands, where it took 183,000. ADR 0017's cost line is superseded by this one.
 - A fish hidden while the export runs is written hidden. One deleted meanwhile is written as it was when its page was read: the owner exports after a `delete`. The pages go by number, so a swap meanwhile mostly moves a fish to a page still to come, or to the keys read one by one; a late swap can leave one number twice, which `readBackup` refuses before anything is written, so the export asks to run again.
 - `server/store/redis.test.ts` counts the commands of an export of 2,500 fish: under 20.
 - A stricter name rule no longer needs a new backup version: old names load, and the owner sees which ones to keep or delete (`npm run moderate -- delete <id>`). The page sets a name with `textContent`, so a name the rules would now refuse shows as plain text and runs nothing.
