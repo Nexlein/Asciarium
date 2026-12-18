@@ -307,6 +307,18 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.needsOwner()).toBe(false);
         });
 
+        it('lets a young report bring back a kept fish once its maker changed its links', async () => {
+            const store = await fresh();
+            const fish = await store.create(newFish());
+            expect(await store.restore(fish.id, noon)).toBe('done');
+            await store.flag(fish.id);
+            expect(await store.needsOwner()).toBe(false);
+            const changed = await store.setLinks(fish, { github: 'Nexlein' });
+            expect(changed).toMatchObject({ links: { github: 'Nexlein' } });
+            expect(await store.flag(fish.id)).toBe('flagged');
+            expect(await store.needsOwner()).toBe(true);
+        });
+
         it('finds a swimming fish by its number, and no hidden or deleted one', async () => {
             const store = await fresh();
             const first = await store.create(newFish('First'));

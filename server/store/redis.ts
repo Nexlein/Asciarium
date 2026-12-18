@@ -3,8 +3,9 @@
 // not interleave (a number for a new fish, a report that may hide one, the owner's changes) are Lua scripts, which
 // Redis runs whole.
 //
-// Keys: `fish:<id>` (hash: status, json, number; `restored`, when the owner last restored it; `unlinked`, once the
-// owner took its links off), `tank` (sorted set of the swimming fish's JSON by number),
+// Keys: `fish:<id>` (hash: status, json, number; `restored`, when the owner last restored it, until its visitor
+// changes its links; `unlinked`, once the owner took its links off), `tank` (sorted set of the swimming fish's JSON by
+// number),
 // `fish-made` (counter), `nonce:<nonce>`, the limit counters, `reports:<id>:by` and `reports:<id>:blocks` (hashes of
 // reporter or block to the report's time, each field expiring on its own after the window: a network hash is never kept
 // longer, ADR 0006), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner), `restoring` (while an
@@ -136,7 +137,9 @@ local owner = ARGV[3] == 'owner'
 if status ~= 'swimming' and (not owner or status ~= 'hidden') then return 'gone' end
 if redis.call('HGET', KEYS[1], 'number') ~= ARGV[1] then return 'changed' end
 if owner then redis.call('HSET', KEYS[1], 'unlinked', 1)
-elseif redis.call('HEXISTS', KEYS[1], 'unlinked') == 1 then return 'locked' end
+elseif redis.call('HEXISTS', KEYS[1], 'unlinked') == 1 then return 'locked'
+-- New links are not what the owner kept: his restore stops counting (REPORT, FLAG)
+else redis.call('HDEL', KEYS[1], 'restored') end
 local before = redis.call('HGET', KEYS[1], 'json')
 redis.call('HSET', KEYS[1], 'json', ARGV[2])
 if status == 'swimming' then
