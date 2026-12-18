@@ -402,12 +402,12 @@ export function startTank(): void {
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
     // is said, and asked again (keep-loading.ts), slowly for as long as the page stays open. The visitor's own fish not
     // known yet swims as anyone's; late, it joins once its answer comes. The fish the page's link names comes first,
-    // awaited until it swims in sight; its own answer lost, the list's copy comes. None swims with its number, and that
-    // is said; an answer lost says nothing. The visitor's own fish while reports hide it is theirs to see, by a link
-    // too
+    // awaited until it swims in sight; its own answer lost or late, the list's copy comes. None swims with its number,
+    // and that is said; an answer lost says nothing. The visitor's own fish while reports hide it is theirs to see, by
+    // a link too
     keepLoading(
-        () => Promise.all([loadFish(asked), ready]),
-        ([{ pool, me, meLater, linked: answered }]) => {
+        () => loadFish(asked, ready),
+        ({ pool, me, meLater, linked: answered }) => {
             const mine = me ?? { status: 'none' };
             // The visitor's own fish as /api/me sees it, when the link names it: theirs to see while reports hide it,
             // and sure even when the edge still keeps a 404 from before it was made

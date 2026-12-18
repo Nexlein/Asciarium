@@ -8,7 +8,7 @@ import {
 } from '../../shared/api.ts';
 import type { NewFish } from '../../shared/api.ts';
 import {
-    ME_WAIT,
+    EXTRA_WAIT,
     TOKEN_KEEP_MS,
     createFishSender,
     loadFish,
@@ -79,22 +79,28 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-/** The page loading the fish on made-up timers: the list answers after `listWait` ms, /api/me once the test answers
- * it. What came, and the requests made. */
-function slowMe(listWait = 0) {
+/** The page loading the fish on made-up timers: the list answers after `listWait` ms, the page is ready after
+ * `readyWait` ms, /api/me and fish #2, asked when `linked`, once the test answers them. What came, and the requests
+ * made. */
+function slowAnswers({ listWait = 0, readyWait = 0, linked = false } = {}) {
     vi.useFakeTimers();
-    const me: { answer?: (response: Response) => void } = {};
+    const answers: { me?: (response: Response) => void; numbered?: (response: Response) => void } = {};
     const asked: string[] = [];
     vi.stubGlobal('fetch', (path: string) => {
         asked.push(path);
-        if (path === '/api/me') return new Promise<Response>((answer) => (me.answer = answer));
-        const list = new Response(JSON.stringify({ fish: [numbered(2)] }));
+        if (path === '/api/me') return new Promise<Response>((answer) => (answers.me = answer));
+        if (path === '/api/fish/2') return new Promise<Response>((answer) => (answers.numbered = answer));
+        const list = new Response(JSON.stringify({ fish: [numbered(9)] }));
         return new Promise<Response>((answer) => setTimeout(() => answer(list), listWait));
     });
+    const ready = new Promise((done) => setTimeout(done, readyWait));
     const caught: { now?: Awaited<ReturnType<typeof loadFish>> } = {};
-    void loadFish().then((answer) => (caught.now = answer));
-    return { me, caught, asked };
+    void loadFish(linked ? 2 : undefined, ready).then((answer) => (caught.now = answer));
+    return { answers, caught, asked };
 }
+
+/** An answer of the API, as JSON. */
+const json = (body: unknown) => new Response(JSON.stringify(body));
 
 describe('loading the fish', () => {
     it("brings the latest fish and the visitor's own, each asked with a time limit", async () => {
@@ -164,28 +170,53 @@ describe('loading the fish', () => {
         }
     });
 
-    describe("the visitor's own fish, slower than the list", () => {
+    describe("the visitor's own fish and the linked one, slower than the list", () => {
         afterEach(() => {
             vi.useRealTimers();
         });
 
-        it('holds the fish back ME_WAIT at most, then hands it over once it comes, with no request more', async () => {
-            const { me, caught, asked } = slowMe();
-            await vi.advanceTimersByTimeAsync(ME_WAIT - 1);
+        it('waits EXTRA_WAIT at most, then hands the own fish over once it comes, no request more', async () => {
+            const { answers, caught, asked } = slowAnswers();
+            await vi.advanceTimersByTimeAsync(EXTRA_WAIT - 1);
             expect(caught.now).toBeUndefined();
             await vi.advanceTimersByTimeAsync(1);
-            expect(caught.now).toMatchObject({ pool: [numbered(2)], me: undefined });
-            me.answer?.(new Response(JSON.stringify({ status: 'none' })));
+            expect(caught.now).toMatchObject({ pool: [numbered(9)], me: undefined });
+            answers.me?.(json({ status: 'none' }));
             await expect(caught.now?.meLater).resolves.toEqual({ status: 'none' });
             expect(asked.toSorted()).toEqual(['/api/fish', '/api/me']);
         });
 
         it('takes an answer that came before the list, however late', async () => {
-            const { me, caught } = slowMe(ME_WAIT * 2);
-            await vi.advanceTimersByTimeAsync(ME_WAIT * 1.5);
-            me.answer?.(new Response(JSON.stringify({ status: 'none' })));
-            await vi.advanceTimersByTimeAsync(ME_WAIT / 2);
-            expect(caught.now).toEqual({ pool: [numbered(2)], me: { status: 'none' } });
+            const { answers, caught } = slowAnswers({ listWait: EXTRA_WAIT * 2 });
+            await vi.advanceTimersByTimeAsync(EXTRA_WAIT * 1.5);
+            answers.me?.(json({ status: 'none' }));
+            await vi.advanceTimersByTimeAsync(EXTRA_WAIT / 2);
+            expect(caught.now).toEqual({ pool: [numbered(9)], me: { status: 'none' } });
+        });
+
+        it('takes an answer that came before the page was ready to cast the fish, however late', async () => {
+            const { answers, caught } = slowAnswers({ readyWait: EXTRA_WAIT * 2 });
+            await vi.advanceTimersByTimeAsync(EXTRA_WAIT * 1.5);
+            answers.me?.(json({ status: 'none' }));
+            expect(caught.now).toBeUndefined();
+            await vi.advanceTimersByTimeAsync(EXTRA_WAIT / 2);
+            expect(caught.now).toEqual({ pool: [numbered(9)], me: { status: 'none' } });
+        });
+
+        it('takes a linked fish late past EXTRA_WAIT as lost, with no request more; one in time comes', async () => {
+            const late = slowAnswers({ linked: true });
+            late.answers.me?.(json({ status: 'none' }));
+            await vi.advanceTimersByTimeAsync(EXTRA_WAIT);
+            expect(late.caught.now).toEqual({ pool: [numbered(9)], me: { status: 'none' }, linked: undefined });
+            late.answers.numbered?.(json({ fish: numbered(2) }));
+            await vi.advanceTimersByTimeAsync(0);
+            expect(late.asked.toSorted()).toEqual(['/api/fish', '/api/fish/2', '/api/me']);
+            const inTime = slowAnswers({ listWait: EXTRA_WAIT * 2, linked: true });
+            inTime.answers.me?.(json({ status: 'none' }));
+            await vi.advanceTimersByTimeAsync(EXTRA_WAIT * 1.5);
+            inTime.answers.numbered?.(json({ fish: numbered(2) }));
+            await vi.advanceTimersByTimeAsync(EXTRA_WAIT / 2);
+            expect(inTime.caught.now).toMatchObject({ linked: numbered(2) });
         });
     });
 
