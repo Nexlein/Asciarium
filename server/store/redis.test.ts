@@ -263,6 +263,26 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             expect(commands).toBeLessThan(20);
         });
 
+        it('reads again from its own key a fish hidden after its page of the tank was read', async () => {
+            const clean = await fresh();
+            const fish = await clean.create(newFish('Nemo'));
+            let hidden = false;
+            const store = new RedisStore(url, token, async (input, init) => {
+                const response = await fetch(input, init);
+                if (!hidden && typeof init?.body === 'string' && init.body.includes('ZRANGE')) {
+                    hidden = true;
+                    await clean.hide(fish.id);
+                }
+                return response;
+            });
+            expect(await store.backup()).toEqual({
+                version: 1,
+                made: 1,
+                fish: [{ status: 'hidden', fish }],
+                waiting: [fish.id]
+            });
+        });
+
         it('says done when the last batch ran but its answer was lost, and again the same day', async () => {
             const clean = await fresh();
             const fish = Array.from({ length: 1500 }, (_, number): FishState => ({

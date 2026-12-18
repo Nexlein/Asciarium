@@ -467,14 +467,16 @@ export class RedisStore implements OwnerStore {
     async backup(): Promise<Backup> {
         const states = new Map<string, FishState>();
         // The swimming fish, from the tank by pages of numbers: one command a page, where a fish's own key costs one each
-        let from = '-inf';
+        let after = Number.NEGATIVE_INFINITY;
         for (;;) {
+            const from = after === Number.NEGATIVE_INFINITY ? '-inf' : `(${after}`;
             // oxlint-disable-next-line no-await-in-loop -- each page starts past the last number of the one before
             const page = await this.#fishList(['ZRANGE', 'tank', from, '+inf', 'BYSCORE', 'LIMIT', 0, EXPORT_PAGE]);
             for (const fish of page) states.set(fish.id, { status: 'swimming', fish });
             const last = page.at(-1);
-            if (!last || page.length < EXPORT_PAGE) break;
-            from = `(${last.number}`;
+            // A page that does not move past the last one would come back for ever
+            if (!last || page.length < EXPORT_PAGE || last.number <= after) break;
+            after = last.number;
         }
         // Then every fish's key: only those the tank did not hold are read, the hidden and deleted ones, and a fish made
         // meanwhile. SCAN may name a key twice: the map keeps one state per id
@@ -486,29 +488,32 @@ export class RedisStore implements OwnerStore {
                 string[]
             ];
             cursor = next;
-            const others = keys.filter((key) => !states.has(key.slice('fish:'.length)));
-            const fields =
-                others.length === 0
-                    ? []
-                    : // oxlint-disable-next-line no-await-in-loop -- one request per page keeps each one small
-                      await this.run(others.map((key) => ['HMGET', key, 'status', 'json', 'number']));
-            for (const [at, key] of others.entries()) {
-                const id = key.slice('fish:'.length);
-                const state = stateOf(id, fields[at]);
-                if (state) states.set(id, state);
-            }
+            const others = keys.map((key) => key.slice('fish:'.length)).filter((id) => !states.has(id));
+            // oxlint-disable-next-line no-await-in-loop -- one request per page keeps each one small
+            await this.#readInto(others, states);
         } while (cursor !== '0');
         // Read last: a fish made meanwhile is left out, but its number stays taken
-        const [made, waiting] = await this.run([
+        const [made, read] = await this.run([
             ['GET', 'fish-made'],
             ['SMEMBERS', 'moderation']
         ]);
-        return {
-            version: 1,
-            made: Number(made ?? 0),
-            fish: [...states.values()].toSorted(byNumber),
-            waiting: (waiting as string[]).toSorted()
-        };
+        const waiting = (read as string[]).toSorted();
+        // A fish hidden after its page of the tank was read waits for the owner: its own key says so
+        await this.#readInto(
+            waiting.filter((id) => states.get(id)?.status === 'swimming'),
+            states
+        );
+        return { version: 1, made: Number(made ?? 0), fish: [...states.values()].toSorted(byNumber), waiting };
+    }
+
+    /** Reads these fish's own keys, in one request, into `states`: a key that holds no fish leaves its id out. */
+    async #readInto(ids: readonly string[], states: Map<string, FishState>): Promise<void> {
+        if (ids.length === 0) return;
+        const fields = await this.run(ids.map((id) => ['HMGET', `fish:${id}`, 'status', 'json', 'number']));
+        for (const [at, id] of ids.entries()) {
+            const state = stateOf(id, fields[at]);
+            if (state) states.set(id, state);
+        }
     }
 
     async load(backup: Backup): Promise<LoadOutcome> {
