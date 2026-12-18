@@ -67,6 +67,10 @@ export interface Store {
      * index (the first in order); otherwise -1. A refused attempt never counts against the limits. */
     take(counters: readonly Counter[]): Promise<number>;
     report(input: ReportInput): Promise<ReportOutcome>;
+    /** A report from a fish under a day old: the fish, if it swims and the owner never restored it, joins his list, and
+     * no report counts ([ADR 0054](../../docs/adr/0054-a-young-fish-s-report-reaches-the-owner.md)). Nothing of the
+     * reporter is kept. */
+    flag(target: string): Promise<'flagged' | 'gone'>;
     /** True while a hidden or reported fish waits for the owner. Also proves the store answers. */
     needsOwner(): Promise<boolean>;
     /** True when this instance saw the store refuse a write for the plan's data size within `WRITES_REFUSED_SHOWN_MS`
@@ -78,10 +82,12 @@ export interface Store {
     forget(now: number): void;
 }
 
-/** A fish that waits for the owner, and how many blocks reported it within the window. */
+/** A fish that waits for the owner, how many blocks reported it within the window, and the fish that did, by number: a
+ * deleted one keeps its number and id. A brigade shows there, and one `hide` or `delete` of its fish ends it. */
 export interface Waiting {
     state: FishState;
     blocks: number;
+    reporters: FishState[];
 }
 
 /** What an owner's change found: done, or why not (`changed`: a fish changed meanwhile, so nothing was done). */

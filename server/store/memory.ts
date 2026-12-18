@@ -32,7 +32,8 @@ export class MemoryStore implements OwnerStore {
     readonly #expiring = new Map<string, Expiring<number>>();
     readonly #reports = new Map<string, { by: Map<string, number>; blocks: Map<string, number> }>();
     readonly #moderation = new Set<string>();
-    /** When the owner restored a fish: blocks that reported it before no longer count. */
+    /** When the owner restored a fish, until its visitor changes its links: blocks that reported it before no longer
+     * count. */
     readonly #restored = new Map<string, number>();
     /** The last backup loaded, as JSON, and until when the same one loaded again says done (as Redis's mark). */
     #loaded: Expiring<string> | undefined;
@@ -82,6 +83,8 @@ export class MemoryStore implements OwnerStore {
         if (this.#unlinked.has(fish.id)) return Promise.resolve('locked');
         const changed = cleanFish({ ...state.fish, links }, fish.number);
         this.#fish.set(fish.id, { status: 'swimming', fish: changed });
+        // New links are not what the owner kept: his restore stops counting (report, flag)
+        this.#restored.delete(fish.id);
         return Promise.resolve(changed);
     }
 
@@ -130,6 +133,13 @@ export class MemoryStore implements OwnerStore {
         return Promise.resolve('hidden');
     }
 
+    flag(target: string): Promise<'flagged' | 'gone'> {
+        if (this.#fish.get(target)?.status !== 'swimming') return Promise.resolve('gone');
+        // A fish the owner kept takes counted reports to wait for him again
+        if (!this.#restored.has(target)) this.#moderation.add(target);
+        return Promise.resolve('flagged');
+    }
+
     /** Adds one to each counter, kept `ttl` seconds from its first: the take's, or the day's automatic hides. */
     #countNow(counters: readonly { key: string; ttl: number }[]): number[] {
         return counters.map(({ key, ttl }) => {
@@ -150,8 +160,14 @@ export class MemoryStore implements OwnerStore {
         return Promise.resolve(
             [...this.#moderation].flatMap((id) => {
                 const state = this.#fish.get(id);
-                const times = [...(this.#reports.get(id)?.blocks.values() ?? [])];
-                return state ? [{ state, blocks: times.filter((at) => at > now - windowMs).length }] : [];
+                const reports = this.#reports.get(id);
+                const times = [...(reports?.blocks.values() ?? [])];
+                const reporters = [...(reports?.by ?? [])].flatMap(([by, at]) => {
+                    const reporter = at > now - windowMs ? this.#fish.get(by) : undefined;
+                    return reporter ? [reporter] : [];
+                });
+                const blocks = times.filter((at) => at > now - windowMs).length;
+                return state ? [{ state, blocks, reporters: reporters.toSorted(byNumber) }] : [];
             })
         );
     }

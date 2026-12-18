@@ -196,19 +196,23 @@ export type MakeOutcome =
 
 const FAILED = { outcome: 'failed' } as const satisfies MakeOutcome;
 const TOO_MANY = { outcome: 'too-many' } as const satisfies MakeOutcome;
+const TANK_FULL = { outcome: 'tank-full' } as const satisfies MakeOutcome;
 
 /** Sends a new fish once, with this token. "bad-token" when the server refused the token: spent, too fresh, too
  * old. */
 async function postFish(fish: NewFish): Promise<MakeOutcome | 'bad-token'> {
     try {
         const response = await sendJson('POST', '/api/fish', fish, MAKE_WAIT);
-        const answer = fieldsOf(await response.json());
+        const answer = fieldsOf(await response.json().catch(() => undefined));
         if (response.status === 201) {
             const made = readFish(answer?.fish);
             return made ? { outcome: 'made', fish: made } : FAILED;
         }
         // An error counts only with its own status: a proxy or a page from another origin answers too
         const error = answer?.error;
+        // A 403 without the API's error is the firewall's: the owner pauses new fish there against a wave of spam
+        // (docs/operations.md), and the visitor learns the tank takes none, rather than to try again
+        if (response.status === 403 && typeof error !== 'string') return TANK_FULL;
         if (!isOneOf(HANDLED_ERRORS, error) || ERRORS[error] !== response.status) return FAILED;
         if (error === 'bad-token') return error;
         if (error === 'has-fish') {

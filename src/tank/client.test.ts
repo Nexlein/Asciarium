@@ -472,6 +472,22 @@ describe('making a fish', () => {
         expect(await sendSoon(createFishSender())).toEqual(outcome);
     });
 
+    it.each([
+        ['a page', '<!doctype html><title>403 Forbidden</title>'],
+        ["JSON that is not the API's", '{"error":{"code":"forbidden"}}'],
+        ['nothing', '']
+    ])(
+        "says the tank takes no more fish when a 403 to a new fish is not the API's: %s, as the firewall's pause answers",
+        async (_label, text) => {
+            vi.stubGlobal('fetch', async (path: string) =>
+                path === '/api/form-token'
+                    ? new Response(JSON.stringify({ token: 'token-1' }), { status: 200 })
+                    : new Response(text, { status: 403 })
+            );
+            expect(await sendSoon(createFishSender())).toEqual({ outcome: 'tank-full' });
+        }
+    );
+
     it("waits out the server's slowest make, longer than the other questions, before it says it failed", async () => {
         // The time limits run on the test's clock, and the new fish gets no answer
         vi.spyOn(AbortSignal, 'timeout').mockImplementation((wait) => {

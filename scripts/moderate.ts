@@ -2,18 +2,20 @@
 // (KV_REST_API_URL and KV_REST_API_TOKEN, copied from the Upstash console; ignored by Git) and talks to Upstash
 // directly. No route of the site can do any of this. Each change shows the fish and asks before it is made.
 //
-//   npm run moderate -- list                the fish that wait for you, with their ids
+//   npm run moderate -- list                the fish that wait for you, with their ids and who reported them
 //   npm run moderate -- find <number>...    swimming fish by their public number, with their ids
-//   npm run moderate -- hide <id>...        takes fish out of the tank until you decide
-//   npm run moderate -- delete <id>...      deletes them for good; their numbers stay taken
+//   npm run moderate -- hide <id>...        takes fish out of the tank until you decide; numbers too
+//   npm run moderate -- delete <id>...      deletes them for good, numbers too; their numbers stay taken
 //   npm run moderate -- restore <id>...     puts them back in the tank; hiding one again takes new reporters
 //   npm run moderate -- unlink <id>...      takes their links off for good, and leaves them as they are (ADR 0033)
 //   npm run moderate -- swap <id> <id>      gives two fish each other's number (your fish takes #0, ADR 0012)
 //   npm run moderate -- export <file>       writes every fish to the file, replacing it: the backup (ADR 0017)
 //   npm run moderate -- import <file>       loads that file into an empty database, after asking
 //
-// Several ids take one answer, so a wave of spam goes in one run. A swimming fish's id is also in `/api/fish` (the
-// latest only: `find` reaches the older ones by number), and your own fish's in `/api/me`.
+// Several ids take one answer, so a wave of spam goes in one run. Where a number goes, a range goes too: `140-239`,
+// at most `RANGE_MOST` numbers, so a typo cannot reach the whole tank; a range leaves your fish #0 out. A `#` before a
+// number is taken, but a shell may read it as a comment. A swimming fish's id is also in `/api/fish` (the latest
+// only: `find` reaches the older ones by number), and your own fish's in `/api/me`.
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { inspect, parseEnv } from 'node:util';
@@ -26,8 +28,25 @@ import { RedisStore } from '../server/store/redis.ts';
 import type { Backup, FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
 
 const USAGE =
-    'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | ' +
-    'unlink <id>... | swap <id> <id> | export <file> | import <file>';
+    'Usage: npm run moderate -- list | find <number>... | hide <id or number>... | delete <id or number>... | ' +
+    'restore <id>... | unlink <id>... | swap <id> <id> | export <file> | import <file>';
+
+/** The most numbers one range takes: a typo such as `140-2390` cannot hide or delete the whole tank. */
+const RANGE_MOST = 100;
+
+/** A number or a range of them, each with a `#` or not: `140`, `#140`, `140-239`, `#140-#239`. */
+const NUMBERS = /^#?(\d{1,15})(?:-#?(\d{1,15}))?$/;
+
+/** The numbers an argument names, in order: `wide` for a range past `RANGE_MOST`, undefined when it names none (an id,
+ * a word, a range the wrong way round). */
+function numbersIn(argument: string): number[] | 'wide' | undefined {
+    const [, from, to] = NUMBERS.exec(argument) ?? [];
+    if (from === undefined) return undefined;
+    const [first, last] = [Number(from), Number(to ?? from)];
+    if (last < first) return undefined;
+    if (last - first >= RANGE_MOST) return 'wide';
+    return Array.from({ length: last - first + 1 }, (_, at) => first + at);
+}
 
 const OUTCOMES: Readonly<Record<OwnerOutcome, string>> = {
     done: 'Done.',
@@ -41,6 +60,8 @@ interface Change {
     question: (what: string) => string;
     /** How many ids it takes; any number from one when unset. */
     ids?: number;
+    /** Takes numbers and ranges as well as ids: the fish that swim or wait with them. */
+    byNumber?: true;
     /** One outcome per fish, or one for them all. */
     run: (store: OwnerStore, ids: readonly string[], now: number) => Promise<OwnerOutcome[]>;
 }
@@ -51,8 +72,11 @@ function each(change: (store: OwnerStore, id: string, now: number) => Promise<Ow
 }
 
 const CHANGES = new Map<string, Change>([
-    ['hide', { question: (what) => `Hide ${what}?`, run: each((store, id) => store.hide(id)) }],
-    ['delete', { question: (what) => `Delete ${what} for good?`, run: each((store, id) => store.remove(id)) }],
+    ['hide', { question: (what) => `Hide ${what}?`, byNumber: true, run: each((store, id) => store.hide(id)) }],
+    [
+        'delete',
+        { question: (what) => `Delete ${what} for good?`, byNumber: true, run: each((store, id) => store.remove(id)) }
+    ],
     [
         'restore',
         { question: (what) => `Put ${what} back in the tank?`, run: each((store, id, now) => store.restore(id, now)) }
@@ -77,36 +101,117 @@ export interface Io {
     write: (file: string, text: string) => Promise<void>;
 }
 
-/** One line per fish: its number, name, drawing, state and id; under it, the addresses of its links, one a line. */
-function line(state: FishState): string {
-    if (state.status === 'removed') return `#${state.number}  (deleted)  ${state.id}`;
+/** One line per fish: its number, name, drawing, state and id, then `more`; under it, the addresses of its links, one
+ * a line, then `under`. */
+function line(state: FishState, more = '', under: readonly string[] = []): string {
+    if (state.status === 'removed') return `#${state.number}  (deleted)  ${state.id}${more}`;
     const { fish } = state;
     const links = LINK_KINDS.flatMap((kind) => {
         const value = fish.links?.[kind];
         return value === undefined ? [] : [LINKS[kind].href(value)];
     });
-    return [`#${fish.number}  ${fish.name}  ${drawFish(fish)}  ${state.status}  ${fish.id}`, ...links].join('\n    ');
+    const head = `#${fish.number}  ${fish.name}  ${drawFish(fish)}  ${state.status}  ${fish.id}${more}`;
+    return [head, ...links, ...under].join('\n    ');
 }
 
+/** A reporter, on one line: its number, name, state and id. */
+function reporterLine(state: FishState): string {
+    if (state.status === 'removed') return `reported by #${state.number}  (deleted)  ${state.id}`;
+    return `reported by #${state.fish.number}  ${state.fish.name}  ${state.status}  ${state.fish.id}`;
+}
+
+/** Each fish that waits, with the fish that reported it within the window: a brigade shows, and one `hide` or
+ * `delete` of its fish ends it. */
 async function list(store: OwnerStore, io: Io): Promise<number> {
     const waiting = await store.waiting(Date.now(), REPORTS.windowMs);
     if (waiting.length === 0) io.print('Nothing waits for you.');
-    for (const { state, blocks } of waiting) io.print(`${line(state)}  reported from ${blocks} blocks`);
+    for (const { state, blocks, reporters } of waiting) {
+        io.print(line(state, `  reported from ${blocks} blocks`, reporters.map(reporterLine)));
+    }
     return 0;
 }
 
 /** The swimming fish with each number, with their ids: a notice may name a fish by its number only. */
-async function find(store: OwnerStore, numbers: readonly string[], io: Io): Promise<number> {
-    if (numbers.length === 0 || !numbers.every((number) => /^\d{1,15}$/.test(number))) {
+async function find(store: OwnerStore, args: readonly string[], io: Io): Promise<number> {
+    if (args.length === 0) {
         io.print(USAGE);
         return 1;
     }
-    const found = await Promise.all(numbers.map((number) => store.numbered(Number(number))));
+    const named = readNamed(args, { ids: false, numbers: true }, io);
+    if (!named) return 1;
+    const numbers = numbersOf(named);
+    const found = await Promise.all(numbers.map((number) => store.numbered(number)));
     for (const [at, fish] of found.entries()) {
-        const number = Number(numbers[at]);
-        io.print(fish ? line({ status: 'swimming', fish }) : `#${number}: no fish swims with that number (see list)`);
+        io.print(
+            fish ? line({ status: 'swimming', fish }) : `#${numbers[at]}: no fish swims with that number (see list)`
+        );
     }
     return found.includes(undefined) ? 1 : 0;
+}
+
+/** What each argument names: an id, or the numbers of a number or a range, as `takes` allows. Undefined, once said,
+ * when one names nothing it takes, or is a range past `RANGE_MOST`. */
+function readNamed(
+    args: readonly string[],
+    takes: { ids: boolean; numbers: boolean },
+    io: Io
+): (string | number[])[] | undefined {
+    const named: (string | number[])[] = [];
+    for (const arg of args) {
+        const numbers = takes.numbers ? numbersIn(arg) : undefined;
+        if (numbers === 'wide') {
+            io.print(`${arg}: a range takes ${RANGE_MOST} numbers at most.`);
+            return undefined;
+        }
+        const item = takes.ids && isFishId(arg) ? arg : numbers;
+        if (item === undefined) {
+            io.print(USAGE);
+            return undefined;
+        }
+        named.push(item);
+    }
+    return named;
+}
+
+/** The numbers among what the arguments name. */
+const numbersOf = (named: readonly (string | number[])[]) =>
+    named.flatMap((item) => (typeof item === 'string' ? [] : item));
+
+/** The ids the arguments name, each once, in order: a number names the fish that swims with it, or a hidden one that
+ * waits (`list`); a number with neither (deleted, or not made yet), or #0 in a range, is said and left out. */
+async function idsOf(store: OwnerStore, named: readonly (string | number[])[], io: Io): Promise<string[]> {
+    const numbers = [...new Set(numbersOf(named))];
+    const ids = new Map<number, string>();
+    for (const fish of await Promise.all(numbers.map((number) => store.numbered(number)))) {
+        if (fish) ids.set(fish.number, fish.id);
+    }
+    if (ids.size < numbers.length) {
+        for (const { state } of await store.waiting(Date.now(), REPORTS.windowMs)) {
+            if (state.status === 'hidden') ids.set(state.fish.number, state.fish.id);
+        }
+    }
+    const found = new Set<string>();
+    const leftOut = new Set<number>();
+    for (const item of named) {
+        if (typeof item === 'string') found.add(item);
+        else {
+            for (const number of item) {
+                // Your fish is #0 (ADR 0012): in a range, it is more likely a slip than a wish to change it
+                const mineInRange = number === 0 && item.length > 1;
+                const id = mineInRange ? undefined : ids.get(number);
+                if (id !== undefined) found.add(id);
+                else if (!leftOut.has(number)) {
+                    leftOut.add(number);
+                    io.print(
+                        mineInRange
+                            ? '#0: your fish, left out of a range: name it alone to change it'
+                            : `#${number}: no fish swims or waits with that number, left out`
+                    );
+                }
+            }
+        }
+    }
+    return [...found];
 }
 
 /** What to ask before replacing the file: when it is not a backup, when it took more numbers than this database
@@ -212,12 +317,19 @@ export async function moderate(args: readonly string[], store: OwnerStore, io: I
 }
 
 /** Hides, shows, removes or swaps the fish named, after showing them and asking. */
-async function changeFish(command: string, ids: readonly string[], store: OwnerStore, io: Io): Promise<number> {
+async function changeFish(command: string, args: readonly string[], store: OwnerStore, io: Io): Promise<number> {
     const change = CHANGES.get(command);
-    const distinct = new Set(ids).size === ids.length;
-    const valid = change !== undefined && (change.ids === undefined ? ids.length > 0 : ids.length === change.ids);
-    if (!valid || !distinct || !ids.every((id) => isFishId(id))) {
+    const distinct = new Set(args).size === args.length;
+    const valid = change !== undefined && (change.ids === undefined ? args.length > 0 : args.length === change.ids);
+    if (!valid || !distinct) {
         io.print(USAGE);
+        return 1;
+    }
+    const named = readNamed(args, { ids: true, numbers: change.byNumber === true }, io);
+    if (!named) return 1;
+    const ids = await idsOf(store, named, io);
+    if (ids.length === 0) {
+        io.print('Nothing done.');
         return 1;
     }
     const states = await Promise.all(ids.map((id) => store.find(id)));

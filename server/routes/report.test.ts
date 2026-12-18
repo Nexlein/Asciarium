@@ -3,7 +3,7 @@ import { REPORT_STORE_CALLS } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import { hashNetwork, networksOf } from '../network.ts';
-import { REPORTER_MIN_AGE_MS, REPORTS } from '../rules.ts';
+import { LIMITS, REPORTER_MIN_AGE_MS, REPORTS } from '../rules.ts';
 import type { Settings } from '../settings.ts';
 import type { ReportInput } from '../store/store.ts';
 import { cookieFor, NOW, RemovedStore, request, watched, WatchedStore } from './fixtures.ts';
@@ -66,12 +66,40 @@ describe('POST /api/report', () => {
     it.each([
         ['a day old less a millisecond', new Date(NOW - REPORTER_MIN_AGE_MS + 1).toISOString()],
         ['of an age that cannot be read', 'not a date']
-    ])('takes a report from a fish %s, and counts nothing', async (_label, createdAt) => {
+    ])('takes reports from fish %s: they hide nothing, and the fish waits for the owner', async (_label, createdAt) => {
         const { settings, store } = watched();
         const target = await store.inner.create(newFish('Target'));
-        const young = await store.inner.create({ ...newFish('Young'), createdAt });
-        expect((await send(settings, target.id, young)).status).toBe(204);
-        expect(store.calls).toEqual(['find']);
+        const young = await Promise.all(
+            ['A', 'B', 'C'].map((name) => store.inner.create({ ...newFish(name), createdAt }))
+        );
+        const ips = ['203.0.113.7', '198.51.100.7', '192.0.2.7'];
+        for (const [at, reporter] of young.entries()) {
+            expect((await send(settings, target.id, reporter, ips[at])).status).toBe(204);
+        }
+        expect(store.calls.slice(0, 3)).toEqual(['find', 'take', 'flag']);
+        expect(await store.inner.waiting(NOW, DAY_MS)).toEqual([
+            { state: { status: 'swimming', fish: target }, blocks: 0, reporters: [] }
+        ]);
+    });
+
+    it("answers 404 to a young fish's report of a fish that swims no more", async () => {
+        const { settings, store } = watched();
+        const target = await store.inner.create(newFish('Target'));
+        await store.inner.hide(target.id);
+        const young = await store.inner.create(newFish('Young'));
+        expect((await send(settings, target.id, young)).status).toBe(404);
+        expect((await send(settings, crypto.randomUUID(), young)).status).toBe(404);
+    });
+
+    it("counts a young fish's reports on its network's limits", async () => {
+        const { settings, store } = watched();
+        const young = await store.inner.create(newFish('Young'));
+        const targets = await Promise.all(
+            Array.from({ length: LIMITS.reportsPerAddress + 1 }, () => store.inner.create(newFish('Target')))
+        );
+        const answers = [];
+        for (const target of targets) answers.push((await send(settings, target.id, young)).status);
+        expect(answers).toEqual([...Array<number>(LIMITS.reportsPerAddress).fill(204), 429]);
     });
 
     it('counts a report from a fish exactly a day old, the most store calls in a row', async () => {

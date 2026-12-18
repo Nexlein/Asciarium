@@ -3,8 +3,9 @@
 // not interleave (a number for a new fish, a report that may hide one, the owner's changes) are Lua scripts, which
 // Redis runs whole.
 //
-// Keys: `fish:<id>` (hash: status, json, number; `restored`, when the owner last restored it; `unlinked`, once the
-// owner took its links off), `tank` (sorted set of the swimming fish's JSON by number),
+// Keys: `fish:<id>` (hash: status, json, number; `restored`, when the owner last restored it, until its visitor
+// changes its links; `unlinked`, once the owner took its links off), `tank` (sorted set of the swimming fish's JSON by
+// number),
 // `fish-made` (counter), `nonce:<nonce>`, the limit counters, `reports:<id>:by` and `reports:<id>:blocks` (hashes of
 // reporter or block to the report's time, each field expiring on its own after the window: a network hash is never kept
 // longer, ADR 0006), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner), `restoring` (while an
@@ -85,6 +86,14 @@ redis.call('HSET', KEYS[1], 'status', 'hidden')
 redis.call('ZREM', KEYS[2], redis.call('HGET', KEYS[1], 'json'))
 return 'hidden'`;
 
+// A report from a fish under a day old: the fish waits for the owner, if it swims and he never kept it (`restored`:
+// then only counted reports bring it back). KEYS: the fish, `moderation`; ARGV[1]: its id
+const FLAG = `
+if redis.call('HGET', KEYS[1], 'status') ~= 'swimming' then return 'gone' end
+if redis.call('HEXISTS', KEYS[1], 'restored') == 1 then return 'flagged' end
+redis.call('SADD', KEYS[2], ARGV[1])
+return 'flagged'`;
+
 // The owner's changes (scripts/moderate.ts). KEYS: the fish, the tank, `moderation`, its two report keys; ARGV[1]: its
 // id. A fish hidden by the owner waits for him like one hidden by reports
 const HIDE = `
@@ -128,7 +137,9 @@ local owner = ARGV[3] == 'owner'
 if status ~= 'swimming' and (not owner or status ~= 'hidden') then return 'gone' end
 if redis.call('HGET', KEYS[1], 'number') ~= ARGV[1] then return 'changed' end
 if owner then redis.call('HSET', KEYS[1], 'unlinked', 1)
-elseif redis.call('HEXISTS', KEYS[1], 'unlinked') == 1 then return 'locked' end
+elseif redis.call('HEXISTS', KEYS[1], 'unlinked') == 1 then return 'locked'
+-- New links are not what the owner kept: his restore stops counting (REPORT, FLAG)
+else redis.call('HDEL', KEYS[1], 'restored') end
 local before = redis.call('HGET', KEYS[1], 'json')
 redis.call('HSET', KEYS[1], 'json', ARGV[2])
 if status == 'swimming' then
@@ -390,6 +401,10 @@ export class RedisStore implements OwnerStore {
         return (await this.#one(evalCommand(REPORT, keys, args))) as ReportOutcome;
     }
 
+    async flag(target: string): Promise<'flagged' | 'gone'> {
+        return (await this.#one(evalCommand(FLAG, [`fish:${target}`, 'moderation'], [target]))) as 'flagged' | 'gone';
+    }
+
     async needsOwner(): Promise<boolean> {
         return Number(await this.#one(['SCARD', 'moderation'])) > 0;
     }
@@ -400,14 +415,23 @@ export class RedisStore implements OwnerStore {
         const results = await this.run(
             ids.flatMap((id) => [
                 ['HMGET', `fish:${id}`, 'status', 'json', 'number'],
-                ['HVALS', `reports:${id}:blocks`]
+                ['HVALS', `reports:${id}:blocks`],
+                ['HGETALL', `reports:${id}:by`]
             ])
         );
+        // Each value is the time of the block's or the reporter's report: count only those inside the window
+        const inWindow = (time: string | undefined) => Number(time) > now - windowMs;
+        const reportersOf = ids.map((_, at) => {
+            const entries = results[3 * at + 2] as string[];
+            return entries.filter((_entry, field) => field % 2 === 0 && inWindow(entries[field + 1]));
+        });
+        const reporters = new Map<string, FishState>();
+        await this.#readInto([...new Set(reportersOf.flat())], reporters);
         return ids.flatMap((id, at) => {
-            const state = stateOf(id, results[2 * at]);
-            // Each value is the time of the block's report: count only those inside the window
-            const times = (results[2 * at + 1] as string[]).map(Number);
-            return state ? [{ state, blocks: times.filter((time) => time > now - windowMs).length }] : [];
+            const state = stateOf(id, results[3 * at]);
+            const blocks = (results[3 * at + 1] as string[]).filter(inWindow).length;
+            const by = reportersOf[at]?.flatMap((reporter) => reporters.get(reporter) ?? []) ?? [];
+            return state ? [{ state, blocks, reporters: by.toSorted(byNumber) }] : [];
         });
     }
 

@@ -3,14 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawFish } from '../shared/fish.ts';
+import { DAY_MS } from '../shared/time.ts';
+import { REPORTS } from '../server/rules.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import type { Io } from './moderate.ts';
 import { errorText, moderate, readEnv, writeWhole } from './moderate.ts';
 import { newFish } from '../tests/fixtures.ts';
 
 const USAGE =
-    'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | ' +
-    'unlink <id>... | swap <id> <id> | export <file> | import <file>';
+    'Usage: npm run moderate -- list | find <number>... | hide <id or number>... | delete <id or number>... | ' +
+    'restore <id>... | unlink <id>... | swap <id> <id> | export <file> | import <file>';
 
 /** A terminal that answers every question with `yes`, and keeps what was printed and asked, and the files written. */
 function terminal(yes = true): Io & { printed: string[]; asked: string[]; files: Map<string, string> } {
@@ -64,6 +66,39 @@ describe('npm run moderate', () => {
         expect(io.printed).toEqual([`#0  Nemo  ${drawFish(fish)}  hidden  ${fish.id}  reported from 0 blocks`]);
     });
 
+    it('lists who reported each fish that waits, under its links: number, name, state, id', async () => {
+        const store = new MemoryStore();
+        const target = await store.create({ ...newFish('Target'), links: { github: 'Nexlein' } });
+        const troll = await store.create(newFish('Troll'));
+        const gone = await store.create(newFish('Gone'));
+        for (const [reporter, block] of [
+            [troll, 'n1'],
+            [gone, 'n2']
+        ] as const) {
+            const blockYesterday = `${block}-yesterday`;
+            await store.report({
+                target: target.id,
+                reporter: reporter.id,
+                block,
+                blockYesterday,
+                now: Date.now(),
+                ...REPORTS
+            });
+        }
+        await store.hide(target.id);
+        await store.remove(gone.id);
+        const io = terminal();
+        expect(await moderate(['list'], store, io)).toBe(0);
+        expect(io.printed).toEqual([
+            [
+                `#0  Target  ${drawFish(target)}  hidden  ${target.id}  reported from 2 blocks`,
+                '    https://github.com/Nexlein',
+                `    reported by #1  Troll  swimming  ${troll.id}`,
+                `    reported by #2  (deleted)  ${gone.id}`
+            ].join('\n')
+        ]);
+    });
+
     it('finds swimming fish by their number, with their ids, and asks nothing', async () => {
         const store = new MemoryStore();
         const old = await store.create(newFish('Old'));
@@ -78,6 +113,94 @@ describe('npm run moderate', () => {
             '#2: no fish swims with that number (see list)'
         ]);
         expect(io.asked).toEqual([]);
+    });
+
+    it('finds the swimming fish of a range of numbers, a # or not', async () => {
+        const store = new MemoryStore();
+        const [first, second, third] = [
+            await store.create(newFish('One')),
+            await store.create(newFish('Two')),
+            await store.create(newFish('Three'))
+        ];
+        await store.hide(second.id);
+        const io = terminal();
+        expect(await moderate(['find', '0-2'], store, io)).toBe(1);
+        expect(await moderate(['find', '#2', '#0-#0'], store, io)).toBe(0);
+        expect(io.printed).toEqual([
+            `#0  One  ${drawFish(first)}  swimming  ${first.id}`,
+            '#1: no fish swims with that number (see list)',
+            `#2  Three  ${drawFish(third)}  swimming  ${third.id}`,
+            `#2  Three  ${drawFish(third)}  swimming  ${third.id}`,
+            `#0  One  ${drawFish(first)}  swimming  ${first.id}`
+        ]);
+    });
+
+    it('hides and deletes a wave by its numbers, hidden fish too, after showing each; a number no fish has is left out', async () => {
+        const store = new MemoryStore();
+        const mine = await store.create(newFish('Mine'));
+        const spam = [
+            await store.create(newFish('Spam')),
+            await store.create(newFish('Spam')),
+            await store.create(newFish('Spam'))
+        ];
+        const keep = await store.create(newFish('Dory'));
+        await store.hide(spam[1]?.id ?? '');
+        const io = terminal();
+        expect(await moderate(['delete', '1-3', '7'], store, io)).toBe(0);
+        expect(io.printed.slice(0, 4)).toEqual([
+            '#7: no fish swims or waits with that number, left out',
+            ...spam.map(
+                (fish, at) =>
+                    `#${fish.number}  Spam  ${drawFish(fish)}  ${at === 1 ? 'hidden' : 'swimming'}  ${fish.id}`
+            )
+        ]);
+        expect(io.asked).toEqual(['Delete these 3 fish for good?']);
+        expect(await store.list(60)).toEqual([keep, mine]);
+        expect(await store.waiting(Date.now(), DAY_MS)).toEqual([]);
+    });
+
+    it('leaves your fish #0 out of a range, and changes it only when named alone', async () => {
+        const store = new MemoryStore();
+        const mine = await store.create(newFish('Mine'));
+        const other = await store.create(newFish('Other'));
+        const io = terminal();
+        expect(await moderate(['hide', '0-1'], store, io)).toBe(0);
+        expect(io.printed[0]).toBe('#0: your fish, left out of a range: name it alone to change it');
+        expect(io.asked).toEqual(['Hide it?']);
+        expect(await store.list(60)).toEqual([mine]);
+        expect(await moderate(['hide', '0'], store, io)).toBe(0);
+        expect(io.asked).toEqual(['Hide it?', 'Hide it?']);
+        expect((await store.find(other.id))?.status).toBe('hidden');
+        expect((await store.find(mine.id))?.status).toBe('hidden');
+    });
+
+    it('takes ids and numbers together, each fish once', async () => {
+        const store = new MemoryStore();
+        const [first, second] = [await store.create(newFish('One')), await store.create(newFish('Two'))];
+        const io = terminal();
+        expect(await moderate(['hide', first.id, '0-1', '1'], store, io)).toBe(0);
+        expect(io.asked).toEqual(['Hide these 2 fish?']);
+        expect((await store.find(second.id))?.status).toBe('hidden');
+    });
+
+    it('changes nothing when no number names a fish', async () => {
+        const io = terminal();
+        expect(await moderate(['hide', '3'], new MemoryStore(), io)).toBe(1);
+        expect(io.printed).toEqual(['#3: no fish swims or waits with that number, left out', 'Nothing done.']);
+        expect(io.asked).toEqual([]);
+    });
+
+    it.each([
+        ['find', '0-100'],
+        ['delete', '140-2390']
+    ])('refuses to %s a range wider than 100 numbers, and asks nothing', async (command, range) => {
+        const store = new MemoryStore();
+        await store.create(newFish());
+        const io = terminal();
+        expect(await moderate([command, range], store, io)).toBe(1);
+        expect(io.printed).toEqual([`${range}: a range takes 100 numbers at most.`]);
+        expect(io.asked).toEqual([]);
+        expect(await store.list(60)).toHaveLength(1);
     });
 
     it('hides, restores and deletes a fish, each after asking', async () => {
@@ -334,7 +457,9 @@ describe('npm run moderate', () => {
         ['a list with an id', ['list', crypto.randomUUID()]],
         ['a find without a number', ['find']],
         ['a find by name', ['find', 'Nemo']],
-        ['a find by a number with a sign', ['find', '#12']],
+        ['a find by a number with a minus sign', ['find', '-12']],
+        ['a range the wrong way round', ['find', '9-3']],
+        ['a restore by number: hidden fish wait in list with their ids', ['restore', '3']],
         ['an id that is not one', ['delete', 'Nemo']],
         ['a swap of one fish', ['swap', crypto.randomUUID()]],
         ['a swap of a fish with itself', ['swap', ...Array<string>(2).fill('6f1c2a3e-8b4d-4c5e-9f60-718293a4b5c6')]],

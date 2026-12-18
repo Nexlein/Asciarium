@@ -76,15 +76,16 @@ The token is spent before the limits count, on purpose: a replayed token never c
 
 The page (`createFishSender` in `src/tank/client.ts`) asks for a token as the maker opens and keeps it `TOKEN_KEEP_MS`, under the server's `TOKEN_MAX_AGE_MS`; it sends no sooner than `TOKEN_MIN_AGE_MS` after, on its own clock, and asks for a fresh one after any answer but `bad-name`. How it reads each answer, for a fish and for a report (`sendReport`):
 
-| Answer                                                            | A new fish              | A report             |
-| ----------------------------------------------------------------- | ----------------------- | -------------------- |
-| 201, 204                                                          | swims at once           | taken                |
-| 409 `has-fish`                                                    | takes the fish it names |                      |
-| 403 `no-fish`                                                     |                         | asks `/api/me` again |
-| 409 `fish-removed`, 429 `too-many` (the token's too), `tank-full` | said                    |                      |
-| 403 `bad-token`                                                   | tried once more, unseen |                      |
-| 404, 429                                                          |                         | gone, too many       |
-| anything else, or none within `MAKE_WAIT` / `REPORT_WAIT`         | not added               | not sent             |
+| Answer                                                                                                    | A new fish              | A report             |
+| --------------------------------------------------------------------------------------------------------- | ----------------------- | -------------------- |
+| 201, 204                                                                                                  | swims at once           | taken                |
+| 409 `has-fish`                                                                                            | takes the fish it names |                      |
+| 403 `no-fish`                                                                                             |                         | asks `/api/me` again |
+| 409 `fish-removed`, 429 `too-many` (the token's too), `tank-full`                                         | said                    |                      |
+| 403 `bad-token`                                                                                           | tried once more, unseen |                      |
+| 403 without an error of the API's: the firewall's pause ([Operations](operations.md#a-wave-of-spam-fish)) | said as `tank-full`     | not sent             |
+| 404, 429                                                                                                  |                         | gone, too many       |
+| anything else, or none within `MAKE_WAIT` / `REPORT_WAIT`                                                 | not added               | not sent             |
 
 `MAKE_WAIT` and `REPORT_WAIT` outlast the server's slowest answer, `MAKE_STORE_CALLS` or `REPORT_STORE_CALLS` store calls in a row of up to `STORE_WAIT_MS` each (`shared/api.ts`): the page never gives up on a request the server may still carry out.
 
@@ -136,16 +137,21 @@ A fish's maker may leave a LinkedIn profile, a GitHub account and a site, one of
 ```mermaid
 sequenceDiagram
     accTitle: Reporting a fish
-    accDescr: A visitor with a fish of their own reports another fish by its id. Before any Redis call, the functions check the body's size, the Origin, the content type, a JSON object, the id and the cookie's signature; a report carries no honeypot and no form token. A report of one's own fish gets 204 and counts nothing, whatever that fish's state. In Redis, the reporter's fish must swim, and one less than a day old gets 204 and counts nothing. The reports of the day from the address and from its block are counted, then the store judges the report. Enough reports from enough networks hide the fish until the owner looks. An id that names no swimming fish gets 404.
+    accDescr: A visitor with a fish of their own reports another fish by its id. Before any Redis call, the functions check the body's size, the Origin, the content type, a JSON object, the id and the cookie's signature; a report carries no honeypot and no form token. A report of one's own fish gets 204 and counts nothing, whatever that fish's state. In Redis, the reporter's fish must swim. The reports of the day from the address and from its block are counted. A reporter's fish less than a day old counts toward no hide: the fish reported waits for the owner. Otherwise the store judges the report: enough reports from enough networks hide the fish until the owner looks. An id that names no swimming fish gets 404.
     participant page as Page
     participant api as Functions, api/
     participant redis as Redis
     page->>api: POST /api/report, the fish id, with the cookie
     Note over api: size, Origin, type, JSON object, id, cookie signature:<br/>no honeypot, no form token
     Note over api: your own fish, whatever its state: 204, nothing counted
-    api->>redis: your fish: it swims, and is a day old
-    api->>redis: the reports of the day from the address and its block, then the fish, one report per visitor and fish
-    Note over redis: enough reports from enough networks: hidden
+    api->>redis: your fish: it swims
+    api->>redis: the reports of the day from the address and its block
+    alt your fish is less than a day old
+        api->>redis: the fish waits for the owner, nothing counted
+    else
+        api->>redis: the fish, one report per visitor and fish
+        Note over redis: enough reports from enough networks: hidden
+    end
     alt no fish swims with that id
         api-->>page: 404
     else
@@ -153,20 +159,20 @@ sequenceDiagram
     end
 ```
 
-| Step | Checks                                                                                                    | Refused, or taken without counting                              |
-| ---- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| 1    | the count per instance, as on every route ([ADR 0020](adr/0020-command-budget-per-network.md))            | 429 `too-many`                                                  |
-| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish                        | 400 `bad-request`, 403 `bad-origin`                             |
-| 3    | `id` is a fish id                                                                                         | 400 `bad-request`                                               |
-| 4    | the cookie's signature                                                                                    | 403 `no-fish`                                                   |
-| 5    | the reported fish is the reporter's own                                                                   | 204, nothing counted, no Redis call, whatever that fish's state |
-| 6    | Redis: the reporter's fish swims                                                                          | 403 `no-fish`                                                   |
-| 7    | it is a day old (`REPORTER_MIN_AGE_MS` in `server/rules.ts`), or older; an age that cannot be read is not | 204, nothing counted                                            |
-| 8    | the reports of the day from the address and from its block                                                | 429 `too-many`                                                  |
-| 9    | the store: the fish swims, and this visitor has not reported it yet                                       | 404 `not-found`; 204 when already reported                      |
+| Step | Checks                                                                                                                     | Refused, or taken without counting                                                                                                                                                                                                          |
+| ---- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | the count per instance, as on every route ([ADR 0020](adr/0020-command-budget-per-network.md))                             | 429 `too-many`                                                                                                                                                                                                                              |
+| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish                                         | 400 `bad-request`, 403 `bad-origin`                                                                                                                                                                                                         |
+| 3    | `id` is a fish id                                                                                                          | 400 `bad-request`                                                                                                                                                                                                                           |
+| 4    | the cookie's signature                                                                                                     | 403 `no-fish`                                                                                                                                                                                                                               |
+| 5    | the reported fish is the reporter's own                                                                                    | 204, nothing counted, no Redis call, whatever that fish's state                                                                                                                                                                             |
+| 6    | Redis: the reporter's fish swims                                                                                           | 403 `no-fish`                                                                                                                                                                                                                               |
+| 7    | the reports of the day from the address and from its block                                                                 | 429 `too-many`                                                                                                                                                                                                                              |
+| 8    | the reporter's fish is a day old (`REPORTER_MIN_AGE_MS` in `server/rules.ts`), or older; an age that cannot be read is not | the store: 404 `not-found` when the fish does not swim; 204, nothing counted, and the fish waits for the owner unless he restored it and its links have not changed since ([ADR 0054](adr/0054-a-young-fish-s-report-reaches-the-owner.md)) |
+| 9    | the store: the fish swims, and this visitor has not reported it yet                                                        | 404 `not-found`; 204 when already reported                                                                                                                                                                                                  |
 
-- No honeypot and no form token: a report carries only an id; a swimming fish of its own, a day old, and the limits per address and per block guard it instead.
-- Every report that passes step 8 counts on the address's and the block's limits, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.
+- No honeypot and no form token: a report carries only an id; a swimming fish of its own, a day old for the report to count, and the limits per address and per block guard it instead.
+- Every report that passes step 7 counts on the address's and the block's limits, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.
 - Enough reports from enough networks hide the fish until the owner looks. How many, and the daily caps: [ADR 0004](adr/0004-moderation.md), [ADR 0007](adr/0007-no-captcha.md) and [ADR 0021](adr/0021-reports-per-block.md).
 - The page reports from the list ([The list](design.md#the-list)) and reads the answer as [a new fish's](#making-a-fish).
 
@@ -219,9 +225,10 @@ Upstash bills a script as one command plus one for each command it runs, and eac
 | Your links, `PATCH /api/me`                          | without a fish's cookie, refused links                                                                                                                              | 0                              |
 | Your links, `PATCH /api/me`                          | the fish not swimming, or its links taken off by the owner                                                                                                          | 1                              |
 | Your links, `PATCH /api/me`                          | refused by a limit the instance holds full / the first time                                                                                                         | 1 / 3                          |
-| Your links, `PATCH /api/me`                          | changed / renumbered by the owner meanwhile                                                                                                                         | 14 to 17 / 9 to 12             |
+| Your links, `PATCH /api/me`                          | changed / renumbered by the owner meanwhile                                                                                                                         | 15 to 18 / 9 to 12             |
 | A report, `POST /api/report`                         | without a fish's cookie, on the reporter's own fish, a bad id                                                                                                       | 0                              |
-| A report, `POST /api/report`                         | the reporter's fish not swimming, or under a day old                                                                                                                | 1                              |
+| A report, `POST /api/report`                         | the reporter's fish not swimming                                                                                                                                    | 1                              |
+| A report, `POST /api/report`                         | from a fish under a day old, past the limits: the fish gone / kept by the owner / now waiting for him                                                               | 7 to 9 / 8 to 10 / 9 to 11     |
 | A report, `POST /api/report`                         | refused by a limit the instance holds full / the first time                                                                                                         | 1 / 3                          |
 | A report, `POST /api/report`                         | past the limits: the fish gone / reported already by this visitor                                                                                                   | 7 to 9 / 9 to 11               |
 | A report, `POST /api/report`                         | counted / enough blocks but the day's hiding spent, so it waits for the owner / hidden                                                                              | 13 to 18 / 15 to 21 / 18 to 24 |
@@ -232,8 +239,8 @@ The worst cases, at today's values in `server/rules.ts`:
 
 | Who                                   | Commands a day | How                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| one address, in one function instance | about 1,610    | `LIMITS.fishPerAddress.day` fish at 19, `LIMITS.reportsPerAddress` reports at 24, `LIMITS.linksPerAddress` changes of links at 16, the rest of `INSTANCE_LIMITS.perAddressDay` at 2; 1,040 without the fish                                                                                                                          |
-| one block, in one function instance   | about 6,200    | the same with `fishPerBlock.day`, `reportsPerBlock`, `linksPerBlock` and `perBlockDay`; 4,300 without the fish                                                                                                                                                                                                                       |
+| one address, in one function instance | about 1,650    | `LIMITS.fishPerAddress.day` fish at 19, `LIMITS.reportsPerAddress` reports at 24, `LIMITS.linksPerAddress` changes of links at 18, the rest of `INSTANCE_LIMITS.perAddressDay` at 2; 1,080 without the fish                                                                                                                          |
+| one block, in one function instance   | about 6,320    | the same with `fishPerBlock.day`, `reportsPerBlock`, `linksPerBlock` and `perBlockDay`; 4,420 without the fish                                                                                                                                                                                                                       |
 | the tank at its cap                   | 9,500          | `LIMITS.tankPerDay` fish at 19                                                                                                                                                                                                                                                                                                       |
 | the Free plan                         | about 16,700   | 500K a month over 30 days                                                                                                                                                                                                                                                                                                            |
 | everything but new fish               | about 7,200    | what the cap leaves: some 3,600 visits with a fish (the list and `/api/me`), twice that without; each region's edge answers most lists (`LIST_CACHE`), but see the next row                                                                                                                                                          |
