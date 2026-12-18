@@ -40,6 +40,17 @@ jobs:
             - name: Secret scan
               run: gitleaks git --redact --no-banner --verbose
 
+            # Docker Hub limits pulls per address, and the runners share theirs: its 429s and 504s failed the check below.
+            # The Docker daemon pulls the Redis and SRH images through Google's cache of Docker Hub, and from Docker Hub
+            # when the cache lacks one; their digests (config/redis-test.yml) pin the bytes either way
+            - name: Docker Hub through its mirror
+              run: |
+                  config=$(sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}')
+                  echo "$config" | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' |
+                      sudo tee /etc/docker/daemon.json > /dev/null
+                  sudo systemctl restart docker
+                  docker info --format '{{json .RegistryConfig.Mirrors}}' | grep --fixed-strings mirror.gcr.io
+
             # The same command as locally (package.json): audit, then check:fast (format, lint, tooling lint, dead code,
             # typecheck, unit tests). It stops at the first that fails. scripts/test-redis.ts runs it with Redis behind
             # SRH, the stand-in for Upstash's REST API, up in Docker (config/redis-test.yml), as npm run test:redis does

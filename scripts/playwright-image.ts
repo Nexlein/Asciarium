@@ -32,19 +32,31 @@ function docker(args: string[], stdio: StdioOptions, timeout?: number): number |
     return run.status;
 }
 
-/** Pulls the image unless Docker has it: up to PULL_TRIES tries, each killed after PULL_TIMEOUT_MS. A stopped daemon
- * is told first: the CLI starts, then every inspect and pull fails as a missing image would. */
-export async function pullImage(): Promise<void> {
+/** Throws unless the Docker daemon answers: with it stopped, the CLI starts, then every inspect and pull fails as a
+ * missing image would. */
+export function needDocker(): void {
     if (docker(['info'], 'ignore', INFO_TIMEOUT_MS) !== 0) {
         throw new Error('Could not start Docker (its daemon does not answer): install it, or start its daemon.');
     }
-    if (docker(['image', 'inspect', IMAGE], 'ignore') === 0) return;
+}
+
+/** Runs a Docker pull (`docker pull`, `docker compose pull`) with these arguments: up to PULL_TRIES tries, each killed
+ * after PULL_TIMEOUT_MS. A registry's rate limits and gateway errors pass with time (scripts/test-redis.ts pulls from
+ * Docker Hub). `what` names what is pulled, in the error. */
+export async function pull(args: readonly string[], what: string): Promise<void> {
     for (let attempt = 1; attempt <= PULL_TRIES; attempt += 1) {
-        if (docker(['pull', IMAGE], 'inherit', PULL_TIMEOUT_MS) === 0) return;
+        if (docker([...args], 'inherit', PULL_TIMEOUT_MS) === 0) return;
         console.error(`docker pull failed or took over ${PULL_TIMEOUT_MS / 1000} s (try ${attempt} of ${PULL_TRIES})`);
         if (attempt < PULL_TRIES) await sleep(PULL_PAUSE_MS);
     }
-    throw new Error(`Could not pull ${IMAGE}`);
+    throw new Error(`Could not pull ${what}`);
+}
+
+/** Pulls the image unless Docker has it. */
+export async function pullImage(): Promise<void> {
+    needDocker();
+    if (docker(['image', 'inspect', IMAGE], 'ignore') === 0) return;
+    await pull(['pull', IMAGE], IMAGE);
 }
 
 /**
