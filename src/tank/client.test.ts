@@ -79,10 +79,10 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-/** The page loading the fish on made-up timers: the list answers after `listWait` ms, the page is ready after
- * `readyWait` ms, /api/me and fish #2, asked when `linked`, once the test answers them. What came, and the requests
- * made. */
-function slowAnswers({ listWait = 0, readyWait = 0, linked = false } = {}) {
+/** The page loading the fish on made-up timers: the list, `listed`, answers after `listWait` ms, the page is ready
+ * after `readyWait` ms, /api/me and fish #2, asked when `linked`, once the test answers them. What came, and the
+ * requests made. */
+function slowAnswers({ listWait = 0, readyWait = 0, linked = false, listed = [numbered(9)] } = {}) {
     vi.useFakeTimers();
     const answers: { me?: (response: Response) => void; numbered?: (response: Response) => void } = {};
     const asked: string[] = [];
@@ -90,7 +90,7 @@ function slowAnswers({ listWait = 0, readyWait = 0, linked = false } = {}) {
         asked.push(path);
         if (path === '/api/me') return new Promise<Response>((answer) => (answers.me = answer));
         if (path === '/api/fish/2') return new Promise<Response>((answer) => (answers.numbered = answer));
-        const list = new Response(JSON.stringify({ fish: [numbered(9)] }));
+        const list = new Response(JSON.stringify({ fish: listed }));
         return new Promise<Response>((answer) => setTimeout(() => answer(list), listWait));
     });
     const ready = new Promise((done) => setTimeout(done, readyWait));
@@ -203,20 +203,34 @@ describe('loading the fish', () => {
             expect(caught.now).toEqual({ pool: [numbered(9)], me: { status: 'none' } });
         });
 
-        it('takes a linked fish late past EXTRA_WAIT as lost, with no request more; one in time comes', async () => {
-            const late = slowAnswers({ linked: true });
-            late.answers.me?.(json({ status: 'none' }));
+        it('takes the list for a linked fish it holds whose answer is late, with no request more', async () => {
+            const { answers, caught, asked } = slowAnswers({ linked: true, listed: [numbered(9), numbered(2)] });
+            answers.me?.(json({ status: 'none' }));
             await vi.advanceTimersByTimeAsync(EXTRA_WAIT);
-            expect(late.caught.now).toEqual({ pool: [numbered(9)], me: { status: 'none' }, linked: undefined });
-            late.answers.numbered?.(json({ fish: numbered(2) }));
+            expect(caught.now).toMatchObject({ pool: [numbered(9), numbered(2)], me: { status: 'none' } });
+            expect(caught.now?.linked).toBeUndefined();
+            answers.numbered?.(json({ fish: numbered(2) }));
             await vi.advanceTimersByTimeAsync(0);
-            expect(late.asked.toSorted()).toEqual(['/api/fish', '/api/fish/2', '/api/me']);
-            const inTime = slowAnswers({ listWait: EXTRA_WAIT * 2, linked: true });
-            inTime.answers.me?.(json({ status: 'none' }));
+            expect(asked.toSorted()).toEqual(['/api/fish', '/api/fish/2', '/api/me']);
+        });
+
+        it('waits on for a linked fish older than the list: only its answer brings it', async () => {
+            const { answers, caught } = slowAnswers({ linked: true });
+            answers.me?.(json({ status: 'none' }));
+            await vi.advanceTimersByTimeAsync(EXTRA_WAIT * 3);
+            expect(caught.now).toBeUndefined();
+            answers.numbered?.(json({ fish: numbered(2) }));
+            await vi.advanceTimersByTimeAsync(0);
+            expect(caught.now).toEqual({ pool: [numbered(9)], me: { status: 'none' }, linked: numbered(2) });
+        });
+
+        it('takes a linked fish whose answer came before the list, however late', async () => {
+            const { answers, caught } = slowAnswers({ listWait: EXTRA_WAIT * 2, linked: true, listed: [numbered(2)] });
+            answers.me?.(json({ status: 'none' }));
             await vi.advanceTimersByTimeAsync(EXTRA_WAIT * 1.5);
-            inTime.answers.numbered?.(json({ fish: numbered(2) }));
+            answers.numbered?.(json({ fish: numbered(2) }));
             await vi.advanceTimersByTimeAsync(EXTRA_WAIT / 2);
-            expect(inTime.caught.now).toMatchObject({ linked: numbered(2) });
+            expect(caught.now).toMatchObject({ linked: numbered(2) });
         });
     });
 
