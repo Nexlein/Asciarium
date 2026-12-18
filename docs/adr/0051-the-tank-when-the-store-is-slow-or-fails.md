@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-18
-- Links: [ADR 0020](0020-command-budget-per-network.md), [ADR 0024](0024-keep-the-list-when-the-store-fails.md), [ADR 0036](0036-the-page-arrives-from-above-the-water.md), [ADR 0039](0039-a-link-to-a-fish.md)
+- Links: supersedes [ADR 0036](0036-the-page-arrives-from-above-the-water.md), partly, and [ADR 0039](0039-a-link-to-a-fish.md), partly; [ADR 0020](0020-command-budget-per-network.md), [ADR 0024](0024-keep-the-list-when-the-store-fails.md)
 
 ## Context
 
@@ -16,11 +16,11 @@ Vercel Hobby's monthly CDN requests are the first limit a launch meets (the same
 
 ## Decision
 
-| Point                    | Choice                                                                                                                                                                                                                                                                                                              |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The linked fish's answer | lost: the list's copy comes, first and held as ever. Not in the list either: nothing is said, as before ([ADR 0039](0039-a-link-to-a-fish.md)): the fish may swim, older than the list, and "no longer in the tank" is said only when the API answers that none swims with its number                               |
-| The list                 | past its quick tries, asked again slowly until it comes: 2 minutes, then each wait twice the last, up to 30 (`SLOW_WAIT`, `SLOW_WAIT_MAX` in `src/tank/keep-loading.ts`). A try due while the page is hidden waits until it shows. A tab open on the error: 5 requests its first hour, 2 an hour after, none hidden |
-| The visitor's own fish   | waited for `ME_WAIT` at most from the first request (`src/tank/client.ts`), or as long as the list takes. Later, the fish come without it, and the same request, once answered, brings it in as theirs (`meLater`): no request more                                                                                 |
+| Point                    | Choice                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The linked fish's answer | lost: the list's copy comes, first and held as ever. Not in the list either: nothing is said, as before ([ADR 0039](0039-a-link-to-a-fish.md)): the fish may swim, older than the list, and "no longer in the tank" is said only when the API answers that none swims with its number                                                                                                                                                               |
+| The list                 | past its quick tries, asked again slowly until it comes: 2 minutes, then each wait twice the last, up to 30 (`SLOW_WAIT`, `SLOW_WAIT_MAX` in `src/tank/keep-loading.ts`). A try due while the page is hidden waits until it shows. A tab open on the error: about 7 tries its first hour (3 quick, then at about 2, 6, 14 and 30 minutes), 2 an hour after, none while hidden; each try is 2 or 3 requests (the list, `/api/me`, the linked number) |
+| The visitor's own fish   | waited for `ME_WAIT` at most from the first request (`src/tank/client.ts`), or as long as the list takes. Later, the fish come without it, and the same request, once answered, brings it in as theirs (`meLater`): no request more                                                                                                                                                                                                                 |
 
 ## Consequences
 
