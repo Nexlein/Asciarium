@@ -633,7 +633,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: bubbles.test.ts, crumbs.test.ts, entering.test.ts, leaving.test.ts, meals.test.ts, place.test.ts, ripples.test.ts, seeds.test.ts, swim.test.ts, turning.test.ts, world.test.ts
 
 ## src/ui
-- **bar.ts** (81) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...
+- **bar.ts** (84) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...
   - exports: THEME_KEY, LANG_KEY, initBar
   - → ui/motion, ui/storage, ui/themes
   - ← pages/home, pages/legal, pages/not-found

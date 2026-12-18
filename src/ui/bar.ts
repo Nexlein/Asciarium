@@ -27,6 +27,9 @@ export function initBar(): void {
     const root = document.documentElement;
 
     const langLink = bar.querySelector<HTMLAnchorElement>('.bar-lang');
+    // The build wrote the other language's page alone: the address's query goes with it, as the head script's redirect
+    // keeps it, so a link to a fish (?fish=, docs/adr/0039-a-link-to-a-fish.md) brings that fish in either language
+    if (langLink && location.search) langLink.search = location.search;
     langLink?.addEventListener('click', () => {
         withStorage((storage) => storage.setItem(LANG_KEY, langLink.hreflang));
     });
