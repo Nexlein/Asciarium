@@ -2,12 +2,34 @@
 // (ldnoobw.ts). Edit these lists freely: each entry is matched after lower case, accents and leetspeak are folded
 // (server/words.ts), and server/words.test.ts checks them all.
 
-/** Names nobody may take, nor dress up (N3xle1n, the-admin): the site's and its owner's. Nexlein is written with an i
- * for its l, as leetspeak reads an i as i, l or 1: NexIein, which the site's sans-serif draws as Nexlein, is refused
- * with it. */
-export const RESERVED_ANYWHERE: readonly string[] = ['nexiein', 'asciarium', 'aquarium'];
-/** Reserved as a word only: "Badminton" and "Downer" stay free. */
-export const RESERVED_WORDS: readonly string[] = ['admin', 'owner'];
+/** The site's names and its owner's, which a site's host may not hold either, unless it is the owner's own
+ * (server/links.ts). Nexlein is written with an i for its l, as leetspeak reads an i as i, l or 1: NexIein, which the
+ * site's sans-serif draws as Nexlein, is refused with it. */
+export const SITE_NAMES: readonly string[] = ['nexiein', 'asciarium'];
+/** Names nobody may take, nor dress up (N3xle1n, the-admin): the site's, its owner's and the site's old name, which
+ * stays free in a host, as anyone's aquarium may have a site. */
+export const RESERVED_ANYWHERE: readonly string[] = [...SITE_NAMES, 'aquarium'];
+/** Reserved as a word only: "Badminton", "Downer", "Moderato" and "Staffy" stay free. The site's roles, in English and
+ * French, so no fish passes for its staff. */
+export const RESERVED_WORDS: readonly string[] = [
+    'admin',
+    'owner',
+    'administrator',
+    'administrateur',
+    'administratrice',
+    'proprietaire',
+    'moderator',
+    'moderateur',
+    'moderatrice',
+    'modo',
+    'mod',
+    'staff',
+    'official',
+    'officiel',
+    'officielle',
+    'support',
+    'webmaster'
+];
 
 /** Short words too strong to pass even inside another one ("fishfuck"), at the cost of a rare innocent name. Every
  * other word of 4 letters or fewer counts only as a whole word, so Butterfly, Spoon, Grape or Peacock swim. */
@@ -180,8 +202,9 @@ export const ALLOWED: readonly string[] = [
     'raton laveur',
     'sperm whale',
     'van dyke',
-    // Flotte, Flotteur: a fleet, a float; to picnic, in French
+    // Flotte, Flotteur: a fleet, a float; Mood, which reads as Mod with its o twice; to picnic, in French
     'flotte',
+    'mood',
     'pique niquer',
     // Common words, or the stem of a family: Saltwater, Smartwatch, Nightwatch, Connect, Connexion, Amusement, Aboutissement,
     // Électrique, Symétrique, Specialist, Socialism, Chatterbox, Bitterling, Bitten, Chiller, Tilt, Trapping

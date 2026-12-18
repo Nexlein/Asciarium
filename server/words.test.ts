@@ -7,6 +7,7 @@ import {
     OWNER_WORDS,
     RESERVED_ANYWHERE,
     RESERVED_WORDS,
+    SITE_NAMES,
     WHOLE_WORDS
 } from './words/extra.ts';
 import { ENGLISH, FRENCH } from './words/ldnoobw.ts';
@@ -124,7 +125,19 @@ describe('isRefusedName', () => {
         // Adult sites
         ['an adult site', 'Pornhub'],
         ['an adult site, with its domain', 'xnxx'],
-        ['an adult site, over two words', 'Only Fans']
+        ['an adult site, over two words', 'Only Fans'],
+        // Names that pass for the site's staff
+        ['a moderator', 'Moderator'],
+        ['a moderator, in French', 'Modérateur'],
+        ['a moderator, in French slang', 'Modo'],
+        ['a moderator, short', 'Mod'],
+        ['the staff', 'Staff'],
+        ['the staff, dressed up', 'The_St4ff'],
+        ['an official account', 'Official'],
+        ['an official account, in French', 'Officielle'],
+        ['an administrator in full', 'Administrator'],
+        ['support', 'Support'],
+        ['the owner, in French', 'Propriétaire']
     ])('refuses %s: %s', (_label, name) => {
         expect(refused(name)).toBe(true);
     });
@@ -233,9 +246,16 @@ describe('isRefusedName', () => {
         ['Fish 14'],
         ['Fish 2014'],
         ['SS Fish'],
+        ['Moderato'],
+        ['Model'],
+        ['Modest'],
+        ['Staffy'],
+        ['Officer'],
+        ['Supporter'],
         ['Skilled Fish'],
         ['Flotteur'],
         ['La Flotte'],
+        ['Mood'],
         ['Pique-niquer'],
         ['Bayou Treasure'],
         ['Bacon Asset'],
@@ -270,6 +290,7 @@ describe('isRefusedName', () => {
             ANYWHERE_EVEN_SHORT,
             RESERVED_ANYWHERE,
             RESERVED_WORDS,
+            SITE_NAMES,
             OWNER_WORDS,
             WHOLE_WORDS,
             ALLOWED

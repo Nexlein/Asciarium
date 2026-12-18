@@ -78,7 +78,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: refuse, limitFish, limitLinks, limitReports
   - → shared/time, server/http, server/network, server/rules, server/store/store
   - ← server/instance-limit, server/routes/fish, server/routes/me, server/routes/report
-- **links.ts** (59) — The links a visitor sends, as the server takes them ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): each kind's own rules (shared/link...
+- **links.ts** (63) — The links a visitor sends, as the server takes them ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): each kind's own rules (shared/link...
   - exports: isRefusedLink, sentLinks
   - → shared/links, server/http, server/words
   - ← server/routes/fish, server/routes/me
@@ -105,8 +105,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **sign.ts** (15) — Signatures for the cookie and the form token, and the network hash: HMAC-SHA256, one key per purpose ([ADR 0003](../docs/adr/0003-one-fis...
   - exports: sign, sameSignature
   - ← server/cookie, server/form-token, server/network
-- **words.ts** (171) — The word check of a name ([ADR 0004](../docs/adr/0004-moderation.md)), on the server only: it runs after `checkName` (shared/name.ts) has...
-  - exports: isRefusedName, isRefusedLinkText
+- **words.ts** (181) — The word check of a name ([ADR 0004](../docs/adr/0004-moderation.md)), on the server only: it runs after `checkName` (shared/name.ts) has...
+  - exports: isRefusedName, isRefusedLinkText, holdsSiteName
   - → shared/name, server/words/extra, server/words/ldnoobw
   - ← server/links, server/routes/fish
 - tests: cookie.test.ts, form-token.test.ts, http.test.ts, instance-limit.test.ts, limits.test.ts, links.test.ts, network.test.ts, router.test.ts, serve.test.ts, settings.test.ts, words.test.ts
@@ -164,8 +164,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: backup.test.ts, memory.test.ts, redis.test.ts
 
 ## server/words
-- **extra.ts** (205) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
-  - exports: RESERVED_ANYWHERE, RESERVED_WORDS, ANYWHERE_EVEN_SHORT, OWNER_WORDS, WHOLE_WORDS, ALLOWED
+- **extra.ts** (228) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
+  - exports: SITE_NAMES, RESERVED_ANYWHERE, RESERVED_WORDS, ANYWHERE_EVEN_SHORT, OWNER_WORDS, WHOLE_WORDS, ALLOWED
   - ← server/words
 - **ldnoobw.ts** (508) — Content warning: offensive words, kept here only so names can be checked against them.
   - exports: ENGLISH, FRENCH

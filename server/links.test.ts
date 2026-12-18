@@ -34,6 +34,26 @@ describe('isRefusedLink', () => {
         'https://youporn.com'
     ])('refuses a well-known adult site: %s', (site) => expect(isRefusedLink('site', site)).toBe(true));
 
+    it.each([
+        'https://asciarium.nexlein.dev.evil.com/claim',
+        'https://nexlein.dev.example.com',
+        'https://nexle1n.dev',
+        'https://nexiein.dev',
+        'https://nexlein-dev.com',
+        'https://asciarium.com',
+        'https://asc1arium.example.org',
+        'https://www.nexlein.devs.io'
+    ])('refuses a host that passes for the site’s: %s', (site) => expect(isRefusedLink('site', site)).toBe(true));
+
+    it('takes the site’s own hosts, and hosts that only hold a staff word or the old name', () => {
+        expect(isRefusedLink('site', 'https://nexlein.dev/projects')).toBe(false);
+        expect(isRefusedLink('site', 'https://asciarium.nexlein.dev')).toBe(false);
+        expect(isRefusedLink('site', 'https://staff.example.edu/ada')).toBe(false);
+        expect(isRefusedLink('site', 'https://admin.example.com')).toBe(false);
+        expect(isRefusedLink('site', 'https://my-aquarium.fr')).toBe(false);
+        expect(isRefusedLink('site', 'https://jerome.example.com')).toBe(false);
+    });
+
     it('takes a reserved name, the owner’s own site, and words that only hold a listed one', () => {
         expect(isRefusedLink('site', 'https://nexlein.dev')).toBe(false);
         expect(isRefusedLink('github', 'Nexlein')).toBe(false);

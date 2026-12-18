@@ -19,6 +19,7 @@ import {
     OWNER_WORDS,
     RESERVED_ANYWHERE,
     RESERVED_WORDS,
+    SITE_NAMES,
     WHOLE_WORDS
 } from './words/extra.ts';
 import { ENGLISH, FRENCH } from './words/ldnoobw.ts';
@@ -167,5 +168,14 @@ function refuser(reserved: boolean): (text: string) => boolean {
 export const isRefusedName = refuser(true);
 
 /** Whether a link's words hold a listed word (server/links.ts). The reserved names stay out: they guard names that
- * pass for the site's, and the owner's own site is nexlein.dev. */
+ * pass for the site's, and the owner's own site is nexlein.dev. A host that passes for the site's is refused apart
+ * (`holdsSiteName`). */
 export const isRefusedLinkText = refuser(false);
+
+const siteNames = new RegExp(SITE_NAMES.map(letters).map(pattern).join('|'));
+
+/** Whether a host holds the site's or its owner's name, dressed up or not (nexle1n-dev.com): server/links.ts refuses
+ * it unless it is the owner's own. */
+export function holdsSiteName(host: string): boolean {
+    return siteNames.test(cut(host).compact);
+}

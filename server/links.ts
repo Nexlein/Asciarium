@@ -3,7 +3,7 @@
 import type { LinkKind, Links } from '../shared/links.ts';
 import { LINKS, checkLinks } from '../shared/links.ts';
 import { fail } from './http.ts';
-import { isRefusedLinkText } from './words.ts';
+import { holdsSiteName, isRefusedLinkText } from './words.ts';
 
 /** Hosts that only send a visitor on elsewhere: a site link must say where it leads. */
 const SHORTENERS = [
@@ -34,13 +34,17 @@ function decoded(text: string): string {
     }
 }
 
-/** Whether a link the kind keeps is still refused: a shortener's address, or a listed word in what the card shows.
- * A site's path keeps letters percent-encoded: its words are checked as the address bar shows them ("f%75ck"), and
- * with each code a gap, so an encoded space joins no words ("a%20b"). */
+/** The owner's own site: it and its subdomains, the tank's included, are the only hosts that may hold his name. */
+const OWN_SITE = 'nexlein.dev';
+
+/** Whether a link the kind keeps is still refused: a shortener's address, a host that passes for the site's, or a
+ * listed word in what the card shows. A site's path keeps letters percent-encoded: its words are checked as the
+ * address bar shows them ("f%75ck"), and with each code a gap, so an encoded space joins no words ("a%20b"). */
 export function isRefusedLink(kind: LinkKind, value: string): boolean {
     if (kind === 'site') {
         const host = new URL(value).hostname;
         if (SHORTENERS.some((shortener) => host === shortener || host.endsWith(`.${shortener}`))) return true;
+        if (host !== OWN_SITE && !host.endsWith(`.${OWN_SITE}`) && holdsSiteName(host)) return true;
     }
     const shown = LINKS[kind].shown(value);
     return [decoded(shown), shown.replaceAll(/%[\da-f]{2}/gi, ' ')].some((text) => isRefusedLinkText(text));

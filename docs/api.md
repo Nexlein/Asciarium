@@ -241,21 +241,21 @@ The worst cases, at today's values in `server/rules.ts`:
 
 Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one of the page's own checks (`empty`, `too-long`, `bad-character`, `no-letter`, from `shared/name.ts`) or `refused` (a reserved name or the word list: the server does not say which). `has-fish` adds `fish` and `status`, `swimming` or `hidden`, as in `Me`.
 
-| Code           | Status | When                                                                                                                                                    |
-| -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bad-request`  | 400    | a body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, the [cache guard](#routes) on the list or health |
-| `bad-name`     | 400    | the name is refused                                                                                                                                     |
-| `bad-link`     | 400    | a link is refused: `kind` says which, `reason` why (`too-long`, `not-a-link`, `not-https`, or `refused`: a listed word or a link shortener)             |
-| `bad-origin`   | 403    | on a write: no Origin, or not one of this environment's                                                                                                 |
-| `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                                                   |
-| `no-fish`      | 403    | reporting, or changing links, without a fish of your own that swims (a hidden or removed fish can do neither)                                           |
-| `links-locked` | 403    | the owner took this fish's links off (`npm run moderate -- unlink`): they no longer change                                                              |
-| `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed; or no route has that address under `/api`                                                       |
-| `has-fish`     | 409    | this browser already made a fish, which swims or is hidden                                                                                              |
-| `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                                                               |
-| `too-many`     | 429    | too many fish, reports, changes of links or requests from this network, or changes of this fish's links today; `Retry-After` says when to try again     |
-| `tank-full`    | 429    | the tank took all its new fish of the day; `Retry-After` says when                                                                                      |
-| `server-error` | 500    | a required setting is missing in production, or something broke                                                                                         |
-| `unavailable`  | 503    | the store does not answer                                                                                                                               |
+| Code           | Status | When                                                                                                                                                                           |
+| -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bad-request`  | 400    | a body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, the [cache guard](#routes) on the list or health                        |
+| `bad-name`     | 400    | the name is refused                                                                                                                                                            |
+| `bad-link`     | 400    | a link is refused: `kind` says which, `reason` why (`too-long`, `not-a-link`, `not-https`, or `refused`: a listed word, a link shortener or a host that passes for the site's) |
+| `bad-origin`   | 403    | on a write: no Origin, or not one of this environment's                                                                                                                        |
+| `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                                                                          |
+| `no-fish`      | 403    | reporting, or changing links, without a fish of your own that swims (a hidden or removed fish can do neither)                                                                  |
+| `links-locked` | 403    | the owner took this fish's links off (`npm run moderate -- unlink`): they no longer change                                                                                     |
+| `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed; or no route has that address under `/api`                                                                              |
+| `has-fish`     | 409    | this browser already made a fish, which swims or is hidden                                                                                                                     |
+| `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                                                                                      |
+| `too-many`     | 429    | too many fish, reports, changes of links or requests from this network, or changes of this fish's links today; `Retry-After` says when to try again                            |
+| `tank-full`    | 429    | the tank took all its new fish of the day; `Retry-After` says when                                                                                                             |
+| `server-error` | 500    | a required setting is missing in production, or something broke                                                                                                                |
+| `unavailable`  | 503    | the store does not answer                                                                                                                                                      |
 
 `tests/docs.test.ts` checks this table against `ERRORS` in `shared/api.ts`.
