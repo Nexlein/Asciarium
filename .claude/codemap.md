@@ -78,7 +78,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: refuse, limitFish, limitLinks, limitReports
   - → shared/time, server/http, server/network, server/rules, server/store/store
   - ← server/instance-limit, server/routes/fish, server/routes/me, server/routes/report
-- **links.ts** (63) — The links a visitor sends, as the server takes them ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): each kind's own rules (shared/link...
+- **links.ts** (77) — The links a visitor sends, as the server takes them ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): each kind's own rules (shared/link...
   - exports: isRefusedLink, sentLinks
   - → shared/links, server/http, server/words
   - ← server/routes/fish, server/routes/me
@@ -164,7 +164,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: backup.test.ts, memory.test.ts, redis.test.ts
 
 ## server/words
-- **extra.ts** (230) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
+- **extra.ts** (283) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
   - exports: SITE_NAMES, RESERVED_ANYWHERE, RESERVED_WORDS, ANYWHERE_EVEN_SHORT, OWNER_WORDS, WHOLE_WORDS, ALLOWED
   - ← server/words
 - **ldnoobw.ts** (508) — Content warning: offensive words, kept here only so names can be checked against them.

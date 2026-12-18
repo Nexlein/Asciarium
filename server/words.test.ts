@@ -84,6 +84,27 @@ describe('isRefusedName', () => {
         ['a Klan member', 'Klansman'],
         ['a homophobic slur, with ph for f', 'Phag'],
         ['a longer one, with ph for f', 'Phaggot'],
+        ['a slur with q for g, and an e', 'Niqqer'],
+        ['a slur with b for g, and an e', 'Nibber'],
+        ['a slur spelled by ear, with an e', 'Niggur'],
+        ['a slur, plural', 'Dykes'],
+        ['another, plural', 'Phags'],
+        ['the Klan, plural', 'Klans'],
+        ['Klan members', 'Klansmen'],
+        ['an abbreviation of paedophile, plural', 'Pedos'],
+        ['the same, in British spelling', 'Paedos'],
+        ['a French antisemitic slur, plural', 'Youtres'],
+        ['a hate phrase, singular', 'Gas the jew'],
+        ['a hate phrase, shorter', 'Gas jews'],
+        ['a French antisemitic phrase', 'Sale juive'],
+        ['a Nazi salute, misspelled', 'Sieg Hail'],
+        ['a Nazi salute, letters swapped', 'Seig Heil'],
+        ['a Nazi salute, with a z', 'Zieg Heil'],
+        ['a hate slogan', 'Aryan Pride'],
+        ['another', 'Aryan Nation'],
+        ['another', 'White Pride'],
+        ['an ableist slur', 'Mongoloid'],
+        ['the same, in French', 'Mongoloïde'],
         ['a homophobic slur', 'Dyke'],
         ['a French homophobic slur', 'Tafiole'],
         ['a French racist slur alone', 'Raton'],
@@ -105,6 +126,7 @@ describe('isRefusedName', () => {
         ['88 with SS, apart', 'SS 88'],
         ['88 before SS', '88 SS'],
         ['88 with HH', 'HH88'],
+        ['88 before HH', '88 HH'],
         ['a hate slogan, by number', '14 Words'],
         ['a hate acronym', 'Rahowa'],
         ['a hate slogan', 'White Power'],
@@ -117,6 +139,13 @@ describe('isRefusedName', () => {
         ['the same, run together', 'Tuetoi'],
         ['the same, other words', 'Suicide toi'],
         ['the same, again', 'Va te pendre'],
+        ['the same, in the plural', 'Kill yourselves'],
+        ['the same, shortened', 'Hang urself'],
+        ['the same, other words', 'Unalive yourself'],
+        ['the same, again', 'End yourself'],
+        ['the same, again', 'Rope yourself'],
+        ['the same, in French slang', 'Va crever'],
+        ['the same, again', 'Va mourir'],
         // Spellings of sexual words the lists miss
         ['a misspelled French insult', 'Conasse'],
         ['a French slang word, singular', 'Couille'],
@@ -128,11 +157,15 @@ describe('isRefusedName', () => {
         ['an adult site', 'Pornhub'],
         ['an adult site, with its domain', 'xnxx'],
         ['an adult site, over two words', 'Only Fans'],
+        ['an adult site outside the ranking', 'Spankbang'],
         // Names that pass for the site's staff
         ['a moderator', 'Moderator'],
         ['a moderator, in French', 'Modérateur'],
         ['a moderator, in French slang', 'Modo'],
         ['a moderator, short', 'Mod'],
+        ['moderators, short', 'Mods'],
+        ['moderators', 'Moderators'],
+        ['moderators, in French', 'Modérateurs'],
         ['the staff', 'Staff'],
         ['the staff, dressed up', 'The_St4ff'],
         ['an official account', 'Official'],
@@ -258,10 +291,25 @@ describe('isRefusedName', () => {
         ['Flotteur'],
         ['La Flotte'],
         ['Mood'],
+        ['Moods'],
+        ['Flottée'],
         ['Pique-niquer'],
         ['Bayou Treasure'],
         ['Bacon Asset'],
-        ['Chin Tokyo']
+        ['Chin Tokyo'],
+        ['Max Hamster'],
+        ['Six Hamsters'],
+        ['Papa Édouard'],
+        ['Chef Lotte'],
+        ['Milo Petted'],
+        ['Stefan Slyer'],
+        ['Machine Toquée'],
+        ['Scoville'],
+        ['Coville'],
+        ['Torpedos'],
+        ['Ratons laveurs'],
+        ['Sperm Whales'],
+        ['Moral Support']
     ])('lets %s swim', (name) => {
         expect(refused(name)).toBe(false);
     });
@@ -318,6 +366,11 @@ describe('isRefusedName', () => {
         expect(refused('Fish 21488')).toBe(true);
         // Heil is not listed alone: leetspeak reads it as Hell
         expect(refused('Heil')).toBe(false);
+        // Raton is refused as the slur, at the cost of a pet rat's name and the tooth mouse
+        expect(refused('Mon Raton')).toBe(true);
+        expect(refused('Ratón Pérez')).toBe(true);
+        // A staff word glued to another, in lower case
+        expect(refused('Modteam')).toBe(false);
     });
 
     it('checks the hardest names of the longest length fast', () => {
