@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-18
-- Links: supersedes [ADR 0043](0043-search-by-link.md), partly; [ADR 0002](0002-upstash-redis-over-rest.md), [ADR 0004](0004-moderation.md), [ADR 0011](0011-environments-and-local-api.md), [ADR 0052](0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md)
+- Links: supersedes [ADR 0043](0043-search-by-link.md), partly; [ADR 0002](0002-upstash-redis-over-rest.md), [ADR 0004](0004-moderation.md), [ADR 0052](0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md)
 
 ## Context
 
@@ -16,7 +16,7 @@
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A full database  | the Redis store remembers when it last saw Upstash refuse a write for the data size, on a command or on the whole request. For `WRITES_REFUSED_SHOWN_MS` after it (`server/rules.ts`, a day), health answers 503 `{ "status": "full" }`, before its read and at no command |
 | The uptime check | its job "Production answers" passes only `ok` and `moderation`, so it fails and prints `/api/health: {"status":"full"}`: GitHub mails the owner, as for any outage. The workflow needs no change                                                                           |
-| Its reach        | the instance that saw the refusal: one started since, or one that saw no write, says `ok`. Production keeps one instance warm ([ADR 0011](0011-environments-and-local-api.md)), and each visitor's refused write tells it again                                            |
+| Its reach        | the instance that saw the refusal: one started since, or one that saw no write, says `ok`. Production usually keeps one instance warm (`server/router.ts`), but Vercel may run several, and each visitor's refused write tells the one it reaches                          |
 | The search       | the owner's monthly export prints how many fish swim ([ADR 0052](0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md)). Past 20,000 swimming fish, about 5 to 8 MB of JSON read by each search, the index by link of ADR 0043 comes before the next month       |
 
 ## Consequences
