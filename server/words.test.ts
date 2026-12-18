@@ -94,6 +94,18 @@ describe('isRefusedName', () => {
         ['an abbreviation of paedophile, plural', 'Pedos'],
         ['the same, in British spelling', 'Paedos'],
         ['a French antisemitic slur, plural', 'Youtres'],
+        ['a French homophobic slur, plural', 'Lopettes'],
+        ['another, plural', 'Fiottes'],
+        ['another, plural', 'Tafioles'],
+        ['a French racist slur, plural', 'Chinetoques'],
+        ['another, plural', 'Niakoues'],
+        ['a slur with b for g, plural', 'Nibbas'],
+        ['a racist attack, plural', 'Ratonnades'],
+        ['a French racist phrase, plural', 'Sale arabes'],
+        ['the same, its adjective plural too', 'Sales arabes'],
+        ['a French antisemitic phrase, plural', 'Sales juifs'],
+        ['the same, feminine plural', 'Sales juives'],
+        ['a French insult, plural', 'Conasses'],
         ['a hate phrase, singular', 'Gas the jew'],
         ['a hate phrase, shorter', 'Gas jews'],
         ['a French antisemitic phrase', 'Sale juive'],
@@ -146,6 +158,8 @@ describe('isRefusedName', () => {
         ['the same, again', 'Rope yourself'],
         ['the same, in French slang', 'Va crever'],
         ['the same, again', 'Va mourir'],
+        ['the same, to several', 'Allez crever'],
+        ['the same, to several, again', 'Tuez-vous'],
         // Spellings of sexual words the lists miss
         ['a misspelled French insult', 'Conasse'],
         ['a French slang word, singular', 'Couille'],
@@ -293,6 +307,8 @@ describe('isRefusedName', () => {
         ['Mood'],
         ['Moods'],
         ['Flottée'],
+        ['Flottes'],
+        ['Flottées'],
         ['Pique-niquer'],
         ['Bayou Treasure'],
         ['Bacon Asset'],
@@ -371,6 +387,8 @@ describe('isRefusedName', () => {
         expect(refused('Ratón Pérez')).toBe(true);
         // A staff word glued to another, in lower case
         expect(refused('Modteam')).toBe(false);
+        // A whole word glued to another, in lower case
+        expect(refused('Grossecouille')).toBe(false);
     });
 
     it('checks the hardest names of the longest length fast', () => {
