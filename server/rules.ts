@@ -58,7 +58,8 @@ export const REPORTS = {
 } as const;
 
 /** A fish reports only once it is a day old: a younger fish's report is taken and not counted
- * ([ADR 0004](../docs/adr/0004-moderation.md)). */
+ * ([ADR 0004](../docs/adr/0004-moderation.md)); the fish it reports waits for the owner
+ * ([ADR 0054](../docs/adr/0054-a-young-fish-s-report-reaches-the-owner.md)). */
 export const REPORTER_MIN_AGE_MS = DAY_MS;
 
 /** What the edge keeps: the list 15 seconds, then up to 45 more while it fetches the next, and a day while the store

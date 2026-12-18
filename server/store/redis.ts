@@ -85,10 +85,11 @@ redis.call('HSET', KEYS[1], 'status', 'hidden')
 redis.call('ZREM', KEYS[2], redis.call('HGET', KEYS[1], 'json'))
 return 'hidden'`;
 
-// A report from a fish under a day old: the fish waits for the owner, if it swims. KEYS: the fish, `moderation`;
-// ARGV[1]: its id
+// A report from a fish under a day old: the fish waits for the owner, if it swims and he never kept it (`restored`:
+// then only counted reports bring it back). KEYS: the fish, `moderation`; ARGV[1]: its id
 const FLAG = `
 if redis.call('HGET', KEYS[1], 'status') ~= 'swimming' then return 'gone' end
+if redis.call('HEXISTS', KEYS[1], 'restored') == 1 then return 'flagged' end
 redis.call('SADD', KEYS[2], ARGV[1])
 return 'flagged'`;
 

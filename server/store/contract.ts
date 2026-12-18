@@ -293,9 +293,12 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             // Hiding it still takes reports from 3 blocks
             expect(await store.report(report(fish.id, 'n1'))).toBe('counted');
             expect(await store.report(report(fish.id, 'n2'))).toBe('counted');
-            // The owner keeps it: it leaves the list
+            // The owner keeps it: it leaves the list, and a young report no longer puts it back
             expect(await store.restore(fish.id, noon)).toBe('done');
             expect(await store.needsOwner()).toBe(false);
+            expect(await store.flag(fish.id)).toBe('flagged');
+            expect(await store.needsOwner()).toBe(false);
+            expect(await store.waiting(noon, DAY_MS)).toEqual([]);
             expect(await store.flag(randomUUID())).toBe('gone');
             await store.hide(fish.id);
             expect(await store.flag(fish.id)).toBe('gone');

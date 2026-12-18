@@ -132,7 +132,8 @@ export class MemoryStore implements OwnerStore {
 
     flag(target: string): Promise<'flagged' | 'gone'> {
         if (this.#fish.get(target)?.status !== 'swimming') return Promise.resolve('gone');
-        this.#moderation.add(target);
+        // A fish the owner kept takes counted reports to wait for him again
+        if (!this.#restored.has(target)) this.#moderation.add(target);
         return Promise.resolve('flagged');
     }
 
