@@ -1,7 +1,8 @@
 // The visitor's own fish (src/tank/own.ts), in a world without a page: an answer that says it swims no more is checked
 // with /api/me; removed, it leaves the tank, and the card of it held for the visitor goes at once, held still too,
-// when no frame would find it gone; so does the card of a fish a report finds gone. The browser tests
-// (e2e/tank-links.spec.ts, e2e/tank-fish-link.spec.ts, e2e/tank-report.spec.ts) run it in the page.
+// when no frame would find it gone; so does the card of a fish a report finds gone, and of the one theirs before
+// another of their own came in. The browser tests (e2e/tank-links.spec.ts, e2e/tank-fish-link.spec.ts,
+// e2e/tank-report.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { numbered } from '../../tests/fixtures.ts';
 import { heldTank } from './attention-fixture.ts';
@@ -32,7 +33,12 @@ function start() {
         removeFish(world, mine.fish.id);
         return true;
     };
-    Object.assign(school, { ownStands: (status: string) => status === 'removed' && leave(), leave });
+    // Hidden, it swims on marked so; removed, it leaves; another fish theirs arriving takes its place at once
+    const ownStands = (status: string) => {
+        if (status === 'hidden') mine.hidden = true;
+        return status === 'removed' && leave();
+    };
+    Object.assign(school, { ownStands, leave, arrive: leave });
     attention.awaitLinked(mine);
     attention.meet();
     const said = { own: [] as string[], linked: saidLinked };
@@ -78,6 +84,15 @@ describe("the visitor's own fish gone", () => {
         await expect(own.gone()).resolves.toBe(false);
         expect(card.hide).not.toHaveBeenCalled();
         expect(attention.held()).toBeDefined();
+    });
+});
+
+describe('another fish of their own, made in another tab since', () => {
+    it('takes the place of the one held, whose card goes at once, held still too', () => {
+        const { card, attention, own } = start();
+        own.join({ status: 'swimming', fish: numbered(2) });
+        expect(card.hide).toHaveBeenCalled();
+        expect(attention.held()).toBeUndefined();
     });
 });
 

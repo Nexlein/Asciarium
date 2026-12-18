@@ -52,6 +52,7 @@ export interface School {
     /** The visitor's own fish arrives during the visit: made here, or found by the cookie once another tab made it. It
      * fades in first, on the middle plane, as a full cast's fish leaves its way (`arrival`, cast.ts). Swimming already
      * as anyone's, it leaves at once to come back as theirs: the own fish never swaps out, so leaving costs it nothing.
+     * One that was theirs before, another fish (a new cookie, from another tab), leaves at once: one fish is theirs.
      * Let into the water `from` the maker (sim/entering.ts), it comes in its way, whole at once; but for a dive, which
      * fades in from the glare of the surface as it goes down (comesWhole). */
     arrive(mine: OwnFish, from?: Launch): void;
@@ -263,6 +264,7 @@ export function startSchool(
         },
         leave,
         arrive(mine, from) {
+            for (const member of cast.filter(({ own }) => own)) leave(member.fish.id);
             leave(mine.fish.id);
             const { coming, leaving, former } = arrival(cast, mine, size, [world.held, kept], world.random);
             if (former) {

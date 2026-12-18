@@ -133,6 +133,8 @@ export function createOwn(from: OwnFrom): Own {
         else if (me.fish.number === from.asked) from.sayLinked('');
         if (attention.held()?.fish.id === me.fish.id) attention.pick(undefined);
         into.arrive(me, launched);
+        // The fish theirs before, another (a new cookie), left at once: its card with it, held still too
+        attention.place();
         from.settleIfStill();
         from.sayCast(into);
         // The first fish of an empty tank: now the hint has one to show
