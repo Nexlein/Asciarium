@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StoreUnavailable } from '../store/store.ts';
-import { request, watched, WatchedStore } from './fixtures.ts';
+import { NOW, request, watched, WatchedStore } from './fixtures.ts';
 import { health, misconfigured } from './health.ts';
 import { newFish } from '../../tests/fixtures.ts';
 
-const check = (store = new WatchedStore(), path = '/api/health') => health(request(path), watched(store).settings);
+const check = (store = new WatchedStore(), path = '/api/health') => health(request(path), watched(store).settings, NOW);
 
 describe('GET /api/health', () => {
     afterEach(() => {
@@ -41,6 +41,20 @@ describe('GET /api/health', () => {
         expect(response.status).toBe(503);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
         expect(await response.json()).toEqual({ status: 'unavailable' });
+    });
+
+    it('answers 503 full, kept by no cache and at no command, while this instance saw the store refuse a write for its size', async () => {
+        class Full extends WatchedStore {
+            override writesRefused(now: number): boolean {
+                return now === NOW;
+            }
+        }
+        const store = new Full();
+        const response = await check(store);
+        expect(response.status).toBe(503);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+        expect(await response.json()).toEqual({ status: 'full' });
+        expect(store.calls).toEqual([]);
     });
 
     it('answers 500 misconfigured, kept by no cache, when a production setting is missing', async () => {

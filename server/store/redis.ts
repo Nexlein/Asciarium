@@ -17,6 +17,7 @@ import type { Search } from '../../shared/search.ts';
 import { fieldsOf, parseJson } from '../../shared/json.ts';
 import { windowEnd } from '../../shared/time.ts';
 import { utcDay } from '../network.ts';
+import { WRITES_REFUSED_SHOWN_MS } from '../rules.ts';
 import type {
     Backup,
     Counter,
@@ -223,7 +224,13 @@ function evalCommand(script: string, keys: string[], args: (string | number)[]):
  * then unavailable, not broken (https://upstash.com/docs/redis/troubleshooting/max_requests_limit,
  * https://upstash.com/docs/redis/troubleshooting/db_capacity_quota_exceeded). */
 function isQuota(message: string): boolean {
-    return /max (requests|commands).*limit|capacity quota exceeded/i.test(message);
+    return /max (requests|commands).*limit/i.test(message) || isFull(message);
+}
+
+/** Whether an error from Upstash refuses a write for the plan's data size: reads and deletes still answer
+ * (https://upstash.com/docs/redis/troubleshooting/db_capacity_quota_exceeded). */
+function isFull(message: string): boolean {
+    return /capacity quota exceeded/i.test(message);
 }
 
 export class RedisStore implements OwnerStore {
@@ -234,6 +241,8 @@ export class RedisStore implements OwnerStore {
      * as a refused attempt counts nowhere: asked again, it answers without a command
      * ([ADR 0020](../../docs/adr/0020-command-budget-per-network.md)). */
     readonly #full = new Map<string, number>();
+    /** When this instance last saw Upstash refuse a write for the data size (ms): health tells it, at no command. */
+    #refusedAt = Number.NEGATIVE_INFINITY;
 
     constructor(url: string, token: string, fetchFn: typeof fetch = fetch) {
         this.#url = url.replace(/\/+$/, '');
@@ -264,12 +273,14 @@ export class RedisStore implements OwnerStore {
         if (!response.ok) {
             const message = fieldsOf(body)?.error;
             const error = `Upstash answered ${response.status}${typeof message === 'string' ? `: ${message}` : ''}`;
+            if (isFull(error)) this.#refusedAt = Date.now();
             if (response.status >= 500 || response.status === 429 || isQuota(error)) throw new StoreUnavailable(error);
             throw new Error(error);
         }
         if (!Array.isArray(body) || body.length !== commands.length) throw new Error('Upstash: unexpected answer');
         return body.map((item: { result?: unknown; error?: unknown }) => {
             if (typeof item.error === 'string') {
+                if (isFull(item.error)) this.#refusedAt = Date.now();
                 throw isQuota(item.error) ? new StoreUnavailable(item.error) : new Error(`Redis: ${item.error}`);
             }
             return item.result;
@@ -289,6 +300,10 @@ export class RedisStore implements OwnerStore {
     /** One command's answer that is a list of the tank's members: each a fish's JSON. */
     async #fishList(command: Command): Promise<Fish[]> {
         return (await this.#strings(command)).map(parseFish);
+    }
+
+    writesRefused(now: number): boolean {
+        return now - this.#refusedAt < WRITES_REFUSED_SHOWN_MS;
     }
 
     async list(count: number): Promise<Fish[]> {

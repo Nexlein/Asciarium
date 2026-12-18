@@ -188,14 +188,15 @@ The list's search field ([The list](design.md#the-list)) looks for a fish by its
 
 ## Health
 
-`GET /api/health` answers `{ "status": "<status>" }`, never the error shape but for the [cache guard](#routes) (400 `bad-request`) and the count per network (429 `too-many`). Only the 200 answers are kept at the edge. The uptime check has two jobs ([Operations](operations.md#incidents-and-keys)): one fails when production is down, the other also when something waits for moderation.
+`GET /api/health` answers `{ "status": "<status>" }`, never the error shape but for the [cache guard](#routes) (400 `bad-request`) and the count per network (429 `too-many`). Only the 200 answers are kept at the edge. The uptime check has two jobs ([Operations](operations.md#incidents-and-keys)): one fails when production is down or its store refuses writes, the other also when something waits for moderation.
 
-| Status          | HTTP | When                                                                                             | Uptime check                                     |
-| --------------- | ---- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| `ok`            | 200  | the functions and the store answer                                                               | passes                                           |
-| `moderation`    | 200  | a hidden fish or a report waits for the owner; it says nothing more in public                    | its moderation job fails: GitHub mails the owner |
-| `unavailable`   | 503  | the store does not answer                                                                        | fails                                            |
-| `misconfigured` | 500  | a required setting is missing in production ([ADR 0011](adr/0011-environments-and-local-api.md)) | fails                                            |
+| Status          | HTTP | When                                                                                                                                  | Uptime check                                     |
+| --------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `ok`            | 200  | the functions and the store answer                                                                                                    | passes                                           |
+| `moderation`    | 200  | a hidden fish or a report waits for the owner; it says nothing more in public                                                         | its moderation job fails: GitHub mails the owner |
+| `full`          | 503  | this instance saw the store refuse a write for its data size within a day ([ADR 0053](adr/0053-signs-the-store-outgrows-its-plan.md)) | fails                                            |
+| `unavailable`   | 503  | the store does not answer                                                                                                             | fails                                            |
+| `misconfigured` | 500  | a required setting is missing in production ([ADR 0011](adr/0011-environments-and-local-api.md))                                      | fails                                            |
 
 The edge keeps an `ok` or `moderation` answer for a few minutes (`HEALTH_CACHE` in `server/rules.ts`, [ADR 0002](adr/0002-upstash-redis-over-rest.md)): a fish hidden just now shows as `moderation` only once that copy expires, and the next uptime run after that mails the owner. After the owner's changes, `moderation` lingers the same way.
 

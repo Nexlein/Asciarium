@@ -388,6 +388,34 @@ describe('redis: the REST calls', () => {
         );
     });
 
+    describe('a write refused for the data size', () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it.each([
+            ['on a command', answer(200, [{ error: 'ERR DB capacity quota exceeded' }])],
+            ['on the whole request', answer(400, { error: 'ERR DB capacity quota exceeded' })]
+        ])('is remembered %s for a day after the last one, at no command', async (_label, fetchFn) => {
+            vi.useFakeTimers({ now: Date.UTC(2026, 11, 18, 9, 0), toFake: ['Date'] });
+            const store = new RedisStore('https://x.test', 't', fetchFn);
+            expect(store.writesRefused(Date.now())).toBe(false);
+            await expect(store.spendNonce('n', 60)).rejects.toBeInstanceOf(StoreUnavailable);
+            expect(store.writesRefused(Date.UTC(2026, 11, 19, 8, 59))).toBe(true);
+            expect(store.writesRefused(Date.UTC(2026, 11, 19, 9, 0))).toBe(false);
+        });
+
+        it.each([
+            ['the month spent', answer(200, [{ error: 'ERR max requests limit exceeded' }])],
+            ['no answer', () => Promise.reject(new TypeError('fetch failed'))],
+            ['a command error', answer(200, [{ error: 'ERR wrong number of arguments' }])]
+        ])('is not said for %s', async (_label, fetchFn) => {
+            const store = new RedisStore('https://x.test', 't', fetchFn);
+            await expect(store.spendNonce('n', 60)).rejects.toBeInstanceOf(Error);
+            expect(store.writesRefused(Date.now())).toBe(false);
+        });
+    });
+
     it.each([
         ['a refused token', answer(401, { error: 'Unauthorized' })],
         ['a command error', answer(200, [{ error: 'ERR wrong number of arguments' }])],
