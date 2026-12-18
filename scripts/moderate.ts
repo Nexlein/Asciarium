@@ -180,12 +180,12 @@ const numbersOf = (named: readonly (string | number[])[]) =>
 /** The ids the arguments name, each once, in order: a number names the fish that swims with it, or a hidden one that
  * waits (`list`); a number with neither (deleted, or not made yet) is said and left out. */
 async function idsOf(store: OwnerStore, named: readonly (string | number[])[], io: Io): Promise<string[]> {
-    const numbers = numbersOf(named);
+    const numbers = [...new Set(numbersOf(named))];
     const ids = new Map<number, string>();
     for (const fish of await Promise.all(numbers.map((number) => store.numbered(number)))) {
         if (fish) ids.set(fish.number, fish.id);
     }
-    if (ids.size < new Set(numbers).size) {
+    if (ids.size < numbers.length) {
         for (const { state } of await store.waiting(Date.now(), REPORTS.windowMs)) {
             if (state.status === 'hidden') ids.set(state.fish.number, state.fish.id);
         }
@@ -193,15 +193,17 @@ async function idsOf(store: OwnerStore, named: readonly (string | number[])[], i
     const found = new Set<string>();
     const leftOut = new Set<number>();
     for (const item of named) {
-        for (const number of typeof item === 'string' ? [] : item) {
-            const id = ids.get(number);
-            if (id !== undefined) found.add(id);
-            else if (!leftOut.has(number)) {
-                leftOut.add(number);
-                io.print(`#${number}: no fish swims or waits with that number, left out`);
+        if (typeof item === 'string') found.add(item);
+        else {
+            for (const number of item) {
+                const id = ids.get(number);
+                if (id !== undefined) found.add(id);
+                else if (!leftOut.has(number)) {
+                    leftOut.add(number);
+                    io.print(`#${number}: no fish swims or waits with that number, left out`);
+                }
             }
         }
-        if (typeof item === 'string') found.add(item);
     }
     return [...found];
 }
