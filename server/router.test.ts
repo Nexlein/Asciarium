@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answer } from './router.ts';
 import { INSTANCE_LIMITS } from './rules.ts';
+import { SEARCHES } from './serve.ts';
 import type { SettingsResult } from './settings.ts';
 import { readSettings, testSettings } from './settings.ts';
 import { MemoryStore } from './store/memory.ts';
@@ -12,11 +13,16 @@ const call = (path: string, method = 'GET') => answer(new Request(`${SITE}${path
 const from = (path: string) =>
     answer(new Request(`${SITE}${path}`, { headers: { 'x-vercel-forwarded-for': '198.51.100.77' } }), read);
 
+/** A GET from another address, whose count no other test fills. */
+const at = (path: string) =>
+    answer(new Request(`${SITE}${path}`, { headers: { 'x-vercel-forwarded-for': '192.0.2.18' } }), read);
+
 /** Production with a form key too short to be one. */
 const broken = () => readSettings({ VERCEL_ENV: 'production', ASCIARIUM_FORM_KEY: 'too-short-to-be-a-key' });
 
 describe('the router', () => {
     afterEach(() => {
+        vi.useRealTimers();
         vi.restoreAllMocks();
     });
 
@@ -70,6 +76,17 @@ describe('the router', () => {
         }
         expect((await from('/api/form-token')).status).toBe(429);
         expect((await from('/api/health')).status).toBe(429);
+    });
+
+    it("forgets a day's searches at the first request of the next UTC day, whatever its route", async () => {
+        vi.useFakeTimers({ now: Date.UTC(2027, 0, 5, 9, 0), toFake: ['Date'] });
+        await at('/api/search/name/nemo');
+        expect(SEARCHES.kept).toBeGreaterThan(0);
+        // A day and an hour later, no search since: the next request, of another route, clears them
+        vi.setSystemTime(Date.UTC(2027, 0, 6, 10, 0));
+        expect(SEARCHES.kept).toBeGreaterThan(0);
+        await at('/api/fish');
+        expect(SEARCHES.kept).toBe(0);
     });
 
     it('answers health in its own shape when production lacks a setting, and logs its name only', async () => {

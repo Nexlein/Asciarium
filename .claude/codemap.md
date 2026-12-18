@@ -70,7 +70,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: json, PRIVATE, noContent, fail, refuseUncached, checkOrigin, checkJsonType, readBody, readWrite
   - → shared/api, shared/json, server/rules
   - ← server/limits, server/links, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/routes/search, server/serve
-- **instance-limit.ts** (50) — The first guard of every route, before any Redis call ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)): how many requests one...
+- **instance-limit.ts** (60) — The first guard of every route, before any Redis call ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)): how many requests one...
   - exports: InstanceLimit
   - → server/limits, server/network, server/rules, shared/time
   - ← server/router, server/routes/search, server/serve, vite-plugins/api
@@ -93,10 +93,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **rules.ts** (84) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
   - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, MISSING_CACHE, HEALTH_CACHE, SEARCH_MOST, SEARCH_LIMITS
   - → shared/time
-  - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/routes/search, server/store/contract
-- **serve.ts** (47) — Runs a route of the API (router.ts) with the settings of this function instance, once the store has forgotten what it kept past its windo...
-  - exports: Route, Context, serve
-  - → server/http, server/instance-limit, server/network, server/settings, server/store/store
+  - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/routes/search, server/serve, server/store/contract
+- **serve.ts** (54) — Runs a route of the API (router.ts) with the settings of this function instance, once the store has forgotten what it kept past its windo...
+  - exports: Route, Context, SEARCHES, serve
+  - → server/http, server/instance-limit, server/network, server/rules, server/settings, server/store/store
   - ← server/router, server/routes/search
 - **settings.ts** (100) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
   - exports: Settings, SettingsResult, testSettings, readSettings, logProblems, settings
@@ -135,7 +135,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: report
   - → shared/fish, shared/time, server/cookie, server/http, server/limits, server/network, server/rules, server/settings
   - ← server/router
-- **search.ts** (24) — GET /api/search/{kind}/{name}, the swimming fish with a link ([API](../../docs/api.md), [ADR 0043](../../docs/adr/0043-search-by-link.md)).
+- **search.ts** (26) — GET /api/search/{kind}/{name}, the swimming fish with a link ([API](../../docs/api.md), [ADR 0043](../../docs/adr/0043-search-by-link.md)).
   - exports: searchFish
   - → shared/api, shared/search, server/http, server/instance-limit, server/network, server/rules, server/serve
   - ← server/router

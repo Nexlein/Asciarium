@@ -5,6 +5,7 @@
 import { fail } from './http.ts';
 import { InstanceLimit } from './instance-limit.ts';
 import { clientNetworks } from './network.ts';
+import { SEARCH_LIMITS } from './rules.ts';
 import type { Settings, SettingsResult } from './settings.ts';
 import { logProblems, settings } from './settings.ts';
 import { StoreUnavailable } from './store/store.ts';
@@ -23,6 +24,10 @@ export interface Context {
 /** This function instance's count of requests per network. */
 const INSTANCE = new InstanceLimit();
 
+/** This function instance's count of searches per network (routes/search.ts). Every request has it forget a past day,
+ * whatever the route: the search alone would keep a day's counts until the next search. */
+export const SEARCHES = new InstanceLimit(SEARCH_LIMITS);
+
 export async function serve(
     request: Request,
     route: Route,
@@ -34,8 +39,10 @@ export async function serve(
         return misconfigured();
     }
     const now = Date.now();
-    // Whatever becomes of this request, the network hashes the store kept past their window go first
+    // Whatever becomes of this request, the network hashes the store kept past their window go first, and the searches'
+    // counts of a past day
     result.settings.store.forget(now);
+    SEARCHES.forget(now);
     const refused = limit.admit(clientNetworks(request), result.settings.ipKey, now);
     if (refused) return refused;
     try {

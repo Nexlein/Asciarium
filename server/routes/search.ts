@@ -4,13 +4,15 @@
 import type { FishList } from '../../shared/api.ts';
 import { readSearchPath } from '../../shared/search.ts';
 import { fail, json, refuseUncached } from '../http.ts';
-import { InstanceLimit } from '../instance-limit.ts';
+import type { InstanceLimit } from '../instance-limit.ts';
 import { clientNetworks } from '../network.ts';
-import { MISSING_CACHE, SEARCH_LIMITS, SEARCH_MOST } from '../rules.ts';
+import { MISSING_CACHE, SEARCH_MOST } from '../rules.ts';
 import type { Route } from '../serve.ts';
+import { SEARCHES } from '../serve.ts';
 
-/** The route, counting searches per network in `limit`: this instance's, or smaller numbers in a test. */
-export function searchFish(limit = new InstanceLimit(SEARCH_LIMITS)): Route {
+/** The route, counting searches per network in `limit`: this instance's (serve has it forget a past day at every
+ * request), or smaller numbers in a test. */
+export function searchFish(limit: InstanceLimit = SEARCHES): Route {
     return async (request, settings, now) => {
         const refused = refuseUncached(request);
         if (refused) return refused;
