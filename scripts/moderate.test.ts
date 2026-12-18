@@ -3,14 +3,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawFish } from '../shared/fish.ts';
+import { DAY_MS } from '../shared/time.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import type { Io } from './moderate.ts';
 import { errorText, moderate, readEnv, writeWhole } from './moderate.ts';
 import { newFish } from '../tests/fixtures.ts';
 
 const USAGE =
-    'Usage: npm run moderate -- list | find <number>... | hide <id>... | delete <id>... | restore <id>... | ' +
-    'unlink <id>... | swap <id> <id> | export <file> | import <file>';
+    'Usage: npm run moderate -- list | find <number>... | hide <id or number>... | delete <id or number>... | ' +
+    'restore <id>... | unlink <id>... | swap <id> <id> | export <file> | import <file>';
 
 /** A terminal that answers every question with `yes`, and keeps what was printed and asked, and the files written. */
 function terminal(yes = true): Io & { printed: string[]; asked: string[]; files: Map<string, string> } {
@@ -78,6 +79,78 @@ describe('npm run moderate', () => {
             '#2: no fish swims with that number (see list)'
         ]);
         expect(io.asked).toEqual([]);
+    });
+
+    it('finds the swimming fish of a range of numbers, a # or not', async () => {
+        const store = new MemoryStore();
+        const [first, second, third] = [
+            await store.create(newFish('One')),
+            await store.create(newFish('Two')),
+            await store.create(newFish('Three'))
+        ];
+        await store.hide(second.id);
+        const io = terminal();
+        expect(await moderate(['find', '0-2'], store, io)).toBe(1);
+        expect(await moderate(['find', '#2', '#0-#0'], store, io)).toBe(0);
+        expect(io.printed).toEqual([
+            `#0  One  ${drawFish(first)}  swimming  ${first.id}`,
+            '#1: no fish swims with that number (see list)',
+            `#2  Three  ${drawFish(third)}  swimming  ${third.id}`,
+            `#2  Three  ${drawFish(third)}  swimming  ${third.id}`,
+            `#0  One  ${drawFish(first)}  swimming  ${first.id}`
+        ]);
+    });
+
+    it('hides and deletes a wave by its numbers, hidden fish too, after showing each; a number no fish has is left out', async () => {
+        const store = new MemoryStore();
+        const spam = [
+            await store.create(newFish('Spam')),
+            await store.create(newFish('Spam')),
+            await store.create(newFish('Spam'))
+        ];
+        const keep = await store.create(newFish('Dory'));
+        await store.hide(spam[1]?.id ?? '');
+        const io = terminal();
+        expect(await moderate(['delete', '0-2', '7'], store, io)).toBe(0);
+        expect(io.printed.slice(0, 4)).toEqual([
+            '#7: no fish swims or waits with that number, left out',
+            ...spam.map(
+                (fish, at) =>
+                    `#${fish.number}  Spam  ${drawFish(fish)}  ${at === 1 ? 'hidden' : 'swimming'}  ${fish.id}`
+            )
+        ]);
+        expect(io.asked).toEqual(['Delete these 3 fish for good?']);
+        expect(await store.list(60)).toEqual([keep]);
+        expect(await store.waiting(Date.now(), DAY_MS)).toEqual([]);
+    });
+
+    it('takes ids and numbers together, each fish once', async () => {
+        const store = new MemoryStore();
+        const [first, second] = [await store.create(newFish('One')), await store.create(newFish('Two'))];
+        const io = terminal();
+        expect(await moderate(['hide', first.id, '0-1', '1'], store, io)).toBe(0);
+        expect(io.asked).toEqual(['Hide these 2 fish?']);
+        expect((await store.find(second.id))?.status).toBe('hidden');
+    });
+
+    it('changes nothing when no number names a fish', async () => {
+        const io = terminal();
+        expect(await moderate(['hide', '3'], new MemoryStore(), io)).toBe(1);
+        expect(io.printed).toEqual(['#3: no fish swims or waits with that number, left out', 'Nothing done.']);
+        expect(io.asked).toEqual([]);
+    });
+
+    it.each([
+        ['find', '0-100'],
+        ['delete', '140-2390']
+    ])('refuses to %s a range wider than 100 numbers, and asks nothing', async (command, range) => {
+        const store = new MemoryStore();
+        await store.create(newFish());
+        const io = terminal();
+        expect(await moderate([command, range], store, io)).toBe(1);
+        expect(io.printed).toEqual([`${range}: a range takes 100 numbers at most.`]);
+        expect(io.asked).toEqual([]);
+        expect(await store.list(60)).toHaveLength(1);
     });
 
     it('hides, restores and deletes a fish, each after asking', async () => {
@@ -334,7 +407,9 @@ describe('npm run moderate', () => {
         ['a list with an id', ['list', crypto.randomUUID()]],
         ['a find without a number', ['find']],
         ['a find by name', ['find', 'Nemo']],
-        ['a find by a number with a sign', ['find', '#12']],
+        ['a find by a number with a minus sign', ['find', '-12']],
+        ['a range the wrong way round', ['find', '9-3']],
+        ['a restore by number: hidden fish wait in list with their ids', ['restore', '3']],
         ['an id that is not one', ['delete', 'Nemo']],
         ['a swap of one fish', ['swap', crypto.randomUUID()]],
         ['a swap of a fish with itself', ['swap', ...Array<string>(2).fill('6f1c2a3e-8b4d-4c5e-9f60-718293a4b5c6')]],
