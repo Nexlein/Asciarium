@@ -221,7 +221,7 @@ if ARGV[4] == '1' then redis.call('SET', KEYS[4], 'done:' .. ARGV[1], 'EX', ARGV
 return 'done'`;
 
 /** Fish per request of an import: about 300 bytes each, far under Upstash's 10 MB a request. */
-const LOAD_BATCH = 1000;
+export const LOAD_BATCH = 1000;
 
 /** How many fish, or keys, an export reads per request: a page of the tank is some 400 KB at most, so the export's
  * memory in Upstash and each answer stay small however large the tank grows. */
