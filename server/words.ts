@@ -174,8 +174,8 @@ export const isRefusedLinkText = refuser(false);
 
 const siteNames = new RegExp(SITE_NAMES.map(letters).map(pattern).join('|'));
 
-/** Whether a host holds the site's or its owner's name, dressed up or not (nexle1n-dev.com): server/links.ts refuses
- * it unless it is the owner's own. */
-export function holdsSiteName(host: string): boolean {
-    return siteNames.test(cut(host).compact);
+/** Whether a link's host or account name holds the site's or its owner's name, dressed up or not (nexle1n-dev.com,
+ * asciarium-staff): server/links.ts refuses it unless it is the owner's own. */
+export function holdsSiteName(text: string): boolean {
+    return siteNames.test(cut(text).compact);
 }
