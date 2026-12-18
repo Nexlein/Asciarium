@@ -243,6 +243,26 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             expect(Math.max(...sizes)).toBeLessThan(1_000_000);
         });
 
+        it('exports thousands of fish in a few commands: the swimming ones by pages of the tank, the others one by one', async () => {
+            const clean = await fresh();
+            const fish = Array.from({ length: 2500 }, (_, number): FishState => {
+                const made = cleanFish(newFish(`Fish ${number}`), number);
+                if (number === 7) return { status: 'removed', id: made.id, number };
+                return number === 11 ? { status: 'hidden', fish: made } : { status: 'swimming', fish: made };
+            });
+            const waiting = fish.flatMap((state) => (state.status === 'hidden' ? [state.fish.id] : []));
+            const backup: Backup = { version: 1, made: 2500, fish, waiting };
+            expect(await clean.load(backup)).toBe('done');
+            let commands = 0;
+            const store = new RedisStore(url, token, (input, init) => {
+                commands += (JSON.parse(typeof init?.body === 'string' ? init.body : '[]') as unknown[]).length;
+                return fetch(input, init);
+            });
+            expect(await store.backup()).toEqual(backup);
+            // 3 pages of the tank, a few SCAN pages, the 2 fish not swimming, then the count and the waiting list
+            expect(commands).toBeLessThan(20);
+        });
+
         it('says done when the last batch ran but its answer was lost, and again the same day', async () => {
             const clean = await fresh();
             const fish = Array.from({ length: 1500 }, (_, number): FishState => ({

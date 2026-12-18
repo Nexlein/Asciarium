@@ -211,8 +211,9 @@ return 'done'`;
 /** Fish per request of an import: about 300 bytes each, far under Upstash's 10 MB a request. */
 const LOAD_BATCH = 1000;
 
-/** How many keys a SCAN page asks for: an export reads each page's fish in one request. */
-const SCAN_COUNT = 1000;
+/** How many fish, or keys, an export reads per request: a page of the tank is some 400 KB at most, so the export's
+ * memory in Upstash and each answer stay small however large the tank grows. */
+const EXPORT_PAGE = 1000;
 
 function evalCommand(script: string, keys: string[], args: (string | number)[]): Command {
     return ['EVAL', script, keys.length, ...keys, ...args];
@@ -449,22 +450,34 @@ export class RedisStore implements OwnerStore {
     }
 
     async backup(): Promise<Backup> {
-        // SCAN may name a key twice: the map keeps one state per id
         const states = new Map<string, FishState>();
+        // The swimming fish, from the tank by pages of numbers: one command a page, where a fish's own key costs one each
+        let from = '-inf';
+        for (;;) {
+            // oxlint-disable-next-line no-await-in-loop -- each page starts past the last number of the one before
+            const page = await this.#fishList(['ZRANGE', 'tank', from, '+inf', 'BYSCORE', 'LIMIT', 0, EXPORT_PAGE]);
+            for (const fish of page) states.set(fish.id, { status: 'swimming', fish });
+            const last = page.at(-1);
+            if (!last || page.length < EXPORT_PAGE) break;
+            from = `(${last.number}`;
+        }
+        // Then every fish's key: only those the tank did not hold are read, the hidden and deleted ones, and a fish made
+        // meanwhile. SCAN may name a key twice: the map keeps one state per id
         let cursor = '0';
         do {
             // oxlint-disable-next-line no-await-in-loop -- each page names the next
-            const [next, keys] = (await this.#one(['SCAN', cursor, 'MATCH', 'fish:*', 'COUNT', SCAN_COUNT])) as [
+            const [next, keys] = (await this.#one(['SCAN', cursor, 'MATCH', 'fish:*', 'COUNT', EXPORT_PAGE])) as [
                 string,
                 string[]
             ];
             cursor = next;
+            const others = keys.filter((key) => !states.has(key.slice('fish:'.length)));
             const fields =
-                keys.length === 0
+                others.length === 0
                     ? []
                     : // oxlint-disable-next-line no-await-in-loop -- one request per page keeps each one small
-                      await this.run(keys.map((key) => ['HMGET', key, 'status', 'json', 'number']));
-            for (const [at, key] of keys.entries()) {
+                      await this.run(others.map((key) => ['HMGET', key, 'status', 'json', 'number']));
+            for (const [at, key] of others.entries()) {
                 const id = key.slice('fish:'.length);
                 const state = stateOf(id, fields[at]);
                 if (state) states.set(id, state);
