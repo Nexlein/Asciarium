@@ -116,16 +116,16 @@ sequenceDiagram
 
 A fish's maker may leave a LinkedIn profile, a GitHub account and a site, one of each at most, when making it (`links` in `NewFish`, checked after the parts and before any Redis call) and change them later, while it swims ([ADR 0033](adr/0033-links-on-a-fish.md)). Each kind reads its text in `shared/links.ts`: the value kept, the address it leads to (always https, built by the server but for a site) and what the page shows.
 
-| Step | Checks                                                                                                          | Refused                                              |
-| ---- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 1    | the count per instance, as on every route ([ADR 0020](adr/0020-command-budget-per-network.md))                  | 429 `too-many`                                       |
-| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish                              | 400 `bad-request`, 403 `bad-origin`                  |
-| 3    | `links` is an object of known kinds and texts                                                                   | 400 `bad-request`                                    |
-| 4    | each text its kind reads; then the word list in what the page would show, and no link shortener                 | 400 `bad-link`, with the kind                        |
-| 5    | the cookie's signature                                                                                          | 403 `no-fish`                                        |
-| 6    | Redis: the visitor's fish swims, and the owner did not take its links off                                       | 403 `no-fish`; 403 `links-locked`                    |
-| 7    | the changes of the day of the fish, of the address and of its block (`LIMITS` in `server/rules.ts`)             | 429 `too-many`                                       |
-| 8    | the store, in one step: it still swims, with the number it was read with, and its links not taken off meanwhile | 403 `no-fish`; 503 `unavailable`; 403 `links-locked` |
+| Step | Checks                                                                                                                              | Refused                                              |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 1    | the count per instance, as on every route ([ADR 0020](adr/0020-command-budget-per-network.md))                                      | 429 `too-many`                                       |
+| 2    | the body's size, the Origin, the content type, a JSON object: as for making a fish                                                  | 400 `bad-request`, 403 `bad-origin`                  |
+| 3    | `links` is an object of known kinds and texts                                                                                       | 400 `bad-request`                                    |
+| 4    | each text its kind reads; then the word list in what the page would show, no link shortener, and nothing that passes for the site's | 400 `bad-link`, with the kind                        |
+| 5    | the cookie's signature                                                                                                              | 403 `no-fish`                                        |
+| 6    | Redis: the visitor's fish swims, and the owner did not take its links off                                                           | 403 `no-fish`; 403 `links-locked`                    |
+| 7    | the changes of the day of the fish, of the address and of its block (`LIMITS` in `server/rules.ts`)                                 | 429 `too-many`                                       |
+| 8    | the store, in one step: it still swims, with the number it was read with, and its links not taken off meanwhile                     | 403 `no-fish`; 503 `unavailable`; 403 `links-locked` |
 
 - The links sent take the place of the fish's own: an empty text takes its link off, and nothing else of the fish changes, its name included. Nothing else of the body is read.
 - No form token: the cookie names one fish, which made the guards of a new fish already; the limits per fish, address and block guard the commands.
@@ -243,21 +243,21 @@ The worst cases, at today's values in `server/rules.ts`:
 
 Every error answers JSON `{ "error": "<code>" }`. `bad-name` adds `reason`: one of the page's own checks (`empty`, `too-long`, `bad-character`, `no-letter`, from `shared/name.ts`) or `refused` (a reserved name or the word list: the server does not say which). `has-fish` adds `fish` and `status`, `swimming` or `hidden`, as in `Me`.
 
-| Code           | Status | When                                                                                                                                                    |
-| -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bad-request`  | 400    | a body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, the [cache guard](#routes) on the list or health |
-| `bad-name`     | 400    | the name is refused                                                                                                                                     |
-| `bad-link`     | 400    | a link is refused: `kind` says which, `reason` why (`too-long`, `not-a-link`, `not-https`, or `refused`: a listed word or a link shortener)             |
-| `bad-origin`   | 403    | on a write: no Origin, or not one of this environment's                                                                                                 |
-| `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                                                   |
-| `no-fish`      | 403    | reporting, or changing links, without a fish of your own that swims (a hidden or removed fish can do neither)                                           |
-| `links-locked` | 403    | the owner took this fish's links off (`npm run moderate -- unlink`): they no longer change                                                              |
-| `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed; or no route has that address under `/api`                                                       |
-| `has-fish`     | 409    | this browser already made a fish, which swims or is hidden                                                                                              |
-| `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                                                               |
-| `too-many`     | 429    | too many fish, reports, changes of links or requests from this network, or changes of this fish's links today; `Retry-After` says when to try again     |
-| `tank-full`    | 429    | the tank took all its new fish of the day; `Retry-After` says when                                                                                      |
-| `server-error` | 500    | a required setting is missing in production, or something broke                                                                                         |
-| `unavailable`  | 503    | the store does not answer                                                                                                                               |
+| Code           | Status | When                                                                                                                                                                           |
+| -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bad-request`  | 400    | a body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, the [cache guard](#routes) on the list or health                        |
+| `bad-name`     | 400    | the name is refused                                                                                                                                                            |
+| `bad-link`     | 400    | a link is refused: `kind` says which, `reason` why (`too-long`, `not-a-link`, `not-https`, or `refused`: a listed word, a link shortener or a link that passes for the site's) |
+| `bad-origin`   | 403    | on a write: no Origin, or not one of this environment's                                                                                                                        |
+| `bad-token`    | 403    | the form token is missing, forged, too fresh, too old or already used                                                                                                          |
+| `no-fish`      | 403    | reporting, or changing links, without a fish of your own that swims (a hidden or removed fish can do neither)                                                                  |
+| `links-locked` | 403    | the owner took this fish's links off (`npm run moderate -- unlink`): they no longer change                                                                                     |
+| `not-found`    | 404    | no fish swims with that id: unknown, hidden or removed; or no route has that address under `/api`                                                                              |
+| `has-fish`     | 409    | this browser already made a fish, which swims or is hidden                                                                                                                     |
+| `fish-removed` | 409    | this browser's fish was removed by the owner: no new fish                                                                                                                      |
+| `too-many`     | 429    | too many fish, reports, changes of links or requests from this network, or changes of this fish's links today; `Retry-After` says when to try again                            |
+| `tank-full`    | 429    | the tank took all its new fish of the day; `Retry-After` says when                                                                                                             |
+| `server-error` | 500    | a required setting is missing in production, or something broke                                                                                                                |
+| `unavailable`  | 503    | the store does not answer                                                                                                                                                      |
 
 `tests/docs.test.ts` checks this table against `ERRORS` in `shared/api.ts`.

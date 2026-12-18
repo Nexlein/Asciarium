@@ -1,6 +1,6 @@
 # ADR 0036: The page arrives from above the water
 
-- Status: Accepted
+- Status: Superseded by [ADR 0051](0051-the-tank-when-the-store-is-slow-or-fails.md), partly: the visitor's own fish when `/api/me` is late
 - Date: 2026-12-13
 - Links: [ADR 0010](0010-accessibility-and-motion.md), [ADR 0030](0030-the-decor-is-generated-from-rules.md), [ADR 0035](0035-three-ways-into-the-water.md)
 

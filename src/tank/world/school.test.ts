@@ -319,6 +319,20 @@ describe("the visitor's fish, made during the visit", () => {
         expect(built.has(found.id)).toBe(true);
     });
 
+    it('takes the fish that was theirs out at once: another tab made a new one since, the cookie changed', () => {
+        const world = createWorld(1, TANK);
+        const { drawer, built } = fakeDrawer();
+        const before = numbered(3);
+        const school = startSchool(world, drawer, pool, { status: 'swimming', fish: before }, 24);
+        const made = numbered(60);
+        school.arrive({ status: 'swimming', fish: made });
+        expect(school.cast.filter((member) => member.own).map((member) => member.fish)).toEqual([made]);
+        expect(school.cast.some((member) => member.fish.id === before.id)).toBe(false);
+        expect(world.fish.some((swimmer) => swimmer.id === before.id)).toBe(false);
+        expect(built.has(before.id)).toBe(false);
+        expect(school.cast).toHaveLength(24);
+    });
+
     it("swims once, as theirs, when a swap took it out as anyone's and it still fades out", () => {
         const world = createWorld(1, TANK);
         const { drawer, built } = fakeDrawer();
@@ -522,6 +536,18 @@ describe('fish that must not come back this visit', () => {
         for (let second = 0; swims(school, reported) && second < 3600; second++) run(world, school, 1);
         expect(swims(school, reported)).toBe(false);
         expect(swamIn(world, school, reported, 900)).toBe(false);
+    });
+
+    it('a fish reported, swapped out, then brought back by its link, is still marked reported', () => {
+        const { world, school } = crowded();
+        const reported = school.cast[5]!.fish;
+        expect(school.reported(reported.id)).toBe(false);
+        school.keepOut(reported.id);
+        expect(school.reported(reported.id)).toBe(true);
+        for (let second = 0; swims(school, reported.id) && second < 3600; second++) run(world, school, 1);
+        expect(swims(school, reported.id)).toBe(false);
+        run(world, school, LONGEST);
+        expect(school.bring(reported)).toMatchObject({ fish: reported, reported: true });
     });
 });
 

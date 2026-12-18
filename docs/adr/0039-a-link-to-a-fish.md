@@ -1,6 +1,6 @@
 # ADR 0039: A link to a fish
 
-- Status: Accepted
+- Status: Superseded by [ADR 0051](0051-the-tank-when-the-store-is-slow-or-fails.md), partly: an answer that cannot be had, and a link to the visitor's own fish while `/api/me` is late
 - Date: 2026-12-14
 - Links: [ADR 0002](0002-upstash-redis-over-rest.md), [ADR 0010](0010-accessibility-and-motion.md), [ADR 0012](0012-fish-numbers.md), [ADR 0018](0018-tank-engine.md), [ADR 0019](0019-list-in-words.md), [ADR 0020](0020-command-budget-per-network.md), [ADR 0036](0036-the-page-arrives-from-above-the-water.md)
 

@@ -13,7 +13,7 @@ import type { Plugin } from 'vite';
 import type { Lang } from '../src/core/lang.ts';
 import { DEFAULT_LANG, LANGS, localizedPath } from '../src/core/lang.ts';
 import { lookup } from '../src/i18n/dictionaries.ts';
-import { SITE } from '../shared/site.ts';
+import { OWNER_SITE, SITE } from '../shared/site.ts';
 
 export interface PageSpec {
     /** The template, at the project root, and a build input (vite.config.ts). */
@@ -31,9 +31,6 @@ export const PAGES: readonly PageSpec[] = [
     { template: 'legal.html', path: '/legal.html' },
     { template: '404.html', path: '/404.html', unlisted: true, switchTo: '/' }
 ];
-
-/** nexlein.dev, which the footer links to. */
-const PORTFOLIO = 'https://nexlein.dev';
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.codePointAt(0)};`);
 
@@ -147,7 +144,7 @@ export function renderPage(html: string, page: PageSpec, lang: Lang): string {
         'link.other': localizedPath(page.switchTo ?? page.path, other),
         'lang.other': other,
         // The portfolio in the same language
-        'link.portfolio': `${PORTFOLIO}${localizedPath('/', lang)}`,
+        'link.portfolio': `${OWNER_SITE}${localizedPath('/', lang)}`,
         // Asciarium's own legal page, in the same language
         'link.legal': localizedPath('/legal.html', lang)
     };

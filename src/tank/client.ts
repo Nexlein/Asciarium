@@ -49,14 +49,26 @@ const REPORT_WAIT = API_WAIT + REPORT_STORE_CALLS * STORE_WAIT_MS;
 /** How long the page waits for its links to change: as for a report, over `LINKS_STORE_CALLS` store calls. */
 const LINKS_WAIT = API_WAIT + LINKS_STORE_CALLS * STORE_WAIT_MS;
 
+/** How long the fish wait for the answers beside the list, the visitor's own fish and the linked one while the list
+ * holds it, in milliseconds, counted from the first request, unless the list or the page is slower: past it they come
+ * without them (loadFish). Both may read the store, which may be slow, while the edge serves the list. */
+export const EXTRA_WAIT = 1_500;
+
+/** What `after` gives once its wait is over. */
+const LATE = 'late';
+const after = (wait: number) => new Promise<typeof LATE>((done) => setTimeout(() => done(LATE), wait));
+
 export interface Catch {
     /** The latest fish, the highest number first. */
     pool: Fish[];
     /** The visitor's own fish as the API sees it: none, swimming, hidden by reports, or removed; undefined when its
-     * answer cannot be had. */
+     * answer cannot be had, or is late. */
     me: Me | undefined;
+    /** The visitor's own fish, when its answer is later than the fish (`EXTRA_WAIT`): the same request, still on its
+     * way; undefined when it cannot be had. */
+    meLater?: Promise<Me | undefined>;
     /** The fish the page's link names (`?fish=`): that fish, `missing` when none swims with its number (hidden,
-     * removed or never made); undefined when the page asks for none, or its answer cannot be had. */
+     * removed or never made); undefined when the page asks for none, or its answer cannot be had or is late. */
     linked?: Fish | 'missing' | undefined;
 }
 
@@ -107,17 +119,23 @@ async function loadNumbered(number: number): Promise<Fish | 'missing' | undefine
     }
 }
 
-/** The fish to show, and the one numbered `linked` if a link names it. Rejects when the list cannot be had; without
- * "my fish" or the linked one, the tank swims all the same. */
-export async function loadFish(linked?: number): Promise<Catch> {
-    const [list, me, found] = await Promise.all([
-        getJson('/api/fish'),
-        loadMe(),
-        linked === undefined ? undefined : loadNumbered(linked)
-    ]);
+/** The fish to show, and the one numbered `linked` if a link names it, once the page is `ready` to cast them too.
+ * Rejects when the list cannot be had; without "my fish" or the linked one, the tank swims all the same. "My fish" is
+ * waited for `EXTRA_WAIT` at most, or until the list and the page are in, and late comes after (`meLater`). So is the
+ * linked one while the list holds it, the list's copy then taken; older than the list, only its answer brings it, so
+ * it is waited for as long as that takes. */
+export async function loadFish(linked?: number, ready?: Promise<unknown>): Promise<Catch> {
+    const asking = loadMe();
+    const numbering = linked === undefined ? undefined : loadNumbered(linked);
+    const waited = after(EXTRA_WAIT);
+    const [list] = await Promise.all([getJson('/api/fish'), ready]);
     const pool = readFishList(list);
     if (!pool) throw new Error('/api/fish: not a list');
-    return { pool, me, linked: found };
+    // Answers in by now win, however late the list or the page: each comes first in its race
+    const [me, found] = await Promise.all([Promise.race([asking, waited]), Promise.race([numbering, waited])]);
+    // Late, the linked fish comes from the list if the list holds it; else its answer is waited for
+    const answer = found !== LATE ? found : pool.some((fish) => fish.number === linked) ? undefined : await numbering;
+    return me === LATE ? { pool, me: undefined, meLater: asking, linked: answer } : { pool, me, linked: answer };
 }
 
 /** What a search by link found: the swimming fish with that link, the latest first; `too-many` past the network's
