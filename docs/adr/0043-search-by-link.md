@@ -1,6 +1,6 @@
 # ADR 0043: Search by link
 
-- Status: Accepted
+- Status: Superseded by [ADR 0053](0053-signs-the-store-outgrows-its-plan.md), partly: when the index by link comes
 - Date: 2026-12-14
 - Links: [ADR 0006](0006-ip-hash-24-hours.md), [ADR 0019](0019-list-in-words.md), [ADR 0020](0020-command-budget-per-network.md), [ADR 0033](0033-links-on-a-fish.md), [ADR 0039](0039-a-link-to-a-fish.md), [ADR 0042](0042-fish-come-and-go-their-ways.md)
 
