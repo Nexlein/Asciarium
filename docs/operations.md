@@ -79,7 +79,7 @@ Load the last export ([ADR 0017](adr/0017-backup-the-fish-only.md)) into an empt
 1. Get an empty database, one of two ways:
     - a new one, made as in steps 5 and 13 of the [owner setup](#owner-setup) and connected to the project in place of the old one; redeploy, so production reads its variables; its REST URL and token into `.env.local` (step 9);
     - this one, emptied with [`FLUSHDB`](https://upstash.com/docs/redis/commands/server/flushdb) (Upstash console → the database → CLI tab): it deletes everything for good.
-2. Run `npm run moderate -- import <file>`. Before it asks, it names each fish whose name today's name rules would refuse or change ([ADR 0052](adr/0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md)): they load as they are; delete any you would not keep afterwards (`npm run moderate -- delete <id>`).
+2. Run `npm run moderate -- import <file>`. Before it asks, it names each fish whose name today's name rules would refuse or change, as each export does ([ADR 0052](adr/0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md)): they load as they are; delete any you would not keep afterwards (`npm run moderate -- delete <id>`).
 3. If it stops partway, run it again with the same file before `LOADED_TTL_S` (`server/store/store.ts`) has passed since the first run: the fish already loaded stay as they are, the others follow, and a run whose answer was lost says done.
 4. Past that, it says the database holds fish: `FLUSHDB`, then import again. Fish made since are lost.
 

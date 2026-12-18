@@ -253,17 +253,41 @@ describe('npm run moderate', () => {
         expect(await empty.backup()).toEqual(await source.backup());
     });
 
-    it("names the fish whose names today's rules would refuse or change, and loads them as they are", async () => {
+    it("names the fish whose names today's rules would refuse or change, one a line, on export and on import", async () => {
         const io = terminal();
         const source = new MemoryStore();
         const old = await source.create({ ...newFish(), name: 'Bartholomew Finnegan' });
+        await source.create(newFish('Nemo'));
+        const spaced = await source.create({ ...newFish(), name: ' Dory' });
         await moderate(['export', 'fish.json'], source, io);
+        const lines = [`  #0 "Bartholomew Finnegan" ${old.id}`, `  #2 " Dory" ${spaced.id}`];
+        expect(io.printed).toEqual([
+            'Saved 3 fish (3 swimming, 0 hidden, 0 deleted), the next one #3, to fish.json.',
+            "2 names today's name rules would refuse or change, kept as they are:",
+            ...lines
+        ]);
+        io.printed.length = 0;
         const empty = new MemoryStore();
         expect(await moderate(['import', 'fish.json'], empty, io)).toBe(0);
-        expect(io.printed).toContain(
-            `1 name today's name rules would refuse or change, loaded as it is: #0 "Bartholomew Finnegan" (${old.id}).`
-        );
+        // The names first, then the question, then what the load did with them
+        expect(io.printed).toEqual([
+            "2 names today's name rules would refuse or change:",
+            ...lines,
+            'Done, those 2 names as they are. Delete any you would not keep: npm run moderate -- delete <id>.'
+        ]);
+        expect(io.asked).toEqual([
+            'Load 3 fish (3 swimming, 0 hidden, 0 deleted), the next one #3, into this database, those 2 names as they are?'
+        ]);
         expect(await empty.backup()).toEqual(await source.backup());
+    });
+
+    it('names 20 odd names at most, then says how many more', async () => {
+        const io = terminal();
+        const source = new MemoryStore();
+        for (let made = 0; made < 23; made += 1) await source.create({ ...newFish(), name: ` Fish ${made}` });
+        await moderate(['export', 'fish.json'], source, io);
+        expect(io.printed).toHaveLength(1 + 1 + 20 + 1);
+        expect(io.printed.at(-1)).toBe('  and 3 more');
     });
 
     it('imports nothing into a database that holds a fish', async () => {
