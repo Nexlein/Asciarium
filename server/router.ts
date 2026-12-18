@@ -12,7 +12,7 @@ import { changeLinks, me } from './routes/me.ts';
 import { report } from './routes/report.ts';
 import { searchFish } from './routes/search.ts';
 import type { Route } from './serve.ts';
-import { serve } from './serve.ts';
+import { forgetPast, serve } from './serve.ts';
 import type { SettingsResult } from './settings.ts';
 import { settings } from './settings.ts';
 
@@ -67,13 +67,12 @@ export function answer(
     limit?: InstanceLimit
 ): Promise<Response> {
     const handlers = routeOf(new URL(request.url).pathname);
-    if (!handlers) return Promise.resolve(fail({ error: 'not-found' }));
     // Own keys only: a method named like an object's property (`constructor`) is no route's
-    const handler = Object.hasOwn(handlers, request.method) ? handlers[request.method] : undefined;
-    if (!handler) {
-        return Promise.resolve(
-            new Response(null, { status: 405, headers: { Allow: Object.keys(handlers).join(', ') } })
-        );
-    }
-    return handler(request, read, limit);
+    const handler = handlers && Object.hasOwn(handlers, request.method) ? handlers[request.method] : undefined;
+    if (handler) return handler(request, read, limit);
+    // No route runs serve, so this request forgets the past itself, as every request does
+    const result = read();
+    if (result.ok) forgetPast(result.settings, Date.now());
+    if (!handlers) return Promise.resolve(fail({ error: 'not-found' }));
+    return Promise.resolve(new Response(null, { status: 405, headers: { Allow: Object.keys(handlers).join(', ') } }));
 }

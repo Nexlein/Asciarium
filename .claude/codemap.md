@@ -86,7 +86,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Network, networksOf, clientNetworks, utcDay, utcHour, hashNetwork
   - → server/sign
   - ← server/instance-limit, server/limits, server/routes/fish, server/routes/me, server/routes/report, server/routes/search, server/serve, server/store/memory, server/store/redis
-- **router.ts** (79) — Every route of the API, one table: `api/index.ts` answers all of them as one Vercel Function (vercel.json rewrites every address under /a...
+- **router.ts** (78) — Every route of the API, one table: `api/index.ts` answers all of them as one Vercel Function (vercel.json rewrites every address under /a...
   - exports: ROUTES, answer
   - → shared/api, server/http, server/instance-limit, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/routes/search, server/serve, server/settings
   - ← api/index, vite-plugins/api
@@ -94,8 +94,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, MISSING_CACHE, HEALTH_CACHE, WRITES_REFUSED_SHOWN_MS, SEARCH_MOST, SEARCH_LIMITS
   - → shared/time
   - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/routes/search, server/serve, server/store/contract, server/store/redis
-- **serve.ts** (54) — Runs a route of the API (router.ts) with the settings of this function instance, once the store has forgotten what it kept past its windo...
-  - exports: Route, Context, SEARCHES, serve
+- **serve.ts** (60) — Runs a route of the API (router.ts) with the settings of this function instance, once the store has forgotten what it kept past its windo...
+  - exports: Route, Context, INSTANCE, SEARCHES, forgetPast, serve
   - → server/http, server/instance-limit, server/network, server/rules, server/settings, server/store/store
   - ← server/router, server/routes/search
 - **settings.ts** (100) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
