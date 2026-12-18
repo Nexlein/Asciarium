@@ -336,6 +336,25 @@ test.describe('the fish', () => {
         await expect(page.locator('.intro-list')).toBeHidden();
     });
 
+    test("swims without waiting for a slow /api/me, the visitor's own fish joining once it answers", async ({
+        page
+    }) => {
+        const fish = latest(3);
+        let answerMe: (() => void) | undefined;
+        const slow = new Promise<void>((done) => (answerMe = done));
+        await answer(page, { fish });
+        await page.route('**/api/me', async (route) => {
+            await slow;
+            return route.fulfill({ json: { status: 'swimming', fish: fish[0]! } satisfies Me });
+        });
+        await page.goto('/');
+        await expect(page.locator('.tank .fish')).toHaveCount(3);
+        await expect(page.locator('.fish-own')).toHaveCount(0);
+        answerMe?.();
+        await expect(page.locator('.fish-own')).toHaveText(fish[0]!.name);
+        await expect(page.locator('.tank .fish')).toHaveCount(3);
+    });
+
     test.describe('when the list cannot be had', () => {
         // The browser logs the failed request itself
         test.use({ allowedErrors: [statusOf(503)] });
@@ -352,7 +371,7 @@ test.describe('the fish', () => {
             await expect(page.locator('.intro-list')).toBeHidden();
         });
 
-        test('the tank asks again a little later, and when the network comes back', async ({ page }) => {
+        test('the tank asks again a little later, then slowly, and when the network comes back', async ({ page }) => {
             await page.clock.install();
             let asked = 0;
             let up = false;
@@ -368,6 +387,11 @@ test.describe('the fish', () => {
             expect(asked).toBe(1);
             await page.clock.runFor(10_000);
             await expect.poll(() => asked).toBe(2);
+            await page.clock.runFor(10_000);
+            await expect.poll(() => asked).toBe(3);
+            // Past the quick tries, the first slow one (SLOW_WAIT in src/tank/keep-loading.ts)
+            await page.clock.runFor(2 * 60_000);
+            await expect.poll(() => asked).toBe(4);
             await expect(page.locator('.intro-count')).toHaveText(en.tank.error);
             up = true;
             await page.evaluate(() => window.dispatchEvent(new Event('online')));

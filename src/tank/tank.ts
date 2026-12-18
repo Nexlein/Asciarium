@@ -400,17 +400,19 @@ export function startTank(): void {
             { failedOnce: true }
         );
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
-    // is said, and asked again (keep-loading.ts). The visitor's own fish not known yet swims as anyone's. The fish the
-    // page's link names comes first, awaited until it swims in sight; none swims with its number, and that is said. The
-    // visitor's own fish while reports hide it is theirs to see, by a link too
+    // is said, and asked again (keep-loading.ts), slowly for as long as the page stays open. The visitor's own fish not
+    // known yet swims as anyone's; late, it joins once its answer comes. The fish the page's link names comes first,
+    // awaited until it swims in sight; its own answer lost, the list's copy comes. None swims with its number, or none
+    // can be had, and that is said. The visitor's own fish while reports hide it is theirs to see, by a link too
     keepLoading(
         () => Promise.all([loadFish(asked), ready]),
-        ([{ pool, me, linked: answered }]) => {
+        ([{ pool, me, meLater, linked: answered }]) => {
             const mine = me ?? { status: 'none' };
             // The visitor's own fish as /api/me sees it, when the link names it: theirs to see while reports hide it,
             // and sure even when the edge still keeps a 404 from before it was made
             const ownFish = fishOf(me);
-            const bringing = ownFish?.number === asked ? ownFish : answered === 'missing' ? undefined : answered;
+            const linked = answered ?? pool.find((fish) => fish.number === asked);
+            const bringing = ownFish?.number === asked ? ownFish : linked === 'missing' ? undefined : linked;
             const castSize = CAST_SIZE[device()];
             school = startSchool(world, drawer, pool, mine, castSize, {
                 entrance: arrivals.entrance(me, bringing, castSize),
@@ -423,10 +425,12 @@ export function startTank(): void {
             own.show(me);
             // Once the words' buttons are in: the hint, if offered, is measured under them
             attention.keepLinked();
-            if (answered === 'missing' && !bringing && asked !== undefined) sayLinked(linkedGoneText(asked, lang));
+            if (!bringing && asked !== undefined) sayLinked(linkedGoneText(asked, lang));
             attention.meet();
-            if (!me) askOwn();
+            if (me) return;
+            if (meLater) void meLater.then((late) => (late ? own.join(late) : askOwn()));
+            else askOwn();
         },
-        { failed: () => say(loadErrorText(lang)) }
+        { failed: () => say(loadErrorText(lang)), slowly: true }
     );
 }

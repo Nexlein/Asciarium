@@ -7,7 +7,16 @@ import {
     TOKEN_MIN_AGE_MS
 } from '../../shared/api.ts';
 import type { NewFish } from '../../shared/api.ts';
-import { TOKEN_KEEP_MS, createFishSender, loadFish, loadMe, saveLinks, searchLink, sendReport } from './client.ts';
+import {
+    ME_WAIT,
+    TOKEN_KEEP_MS,
+    createFishSender,
+    loadFish,
+    loadMe,
+    saveLinks,
+    searchLink,
+    sendReport
+} from './client.ts';
 import type { Draft, FishSender } from './client.ts';
 import { NEMO, numbered } from '../../tests/fixtures.ts';
 
@@ -69,6 +78,23 @@ afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
 });
+
+/** The page loading the fish on made-up timers: the list answers after `listWait` ms, /api/me once the test answers
+ * it. What came, and the requests made. */
+function slowMe(listWait = 0) {
+    vi.useFakeTimers();
+    const me: { answer?: (response: Response) => void } = {};
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', (path: string) => {
+        asked.push(path);
+        if (path === '/api/me') return new Promise<Response>((answer) => (me.answer = answer));
+        const list = new Response(JSON.stringify({ fish: [numbered(2)] }));
+        return new Promise<Response>((answer) => setTimeout(() => answer(list), listWait));
+    });
+    const caught: { now?: Awaited<ReturnType<typeof loadFish>> } = {};
+    void loadFish().then((answer) => (caught.now = answer));
+    return { me, caught, asked };
+}
 
 describe('loading the fish', () => {
     it("brings the latest fish and the visitor's own, each asked with a time limit", async () => {
@@ -136,6 +162,31 @@ describe('loading the fish', () => {
             expect(caught).toHaveProperty('linked', undefined);
             expect(caught.pool).toEqual([numbered(9)]);
         }
+    });
+
+    describe("the visitor's own fish, slower than the list", () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('holds the fish back ME_WAIT at most, then hands it over once it comes, with no request more', async () => {
+            const { me, caught, asked } = slowMe();
+            await vi.advanceTimersByTimeAsync(ME_WAIT - 1);
+            expect(caught.now).toBeUndefined();
+            await vi.advanceTimersByTimeAsync(1);
+            expect(caught.now).toMatchObject({ pool: [numbered(2)], me: undefined });
+            me.answer?.(new Response(JSON.stringify({ status: 'none' })));
+            await expect(caught.now?.meLater).resolves.toEqual({ status: 'none' });
+            expect(asked.toSorted()).toEqual(['/api/fish', '/api/me']);
+        });
+
+        it('takes an answer that came before the list, however late', async () => {
+            const { me, caught } = slowMe(ME_WAIT * 2);
+            await vi.advanceTimersByTimeAsync(ME_WAIT * 1.5);
+            me.answer?.(new Response(JSON.stringify({ status: 'none' })));
+            await vi.advanceTimersByTimeAsync(ME_WAIT / 2);
+            expect(caught.now).toEqual({ pool: [numbered(2)], me: { status: 'none' } });
+        });
     });
 
     it('rejects when the list does not come in time', async () => {
