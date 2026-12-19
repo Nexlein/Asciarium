@@ -484,7 +484,7 @@ The tank has its own cursors, in pixels like its icons ([ADR 0041](adr/0041-the-
     <img src="../public/cursors/food-midnight-2x.svg" width="32" alt="The three crumbs, in Midnight's ink">
 </p>
 
-Each in the theme's `--ink`, outlined in its `--bg` so that it reads on the water and on a fish, about the size of a system cursor (their drawings in `src/tank/pixel-art/cursors.ts`); a file at the page's size and one at twice it (`image-set()`), for screens of high density. A touch screen shows no cursor. The panes' scrollbars are the browser's, thin, in the ink, clearer under a mouse.
+Each in the theme's `--ink`, outlined in its `--bg` so that it reads on the water and on a fish, about the size of a system cursor (their drawings in `src/tank/pixel-art/cursors.ts`); a file at the page's size and one at twice it (`image-set()`), for screens of high density; the stylesheet names each by a hash of the file (`?v=`), so a cursor drawn again shows at once. A touch screen shows no cursor. The panes' scrollbars are the browser's, thin, in the ink, clearer under a mouse.
 
 ## Brand images
 

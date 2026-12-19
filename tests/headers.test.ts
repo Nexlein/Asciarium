@@ -1,7 +1,7 @@
 // The production headers in vercel.json: a strict Content-Security-Policy and the security headers, and HTML that
 // the policy would not break (no inline style, script or handler).
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import vercel from '../vercel.json' with { type: 'json' };
@@ -118,12 +118,25 @@ describe('vercel.json', () => {
         });
     });
 
-    it('caches the cursors for a day, as their names carry no hash', () => {
-        const cursors = vercel.headers.find((rule) => rule.source === '/cursors/(.*)');
-        expect(cursors?.headers).toContainEqual({
-            key: 'Cache-Control',
-            value: 'public, max-age=86400, stale-while-revalidate=604800'
-        });
+    // They seldom change: a week, so a visitor back within it asks for none again. The stylesheet names each cursor by
+    // its file's hash (src/styles/cursors.css), so a new one shows at once; an icon waits the week.
+    // stale-while-revalidate reaches Vercel's CDN only, which takes it for itself when Cache-Control is the only cache
+    // header (ADR 0059)
+    it.each(['/cursors/(.*)', '/(favicon\\.svg|favicon\\.png|apple-touch-icon\\.png)'])(
+        'caches %s for a week',
+        (source) => {
+            const rule = vercel.headers.find((r) => r.source === source);
+            expect(rule?.headers).toContainEqual({
+                key: 'Cache-Control',
+                value: 'public, max-age=604800, stale-while-revalidate=2592000'
+            });
+        }
+    );
+
+    it('names every icon file of public/ in the icons rule', () => {
+        const icons = vercel.headers.find((rule) => rule.source.startsWith('/(favicon'))?.source ?? '';
+        for (const file of readdirSync(resolve(ROOT, 'public')).filter((name) => /icon/.test(name)))
+            expect(new RegExp(`^${icons}$`).test(`/${file}`), file).toBe(true);
     });
 
     it('serves security.txt as plain text', () => {
