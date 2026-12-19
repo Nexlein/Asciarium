@@ -42,12 +42,12 @@ export function needDocker(): void {
 
 /** Runs a Docker pull (`docker pull`, `docker compose pull`) with these arguments: up to PULL_TRIES tries, each killed
  * after PULL_TIMEOUT_MS. A registry's rate limits and gateway errors pass with time (scripts/test-redis.ts pulls from
- * Docker Hub). `what` names what is pulled, in the error. */
-export async function pull(args: readonly string[], what: string): Promise<void> {
+ * Docker Hub). `what` names what is pulled, in the error; `pause` is the wait between two tries. */
+export async function pull(args: readonly string[], what: string, pause = PULL_PAUSE_MS): Promise<void> {
     for (let attempt = 1; attempt <= PULL_TRIES; attempt += 1) {
         if (docker([...args], 'inherit', PULL_TIMEOUT_MS) === 0) return;
         console.error(`docker pull failed or took over ${PULL_TIMEOUT_MS / 1000} s (try ${attempt} of ${PULL_TRIES})`);
-        if (attempt < PULL_TRIES) await sleep(PULL_PAUSE_MS);
+        if (attempt < PULL_TRIES) await sleep(pause);
     }
     throw new Error(`Could not pull ${what}`);
 }

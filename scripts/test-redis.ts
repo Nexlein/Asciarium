@@ -11,6 +11,8 @@ const ROOT = resolve(import.meta.dirname, '..');
 const COMPOSE = ['compose', '-f', resolve(ROOT, 'config/redis-test.yml')];
 const URL = 'http://localhost:8079';
 const TOKEN = 'test-token';
+/** Between two pulls from Docker Hub: its rate limits take longer to pass than a stuck download. */
+const DOCKER_HUB_PAUSE_MS = 30_000;
 
 /** Waits until SRH answers a PING, 30 seconds at most. */
 async function waitForSrh(): Promise<void> {
@@ -38,7 +40,7 @@ const command =
     script && npm ? [npm, 'run', script] : [resolve(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', 'server/store'];
 
 needDocker();
-await pull([...COMPOSE, 'pull', '--policy', 'missing'], 'the Redis and SRH images');
+await pull([...COMPOSE, 'pull', '--policy', 'missing'], 'the Redis and SRH images', DOCKER_HUB_PAUSE_MS);
 try {
     execFileSync('docker', [...COMPOSE, 'up', '--detach', '--wait'], { stdio: 'inherit' });
     await waitForSrh();
