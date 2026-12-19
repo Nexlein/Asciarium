@@ -313,19 +313,26 @@ test.describe('the fish', () => {
     test('turn round each in its own way, a character at a time; a turn ends at once under the pause', async ({
         page
     }) => {
+        // A turn is short: caught as it happens, the first time a turning fish's character moves off its place
+        await page.addInitScript(() => {
+            const seen = new MutationObserver((changes) => {
+                const moved = changes.some(({ target }) => {
+                    if (!(target instanceof HTMLElement) || !target.matches('.fish-turning .fish-glyph')) return false;
+                    return target.style.transform !== '' && !target.style.transform.startsWith('translate(0px, 0px)');
+                });
+                if (!moved) return;
+                Object.assign(window, { turned: true });
+                seen.disconnect();
+            });
+            seen.observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
+        });
         await answer(page, { fish: latest(30) });
         await page.goto('/');
         // Thirty fish: one soon turns, at a wall or of its own accord, and its characters move each on its own
+        await expect.poll(() => page.evaluate(() => 'turned' in window), simWait(5)).toBe(true);
+        // Paused while one turns, every turn ends where it would have: no fish turning, no character out of its line
         const turning = page.locator('.fish-turning');
         await expect(turning.first()).toBeAttached(simWait(5));
-        const moved = () =>
-            page.evaluate(() =>
-                [...document.querySelectorAll<HTMLElement>('.fish-turning .fish-glyph')].some(
-                    (glyph) => glyph.style.transform && !glyph.style.transform.startsWith('translate(0px, 0px)')
-                )
-            );
-        await expect.poll(moved).toBe(true);
-        // Paused, every turn ends where it would have: no fish turning, no character out of its line
         await page.getByRole('button', { name: en.controls.pause }).click();
         await expect(turning).toHaveCount(0);
         await expect(page.locator('.fish-glyph[style*="transform"]')).toHaveCount(0);
