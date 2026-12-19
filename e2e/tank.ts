@@ -8,7 +8,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
-import { HANDHELD } from '../src/tank/screen.ts';
+import { HANDHELD } from '../src/tank/world/screen-kind.ts';
 import { CAST_SIZE } from '../src/tank/world/school.ts';
 import { expect } from './fixtures.ts';
 

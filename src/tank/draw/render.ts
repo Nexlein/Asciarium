@@ -15,7 +15,7 @@ import type { Body } from '../world/personality.ts';
 import * as motifs from '../pixel-art/motifs.ts';
 import { motifArt } from '../pixel-art/svg.ts';
 import type { FishDrawer } from '../world/school.ts';
-import { screen } from '../screen.ts';
+import { device, screen } from '../screen.ts';
 import { clamp, mouthOpen } from '../world/sim.ts';
 import type { Bubble, Crumb, Depth, Swimmer } from '../world/sim.ts';
 import { poseOf } from '../world/turns.ts';
@@ -67,9 +67,10 @@ function charactersWidth(count: number, size: number): number {
     return count * size * measureAdvance();
 }
 
-/** How wide the name under the visitor's own fish is on this screen, in pixels. */
+/** How wide the name under the visitor's own fish is on this screen, in pixels: at a phone's size on a phone either way
+ * up, as src/styles/tank/motion-and-phone.css sets it. */
 function nameWidth(name: string): number {
-    const size = NAME.size[screen()];
+    const size = NAME.size[device()];
     return (textWidth(nameFont(size), name) ?? 0) + Array.from(name).length * size * NAME.spacing;
 }
 

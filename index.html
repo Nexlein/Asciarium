@@ -433,7 +433,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                      line ticks as the visitor does it, said "Done." to screen readers then -->
                 <section class="hint glass" aria-label="{{hint.label}}" hidden>
                     <span class="hint-bubbles" aria-hidden="true"><span>°</span><span>o</span><span>O</span></span>
-                    <ul class="hint-steps">
+                    <ul class="hint-steps" role="list">
                         <li class="hint-look">
                             <span class="hint-box" aria-hidden="true"><span class="hint-mark"></span></span>
                             <span class="visually-hidden hint-said">{{hint.done}}</span>
@@ -479,7 +479,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                             </button>
                         </div>
                         <p class="fish-search-said" id="fish-search-said" role="status"></p>
-                        <ul class="fish-search-rows" aria-label="{{tank.searchResults}}" hidden></ul>
+                        <ul class="fish-search-rows" role="list" aria-label="{{tank.searchResults}}" hidden></ul>
                     </form>
                     <!-- The rows and the links scroll together when they pass the pane's room, the foot kept in
                          sight (src/styles/tank/panes.css); tabindex="-1" here and on the rows keeps Firefox from adding
