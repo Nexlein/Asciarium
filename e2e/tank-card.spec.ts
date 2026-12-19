@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
+import { RELAYOUT_WAIT } from '../src/tank/loop.ts';
 import { LEAVE_WAIT, TAP_SLOP } from '../src/tank/pointer.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer, meOf } from './answers.ts';
@@ -13,7 +14,6 @@ import {
     bootPaused,
     cardCoversList,
     composedEscape,
-    nextFrames,
     reach,
     seedRandom,
     transform,
@@ -110,7 +110,8 @@ test.describe("a fish's card", () => {
     }) => {
         desktopOnly('a mouse');
         // Booted the same on every run, its own seed over the one above, and the fish looked at in the same place: the
-        // card beside the name, where the name grows
+        // card beside the name, where the name grows. The clock stays paused: the tank is laid out again only when the
+        // test runs it, not when a font event or a resize comes in on a slow engine as the name grows
         await bootPaused(page, NAME_BESIDE_CARD);
         const only = latest(1);
         await answer(page, { fish: only }, only[0]);
@@ -122,7 +123,6 @@ test.describe("a fish's card", () => {
         await page.clock.runFor(2000);
         const { x, y } = await reach(fish);
         await page.mouse.move(x, y);
-        await page.clock.resume();
         await expect(card).toBeVisible();
         const covers = async () => {
             const [a, b] = [await card.boundingBox(), await name.boundingBox()];
@@ -131,11 +131,11 @@ test.describe("a fish's card", () => {
         };
         expect(await covers()).toBe(false);
         // The name grows past the card, as a wider font come in would make it: the card stays until the tank is laid
-        // out again, as it is once a font comes in
+        // out again, as it is once a font comes in and the tank stops changing (src/tank/loop.ts)
         await page.evaluate(addRules, '.fish-own { letter-spacing: 4em }');
-        await nextFrames(page);
         expect(await covers()).toBe(true);
         await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')));
+        await page.clock.runFor(RELAYOUT_WAIT);
         await expect.poll(covers).toBe(false);
     });
 

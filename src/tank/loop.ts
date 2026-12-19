@@ -4,7 +4,7 @@
 import { holdStill, onStillChange } from '../ui/motion.ts';
 
 /** How long the tank waits once it stops changing before it is laid out again, in milliseconds. */
-const RELAYOUT_WAIT = 120;
+export const RELAYOUT_WAIT = 120;
 
 /** Runs `frame` from requestAnimationFrame, with the seconds since the last frame and the frame's time, only while
  * the tank is on screen, the page visible, and nothing holds it still (the pause, reduced motion). Tells `onShown`
