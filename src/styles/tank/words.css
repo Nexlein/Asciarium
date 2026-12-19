@@ -4,7 +4,7 @@
    through, so a fish at its edge can still be looked at. Under the bar, as tall as src/tank/tank.ts measures it;
    without JavaScript, the surface's waves and the bar's one row (its padding and a control, base.css). In the tank's
    flow, they keep room under them for a pane at its least, the maker's, and the gap a pane leaves above the floor
-   (--room-gap): the tank grows to hold them */
+   (--room-gap): the tank grows to hold them. The words read at AA on the pool where it thins (tests/tokens.test.ts) */
 .intro {
     --intro-left: clamp(22px, 6vw, 88px);
     --under-bar: var(--bar-height, calc(var(--surface-height) + 1.5rem + var(--target)));
@@ -90,30 +90,21 @@ html:not(.js) .intro-fish {
     font: 400 13px/1 var(--font-mono);
 }
 
-/* A control on the water or the glass, a button or a choice's face: a target's height, its words centred, muted
-   until hovered or chosen */
+/* A control on the water or the glass, a button or a choice's face, shaped as the bar's buttons (base.css): its
+   colours ease as it is hovered or chosen */
 .pill,
 .maker-face {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--target);
-    color: var(--muted);
-    cursor: pointer;
     transition:
         color 0.2s,
         border-color 0.2s,
         background-color 0.2s;
 }
 
-/* A button: its words between brackets, as the bar's (base.css); hovered, between > <. The strong one, for the answer
-   that acts, in ink between --signal brackets. The border shows only in forced colours, which paint it */
+/* A button: its words between brackets, as the bar's; hovered, between > <. The strong one, for the answer that acts,
+   in ink between --signal brackets */
 .pill {
     gap: 0.6ch;
     padding: 0 6px;
-    border: 1px solid transparent;
-    border-radius: 2px;
-    background: transparent;
     font: 500 0.875rem/1 var(--font-mono);
 }
 

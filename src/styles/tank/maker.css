@@ -234,9 +234,12 @@
         rotate 0.2s var(--ease-out);
 }
 
-.maker-name-line:hover .maker-pencil {
-    color: var(--signal);
-    rotate: -12deg;
+/* Only a pointer that hovers: after a tap, a touch screen keeps :hover until the next tap */
+@media (hover: hover) {
+    .maker-name-line:hover .maker-pencil {
+        color: var(--signal);
+        rotate: -12deg;
+    }
 }
 
 /* As the name is typed, its count takes the pencil's place; past the longest, it stays, in the text colour, and the
@@ -331,8 +334,7 @@
 .maker-face {
     min-width: var(--target);
     padding: 0 12px;
-    border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent);
-    border-radius: 2px;
+    border-color: color-mix(in oklab, var(--ink) 18%, transparent);
     font: 500 0.875rem/1 var(--font-sans);
 }
 
@@ -355,9 +357,11 @@
     font-size: 16px;
 }
 
-.maker-choice:hover .maker-face {
-    border-color: var(--line-hover);
-    color: var(--ink);
+@media (hover: hover) {
+    .maker-choice:hover .maker-face {
+        border-color: var(--line-hover);
+        color: var(--ink);
+    }
 }
 
 /* Chosen: raised and ringed in --muted, as the fish chosen in the list */
@@ -432,8 +436,10 @@
     background: var(--ink);
 }
 
-.maker-choice:hover .maker-swatch {
-    translate: 0 -2px;
+@media (hover: hover) {
+    .maker-choice:hover .maker-swatch {
+        translate: 0 -2px;
+    }
 }
 
 .maker-choice input:checked + .maker-swatch {
