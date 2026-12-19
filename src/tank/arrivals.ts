@@ -81,6 +81,8 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
     // Past a wall, it comes in at once, as the pane fades; diving, once it has faded; swimming off, where the preview
     // swam to once there, as fast, its plane's drift aside. Reads the page as the fish is let go
     const launch = (fish: Fish, letGo: LetGo): Promise<Launch> => {
+        // From the page's random, not the world's (the ways below): a test picks the way with seedRandom
+        // (tank-maker.spec.ts), the clips with their hold
         const plan = planLaunch(Math.random);
         const { left, right } = world.tank;
         const tall = fishSize(OWN_DEPTH);
@@ -159,6 +161,8 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
             ...(bringing ? ['linked' as const] : []),
             ...(mine && mine.id !== bringing?.id ? ['own' as const] : [])
         ];
+        // From the page's random, as the made fish's way: a test picks the first cast's ways with seedRandom
+        // (tank-descent.spec.ts)
         const entries = planEntries(Math.random, castSize, first);
         return (member, index) => {
             const entry = entries[index];
