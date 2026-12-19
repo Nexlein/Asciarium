@@ -9,7 +9,7 @@ const ROOT = resolve(import.meta.dirname, '..');
 const MAX = 120;
 const GRAPHEMES = new Intl.Segmenter();
 
-/** A line's width in columns: one a character as it is seen, an accent with its letter. */
+/** A line's width in columns: one per character as seen, an accent with its letter. */
 const columns = (text: string) => [...GRAPHEMES.segment(text)].length;
 
 /** The comment lines of a file: in TypeScript and CSS a line inside a block comment, or one that starts with `//`,

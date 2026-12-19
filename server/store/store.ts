@@ -125,7 +125,7 @@ export interface OwnerStore extends Store {
     /** Takes a swimming or hidden fish's links off for good, and leaves it as it is otherwise: its visitor can no
      * longer put links back ([ADR 0033](../../docs/adr/0033-links-on-a-fish.md)). */
     unlink(id: string): Promise<OwnerOutcome>;
-    /** Swaps two fish's numbers (the owner's fish takes #0, [ADR 0012](../../docs/adr/0012-fish-numbers.md)). */
+    /** Swaps the numbers of two fish (the owner's fish takes #0, [ADR 0012](../../docs/adr/0012-fish-numbers.md)). */
     swap(first: string, second: string): Promise<OwnerOutcome>;
     /** Every fish and what waits for the owner, for `npm run moderate -- export`. */
     backup(): Promise<Backup>;

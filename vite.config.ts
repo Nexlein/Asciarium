@@ -7,7 +7,7 @@ import { PAGES, sitePages } from './vite-plugins/pages.ts';
 
 // Serve `vite preview` with the same security headers as production, so CSP issues show up locally and in e2e tests
 const securityHeaders = vercelHeaders('/(.*)');
-// WebKit applies upgrade-insecure-requests to http://localhost, failing every asset locally (it matters on https only)
+// WebKit applies upgrade-insecure-requests to http://localhost, so every asset fails locally (it matters on https only)
 // If the directive moves, the replace would silently find nothing: fail instead
 const UPGRADE = '; upgrade-insecure-requests';
 const csp = securityHeaders['Content-Security-Policy'];
@@ -35,7 +35,7 @@ export default defineConfig({
         }
     },
     test: {
-        // Unit tests sit by their code; tests/ holds the repo-wide ones (docs, headers, functions). e2e/: Playwright
+        // Unit tests sit next to their code; tests/ the repo-wide ones (docs, headers, functions). e2e/: Playwright
         include: ['{src,server,shared,scripts,tests,vite-plugins}/**/*.test.ts']
     }
 });

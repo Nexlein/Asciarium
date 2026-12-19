@@ -152,7 +152,7 @@ test.describe("a fish's card", () => {
             const only = latest(1);
             let known = false;
             await answer(page, { fish: only });
-            // /api/me is silent as the tank loads, then names this fish: the tank asks again once the network is back
+            // /api/me fails (503) as the tank loads, then names this fish: the tank asks again once the network is back
             await page.route('**/api/me', (route) =>
                 route.fulfill(
                     known ? { json: meOf('swimming', only[0]!) } : { status: 503, json: { error: 'unavailable' } }
