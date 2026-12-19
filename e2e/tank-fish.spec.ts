@@ -10,7 +10,20 @@ import { PHONE } from '../src/tank/screen.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { QUIET, castSize, countFrames, nextFrames, openMaker, reachedMiddle, simWait, transform } from './tank.ts';
+import {
+    QUIET,
+    bootPaused,
+    castSize,
+    countFrames,
+    nextFrames,
+    openMaker,
+    reachedMiddle,
+    simWait,
+    transform
+} from './tank.ts';
+
+/** The seed that boots thirty fish with their far ones in sight, uncovered, at the pause below. */
+const FAR_IN_SIGHT = 5;
 
 test.describe('the fish', () => {
     test("swim from the API's list, the visitor's with its name, and the tank says how many and who", async ({
@@ -196,9 +209,12 @@ test.describe('the fish', () => {
         desktopOnly
     }) => {
         desktopOnly('a mouse holds a far fish');
+        // Booted the same on every run, and held still below at the same moment: the far fish where nothing covers them
+        await bootPaused(page, FAR_IN_SIGHT);
         await answer(page, { fish: latest(30) });
         await page.goto('/');
         await expect(page.locator('.plane-far .fish')).not.toHaveCount(0);
+        await page.clock.runFor(3000);
         const style = (selector: string, property: string) =>
             page
                 .locator(selector)
@@ -216,6 +232,7 @@ test.describe('the fish', () => {
         expect(await style('.plane-far .fish-line', 'filter')).toBe('blur(0.9px)');
         // Held still, the mouse holds a far fish where nothing covers it: that one is sharp
         await page.getByRole('button', { name: en.controls.pause }).click();
+        await page.clock.resume();
         const far = page.locator('.plane-far .fish');
         let held = false;
         for (let at = 0; at < (await far.count()) && !held; at += 1) {
