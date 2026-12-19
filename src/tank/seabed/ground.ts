@@ -129,8 +129,8 @@ export function createGround(cols: number, rows: number, random: Random, grains:
     const free = (x: number) => x >= 0 && x < cols && !held[x] && top[x]! <= surface(x);
     // The sand at a column moved to a new height, its line with it
     const reshape = (x: number, height: number) => {
-        const [from, to] = [surface(x), Math.floor(height)].toSorted((a, b) => a - b);
-        for (let row = from!; row <= to!; row++) put(row, x, space());
+        const [now, next] = [surface(x), Math.floor(height)];
+        for (let row = Math.min(now, next), to = Math.max(now, next); row <= to; row++) put(row, x, space());
         level[x] = height;
         top[x] = Math.floor(height);
         put(Math.floor(height), x, sandLine(x));

@@ -3,7 +3,7 @@
 // at random. Pure: no page.
 import { HUE_MAX } from '../../../shared/fish.ts';
 import type { FishParts } from '../../../shared/fish.ts';
-import { drawOne, drawUpTo } from '../world/chance.ts';
+import { drawOne, drawUpTo, mapAll } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 
 // Where each colour's name starts on the oklch hue circle, in degrees: the hues of plain red, orange, yellow, green,
@@ -29,13 +29,17 @@ export function colourOf(hue: number): ColourName {
 
 /** Each colour's band, in the order of the names: its first hue and the next band's, in whole degrees; pink's runs
  * past HUE_MAX, across 0. */
-const BANDS = HUE_NAMES.map(([start], at) => [start, HUE_NAMES[at + 1]?.[0] ?? HUE_NAMES[0][0] + HUE_MAX + 1] as const);
+const BANDS = mapAll(
+    HUE_NAMES,
+    ([start], at) => [start, HUE_NAMES[at + 1]?.[0] ?? HUE_NAMES[0][0] + HUE_MAX + 1] as const
+);
 
 /** The hues the maker offers, a swatch per colour in the order of the names: each in the middle of its colour's band,
  * pink's across 0. As many as the names, so never none. */
-export const SWATCHES = BANDS.map(
+export const SWATCHES: readonly [number, ...number[]] = mapAll(
+    BANDS,
     ([start, end]) => Math.round((start + end) / 2) % (HUE_MAX + 1)
-) as readonly number[] as readonly [number, ...number[]];
+);
 
 /** How often a colour drawn at random is the theme's ink, from 0 to 1. */
 const INK_SHARE = 0.1;
@@ -44,6 +48,6 @@ const INK_SHARE = 0.1;
  * of it, each as likely. */
 export function drawColour(random: Random): FishParts['colours']['body'] {
     if (random() < INK_SHARE) return 'ink';
-    const [start, end] = drawOne(random, BANDS)!;
+    const [start, end] = drawOne(random, BANDS);
     return (start + drawUpTo(random, end - 1 - start)) % (HUE_MAX + 1);
 }

@@ -68,6 +68,15 @@ export function drawOne<T>(random: () => number, list: readonly T[]): T | undefi
     return list[drawUpTo(random, list.length - 1)];
 }
 
+/** A list that is not empty, each entry made into another: a list that is not empty either, which `.map` keeps but
+ * does not type, so `drawOne` draws from it with no `!`. */
+export function mapAll<L extends readonly [unknown, ...unknown[]], U>(
+    list: L,
+    make: (entry: L[number], at: number) => U
+): [U, ...U[]] {
+    return list.map(make) as [U, ...U[]];
+}
+
 /** The list in an order drawn with `random`, every order as likely (Fisher-Yates); the list itself unchanged. */
 export function shuffled<T>(list: readonly T[], random: () => number): T[] {
     const out = [...list];
