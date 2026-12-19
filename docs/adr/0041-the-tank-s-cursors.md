@@ -1,6 +1,6 @@
 # ADR 0041: The tank's cursors
 
-- Status: Accepted
+- Status: Superseded by [ADR 0059](0059-lighter-frames-and-fewer-requests.md), partly: how long a cursor is cached, and its address
 - Date: 2026-12-14
 - Links: [ADR 0010](0010-accessibility-and-motion.md), [ADR 0032](0032-ascii-and-pixel-art-mixed.md), [ADR 0038](0038-feeding-the-fish.md)
 
