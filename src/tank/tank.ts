@@ -5,7 +5,7 @@
 // held for them (attention.ts, docs/adr/0039-a-link-to-a-fish.md); the list of fish and its search by link (list.ts,
 // search.ts); the maker and the visitor's own fish (own.ts), the pane for their links; food for the fish
 // (feed-button.ts); the hint a first visit finds (hint.ts). Fish come and go their ways (arrivals.ts), in the room the
-// tank leaves them (bounds.ts).
+// tank leaves them (bounds.ts), as the page measures it (measure.ts).
 import { fishOf } from '../../shared/api.ts';
 import { langOf } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
@@ -13,7 +13,8 @@ import { partsIn } from '../ui/parts.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createArrivals } from './arrivals.ts';
 import { createAttention } from './attention.ts';
-import { barOver, bounds, boxOf, ventsIn } from './bounds.ts';
+import { bounds } from './bounds.ts';
+import { barOver, boxOf, ventsIn } from './measure.ts';
 import { createCard } from './card/card.ts';
 import type { Member } from './world/cast.ts';
 import { loadFish, loadMe, searchLink } from './client.ts';
@@ -80,21 +81,21 @@ function tankParts() {
     });
     if (!found) return undefined;
     const { words } = found;
-    const listing = listParts(words);
-    const making = makerParts(words);
-    const myLinksPane = myLinksParts(words);
-    const feeding = feedParts(tank, words);
-    const hinting = hintParts(words);
-    if (!listing || !making || !myLinksPane || !feeding || !hinting) return undefined;
+    const listUi = listParts(words);
+    const makerUi = makerParts(words);
+    const myLinksUi = myLinksParts(words);
+    const feedUi = feedParts(tank, words);
+    const hintUi = hintParts(words);
+    if (!listUi || !makerUi || !myLinksUi || !feedUi || !hintUi) return undefined;
     const bar = document.querySelector('.bar');
     return {
         ...found,
         tank,
-        listing,
-        making,
-        myLinksPane,
-        feeding,
-        hinting,
+        listUi,
+        makerUi,
+        myLinksUi,
+        feedUi,
+        hintUi,
         bar: bar instanceof HTMLElement ? bar : null
     };
 }
@@ -103,7 +104,7 @@ export function startTank(): void {
     const found = tankParts();
     if (!found) return;
     const { tank, canvas, far, mid, floor, near, words, count, described, ownLine, linkedLine, bar } = found;
-    const { listing, making, myLinksPane, feeding, hinting } = found;
+    const { listUi, makerUi, myLinksUi, feedUi, hintUi } = found;
     const parallax = createParallax(tank);
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
     // another floor. The visit's mix of ASCII and pixel art comes from the floor's seed, so it holds as the floor does
@@ -208,7 +209,7 @@ export function startTank(): void {
 
     // What a first visit can do that no button shows (hint.ts): its lines tick as the visitor looks at a fish or feeds
     // them; the line for food only while its button shows. It shows and folds with the words laid out again
-    const hint = createHint(hinting, { feeds: () => !feeding.button.hidden, changed: () => layout() });
+    const hint = createHint(hintUi, { feeds: () => !feedUi.button.hidden, changed: () => layout() });
     // The hint for a first visit waits for the page to arrive
     let arrived = !descent;
     // The fish the visitor looks at, and the one the page's link names
@@ -229,7 +230,7 @@ export function startTank(): void {
         lang
     });
     // The list of fish: it looks at a fish, reports it and finds one by its link
-    const list = createList(listing, lang, panes, {
+    const list = createList(listUi, lang, panes, {
         find: searchLink,
         bring: (fish) => attention.bring(fish),
         cast: () => school?.cast ?? [],
@@ -241,7 +242,7 @@ export function startTank(): void {
     });
 
     // The maker, for a browser without a fish: the fish made or found comes in as the visitor's own (own.ts)
-    const maker = createMaker(making, lang, panes, {
+    const maker = createMaker(makerUi, lang, panes, {
         opens: () => sayOwn(''),
         // Held still, it is let go nowhere: it shows at once where it swims, as one found does
         made: (fish) => own.found({ status: 'swimming', fish }, holdStill() ? undefined : maker.letGo(tank)),
@@ -252,7 +253,7 @@ export function startTank(): void {
 
     // The visitor's own links, while their fish swims: the pane changes them, and the fish as the API now keeps it
     // takes the place of the one swimming (own.ts)
-    const myLinks = createMyLinks(myLinksPane, lang, panes, {
+    const myLinks = createMyLinks(myLinksUi, lang, panes, {
         own: () => own.member()?.fish,
         saved: (fish) => own.saved(fish),
         gone: () => own.linksGone(),
@@ -261,7 +262,7 @@ export function startTank(): void {
 
     // Food for the fish (feed-button.ts): a key drops it by chance in the water beside the words, where the fish swim
     // free. A pane opening turns the button off
-    const feeder = createFeeder(feeding, lang, {
+    const feeder = createFeeder(feedUi, lang, {
         spot() {
             const { left, right } = world.tank;
             const beside = wordsBox ? Math.max(wordsBox.left + wordsBox.width, left) : left;
@@ -273,7 +274,7 @@ export function startTank(): void {
             return scatter(world, x);
         }
     });
-    for (const { button } of [listing, making, myLinksPane]) button.addEventListener('click', () => feeder.stop());
+    for (const { button } of [listUi, makerUi, myLinksUi]) button.addEventListener('click', () => feeder.stop());
 
     // The visitor's own fish: where it stands, and how it comes in
     const own = createOwn({
@@ -286,9 +287,9 @@ export function startTank(): void {
         drawer,
         asked,
         focus: {
-            maker: { pane: making.pane, button: making.button },
-            myLinks: { pane: myLinksPane.pane, button: myLinksPane.button },
-            listButton: listing.button,
+            maker: { pane: makerUi.pane, button: makerUi.button },
+            myLinks: { pane: myLinksUi.pane, button: myLinksUi.button },
+            listButton: listUi.button,
             ownLine
         },
         sayOwn,

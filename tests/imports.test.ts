@@ -29,7 +29,8 @@ describe('relative imports', () => {
 });
 
 /** What the world's tests may import from outside src/tank/world/ and shared/, type-only imports included: each is
- * free of the DOM, and why the tests need it. The world's own code imports nothing else. */
+ * free of the DOM (tsconfig.world.json checks it, with what it imports), and why the tests need it. The world's own
+ * code imports nothing else. */
 const WORLD_TESTS_MAY_IMPORT = new Map([
     ['src/tank/seabed/compose.ts', 'glyphs.test.ts draws whole seabeds to check their characters'],
     ['src/tank/seabed/grid.ts', 'the seabed grid and its sprites, for the same test'],
@@ -63,5 +64,39 @@ describe('the world (src/tank/world/)', () => {
                 .map((specifier) => `${file}: ${specifier}`);
         });
         expect(wrong).toEqual([]);
+    });
+});
+
+/** Whether a file's line comments, joined, say "Pure: no page": a marker split by a wrap still counts. */
+function markedPure(file: string): boolean {
+    const comments = readFileSync(resolve(ROOT, file), 'utf8').match(/^\/\/.*$/gm) ?? [];
+    return comments
+        .map((line) => line.slice(2).trim())
+        .join(' ')
+        .includes('Pure: no page');
+}
+
+// tsconfig.world.json names each pure module by hand (its include takes no {a,b} lists): every module marked is in
+// it, and every file it names is marked; a folder it names (the world) covers what is in it
+describe('tsconfig.world.json', () => {
+    const config = readFileSync(resolve(ROOT, 'tsconfig.world.json'), 'utf8').replaceAll(/^\s*\/\/.*$/gm, '');
+    const listed: string[] = JSON.parse(config).include;
+    const folders = listed.filter((entry) => !entry.endsWith('.ts'));
+    const covered = (file: string) => listed.includes(file) || folders.some((folder) => file.startsWith(`${folder}/`));
+
+    it('finds the markers', () => {
+        expect(markedPure('src/tank/world/chance.ts')).toBe(true);
+        expect(markedPure('src/tank/tank.ts')).toBe(false);
+    });
+
+    it('checks every module marked "Pure: no page"', () => {
+        const marked = files.filter(
+            (file) => file.startsWith('src/') && !file.endsWith('.test.ts') && markedPure(file)
+        );
+        expect(marked.filter((file) => !covered(file))).toEqual([]);
+    });
+
+    it('names only modules marked "Pure: no page"', () => {
+        expect(listed.filter((entry) => entry.endsWith('.ts') && !markedPure(entry))).toEqual([]);
     });
 });
