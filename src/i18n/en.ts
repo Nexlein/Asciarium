@@ -106,6 +106,7 @@ export const enTank = {
         drawn: '{part}: {value}.',
         send: 'Add to the tank',
         cancel: 'Cancel',
+        legal: 'What the tank keeps, and your rights',
         made: 'Your fish {name} swims in the tank.',
         empty: 'Give your fish a name.',
         tooLong: '{max} characters at most.',

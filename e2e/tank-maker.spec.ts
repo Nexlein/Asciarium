@@ -189,12 +189,24 @@ function ownFish(page: Page) {
     return { mine, line: mine.locator('.fish-line'), going };
 }
 
+/** The maker's link to the legal page: to that language's page, in a new tab, which screen readers hear */
+async function checkLegalLink(pane: Locator, words: typeof en, href: string): Promise<void> {
+    const link = pane.locator('.maker-legal');
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener');
+    await expect(link).toHaveText(`${words.maker.legal} ${words.links.newTab}`);
+    await expect(link.locator('.visually-hidden')).toHaveText(words.links.newTab);
+}
+
 test.describe('making a fish', () => {
     test('the keyboard names it, shapes it and sends it; it swims at once, in the list too, and the button goes', async ({
         page,
         desktopOnly
     }) => {
         desktopOnly('a keyboard');
+        // Room for every field: on a shorter screen they scroll, and Firefox stops the Tab on what scrolls too
+        await page.setViewportSize({ width: 1280, height: 800 });
         // Every draw at random gives 0: the maker starts from the first shapes, in the theme's ink
         await seedRandom(page, 0);
         await answer(page, { fish: named() });
@@ -304,6 +316,13 @@ test.describe('making a fish', () => {
         await expect(pane).toBeHidden(GONE);
         expect(sent).toHaveLength(1);
         await expect(page.locator('.intro-own')).toHaveText('Your fish Bulle swims in the tank.');
+    });
+
+    test('the maker links the legal page, in a new tab, in each language, before a fish is sent', async ({ page }) => {
+        const { pane } = await openWith(page, { fish: BULLE });
+        await checkLegalLink(pane, en, '/legal.html');
+        await page.goto('/fr/');
+        await checkLegalLink((await openMaker(page, fr)).pane, fr, '/fr/legal.html');
     });
 
     test('one colour everywhere: pressed, every part takes the colour shown, and a colour picked then goes to all', async ({
