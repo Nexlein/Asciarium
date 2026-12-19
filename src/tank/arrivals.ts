@@ -167,10 +167,12 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
     };
     // Once the first cast is in, a fish swapped in comes one of its ways, the camera long at rest under the water: a
     // fall from the sky is a dive from the surface. One swapped out goes out its way (exits.ts), past a wall as far out
-    // as one coming in starts
+    // as one coming in starts. Both drawn from the world's sequence, as the swap itself: from Math.random, which the
+    // floor and the decor draw from as often as the engine lays them out, the same seed would play another tank on
+    // another engine
     const ways: Ways = {
-        coming: (member, first) => entryFor(member, planEntry(Math.random, first), 0),
-        leaving: (swimmer) => planExit(Math.random, sideTime(world.tank, swimmer, OUT_BEYOND), OUT_BEYOND)
+        coming: (member, first) => entryFor(member, planEntry(world.random, first), 0),
+        leaving: (swimmer) => planExit(world.random, sideTime(world.tank, swimmer, OUT_BEYOND), OUT_BEYOND)
     };
     return { launch, entrance, ways };
 }
