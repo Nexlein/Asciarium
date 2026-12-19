@@ -162,6 +162,8 @@ export interface Bubble {
     phase: number;
     swayRate: number;
     swayAcross: number;
+    /** How much later than the others it shows each next look, a share of its way up (less than 0, sooner). */
+    late: number;
     /** Seconds its star still shows, once it reached the surface. */
     popping: number | undefined;
 }

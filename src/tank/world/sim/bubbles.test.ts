@@ -8,6 +8,31 @@ import { STEP } from './place.ts';
 import type { Bubble, Depth } from './types.ts';
 import { advance, createWorld } from './world.ts';
 
+/** What a bubble that does not rise shows, `risen` of the way up from 450 px under the surface, `late` its own. */
+function shownAt(risen: number, late: number): string | undefined {
+    const world = createWorld(1, TANK);
+    world.bubbles.push({
+        id: 1,
+        x: 300,
+        y: 480 - risen * 450,
+        glyph: '.',
+        looks: '.°oO*',
+        glow: 0.5,
+        marked: false,
+        from: 480,
+        life: 0,
+        rise: 0,
+        speedUp: 0,
+        phase: 0,
+        swayRate: 0,
+        swayAcross: 0,
+        late,
+        popping: undefined
+    });
+    run(world, STEP);
+    return world.bubbles[0]?.glyph;
+}
+
 describe('bubbles', () => {
     it('sets vents and lets their bubbles out without changing the fish the world draws next', () => {
         const calm = createWorld(7, TANK);
@@ -70,27 +95,7 @@ describe('bubbles', () => {
         [0.115, '.'],
         [0.125, '°']
     ])('show a bubble risen %s of the way as %s: the dot ends a little past a tenth', (risen, glyph) => {
-        const world = createWorld(1, TANK);
-        // No rise of its own: it stays where it is, 450 px under the surface at the start, `risen` of the way up
-        world.bubbles.push({
-            id: 1,
-            x: 300,
-            y: 480 - risen * 450,
-            glyph: '.',
-            looks: '.°oO*',
-            glow: 0.5,
-            marked: false,
-            from: 480,
-            life: 0,
-            rise: 0,
-            speedUp: 0,
-            phase: 0,
-            swayRate: 0,
-            swayAcross: 0,
-            popping: undefined
-        });
-        run(world, STEP);
-        expect(world.bubbles[0]?.glyph).toBe(glyph);
+        expect(shownAt(risen, 0)).toBe(glyph);
     });
 
     it("pop at the foot of the bar's controls where they rise beneath them, at the surface elsewhere", () => {
@@ -149,7 +154,14 @@ describe('bubbles', () => {
         expect(squeezedIn).toBeGreaterThan(0);
     });
 
-    it('each draw a rise, a speed-up and a sway of their own, within their ranges', () => {
+    it.each([
+        [0.115, -0.01, '°'],
+        [0.125, 0.01, '.']
+    ])('show a bubble risen %s of the way, %s late, by its own stages', (risen, late, glyph) => {
+        expect(shownAt(risen, late)).toBe(glyph);
+    });
+
+    it('each draw a rise, a speed-up, a sway and a lateness of their own, within their ranges', () => {
         const seen: Bubble[] = [];
         for (let seed = 0; seed < 12; seed++) {
             const world = createWorld(seed, TANK);
@@ -162,7 +174,13 @@ describe('bubbles', () => {
             });
         }
         expect(seen.length).toBeGreaterThan(200);
-        const bounds = { rise: [34, 52], speedUp: [0.05, 0.11], swayRate: [2, 4], swayAcross: [18, 30] } as const;
+        const bounds = {
+            rise: [34, 52],
+            speedUp: [0.05, 0.11],
+            swayRate: [2, 4],
+            swayAcross: [18, 30],
+            late: [-0.08, 0.08]
+        } as const;
         for (const [key, [least, most]] of Object.entries(bounds)) {
             const values = seen.map((bubble) => bubble[key as keyof typeof bounds]);
             expect(Math.min(...values)).toBeGreaterThanOrEqual(least);
