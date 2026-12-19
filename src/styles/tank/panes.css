@@ -102,8 +102,11 @@
     cursor: pointer;
 }
 
-.fish-row:hover {
-    background: color-mix(in oklab, var(--raised) 55%, transparent);
+/* Only a pointer that hovers: after a tap, a touch screen keeps :hover until the next tap */
+@media (hover: hover) {
+    .fish-row:hover {
+        background: color-mix(in oklab, var(--raised) 55%, transparent);
+    }
 }
 
 /* The fish chosen: a raised row, its text at AA, ringed in --muted so it stands out from the other rows without the
@@ -250,8 +253,12 @@
     list-style: none;
 }
 
+/* Each item hands the columns on to its row (subgrid), as display: contents would, which drops the item from a
+   screen reader's list in Safari */
 .fish-search-rows li {
-    display: contents;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
 }
 
 /* A fish found is a button with a row's look (.fish-row): nothing of a button's own */
@@ -317,7 +324,7 @@
     max-width: 23rem;
     margin: 0;
     color: var(--ink);
-    font: 500 14px/1.4 var(--font-sans);
+    font: 500 0.875rem/1.4 var(--font-sans);
 }
 
 :is(.intro-own, .intro-linked):not(:empty) {
