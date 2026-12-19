@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-19
-- Links: supersedes [ADR 0045](0045-pixel-creatures-from-rules.md), partly; [ADR 0048](0048-the-seabed-s-budget-and-its-pieces-ranges.md), [ADR 0030](0030-the-decor-is-generated-from-rules.md)
+- Links: supersedes [ADR 0045](0045-pixel-creatures-from-rules.md), partly; [ADR 0048](0048-the-seabed-s-budget-and-its-pieces-ranges.md), [ADR 0030](0030-the-decor-is-generated-from-rules.md); [#139](https://github.com/Nexlein/Asciarium/pull/139)
 
 ## Context
 

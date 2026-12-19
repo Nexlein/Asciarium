@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-19
-- Links: supersedes [ADR 0044](0044-asciarium-s-own-legal-page.md), partly; [ADR 0054](0054-a-young-fish-s-report-reaches-the-owner.md); fix/w6-texts (wave 6 audit, J2-J7)
+- Links: supersedes [ADR 0044](0044-asciarium-s-own-legal-page.md), partly; [ADR 0054](0054-a-young-fish-s-report-reaches-the-owner.md); [#140](https://github.com/Nexlein/Asciarium/pull/140)
 
 ## Context
 
