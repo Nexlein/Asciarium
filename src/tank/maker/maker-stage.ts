@@ -115,6 +115,8 @@ export function createStage(
             const tab = document.createElement('button');
             tab.type = 'button';
             tab.className = 'maker-part';
+            // Which part, for the styles: the eye's target reaches over the mouth (tank/motion-and-phone.css)
+            tab.setAttribute('data-part', part);
             tab.append(words[part]);
             return [part, tab];
         })

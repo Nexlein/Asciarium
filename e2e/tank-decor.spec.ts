@@ -6,7 +6,7 @@ import { OVERHANG, SURFACE } from '../src/tank/bounds.ts';
 import { FONT } from '../src/tank/draw/light.ts';
 import { DRIFT, PARALLAX } from '../src/tank/draw/parallax.ts';
 import { NAME } from '../src/tank/draw/render.ts';
-import { PHONE } from '../src/tank/screen.ts';
+import { PHONE } from '../src/tank/world/screen-kind.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';

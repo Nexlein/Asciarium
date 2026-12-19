@@ -10,7 +10,7 @@ import { OVERHANG, SURFACE } from './bounds.ts';
 import { BUBBLE_INK, WATER } from './card/download.ts';
 import { DRAWN } from './draw/decor.ts';
 import { FISH_WEIGHT, NAME } from './draw/render.ts';
-import { PHONE } from './screen.ts';
+import { HANDHELD } from './world/screen-kind.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const read = (path: string) => readFileSync(resolve(ROOT, path), 'utf8');
@@ -75,7 +75,7 @@ describe('the values written in TypeScript and in CSS', () => {
         expect(own.font).toBe(`${NAME.weight} ${NAME.size.wide}px/1 var(--font-sans)`);
         expect(own['letter-spacing']).toBe(`${NAME.spacing}em`);
         expect(rule(tokens, ':root')['--font-sans']?.replaceAll("'", '"')).toBe(NAME.family);
-        const phone = [...rules(blocks(last, `@media ${PHONE}`))].filter(([selectors]) =>
+        const phone = [...rules(blocks(last, `@media ${HANDHELD}`))].filter(([selectors]) =>
             selectors.split(', ').includes('.fish-own')
         );
         expect(phone.map(([, declarations]) => declarations['font-size'])).toEqual([`${NAME.size.phone}px`]);
