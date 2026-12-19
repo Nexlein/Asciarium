@@ -44,12 +44,17 @@ function backedUpFish(value: unknown, now: number): Fish | undefined {
     return Date.parse(fish.createdAt) > now + CLOCK_MARGIN_MS ? undefined : fish;
 }
 
+/** A fish in its state. `unlinked` (the owner took its links off, ADR 0062) is true or absent: a backup without it, as
+ * every one written before it, reads as not locked. A marked fish has no links: one that has was read before an
+ * `unlink` that ran during the export. A deleted fish keeps its id and number only. */
 function readState(value: unknown, now: number): FishState | undefined {
-    const { status, id, number, fish } = fieldsOf(value) ?? {};
+    const { status, id, number, fish, unlinked } = fieldsOf(value) ?? {};
+    if (unlinked !== undefined && unlinked !== true) return undefined;
     if (status === 'removed') return isFishId(id) && isCount(number) ? { status, id, number } : undefined;
     if (status !== 'swimming' && status !== 'hidden') return undefined;
     const read = backedUpFish(fish, now);
-    return read && { status, fish: read };
+    if (!read || (unlinked && read.links)) return undefined;
+    return { status, fish: read, ...(unlinked && { unlinked }) };
 }
 
 /** A backup's content, or undefined when it is not one `export` wrote: every fish whole, each id and number once and

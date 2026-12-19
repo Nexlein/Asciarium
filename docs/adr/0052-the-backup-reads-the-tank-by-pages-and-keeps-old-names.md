@@ -1,6 +1,6 @@
 # ADR 0052: The backup reads the tank by pages and keeps old names
 
-- Status: Accepted
+- Status: Superseded by [ADR 0062](0062-the-backup-keeps-the-links-taken-off.md), partly: export cost
 - Date: 2026-12-18
 - Links: supersedes [ADR 0017](0017-backup-the-fish-only.md), partly; [ADR 0020](0020-command-budget-per-network.md), [ADR 0024](0024-keep-the-list-when-the-store-fails.md)
 

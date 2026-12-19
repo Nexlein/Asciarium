@@ -68,6 +68,18 @@ describe('a backup file', () => {
         expect(oddNames(backup)).toEqual([]);
     });
 
+    it('keeps a fish whose links the owner took off locked; one without the mark, as older backups, is not', () => {
+        const locked = { status: 'hidden', fish: fish(B, 1, 'Dory'), unlinked: true };
+        expect(readBackup(text({ ...backup, fish: [backup.fish[0], locked] }), NOW)?.fish).toEqual([
+            backup.fish[0],
+            locked
+        ]);
+        expect(readBackup(only(backup.fish[0]), NOW)?.fish[0]).not.toHaveProperty('unlinked');
+        // A deleted fish keeps its id and number only
+        const deleted = { ...backup.fish[2], unlinked: true };
+        expect(readBackup(only(deleted), NOW)?.fish).toEqual([backup.fish[2]]);
+    });
+
     it('keeps only the fields a fish has', () => {
         const more = { status: 'swimming', extra: 1, fish: { ...fish(A, 0), admin: true } };
         expect(readBackup(only(more), NOW)).toEqual({ ...backup, fish: [backup.fish[0]], waiting: [] });
@@ -107,6 +119,12 @@ describe('a backup file', () => {
         ],
         ['a hidden fish that does not wait', only({ status: 'hidden', fish: fish(B, 1, 'Dory') })],
         ['an unknown status', only({ status: 'eaten', fish: fish(A, 0) })],
+        ['a links lock that is not true', only({ status: 'swimming', fish: fish(A, 0), unlinked: 'yes' })],
+        ['a deleted fish with a links lock not true', only({ ...backup.fish[2], unlinked: 1 })],
+        [
+            'a links lock on a fish that still has links: an unlink during the export',
+            only({ status: 'swimming', fish: { ...fish(A, 0), links: { github: 'Nexlein' } }, unlinked: true })
+        ],
         ['an id that is not a fish id', only({ status: 'removed', id: 'nemo', number: 0 })],
         ['a fish whose id is not a fish id', only({ status: 'swimming', fish: fish('nemo', 0) })],
         ['an id twice', only(backup.fish[0], { status: 'removed', id: A, number: 2 })],

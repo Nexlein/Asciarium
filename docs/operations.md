@@ -97,7 +97,7 @@ A fish's number is public, and so are the latest ids (`/api/fish`): check that t
     - hidden: its maker can neither report nor change links, so nothing proves it is theirs. Refuse, and say why: you cannot identify them (Art. 11(2), Art. 12(2)). You may still delete the fish as moderation.
 2. Access (Art. 15): send what `find` (or `list`, for a hidden fish) shows: number, name, drawing, state, id, links; and when it was made: `createdAt` in `/api/fish/<number>` for a swimming fish, in your last export for a hidden one. Nothing else is tied to the fish but, for a day at most, the reports it made and its count of link changes; network codes are keyed hashes kept a day at most, which name no fish ([ADR 0006](adr/0006-ip-hash-24-hours.md)). Link the [legal page](https://asciarium.nexlein.dev/legal.html) for the purposes, the recipients, how long each thing is kept and the right to complain (Art. 15(1)).
 3. Erasure (Art. 17): `npm run moderate -- delete <id>`, then `export <file>` at once, so the backup no longer holds it ([ADR 0017](adr/0017-backup-the-fish-only.md)). Tell them what stays:
-    - its number and id on a removal record, which also keeps `unlinked` if you took its links off; the number stays taken;
+    - its number and id on a removal record; the number stays taken;
     - for a day at most: its reports on other fish, and its count of link changes (`limit:links:fish:<day>:<id>`, `server/limits.ts`);
     - in the edge's copy of the list: about a minute, up to a day while the store fails (`LIST_CACHE` in `server/rules.ts`);
     - their cookie, which names a deleted fish: that browser makes no new fish while it lasts.

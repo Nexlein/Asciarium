@@ -585,6 +585,41 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect((await copy.create(newFish('E'))).number).toBe(4);
         });
 
+        it('keeps the links the owner took off taken off through a backup loaded into an empty store', async () => {
+            const store = await fresh();
+            const [fish, hiddenFish, deleted] = [
+                await store.create({ ...newFish('Swims'), links: LINKED }),
+                await store.create({ ...newFish('Hid'), links: LINKED }),
+                await store.create({ ...newFish('Gone'), links: LINKED })
+            ];
+            await store.hide(hiddenFish.id);
+            for (const { id } of [fish, hiddenFish, deleted]) expect(await store.unlink(id)).toBe('done');
+            await store.remove(deleted.id);
+            const backup = await store.backup();
+            // A deleted fish keeps its id and number only
+            expect(backup.fish).toContainEqual({ status: 'removed', id: deleted.id, number: deleted.number });
+
+            const copy = await fresh();
+            expect(await copy.load(backup)).toBe('done');
+            const { links: _, ...bare } = fish;
+            const { links: __, ...hiddenBare } = hiddenFish;
+            expect(await copy.find(fish.id)).toEqual({ status: 'swimming', fish: bare, unlinked: true });
+            expect(await copy.find(hiddenFish.id)).toEqual({ status: 'hidden', fish: hiddenBare, unlinked: true });
+            expect(await copy.setLinks(bare, LINKED)).toBe('locked');
+            // Byte for byte, as `export` would write it again
+            expect(JSON.stringify(await copy.backup())).toBe(JSON.stringify(backup));
+        });
+
+        it('drops the links lock of a fish deleted once its links were off: id and number only', async () => {
+            const store = await fresh();
+            const fish = await store.create({ ...newFish(), links: LINKED });
+            expect(await store.unlink(fish.id)).toBe('done');
+            expect(await store.remove(fish.id)).toBe('done');
+            const removed = { status: 'removed', id: fish.id, number: fish.number };
+            expect(await store.find(fish.id)).toStrictEqual(removed);
+            expect((await store.backup()).fish).toStrictEqual([removed]);
+        });
+
         it('keeps no network hash, report, counter or nonce', async () => {
             const store = await fresh();
             const fish = await store.create(newFish());
