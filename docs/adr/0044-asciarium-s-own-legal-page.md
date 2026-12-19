@@ -1,6 +1,6 @@
 # ADR 0044: Asciarium's own legal page
 
-- Status: Accepted
+- Status: Superseded by [ADR 0061](0061-the-right-to-object-set-apart.md), partly: the right to object on its own row
 - Date: 2026-12-14
 - Links: [ADR 0003](0003-one-fish-per-browser-signed-cookie.md), [ADR 0004](0004-moderation.md), [ADR 0006](0006-ip-hash-24-hours.md), [ADR 0017](0017-backup-the-fish-only.md), [ADR 0033](0033-links-on-a-fish.md), [ADR 0040](0040-a-hint-for-a-first-visit.md), [ADR 0043](0043-search-by-link.md)
 
