@@ -153,7 +153,8 @@ export const seedSequence = (page: Page, seed: number) =>
  * Call it before `goto`; `page.clock.resume()` lets the clock run on the machine's time again. */
 export async function bootPaused(page: Page, seed: number): Promise<void> {
     await seedSequence(page, seed);
-    await page.clock.install({ time: DAY });
+    // Installed a second before DAY, so the pause is never in the past: on Firefox the clock runs on from the install
+    await page.clock.install({ time: DAY.getTime() - 1000 });
     await page.clock.pauseAt(DAY);
 }
 
