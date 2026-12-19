@@ -702,9 +702,11 @@ test.describe('making a fish', () => {
         expect(open).toBe(true);
         expect(Math.abs(moved)).toBeLessThan(1);
         // Past the left wall, out of sight, its name too
-        const { fish, name } = await arriving;
+        const { fish, name, paneMoved } = await arriving;
         expect(fish.right).toBeLessThan(0);
         expect(name.right).toBeLessThan(0);
+        // Held there still as the fish comes in, where the pane is open yet (a slow engine may have closed it)
+        if (paneMoved !== undefined) expect(Math.abs(paneMoved)).toBeLessThan(1);
         const maker = page.locator('.fish-maker');
         await expect(maker).not.toHaveClass(/maker-let-go/);
         await expect(maker).toBeHidden();

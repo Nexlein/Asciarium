@@ -329,10 +329,12 @@ test.describe('the fish', () => {
         await answer(page, { fish: latest(30) });
         await page.goto('/');
         // Thirty fish: one soon turns, at a wall or of its own accord, and its characters move each on its own
-        await expect.poll(() => page.evaluate(() => 'turned' in window), simWait(5)).toBe(true);
-        // Paused while one turns, every turn ends where it would have: no fish turning, no character out of its line
+        const often = { ...simWait(5), intervals: [50] };
+        await expect.poll(() => page.evaluate(() => 'turned' in window), often).toBe(true);
+        // Paused while one turns, every turn ends where it would have: no fish turning, no character out of its line.
+        // Looked for often: a turn lasts under a second
         const turning = page.locator('.fish-turning');
-        await expect(turning.first()).toBeAttached(simWait(5));
+        await expect.poll(() => turning.count(), often).toBeGreaterThan(0);
         await page.getByRole('button', { name: en.controls.pause }).click();
         await expect(turning).toHaveCount(0);
         await expect(page.locator('.fish-glyph[style*="transform"]')).toHaveCount(0);
