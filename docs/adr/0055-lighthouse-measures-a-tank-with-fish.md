@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-19
-- Links: supersedes [ADR 0011](0011-environments-and-local-api.md), partly; branch `fix/w6-tests`
+- Links: supersedes [ADR 0011](0011-environments-and-local-api.md), partly; [#133](https://github.com/Nexlein/Asciarium/pull/133)
 
 ## Context
 
