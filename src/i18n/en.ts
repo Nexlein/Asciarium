@@ -19,17 +19,9 @@ const COLOURS = {
     pink: 'pink'
 };
 
-export const en = {
-    page: {
-        title: 'Asciarium · nexlein.dev',
-        description: 'A shared ASCII aquarium: every visitor adds one fish, and everyone watches them swim.',
-        shareImageAlt: 'ASCII fish of many colours swimming in a dark aquarium, under the word Asciarium.',
-        intro: 'One fish per visitor, all swimming together.',
-        noScript: 'The fish need JavaScript to swim.',
-        skip: 'Skip to the tank',
-        footer: 'A nexlein.dev project',
-        legal: 'Legal notice and privacy'
-    },
+/** The words the tank's script reads in the browser (src/i18n/dictionaries.ts, WORDS); the rest of `en`, below, goes
+ * into the pages as they are built, so the script never carries it. */
+export const enTank = {
     /** The tank's words, filled in by src/tank/words.ts: {count} and {number} numbers, {name} a fish's name, {names} a
      * list of names. A fish's number as English writes it; the long days are a row of the list of fish, shown and read
      * aloud, and a fish made today says so instead of counting 0. */
@@ -185,7 +177,22 @@ export const en = {
         tab: 'Links',
         tabCount: 'Links ({count})',
         locked: "Your fish's links were taken off by the tank's owner: they no longer change."
+    }
+};
+
+/** Every English word: the tank's script's (enTank), and those only the templates take ({{key}}). */
+export const en = {
+    page: {
+        title: 'Asciarium · nexlein.dev',
+        description: 'A shared ASCII aquarium: every visitor adds one fish, and everyone watches them swim.',
+        shareImageAlt: 'ASCII fish of many colours swimming in a dark aquarium, under the word Asciarium.',
+        intro: 'One fish per visitor, all swimming together.',
+        noScript: 'The fish need JavaScript to swim.',
+        skip: 'Skip to the tank',
+        footer: 'A nexlein.dev project',
+        legal: 'Legal notice and privacy'
     },
+    ...enTank,
     /** The hint a first visit finds under the words (docs/adr/0040-a-hint-for-a-first-visit.md), in the page as
      * built: each line for a mouse, then for a finger (`Touch`). The feeding line names the button to feed
      * (`tank.feed`) as it reads. `label` names the hint for screen readers, and `done` a line ticked. */
@@ -319,3 +326,6 @@ export const en = {
 
 /** The shape every language follows. */
 export type Dictionary = typeof en;
+
+/** The shape of every language's words for the tank's script. */
+export type TankWords = typeof enTank;

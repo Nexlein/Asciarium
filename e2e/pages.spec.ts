@@ -59,6 +59,27 @@ test('no request leaves our own origin', async ({ page, baseURL }) => {
     expect(external).toEqual([]);
 });
 
+/** Every text under a group of words, however deep. */
+const textsOf = (node: object): string[] =>
+    Object.values(node).flatMap((value) => (typeof value === 'string' ? [value] : textsOf(value as object)));
+
+// The pages' words go into the pages at build time; the script carries the tank's alone (WORDS, ADR 0059). A whole
+// dictionary read in the tank's code, or a bundler that keeps an unused one, would bring them back
+test("the tank's script carries no missing page or legal words", async ({ page, request }) => {
+    await page.goto('/');
+    const src = await page.locator('script[type="module"][src]').getAttribute('src');
+    const script = await (await request.get(src ?? '')).text();
+    // A text of the tank's own is there, so a text missing is missing indeed
+    expect(script).toContain(en.links.newTab);
+    for (const lang of LANGS) {
+        const words = DICTIONARIES[lang];
+        // The legal page's longer texts: no word of the tank's says as much
+        const texts = [...textsOf(words.notFound), ...textsOf(words.legal).filter((text) => text.length > 30)];
+        expect(texts.length).toBeGreaterThan(20);
+        for (const text of texts) expect(script, text).not.toContain(text);
+    }
+});
+
 test('the skip link is the first stop of the keyboard, and leads to the tank', async ({ page }) => {
     await page.goto('/');
     await page.keyboard.press('Tab');

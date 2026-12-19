@@ -12,7 +12,7 @@ import { NAME_MAX } from '../../shared/name.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { LOCALES } from '../core/lang.ts';
-import { DICTIONARIES } from '../i18n/dictionaries.ts';
+import { WORDS } from '../i18n/dictionaries.ts';
 import type { Member } from './world/cast.ts';
 import { colourOf } from './maker/colours.ts';
 import type { LinksOutcome, MakeOutcome, ReportResult } from './client.ts';
@@ -28,32 +28,32 @@ function isOne(count: number, lang: Lang): boolean {
 
 /** "24 fish", "1 fish", or the empty tank's line. */
 export function countText(count: number, lang: Lang): string {
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     if (count === 0) return words.empty;
     return isOne(count, lang) ? words.countOne : words.countOther.replace('{count}', String(count));
 }
 
 /** Said once a pinch of food has fallen in: "3 fish come to eat.", "1 fish comes to eat.", or that none is hungry. */
 export function fedText(count: number, lang: Lang): string {
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     if (count === 0) return words.fedNone;
     return isOne(count, lang) ? words.fedOne : words.fedOther.replace('{count}', String(count));
 }
 
 /** Said when a pinch drops nothing: the water holds all the crumbs it can. */
 export function fullText(lang: Lang): string {
-    return DICTIONARIES[lang].tank.fedFull;
+    return WORDS[lang].tank.fedFull;
 }
 
 /** The line shown, and read, when the list cannot be had. */
 export function loadErrorText(lang: Lang): string {
-    return DICTIONARIES[lang].tank.error;
+    return WORDS[lang].tank.error;
 }
 
 /** The described image: every name up to three, else "including" the first three. `names` in the cast's order: the
  * visitor's fish, the newest, then the others. */
 export function describedText(names: readonly string[], lang: Lang): string {
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     if (names.length === 0) return words.empty;
     const list = new Intl.ListFormat(LOCALES[lang], { type: 'conjunction' });
     const template = isOne(names.length, lang)
@@ -84,26 +84,26 @@ function daysIn(createdAt: string, now: number): number {
 
 /** A fish's days in the tank, short: "10 d", "10 j"; "today" on the day it was made. */
 export function daysText(createdAt: string, now: number, lang: Lang): string {
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     const days = daysIn(createdAt, now);
     return days === 0 ? words.daysToday : words.days.replace('{count}', String(days));
 }
 
 /** A fish's number, as its language writes it: "#12", "n° 12". */
 export function numberText(number: number, lang: Lang): string {
-    return DICTIONARIES[lang].tank.number.replace('{number}', String(number));
+    return WORDS[lang].tank.number.replace('{number}', String(number));
 }
 
 /** A fish's marks: "Your fish" for the visitor's own, "Newest" for the newest. */
 export function marksText({ own, newest }: Pick<Member, 'own' | 'newest'>, lang: Lang): string[] {
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     return [...(own ? [words.yours] : []), ...(newest ? [words.newest] : [])];
 }
 
 /** What a fish's states are, quieter than its marks: "Hidden" for the visitor's own while reports hide it, "Reported"
  * once the visitor reported it on this visit. */
 export function statesText({ hidden, reported }: Pick<Member, 'hidden' | 'reported'>, lang: Lang): string[] {
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     return [...(hidden ? [words.hidden] : []), ...(reported ? [words.reported] : [])];
 }
 
@@ -114,12 +114,12 @@ function named(template: string, name: string): string {
 
 /** The question before a report: "Report Nemo? Enough reports hide a fish until it is checked." */
 export function askText(name: string, lang: Lang): string {
-    return named(DICTIONARIES[lang].tank.reportAsk, name);
+    return named(WORDS[lang].tank.reportAsk, name);
 }
 
 /** What became of a report, said once it is done. The visitor's own fish swimming no more is said by ownText. */
 export function reportText(outcome: Exclude<ReportResult, 'no-fish'>, name: string, lang: Lang): string {
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     const said = {
         reported: named(words.reportDone, name),
         'too-many': words.reportTooMany,
@@ -132,7 +132,7 @@ export function reportText(outcome: Exclude<ReportResult, 'no-fish'>, name: stri
 /** Where the visitor's own fish stands, when it is not swimming as any other: hidden by reports, or removed. Empty
  * otherwise. */
 export function ownText(status: Me['status'], lang: Lang): string {
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     if (status === 'hidden') return words.ownHidden;
     return status === 'removed' ? words.ownRemoved : '';
 }
@@ -141,14 +141,14 @@ export function ownText(status: Me['status'], lang: Lang): string {
  * the first of the month as the language writes it, "1er" in French. */
 export function longDateText(createdAt: string, lang: Lang): string {
     const parts = new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: 'long' }).formatToParts(Date.parse(createdAt));
-    const first = DICTIONARIES[lang].tank.firstOfMonth;
+    const first = WORDS[lang].tank.firstOfMonth;
     return parts.map(({ type, value }) => (type === 'day' && value === '1' ? first : value)).join('');
 }
 
 /** A fish's days in the tank, in words: "3 days in the tank", "3 jours dans l'aquarium"; "day" for one; "arrived
  * today" on the day it was made. */
 export function longDaysText(createdAt: string, now: number, lang: Lang): string {
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     const days = daysIn(createdAt, now);
     if (days === 0) return words.longDaysToday;
     const template = isOne(days, lang) ? words.longDaysOne : words.longDaysOther;
@@ -157,7 +157,7 @@ export function longDaysText(createdAt: string, now: number, lang: Lang): string
 
 /** The day a fish came, on its picture (postcard.ts): "In the tank since 3 December 2026". */
 export function sinceText(createdAt: string, lang: Lang): string {
-    return DICTIONARIES[lang].tank.since.replace('{date}', () => longDateText(createdAt, lang));
+    return WORDS[lang].tank.since.replace('{date}', () => longDateText(createdAt, lang));
 }
 
 /** A fish's row in the list, read aloud as one line, in the words the row shows (label in name, WCAG 2.5.3): "Nemo,
@@ -171,13 +171,13 @@ export function spokenText(member: Member, now: number, lang: Lang): string {
         longDaysText(createdAt, now, lang),
         ...marksText(member, lang),
         ...statesText(member, lang),
-        ...(Object.keys(member.fish.links ?? {}).length > 0 ? [DICTIONARIES[lang].links.has] : [])
+        ...(Object.keys(member.fish.links ?? {}).length > 0 ? [WORDS[lang].links.has] : [])
     ].join(', ');
 }
 
 /** A hue's colour name for this part: "red"; French agrees the tail's with "queue". */
 export function colourText(hue: number, part: ColouredPart, lang: Lang): string {
-    const words = DICTIONARIES[lang].maker;
+    const words = WORDS[lang].maker;
     return (part === 'tail' ? words.tailColours : words.colours)[colourOf(hue)];
 }
 
@@ -185,7 +185,7 @@ export function colourText(hue: number, part: ColouredPart, lang: Lang): string 
  * colour. Eye: big, red. Size: large." The names are the fields' own, in lower case; the tail's colour agrees with
  * it. */
 export function drawnText(fish: FishParts, lang: Lang): string {
-    const words = DICTIONARIES[lang].maker;
+    const words = WORDS[lang].maker;
     const lower = (text: string) => text.toLocaleLowerCase(LOCALES[lang]);
     const colour = (part: ColouredPart) => {
         const hue = fish.colours[part];
@@ -203,12 +203,12 @@ export function drawnText(fish: FishParts, lang: Lang): string {
 
 /** The name's length against its longest: "5/16". */
 export function nameCountText(count: number, lang: Lang): string {
-    return DICTIONARIES[lang].maker.count.replace('{count}', String(count)).replace('{max}', String(NAME_MAX));
+    return WORDS[lang].maker.count.replace('{count}', String(count)).replace('{max}', String(NAME_MAX));
 }
 
 /** Why a name is refused: by the rules the page checks as it is typed, or by the server's word list ("refused"). */
 export function nameErrorText(reason: NameRefusal, lang: Lang): string {
-    const words = DICTIONARIES[lang].maker;
+    const words = WORDS[lang].maker;
     const said = {
         empty: words.empty,
         'too-long': words.tooLong.replace('{max}', String(NAME_MAX)),
@@ -221,7 +221,7 @@ export function nameErrorText(reason: NameRefusal, lang: Lang): string {
 
 /** The line under the count when a name or a link was refused once the maker was closed: the fish was not added. */
 export function notAddedText(refused: 'name' | 'link', lang: Lang): string {
-    return refused === 'name' ? DICTIONARIES[lang].maker.notAdded : DICTIONARIES[lang].links.notAdded;
+    return refused === 'name' ? WORDS[lang].maker.notAdded : WORDS[lang].links.notAdded;
 }
 
 /** What stopped a new fish, said in the maker: too many from this network, the tank full for the day, or no answer. */
@@ -229,7 +229,7 @@ export function makeFailedText(
     outcome: Extract<MakeOutcome['outcome'], 'too-many' | 'tank-full' | 'failed'>,
     lang: Lang
 ): string {
-    const words = DICTIONARIES[lang].maker;
+    const words = WORDS[lang].maker;
     const said = { 'too-many': words.tooMany, 'tank-full': words.tankFull, failed: words.failed };
     return said[outcome];
 }
@@ -237,13 +237,13 @@ export function makeFailedText(
 /** The line under the count for the fish the page's link names, once it swims in sight, its card open: "Here is Nemo,
  * #42." */
 export function linkedHereText({ name, number }: Pick<Fish, 'name' | 'number'>, lang: Lang): string {
-    return named(DICTIONARIES[lang].tank.linkedHere.replace('{number}', numberText(number, lang)), name);
+    return named(WORDS[lang].tank.linkedHere.replace('{number}', numberText(number, lang)), name);
 }
 
 /** What came of a search by link, said under its field: how many fish have the link (docs/adr/0043-search-by-link.md),
  * none being said apart. */
 export function searchFoundText(count: number, lang: Lang): string {
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     if (count === 0) return words.searchNone;
     return isOne(count, lang) ? words.searchFoundOne : words.searchFoundOther.replace('{count}', String(count));
 }
@@ -251,24 +251,24 @@ export function searchFoundText(count: number, lang: Lang): string {
 /** The line under the count when no fish swims with the number the page's link names: "Fish #42 is no longer in the
  * tank." */
 export function linkedGoneText(number: number, lang: Lang): string {
-    return DICTIONARIES[lang].tank.linkedGone.replace('{number}', numberText(number, lang));
+    return WORDS[lang].tank.linkedGone.replace('{number}', numberText(number, lang));
 }
 
 /** Whether a fish's link was copied, said where it was copied from: "Link copied." */
 export function copiedText(copied: boolean, lang: Lang): string {
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     return copied ? words.linkCopied : words.copyFailed;
 }
 
 /** The line under the count once the visitor's new fish swims: "Your fish Bulle swims in the tank." */
 export function madeText(name: string, lang: Lang): string {
-    return named(DICTIONARIES[lang].maker.made, name);
+    return named(WORDS[lang].maker.made, name);
 }
 
 /** Why a link was refused, said under its field: too long, no address of its kind, not https, or a word or an address
  * the server keeps to itself. */
 export function linkErrorText(kind: LinkKind, reason: LinkRefusal, lang: Lang): string {
-    const words = DICTIONARIES[lang].links;
+    const words = WORDS[lang].links;
     const said = {
         'too-long': words.tooLong,
         'not-a-link': words.notA[kind],
@@ -281,7 +281,7 @@ export function linkErrorText(kind: LinkKind, reason: LinkRefusal, lang: Lang): 
 /** What became of the links sent, said in their pane's foot; a refused one is said under its field (linkErrorText),
  * and this only under the count, once the pane was closed. */
 export function linksText(outcome: LinksOutcome['outcome'], lang: Lang): string {
-    const words = DICTIONARIES[lang].links;
+    const words = WORDS[lang].links;
     const said = {
         saved: words.saved,
         'bad-link': words.notSaved,
@@ -295,11 +295,11 @@ export function linksText(outcome: LinksOutcome['outcome'], lang: Lang): string 
 
 /** The maker's tab for the links, with how many are typed: "Links", "Links (2)". */
 export function linksTabText(count: number, lang: Lang): string {
-    const words = DICTIONARIES[lang].links;
+    const words = WORDS[lang].links;
     return count === 0 ? words.tab : words.tabCount.replace('{count}', String(count));
 }
 
 /** How a fish's links are named for screen readers, in the list: "Nemo's links". */
 export function linksOfText(name: string, lang: Lang): string {
-    return named(DICTIONARIES[lang].links.of, name);
+    return named(WORDS[lang].links.of, name);
 }

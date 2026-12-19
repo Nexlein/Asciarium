@@ -7,7 +7,7 @@ import type { SentLinks } from '../../../shared/api.ts';
 import { LINK_INPUT_MAX, LINK_KINDS, LINKS, readLink } from '../../../shared/links.ts';
 import type { LinkKind, Links } from '../../../shared/links.ts';
 import type { Lang } from '../../core/lang.ts';
-import { DICTIONARIES } from '../../i18n/dictionaries.ts';
+import { WORDS } from '../../i18n/dictionaries.ts';
 import { fieldError } from './field-error.ts';
 import type { FieldError } from './field-error.ts';
 import { linkErrorText } from '../words.ts';
@@ -42,7 +42,7 @@ interface LinkField {
 
 /** A field for one kind of link, its id after `prefix`: empty, or a link the rules take (`readLink`). */
 function linkField(kind: LinkKind, prefix: string, lang: Lang): LinkField {
-    const words = DICTIONARIES[lang].links;
+    const words = WORDS[lang].links;
     const input = document.createElement('input');
     input.id = `${prefix}-${kind}`;
     const error = fieldError(input, `${input.id}-error`, () => {
@@ -72,7 +72,7 @@ function linkField(kind: LinkKind, prefix: string, lang: Lang): LinkField {
 
 /** The links' fields, a field per kind, their ids after `prefix`: none is needed. */
 export function linkFields(prefix: string, lang: Lang): LinkFields {
-    const words = DICTIONARIES[lang].links;
+    const words = WORDS[lang].links;
     const fields = Object.fromEntries(LINK_KINDS.map((kind) => [kind, linkField(kind, prefix, lang)])) as Record<
         LinkKind,
         LinkField

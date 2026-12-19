@@ -1,7 +1,7 @@
 // Every text has words; the lookup finds texts only, never a group or a property every object has.
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LANG, LANGS } from '../core/lang.ts';
-import { DICTIONARIES, lookup } from './dictionaries.ts';
+import { DICTIONARIES, WORDS, lookup } from './dictionaries.ts';
 
 /** Every dotted key to a text, and the text. */
 function texts(node: object, prefix = ''): [string, unknown][] {
@@ -62,6 +62,18 @@ describe('the dictionaries', () => {
     it('the language switch names the other language in that language', () => {
         expect(DICTIONARIES.en.controls.otherLanguage).toBe('Français');
         expect(DICTIONARIES.fr.controls.otherLanguage).toBe('English');
+    });
+});
+
+describe("the tank's script's words", () => {
+    // The pages' and the legal page's words go into the pages at build time: the script never carries them
+    it.each(LANGS)('%s: hold no page, missing page or legal words', (lang) => {
+        expect(Object.keys(WORDS[lang]).toSorted()).toEqual(['links', 'maker', 'tank']);
+    });
+
+    it.each(LANGS)('%s: are the same words as the whole dictionary', (lang) => {
+        for (const [group, words] of Object.entries(WORDS[lang]))
+            expect(words).toBe(DICTIONARIES[lang][group as keyof typeof WORDS.en]);
     });
 });
 
