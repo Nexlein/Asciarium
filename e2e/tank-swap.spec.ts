@@ -25,7 +25,12 @@ interface Watch {
  * src/tank/arrivals.ts). */
 const SEED = 3;
 /** When, on that seed, a fish swims out past a wall where the mouse can reach it alone (leaving), in the tank's time:
- * found once by looking every LOOK_STEP, in the middle of the stretch it stays so (37.6 to 38.8 s). */
+ * found once by looking every LOOK_STEP, in the middle of the stretch it stays so (37.6 to 38.8 s). A change to what the
+ * world draws (`world.random`) or to the tank's layout (its size, the bar, the words, a fish's width) moves it on every
+ * engine at once. To find it again: in the second test, in place of its first runFor, run LOOK_STEP at a time from 0
+ * to 60 s and note each time `leaving` gives a spot; take the middle of a stretch of several steps, check that the
+ * first test still sees a fish gone past a wall and one faded in its minute (or try the next seed), then remove the
+ * loop. */
 const OUT_PAST_A_WALL = 38_200;
 /** How long before it the test looks first, to tell which way each fish heads. */
 const LOOK_STEP = 200;
@@ -79,6 +84,8 @@ test.describe('fish coming and going', () => {
         await answer(page, { fish: latest(60) });
         await page.goto('/');
         await expect(page.locator('.tank .fish')).toHaveCount(24);
+        // Every face in before the clock runs: one landing during a run would lay the tank out at another frame
+        await page.evaluate(() => document.fonts.ready);
     });
 
     test('now and then one leaves, out past a wall or faded, and another comes in, about as many swimming', async ({
@@ -133,7 +140,11 @@ test.describe('fish coming and going', () => {
         await leaving(page);
         await page.clock.runFor(LOOK_STEP);
         const spot = await leaving(page);
-        if (!spot) throw new Error('no fish swam out past a wall');
+        if (!spot)
+            throw new Error(
+                "no fish swam out past a wall at OUT_PAST_A_WALL: the world's draws or the tank's layout changed, " +
+                    "find the time again as OUT_PAST_A_WALL's comment says"
+            );
         await page.mouse.move(spot.x, spot.y);
         // The mouse is over that fish, not the water: else nothing held would prove nothing
         expect(
