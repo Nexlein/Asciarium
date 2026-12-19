@@ -369,7 +369,9 @@ export function startTank(): void {
 
     // The light's glyphs need the font's width: measure once it is in, or with the fallback's if it fails. The styles
     // first: WebKit may run this before the stylesheet applies, and then knows no such font yet and finds the tank,
-    // still unstyled, pages tall. The hues too read the theme from the stylesheet: filled then, before any fish draws
+    // still unstyled, pages tall. The hues too read the theme from the stylesheet: filled then, before any fish draws.
+    // A box-drawing character with the letter: the seabed draws with both files of the font, so the first layout waits
+    // for both, and no line shows in a fallback's width before a second layout
     const styled = new Promise((done) => {
         if (document.readyState === 'complete') done(undefined);
         else window.addEventListener('load', done, { once: true });
@@ -377,7 +379,7 @@ export function startTank(): void {
     const ready = styled
         .then(() => {
             showHues();
-            return document.fonts.load(FONT);
+            return document.fonts.load(FONT, 'x\u2502');
         })
         .catch(() => [])
         .then(() => {
