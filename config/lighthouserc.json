@@ -1,7 +1,7 @@
 {
     "ci": {
         "collect": {
-            "startServerCommand": "npx vite preview",
+            "startServerCommand": "PREVIEW_FISH=60 npx vite preview",
             "startServerReadyPattern": "Local",
             "numberOfRuns": 3,
             "url": ["http://localhost:4180/index.html", "http://localhost:4180/fr/index.html"]

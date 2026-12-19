@@ -1,13 +1,19 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Created, FormToken } from '../shared/api.ts';
+import { posix, resolve } from 'node:path';
+import type { PreviewServer, ViteDevServer } from 'vite';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Created, FishList, FormToken } from '../shared/api.ts';
+import { answer } from '../server/router.ts';
 import { issueToken } from '../server/form-token.ts';
 import { INSTANCE_LIMITS } from '../server/rules.ts';
 import type { SettingsResult } from '../server/settings.ts';
-import { testSettings } from '../server/settings.ts';
+import { readSettings, testSettings } from '../server/settings.ts';
 import { MemoryStore } from '../server/store/memory.ts';
-import { apiMiddleware, vercelHeaders } from './api.ts';
+import { apiMiddleware, localApi, previewFish, vercelHeaders } from './api.ts';
 import { NEMO } from '../tests/fixtures.ts';
 
 let site = '';
@@ -114,5 +120,76 @@ describe('the local API', () => {
     it('passes anything outside /api on to Vite', async () => {
         expect((await fetch(`${site}/`)).status).toBe(299);
         expect((await fetch(`${site}/apix`)).status).toBe(299);
+    });
+});
+
+type Middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void;
+
+/** The fish the local API lists on a server of this kind, started with these variables. */
+async function listed(kind: 'configureServer' | 'configurePreviewServer', env: Record<string, string>) {
+    let middleware: Middleware | undefined;
+    const fake = {
+        middlewares: { use: (handler: Middleware) => (middleware = handler) },
+        resolvedUrls: { local: ['http://localhost:4180/'], network: [] }
+    } as unknown as ViteDevServer & PreviewServer;
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    const hook = localApi()[kind] as (server: ViteDevServer & PreviewServer) => void;
+    hook(fake);
+    vi.unstubAllEnvs();
+    const local = createServer((req, res) => middleware?.(req, res, () => res.end()));
+    await new Promise<void>((listening) => {
+        local.listen(0, '127.0.0.1', listening);
+    });
+    const response = await fetch(`http://127.0.0.1:${(local.address() as AddressInfo).port}/api/fish`);
+    local.close();
+    return ((await response.json()) as FishList).fish;
+}
+
+/** What the files deployed to Vercel import, from api/ down: every file reached through a relative import. */
+function deployed(): Set<string> {
+    const ROOT = resolve(import.meta.dirname, '..');
+    const files = new Set(
+        execFileSync('git', ['ls-files', 'api'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
+    );
+    for (const file of files) {
+        for (const [, specifier = ''] of readFileSync(resolve(ROOT, file), 'utf8').matchAll(
+            /from\s*['"](\.[^'"]+)['"]/g
+        ))
+            files.add(posix.join(posix.dirname(file), specifier));
+    }
+    return files;
+}
+
+describe("the preview's fish, for Lighthouse (PREVIEW_FISH)", () => {
+    it("are that many of the tests' fish, all swimming; none when unset; any other value refused", () => {
+        const start = previewFish('60');
+        expect(start?.fish).toHaveLength(60);
+        expect(start?.fish.every(({ status }) => status === 'swimming')).toBe(true);
+        expect(start?.made).toBe(60);
+        expect(previewFish(undefined)).toBeUndefined();
+        expect(previewFish('')).toBeUndefined();
+        for (const wrong of ['0', '-3', '2.5', 'many', '1001'])
+            expect(() => previewFish(wrong), wrong).toThrow('PREVIEW_FISH');
+    });
+
+    it('fill the store of `vite preview` only, never the dev server', async () => {
+        expect(await listed('configurePreviewServer', { PREVIEW_FISH: '12' })).toHaveLength(12);
+        expect(await listed('configurePreviewServer', {})).toEqual([]);
+        expect(await listed('configureServer', { PREVIEW_FISH: '12' })).toEqual([]);
+    });
+
+    it('can never fill production: no deployed file reads it or imports the local API, and the function lists none', async () => {
+        const files = deployed();
+        expect(files).toContain('server/router.ts');
+        expect([...files].filter((file) => file.startsWith('vite-plugins/') || file.startsWith('tests/'))).toEqual([]);
+        expect(
+            [...files].filter((file) =>
+                readFileSync(resolve(import.meta.dirname, '..', file), 'utf8').includes('PREVIEW_FISH')
+            )
+        ).toEqual([]);
+        // The function as Vercel runs it, the variable set: its store starts empty
+        const env = { VERCEL: '1', VERCEL_ENV: 'preview', PREVIEW_FISH: '60' };
+        const list = await answer(new Request('https://preview.example/api/fish'), () => readSettings(env));
+        expect(((await list.json()) as FishList).fish).toEqual([]);
     });
 });

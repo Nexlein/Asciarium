@@ -1,9 +1,9 @@
 // The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this
 // plugin answers /api/* through the same table as `api/index.ts` (server/router.ts), with one memory store per server
-// and the fixed test keys ([ADR 0011](../docs/adr/0011-environments-and-local-api.md)). The cookie is `fish` without
-// Secure: WebKit refuses a Secure cookie on http://localhost, and the `__Host-` prefix needs Secure. Writes come only
-// from the addresses Vite prints; the client's address comes from the connection, as Vercel takes it, whatever the
-// request claims.
+// (the preview's filled with fish for Lighthouse when `PREVIEW_FISH` asks) and the fixed test keys
+// ([ADR 0011](../docs/adr/0011-environments-and-local-api.md)). The cookie is `fish` without Secure: WebKit refuses a
+// Secure cookie on http://localhost, and the `__Host-` prefix needs Secure. Writes come only from the addresses Vite
+// prints; the client's address comes from the connection, as Vercel takes it, whatever the request claims.
 import { readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
@@ -13,6 +13,8 @@ import { answer } from '../server/router.ts';
 import type { SettingsResult } from '../server/settings.ts';
 import { testSettings } from '../server/settings.ts';
 import { MemoryStore } from '../server/store/memory.ts';
+import type { Backup } from '../server/store/store.ts';
+import { latest } from '../tests/fixtures.ts';
 
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
     headers: { source: string; headers: { key: string; value: string }[] }[];
@@ -68,9 +70,29 @@ export function apiMiddleware(settings: () => SettingsResult) {
     };
 }
 
-/** One memory store per server; writes from the addresses it serves on, known once it listens. */
-function localSettings(server: ViteDevServer | PreviewServer): () => SettingsResult {
+/** The most fish `PREVIEW_FISH` may ask for. */
+const PREVIEW_FISH_MAX = 1000;
+
+/** What `PREVIEW_FISH=<count>` asks the preview's store to start with: that many of the tests' fish
+ * (tests/fixtures.ts), so Lighthouse measures a tank that swims (config/lighthouserc.json,
+ * [ADR 0055](../docs/adr/0055-lighthouse-measures-a-tank-with-fish.md)). Unset or empty, nothing. Only `vite preview`
+ * reads it (localApi): the dev server and Vercel's functions never do, and production makes its store in
+ * server/settings.ts. */
+export function previewFish(value: string | undefined): Backup | undefined {
+    if (value === undefined || value === '') return undefined;
+    const count = Number(value);
+    if (!Number.isInteger(count) || count < 1 || count > PREVIEW_FISH_MAX) {
+        throw new Error(`PREVIEW_FISH: a number of fish from 1 to ${PREVIEW_FISH_MAX}, not "${value}"`);
+    }
+    return { version: 1, made: count, fish: latest(count).map((fish) => ({ status: 'swimming', fish })), waiting: [] };
+}
+
+/** One memory store per server, filled from `start` if given; writes from the addresses it serves on, known once it
+ * listens. */
+function localSettings(server: ViteDevServer | PreviewServer, start?: Backup): () => SettingsResult {
     const store = new MemoryStore();
+    // An empty memory store loads at once
+    if (start) void store.load(start);
     let result: SettingsResult | undefined;
     return () => {
         if (result) return result;
@@ -90,7 +112,7 @@ export function localApi(): Plugin {
             server.middlewares.use(apiMiddleware(localSettings(server)));
         },
         configurePreviewServer(server) {
-            server.middlewares.use(apiMiddleware(localSettings(server)));
+            server.middlewares.use(apiMiddleware(localSettings(server, previewFish(process.env.PREVIEW_FISH))));
         }
     };
 }

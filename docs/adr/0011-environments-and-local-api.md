@@ -1,6 +1,6 @@
 # ADR 0011: Production holds the only secrets; everywhere else runs the API on a memory store
 
-- Status: Accepted
+- Status: Superseded by [ADR 0055](0055-lighthouse-measures-a-tank-with-fish.md), partly: Lighthouse's preview starts with fish
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 
