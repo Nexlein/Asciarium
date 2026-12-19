@@ -21,9 +21,17 @@ interface Watch {
     most: number;
 }
 
-/** When, on the seed below, a fish swims out past a wall where the mouse can reach it alone (leaving), in the tank's
- * time: found once by looking at every frame, in the middle of the stretch it stays so (49.4 to 50 s). */
-const OUT_PAST_A_WALL = 49_800;
+/** The seed the swaps and their ways are drawn from: the same tank on every engine (the ways too are the world's draws,
+ * src/tank/arrivals.ts). */
+const SEED = 3;
+/** When, on that seed, a fish swims out past a wall where the mouse can reach it alone (leaving), in the tank's time:
+ * found once by looking every LOOK_STEP, in the middle of the stretch it stays so (37.6 to 38.8 s). A change to what the
+ * world draws (`world.random`) or to the tank's layout (its size, the bar, the words, a fish's width) moves it on every
+ * engine at once. To find it again: in the second test, in place of its first runFor, run LOOK_STEP at a time from 0
+ * to 60 s and note each time `leaving` gives a spot; take the middle of a stretch of several steps, check that the
+ * first test still sees a fish gone past a wall and one faded in its minute (or try the next seed), then remove the
+ * loop. */
+const OUT_PAST_A_WALL = 38_200;
 /** How long before it the test looks first, to tell which way each fish heads. */
 const LOOK_STEP = 200;
 
@@ -72,18 +80,17 @@ test.describe('fish coming and going', () => {
         desktopOnly('a cast of 24');
         // The swaps and their ways drawn from one seed, and the clock paused before the page loads: only the time run
         // below counts, so every run plays the same swaps, not all one way
-        await bootPaused(page, 6);
+        await bootPaused(page, SEED);
         await answer(page, { fish: latest(60) });
         await page.goto('/');
         await expect(page.locator('.tank .fish')).toHaveCount(24);
+        // Every face in before the clock runs: one landing during a run would lay the tank out at another frame
+        await page.evaluate(() => document.fonts.ready);
     });
 
     test('now and then one leaves, out past a wall or faded, and another comes in, about as many swimming', async ({
         page
     }) => {
-        // Up to three minutes of the tank's time with the fallback below, a minute each about 34 s on a slow engine in
-        // CI: past test.slow()'s 90 s, so the old budget
-        test.setTimeout(180_000);
         // Watched at every frame from now on: each fish as last seen, its box across and how far it had faded; those
         // gone, as last seen; how many came, and how many swam at the fewest and the most
         await page.evaluate(() => {
@@ -111,15 +118,8 @@ test.describe('fish coming and going', () => {
             requestAnimationFrame(look);
         });
         // A minute of the tank's time: on this seed, two swaps, one fish out past a wall and one faded, both ways a
-        // fish may leave (src/tank/world/exits.ts). Another engine may lay a cell out a fraction wider, and from that
-        // frame on deal the same draws to another tank: then up to two minutes more, until the same is seen
+        // fish may leave (src/tank/world/exits.ts)
         await page.clock.runFor(60_000);
-        const seen = () =>
-            page.evaluate(() => {
-                const { gone } = (window as typeof window & { watch: Watch }).watch;
-                return gone.length >= 2 && gone.some((box) => box.opacity === 1);
-            });
-        for (let more = 0; more < 2 && !(await seen()); more++) await page.clock.runFor(60_000);
         const width = page.viewportSize()?.width ?? 0;
         const { gone, came, fewest, most } = await page.evaluate<Watch>('watch');
         // A swap's fish overlap: one leaving, one coming, a second leaving past a wall perhaps; or the new one not in yet
@@ -135,17 +135,16 @@ test.describe('fish coming and going', () => {
     });
 
     test('a fish on its way out past a wall is never held: a mouse over it holds nothing', async ({ page }) => {
-        // On this seed, a fish swims out past a wall at OUT_PAST_A_WALL, and the mouse goes there. On a tank dealt
-        // otherwise (another engine, as above): looked for a step at a time, a minute more at most
+        // On this seed, a fish swims out past a wall at OUT_PAST_A_WALL, and the mouse goes there
         await page.clock.runFor(OUT_PAST_A_WALL - LOOK_STEP);
         await leaving(page);
         await page.clock.runFor(LOOK_STEP);
-        let spot = await leaving(page);
-        for (let step = 0; step < 300 && !spot; step++) {
-            await page.clock.runFor(LOOK_STEP);
-            spot = await leaving(page);
-        }
-        if (!spot) throw new Error('no fish swam out past a wall');
+        const spot = await leaving(page);
+        if (!spot)
+            throw new Error(
+                "no fish swam out past a wall at OUT_PAST_A_WALL: the world's draws or the tank's layout changed, " +
+                    "find the time again as OUT_PAST_A_WALL's comment says"
+            );
         await page.mouse.move(spot.x, spot.y);
         // The mouse is over that fish, not the water: else nothing held would prove nothing
         expect(
