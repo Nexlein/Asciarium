@@ -9,7 +9,7 @@ import { fr } from '../src/i18n/fr.ts';
 import { latest, numbered } from '../tests/fixtures.ts';
 import { answer, answerSearch, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { simWait } from './tank.ts';
+import { castSize, simWait } from './tank.ts';
 
 /** Fish #400, older than any the list holds, with its maker's links. */
 const wanda = (): Fish => ({ ...numbered(400), name: 'Wanda', links: { linkedin: 'wanda-fish', github: 'Wanda' } });
@@ -43,7 +43,9 @@ test.describe('a search by link', () => {
         const asked = await answerSearch(page, [...cast, wanda()]);
         await page.goto('/');
         const fish = page.locator('.tank .fish');
-        const swimming = await fish.count();
+        // The cast swims once the font is in (src/tank/tank.ts): counted then, not before
+        const swimming = await castSize(page);
+        await expect(fish).toHaveCount(swimming);
         await search(page, 'https://www.linkedin.com/in/Wanda-Fish/');
         await expect(page.locator('.fish-search-said')).toHaveText(en.tank.searchFoundOne);
         expect(asked).toEqual(['/api/search/linkedin/wanda-fish']);
@@ -94,7 +96,9 @@ test.describe('a search by link', () => {
         await answerSearch(page, [...cast, wanda()]);
         await page.goto('/');
         const fish = page.locator('.tank .fish');
-        const swimming = await fish.count();
+        // The cast swims once the font is in (src/tank/tank.ts): counted then, not before
+        const swimming = await castSize(page);
+        await expect(fish).toHaveCount(swimming);
         await search(page, '@wanda');
         await choose(page, page.locator('.fish-found'));
         await expect(page.locator('.intro-linked')).toHaveText('Here is Wanda, #400.');

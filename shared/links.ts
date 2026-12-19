@@ -4,7 +4,7 @@
 // `LINKS`; a new kind takes more than its entry here, its words included: docs/recipes.md#add-a-kind-of-link. A dropped
 // one is skipped as a stored fish is read (`readLinks`). The server's word check and its list of link shorteners come
 // on top (server/links.ts).
-import { fieldsOf } from './json.ts';
+import { fieldsOf, keysOf } from './json.ts';
 
 /** Longest raw input, in UTF-16 code units: refused before anything else runs on it. */
 export const LINK_INPUT_MAX = 200;
@@ -111,7 +111,7 @@ export const LINKS = {
 
 export type LinkKind = keyof typeof LINKS;
 /** The kinds, in their order. */
-export const LINK_KINDS = Object.keys(LINKS) as LinkKind[];
+export const LINK_KINDS = keysOf(LINKS);
 /** A fish's links: one of each kind at most, each a value its kind keeps. */
 export type Links = Partial<Record<LinkKind, string>>;
 

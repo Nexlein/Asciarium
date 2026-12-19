@@ -38,8 +38,8 @@ function toRequest(req: IncomingMessage & { originalUrl?: string }): Request {
     headers.set('x-vercel-forwarded-for', req.socket.remoteAddress ?? '');
     const method = req.method ?? 'GET';
     const body = method === 'GET' || method === 'HEAD' ? undefined : Readable.toWeb(req);
-    // `duplex` lets a request stream its body; the DOM types do not know it yet
-    const init = { method, headers, body, duplex: 'half' } as RequestInit;
+    // `duplex` lets a request stream its body
+    const init: RequestInit = { method, headers, body, duplex: 'half' };
     return new Request(new URL(req.originalUrl ?? req.url ?? '/', 'http://localhost'), init);
 }
 
