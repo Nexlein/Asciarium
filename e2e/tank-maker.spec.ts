@@ -205,6 +205,8 @@ test.describe('making a fish', () => {
         desktopOnly
     }) => {
         desktopOnly('a keyboard');
+        // Room for every field: on a shorter screen they scroll, and Firefox stops the Tab on what scrolls too
+        await page.setViewportSize({ width: 1280, height: 800 });
         // Every draw at random gives 0: the maker starts from the first shapes, in the theme's ink
         await seedRandom(page, 0);
         await answer(page, { fish: named() });
