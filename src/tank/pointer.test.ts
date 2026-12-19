@@ -7,9 +7,13 @@ import { followPointer } from './pointer.ts';
 import type { PointerHandlers } from './pointer.ts';
 import { createWorld } from './world/sim.ts';
 
+/** An element, as far as the pointer asks: something events reach, which it checks is one. */
+class FakeElement extends EventTarget {}
+
 beforeEach(() => {
     vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
     vi.stubGlobal('document', { documentElement: { classList: { contains: () => false } } });
+    vi.stubGlobal('Element', FakeElement);
 });
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -29,7 +33,7 @@ const NO_FISH: PointerHandlers = {
 
 /** A tank at the window's top left corner, all water. */
 function water(): HTMLElement {
-    return Object.assign(new EventTarget(), {
+    return Object.assign(new FakeElement(), {
         getBoundingClientRect: () => ({ left: 0, top: 0 }),
         closest: () => null
     }) as unknown as HTMLElement;

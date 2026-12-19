@@ -40,6 +40,18 @@ jobs:
             - name: Secret scan
               run: gitleaks git --redact --no-banner --verbose
 
+            # Docker Hub limits pulls per address, and the runners share theirs: its 429s and 504s failed the check
+            # below. The Docker daemon pulls the Redis and SRH images through Google's cache of Docker Hub, and from
+            # Docker Hub when the cache lacks one; their digests (config/redis-test.yml) pin the bytes either way
+            # (https://docs.cloud.google.com/artifact-registry/docs/pull-cached-dockerhub-images)
+            - name: Docker Hub through its mirror
+              run: |
+                  config=$(sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}')
+                  echo "$config" | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' |
+                      sudo tee /etc/docker/daemon.json > /dev/null
+                  sudo systemctl restart docker
+                  docker info --format '{{json .RegistryConfig.Mirrors}}' | grep --fixed-strings mirror.gcr.io
+
             # The same command as locally (package.json): audit, then check:fast (format, lint, tooling lint, dead code,
             # typecheck, unit tests). It stops at the first that fails. scripts/test-redis.ts runs it with Redis behind
             # SRH, the stand-in for Upstash's REST API, up in Docker (config/redis-test.yml), as npm run test:redis does
@@ -76,13 +88,16 @@ jobs:
             - name: Build
               run: npm run build
 
-            # Audits pages from dist/ served by vite preview with the production headers, CSP included (median of 3
-            # runs): accessibility, best practices and SEO must stay >= 95, performance >= 85 (it scores 94 to 99
-            # locally; the margin is for shared CI runners).
-            - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
+            # Audits pages from dist/ served by vite preview with the production headers, CSP included, its store
+            # filled with 60 fish so the tank swims: PREVIEW_FISH (vite-plugins/api.ts), which the preview lhci starts
+            # inherits from this step. Median of 3 runs: accessibility, best practices and SEO must stay >= 95,
+            # performance >= 85 (an empty tank scored 94 to 99 locally; the margin is for shared CI runners).
+            - uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # 13.8.0
               with:
                   configPath: ./config/lighthouserc.json
                   uploadArtifacts: true
+              env:
+                  PREVIEW_FISH: 60
 
     # One job per engine, in parallel, in Playwright's image (scripts/playwright-image.ts pins it): it carries the three
     # browsers and their system packages, so nothing installs them through apt. WebKit's two projects run in a job each:

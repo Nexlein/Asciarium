@@ -270,8 +270,8 @@ export function shrimpPart(lay: Lay): Part {
 /** An anemone's foot, in columns either side of its core, and how far its tentacles reach either side. */
 export const ANEMONE = { foot: 1, reach: 4 } as const;
 
-/** An anemone on the sand at this column, in hues of its own: bubbles rise from it (src/tank/bounds.ts). In characters,
- * in pixels, or its tentacles in characters with some of their beads in pixels. */
+/** An anemone on the sand at this column, in hues of its own: bubbles rise from it (src/tank/measure.ts). In
+ * characters, in pixels, or its tentacles in characters with some of their beads in pixels. */
 function anemone(lay: Lay, col: number): void {
     lay.ground.settle(col - ANEMONE.foot, 2 * ANEMONE.foot + 1);
     const shape = anemoneShape(lay.random);
@@ -441,12 +441,15 @@ export function meadow(lay: Lay): Part {
     // Flowers first, or grass
     const start = drawUpTo(random, 1);
     const { beds, flowers: bloomSize, grass: grassSize } = budget.meadow;
-    const [first, ...others] = Array.from({ length: drawCount(random, beds) }, (_, i) =>
+    const count = drawCount(random, beds);
+    const bedAt = (i: number) =>
         bed(
             lay,
             i % 2 === start ? flowers(random, within(random, bloomSize)) : grass(random, within(random, grassSize))
-        )
-    );
+        );
+    // The first bed, then the others: a meadow has two at least (the budget's `beds`)
+    const first = bedAt(0);
+    const others = Array.from({ length: count - 1 }, (_, i) => bedAt(i + 1));
     const spiny = random() < budget.chance.urchin;
-    return sideBySide(lay, [first!, ...(spiny ? [prop(lay, urchin(random))] : []), ...others], 1, 1);
+    return sideBySide(lay, [first, ...(spiny ? [prop(lay, urchin(random))] : []), ...others], 1, 1);
 }

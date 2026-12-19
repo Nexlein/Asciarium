@@ -1,11 +1,33 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { LinkKind } from '../shared/links.ts';
 import { isRefusedLink, sentLinks } from './links.ts';
+
+// A kind on a host of the visitor's choosing, as a Mastodon account (`name@server`) would be: LINKS has none but the
+// site, so this test lends the server one, with only what isRefusedLink reads (vi.mock runs before this file's own
+// lines: the kind is written out there)
+const ANY_HOST = 'anyhost' as LinkKind;
+vi.mock('../shared/links.ts', async (original) => {
+    const real = await original<typeof import('../shared/links.ts')>();
+    return {
+        ...real,
+        LINKS: {
+            ...real.LINKS,
+            anyhost: { shown: (value: string) => value, host: (value: string) => value.split('@')[1] }
+        }
+    };
+});
 
 describe('isRefusedLink', () => {
     it.each(['https://bit.ly', 'https://bit.ly/abc', 'https://www.tinyurl.com/x', 'https://lnkd.in/abc'])(
         'refuses a link shortener: %s',
         (site) => expect(isRefusedLink('site', site)).toBe(true)
     );
+
+    it('refuses a link shortener as the host of any kind that names one, not the site alone', () => {
+        expect(isRefusedLink(ANY_HOST, 'ada@bit.ly')).toBe(true);
+        expect(isRefusedLink(ANY_HOST, 'ada@go.t.co')).toBe(true);
+        expect(isRefusedLink(ANY_HOST, 'ada@mastodon.social')).toBe(false);
+    });
 
     it('refuses a listed word in what the page shows, whatever the kind', () => {
         expect(isRefusedLink('github', 'B4stard')).toBe(true);

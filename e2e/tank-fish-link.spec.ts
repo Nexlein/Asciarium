@@ -8,7 +8,10 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { answer, answerFound, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { reachedMiddle, simWait } from './tank.ts';
+import { bootPaused, reachedMiddle, simWait } from './tank.ts';
+
+/** The seed that boots the tank with another fish than the linked one in open water. */
+const SEED = 3;
 
 /** The clipboard, as the page writes it: kept on the page's root, or refused when `refused`. The same in every engine,
  * none of which lets a test read the real one alike. */
@@ -85,33 +88,26 @@ test.describe('a link to a fish', () => {
         desktopOnly
     }) => {
         desktopOnly('a mouse');
-        // Still (reduced motion): no fish swims under the mouse between finding a place and pressing there
+        // Still (reduced motion): no fish swims under the mouse between finding a place and pressing there. Booted the
+        // same on every run: the other fish stand where they were drawn, one of them in open water
         await page.emulateMedia({ reducedMotion: 'reduce' });
+        await bootPaused(page, SEED);
         const fish = named();
         await answer(page, { fish });
         await answerFound(page, fish);
         await page.goto('/?fish=2');
+        await expect(page.locator('.tank .fish')).toHaveCount(fish.length);
+        await page.clock.resume();
         const line = page.locator('.intro-linked');
         const name = page.locator('.card .card-name');
         await expect(name).toHaveText('Ada');
-        // Another fish, where the mouse reaches it
+        // Another fish, where the mouse reaches it: not the one held for the visitor
         let point: { x: number; y: number } | undefined;
-        await expect
-            .poll(
-                async () => {
-                    for (const other of await page.locator('.tank .fish').all()) {
-                        point = await other.evaluate(reachedMiddle);
-                        if (point) {
-                            await page.mouse.move(point.x, point.y);
-                            if ((await name.textContent()) !== 'Ada') return true;
-                        }
-                    }
-                    return false;
-                },
-                // Out from behind the words, as reach waits for one
-                simWait(4)
-            )
-            .toBe(true);
+        for (const other of await page.locator('.tank .fish:not(.fish-held)').all())
+            point ??= await other.evaluate(reachedMiddle);
+        expect(point, 'another fish in open water').toBeDefined();
+        await page.mouse.move(point?.x ?? 0, point?.y ?? 0);
+        await expect(name).not.toHaveText('Ada');
         await expect(line).toHaveText('Here is Ada, #2.');
         await page.keyboard.press('Escape');
         await expect(name).toHaveText('Ada');

@@ -35,7 +35,7 @@ export function pixelArt({ rows, palette }: Pixels): SVGSVGElement {
 export function motifArt(rows: Rows): SVGSVGElement {
     return drawing(rows, 'motif', (path, letter) => {
         path.setAttribute('fill', 'currentColor');
-        const tone = TONES[letter as keyof typeof TONES];
-        if (tone !== 'colour') path.setAttribute('class', `motif-${tone}`);
+        const tone = TONES[letter];
+        if (tone && tone !== 'colour') path.setAttribute('class', `motif-${tone}`);
     });
 }

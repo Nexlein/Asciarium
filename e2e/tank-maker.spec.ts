@@ -128,6 +128,32 @@ function arrival(page: Page): Promise<{
     });
 }
 
+/** How far the maker's pane has moved at the first frame laid out after the count or the line under it changes, as a
+ * fish let go from the side is said and counted (src/tank/own.ts), and whether the pane was still open then: read in a
+ * resize observer that runs after the pane's own, which holds it where it was (src/tank/maker/maker.ts). Those words
+ * change in the task that lets the fish go, and the pane's fade only starts at the next frame: the pane is open then,
+ * however slowly the engine draws, and whenever the fish comes in. Ask before the fish is sent. */
+function paneAsWordsChange(page: Page): Promise<{ open: boolean; moved: number }> {
+    return page.evaluate(() => {
+        const water = document.querySelector('.tank')!;
+        const pane = document.querySelector<HTMLElement>('.fish-maker')!;
+        const top = () => pane.getBoundingClientRect().top - water.getBoundingClientRect().top;
+        const before = top();
+        return new Promise((resolve) => {
+            const said = new MutationObserver(() => {
+                said.disconnect();
+                const laidOut = new ResizeObserver(() => {
+                    laidOut.disconnect();
+                    resolve({ open: !pane.hidden, moved: top() - before });
+                });
+                laidOut.observe(pane.parentElement!);
+            });
+            for (const line of document.querySelectorAll('.intro-count, .intro-own'))
+                said.observe(line, { subtree: true, childList: true, characterData: true });
+        });
+    });
+}
+
 /** The fish at the maker's top, as its characters read: its parts' words left out. */
 const fishText = (pane: Locator) =>
     pane
@@ -668,15 +694,19 @@ test.describe('making a fish', () => {
         const { pane, name: field } = await makeToGo(page, 'in');
         // A name as long as it may be, much wider than the fish
         await field.fill('Bartholomew Fins');
+        const held = paneAsWordsChange(page);
         const arriving = arrival(page);
         await pane.getByRole('button', { name: en.maker.send }).click();
+        // The words over the pane changed, the pane held where it was, at once: at the next frame, still open
+        const { open, moved } = await held;
+        expect(open).toBe(true);
+        expect(Math.abs(moved)).toBeLessThan(1);
         // Past the left wall, out of sight, its name too
         const { fish, name, paneMoved } = await arriving;
         expect(fish.right).toBeLessThan(0);
         expect(name.right).toBeLessThan(0);
-        // The words over the pane changed, the pane held where it was, at once
-        expect(paneMoved).toBeDefined();
-        expect(Math.abs(paneMoved!)).toBeLessThan(1);
+        // Held there still as the fish comes in, where the pane is open yet (a slow engine may have closed it)
+        if (paneMoved !== undefined) expect(Math.abs(paneMoved)).toBeLessThan(1);
         const maker = page.locator('.fish-maker');
         await expect(maker).not.toHaveClass(/maker-let-go/);
         await expect(maker).toBeHidden();

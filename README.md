@@ -76,7 +76,7 @@ How the parts fit together: the diagram in [Architecture](docs/architecture.md).
 | `npm run test:visual`   | build, then compare screenshots with the baselines, in Docker; `test:visual:update` rewrites those that differ   |
 | `npm run test:redis`    | the Redis store's tests in Docker (Redis, SRH); `-- check` wraps the whole check, as in CI                       |
 | `npm run gallery`       | build, then draw floors from a few seeds on a wide screen and a phone into `gallery/` (not tracked), to look at  |
-| `npm run typecheck`     | `tsc` on the browser code, then on the Node code                                                                 |
+| `npm run typecheck`     | `tsc` on the browser code, then on the Node code, then on the engine without the DOM (`tsconfig.world.json`)     |
 | `npm run lint`          | Oxlint and Stylelint; `lint:fix` fixes what it can                                                               |
 | `npm run lint:tooling`  | workflows and actions (actionlint, zizmor), hooks (shellcheck)                                                   |
 | `npm run format`        | Prettier on tracked files; `format:check` only reports                                                           |

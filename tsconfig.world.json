@@ -1,0 +1,34 @@
+{
+    // The engine (src/tank/world/, its tests too) and the modules marked "Pure: no page", checked without the DOM's
+    // types: a use of the DOM (document, window, an element) fails. Node's types stay for `URL` (shared/links.ts), as
+    // in tsconfig.node.json, so Node's own web globals (localStorage, navigator, fetch) pass, as process does.
+    // tests/imports.test.ts keeps node: imports out of the world's code, and checks this list against the markers.
+    // TypeScript's include takes no {a,b} lists, so each module is named
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "lib": ["ES2024"],
+        "types": ["node"]
+    },
+    "include": [
+        "src/tank/world",
+        "src/tank/bounds.ts",
+        "src/tank/card/postcard.ts",
+        "src/tank/draw/chroma.ts",
+        "src/tank/maker/colours.ts",
+        "src/tank/pixel-art/cursors.ts",
+        "src/tank/pixel-art/icons.ts",
+        "src/tank/pixel-art/motifs.ts",
+        "src/tank/pixel-art/rows.ts",
+        "src/tank/seabed/budget.ts",
+        "src/tank/seabed/compose.ts",
+        "src/tank/seabed/figures.ts",
+        "src/tank/seabed/grid.ts",
+        "src/tank/seabed/ground.ts",
+        "src/tank/seabed/motifs.ts",
+        "src/tank/seabed/pieces.ts",
+        "src/tank/seabed/pixels.ts",
+        "src/tank/seabed/scenes.ts",
+        "src/tank/seabed/twins.ts",
+        "src/tank/seabed/types.ts"
+    ]
+}

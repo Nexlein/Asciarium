@@ -4,7 +4,7 @@
 // folded a moment after its last line or at once, the focus kept. The browser test (e2e/tank-hint.spec.ts) runs it in
 // the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HINT_KEY, allDone, createHint, hintPutAway, putHintAway } from './hint.ts';
+import { HINT_KEY, allDone, createHint, putHintAway, wasHintPutAway } from './hint.ts';
 import type { HintParts } from './hint.ts';
 
 /** What a browser that blocks storage does on any use of it. */
@@ -42,19 +42,19 @@ describe('the hint put away', () => {
     it('is remembered in this browser', () => {
         const items: Record<string, string> = {};
         storage(items);
-        expect(hintPutAway()).toBe(false);
+        expect(wasHintPutAway()).toBe(false);
         putHintAway();
-        expect(hintPutAway()).toBe(true);
+        expect(wasHintPutAway()).toBe(true);
     });
 
     it('reads anything else kept under its key as not put away', () => {
         storage({ [HINT_KEY]: 'no' });
-        expect(hintPutAway()).toBe(false);
+        expect(wasHintPutAway()).toBe(false);
     });
 
     it('is not known when storage is blocked: the hint shows, and putting it away throws nothing', () => {
         storage(null);
-        expect(hintPutAway()).toBe(false);
+        expect(wasHintPutAway()).toBe(false);
         expect(() => putHintAway()).not.toThrow();
     });
 });
@@ -194,7 +194,7 @@ describe('the hint in the page', () => {
         shown.sync();
         vi.advanceTimersByTime(5000);
         expect([hint.hidden, lines.feed.hidden]).toEqual([false, false]);
-        expect(hintPutAway()).toBe(false);
+        expect(wasHintPutAway()).toBe(false);
     });
 
     it('folds when the motion allowed changes and leaves nothing to do: feeding gone with reduced motion', () => {

@@ -1,10 +1,10 @@
 // What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the
 // device shows, reading the page's animations, the light's canvas and a fish's transform, where a pointer reaches a
 // fish and waiting till it can, waits in the tank's own time, a quiet time for what must not happen, counting animation
-// frames and waiting for the next ones, whether a card covers the words, text spaced out, an Escape that ends a
-// composition, a pane slid in, opening the maker, and the draw that sends a made fish one way. Each of those tests
-// answers the API itself where it draws fish (answers.ts), as the preview's store is shared by every test, and fails on
-// a console error or a CSP violation (fixtures.ts).
+// frames and waiting for the next ones, a tank booted the same on every run, whether a card covers the words, text
+// spaced out, an Escape that ends a composition, a pane slid in, opening the maker, and the draw that sends a made fish
+// one way. Each of those tests answers the API itself where it draws fish (answers.ts), as the preview's store is
+// shared by every test, and fails on a console error or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
@@ -121,8 +121,11 @@ export async function countFrames(page: Page): Promise<() => Promise<number>> {
 }
 
 /** The day the tests count to, as noon in Paris (pair it with `timezoneId: 'Europe/Paris'`): the page's dates and its
- * days in the tank are then the same on every machine. Only Date is fixed: the frames go on. */
-export const useFixedDay = (page: Page) => page.clock.setFixedTime(new Date('2026-12-09T12:00:00+01:00'));
+ * days in the tank are then the same on every machine. */
+const DAY = new Date('2026-12-09T12:00:00+01:00');
+
+/** The fixed day (DAY). Only Date is fixed: the frames go on. */
+export const useFixedDay = (page: Page) => page.clock.setFixedTime(DAY);
 
 /** One seed for the tank (src/tank/tank.ts, the maker): every draw at random gives `value`, so a fish drawn once swims
  * where the test expects it, not behind the words. An init script: call it before `goto`. */
@@ -143,6 +146,16 @@ export const seedSequence = (page: Page, seed: number) =>
             return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
         };
     }, seed);
+
+/** The tank booted the same way on every run: its draws seeded (seedSequence), on the fixed day (DAY), and its clock
+ * paused before the page loads. The page loads and the fish come in, drawn where they start; then only the time a
+ * test runs (`page.clock.runFor`) moves them, so each run plays the same frames and the same draws, on any machine.
+ * Call it before `goto`; `page.clock.resume()` lets the clock run on the machine's time again. */
+export async function bootPaused(page: Page, seed: number): Promise<void> {
+    await seedSequence(page, seed);
+    await page.clock.install({ time: DAY });
+    await page.clock.pauseAt(DAY);
+}
 
 /** Every draw at random gives this, so the fish made goes into the water one way (src/tank/world/launch.ts): a third of
  * the draws each, in from a side (the left, under one half), swum off from the preview, dived from the surface (facing

@@ -221,7 +221,7 @@ if ARGV[4] == '1' then redis.call('SET', KEYS[4], 'done:' .. ARGV[1], 'EX', ARGV
 return 'done'`;
 
 /** Fish per request of an import: about 300 bytes each, far under Upstash's 10 MB a request. */
-const LOAD_BATCH = 1000;
+export const LOAD_BATCH = 1000;
 
 /** How many fish, or keys, an export reads per request: a page of the tank is some 400 KB at most, so the export's
  * memory in Upstash and each answer stay small however large the tank grows. */
@@ -289,7 +289,9 @@ export class RedisStore implements OwnerStore {
             throw new Error(error);
         }
         if (!Array.isArray(body) || body.length !== commands.length) throw new Error('Upstash: unexpected answer');
-        return body.map((item: { result?: unknown; error?: unknown }) => {
+        return body.map((entry: unknown) => {
+            const item = fieldsOf(entry);
+            if (!item) throw new Error('Upstash: unexpected answer');
             if (typeof item.error === 'string') {
                 if (isFull(item.error)) this.#refusedAt = Date.now();
                 throw isQuota(item.error) ? new StoreUnavailable(item.error) : new Error(`Redis: ${item.error}`);
