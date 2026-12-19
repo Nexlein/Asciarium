@@ -19,6 +19,9 @@ import type { Figure } from './pixels.ts';
  * radians, up to the angle between two arms. */
 const STAR = { arm: [3, 5], turn: [0, (2 * Math.PI) / 5] } as const satisfies Record<string, Range>;
 
+/** An anemone's core in pixels: how many across. */
+const CORE = [4, 5] as const satisfies Range;
+
 /** How many cells of a drawing are of this class. */
 export function countOf(sprite: Sprite, cls: string): number {
     return sprite.flat().filter((cell) => hasClass(cell, cls)).length;
@@ -173,7 +176,7 @@ export function tentacle(angle: number, length: number): Rows {
  * the sand, as its character's ink is; its top rounded, lit down its left, shaded down its right. In tones of the
  * anemone's colour, as a motif's (TONES in src/tank/pixel-art/rows.ts). */
 export function core(random: Random): Rows {
-    const wide = random() < 0.5 ? 4 : 5;
+    const wide = drawCount(random, CORE);
     return drawn(wide, FITS.up, (x, y) => {
         const end = x === 0 || x === wide - 1;
         if (y === 0 && end) return '.';

@@ -37,7 +37,8 @@ const RAMP = 4;
 
 /** The ranges each kind of sand is drawn within, in rows unless said: a swell's height either way, a wave's length
  * and a bank's or a hollow's width in columns, its middle as a share of the floor's width, how far it lifts a wave's
- * crest over the swell; the far dunes' too. Every wave starts anywhere in its `phase`, in radians. */
+ * crest over the swell; the far dunes' too, and how high their short wave rises and falls over their long one, the
+ * same on every floor (`ripple`). Every wave starts anywhere in its `phase`, in radians. */
 const SAND = {
     phase: [0, 7],
     swell: { wave: [110, 220] },
@@ -45,8 +46,8 @@ const SAND = {
     ripples: { swell: [0.2, 1], wave: [6, 16], lift: [0.25, 0.7] },
     bank: { swell: [0, 0.6], at: [0.25, 0.75], wide: [5, 22], rise: [1, 3.5] },
     hollow: { swell: [0, 0.6], at: [0.25, 0.75], wide: [8, 30], deep: [1, 3.2] },
-    far: { long: [130, 230], short: [45, 80], base: [2.6, 3.8], swell: [1.6, 3] }
-} as const satisfies Record<string, Range | Record<string, Range>>;
+    far: { long: [130, 230], short: [45, 80], base: [2.6, 3.8], swell: [1.6, 3], ripple: 0.7 }
+} as const satisfies Record<string, Range | Record<string, Range | number>>;
 
 /** The grains under the sand line: a dot at this share of the draws, else a colon. */
 const DOT = 0.75;
@@ -191,6 +192,7 @@ export function farDunes(cols: number, random: Random): number[] {
     const swell = within(random, far.swell);
     return Array.from(
         { length: cols },
-        (_, col) => base + swell * Math.sin(col * long.k + long.phase) + 0.7 * Math.sin(col * short.k + short.phase)
+        (_, col) =>
+            base + swell * Math.sin(col * long.k + long.phase) + far.ripple * Math.sin(col * short.k + short.phase)
     );
 }

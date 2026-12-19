@@ -10,23 +10,35 @@ import { art, blank, edge, narrowed, trimmed } from './grid.ts';
 import type { Sprite } from './grid.ts';
 
 /** The ranges each piece is drawn within, in columns or rows unless said: a count is a whole number, each as likely,
- * the ends included; a share or an angle any number between. A size's own part (`size`) adds to them where said. */
+ * the ends included; a share or an angle any number between. A size's own part (`size`) adds to them where said. A
+ * range marked "by size" is not drawn: the piece's size picks the number in it (`scaled`), 0 its least, 1 its most. */
 const SHAPES = {
-    /** A rock: how far it leans (a share of its width), and its bump: where (a share across), how high (a share of
-     * its height, either way) and how wide (a share of its width). Its cave's mouth: how wide, and where under it (a
-     * share of the room left). */
-    rock: { lean: [-0.25, 0.25], bumpAt: [0.25, 0.75], bumpHeight: [-0.18, 0.18], bumpWidth: [0.1, 0.18] },
+    /** A rock: its width and its height, by size, never more than a third of its width high; how far it leans (a
+     * share of its width), and its bump: where (a share across), how high (a share of its height, either way) and how
+     * wide (a share of its width). Its cave's mouth: how wide, and where under it (a share of the room left). */
+    rock: {
+        cols: [12, 34],
+        rows: [2.6, 6.6],
+        lean: [-0.25, 0.25],
+        bumpAt: [0.25, 0.75],
+        bumpHeight: [-0.18, 0.18],
+        bumpWidth: [0.1, 0.18]
+    },
     cave: { width: [4, 6], at: [0.25, 0.75] },
-    /** A coral bush: each branch's stem over its fork. */
-    bush: { rise: [0, 1] },
-    /** A sea fan: how wide its rays spread (columns a row), its lattice's share of the room between them, its rays. */
-    fan: { spread: [0.7, 1.15], lattice: [0.1, 0.4], rays: [3, 7] },
-    /** Sponge tubes: each pipe's width inside, and the middle one's height, `size` × 2 rows more. */
-    tubes: { inside: [0, 1], height: [2, 3.5] },
-    /** Sea flowers: how many more than one, the range's ends growing by `grows` × `size` (0 to 1). */
-    flowers: { count: [0, 1], grows: [1, 3] },
-    /** Seagrass: how much shorter each blade is than the tuft. */
-    grass: { shorter: [0, 1] },
+    /** A coral bush: each branch's stem over its fork; how many times it forks, its fewest, or its most past
+     * `BRANCHY` of its size. */
+    bush: { rise: [0, 1], forks: [2, 3] },
+    /** A sea fan: its rows, by size; how wide its rays spread (columns a row), its lattice's share of the room between
+     * them, its rays. */
+    fan: { rows: [3, 5], spread: [0.7, 1.15], lattice: [0.1, 0.4], rays: [3, 7] },
+    /** Sponge tubes: how many pipes, by size; each pipe's width inside, and the middle one's height, `size` × 2 rows
+     * more, the others `SIDE_PIPE` of theirs. */
+    tubes: { pipes: [2, 4], inside: [0, 1], height: [2, 3.5] },
+    /** Sea flowers: how many more than one, the range's ends growing by `grows` × `size` (0 to 1); their tallest stem,
+     * by size. */
+    flowers: { count: [0, 1], grows: [1, 3], tall: [2, 4] },
+    /** Seagrass: its blades and its rows, by size; how much shorter each blade is than the tuft. */
+    grass: { blades: [3, 6], rows: [2, 3], shorter: [0, 1] },
     /** A shell's rim, how wide inside; pebbles, how many. */
     trinket: { rim: [0, 1], grains: [1, 2] },
     /** An anemone: its tentacles, their spread (degrees from upright), each one's stem (rows). */
@@ -36,6 +48,22 @@ const SHAPES = {
 /** How often a piece takes a look, from 0 to 1: a coral bush's branch ends early in a polyp; sponge tubes are thick;
  * sea flowers are letters, a stem forks; a blade of grass bends at its tip; a shell is a rim, not a character. */
 const LOOKS = { early: 0.15, thick: 0.3, letter: 0.2, fork: 0.3, bent: 0.4, rim: 0.3 } as const;
+
+/** How far a coral bush reaches either side of its trunk, at most, in columns. */
+const BUSH_REACH = 7;
+/** The size past which a coral bush forks its most times (`forks` in SHAPES). */
+const BRANCHY = 0.55;
+/** Sponge tubes' side pipes, a share of the middle one's height. */
+const SIDE_PIPE = 0.7;
+/** How far apart a tuft of seagrass's blades stand at its foot, in columns. */
+const BLADES_APART = 0.8;
+
+/** The number a range marked "by size" in SHAPES gives a piece of this size: its least at 0, its most at 1. Its span
+ * is rounded to a billionth, so a range written in decimals spans what it says: 6.6 - 2.6 gives 4, not
+ * 3.9999999999999996. */
+function scaled([least, most]: Range, size: number): number {
+    return least + size * (Math.round((most - least) * 1e9) / 1e9);
+}
 
 /** A rock in the house style: a dome with `_.-'` shoulders and a `:` body lit from above and the left, leaning a
  * little, a bump on it; a cave at its foot if asked. `profile` gives its height in rows at each column, for the solid
@@ -48,9 +76,9 @@ export interface Rock {
 }
 
 export function rock(random: Random, size: number, cave: boolean): Rock {
-    const cols = Math.round(12 + size * 22);
-    const rows = Math.min(2.6 + size * 4, cols / 3);
     const { lean: leaning, bumpAt, bumpHeight, bumpWidth } = SHAPES.rock;
+    const cols = Math.round(scaled(SHAPES.rock.cols, size));
+    const rows = Math.min(scaled(SHAPES.rock.rows, size), cols / 3);
     const lean = within(random, leaning);
     const bump = {
         at: within(random, bumpAt),
@@ -104,9 +132,6 @@ function carve(sprite: Sprite, random: Random): Rock['cave'] {
     return { col: col + 1, width: width - 2 };
 }
 
-/** How far a coral bush reaches either side of its trunk, at most, in columns. */
-const BUSH_REACH = 7;
-
 /** A branching coral: a trunk that forks, and forks again, each branch rising its own height to a polyp. Each fork
  * spreads wider than all those above it together, so two branches never meet. */
 export function bush(random: Random, size: number): Sprite {
@@ -114,7 +139,7 @@ export function bush(random: Random, size: number): Sprite {
     // then if the whole still fits
     const spansOf = (extra: () => number) => {
         const spans = [1];
-        while (spans.length < (size > 0.55 ? 3 : 2))
+        while (spans.length < SHAPES.bush.forks[size > BRANCHY ? 1 : 0])
             spans.unshift(spans.reduce((sum, span) => sum + span, 1) + extra());
         return spans;
     };
@@ -123,7 +148,8 @@ export function bush(random: Random, size: number): Sprite {
     const tip = glyph(random, random() < 0.5 ? GLYPHS.head : GLYPHS.star);
     const reach = spans.reduce((sum, span) => sum + span, 0);
     const cols = 2 * reach + 1;
-    const rows = 2 + spans.length * 3;
+    // Room for its trunk, each fork and the most a stem over it rises, and its polyps
+    const rows = 2 + spans.length * (1 + SHAPES.bush.rise[1]);
     const sprite = blank(rows, cols);
     const put = (row: number, col: number, ch: string, cls: string) => {
         if (row >= 0 && row < rows) sprite[rows - 1 - row]![col] = { ch, cls };
@@ -151,7 +177,7 @@ export function bush(random: Random, size: number): Sprite {
 
 /** A sea fan: rays spread from its foot, three to seven, a light lattice between them. */
 export function fan(random: Random, size: number): Sprite {
-    const rows = 3 + Math.round(size * 2);
+    const rows = Math.round(scaled(SHAPES.fan.rows, size));
     const spread = within(random, SHAPES.fan.spread);
     const lattice = { share: within(random, SHAPES.fan.lattice), ch: glyph(random, GLYPHS.lattice) };
     const rays = drawCount(random, SHAPES.fan.rays);
@@ -186,13 +212,13 @@ export interface TubeShape {
 
 /** Sponge tubes' shape, drawn with `random`, more pipes for a larger `size` (0 to 1). */
 export function tubeShape(random: Random, size: number): TubeShape {
-    const count = 2 + Math.round(size * 2);
+    const count = Math.round(scaled(SHAPES.tubes.pipes, size));
     const round = random() < 0.5;
     const thick = random() < LOOKS.thick;
     const [low, high] = SHAPES.tubes.height;
     const pipes = Array.from({ length: count }, (_, i) => {
-        // The middle pipe the tallest, the others 0.7 of it
-        const share = i === Math.floor(count / 2) ? 1 : 0.7;
+        // The middle pipe the tallest, the others SIDE_PIPE of it
+        const share = i === Math.floor(count / 2) ? 1 : SIDE_PIPE;
         return {
             inside: drawCount(random, SHAPES.tubes.inside),
             height: drawNear(random, [(low + size * 2) * share, (high + size * 2) * share])
@@ -243,7 +269,7 @@ export function flowers(random: Random, size: number): Flowers {
     const family = random() < LOOKS.letter ? GLYPHS.letter : random() < 0.5 ? GLYPHS.star : GLYPHS.head;
     const bloom = glyph(random, family);
     const bud = glyph(random, GLYPHS.speck);
-    const tall = 2 + Math.round(size * 2);
+    const tall = Math.round(scaled(SHAPES.flowers.tall, size));
     const widest = 2 * count + 1;
     // Left to right, a column between them: a stem one column wide, a fork three, while the tuft has room
     const stems: { col: number; height: number; fork: boolean }[] = [];
@@ -279,8 +305,8 @@ export function flowers(random: Random, size: number): Flowers {
 
 /** Seagrass: blades fanned out from a tuft, the outer ones shorter, a tip bent over now and then. */
 export function grass(random: Random, size: number): Sprite {
-    const count = 3 + Math.round(size * 3);
-    const rows = 2 + Math.round(size);
+    const count = Math.round(scaled(SHAPES.grass.blades, size));
+    const rows = Math.round(scaled(SHAPES.grass.rows, size));
     const cols = count + 2 * rows;
     const sprite = blank(rows + 1, cols);
     const mid = Math.floor(cols / 2);
@@ -288,7 +314,7 @@ export function grass(random: Random, size: number): Sprite {
         const side = i - (count - 1) / 2;
         const lean = Math.abs(side) < 0.6 ? 0 : Math.sign(side);
         const tall = Math.max(1, rows - drawCount(random, SHAPES.grass.shorter) - (Math.abs(side) > 1.5 ? 1 : 0));
-        let col = mid + Math.round(side * 0.8);
+        let col = mid + Math.round(side * BLADES_APART);
         for (let up = 0; up < tall; up++) {
             if (up > 0) col += lean;
             const ch = lean < 0 ? '╲' : lean > 0 ? '╱' : '│';
