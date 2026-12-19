@@ -64,7 +64,7 @@ The tail, the body and the eye each take their own colour; the mouth follows the
 - A fish is never told apart by its colour alone: its name and its number do that ([ADR 0010](adr/0010-accessibility-and-motion.md)).
 - Far fish are hazed into the water and out of focus, below AA on purpose: depth, not information. The one held is sharp; their name and number read at AA on the card and in the list. In Daylight, near and middle fish cast a soft shadow down onto the water (`--fish-shadow`); dark water shows none. Forced colours draw every fish sharp.
 - The bar floats on the water: its quiet text takes `--on-water`, a step nearer the ink than `--muted`, so it reads at AA over the water's top, two rays that cross and the vignette (`tests/tokens.test.ts`).
-- The words on the water take `--muted` over their pool of calm water (`.intro::before`): they read at AA where it thins, down to the water's middle, under two rays that cross. A dark theme's `--muted` is a step nearer the ink for it (`tests/tokens.test.ts`).
+- The words on the water take `--muted` over their pool of calm water (`.intro::before`): they read at AA where it thins, down to the water's middle, under up to three rays that cross. A dark theme's `--muted` is a step nearer the ink for it (`tests/tokens.test.ts`).
 
 ## How a fish swims
 
