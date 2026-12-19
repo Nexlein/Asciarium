@@ -91,6 +91,7 @@ export const frTank: TankWords = {
         drawn: '{part}\u00a0: {value}.',
         send: "Ajouter à l'aquarium",
         cancel: 'Annuler',
+        legal: "Ce que l'aquarium garde, et vos droits",
         made: "Votre poisson {name} nage dans l'aquarium.",
         empty: 'Donnez un nom à votre poisson.',
         tooLong: '{max}\u00a0caractères maximum.',
