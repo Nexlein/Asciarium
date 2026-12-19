@@ -77,6 +77,7 @@ test.describe('without JavaScript', () => {
                 legal.keeps.cookie.age,
                 legal.keeps.nothing.what,
                 legal.rights.dataText,
+                legal.rights.objectText,
                 legal.fine.backupText
             ])
                 await expect(page.getByText(text)).toBeVisible();

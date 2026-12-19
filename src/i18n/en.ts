@@ -3,7 +3,9 @@
 // once he sees the page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the sizes, the
 // missing page) and on 2026-12-13 (Download, the date on a fish's picture): awaits the owner's sign-off. The search
 // by link's signed off for V1 on 2026-12-14. The legal page's (legal), written on 2026-12-14, signed off the same
-// day; accuracy fixes on 2026-12-14 after review.
+// day; accuracy fixes on 2026-12-14 after review. Sixteen texts changed and signed off for V1 on 2026-12-19 (W6-L);
+// the legal page's facts added the same day (the firewall, what stays after a removal, a young fish's report, the
+// logs, objecting) await the owner's sign-off.
 import type { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
 import type { LinkKind } from '../../shared/links.ts';
 
@@ -78,7 +80,7 @@ export const enTank = {
         fedOne: '1 fish comes to eat.',
         fedOther: '{count} fish come to eat.',
         fedNone: 'No fish is hungry.',
-        fedFull: 'Enough food in the water for now.'
+        fedFull: 'There is enough food in the water already.'
     },
     /** Making the visitor's fish, filled in by src/tank/words.ts: {count} and {max} numbers, {name} the fish's name.
      * The parts' names are read aloud in place of their characters, and the colours' names in place of their swatches.
@@ -153,8 +155,8 @@ export const enTank = {
             site: 'your-site.com'
         } satisfies Record<LinkKind, string>,
         notA: {
-            linkedin: 'Not a LinkedIn profile: paste its address, or just the name in it.',
-            github: 'Not a GitHub account: paste its address, or just the name in it.',
+            linkedin: 'Not a LinkedIn profile: paste its address, or just the username in it.',
+            github: 'Not a GitHub account: paste its address, or just the username in it.',
             site: 'Not a web address.'
         } satisfies Record<LinkKind, string>,
         legend: 'Links, if you like',
@@ -162,8 +164,8 @@ export const enTank = {
         edit: 'Your links',
         save: 'Save links',
         close: 'Close',
-        saved: 'Links saved. Others see them within a minute.',
-        noFish: 'Your fish no longer swims: its links cannot change.',
+        saved: 'Links saved. Visitors who open the page see them within a minute.',
+        noFish: 'Your fish no longer swims: you can no longer change its links.',
         tooMany: 'Too many changes today. Try again tomorrow.',
         failed: 'The links could not be saved. Try again.',
         tooLong: 'Too long.',
@@ -176,7 +178,7 @@ export const enTank = {
         has: 'links below',
         tab: 'Links',
         tabCount: 'Links ({count})',
-        locked: "Your fish's links were taken off by the tank's owner: they no longer change."
+        locked: "The publisher took your fish's links off: you can no longer change them."
     }
 };
 
@@ -200,7 +202,7 @@ export const en = {
         label: 'Tips',
         look: 'Point at a fish, or pick one in the list, to see its card',
         lookTouch: 'Tap a fish, or pick one in the list, to see its card',
-        feed: 'Press Feed, then click the water',
+        feed: 'Click Feed, then the water',
         feedTouch: 'Press Feed, then tap the water',
         done: 'Done.',
         close: 'Got it'
@@ -235,14 +237,14 @@ export const en = {
                 item: 'Your fish',
                 meta: 'public · until removed',
                 what: 'Its name, shapes, colours, size, number, identifier, and the date and time it was made. Making a fish is up to you.',
-                after: 'Once it is removed, only its number and identifier stay: the number is never given again, and your browser learns its fish is gone.'
+                after: "Once it is removed, its number and identifier stay for as long as the tank runs: the number is never given again, and your browser learns its fish is gone. Visitors who open the page may still see it for about a minute, longer if the store is down, and a page already open shows it until it is reloaded. Your reports and your cookie stay as long as their rows below say, and your fish's count of link changes, a day at most."
             },
             links: {
                 item: 'Its links',
                 meta: 'public · until you take them off',
                 what: "If you add them: LinkedIn, GitHub, your own site, shown on your fish's card.",
-                own: 'Add only your own: no one checks them. The publisher may take a link off.',
-                change: 'Change or remove them at any time with Your links: a link taken off leaves the store at once; others may still see it for about a minute, longer if the store is down.'
+                own: "Add only your own: no one checks them. The publisher may take a fish's links off for good.",
+                change: 'While your fish swims, change or remove them with Your links: a link taken off leaves the store at once; others who open the page may still see it for about a minute, longer if the store is down; a page already open shows it until it is reloaded.'
             },
             cookie: {
                 item: 'One cookie',
@@ -253,28 +255,28 @@ export const en = {
             },
             network: {
                 item: 'Network codes',
-                meta: 'never shown · 24 hours at most',
-                what: "Two one-way codes of your network, from your IP address (IPv6: its /64) and from its range (IPv4 /24, IPv6 /48), made with a secret key and the day's date: they change every day.",
+                meta: 'never shown · about a day',
+                what: "Two one-way codes (hashes) of your network, from your IP address (IPv6: its /64) and from its range (IPv4 /24, IPv6 /48), made with a secret key and the day's date: they change every day.",
                 why: 'They hold back abuse: bots, mass reports, too many searches.',
-                gone: 'The database deletes them within 24 hours; a server forgets its counts at its first request of the next UTC day, or when it stops. Asciarium never stores the IP address itself.'
+                gone: "The database deletes them within 24 hours; our servers also keep counts in memory, cleared at their first request after midnight UTC or when they restart. Asciarium never stores the IP address itself. Against floods of requests, Vercel's firewall counts each IP address's requests to the API over 10 minutes, under a rule the publisher sets."
             },
             reports: {
                 item: 'Your reports',
                 meta: 'the publisher · 24 hours',
-                what: "The fish reported, your fish's identifier, your range's code and the time, deleted after 24 hours.",
-                hide: 'Reports from 3 network ranges within 24 hours hide a fish until the publisher checks it, 5 fish a day at most. Yours count once your fish is a day old.',
+                what: "The fish reported, your fish's identifier, your range's code and the time, deleted after 24 hours. Until then, the publisher can see which fish made each report, to stop reports made in bad faith.",
+                hide: "Reports from 3 network ranges within 24 hours hide a fish until the publisher checks it; no more than 5 fish are hidden this way each day. Yours count toward hiding once your fish is a day old; before that, a report hides nothing and keeps nothing of your fish, but may bring the fish reported to the publisher's attention. Every report of another fish counts toward your network's daily limit.",
                 decision: 'No decision with a legal effect is automated.'
             },
             searches: {
                 item: 'Your searches',
                 meta: 'not kept',
-                what: 'What you search, a LinkedIn or GitHub name, travels in the address of the request the page sends. Asciarium keeps none of it.',
-                vercel: "Vercel's request logs see it as they see any address, and its network keeps the answer about a minute."
+                what: 'What you search, a LinkedIn or GitHub username, travels in the address of the request the page sends. Asciarium keeps none of it.',
+                vercel: "Vercel's request logs record that address like any other, and the publisher can read them for an hour after each request; Vercel's network keeps the answer about a minute."
             },
             choices: {
                 item: 'Your choices',
                 meta: 'your browser only',
-                what: 'Theme, language, pause, and whether you put the first-visit tips away: kept in your browser, sent nowhere.',
+                what: 'Theme, language, pause, and whether you closed or followed the first-visit tips: kept in your browser, sent nowhere.',
                 keys: 'Their keys:',
                 local: "Downloading a fish's picture and feeding the fish happen in your browser alone."
             },
@@ -294,10 +296,14 @@ export const en = {
         rights: {
             title: 'Your rights',
             remove: 'Removing a fish or a link',
-            removeText: "Yours or anyone's: email its number to",
+            removeText: "Yours or anyone's: email the fish's number to",
             report: 'You can also report a fish from the list of fish.',
             data: 'Your data',
-            dataText: 'Access, rectification, erasure, restriction, objection: at the same address.',
+            dataText:
+                'Access, rectification, erasure, restriction: at the same address. You get an answer within a month; for a complex request, up to two months more, and you are told why within the first month.',
+            object: 'Objecting',
+            objectText:
+                'You may object at any time to the processing of your data, on grounds relating to your particular situation: write to the same address.',
             complaint: 'A complaint',
             complaintText: 'To the CNIL:'
         },
@@ -314,7 +320,8 @@ export const en = {
             processorsText:
                 'Vercel Inc. (hosting; functions in Frankfurt, pages from its worldwide network; United States, EU-US Data Privacy Framework); Upstash, Inc. (database in Frankfurt; standard contractual clauses and Data Privacy Framework).',
             logs: 'Request logs',
-            logsText: 'Vercel keeps its own (IP address, browser) under its own policy.',
+            logsText:
+                'Vercel keeps its own (IP address, browser) under its own policy. The publisher can read them for an hour after each request: its path, browser and time.',
             backup: 'Backup',
             backupText:
                 'the publisher keeps one backup of the fish and their links, never codes or reports, on a personal computer; each new one replaces the last.',

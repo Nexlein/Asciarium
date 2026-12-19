@@ -16,7 +16,7 @@ const ROOT = resolve(import.meta.dirname, '../..');
 const read = (file: string) => readFileSync(resolve(ROOT, file), 'utf8');
 
 /** How French writes "<n> <word>": a no-break space between (dictionaries.test.ts). */
-const nb = (count: number, word: string) => `${count} ${word}`;
+const nb = (count: number, word: string) => `${count}\u00a0${word}`;
 
 describe('the legal page, against the rules', () => {
     const cookieDays = COOKIE_MAX_AGE_S / DAY_S;
@@ -31,11 +31,12 @@ describe('the legal page, against the rules', () => {
         expect(fr.legal.keeps.cookie.age).toContain(nb(cookieDays, 'jours'));
     });
 
-    it("the network codes last as long as the counters that hold them: DAY_S, the limits' TTL", () => {
-        for (const text of [en.legal.keeps.network.meta, en.legal.keeps.network.gone])
-            expect(text).toContain(`${codeHours} hours`);
-        for (const text of [fr.legal.keeps.network.meta, fr.legal.keeps.network.gone])
-            expect(text).toContain(nb(codeHours, 'heures'));
+    // The label rounds to a day: an instance's counts go at its first request past midnight UTC, minutes or hours late
+    it('the network codes last as long as the counters that hold them, DAY_S, labelled about a day', () => {
+        expect(en.legal.keeps.network.gone).toContain(`${codeHours} hours`);
+        expect(fr.legal.keeps.network.gone).toContain(nb(codeHours, 'heures'));
+        expect(en.legal.keeps.network.meta).toContain('about a day');
+        expect(fr.legal.keeps.network.meta).toContain('environ un jour');
     });
 
     it('reports last REPORTS.windowMs, and hide a fish as REPORTS says', () => {
@@ -46,11 +47,15 @@ describe('the legal page, against the rules', () => {
         expect(en.legal.keeps.reports.hide).toContain(
             `from ${REPORTS.toHide} network ranges within ${reportHours} hours hide a fish`
         );
-        expect(en.legal.keeps.reports.hide).toContain(`${REPORTS.autoHidePerDay} fish a day at most`);
+        expect(en.legal.keeps.reports.hide).toContain(
+            `no more than ${REPORTS.autoHidePerDay} fish are hidden this way each day`
+        );
         expect(fr.legal.keeps.reports.hide).toContain(
             `de ${nb(REPORTS.toHide, 'plages')} de réseau en ${nb(reportHours, 'heures')} masquent`
         );
-        expect(fr.legal.keeps.reports.hide).toContain(`${nb(REPORTS.autoHidePerDay, 'poissons')} par jour au plus`);
+        expect(fr.legal.keeps.reports.hide).toContain(
+            `${nb(REPORTS.autoHidePerDay, 'poissons')} au plus sont masqués ainsi chaque jour`
+        );
     });
 
     it('a report counts once its fish is REPORTER_MIN_AGE_MS old: a day', () => {
@@ -76,5 +81,29 @@ describe('the legal page, against the code', () => {
 
     it('names every key the page keeps in the browser', () => {
         for (const key of [THEME_KEY, LANG_KEY, PAUSE_KEY, HINT_KEY]) expect(page).toContain(`<code>${key}</code>`);
+    });
+
+    // The firewall's rule is set in Vercel's dashboard, not in the code: the runbook's step 7 is its record
+    it("gives the firewall's window as the runbook sets it", () => {
+        const minutes = /keyed by IP, a fixed window of (\d+) minutes/.exec(read('docs/operations.md'))?.[1];
+        expect(minutes).toBeDefined();
+        expect(en.legal.keeps.network.gone).toContain(`${minutes} minutes`);
+        expect(fr.legal.keeps.network.gone).toContain(nb(Number(minutes), 'minutes'));
+    });
+
+    // GDPR Art. 12(3): the runbook's deadline for a visitor's request is the one the page gives
+    it('gives the month to answer a request as the runbook does', () => {
+        expect(read('docs/operations.md')).toContain('Answer within one month');
+        expect(en.legal.rights.dataText).toContain('within a month');
+        expect(fr.legal.rights.dataText).toContain('sous un mois');
+    });
+
+    // GDPR Art. 21(4): the right to object is shown apart from any other information
+    it('sets the right to object apart from the other rights', () => {
+        expect(page).toContain('<dt>{{legal.rights.object}}</dt>');
+        expect(en.legal.rights.objectText).toContain('at any time');
+        expect(fr.legal.rights.objectText).toContain('à tout moment');
+        expect(en.legal.rights.dataText).not.toMatch(/objection/i);
+        expect(fr.legal.rights.dataText).not.toMatch(/opposition/i);
     });
 });
