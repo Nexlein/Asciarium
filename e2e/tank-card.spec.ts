@@ -133,6 +133,8 @@ test.describe("a fish's card", () => {
         // The name grows past the card, as a wider font come in would make it: the card stays until the tank is laid
         // out again, as it is once a font comes in and the tank stops changing (src/tank/loop.ts)
         await page.evaluate(addRules, '.fish-own { letter-spacing: 4em }');
+        // Frames run, the tank not laid out yet: the card goes on placing itself by the name as last measured
+        await page.clock.runFor(RELAYOUT_WAIT / 2);
         expect(await covers()).toBe(true);
         await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')));
         await page.clock.runFor(RELAYOUT_WAIT);
