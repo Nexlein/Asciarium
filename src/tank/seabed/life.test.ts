@@ -146,6 +146,7 @@ describe('startLife', () => {
     });
 
     it('crosses along the sand some times and over the rocks others, either way', () => {
+        vi.spyOn(Math, 'random').mockImplementation(seeded(1));
         const { drawn, crab } = seabed();
         startLife(drawn, () => true);
         const crossings = Array.from({ length: 40 }, () => {
@@ -153,6 +154,7 @@ describe('startLife', () => {
             animation!.onfinish!();
             return String(animation!.keyframes[0]!.transform);
         });
+        vi.restoreAllMocks();
         expect(new Set(crossings)).toEqual(
             new Set([
                 'translate(0.0px, 0.0px)',
@@ -179,6 +181,18 @@ describe('startLife', () => {
         expect(Math.min(...stops)).toBeGreaterThanOrEqual(1800);
         expect(Math.max(...stops)).toBeLessThanOrEqual(3400);
         expect(Math.max(...stops) - Math.min(...stops)).toBeGreaterThan(800);
+    });
+
+    it('starts held while paused, and holds a new crossing begun then', () => {
+        const { drawn, moving, tentacles, crab } = seabed();
+        motion.paused = true;
+        startLife(drawn, () => true);
+        expect(new Set(all([moving, ...tentacles, crab]).map(({ playState }) => playState))).toEqual(
+            new Set(['paused'])
+        );
+        // The crossing after it, begun still paused: only the pause holds it, not the sight
+        crab.live[0]!.onfinish!();
+        expect(crab.live.map(({ playState }) => playState)).toEqual(['paused']);
     });
 
     it('holds a new crossing begun out of sight', () => {
