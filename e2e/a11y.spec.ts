@@ -1,10 +1,11 @@
 // What axe-core finds against WCAG 2.2 AA on each home and every other page, in each theme, on a computer and a phone:
 // as it loads, then on the home with the list of fish open on a fish, its card and its links, asked to report it, and
 // with a fish found by its link, as a first visit finds it, the hint under the words,
-// then with the maker open and a name and a link it refuses, then with the visitor's own links open and one refused.
+// then with the maker open and a name and a link it refuses, then with the visitor's own links open and one refused;
+// every other page also with its rows open.
 // axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it); motion is reduced, so it reads each
 // piece where it rests, not halfway in. Then what forced colours keep of the glass, the fish and the maker's swatches,
-// and on a phone, the size of every word in the tank. Keyboard and screen reader flows: tank-*.spec.ts.
+// and on a phone either way up, the size of every word in the tank. Keyboard and screen reader flows: tank-*.spec.ts.
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
 import type { Fish } from '../shared/fish.ts';
@@ -195,51 +196,54 @@ test.describe('a first visit', () => {
             });
 });
 
-// ADR 0010: on a phone, text reads at 14 px at least
-test('on a phone, every word in the tank is 14 px at least: with the list open, a card, your links, then the maker', async ({
-    page,
-    mobileOnly
-}) => {
-    mobileOnly('a phone');
-    const fish = linked();
-    await answer(page, { fish }, fish[2]);
-    await page.goto('/');
-    await expect(page.locator('.tank .fish')).toHaveCount(fish.length);
-    const list = page.getByRole('button', { name: en.tank.list });
-    await list.click();
-    await page.getByRole('option').nth(1).click();
-    expect(await smallWords(page)).toEqual([]);
-    // No card beside the list on a phone: closed, a tap on a fish a finger reaches shows its card, held still (reduced
-    // motion). A tap on the words or the water would put the card away. A fish beside the words may leave its card no
-    // clear place: a second tap lets it go, and the next fish is tried
-    await list.click();
-    const card = page.locator('.card');
-    let shown = false;
-    for (const one of await page.locator('.tank .fish').all()) {
-        const middle = await one.evaluate(reachedMiddle);
-        if (!middle) continue;
-        await page.touchscreen.tap(middle.x, middle.y);
-        shown = await expect(card)
-            .toBeVisible({ timeout: 1000 })
-            .then(
-                () => true,
-                () => false
-            );
-        if (shown) break;
-        await page.touchscreen.tap(middle.x, middle.y);
-    }
-    expect(shown, 'a fish a finger reaches, its card shown').toBe(true);
-    expect(await smallWords(page)).toEqual([]);
-    await page.getByRole('button', { name: en.links.edit }).click();
-    await expect(page.getByRole('form', { name: en.links.edit })).toBeVisible();
-    expect(await smallWords(page)).toEqual([]);
-    await answer(page, { fish });
-    await answerMaking(page);
-    await page.goto('/');
-    await (await openMaker(page)).name.fill('Bulle');
-    await expect(page.locator('.maker-tag').first()).toBeVisible();
-    expect(await smallWords(page)).toEqual([]);
-});
+// ADR 0010: on a phone, text reads at 14 px at least, either way up: on its side, an iPhone's 844×390, wide to the
+// layout (PHONE) but still held (HANDHELD in src/tank/screen.ts)
+for (const side of [false, true])
+    test(`on a phone${side ? ' on its side' : ''}, every word in the tank is 14 px at least: with the list open, a card, your links, then the maker`, async ({
+        page,
+        mobileOnly
+    }) => {
+        mobileOnly('a phone');
+        if (side) await page.setViewportSize({ width: 844, height: 390 });
+        const fish = linked();
+        await answer(page, { fish }, fish[2]);
+        await page.goto('/');
+        await expect(page.locator('.tank .fish')).toHaveCount(fish.length);
+        const list = page.getByRole('button', { name: en.tank.list });
+        await list.click();
+        await page.getByRole('option').nth(1).click();
+        expect(await smallWords(page)).toEqual([]);
+        // No card beside the list on a phone: closed, a tap on a fish a finger reaches shows its card, held still
+        // (reduced motion). A tap on the words or the water would put the card away. A fish beside the words may leave
+        // its card no clear place: a second tap lets it go, and the next fish is tried
+        await list.click();
+        const card = page.locator('.card');
+        let shown = false;
+        for (const one of await page.locator('.tank .fish').all()) {
+            const middle = await one.evaluate(reachedMiddle);
+            if (!middle) continue;
+            await page.touchscreen.tap(middle.x, middle.y);
+            shown = await expect(card)
+                .toBeVisible({ timeout: 1000 })
+                .then(
+                    () => true,
+                    () => false
+                );
+            if (shown) break;
+            await page.touchscreen.tap(middle.x, middle.y);
+        }
+        expect(shown, 'a fish a finger reaches, its card shown').toBe(true);
+        expect(await smallWords(page)).toEqual([]);
+        await page.getByRole('button', { name: en.links.edit }).click();
+        await expect(page.getByRole('form', { name: en.links.edit })).toBeVisible();
+        expect(await smallWords(page)).toEqual([]);
+        await answer(page, { fish });
+        await answerMaking(page);
+        await page.goto('/');
+        await (await openMaker(page)).name.fill('Bulle');
+        await expect(page.locator('.maker-tag').first()).toBeVisible();
+        expect(await smallWords(page)).toEqual([]);
+    });
 
 // Forced colours (a contrast theme on Windows) drop shadows and gradients, and keep a colour's see-through: the glass
 // keeps an edge and hides the water behind its words, and the fish stay apart from the floor
@@ -289,18 +293,26 @@ test('in forced colours, the maker has an edge and its swatches keep their colou
     expect(look.ring).toBe('solid');
 });
 
-/** Every other page in each language: the 404 today. */
+/** Every other page in each language (vite-plugins/pages.ts): the legal page and the 404. */
 const OTHERS = PAGES.filter((one) => one.path !== HOME).flatMap((one) =>
     LANGS.map((lang) => localizedPath(one.path, lang))
 );
 
 for (const path of OTHERS) {
     for (const theme of THEMES) {
-        test(`${path} in ${theme}: nothing against WCAG 2.2 AA`, async ({ page }) => {
+        test(`${path} in ${theme}: nothing against WCAG 2.2 AA, as it loads and with every row open`, async ({
+            page
+        }) => {
             await page.addInitScript(chooseTheme, theme);
             await page.goto(path);
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
             await page.evaluate(axe.source);
+            expect(await violations(page)).toEqual([]);
+            // A closed row (the legal page's <details>) hides its body from axe: each opened, it is read too
+            await page.evaluate(() => {
+                for (const row of document.querySelectorAll('details')) row.open = true;
+            });
+            await expect(page.locator('details:not([open])')).toHaveCount(0);
             expect(await violations(page)).toEqual([]);
         });
     }
