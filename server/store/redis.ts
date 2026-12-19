@@ -4,8 +4,8 @@
 // Redis runs whole.
 //
 // Keys: `fish:<id>` (hash: status, json, number; `restored`, when the owner last restored it, until its visitor
-// changes its links; `unlinked`, once the owner took its links off), `tank` (sorted set of the swimming fish's JSON by
-// number),
+// changes its links; `unlinked`, once the owner took its links off), `unlinked` (set of those fish's ids, for the
+// export), `tank` (sorted set of the swimming fish's JSON by number),
 // `fish-made` (counter), `nonce:<nonce>`, the limit counters, `reports:<id>:by` and `reports:<id>:blocks` (hashes of
 // reporter or block to the report's time, each field expiring on its own after the window: a network hash is never kept
 // longer, ADR 0006), `auto-hidden:<day>`, `moderation` (set of the ids that wait for the owner), `restoring` (while an
@@ -94,8 +94,8 @@ if redis.call('HEXISTS', KEYS[1], 'restored') == 1 then return 'flagged' end
 redis.call('SADD', KEYS[2], ARGV[1])
 return 'flagged'`;
 
-// The owner's changes (scripts/moderate.ts). KEYS: the fish, the tank, `moderation`, its two report keys; ARGV[1]: its
-// id. A fish hidden by the owner waits for him like one hidden by reports
+// The owner's changes (scripts/moderate.ts). KEYS: the fish, the tank, `moderation`, its two report keys, `unlinked`;
+// ARGV[1]: its id. A fish hidden by the owner waits for him like one hidden by reports
 const HIDE = `
 local status = redis.call('HGET', KEYS[1], 'status')
 if not status then return 'unknown' end
@@ -105,15 +105,17 @@ redis.call('ZREM', KEYS[2], redis.call('HGET', KEYS[1], 'json'))
 redis.call('SADD', KEYS[3], ARGV[1])
 return 'done'`;
 
-// The removal record keeps the status and the number: the number stays taken, and the maker's cookie reads `removed`
+// The removal record keeps the status and the number: the number stays taken, and the maker's cookie reads `removed`.
+// The links lock goes too, from the record and the set `unlinked`: a deleted fish has no links to lock (ADR 0062)
 const REMOVE = `
 local status = redis.call('HGET', KEYS[1], 'status')
 if not status then return 'unknown' end
 if status == 'removed' then return 'removed' end
 redis.call('ZREM', KEYS[2], redis.call('HGET', KEYS[1], 'json'))
 redis.call('HSET', KEYS[1], 'status', 'removed')
-redis.call('HDEL', KEYS[1], 'json', 'restored')
+redis.call('HDEL', KEYS[1], 'json', 'restored', 'unlinked')
 redis.call('SREM', KEYS[3], ARGV[1])
+redis.call('SREM', KEYS[6], ARGV[1])
 redis.call('DEL', KEYS[4], KEYS[5])
 return 'done'`;
 
@@ -127,16 +129,18 @@ redis.call('ZADD', KEYS[2], redis.call('HGET', KEYS[1], 'number'), redis.call('H
 redis.call('SREM', KEYS[3], ARGV[1])
 return 'done'`;
 
-// A fish's links changed (docs/adr/0033-links-on-a-fish.md). KEYS: the fish, the tank; ARGV: its number as read, its
-// JSON as it becomes, and "owner" when the owner takes them off, which a hidden fish allows too, and which marks the
-// fish `unlinked`: its visitor's changes are refused from then on. Only the links and the number ever change in a
-// fish's JSON: the same number means the rest is as read
+// A fish's links changed (docs/adr/0033-links-on-a-fish.md). KEYS: the fish, the tank, `unlinked`; ARGV: its number as
+// read, its JSON as it becomes, and "owner" when the owner takes them off, which a hidden fish allows too, and which
+// marks the fish `unlinked`: its visitor's changes are refused from then on. The set `unlinked` names it for the export
+// (ADR 0062). Only the links and the number ever change in a fish's JSON: the same number means the rest is as read
 const SET_LINKS = `
 local status = redis.call('HGET', KEYS[1], 'status')
 local owner = ARGV[3] == 'owner'
 if status ~= 'swimming' and (not owner or status ~= 'hidden') then return 'gone' end
 if redis.call('HGET', KEYS[1], 'number') ~= ARGV[1] then return 'changed' end
-if owner then redis.call('HSET', KEYS[1], 'unlinked', 1)
+if owner then
+    redis.call('HSET', KEYS[1], 'unlinked', 1)
+    redis.call('SADD', KEYS[3], string.sub(KEYS[1], 6))
 elseif redis.call('HEXISTS', KEYS[1], 'unlinked') == 1 then return 'locked'
 -- New links are not what the owner kept: his restore stops counting (REPORT, FLAG)
 else redis.call('HDEL', KEYS[1], 'restored') end
@@ -188,25 +192,26 @@ return 'done'`;
 // backup's digest for a day. While it holds that digest, the same backup's batches go on: a cut import run again writes
 // only the fish not there yet, so what the owner or a visitor changed since stays. The last batch leaves
 // `done:<digest>` for a day, so a run whose answer was lost, run again, says done. KEYS: `fish-made`, the tank,
-// `moderation`, `restoring`, then this batch's fish. ARGV: the digest, the numbers taken, 1 on the first batch, 1 on
-// the last, then each fish's status, JSON (empty for a removed one), number, and 1 when it waits for the owner
+// `moderation`, `restoring`, `unlinked`, then this batch's fish. ARGV: the digest, the numbers taken, 1 on the first
+// batch, 1 on the last, then each fish's status, JSON (empty for a removed one), number, 1 when it waits for the owner,
+// and 1 when the owner took its links off
 const LOAD = `
 local marker = redis.call('GET', KEYS[4])
 if marker == 'done:' .. ARGV[1] then return 'done' end
 if marker ~= ARGV[1] then
     if ARGV[3] ~= '1' then return 'not-empty' end
-    if tonumber(redis.call('GET', KEYS[1]) or '0') > 0 or redis.call('EXISTS', KEYS[2], KEYS[3]) > 0 then
+    if tonumber(redis.call('GET', KEYS[1]) or '0') > 0 or redis.call('EXISTS', KEYS[2], KEYS[3], KEYS[5]) > 0 then
         return 'not-empty'
     end
-    for i = 5, #KEYS do
+    for i = 6, #KEYS do
         if redis.call('EXISTS', KEYS[i]) == 1 then return 'not-empty' end
     end
     redis.call('SET', KEYS[1], ARGV[2])
     redis.call('SET', KEYS[4], ARGV[1], 'EX', ARGV[5])
 end
-for i = 5, #KEYS do
+for i = 6, #KEYS do
     if redis.call('EXISTS', KEYS[i]) == 0 then
-        local at = 4 * (i - 5) + 6
+        local at = 5 * (i - 6) + 6
         local status, json, number, id = ARGV[at], ARGV[at + 1], ARGV[at + 2], string.sub(KEYS[i], 6)
         if status == 'removed' then
             redis.call('HSET', KEYS[i], 'status', status, 'number', number)
@@ -215,6 +220,10 @@ for i = 5, #KEYS do
             if status == 'swimming' then redis.call('ZADD', KEYS[2], number, json) end
         end
         if ARGV[at + 3] == '1' then redis.call('SADD', KEYS[3], id) end
+        if ARGV[at + 4] == '1' then
+            redis.call('HSET', KEYS[i], 'unlinked', 1)
+            redis.call('SADD', KEYS[5], id)
+        end
     end
 end
 if ARGV[4] == '1' then redis.call('SET', KEYS[4], 'done:' .. ARGV[1], 'EX', ARGV[5]) end
@@ -349,7 +358,7 @@ export class RedisStore implements OwnerStore {
 
     /** Writes a fish's JSON with its new links, as SET_LINKS checks it: only a visitor's change is ever `locked`. */
     async #setLinks(fish: Fish, by: 'visitor' | 'owner'): Promise<'done' | 'gone' | 'changed' | 'locked'> {
-        const keys = [`fish:${fish.id}`, 'tank'];
+        const keys = [`fish:${fish.id}`, 'tank', 'unlinked'];
         const args = [fish.number, JSON.stringify(fish), by];
         return (await this.#one(evalCommand(SET_LINKS, keys, args))) as 'done' | 'gone' | 'changed' | 'locked';
     }
@@ -448,7 +457,7 @@ export class RedisStore implements OwnerStore {
     }
 
     async #change(script: string, id: string, ...more: number[]): Promise<OwnerOutcome> {
-        const keys = [`fish:${id}`, 'tank', 'moderation', `reports:${id}:by`, `reports:${id}:blocks`];
+        const keys = [`fish:${id}`, 'tank', 'moderation', `reports:${id}:by`, `reports:${id}:blocks`, 'unlinked'];
         return (await this.#one(evalCommand(script, keys, [id, ...more]))) as OwnerOutcome;
     }
 
@@ -519,9 +528,10 @@ export class RedisStore implements OwnerStore {
             await this.#readInto(others, states);
         } while (cursor !== '0');
         // Read last: a fish made meanwhile is left out, but its number stays taken
-        const [made, read] = await this.run([
+        const [made, read, unlinked] = await this.run([
             ['GET', 'fish-made'],
-            ['SMEMBERS', 'moderation']
+            ['SMEMBERS', 'moderation'],
+            ['SMEMBERS', 'unlinked']
         ]);
         const waiting = (read as string[]).toSorted();
         // A fish hidden after its page of the tank was read waits for the owner: its own key says so
@@ -529,6 +539,11 @@ export class RedisStore implements OwnerStore {
             waiting.filter((id) => states.get(id)?.status === 'swimming'),
             states
         );
+        // The fish whose links the owner took off, from one set (ADR 0062): a deleted one keeps its id and number only
+        for (const id of unlinked as string[]) {
+            const state = states.get(id);
+            if (state && state.status !== 'removed') states.set(id, { ...state, unlinked: true });
+        }
         return { version: 1, made: Number(made ?? 0), fish: [...states.values()].toSorted(byNumber), waiting };
     }
 
@@ -549,7 +564,7 @@ export class RedisStore implements OwnerStore {
         for (let batch = 0; batch < batches; batch += 1) {
             const fish = backup.fish.slice(batch * LOAD_BATCH, (batch + 1) * LOAD_BATCH);
             const ids = fish.map((state) => idAndNumber(state).id);
-            const keys = ['fish-made', 'tank', 'moderation', 'restoring', ...ids.map((id) => `fish:${id}`)];
+            const keys = ['fish-made', 'tank', 'moderation', 'restoring', 'unlinked', ...ids.map((id) => `fish:${id}`)];
             const args = [
                 digest,
                 backup.made,
@@ -559,12 +574,13 @@ export class RedisStore implements OwnerStore {
                 ...fish.flatMap((state, at) => {
                     const waiting = waits.has(ids[at] ?? '') ? 1 : 0;
                     return state.status === 'removed'
-                        ? ['removed', '', state.number, waiting]
+                        ? ['removed', '', state.number, waiting, 0]
                         : [
                               state.status,
                               JSON.stringify(cleanFish(state.fish, state.fish.number)),
                               state.fish.number,
-                              waiting
+                              waiting,
+                              state.unlinked ? 1 : 0
                           ];
                 })
             ];

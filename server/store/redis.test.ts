@@ -185,6 +185,24 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             expect(await store.load({ ...backup, fish: [{ status: 'removed', id: swimming.id, number: 0 }] })).toBe(
                 'not-empty'
             );
+            // Only the set of the fish whose links were taken off
+            const emptied = await fresh();
+            await emptied.run([['SADD', 'unlinked', swimming.id]]);
+            expect(await emptied.load(backup)).toBe('not-empty');
+        });
+
+        it('takes the links lock off a deleted fish: its record and the set forget it', async () => {
+            const store = await fresh();
+            const fish = await store.create({ ...newFish('Unlinked'), links: { github: 'Nexlein' } });
+            expect(await store.unlink(fish.id)).toBe('done');
+            expect(await store.run([['SISMEMBER', 'unlinked', fish.id]])).toEqual([1]);
+            expect(await store.remove(fish.id)).toBe('done');
+            expect(
+                await store.run([
+                    ['SISMEMBER', 'unlinked', fish.id],
+                    ['HEXISTS', `fish:${fish.id}`, 'unlinked']
+                ])
+            ).toEqual([0, 0]);
         });
 
         it('loads a full request of fish and more, each request under a megabyte; a cut import run again keeps what changed since', async () => {
@@ -193,7 +211,11 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             const fish = Array.from({ length: LOAD_BATCH + 1 }, (_, number): FishState => {
                 const made = cleanFish(newFish(`Fish ${number}`), number);
                 if (number % 7 === 0) return { status: 'removed', id: made.id, number };
-                return number % 5 === 1 ? { status: 'hidden', fish: made } : { status: 'swimming', fish: made };
+                // A few fish in each batch whose links the owner took off
+                const marked = number % 11 === 3 ? { unlinked: true as const } : {};
+                return number % 5 === 1
+                    ? { status: 'hidden', fish: made, ...marked }
+                    : { status: 'swimming', fish: made, ...marked };
             });
             const waiting = fish.flatMap((state) => (state.status === 'hidden' ? [state.fish.id] : [])).toSorted();
             const next = fish.length + 100;
@@ -261,7 +283,8 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
                 return fetch(input, init);
             });
             expect(await store.backup()).toEqual(backup);
-            // 3 pages of the tank, a few SCAN pages, the 2 fish not swimming, then the count and the waiting list
+            // 3 pages of the tank, a few SCAN pages, the 2 fish not swimming, then the count, the waiting list and the
+            // fish whose links were taken off
             expect(commands).toBeLessThan(20);
         });
 

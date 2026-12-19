@@ -62,9 +62,12 @@ export class MemoryStore implements OwnerStore {
 
     find(id: string): Promise<FishState | undefined> {
         const state = this.#fish.get(id);
-        return Promise.resolve(
-            state && state.status !== 'removed' && this.#unlinked.has(id) ? { ...state, unlinked: true } : state
-        );
+        return Promise.resolve(state && this.#marked(id, state));
+    }
+
+    /** A fish's state, marked `unlinked` once the owner took its links off; a deleted fish keeps id and number only. */
+    #marked(id: string, state: FishState): FishState {
+        return state.status !== 'removed' && this.#unlinked.has(id) ? { ...state, unlinked: true } : state;
     }
 
     create(fish: Omit<Fish, 'number'>): Promise<Fish> {
@@ -199,6 +202,8 @@ export class MemoryStore implements OwnerStore {
         this.#moderation.delete(id);
         this.#reports.delete(id);
         this.#restored.delete(id);
+        // A deleted fish has no links to lock: its record keeps its id and number only (ADR 0062)
+        this.#unlinked.delete(id);
         return Promise.resolve('done');
     }
 
@@ -234,7 +239,7 @@ export class MemoryStore implements OwnerStore {
         return Promise.resolve({
             version: 1,
             made: this.#made,
-            fish: [...this.#fish.values()].toSorted(byNumber),
+            fish: [...this.#fish].map(([id, state]) => this.#marked(id, state)).toSorted(byNumber),
             waiting: [...this.#moderation].toSorted()
         });
     }
@@ -253,6 +258,7 @@ export class MemoryStore implements OwnerStore {
                     ? { status: 'removed', id: state.id, number: state.number }
                     : { status: state.status, fish: cleanFish(state.fish, state.fish.number) }
             );
+            if (state.status !== 'removed' && state.unlinked) this.#unlinked.add(state.fish.id);
         }
         for (const id of backup.waiting) this.#moderation.add(id);
         return Promise.resolve('done');
