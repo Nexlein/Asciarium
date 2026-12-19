@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-19
-- Links: supersedes [ADR 0041](0041-the-tank-s-cursors.md), partly; [ADR 0018](0018-tank-engine.md); fix/w6-perf (wave 6 audit, findings I1, I3, I4, I5)
+- Links: supersedes [ADR 0041](0041-the-tank-s-cursors.md), partly; [ADR 0018](0018-tank-engine.md); [#138](https://github.com/Nexlein/Asciarium/pull/138)
 
 ## Context
 
