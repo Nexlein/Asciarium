@@ -39,3 +39,10 @@ A third language is more than a dictionary. Beyond `Lang`, `LANGS`, `LOCALES` an
 - **The tests and notes**: e2e specs name `/fr/` and French words, and `CLAUDE.md` says "EN + FR".
 - **Names** take Latin script only ([ADR 0004](0004-moderation.md)): a language in another script cannot name its fish in it.
 - **Fonts**: the head script preloads the Latin font subsets only (`vite-plugins/head.ts`); others load later, by `unicode-range`.
+- **Typography checks**: `src/i18n/dictionaries.test.ts` writes its punctuation and number-spacing rules for English and French by name, so a third language's typography goes unchecked.
+- **The legal page**: `src/i18n/legal.test.ts` imports the English and French dictionaries by name, so a third one's legal numbers go unchecked; `legal.html` starts a sentence with `__Host-fish` before the translated words, and puts the list of keys and its punctuation after a translated lead-in, which a language with another word order cannot follow.
+- **The share image**: `public/og-image-<lang>.png`, drawn by `npm run media:brand` (`vite-plugins/pages.test.ts` fails without it).
+
+## Errata
+
+- 2026-12-19, Consequences: the list lacked the typography checks, the legal page and the share image → added (the final audit, axes E and H).
