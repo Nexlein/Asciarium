@@ -137,7 +137,7 @@ test.describe("a fish's links", () => {
         await page.getByRole('option').nth(1).click();
         await expect(
             page.getByRole('list', { name: 'Liens de Nemo' }).getByRole('link', { name: /^GitHub/ })
-        ).toHaveAccessibleName('GitHub Nexlein (nouvel onglet)');
+        ).toHaveAccessibleName("GitHub Nexlein (s'ouvre dans un nouvel onglet)");
     });
 });
 

@@ -58,7 +58,7 @@ describe('a count, in each language', () => {
         ['en', 2, '2 fish', '2 fish come to eat.', '2 fish have this link.', '2 days in the tank'],
         ['en', 1_000_000, '1000000 fish', '1000000 fish come to eat.', '1000000 fish have this link.', '1000000 days'],
         ['fr', 0, "Aucun poisson pour l'instant.", "Aucun poisson n'a faim.", "Aucun poisson n'a ce lien.", 'arrivé'],
-        ['fr', 1, '1\u00a0poisson', '1\u00a0poisson vient manger.', 'Un poisson a ce lien.', '1\u00a0jour dans'],
+        ['fr', 1, '1\u00a0poisson', 'Un poisson vient manger.', 'Un poisson a ce lien.', '1\u00a0jour dans'],
         [
             'fr',
             2,
@@ -86,7 +86,7 @@ describe('a count, in each language', () => {
         ['en', 1, '1 fish swims in the tank: Nemo.'],
         ['en', 2, '2 fish swim in the tank: Nemo and Nemo.'],
         ['en', 1_000_000, '1000000 fish swim in the tank, including Nemo, Nemo and Nemo.'],
-        ['fr', 1, "1\u00a0poisson nage dans l'aquarium\u00a0: Nemo."],
+        ['fr', 1, "Un seul poisson nage dans l'aquarium\u00a0: Nemo."],
         ['fr', 2, "2\u00a0poissons nagent dans l'aquarium\u00a0: Nemo et Nemo."],
         ['fr', 1_000_000, "1000000\u00a0poissons nagent dans l'aquarium, dont Nemo, Nemo et Nemo."]
     ] as const)('%s, %i fish described: %j', (lang, count, described) => {
@@ -108,7 +108,7 @@ describe('the described image', () => {
         expect(describedText(names.slice(0, 2), 'fr')).toBe(
             "2\u00a0poissons nagent dans l'aquarium\u00a0: Nemo et Ada."
         );
-        expect(describedText(['Bulle'], 'fr')).toBe("1\u00a0poisson nage dans l'aquarium\u00a0: Bulle.");
+        expect(describedText(['Bulle'], 'fr')).toBe("Un seul poisson nage dans l'aquarium\u00a0: Bulle.");
     });
 
     it('names the first three among more', () => {
@@ -355,10 +355,10 @@ describe('making a fish, in words', () => {
 describe("a fish's links, in words", () => {
     it('says why a link is refused, naming its kind when it is no address of that kind', () => {
         expect(linkErrorText('linkedin', 'not-a-link', 'en')).toBe(
-            'Not a LinkedIn profile: paste its address, or just the name in it.'
+            'Not a LinkedIn profile: paste its address, or just the username in it.'
         );
         expect(linkErrorText('github', 'not-a-link', 'fr')).toBe(
-            "Ce n'est pas un compte GitHub\u00a0: collez son adresse ou votre identifiant."
+            "Ce n'est pas un compte GitHub\u00a0: collez son adresse, ou seulement l'identifiant qu'elle contient."
         );
         expect(linkErrorText('site', 'not-a-link', 'en')).toBe('Not a web address.');
         expect(linkErrorText('site', 'not-https', 'fr')).toBe('Adresses https uniquement.');
@@ -367,12 +367,12 @@ describe("a fish's links, in words", () => {
     });
 
     it('says what became of the links sent', () => {
-        expect(linksText('saved', 'en')).toBe('Links saved. Others see them within a minute.');
+        expect(linksText('saved', 'en')).toBe('Links saved. Visitors who open the page see them within a minute.');
         expect(linksText('bad-link', 'fr')).toBe("Vos liens n'ont pas été enregistrés\u00a0: l'un d'eux a été refusé.");
-        expect(linksText('no-fish', 'en')).toBe('Your fish no longer swims: its links cannot change.');
-        expect(linksText('too-many', 'fr')).toBe("Trop de changements aujourd'hui. Réessayez demain.");
+        expect(linksText('no-fish', 'en')).toBe('Your fish no longer swims: you can no longer change its links.');
+        expect(linksText('too-many', 'fr')).toBe("Trop de modifications aujourd'hui. Réessayez demain.");
         expect(linksText('links-locked', 'en')).toBe(
-            "Your fish's links were taken off by the tank's owner: they no longer change."
+            "The publisher took your fish's links off: you can no longer change them."
         );
         expect(linksText('failed', 'en')).toBe('The links could not be saved. Try again.');
     });
@@ -431,9 +431,9 @@ describe('the line said once a pinch has fallen in', () => {
         expect(fedText(1, 'en')).toBe('1 fish comes to eat.');
         expect(fedText(0, 'en')).toBe('No fish is hungry.');
         expect(fedText(3, 'fr')).toBe('3\u00a0poissons viennent manger.');
-        expect(fedText(1, 'fr')).toBe('1\u00a0poisson vient manger.');
+        expect(fedText(1, 'fr')).toBe('Un poisson vient manger.');
         expect(fedText(0, 'fr')).toBe("Aucun poisson n'a faim.");
-        expect(fullText('en')).toBe('Enough food in the water for now.');
-        expect(fullText('fr')).toBe("Assez de nourriture dans l'eau pour l'instant.");
+        expect(fullText('en')).toBe('There is enough food in the water already.');
+        expect(fullText('fr')).toBe("Il y a déjà assez à manger dans l'eau.");
     });
 });

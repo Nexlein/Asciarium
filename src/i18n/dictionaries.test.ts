@@ -1,4 +1,6 @@
 // Every text has words; the lookup finds texts only, never a group or a property every object has.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LANG, LANGS } from '../core/lang.ts';
 import { DICTIONARIES, WORDS, lookup } from './dictionaries.ts';
@@ -45,6 +47,12 @@ describe('the dictionaries', () => {
             for (const [key, text] of english) expect(placeholders(other.get(key)), key).toEqual(placeholders(text));
         }
     );
+
+    // A bare U+00A0 looks like a space: a search for the visible text misses it, and a review cannot see it
+    it.each(['en.ts', 'fr.ts'])('%s writes each no-break space as \\u00a0, never the bare character', (file) => {
+        const source = readFileSync(resolve(import.meta.dirname, file), 'utf8');
+        expect(source.split('\n').filter((line) => /[\u00a0\u202f]/.test(line))).toEqual([]);
+    });
 
     it('French holds a number to the word after it with a no-break space: "24\u00a0poissons", "{max}\u00a0caractères"', () => {
         for (const [key, text] of texts(DICTIONARIES.fr))
