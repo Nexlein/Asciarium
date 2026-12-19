@@ -2,8 +2,11 @@
  * The legal page (legal.html): the 404's shell and frame (base.css) over a column of reading width, and its one bold
  * piece, the list of what the tank keeps, on a pane of the tank's glass. Each row is a native <details> led by an ASCII
  * glyph in --signal, its item, who sees it and how long in --muted, and [+] or [-]. Nothing moves: a row opens at once,
- * as <details> does, so reduced motion and the visitor's pause have nothing to hold.
+ * as <details> does, so reduced motion and the visitor's pause have nothing to hold. The page base comes in here, so
+ * the page loads one stylesheet.
  */
+
+@import './base.css';
 
 .legal {
     width: 100%;
