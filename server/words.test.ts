@@ -19,14 +19,17 @@ function refused(raw: string): boolean {
     return isRefusedName(result.name);
 }
 
-/** How long checking these names takes: the fastest of a few rounds, so a busy moment counts in none of them. */
-function timeChecks(names: readonly string[]): number {
-    const rounds = Array.from({ length: 5 }, () => {
-        const start = performance.now();
-        for (let run = 0; run < 20; run += 1) for (const name of names) isRefusedName(name);
-        return performance.now() - start;
-    });
-    return Math.min(...rounds);
+/** How long checking each set of names takes: the fastest of a few rounds, the sets taking turns, so a busy moment
+ * counts in neither, and never in one set alone. */
+function timeChecks(sets: readonly (readonly string[])[]): number[] {
+    const fastest = sets.map(() => Infinity);
+    for (let round = 0; round < 5; round += 1)
+        for (const [at, names] of sets.entries()) {
+            const start = performance.now();
+            for (let run = 0; run < 20; run += 1) for (const name of names) isRefusedName(name);
+            fastest[at] = Math.min(fastest[at] ?? Infinity, performance.now() - start);
+        }
+    return fastest;
 }
 
 describe('isRefusedName', () => {
@@ -404,9 +407,10 @@ describe('isRefusedName', () => {
     it('checks the hardest names of the longest length about as fast as plain names', () => {
         const hardest = ['aaaaaaaaaaaaaaab', 'a b c d e f g h', 'aBaBaBaBaBaBaBaB', 's.h.i.t.a.n.c.h'];
         const plain = ['Bubbles the fish', 'Nemo and Dory ok', 'Captain Finnegan', 'Little Blue Tang'];
-        timeChecks(plain);
+        timeChecks([plain]);
         // They take about as long as plain names of the same length; catastrophic backtracking makes them many times
         // slower. Both are measured on the same machine in the same run, so a slow or busy machine never fails it
-        expect(timeChecks(hardest)).toBeLessThan(3 * timeChecks(plain));
+        const [hard = 0, easy = 0] = timeChecks([hardest, plain]);
+        expect(hard).toBeLessThan(3 * easy);
     });
 });
