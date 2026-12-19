@@ -39,7 +39,7 @@ import type { Living, Seabed } from './types.ts';
 
 /** The grid's rows: the highest a rock and what stands on it reach, over the highest dune. */
 const ROWS = 24;
-/** The footer's sediment, in rows, and its grains: a dot at `dot` of the draws, else a colon at `colon`, else a tick. */
+/** The footer's sediment in rows, and its grains: a dot at `dot` of the draws, else a colon at `colon`, else a tick. */
 const SEDIMENT = { rows: 10, dot: 0.6, colon: 0.6 } as const;
 /** How far the scenes keep from the floor's sides, less the budget's overhang, and from each other, in columns. */
 const SIDE = 3;

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { device, screen } from './screen.ts';
 import { mediaOf } from './screen-fixture.ts';
 
-/** A window of `width` by `height` CSS pixels, a finger its pointer when `touch`: the screen and the device it reads. */
+/** A window of `width` by `height` CSS pixels, a finger its pointer when `touch`: the screen and device it reads. */
 function windowOf(width: number, height: number, touch: boolean) {
     vi.stubGlobal('window', { matchMedia: mediaOf({ width, height, touch }) });
     return { screen: screen(), device: device() };

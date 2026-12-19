@@ -1,9 +1,9 @@
-// The docs' clips and the download's postcard, for the eye, not a test (npm run media:clips, scripts/clips.ts): the tank
-// swimming as a swap comes, each way a made fish goes into the water, the page arriving, a swap on a phone, a pinch
-// eaten, a half-turn. Each one is the production build in Chromium, recorded by Playwright (`video`), the API answered
-// (answers.ts), the day fixed and the page's random seeded, so a run draws much the same; motion on, as a visitor's.
-// Each clip's moment is marked as it comes, in seconds of its recording; scripts/clips.ts cuts that much into a GIF in
-// docs/media/. The postcard is the download itself, saved beside the videos for the script to size.
+// The docs' clips and the download's postcard, for the eye, not a test (npm run media:clips, scripts/clips.ts): the
+// tank swimming as a swap comes, each way a made fish goes into the water, the page arriving, a swap on a phone, a
+// pinch eaten, a half-turn. Each one is the production build in Chromium, recorded by Playwright (`video`), the API
+// answered (answers.ts), the day fixed and the page's random seeded, so a run draws much the same; motion on, as a
+// visitor's. Each clip's moment is marked as it comes, in seconds of its recording; scripts/clips.ts cuts that much
+// into a GIF in docs/media/. The postcard is the download itself, saved beside the videos for the script to size.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -39,7 +39,7 @@ const TAIL = 0.5;
 const MARGIN = 0.5;
 /** Seconds a made fish is seen swimming in the tank once wholly in sight. */
 const SEEN = 1.5;
-/** The longest a swap may take to come: the longest wait between two (src/tank/world/school.ts), in the world's time. */
+/** The longest a swap may take to come: the longest gap between two (src/tank/world/school.ts), in the world's time. */
 const SWAP_TIMEOUT = simWait(SWAP_WAIT[1]);
 /** A whole screen's GIF width, in pixels: about the width the README shows it at. A phone's, about as tall. */
 const WHOLE = 640;

@@ -157,6 +157,7 @@ One row per test file, by area; the test names say the rest.
 | `src/ui/storage.test.ts`              | blocked storage never throws                                                                                                                                                |
 | `tests/api.test.ts`                   | one function, the rewrite, routes as in `docs/api.md`                                                                                                                       |
 | `tests/browser-floor.test.ts`         | no API newer than the browser floor in `src/` or `shared/` (`docs/architecture.md`)                                                                                         |
+| `tests/comments.test.ts`              | every comment line within 120 columns, in tracked TypeScript, CSS and HTML (Prettier leaves comments as written)                                                            |
 | `tests/docs.test.ts`                  | links, paths, scripts, tables match the repo; `docs/media/` holds only what a doc shows, under `MAX_BYTES`; pictures centred, width set, not upscaled, pairs at one height  |
 | `tests/headers.test.ts`               | CSP and the head script's hash, headers, redirects, cache, `security.txt`                                                                                                   |
 | `tests/imports.test.ts`               | relative imports name the `.ts` file; `src/tank/world/` imports only itself and `shared/`, its tests a listed few more                                                      |

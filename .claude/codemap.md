@@ -40,7 +40,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **clips.ts** (118) — The docs' clips (e2e/clips.spec.ts): the production build in Chromium, each moment recorded by Playwright as the gallery's floors are dra...
   - exports: CLIPS, MEDIA, POSTCARD_FILE, Clip, MAX_BYTES
   - → tank/card/postcard
-- **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
+- **codemap.ts** (120) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
 - **cursors.ts** (41) — The tank's cursors (src/tank/pixel-art/cursors.ts) written out: each one in each theme at the page's size and at twice it, in public/curs...
   - exports: CURSORS_OUT, cursorOutputs
   - → tank/pixel-art/cursors
@@ -91,7 +91,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ROUTES, answer
   - → shared/api, server/http, server/instance-limit, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/routes/search, server/serve, server/settings
   - ← api/index, vite-plugins/api
-- **rules.ts** (88) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
+- **rules.ts** (89) — The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores take them as argume...
   - exports: BODY_MAX, COOKIE_MAX_AGE_S, LIST_SIZE, LIMITS, INSTANCE_LIMITS, REPORTS, REPORTER_MIN_AGE_MS, LIST_CACHE, MISSING_CACHE, HEALTH_CACHE, WRITES_REFUSED_SHOWN_MS, SEARCH_MOST, SEARCH_LIMITS
   - → shared/time
   - ← scripts/moderate, server/cookie, server/http, server/instance-limit, server/limits, server/routes/fish, server/routes/health, server/routes/report, server/routes/search, server/serve, server/store/contract, server/store/redis
@@ -106,7 +106,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **sign.ts** (15) — Signatures for the cookie and the form token, and the network hash: HMAC-SHA256, one key per purpose ([ADR 0003](../docs/adr/0003-one-fis...
   - exports: sign, sameSignature
   - ← server/cookie, server/form-token, server/network
-- **words.ts** (181) — The word check of a name ([ADR 0004](../docs/adr/0004-moderation.md)), on the server only: it runs after `checkName` (shared/name.ts) has...
+- **words.ts** (182) — The word check of a name ([ADR 0004](../docs/adr/0004-moderation.md)), on the server only: it runs after `checkName` (shared/name.ts) has...
   - exports: isRefusedName, isRefusedLinkText, holdsSiteName
   - → shared/name, server/words/extra, server/words/ldnoobw
   - ← server/links, server/routes/fish
@@ -120,7 +120,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **fixtures.ts** (168) — What the route tests share: settings with fixed keys around a store that records each call (a refused request must cost no Redis command)...
   - exports: NOW, ISSUED, WatchedStore, RemovedStore, FailedCreateStore, watched, cookieFor, request, newFishBody
   - → server/cookie, server/form-token, server/settings, server/store/memory, server/store/store, shared/fish, shared/links, shared/search, shared/site, tests/fixtures
-- **form-token.ts** (9) — GET /api/form-token: a token for the form, fetched when it opens; no Redis ([ADR 0007](../../docs/adr/0007-no-captcha.md)).
+- **form-token.ts** (10) — GET /api/form-token: a token for the form, fetched when it opens; no Redis ([ADR 0007](../../docs/adr/0007-no-captcha.md)).
   - exports: formToken
   - → shared/api, server/form-token, server/http, server/settings
   - ← server/router
@@ -132,7 +132,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: me, changeLinks
   - → shared/api, server/cookie, server/http, server/limits, server/links, server/network, server/settings
   - ← server/router
-- **report.ts** (42) — POST /api/report: a visitor whose own fish swims reports another fish ([API](../../docs/api.md#reporting)).
+- **report.ts** (43) — POST /api/report: a visitor whose own fish swims reports another fish ([API](../../docs/api.md#reporting)).
   - exports: report
   - → shared/fish, shared/time, server/cookie, server/http, server/limits, server/network, server/rules, server/settings
   - ← server/router
@@ -150,7 +150,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **contract.ts** (667) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
   - exports: storeContract
   - → shared/fish, shared/time, server/rules, server/store/store, tests/fixtures
-- **memory.ts** (274) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
+- **memory.ts** (275) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
   - → shared/fish, shared/links, shared/search, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
@@ -165,7 +165,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: backup.test.ts, memory.test.ts, redis.test.ts
 
 ## server/words
-- **extra.ts** (307) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
+- **extra.ts** (308) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
   - exports: SITE_NAMES, RESERVED_ANYWHERE, RESERVED_WORDS, ANYWHERE_EVEN_SHORT, OWNER_WORDS, WHOLE_WORDS, ALLOWED
   - ← server/words
 - **ldnoobw.ts** (508) — Content warning: offensive words, kept here only so names can be checked against them.
@@ -664,7 +664,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: NEMO, newFish, numbered, latest, member, isDrawing
   - → shared/fish, tank/world/cast
   - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract, tank/attention-fixture, vite-plugins/api
-- tests: api.test.ts, browser-floor.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, tank-css.test.ts, themes.test.ts, tokens.test.ts
+- tests: api.test.ts, browser-floor.test.ts, comments.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, tank-css.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins
 - **api.ts** (118) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...

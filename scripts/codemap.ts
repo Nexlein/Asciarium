@@ -72,7 +72,8 @@ const info = new Map<string, FileInfo>(
         return [
             f,
             {
-                lines: src.split('\n').length - (src.endsWith('\n') ? 1 : 0), // the last newline ends a line, it starts none
+                // The last newline ends a line, it starts none
+                lines: src.split('\n').length - (src.endsWith('\n') ? 1 : 0),
                 purpose: purpose(src),
                 exports: exportsOf(src),
                 imports: importsOf(f, src)

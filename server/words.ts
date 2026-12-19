@@ -1,13 +1,14 @@
 // The word check of a name ([ADR 0004](../docs/adr/0004-moderation.md)), on the server only: it runs after `checkName`
 // (shared/name.ts) has accepted the name, so every letter already folds to ASCII and no look-alike can hide a word.
 //
-// A name is cut into words at spaces and signs, and where a small letter meets a capital (BigFish: big, fish); each word
-// folds as `foldName` does (lower case, accents off, æ to ae). Leetspeak stands for its letters (5h1t, nlgger, fvck),
-// and a letter may repeat (fuuuck).
+// A name is cut into words at spaces and signs, and where a small letter meets a capital (BigFish: big, fish); each
+// word folds as `foldName` does (lower case, accents off, æ to ae). Leetspeak stands for its letters (5h1t, nlgger,
+// fvck), and a letter may repeat (fuuuck).
 // - Listed words of 5 letters or more, and reserved names, are refused anywhere, across words too (b-a-s-t-a-r-d).
 // - The strongest short words are refused inside any word (Fishfuck), not across two (Fish It swims).
 // - Every short word, the reserved words and the owner's whole words are refused as whole words, alone or spelled over
-//   several words in a row (Ass, A S S, BigAss, Fuc K, Dumbass; not Assia, Classic or Big Asset). Digits may stand around them (Ass2), not alone (Fish 455).
+//   several words in a row (Ass, A S S, BigAss, Fuc K, Dumbass; not Assia, Classic or Big Asset). Digits may stand
+//   around them (Ass2), not alone (Fish 455).
 // An allowed word excuses only a match that lies wholly inside it, within one word of the name: Twinkle and Therapist
 // swim; Twinklefuck, Shitanche and The Rapist do not. An allowed entry of several words matches them whole, in a row.
 // The lists cover English and French only, the site's two languages: a third needs its own list

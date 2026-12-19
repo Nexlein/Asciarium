@@ -1,5 +1,6 @@
 // POST /api/report: a visitor whose own fish swims reports another fish ([API](../../docs/api.md#reporting)). The same
-// first checks as making a fish, then the cookie; the store judges the report ([ADR 0004](../../docs/adr/0004-moderation.md)).
+// first checks as making a fish, then the cookie; the store judges the report
+// ([ADR 0004](../../docs/adr/0004-moderation.md)).
 import { isFishId } from '../../shared/fish.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import { readCookie } from '../cookie.ts';

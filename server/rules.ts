@@ -6,7 +6,8 @@ import { DAY_MS, DAY_S } from '../shared/time.ts';
 /** Largest request body, in bytes ([ADR 0007](../docs/adr/0007-no-captcha.md)). */
 export const BODY_MAX = 2048;
 
-/** The "my fish" cookie lives 400 days, renewed on each visit ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)). */
+/** The "my fish" cookie lives 400 days, renewed on each visit
+ * ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)). */
 export const COOKIE_MAX_AGE_S = 400 * DAY_S;
 
 /** How many fish the list holds: the latest ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */
@@ -63,8 +64,8 @@ export const REPORTS = {
 export const REPORTER_MIN_AGE_MS = DAY_MS;
 
 /** What the edge keeps: the list 15 seconds, then up to 45 more while it fetches the next, and a day while the store
- * fails ([ADR 0024](../docs/adr/0024-keep-the-list-when-the-store-fails.md)); the health 5 minutes, never past a failure,
- * so the uptime check sees one ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */
+ * fails ([ADR 0024](../docs/adr/0024-keep-the-list-when-the-store-fails.md)); the health 5 minutes, never past a
+ * failure, so the uptime check sees one ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */
 export const LIST_CACHE = 's-maxage=15, stale-while-revalidate=45, stale-if-error=86400';
 /** A fish asked for by its number is kept as the list is (`LIST_CACHE`); none swimming with it, as long, never past a
  * failure: a fish made meanwhile shows within a minute, and a number asked again and again costs the store once a

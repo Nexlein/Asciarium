@@ -53,7 +53,7 @@ function smallWords(page: Page) {
                 .map((node) => node.textContent)
                 .join('')
                 .trim();
-            // The seabed is a drawing made of characters, hidden from assistive tech: a creature's eyes (ºº) are no word
+            // The seabed is a drawing of characters, hidden from assistive tech: a creature's eyes (ºº) are no word
             if (
                 !/\p{L}{2}|\p{N}/u.test(own) ||
                 !element.checkVisibility() ||

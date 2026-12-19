@@ -25,11 +25,11 @@ interface Watch {
  * src/tank/arrivals.ts). */
 const SEED = 12;
 /** When, on that seed, a fish swims out past a wall where the mouse can reach it alone (leaving), in the tank's time:
- * found once by looking every LOOK_STEP, in the middle of the stretch it stays so (42.8 to 43.8 s). A change to what the
- * world draws (`world.random`) or to the tank's layout (its size, the bar, the words, a fish's width) moves it on every
- * engine at once. To find it again: in the second test, in place of its first runFor, run LOOK_STEP at a time from 0
- * to 60 s and note each time `leaving` gives a spot; take the middle of a stretch of several steps, check that the
- * first test still sees a fish gone past a wall and one faded in its minute (or try the next seed), then remove the
+ * found once by looking every LOOK_STEP, in the middle of the stretch it stays so (42.8 to 43.8 s). A change to what
+ * the world draws (`world.random`) or to the tank's layout (its size, the bar, the words, a fish's width) moves it on
+ * every engine at once. To find it again: in the second test, in place of its first runFor, run LOOK_STEP at a time
+ * from 0 to 60 s and note each time `leaving` gives a spot; take the middle of a stretch of several steps, check that
+ * the first test still sees a fish gone past a wall and one faded in its minute (or try the next seed), then remove the
  * loop. */
 const OUT_PAST_A_WALL = 43_300;
 /** How long before it the test looks first, to tell which way each fish heads. */
@@ -122,13 +122,13 @@ test.describe('fish coming and going', () => {
         await page.clock.runFor(60_000);
         const width = page.viewportSize()?.width ?? 0;
         const { gone, came, fewest, most } = await page.evaluate<Watch>('watch');
-        // A swap's fish overlap: one leaving, one coming, a second leaving past a wall perhaps; or the new one not in yet
+        // A swap's fish overlap: one leaving, one coming, maybe a second leaving past a wall; or the new one not in yet
         expect(fewest).toBeGreaterThanOrEqual(23);
         expect(most).toBeLessThanOrEqual(26);
         expect(gone.length).toBeGreaterThanOrEqual(2);
         expect(came).toBeGreaterThanOrEqual(2);
-        // Each left its way, as last seen a frame before it went: past a wall, little of it within the screen's edge (the
-        // tank's margin, 16 px, and a little more); or faded nearly out (a fade of 1.2 s, a frame before its end)
+        // Each left its way, as last seen a frame before it went: past a wall, little of it within the screen's edge
+        // (the tank's margin, 16 px, and a little more); or faded nearly out (a fade of 1.2 s, a frame before its end)
         for (const box of gone) expect(box.right < 30 || box.left > width - 30 || box.opacity < 0.45).toBe(true);
         // Past a wall at least once
         expect(gone.some((box) => box.opacity === 1)).toBe(true);

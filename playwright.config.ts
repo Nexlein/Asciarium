@@ -51,7 +51,7 @@ export default defineConfig({
     projects: [
         { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
         { name: 'mobile', use: { ...devices['Pixel 7'] } },
-        // The other engines run in CI only (locally: npx playwright install firefox webkit, then CI=1 npx playwright test)
+        // Other engines run in CI only (locally: npx playwright install firefox webkit, then CI=1 npx playwright test)
         ...(CI
             ? [
                   // Without form history: Firefox keeps it across a worker's tests, and a link one test sent would be

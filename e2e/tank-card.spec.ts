@@ -152,7 +152,7 @@ test.describe("a fish's card", () => {
             const only = latest(1);
             let known = false;
             await answer(page, { fish: only });
-            // /api/me does not answer as the tank loads, then names this fish: the tank asks again once the network is back
+            // /api/me fails (503) as the tank loads, then names this fish: the tank asks again once the network is back
             await page.route('**/api/me', (route) =>
                 route.fulfill(
                     known ? { json: meOf('swimming', only[0]!) } : { status: 503, json: { error: 'unavailable' } }
@@ -230,9 +230,9 @@ test.describe("a fish's card", () => {
         const { x, y } = await reach(fish);
         await page.mouse.move(x, y);
         await expect(card).toBeVisible();
-        // Back and forth over the words, a new part under the mouse every third of LEAVE_WAIT, which counts from leaving
-        // the fish. The page's clock stops first, so only the time run here counts, however slowly a busy machine moves
-        // the mouse
+        // Back and forth over the words, a new part under the mouse every third of LEAVE_WAIT, which counts from
+        // leaving the fish. The page's clock stops first, so only the time run here counts, however slowly a busy
+        // machine moves the mouse
         await page.clock.pauseAt(new Date('2026-12-09T12:00:01+01:00'));
         const parts = [
             await page.locator('.intro-art, .intro-title').filter({ visible: true }).first().boundingBox(),
@@ -315,7 +315,7 @@ test.describe("a fish's card", () => {
         await page.waitForTimeout(QUIET);
         await expect(card).toBeVisible();
         await expect(fish).toHaveClass(/fish-held/);
-        // The water, well away from the fish: open water, not the words, the card or a fish, whatever height it swims at
+        // The water, well away from the fish: open water, not the words, the card or a fish, however high it swims
         const water = await page.evaluate((fishY) => {
             for (let down = innerHeight - 40; down > 0; down -= 20)
                 for (let across = 20; across < innerWidth; across += 40) {

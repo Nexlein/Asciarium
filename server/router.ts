@@ -59,8 +59,8 @@ function routeOf(path: string): Readonly<Record<string, Handler>> | undefined {
     return past && ROUTES.get(past[1]);
 }
 
-/** The answer of the route at the request's address: 404 for an address no route has (`/api/fish/`, `/api/a/b` neither),
- * 405 with the methods it takes for a method the route does not. */
+/** The answer of the route at the request's address: 404 for an address no route has (`/api/fish/`, `/api/a/b`
+ * neither), 405 with the methods it takes for a method the route does not. */
 export function answer(
     request: Request,
     read: () => SettingsResult = settings,

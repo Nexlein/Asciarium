@@ -25,8 +25,8 @@ jobs:
 
             - uses: ./.github/actions/setup
 
-            # actionlint, shellcheck and zizmor for npm run lint:tooling, gitleaks for the secret scan, at the versions in
-            # mise.toml
+            # actionlint, shellcheck and zizmor for npm run lint:tooling, gitleaks for the secret scan, at the versions
+            # in mise.toml
             - name: Check tools
               # The version calls fail the step if a tool is not on PATH (actionlint would skip shellcheck silently)
               run: |

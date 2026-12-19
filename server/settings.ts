@@ -1,7 +1,7 @@
 // What the API runs with, picked by the environment and not by the variables alone
 // ([ADR 0011](../docs/adr/0011-environments-and-local-api.md)): production needs Upstash and the three keys, or the API
-// answers 500; previews and every other run use the memory store and fixed keys, even if production variables reach them.
-// A run without VERCEL_ENV that holds the owner's keys is production with its system variables hidden: 500 too.
+// answers 500; previews and every other run use the memory store and fixed keys, even if production variables reach
+// them. A run without VERCEL_ENV that holds the owner's keys is production with its system variables hidden: 500 too.
 import { createHash } from 'node:crypto';
 import type { CookieSettings } from './cookie.ts';
 import { MemoryStore } from './store/memory.ts';

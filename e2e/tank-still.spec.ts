@@ -88,7 +88,7 @@ test('a card the mouse turned stands straight once reduced motion comes on', asy
     desktopOnly('a mouse');
     await answer(page, { fish: latest(2) });
     await page.goto('/');
-    // Through its row in the list, as in the test with reduced motion from the start; the mouse inside it turns the card
+    // Through its row in the list, as in the test with reduced motion from the start; the mouse in it turns the card
     await page.getByRole('button', { name: en.tank.list }).click();
     const row = page.getByRole('option').nth(1);
     await row.hover();
