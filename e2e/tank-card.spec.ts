@@ -10,6 +10,7 @@ import { expect, statusOf, test } from './fixtures.ts';
 import {
     QUIET,
     addRules,
+    bootPaused,
     cardCoversList,
     composedEscape,
     nextFrames,
@@ -18,6 +19,9 @@ import {
     transform,
     useFixedDay
 } from './tank.ts';
+
+/** The seed that boots the visitor's one fish where its card shows beside its name. */
+const NAME_BESIDE_CARD = 1;
 
 /** The middle of the water on the way from `from` to `to`: the stretch with neither a fish nor the card under it. */
 async function waterBetween(
@@ -105,6 +109,9 @@ test.describe("a fish's card", () => {
         desktopOnly
     }) => {
         desktopOnly('a mouse');
+        // Booted the same on every run, its own seed over the one above, and the fish looked at in the same place: the
+        // card beside the name, where the name grows
+        await bootPaused(page, NAME_BESIDE_CARD);
         const only = latest(1);
         await answer(page, { fish: only }, only[0]);
         await page.goto('/');
@@ -112,8 +119,10 @@ test.describe("a fish's card", () => {
         const name = page.locator('.fish-own');
         const card = page.locator('.card');
         await expect(name).toHaveText('Fish 0');
+        await page.clock.runFor(2000);
         const { x, y } = await reach(fish);
         await page.mouse.move(x, y);
+        await page.clock.resume();
         await expect(card).toBeVisible();
         const covers = async () => {
             const [a, b] = [await card.boundingBox(), await name.boundingBox()];

@@ -24,11 +24,14 @@ async function choose(page: Page, found: Locator): Promise<void> {
     await page.mouse.move(0, 0);
 }
 
-/** Opens the list, unless `open` already, and searches this text. */
+/** Opens the list, unless `open` already, and searches this text; then takes the mouse off the list, as `choose` does:
+ * left at rest on the search button, it lands over the water once the list closes, and would show the card of a fish
+ * swimming under it. */
 async function search(page: Page, text: string, words = en.tank, open = true): Promise<void> {
     if (open) await page.getByRole('button', { name: words.list }).click();
     await page.getByRole('searchbox', { name: words.searchLabel }).fill(text);
     await page.getByRole('button', { name: words.search, exact: true }).click();
+    await page.mouse.move(0, 0);
 }
 
 test.describe('a search by link', () => {
@@ -143,8 +146,10 @@ test.describe('a search by link', () => {
         await expect(said).toHaveText(en.tank.searchNone);
         await expect(page.locator('.fish-found')).toHaveCount(0);
         // Closed and opened again: as before any search
+        const list = page.getByRole('button', { name: en.tank.list });
         await page.keyboard.press('Escape');
-        await page.getByRole('button', { name: en.tank.list }).click();
+        await expect(list).toHaveAttribute('aria-expanded', 'false');
+        await list.click();
         await expect(field).toHaveValue('');
         await expect(said).toBeEmpty();
     });

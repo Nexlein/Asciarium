@@ -361,17 +361,21 @@ describe('composeSeabed', () => {
                 );
     });
 
-    it('shows no more twins in pixels or mixed than its budget, and its whole budget before any comes in characters', () => {
-        // Every twin drawn in pixels or mixed: only the budget leaves one in characters, and then it is all shown, none
-        // of its room spent on a part never laid or a fossil buried under another
-        const all: Mix = { pixel: 1, mixed: 1 };
-        for (const [cols, screen] of [
-            [WIDE, 'wide'],
-            [PHONE, 'phone']
-        ] as const) {
+    // 400 seeds a screen, in two cases each, so no case runs near the time limit
+    it.each([
+        [WIDE, 'wide', 1],
+        [WIDE, 'wide', 201],
+        [PHONE, 'phone', 1],
+        [PHONE, 'phone', 201]
+    ] as const)(
+        'shows no more twins in pixels or mixed than its budget, and its whole budget before any comes in characters (%i columns, %s, 200 seeds from %i)',
+        (cols, screen, first) => {
+            // Every twin drawn in pixels or mixed: only the budget leaves one in characters, and then it is all shown,
+            // none of its room spent on a part never laid or a fossil buried under another
+            const all: Mix = { pixel: 1, mixed: 1 };
             const { pixels: most } = BUDGET[screen];
             let full = 0;
-            for (let seed = 1; seed <= 400; seed++) {
+            for (let seed = first; seed < first + 200; seed++) {
                 const seabed = floor(cols, screen, seed, undefined, all);
                 const twins = twinsOf(seabed);
                 expect(twins, `${screen} ${seed}`).toBeLessThanOrEqual(most);
@@ -381,9 +385,9 @@ describe('composeSeabed', () => {
                 }
             }
             // Floors the budget held back: the check above ran
-            expect(full, screen).toBeGreaterThan(20);
+            expect(full, screen).toBeGreaterThan(10);
         }
-    });
+    );
 
     it('lets a shrimp walk, or lies one curled up still among the props', () => {
         const floors = Array.from({ length: 200 }, (_, i) => floor(WIDE, 'wide', i + 1));
@@ -411,13 +415,14 @@ describe('composeSeabed', () => {
         }
     });
 
-    it('keeps an anemone, a scene and what moves in the tank, whatever its width and its font', () => {
-        // From the narrowest a page reflows to (WCAG 1.4.10), every seed at that width, a few at the others
-        const tanks = [
-            ...Array.from({ length: 31 }, (_, i) => ({ width: 320 + 4 * i, screen: 'phone' as const })),
-            ...[800, 1024, 1280, 1440, 1920].map((width) => ({ width, screen: 'wide' as const }))
-        ];
-        for (const { width, screen } of tanks)
+    // From the narrowest a page reflows to (WCAG 1.4.10), every seed at that width, a few at the others; one case a
+    // width, so no case runs near the time limit
+    it.each([
+        ...Array.from({ length: 31 }, (_, i) => ({ width: 320 + 4 * i, screen: 'phone' as const })),
+        ...[800, 1024, 1280, 1440, 1920].map((width) => ({ width, screen: 'wide' as const }))
+    ])(
+        'keeps an anemone, a scene and what moves in the tank, whatever its font ($width px, $screen)',
+        ({ width, screen }) => {
             for (const cell of [6, 7, 7.2])
                 for (const seed of width === 320 ? SEEDS : SEEDS.slice(0, 12)) {
                     // The floor's columns, overhanging the tank either side (src/tank/seabed/seabed.ts)
@@ -435,7 +440,8 @@ describe('composeSeabed', () => {
                     for (const thing of livingOf(seabed).filter(({ moves }) => moves))
                         expect(inTank(thing.col, thing.col), label).toBe(true);
                 }
-    });
+        }
+    );
 
     it('lays the open sand’s things where they can be seen, so none spends the budget out of sight', () => {
         for (const seed of SEEDS)
