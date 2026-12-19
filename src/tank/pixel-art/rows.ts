@@ -16,7 +16,12 @@ export interface Pixels {
 
 /** The tones a motif's letters name: in the colour of the character it stands for, lighter, darker, or an
  * anemone's tip colour; '.' clear. */
-export const TONES = { o: 'colour', l: 'light', d: 'dark', t: 'tip' } as const;
+export const TONES: Readonly<Record<string, 'colour' | 'light' | 'dark' | 'tip'>> = {
+    o: 'colour',
+    l: 'light',
+    d: 'dark',
+    t: 'tip'
+};
 
 /** A pixel's side, in CSS pixels. */
 export const PIXEL = 2;

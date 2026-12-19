@@ -55,7 +55,7 @@ export async function pullImage(): Promise<void> {
  */
 export function runPlaywright(
     args: readonly string[],
-    { offline = false, env = [] as readonly string[] } = {}
+    { offline = false, env = [] }: { offline?: boolean; env?: readonly string[] } = {}
 ): number {
     // What the container writes (results, baselines) must belong to whoever runs it, not to root. Windows has no uid:
     // Docker Desktop gives the files to the user already

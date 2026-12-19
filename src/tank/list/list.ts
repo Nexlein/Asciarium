@@ -229,8 +229,9 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
         if (member) copyLink(member.fish.number);
     });
 
-    rows.addEventListener('click', (event) => {
-        const index = shown.findIndex(({ option }) => option.contains(event.target as Node));
+    rows.addEventListener('click', ({ target }) => {
+        if (!(target instanceof Node)) return;
+        const index = shown.findIndex(({ option }) => option.contains(target));
         if (index >= 0) choose(index);
     });
     rows.addEventListener('keydown', (event) => {
