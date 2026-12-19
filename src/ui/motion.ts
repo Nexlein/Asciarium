@@ -63,7 +63,7 @@ export function endless(element: Element, keyframes: Keyframe[], options: Keyfra
     return animation;
 }
 
-/** Runs `fn` whenever holdStill() may have changed: the pause switched, or reduced motion turned on or off mid-visit. */
+/** Runs `fn` when holdStill() may have changed: the pause switched, or reduced motion turned on or off mid-visit. */
 export function onStillChange(fn: () => void): void {
     window.addEventListener(PAUSE_EVENT, fn);
     window.matchMedia(REDUCED).addEventListener('change', fn);

@@ -3,8 +3,8 @@
 // "List of Dirty, Naughty, Obscene, and Otherwise Bad Words", English and French lists, by the LDNOOBW contributors:
 // https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words (commit 5faf2ba, 2020-07-13),
 // licensed CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
-// Changes: the lists are TypeScript arrays here; the one emoji entry of the English list is left out (a name cannot hold
-// one). How they are matched: server/words.ts.
+// Changes: the lists are TypeScript arrays here; the one emoji entry of the English list is left out (a name cannot
+// hold one). How they are matched: server/words.ts.
 
 /** The English list. */
 export const ENGLISH: readonly string[] = [

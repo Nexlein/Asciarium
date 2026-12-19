@@ -40,7 +40,7 @@ function drawn(fish: Fish, depth: Depth): Member {
     return { fish, depth, own: false, newest: false, hidden: false, reported: false };
 }
 
-/** A fish found by its link, as it comes: on the middle plane, where the visitor's own swims, nobody's own, unmarked. */
+/** A fish found by its link, as it comes: on the middle plane, where a visitor's own swims, nobody's own, unmarked. */
 export function stranger(fish: Fish): Member {
     return drawn(fish, OWN_DEPTH);
 }

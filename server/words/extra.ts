@@ -285,8 +285,9 @@ export const ALLOWED: readonly string[] = [
     'mood',
     'moods',
     'pique niquer',
-    // Common words, or the stem of a family: Saltwater, Smartwatch, Nightwatch, Connect, Connexion, Amusement, Aboutissement,
-    // Électrique, Symétrique, Specialist, Socialism, Chatterbox, Bitterling, Bitten, Chiller, Tilt, Trapping
+    // Common words, or the stem of a family: Saltwater, Smartwatch, Nightwatch, Connect, Connexion, Amusement,
+    // Aboutissement, Électrique, Symétrique, Specialist, Socialism, Chatterbox,
+    // Bitterling, Bitten, Chiller, Tilt, Trapping
     'saltwater',
     'smartwatch',
     'nightwatch',

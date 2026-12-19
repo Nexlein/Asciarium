@@ -1,9 +1,9 @@
 // The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn
 // and X show), the icon a phone keeps on its home screen (public/apple-touch-icon.png, 180x180, the site's icon on
 // Midnight's water) and the PNG favicon for Safari before 26, which takes no SVG icon (public/favicon.png, 48x48, the
-// same drawing, transparent). The preview is the real page, built and held still in Midnight as the visual tests hold it
-// (e2e/picture.ts), with 24 fish of random parts; the row with the count and the list's button is left out, as a number
-// in a picture would soon be wrong. These files are committed outputs, drawn again by hand when the look changes.
+// same drawing, transparent). The preview is the real page, built and held still in Midnight, as the visual tests
+// hold it (e2e/picture.ts), with 24 fish of random parts; the row with the count and the list's button is left out, as
+// a number in a picture would soon be wrong. These files are committed outputs, redrawn by hand when the look changes.
 // Usage: npm run media:brand   (builds first; Node runs this TypeScript file as it is)
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';

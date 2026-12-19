@@ -105,8 +105,8 @@ test('the planes drift against a mouse, the near ones most', async ({ page, desk
     await page.goto('/');
     const tank = await page.locator('.tank').boundingBox();
     if (!tank) throw new Error('no tank');
-    // The mouse at the tank's right edge, low in the water: the planes ease left and up, PARALLAX px at most for a drift
-    // of 1 (docs/design.md, "The tank's look"), the near ones most
+    // The mouse at the tank's right edge, low in the water: the planes ease left and up, PARALLAX px at most for a
+    // drift of 1 (docs/design.md, "The tank's look"), the near ones most
     const toward = { x: ((tank.width - 2) / tank.width) * 2 - 1, y: 0.8 };
     await page.mouse.move(tank.x + tank.width - 2, tank.y + tank.height * 0.9);
     const moved = () =>

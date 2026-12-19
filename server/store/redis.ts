@@ -1,6 +1,6 @@
 // The production store: Upstash Redis over its REST API, with fetch and no client library
-// ([ADR 0002](../../docs/adr/0002-upstash-redis-over-rest.md)). Every call is one POST to /pipeline; the steps that must
-// not interleave (a number for a new fish, a report that may hide one, the owner's changes) are Lua scripts, which
+// ([ADR 0002](../../docs/adr/0002-upstash-redis-over-rest.md)). Every call is one POST to /pipeline; the steps that
+// must not interleave (a number for a new fish, a report that may hide one, the owner's changes) are Lua scripts, which
 // Redis runs whole.
 //
 // Keys: `fish:<id>` (hash: status, json, number; `restored`, when the owner last restored it, until its visitor

@@ -40,9 +40,9 @@ const TRACKED = new Set([
 const isTracked = (path: string) => TRACKED.has(posix.normalize(path).replace(/\/$/, ''));
 /** File and folder names anywhere in the repo: a bare name in a doc must be one of them. */
 const NAMES = new Set([...TRACKED].map((path) => posix.basename(path)));
-/** Tracked Markdown at the root and in docs/ (untracked notes stay out); a doc deleted but not yet staged is skipped. */
+/** Tracked Markdown at the root and in docs/ (untracked notes stay out); a doc deleted, not yet staged, is skipped. */
 const DOCS = FILES.filter((file) => /^(?:[^/]+|docs\/.+)\.md$/.test(file) && existsSync(join(ROOT, file)));
-/** They look like file names but are untracked on purpose: the owner's notes and secrets, a file made only when needed. */
+/** They look like file names but are untracked on purpose: the owner's notes and secrets, a file made when needed. */
 const NOT_FILES = new Set(['TODO.md', '.env.local', '.gitleaksignore']);
 const extOf = (name: string) => posix.extname(name).slice(1).toLowerCase();
 const byName = (a: string, b: string) => a.localeCompare(b);

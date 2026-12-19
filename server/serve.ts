@@ -1,7 +1,7 @@
 // Runs a route of the API (router.ts) with the settings of this function instance, once the store has forgotten what it
-// kept past its window and the instance has counted the client's network (instance-limit.ts), and turns what breaks into
-// the API's errors: a production setting missing is 500 (its name in the logs, never its value; health says it in its
-// own shape), a store that does not answer 503, anything else 500 ([API](../docs/api.md#errors)).
+// kept past its window and the instance has counted the client's network (instance-limit.ts), and turns what breaks
+// into the API's errors: a production setting missing is 500 (its name in the logs, never its value; health says it in
+// its own shape), a store that does not answer 503, anything else 500 ([API](../docs/api.md#errors)).
 import { fail } from './http.ts';
 import { InstanceLimit } from './instance-limit.ts';
 import { clientNetworks } from './network.ts';

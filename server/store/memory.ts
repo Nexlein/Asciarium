@@ -1,5 +1,6 @@
 // The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's
-// memory. Preview fish live as long as the function instance ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)).
+// memory. Preview fish live as long as the function instance
+// ([ADR 0011](../../docs/adr/0011-environments-and-local-api.md)).
 import type { Fish } from '../../shared/fish.ts';
 import type { Links } from '../../shared/links.ts';
 import { finds } from '../../shared/search.ts';

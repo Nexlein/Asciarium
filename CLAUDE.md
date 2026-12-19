@@ -20,6 +20,7 @@ Community ASCII aquarium for https://asciarium.nexlein.dev (production still ser
 - Oxlint bans `Array#sort` (use `toSorted`), shadowed names, inner functions that capture nothing, and two value imports or two `import type` of one module.
 - Don't edit generated output: `dist/`, `test-results/`, `.claude/codemap.md`.
 - Prettier: 4 spaces, 120 cols, single quotes, no trailing commas. Format touched files only.
+- Comments stay within 120 columns too: Prettier leaves them as written, `tests/comments.test.ts` fails on a longer one.
 - New dependency: ask the owner first, with a one-line reason.
 - Never run `husky` with arguments (it rewrites `core.hooksPath` and breaks every commit).
 

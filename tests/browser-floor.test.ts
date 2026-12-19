@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
-// Tracked code of the page and what it shares with the server; tests and the e2e run on Node or Playwright's own browser
+// The page's tracked code and what it shares with the server; tests and the e2e run on Node or Playwright's own browser
 const files = execFileSync('git', ['ls-files', 'src', 'shared'], { cwd: ROOT, encoding: 'utf8' })
     .split('\n')
     .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'));
