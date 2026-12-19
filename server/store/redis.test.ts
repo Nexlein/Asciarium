@@ -6,7 +6,7 @@ import { storeContract } from './contract.ts';
 import { newFish } from '../../tests/fixtures.ts';
 import { DAY_S } from '../../shared/time.ts';
 import { REPORTS } from '../rules.ts';
-import { RedisStore } from './redis.ts';
+import { LOAD_BATCH, RedisStore } from './redis.ts';
 import type { Backup, FishState } from './store.ts';
 import { cleanFish, idAndNumber, StoreUnavailable } from './store.ts';
 
@@ -187,15 +187,17 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             );
         });
 
-        it('loads thousands of fish in requests under a megabyte; a cut import run again keeps what changed since', async () => {
+        it('loads a full request of fish and more, each request under a megabyte; a cut import run again keeps what changed since', async () => {
             await fresh();
-            const fish = Array.from({ length: 2500 }, (_, number): FishState => {
+            // One fish more than a request carries: two requests, the second cut, and no fish more than that needs
+            const fish = Array.from({ length: LOAD_BATCH + 1 }, (_, number): FishState => {
                 const made = cleanFish(newFish(`Fish ${number}`), number);
                 if (number % 7 === 0) return { status: 'removed', id: made.id, number };
                 return number % 5 === 1 ? { status: 'hidden', fish: made } : { status: 'swimming', fish: made };
             });
             const waiting = fish.flatMap((state) => (state.status === 'hidden' ? [state.fish.id] : [])).toSorted();
-            const backup: Backup = { version: 1, made: 2600, fish, waiting };
+            const next = fish.length + 100;
+            const backup: Backup = { version: 1, made: next, fish, waiting };
             const sizes: number[] = [];
             let cut = true;
             const store = new RedisStore(url, token, (input, init) => {
@@ -216,7 +218,7 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             await store.remove(swimming ?? '');
             // A visitor's fish takes the next number after the backup's
             const visitor = await store.create(newFish('Visitor'));
-            expect(visitor.number).toBe(2600);
+            expect(visitor.number).toBe(next);
             const [ttl] = (await store.run([['TTL', 'restoring']])) as number[];
             expect(ttl).toBeGreaterThan(86_000);
             expect(ttl).toBeLessThanOrEqual(86_400);
@@ -233,7 +235,7 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             const after = await store.backup();
             expect(after).toEqual({
                 version: 1,
-                made: 2601,
+                made: next + 1,
                 fish: [...changed, { status: 'swimming', fish: visitor }],
                 waiting: waiting.filter((id) => id !== hidden)
             });

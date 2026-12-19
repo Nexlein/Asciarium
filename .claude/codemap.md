@@ -29,8 +29,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/world/chance, ui/themes, tests/fixtures
   - ← scripts/brand-images
-- **tank.ts** (186) — What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the device shows, reading t...
-  - exports: castSize, reachedMiddle, simWait, QUIET, nextFrames, reach, transform, cardCoversList, animations, light, countFrames, useFixedDay, seedRandom, seedSequence, WAY, TEXT_SPACING, addRules, composedEscape, settled, openMaker
+- **tank.ts** (199) — What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the device shows, reading t...
+  - exports: castSize, reachedMiddle, simWait, QUIET, nextFrames, reach, transform, cardCoversList, animations, light, countFrames, useFixedDay, seedRandom, seedSequence, bootPaused, WAY, TEXT_SPACING, addRules, composedEscape, settled, openMaker
   - → i18n/en, tank/screen, tank/world/school, e2e/fixtures
 - tests: a11y.spec.ts, api.spec.ts, clips.spec.ts, gallery.spec.ts, legal.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-cursor.spec.ts, tank-decor.spec.ts, tank-descent.spec.ts, tank-download.spec.ts, tank-feed.spec.ts, tank-fish-link.spec.ts, tank-fish.spec.ts, tank-hint.spec.ts, tank-links.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-report.spec.ts, tank-seabed.spec.ts, tank-search.spec.ts, tank-still.spec.ts, tank-swap.spec.ts, visual.spec.ts
 
@@ -49,10 +49,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **moderate.ts** (422) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
   - exports: Io, moderate, errorText, writeWhole, readEnv
   - → shared/fish, shared/links, server/rules, server/store/backup, server/store/redis, server/store/store
-- **playwright-image.ts** (99) — Playwright's Docker image, pinned by digest here and nowhere else: the browser tests (.github/workflows/ci.yml) and the visual tests (scr...
-  - exports: pullImage, runPlaywright
-  - ← scripts/visual
-- **test-redis.ts** (48) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
+- **playwright-image.ts** (111) — Playwright's Docker image, pinned by digest here and nowhere else: the browser tests (.github/workflows/ci.yml) and the visual tests (scr...
+  - exports: needDocker, pull, pullImage, runPlaywright
+  - ← scripts/test-redis, scripts/visual
+- **test-redis.ts** (54) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
+  - → scripts/playwright-image
 - **visual.ts** (14) — Visual tests (e2e/visual.spec.ts) in Playwright's Docker image (scripts/playwright-image.ts), the one the browser test jobs run in: the s...
   - → scripts/playwright-image
 - tests: cursors.test.ts, moderate.test.ts
@@ -98,7 +99,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Route, Context, SEARCHES, forgetPast, serve
   - → server/http, server/instance-limit, server/network, server/rules, server/settings, server/store/store
   - ← server/router, server/routes/search
-- **settings.ts** (100) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
+- **settings.ts** (106) — What the API runs with, picked by the environment and not by the variables alone ([ADR 0011](../docs/adr/0011-environments-and-local-api....
   - exports: Settings, SettingsResult, testSettings, readSettings, logProblems, settings
   - → server/cookie, server/store/memory, server/store/redis, server/store/store, shared/site
   - ← server/router, server/routes/fish, server/routes/fixtures, server/routes/form-token, server/routes/health, server/routes/me, server/routes/report, server/serve, vite-plugins/api
@@ -154,13 +155,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → shared/fish, shared/links, shared/search, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
 - **redis.ts** (589) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
-  - exports: RedisStore
+  - exports: LOAD_BATCH, RedisStore
   - → shared/api, shared/fish, shared/links, shared/search, shared/json, shared/time, server/network, server/rules, server/store/store
   - ← scripts/moderate, server/settings
 - **store.ts** (163) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
   - exports: FishState, Counter, ReportInput, ReportOutcome, Store, Waiting, OwnerOutcome, Backup, LoadOutcome, OwnerStore, idAndNumber, byNumber, cleanFish, LOADED_TTL_S, AUTO_HIDDEN_TTL_S, StoreUnavailable
   - → shared/fish, shared/links, shared/search, shared/time
-  - ← scripts/moderate, server/limits, server/routes/fish, server/routes/fixtures, server/serve, server/settings, server/store/backup, server/store/contract, server/store/memory, server/store/redis
+  - ← scripts/moderate, server/limits, server/routes/fish, server/routes/fixtures, server/serve, server/settings, server/store/backup, server/store/contract, server/store/memory, server/store/redis, vite-plugins/api
 - tests: backup.test.ts, memory.test.ts, redis.test.ts
 
 ## server/words
@@ -183,8 +184,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **json.ts** (36) — JSON from outside the code (a request body, an API answer, a backup file, Upstash's answer), read as untrusted: nothing here throws, and ...
   - exports: parseJson, fieldsOf, isOneOf, keysOf, recordOf
   - ← server/http, server/store/backup, server/store/redis, shared/api, shared/fish, shared/links, i18n/dictionaries, tank/client, tank/maker/link-fields, tank/maker/maker-stage, tank/pixel-art/cursors, tank/seabed/compose, tank/seabed/figures, ui/themes
-- **links.ts** (153) — A fish's links (docs/adr/0033-links-on-a-fish.md): the one list of the kinds a visitor may leave, for the page and the server alike.
-  - exports: LINK_INPUT_MAX, LINK_ERRORS, LinkError, LinkResult, LINKS, LinkKind, LINK_KINDS, Links, readLink, checkLinks, readLinks
+- **links.ts** (158) — A fish's links (docs/adr/0033-links-on-a-fish.md): the one list of the kinds a visitor may leave, for the page and the server alike.
+  - exports: LINK_INPUT_MAX, LINK_ERRORS, LinkError, LinkResult, LinkRule, LINKS, LinkKind, LINK_KINDS, Links, readLink, checkLinks, readLinks
   - → shared/json
   - ← scripts/moderate, server/links, server/routes/fixtures, server/store/memory, server/store/redis, server/store/store, shared/api, shared/fish, shared/search, i18n/en, tank/card/link-rows, tank/client, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/words
 - **name.ts** (77) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
@@ -661,13 +662,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **fixtures.ts** (52) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
   - exports: NEMO, newFish, numbered, latest, member, isDrawing
   - → shared/fish, tank/world/cast
-  - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract, tank/attention-fixture
+  - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract, tank/attention-fixture, vite-plugins/api
 - tests: api.test.ts, browser-floor.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, tank-css.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins
-- **api.ts** (96) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
-  - exports: vercelHeaders, apiMiddleware, localApi
-  - → server/instance-limit, server/router, server/settings, server/store/memory
+- **api.ts** (118) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
+  - exports: vercelHeaders, apiMiddleware, previewFish, localApi
+  - → server/instance-limit, server/router, server/settings, server/store/memory, server/store/store, tests/fixtures
 - **head.ts** (107) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icons, the browser bar's colour per sys...
   - exports: HEAD_SCRIPT, sharedHead
   - → ui/themes
