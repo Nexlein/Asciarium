@@ -14,14 +14,22 @@ const POP_TIME = 0.18;
 
 /** A bubble, each drawn as it is let out: how fast it rises, in pixels a second, and how much faster for each second
  * it has risen (a share of its rise); how quickly it sways, in radians a second, and how fast across at most, in pixels
- * a second. The seconds between a fish's bubbles: the newest fish's stream, the others' now and then. */
+ * a second. The seconds between a fish's bubbles: the newest fish's stream, the others' now and then. Its looks, as
+ * places in the round family (GLYPHS.round): the first, and each step up to the next; how much later than STAGES it
+ * shows each next one, a share of its way up, so a stream of bubbles never grows in step. */
 const BUBBLE = {
     rise: [34, 52],
     speedUp: [0.05, 0.11],
     swayRate: [2, 4],
     swayAcross: [18, 30],
-    wait: { stream: [0.6, 1.4], now: [6, 18] }
+    wait: { stream: [0.6, 1.4], now: [6, 18] },
+    looks: { first: [0, 2], step: [1, 2] },
+    late: [-0.08, 0.08]
 } as const;
+
+/** How far a bubble has risen to the surface, 0 to 1, when it shows its second, third and last look, its own `late`
+ * added. */
+const STAGES = [0.12, 0.4, 0.75] as const;
 
 /** The floor's vents (anemones and chests): seconds between two bursts, drawn per vent; the first anywhere in `first`
  * of its wait, each next in `next` of it; how many bubbles a burst lets out, how far apart up, and how far right of
@@ -53,11 +61,11 @@ export function bubbleMouth(fish: { x: number; y: number; width: number }, right
  * family leaves room, then a star. */
 export function bubbleLooks(random: Random): string {
     const round = Array.from(GLYPHS.round);
-    const sizes = [Math.floor(random() * 3)];
+    const sizes = [drawCount(random, BUBBLE.looks.first)];
     while (sizes.length < 4) {
         // Room for the steps still to come
         const most = round.length - 1 - sizes.at(-1)! - (3 - sizes.length);
-        sizes.push(sizes.at(-1)! + Math.min(most, 1 + Math.floor(random() * 2)));
+        sizes.push(sizes.at(-1)! + Math.min(most, drawCount(random, BUBBLE.looks.step)));
     }
     return sizes.map((size) => round[size]).join('') + glyph(random, GLYPHS.star);
 }
@@ -72,6 +80,7 @@ export function blow(world: World, x: number, y: number, marked: boolean, random
     const speedUp = within(random, BUBBLE.speedUp);
     const swayRate = within(random, BUBBLE.swayRate);
     const swayAcross = within(random, BUBBLE.swayAcross);
+    const late = within(random, BUBBLE.late);
     if (world.bubbles.length >= (marked ? MAX_BUBBLES : ORDINARY_BUBBLES)) return;
     world.bubbles.push({
         id: world.bubbleId++,
@@ -88,6 +97,7 @@ export function blow(world: World, x: number, y: number, marked: boolean, random
         phase,
         swayRate,
         swayAcross,
+        late,
         popping: undefined
     });
 }
@@ -101,12 +111,11 @@ export function setVents(world: World, spots: readonly { x: number; y: number }[
     });
 }
 
-/** Which of its looks a bubble shows, risen this far to the surface, 0 to 1: the first ends a little past a tenth. */
-function bubbleStage(risen: number): number {
-    if (risen < 0.12) return 0;
-    if (risen < 0.4) return 1;
-    if (risen < 0.75) return 2;
-    return 3;
+/** Which of its looks a bubble shows, risen this far to the surface, 0 to 1, `late` its own: the first ends a little
+ * past a tenth, `late` either way. */
+function bubbleStage(risen: number, late: number): number {
+    const next = STAGES.findIndex((stage) => risen < stage + late);
+    return next < 0 ? STAGES.length : next;
 }
 
 /** Where a bubble at this x pops: at the surface, or at the foot of the bar's controls above it. */
@@ -127,7 +136,7 @@ function moveBubble(world: World, bubble: Bubble): boolean {
     if (bubble.y <= surface) {
         bubble.glyph = bubble.looks.at(-1)!;
         bubble.popping = POP_TIME;
-    } else bubble.glyph = bubble.looks[bubbleStage((bubble.from - bubble.y) / (bubble.from - surface))]!;
+    } else bubble.glyph = bubble.looks[bubbleStage((bubble.from - bubble.y) / (bubble.from - surface), bubble.late)]!;
     return true;
 }
 

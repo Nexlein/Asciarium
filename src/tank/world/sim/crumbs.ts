@@ -88,8 +88,10 @@ export function drawPinch(
 ): Crumb[] {
     const kind = drawOne(random, KINDS);
     const count = Math.min(drawCount(random, PINCH.count), room);
+    // How far this pinch scatters, a tight one or a wide one, then each crumb anywhere within it
+    const scatter = within(random, PINCH.scatter);
     return Array.from({ length: count }, (_, k) => {
-        const centre = at.x + between(random, -1, 1) * within(random, PINCH.scatter);
+        const centre = at.x + between(random, -scatter, scatter);
         return {
             id: firstId + k,
             pinch,

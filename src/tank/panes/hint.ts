@@ -7,6 +7,8 @@
 import { easeOut, holdStill } from '../../ui/motion.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { withStorage } from '../../ui/storage.ts';
+import { within } from '../world/chance.ts';
+import type { Range } from '../world/chance.ts';
 import type { Box } from '../world/sim.ts';
 import { areaUnder } from './pane.ts';
 
@@ -22,8 +24,17 @@ const FOLD_AFTER = 1200;
 /** How long it takes to rise as it shows, and to fold, in milliseconds. */
 const RISING = 600;
 const FOLDING = 250;
-/** How long each bubble before it takes to rise as it shows, one after another, in milliseconds. */
-const BUBBLE = { took: 1600, every: 200 } as const;
+/** The bubbles before it as it shows, one after another, `every` milliseconds apart, each drawn as it rises: how long
+ * it takes, in milliseconds; where it starts and where it ends, in pixels under its place (up is less); how much of it
+ * shows at most, and how far through its rise it shows the most. */
+const BUBBLE = {
+    every: 200,
+    took: [1400, 1800],
+    from: [6, 10],
+    to: [-34, -22],
+    most: [0.8, 1],
+    at: [0.2, 0.3]
+} as const satisfies { every: number } & Record<'took' | 'from' | 'to' | 'most' | 'at', Range>;
 
 /** Whether this browser put the hint away. Storage blocked: not known, so it shows. */
 export function wasHintPutAway(): boolean {
@@ -89,19 +100,21 @@ export function createHint({ hint, bubbles, lines, close, row }: HintParts, to: 
     const askFood = () => {
         lines.feed.hidden = !to.feeds();
     };
-    // It rises from the water, its bubbles before it, unless held still: played once, so the pause let go later plays
-    // nothing again. At the stylesheet's pace (--ease-out)
+    // It rises from the water, its bubbles before it, each in its own way, unless held still: played once, so the
+    // pause let go later plays nothing again. At the stylesheet's pace (--ease-out)
     const rise = () => {
         if (holdStill()) return;
         hint.animate({ opacity: [0, 1], translate: ['0 10px', '0 0'] }, { duration: RISING, easing: easeOut(hint) });
+        // The visit's own draws, as the UI's are, not the tank's seed
+        const random = Math.random;
         for (const [index, bubble] of bubbles.entries())
             bubble.animate(
                 [
-                    { opacity: 0, translate: '0 8px' },
-                    { opacity: 0.9, offset: 0.25 },
-                    { opacity: 0, translate: '0 -28px' }
+                    { opacity: 0, translate: `0 ${within(random, BUBBLE.from)}px` },
+                    { opacity: within(random, BUBBLE.most), offset: within(random, BUBBLE.at) },
+                    { opacity: 0, translate: `0 ${within(random, BUBBLE.to)}px` }
                 ],
-                { duration: BUBBLE.took, delay: index * BUBBLE.every, easing: 'ease-out' }
+                { duration: within(random, BUBBLE.took), delay: index * BUBBLE.every, easing: 'ease-out' }
             );
     };
     // Put away for good, it fades out, unless held still; the focus, if it was in it, goes back to the last of the

@@ -2,7 +2,7 @@
 // of a speck of snow and of a crumb of food, each standing in its character's place. Their letters name tones (TONES
 // in rows.ts), so they take the colour their character would. The seabed's motifs are its own:
 // src/tank/seabed/motifs.ts. Pure: no page.
-import { drawOne, drawUpTo } from '../world/chance.ts';
+import { drawCount, drawOne } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { PIXEL, clear, drawn } from './rows.ts';
 import type { Rows } from './rows.ts';
@@ -14,10 +14,16 @@ export const BUBBLE_LINE = 13;
  * clear of the bar's controls as the character does (src/tank/measure.ts). */
 const BUBBLE_MOST = Math.round((BUBBLE_LINE / PIXEL - 1) / 2);
 
+/** How often a speck of snow is one pixel, and two side by side, from 0 to 1; the rest are two, one over the other. */
+const SPECK = { one: 0.7, wide: 0.15 } as const;
+
+/** A crumb of food: how many pixels it grows past its first, and how often each of them is darker, from 0 to 1. */
+const CRUMB = { more: [0, 3], dark: 0.25 } as const;
+
 /** A speck of snow: a pixel, now and then two. */
 export function speck(random: Random): Rows {
     const kind = random();
-    return kind < 0.7 ? ['o'] : kind < 0.85 ? ['oo'] : ['o', 'o'];
+    return kind < SPECK.one ? ['o'] : kind < SPECK.one + SPECK.wide ? ['oo'] : ['o', 'o'];
 }
 
 /** A bubble `radius` pixels round its middle, BUBBLE_MOST at most: its rim, lit at the top left; at none, one
@@ -59,7 +65,7 @@ export function crumb(random: Random): Rows {
     const grid = clear(3, 3);
     const lit: [readonly [number, number], ...(readonly [number, number])[]] = [[1, 1]];
     grid[1]![1] = 'o';
-    for (let more = drawUpTo(random, 3); more > 0; more--) {
+    for (let more = drawCount(random, CRUMB.more); more > 0; more--) {
         const [x, y] = drawOne(random, lit);
         const beside = SIDES.map(([dx, dy]) => [x + dx, y + dy] as const).filter(([u, v]) => grid[v]?.[u] === '.');
         const next = drawOne(random, beside);
@@ -67,7 +73,7 @@ export function crumb(random: Random): Rows {
         grid[next[1]]![next[0]] = 'o';
         lit.push(next);
     }
-    for (const [x, y] of lit) if (random() < 0.25) grid[y]![x] = 'd';
+    for (const [x, y] of lit) if (random() < CRUMB.dark) grid[y]![x] = 'd';
     const rows = grid.filter((row) => row.includes('o') || row.includes('d'));
     const columns = [0, 1, 2].filter((x) => rows.some((row) => row[x] !== '.'));
     return rows.map((row) => columns.map((x) => row[x]).join(''));

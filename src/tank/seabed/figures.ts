@@ -1,8 +1,10 @@
 // The seabed's small creatures and things in pixel art (docs/adr/0045-pixel-creatures-from-rules.md), each drawn on
 // the spot from its rules and the ranges below with the floor's random, as the bottle, the chest and the pebbles at
-// the end are (docs/adr/0030-the-decor-is-generated-from-rules.md): no two floors draw the same crab or the same
-// shell. A figure keeps its silhouette, its letters and its hues (src/tank/seabed/pixels.ts); its poses come from the
-// same drawn sizes, so a creature that moves stays itself. Pure: no page.
+// the end are (docs/adr/0030-the-decor-is-generated-from-rules.md), their parts drawn as well as their sizes, so a
+// floor seldom draws a crab or a shell another drew
+// (docs/adr/0060-figures-drawn-from-enough-parts-to-seldom-repeat.md). A figure keeps its silhouette, its letters and
+// its hues (src/tank/seabed/pixels.ts); its poses come from the same drawn sizes, so a creature that moves stays
+// itself. Pure: no page.
 import { keysOf } from '../../../shared/json.ts';
 import { between, drawCount, drawUpTo, drawWeighted, mapAll, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
@@ -13,8 +15,11 @@ import type { Dye, Figure } from './pixels.ts';
 /** The ranges each figure is drawn within, in pixels unless said: a count is a whole number, each as likely, the ends
  * included; a size or an angle any number between. */
 export const SHAPES = {
-    /** A cockle: its shell's half width inside its outline, its height, and its ribs, odd so they fan evenly. */
-    cockle: { half: [2, 4], high: [3, 5], ribs: [3, 7] },
+    /** A cockle: its shell's half width inside its outline, its height, and its ribs, odd so they fan evenly; how round
+     * its dome is (2 an oval's, less a pointed top, more a square one), and how far under its foot its ribs fan from,
+     * in rows (less than 0, over it), never as high as its first row's middle, so its two sides stay alike; where its
+     * growth band runs, if it has one, a share of the way out from the middle of its foot. */
+    cockle: { half: [2, 4], high: [3, 5], ribs: [3, 7], round: [1.6, 2.4], hinge: [-0.4, 0.4], band: [0.4, 0.8] },
     /** A spiral shell: its width, how much less high it is, and how far its coil's turns lie apart. */
     spiral: { wide: [8, 11], flatter: [0, 2], pitch: [2, 2.6] },
     /** A scallop: how far its fan reaches from its hinge, how wide it opens (degrees either side of upright), its
@@ -26,13 +31,18 @@ export const SHAPES = {
         ears: [2, 3]
     },
     /** A clam: its half width, its top shell's rows, its bottom's, how far it gapes open, and its pearl's rows, never
-     * more than it gapes. */
+     * more than it gapes; how round its top shell is (2 an oval's, as the cockle's), the share of its rows lit from its
+     * top (on three rows its top one or two, on four one to three), and how many columns each turn of its lip's frill
+     * takes. */
     clam: {
         half: [4, 6],
         top: [3, 4],
         bottom: [2, 3],
         gape: [2, 3],
-        pearl: [1, 2]
+        pearl: [1, 2],
+        round: [1.6, 2.4],
+        lit: [0.25, 0.75],
+        frill: [1, 3]
     },
     /** An urchin: its body's half width and rows, how many spines, and how long each is. */
     urchin: {
@@ -67,13 +77,19 @@ export const SHAPES = {
         stalk: [2, 3]
     },
     /** A crab: its body's half width and rows, its claws' width, its legs a side, its eye stalks' length from the
-     * outline of its shell up. */
+     * outline of its shell up; when it stops, how many rows it lifts its claws and how far it opens its pincers, the
+     * two together no higher than `CLAWS_UP`; how many columns of its back's top row its shine reaches from its middle,
+     * and the share of its back under it spotted. */
     crab: {
         half: [4, 5],
         rows: [3, 4],
         claw: [3, 4],
         legs: [3, 4],
-        stalk: [1, 2]
+        stalk: [1, 2],
+        lift: [1, 3],
+        reach: [1, 3],
+        shine: [1, 3],
+        spots: [0, 0.3]
     },
     /** A seahorse: its head's half width, its snout's length, its belly's half width and half height, its tail's length
      * before it curls, and its curl's reach. */
@@ -87,7 +103,8 @@ export const SHAPES = {
     },
     /** A shrimp: its head's radius and its tail's at its end; its spine's length, longer by up to `longer` as far as
      * it curls; how far it bends curled up (degrees), and how far a little curled, a share of that; its tail's
-     * segments, and its fan's rows; its legs and their length; how far its feelers reach forward, rise over its head
+     * segments, and its fan's rows; its legs, and a little curled one's, whose lifted head end leaves only two columns
+     * under its chest as low as its belly, and their length; how far its feelers reach forward, rise over its head
      * and arch back, or, curled up, rise `low` and sweep `forward` instead; the inner one that share as long or, curled
      * up, its far end `apart` rows under the outer one's. */
     shrimp: {
@@ -100,6 +117,7 @@ export const SHAPES = {
         segments: [4, 6],
         fan: [3, 4],
         legs: [2, 3],
+        bentLegs: [2, 2],
         leg: [2, 3],
         reach: [3, 5],
         rise: [6, 8],
@@ -109,14 +127,20 @@ export const SHAPES = {
         inner: [0.7, 0.8],
         apart: [2, 3]
     },
-    /** A bottle: its neck's rows, and its body's, room for its message (`MESSAGE`) and a row. */
-    bottle: { neck: [3, 7], body: [7, 11] },
-    /** A chest: its half width, its box's rows under its lid, how far in its bands lie, and its planks' rows. */
+    /** A bottle: its neck's rows, and its body's, room for its message (`MESSAGE`) and a row; its width, its outline
+     * included, and its width holding a message, room for it across inside beside its shine. */
+    bottle: { neck: [3, 7], body: [7, 11], wide: [7, 9], posted: [8, 9] },
+    /** A chest: its half width, its box's rows under its lid, how far in its bands lie, and its planks' rows; its
+     * lock's half width and rows, how many bands a side and how far in from the first the second lies. */
     chest: {
         half: [7, 9],
         body: [5, 7],
         band: [2, 3],
-        seam: [2, 3]
+        seam: [2, 3],
+        lock: [1, 2],
+        hasp: [2, 3],
+        bands: [1, 2],
+        apart: [2, 3]
     },
     /** Pebbles: how many side by side, each one's width, and its height, never more than its width less one. */
     pebbles: { stones: [1, 3], wide: [4, 7], high: [3, 6] }
@@ -129,6 +153,17 @@ const SINKS = { cockle: 0.4, spiral: 0.375, scallop: 0.27, anchor: 0.18, bottle:
  * with a message. */
 const BOTTLE = { corked: 0.7, message: 0.5, full: 0.4 } as const;
 
+/** How often a cockle has a pale growth band across its ribs, from 0 to 1. */
+const COCKLE_BANDED = 0.5;
+
+/** How many rows over its body a stopped crab's claws and open pincers reach, at most: its lift and its pincers'
+ * reach together, so it stays within its size. */
+const CLAWS_UP = 4;
+
+/** A seahorse's head's half height, in rows: the same for every seahorse, so the rows its eye and its snout are drawn
+ * on always lie in it; its half width is drawn (`head` in SHAPES). */
+const SEAHORSE_HEAD = 1.7;
+
 /** How often a shrimp is drawn each way, from 0 to 1: long and straight, a little curled, or curled up, which
  * rests where it lies. */
 const SHRIMP = { long: 0.4, bent: 0.4, curled: 0.2 } as const;
@@ -136,6 +171,29 @@ const SHRIMP = { long: 0.4, bent: 0.4, curled: 0.2 } as const;
 /** How a walking shrimp's head end is lifted till its tail is no lower than its belly, in degrees: a step at a time,
  * up to `most`. */
 const HEAD_LIFT = { step: 2, most: 50 } as const;
+
+/** How a shrimp's body is drawn from its sizes. Along its spine, as shares of its length: its head and chest the first
+ * `fore`, its tail bent from `bends` on, the spine traced at `points` points. Across it, from its back at -1 to its
+ * belly at 1: darker past `belly`, pale short of `back` on its head and every other segment of its tail, a line at the
+ * first `line` of each segment. Its fan's pixels `fan` apart sideways; its cap from `cap[0]` to `cap[1]` columns over
+ * its head; its eye `ahead` and `up` of its head's radius from its middle. A walker's inner feeler `behind` columns
+ * back and its far end `higher` rows up; each feeler traced in `steps`. Its legs every `apart` columns, from column
+ * `from` back. `fore` stays one number: it sets where a little curled shrimp's belly row ends, which its two legs
+ * (`bentLegs`) were found for; a range would need that re-proved at both its ends. */
+const SHRIMP_BODY = {
+    fore: 0.3,
+    bends: 0.35,
+    points: 80,
+    belly: 0.45,
+    back: -0.3,
+    line: 0.14,
+    fan: 0.8,
+    cap: [-2, 1],
+    eye: { ahead: 0.25, up: 0.35 },
+    inner: { behind: 2, higher: 1 },
+    steps: 100,
+    legs: { from: -1, apart: 2 }
+} as const;
 
 /** Pixels as drawn, by where they lie, a letter at each: where the figure's box falls comes after (`framed`). */
 type Sheet = Map<string, string>;
@@ -241,9 +299,23 @@ export function cockle(random: Random): Figure {
     const high = Math.min(drawCount(random, shape.high), half + 2);
     const [fewest, most] = shape.ribs;
     const ribs = 2 * drawCount(random, [(fewest - 1) / 2, Math.min(half, (most - 1) / 2)]) + 1;
-    const inside = (x: number, y: number) => (x / (half + 0.5)) ** 2 + ((y + 0.5) / high) ** 2 <= 1;
-    const shell = painted(new Map(), [-half, -high, half, -1], inside, (x, y) =>
-        Math.floor(Math.atan2(-(y + 0.5), x) / (Math.PI / ribs)) % 2 ? 'l' : 's'
+    const round = within(random, shape.round);
+    const hinge = within(random, shape.hinge);
+    // Its ribs light and shade by turns, the outer ones either; now and then a pale growth band across them
+    const [even, odd] = random() < 0.5 ? ['s', 'l'] : ['l', 's'];
+    const band = random() < COCKLE_BANDED ? within(random, shape.band) : undefined;
+    // How far out from the middle of its foot a pixel lies, 1 on its edge
+    const out = (x: number, y: number) =>
+        (Math.abs(x / (half + 0.5)) ** round + Math.abs((y + 0.5) / high) ** round) ** (1 / round);
+    const shell = painted(
+        new Map(),
+        [-half, -high, half, -1],
+        (x, y) => out(x, y) <= 1,
+        (x, y) => {
+            // The band a row wide
+            if (band !== undefined && Math.abs(out(x, y) - band) * high < 0.5) return 'l';
+            return Math.floor(Math.atan2(hinge - (y + 0.5), x) / (Math.PI / ribs)) % 2 ? odd : even;
+        }
     );
     const [rows] = framed([ring(shell)]);
     return {
@@ -340,13 +412,21 @@ export function clam(random: Random): Figure {
     const bottom = drawCount(random, shape.bottom);
     const gape = drawCount(random, shape.gape);
     const pearl = drawCount(random, shape.pearl);
-    // The top shell's rows -top to -1, its lip on row 0; the bottom's from row 1 down
+    const round = within(random, shape.round);
+    const lit = within(random, shape.lit);
+    // Its lip's frill: lit and shaded by turns, each turn `frill` columns wide, from its middle out, either way first
+    const frill = drawCount(random, shape.frill);
+    const first = random() < 0.5 ? 0 : 1;
+    const lip = (x: number) => ((Math.floor(Math.abs(x) / frill) + first) % 2 ? 's' : 'l');
+    // The top shell's rows -top to -1, its first `lit` share of them lit, one at least, one left shaded at least; its
+    // lip on row 0; the bottom's from row 1 down
+    const litRows = Math.min(top - 1, Math.max(1, Math.round(top * lit)));
     const upper = ring(
         painted(
             new Map(),
             [-half, -top, half, -1],
-            (x, y) => (x / (half + 0.5)) ** 2 + ((y + 0.5) / top) ** 2 <= 1,
-            (_x, y) => (y < -top / 2 ? 'l' : 's')
+            (x, y) => Math.abs(x / (half + 0.5)) ** round + Math.abs((y + 0.5) / top) ** round <= 1,
+            (_x, y) => (y < litRows - top ? 'l' : 's')
         )
     );
     const lower = ring(
@@ -354,7 +434,7 @@ export function clam(random: Random): Figure {
             new Map(),
             [-half, 1, half, bottom],
             (x, y) => (x / (half + 0.5)) ** 2 + ((y - 0.5) / (bottom + 0.5)) ** 2 <= 1,
-            (_x, y) => (y === 1 ? 'l' : 's')
+            (x, y) => (y === 1 ? lip(x) : 's')
         )
     );
     // Open: the top shell lifted on the mouth, dark, the pearl on its floor, the bottom shell's lip under it
@@ -575,25 +655,35 @@ export function hermit(random: Random): Figure {
 /** Where a crab's middle lies, between columns -1 and 0: it is drawn on its left and mirrored. */
 const MIDDLE = -0.5;
 
-/** A crab, from the front, drawn on its left and mirrored: its body, a claw at its side raised
- * `lift` rows and open if `open`, its eyes on stalks, its legs leaning out, or in if `stepped`. */
-function crabHalf(
-    { half, rows, claw, legs, stalk }: { half: number; rows: number; claw: number; legs: number; stalk: number },
-    lift: number,
-    open: boolean,
-    stepped: boolean
-): Sheet {
-    // Its body, its top and bottom rows a column in
+/** A crab's sizes as drawn: its body's, its claws', its legs', its stalks', how high it lifts its claws and how wide it
+ * opens its pincers when it stops, how far its shine reaches along its back, and the pixels of its back spotted. */
+interface CrabSizes {
+    half: number;
+    rows: number;
+    claw: number;
+    legs: number;
+    stalk: number;
+    lift: number;
+    reach: number;
+    shine: number;
+    spots: ReadonlySet<string>;
+}
+
+/** A crab, from the front, drawn on its left and mirrored: its body, a claw at its side, raised its `lift` and open
+ * its `reach` if it stops, its eyes on stalks, its legs leaning out, or in if `stepped`. */
+function crabHalf(sizes: CrabSizes, stops: boolean, stepped: boolean): Sheet {
+    const { half, rows, claw, legs, stalk, shine, spots } = sizes;
+    // Its body, its top and bottom rows a column in, lit along its back and where it is spotted
     const body = painted(
         new Map(),
         [-half, 0, -1, rows - 1],
         (x, y) => x >= -half + (y === 0 || y === rows - 1 ? 1 : 0),
-        (x, y) => (y === 0 && x >= -2 ? 'l' : 'r')
+        (x, y) => ((y === 0 && x >= -shine) || spots.has(spot(x, y)) ? 'l' : 'r')
     );
     // The claw beside it, a column out, its arm across to the body; its pincer's two points over it
     const right = -half - 2;
     const left = right - claw + 1;
-    const top = -lift;
+    const top = stops ? -sizes.lift : 0;
     painted(
         body,
         [left, top, right, top + 1],
@@ -601,14 +691,14 @@ function crabHalf(
         (x, y) => (x === left && y === top ? 'l' : 'r')
     );
     for (let y = top + 1; y <= 1; y++) body.set(spot(-half - 1, y), 'r');
-    const reach = open ? 2 : 1;
+    const reach = stops ? sizes.reach : 1;
     for (let i = 1; i <= reach; i++) {
         body.set(spot(left, top - i), 'r');
         body.set(spot(right, top - i), 'r');
     }
     const sheet = ring(mirrored(body, MIDDLE));
     // An open pincer shows the water between its points
-    if (open)
+    if (stops)
         for (let i = 1; i <= reach; i++)
             for (let x = left + 1; x < right; x++) {
                 sheet.delete(spot(x, top - i));
@@ -634,19 +724,22 @@ function crabHalf(
 /** A crab, from the front: its legs one way, then the other, and its claws up and open when it stops. */
 export function crab(random: Random): Figure {
     const shape = SHAPES.crab;
-    const drawnShape = {
-        half: drawCount(random, shape.half),
-        rows: drawCount(random, shape.rows),
-        claw: drawCount(random, shape.claw),
-        legs: drawCount(random, shape.legs),
-        stalk: drawCount(random, shape.stalk)
-    };
+    const half = drawCount(random, shape.half);
+    const rows = drawCount(random, shape.rows);
+    const claw = drawCount(random, shape.claw);
+    const legs = drawCount(random, shape.legs);
+    const stalk = drawCount(random, shape.stalk);
+    // Its claws up and its pincers open no higher together than CLAWS_UP
+    const lift = drawCount(random, shape.lift);
+    const reach = Math.min(drawCount(random, shape.reach), CLAWS_UP - lift);
+    const shine = drawCount(random, shape.shine);
+    // Its back's spots, under its top row, each by its share of them, the same in every pose
+    const share = within(random, shape.spots);
+    const spots = new Set<string>();
+    for (let y = 1; y < rows; y++) for (let x = -half; x <= -1; x++) if (random() < share) spots.add(spot(x, y));
+    const sizes: CrabSizes = { half, rows, claw, legs, stalk, lift, reach, shine, spots };
     return {
-        poses: framed([
-            crabHalf(drawnShape, 0, false, false),
-            crabHalf(drawnShape, 0, false, true),
-            crabHalf(drawnShape, 2, true, false)
-        ]),
+        poses: framed([crabHalf(sizes, false, false), crabHalf(sizes, false, true), crabHalf(sizes, true, false)]),
         dyes: [
             {
                 hues: [
@@ -675,7 +768,7 @@ export function seahorse(random: Random): Figure {
     const sheet = painted(
         new Map(),
         [-2, 0, 2, 4],
-        (x, y) => (x / head) ** 2 + ((y - 2) / 1.7) ** 2 <= 1,
+        (x, y) => (x / head) ** 2 + ((y - 2) / SEAHORSE_HEAD) ** 2 <= 1,
         () => 'y'
     );
     sheet.set(spot(0, -1), 'y');
@@ -742,8 +835,7 @@ interface ShrimpSizes {
  * a pale back on every other segment, a darker belly, a line between segments and a cap over its head; its outline
  * comes after. */
 function shrimpBody({ head, tail, length, bend, segments, fan }: ShrimpSizes, lift: number): Sheet {
-    // Its head and chest the first `fore` of its spine; its tail bends from `bends` on; `points` along it
-    const [fore, bends, points] = [0.3, 0.35, 80];
+    const { fore, bends, points } = SHRIMP_BODY;
     const spine: { x: number; y: number; radius: number; along: number; heading: number }[] = [];
     let [x, y, heading] = [0, 0, lift];
     for (let i = 0; i <= points; i++) {
@@ -773,9 +865,9 @@ function shrimpBody({ head, tail, length, bend, segments, fan }: ShrimpSizes, li
             ((px - point.x) * Math.sin(point.heading) + (py - point.y) * Math.cos(point.heading)) / point.radius;
         const segment = ((point.along - fore) / (1 - fore)) * segments;
         const tailward = point.along > fore;
-        if (across > 0.45) body.set(key, 'd');
-        else if (tailward && segment % 1 < 0.14) body.set(key, 'q');
-        else if (across < -0.3 && (!tailward || Math.floor(segment) % 2 === 0)) body.set(key, 'L');
+        if (across > SHRIMP_BODY.belly) body.set(key, 'd');
+        else if (tailward && segment % 1 < SHRIMP_BODY.line) body.set(key, 'q');
+        else if (across < SHRIMP_BODY.back && (!tailward || Math.floor(segment) % 2 === 0)) body.set(key, 'L');
         else body.set(key, 'r');
     }
     // Its fan, wider each row out from its tail's end, banded at its edges
@@ -790,13 +882,13 @@ function shrimpBody({ head, tail, length, bend, segments, fan }: ShrimpSizes, li
         for (let side = -out - 1; side <= out + 1; side++) {
             if (out === 0 && Math.abs(side) > 1) continue;
             const key = spot(
-                Math.round(end.x + ux * (end.radius + out) + vx * side * 0.8),
-                Math.round(end.y + uy * (end.radius + out) + vy * side * 0.8)
+                Math.round(end.x + ux * (end.radius + out) + vx * side * SHRIMP_BODY.fan),
+                Math.round(end.y + uy * (end.radius + out) + vy * side * SHRIMP_BODY.fan)
             );
             if (!body.has(key)) body.set(key, Math.abs(side) === out + 1 ? 'q' : 'L');
         }
     // Its cap, over the top of its head
-    for (let cap = -2; cap <= 1; cap++) body.set(spot(cap, Math.round(-head)), 'r');
+    for (let cap = SHRIMP_BODY.cap[0]; cap <= SHRIMP_BODY.cap[1]; cap++) body.set(spot(cap, Math.round(-head)), 'r');
     return body;
 }
 
@@ -862,7 +954,7 @@ export function shrimp(random: Random): Figure {
         fan: drawCount(random, shape.fan)
     };
     const walks = way !== 'curled';
-    const legs = drawCount(random, shape.legs);
+    const legs = drawCount(random, way === 'bent' ? shape.bentLegs : shape.legs);
     // Curled up it has no legs: that draw sets how far apart its feelers' far ends lie instead, so a floor draws as
     // many numbers either way
     const [leg, apart] = walks ? [drawCount(random, shape.leg), 0] : [0, drawCount(random, shape.apart)];
@@ -873,10 +965,13 @@ export function shrimp(random: Random): Figure {
         back: walks ? within(random, shape.back) : -within(random, shape.forward)
     };
     const inner = within(random, shape.inner);
+    // Long or curled up, it draws a little curled one's bend too, unused, last, so every shrimp takes as many draws and
+    // each is drawn as it was
+    if (way !== 'bent') within(random, shape.bent);
     const stand = walks ? standing(sizes) : undefined;
     const sheet = ring(stand?.body ?? shrimpBody(sizes, 0));
     // Its eye, its top lighter
-    const eye = { x: Math.round(-head * 0.25), y: Math.round(-head * 0.35) };
+    const eye = { x: Math.round(-head * SHRIMP_BODY.eye.ahead), y: Math.round(-head * SHRIMP_BODY.eye.up) };
     sheet.set(spot(eye.x, eye.y), 'K');
     sheet.set(spot(eye.x, eye.y + 1), 'k');
     // Its feelers from its face, out forward and up, then on to their far end; the inner one shorter, darker, so one
@@ -890,21 +985,22 @@ export function shrimp(random: Random): Figure {
         to: { x: rim + feelers.back, y: rim - feelers.rise }
     };
     const under = { from: { x: rim, y: eye.y + 1 }, to: { x: outer.to.x, y: outer.to.y + apart } };
+    const { behind, higher } = SHRIMP_BODY.inner;
     for (const [{ from, pull, to }, letter] of [
         [outer, 'a'],
         [
             walks
                 ? {
-                      from: { x: rim + 2, y: eye.y },
-                      pull: { x: rim - feelers.reach * inner + 2, y: rim - feelers.rise * inner },
-                      to: { x: rim + feelers.back * inner + 2, y: rim - feelers.rise * inner - 1 }
+                      from: { x: rim + behind, y: eye.y },
+                      pull: { x: rim - feelers.reach * inner + behind, y: rim - feelers.rise * inner },
+                      to: { x: rim + feelers.back * inner + behind, y: rim - feelers.rise * inner - higher }
                   }
                 : { ...under, pull: { x: (under.from.x + under.to.x) / 2, y: (under.from.y + under.to.y) / 2 } },
             'A'
         ]
     ] as const) {
-        for (let i = 0; i <= 100; i++) {
-            const t = i / 100;
+        for (let i = 0; i <= SHRIMP_BODY.steps; i++) {
+            const t = i / SHRIMP_BODY.steps;
             const [a, b, c] = [(1 - t) ** 2, 2 * (1 - t) * t, t ** 2];
             const key = spot(
                 Math.round(a * from.x + b * pull.x + c * to.x),
@@ -918,7 +1014,10 @@ export function shrimp(random: Random): Figure {
     const legged = ({ bottom, belly }: Standing, stepped: boolean): Sheet => {
         const pose = new Map(sheet);
         const feet = belly + 1 + leg;
-        for (const x of Array.from({ length: legs }, (_, i) => 2 * i - 1).filter((at) => bottom.get(at) === belly))
+        const { from, apart: every } = SHRIMP_BODY.legs;
+        for (const x of Array.from({ length: legs }, (_, i) => from + every * i).filter(
+            (at) => bottom.get(at) === belly
+        ))
             for (let y = belly + 2; y <= feet; y++) pose.set(spot(y === feet ? x + (stepped ? 1 : -1) : x, y), 'g');
         return pose;
     };
@@ -959,11 +1058,21 @@ const GLASS: Dye = {
     tones: { o: { l: 0.34, c: 0.069 }, g: { l: 0.77, c: 0.098 }, l: { l: 0.96, c: 0.034 }, d: { l: 0.58, c: 0.106 } }
 };
 
-/** A message rolled up, tied with a ribbon, across the five columns inside a bottle: top first, '.' the glass. */
+/** A message rolled up, tied with a ribbon, five columns wide, in a bottle's glass right of its shine: top first, '.'
+ * the glass. One small drawing, as a glyph is, the bottle round it drawn. */
 const MESSAGE = ['...pP', '..pP.', '.rr..', '.pP..', 'pP...', 'P....'];
 
-/** A bottle: its neck and body each of their own length, corked or open, and empty, part full of something, or
- * holding a message. */
+/** How many columns of water lie either side of a bottle's neck, outside its outline; its cork's rim and its shoulder
+ * a column further out. */
+const NECK_IN = 2;
+
+/** A row of a bottle: what it holds, outline included, `water` columns of water either side. */
+function padded(fill: string, water = NECK_IN): string {
+    return '.'.repeat(water) + fill + '.'.repeat(water);
+}
+
+/** A bottle: its width, its neck and body each of their own length, corked or open, and empty, part full of
+ * something, or holding a message. */
 export function bottle(random: Random): Figure {
     const shape = SHAPES.bottle;
     const corked = random() < BOTTLE.corked;
@@ -972,28 +1081,43 @@ export function bottle(random: Random): Figure {
     // One draw for what it holds: a message at its low end, part full at its high end
     const holds = random();
     const message = corked && holds < BOTTLE.message;
+    // Holding a message, wide enough for it beside its shine
+    const wide = drawCount(random, message ? shape.posted : shape.wide);
+    const narrow = wide - 2 * NECK_IN;
     // Part full: a row of it at least, never to its shoulder
     const filled = !message && holds > 1 - BOTTLE.full ? drawCount(random, [1, body - 1]) : 0;
     // Its glass, a column of shine down the left; a full part darker
-    const inside = Array.from({ length: body }, (_, i) => 'ol' + (i >= body - filled ? 'fffff' : 'ggggg') + 'o');
+    const inside = Array.from(
+        { length: body },
+        (_, i) => 'ol' + (i >= body - filled ? 'f' : 'g').repeat(wide - 3) + 'o'
+    );
     if (message) {
         const top = drawUpTo(random, body - MESSAGE.length);
+        // In the glass right of its shine, centred there, a column over on its right when it cannot be
+        const left = 2 + Math.floor((wide - 3 - MESSAGE[0]!.length) / 2);
         MESSAGE.forEach((line, i) => {
             const row = Array.from(inside[top + i]!);
             Array.from(line).forEach((ch, j) => {
-                if (ch !== '.') row[2 + j] = ch;
+                if (ch !== '.') row[left + j] = ch;
             });
             inside[top + i] = row.join('');
         });
     }
     const rows = [
-        ...(corked ? ['..oooo..', '.occcco.', '..oCCo..', '..oCCo..'] : []),
-        '..oooo..',
-        ...Array.from({ length: neck }, () => '..olgo..'),
-        '.olgggo.',
+        ...(corked
+            ? [
+                  padded('o'.repeat(narrow)),
+                  padded('o' + 'c'.repeat(narrow) + 'o', NECK_IN - 1),
+                  padded('o' + 'C'.repeat(narrow - 2) + 'o'),
+                  padded('o' + 'C'.repeat(narrow - 2) + 'o')
+              ]
+            : []),
+        padded('o'.repeat(narrow)),
+        ...Array.from({ length: neck }, () => padded('ol' + 'g'.repeat(narrow - 3) + 'o')),
+        padded('ol' + 'g'.repeat(narrow - 1) + 'o', NECK_IN - 1),
         ...inside,
-        'oddddddo',
-        '.oooooo.'
+        'o' + 'd'.repeat(wide - 2) + 'o',
+        padded('o'.repeat(wide - 2), 1)
     ];
     const dyes: [Dye, ...Dye[]] = [GLASS];
     if (message) dyes.push({ hues: [[0, 360]], tones: { r: { l: 0.55, c: 0.165 } } });
@@ -1022,17 +1146,23 @@ export function chest(random: Random): Figure {
     const body = drawCount(random, shape.body);
     const band = drawCount(random, shape.band);
     const mid = wide / 2;
-    // A plank's seam every second or third row
+    // A plank's seam every second or third row, from a row drawn
     const seam = drawCount(random, shape.seam);
-    const across = (y: number, fill: string, lock: string) =>
+    const from = drawUpTo(random, seam - 1);
+    // Its lock's half width and its rows, its hasp the first; a second band further in, where it stays clear of it
+    const lock = drawCount(random, shape.lock);
+    const hasp = drawCount(random, shape.hasp);
+    const inner = band + drawCount(random, shape.apart);
+    const bands = drawCount(random, shape.bands) > 1 && inner < mid - lock - 1 ? [band, inner] : [band];
+    const across = (y: number, fill: string, metal: string) =>
         Array.from({ length: wide }, (_, x) => {
             if (x === 0 || x === wide - 1) return 'o';
-            if (x === band || x === wide - 1 - band) return 'g';
-            if (lock && (x === mid - 1 || x === mid)) return lock;
-            return y % seam === 0 ? 'W' : fill;
+            if (bands.some((at) => x === at || x === wide - 1 - at)) return 'g';
+            if (metal && x >= mid - lock && x < mid + lock) return metal;
+            return (y + from) % seam === 0 ? 'W' : fill;
         }).join('');
     const lid = ['.' + 'o'.repeat(wide - 2) + '.', across(1, 'w', ''), across(2, 'w', ''), 'o'.repeat(wide)];
-    const box = Array.from({ length: body }, (_, y) => across(y, 'w', y === 0 ? 'k' : y === 1 ? 'G' : ''));
+    const box = Array.from({ length: body }, (_, y) => across(y, 'w', y === 0 ? 'k' : y < hasp ? 'G' : ''));
     const foot = 'o'.repeat(wide);
     const inside = (y: number) =>
         'o' + Array.from({ length: wide - 2 }, (_, x) => ((x + y) % 3 === 0 ? 'k' : 'i')).join('') + 'o';

@@ -90,16 +90,19 @@ const POLYP_SPREAD = 25;
 
 /** How far a bed of sea flowers strays from its hue, in degrees either side. */
 const FLOWER_SPREAD = 40;
-/** A worm's tube, in rows; how far worms stray from the rock's peak, in columns either way. */
-const WORM = { tube: [1, 2], stray: [-2, 2] } as const;
+/** A worm's tube, in rows; how far worms stray from the rock's peak, in columns either way; how far apart their plumes
+ * lie in hue, one to the next, in degrees. */
+const WORM = { tube: [1, 2], stray: [-2, 2], hues: [12, 28] } as const;
 /** How far in from a rock's sides a stalk of kelp behind it stands, in columns. */
 const KELP_IN = 3;
+/** How many columns a reef's side rock leans into its main one. */
+const SIDE_ROCK_IN = 3;
 /** How high a seahorse holds on in its stalk, in rows over the stalk's foot, under its top. */
 const HOLD = [3, 6] as const;
 
 /** A hue, drawn from the hues' own sequence. */
 function hue({ paint }: Lay): number {
-    return Math.floor(paint() * 360);
+    return drawUpTo(paint, 359);
 }
 
 /** A living thing standing here, still until the composer lets it move. */
@@ -111,6 +114,7 @@ function alive(lay: Lay, col: number, row: number) {
 function worms(lay: Lay, col: number, count: number): void {
     const { ground, random } = lay;
     const shade = hue(lay);
+    const apart = drawCount(lay.paint, WORM.hues);
     // Their plumes in characters, in pixels, or some of each
     const style = lay.style(['ascii', 'pixel', 'mixed']);
     const parts = partsOf(style, lay.twin, count);
@@ -128,7 +132,7 @@ function worms(lay: Lay, col: number, count: number): void {
         lay.seabed.plumes.push({
             ...alive(lay, x, foot + tall),
             ch: glyph(random, GLYPHS.plume),
-            hue: (shade + (i - 1) * 20 + 360) % 360,
+            hue: (shade + (i - 1) * apart + 360) % 360,
             ...(parts[i] && plume ? { motifs: plume } : {})
         });
     }
@@ -299,8 +303,8 @@ export function reef(lay: Lay): Part {
     const side =
         random() < budget.chance.sideRock ? rock(random, within(random, budget.sideRockSize), false) : undefined;
     const sideLeft = random() < 0.5;
-    // The side rock leans three columns into the main one
-    const sideWidth = side ? widthOf(side.sprite) - 3 : 0;
+    // The side rock leans into the main one
+    const sideWidth = side ? widthOf(side.sprite) - SIDE_ROCK_IN : 0;
     const rocks = rockWidth + sideWidth;
     const tufts = grass(random, within(random, budget.reefGrass));
     const crawler = random() < budget.chance.snail ? creature(lay, snail(random), seabed.snails, ROAM) : undefined;
@@ -337,7 +341,7 @@ export function reef(lay: Lay): Part {
                     ...(lay.style(['ascii', 'pixel']) === 'pixel' ? { motifs: motifs.eyes(lay.twin) } : {})
                 });
             if (side) {
-                const at = sideLeft ? start : left + rockWidth - 3;
+                const at = sideLeft ? start : left + rockWidth - SIDE_ROCK_IN;
                 ground.stamp(side.sprite, at, foot);
                 seabed.rocks.push({ col: at, row: foot, profile: side.profile });
             }

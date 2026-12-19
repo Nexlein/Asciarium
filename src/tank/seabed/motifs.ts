@@ -9,8 +9,9 @@ import type { Random, Range } from '../world/chance.ts';
 import { drawn } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 
-/** The ranges the motifs are drawn within, in pixels: a plume's height, and how far apart two eyes are. */
-const SHAPES = { plume: [3, 5], apart: [1, 2] } as const satisfies Record<string, Range>;
+/** The ranges the motifs are drawn within, in pixels: a bead's width across, a plume's height, an eye's size, and how
+ * far apart two eyes are. */
+const SHAPES = { bead: [2, 3], plume: [3, 5], eye: [1, 2], apart: [1, 2] } as const satisfies Record<string, Range>;
 
 /** How often a motif takes a look, from 0 to 1: a bead lit, a bead three across a square; a star with straight arms,
  * with slanted ones (from one draw, so some have both), an arm past its third missing; a barb by a plume's stem. */
@@ -19,7 +20,7 @@ const LOOKS = { lit: 0.6, full: 0.4, straight: 0.7, slanted: 0.6, missing: 0.15,
 /** A round blob two or three pixels across, lit at its top left now and then: a bead, a polyp, a core, a grain. */
 export function bead(random: Random): Rows {
     const lit = random() < LOOKS.lit;
-    if (random() < 0.5) return lit ? ['lo', 'oo'] : ['oo', 'oo'];
+    if (drawCount(random, SHAPES.bead) === 2) return lit ? ['lo', 'oo'] : ['oo', 'oo'];
     // Three across: a plus, or a square cut at a corner or two
     const full = random() < LOOKS.full;
     return drawn(3, 3, (x, y) => {
@@ -82,7 +83,7 @@ export function plume(random: Random): { open: Rows; shut: Rows } {
 /** Eyes across the two characters they take: two of one size, one or two pixels each, one or two apart, open lit;
  * shut, a dark line where their foot was. */
 export function eyes(random: Random): { open: Rows; shut: Rows } {
-    const size = random() < 0.5 ? 1 : 2;
+    const size = drawCount(random, SHAPES.eye);
     const gap = drawCount(random, SHAPES.apart);
     const row = (eye: string) => eye + '.'.repeat(gap) + eye;
     const open = size === 1 ? [row('l')] : [row('ll'), row('lo')];

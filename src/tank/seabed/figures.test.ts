@@ -28,7 +28,7 @@ const ALL: [string, Figure][] = [
 /** The most a figure may take, in pixels across and down: about its hand-drawn size, so it fits the floor's room. */
 const BOUNDS: Readonly<Record<string, { wide: number; high: number }>> = {
     anchor: { wide: 15, high: 18 },
-    bottle: { wide: 8, high: 26 },
+    bottle: { wide: 9, high: 26 },
     chest: { wide: 18, high: 14 },
     clam: { wide: 15, high: 13 },
     cockle: { wide: 11, high: 7 },
@@ -158,10 +158,32 @@ describe('every figure', () => {
         }
     });
 
+    it('draws each figure in so many ways that one seldom comes back', () => {
+        // Their parts drawn, not only their sizes (docs/adr/0060-figures-drawn-from-enough-parts-to-seldom-repeat.md);
+        // the pebbles aside: one small pebble is drawn often, and is only a pebble
+        for (const [name, make] of MAKERS) {
+            if (name === 'pebbles') continue;
+            const counts = new Map<string, number>();
+            for (let seed = 1; seed <= 400; seed++) {
+                const key = make(seeded(seed))
+                    .poses.map((rows) => rows.join('/'))
+                    .join('|');
+                counts.set(key, (counts.get(key) ?? 0) + 1);
+            }
+            expect(counts.size, name).toBeGreaterThan(100);
+            expect(Math.max(...counts.values()) / 400, name).toBeLessThanOrEqual(0.03);
+        }
+        // The bottle's width drawn too, each width seen
+        const widths = new Set(Array.from({ length: 400 }, (_, seed) => bottle(seeded(seed + 1)).poses[0][0]!.length));
+        expect(widths).toEqual(new Set([7, 8, 9]));
+    });
+
     it('keeps a part within what holds it, by its ranges', () => {
         // A clam's pearl no taller than it gapes, an anchor's flukes three rows under its stock at least
         expect(SHAPES.clam.pearl[1]).toBeLessThanOrEqual(SHAPES.clam.gape[0]);
         expect(SHAPES.anchor.curve[1]).toBeLessThanOrEqual(SHAPES.anchor.shank[0] - 3);
+        // A cockle's ribs fan from under the middle of its first row, so its two sides stay alike
+        expect(SHAPES.cockle.hinge[0]).toBeGreaterThan(-0.5);
     });
 
     it('closes its outline round what it is filled with', () => {
@@ -352,6 +374,21 @@ describe('shrimp', () => {
         })
     ]);
 
+    it('takes as many draws whichever way it is drawn, so the floor draws the same after it', () => {
+        const taken = new Set<number>();
+        for (const at of [0, 1, 2])
+            for (let seed = 1; seed <= 150; seed++) {
+                const pick = seeded(seed);
+                let draws = 0;
+                figures.shrimp(() => {
+                    draws++;
+                    return draws === 1 ? [0, 0.6, 0.999_99][at]! : pick() < 0.5 ? 0 : 0.999_99;
+                });
+                taken.add(draws);
+            }
+        expect(taken.size).toBe(1);
+    });
+
     it('walks on its legs, its feet the lowest row, its tail no lower than its belly', () => {
         for (const { poses } of walkers) for (const rows of poses) walksOnItsLegs(rows);
     });
@@ -370,6 +407,17 @@ describe('shrimp', () => {
                     expect(rows.length, way).toBeLessThanOrEqual(BOUNDS.shrimp!.high);
                 }
             }
+    });
+
+    it('stands on as many legs as it draws, at each end of its way’s range', () => {
+        for (const [way, drawn] of extremes) {
+            if (way === 'curled') continue;
+            const [fewest, most] = way === 'long' ? SHAPES.shrimp.legs : SHAPES.shrimp.bentLegs;
+            for (const { poses } of drawn)
+                for (const rows of poses) expect([fewest, most], way).toContain(countIn([rows.at(-1)!], 'g'));
+            const feet = new Set(drawn.map(({ poses }) => countIn([poses[0].at(-1)!], 'g')));
+            expect(feet, way).toEqual(new Set([fewest, most]));
+        }
     });
 
     it('steps its feet a pixel back or forward, nothing else moved', () => {
@@ -434,6 +482,25 @@ describe('bottle', () => {
         }
         // A message only behind a cork
         for (const rows of bottles) if (rows.some((row) => row.includes('r'))) expect(rows.join('')).toContain('c');
+    });
+
+    it('keeps its shine beside its message, however wide it is', () => {
+        for (let seed = 1; seed <= 400; seed++)
+            for (const row of bottle(seeded(seed)).poses[0])
+                if (/[pPr]/.test(row)) expect(row[1], `seed ${seed}: ${row}`).toBe('l');
+    });
+});
+
+describe('clam', () => {
+    it('lights the top of its top shell and keeps a row of it shaded, however much of it is lit', () => {
+        for (let seed = 1; seed <= 400; seed++) {
+            const [shut] = figures.clam(seeded(seed)).poses;
+            // Its top shell's rows each one tone, down to its lip, frilled in both
+            const lip = shut.findIndex((row) => row.includes('l') && row.includes('s'));
+            const shell = shut.slice(0, lip).filter((row) => /[ls]/.test(row));
+            expect(shell[0], `seed ${seed}`).not.toContain('s');
+            expect(shell.at(-1), `seed ${seed}`).not.toContain('l');
+        }
     });
 });
 

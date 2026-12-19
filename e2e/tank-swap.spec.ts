@@ -23,15 +23,15 @@ interface Watch {
 
 /** The seed the swaps and their ways are drawn from: the same tank on every engine (the ways too are the world's draws,
  * src/tank/arrivals.ts). */
-const SEED = 3;
+const SEED = 12;
 /** When, on that seed, a fish swims out past a wall where the mouse can reach it alone (leaving), in the tank's time:
- * found once by looking every LOOK_STEP, in the middle of the stretch it stays so (37.6 to 38.8 s). A change to what the
+ * found once by looking every LOOK_STEP, in the middle of the stretch it stays so (42.8 to 43.8 s). A change to what the
  * world draws (`world.random`) or to the tank's layout (its size, the bar, the words, a fish's width) moves it on every
  * engine at once. To find it again: in the second test, in place of its first runFor, run LOOK_STEP at a time from 0
  * to 60 s and note each time `leaving` gives a spot; take the middle of a stretch of several steps, check that the
  * first test still sees a fish gone past a wall and one faded in its minute (or try the next seed), then remove the
  * loop. */
-const OUT_PAST_A_WALL = 38_200;
+const OUT_PAST_A_WALL = 43_300;
 /** How long before it the test looks first, to tell which way each fish heads. */
 const LOOK_STEP = 200;
 

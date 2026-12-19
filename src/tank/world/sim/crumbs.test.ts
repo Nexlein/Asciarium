@@ -35,6 +35,16 @@ describe('a pinch', () => {
         }
     });
 
+    it('scatters some pinches tight and some wide: its spread drawn once, each crumb anywhere within it', () => {
+        // How far its farthest crumb fell from where the pinch did, for each of many pinches
+        const spreads = Array.from({ length: 400 }, (_, seed) =>
+            Math.max(...drawPinch(seeded(seed), { x: 500, top: 30 }, 0, 0, Infinity).map(({ x }) => Math.abs(x - 500)))
+        );
+        // A crumb's own spread drawn each time would put a whole pinch within 12 px about one time in twelve
+        expect(spreads.filter((spread) => spread <= 12).length / spreads.length).toBeGreaterThan(0.14);
+        expect(Math.max(...spreads)).toBeGreaterThan(30);
+    });
+
     it('draws its crumbs in their own ways: two seeds give two pinches', () => {
         const one = drawPinch(seeded(1), { x: 500, top: 30 }, 0, 0, Infinity);
         const two = drawPinch(seeded(2), { x: 500, top: 30 }, 0, 0, Infinity);
