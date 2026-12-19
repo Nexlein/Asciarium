@@ -1,6 +1,7 @@
 // What the API runs with, picked by the environment and not by the variables alone
 // ([ADR 0011](../docs/adr/0011-environments-and-local-api.md)): production needs Upstash and the three keys, or the API
 // answers 500; previews and every other run use the memory store and fixed keys, even if production variables reach them.
+// A run without VERCEL_ENV that holds the owner's keys is production with its system variables hidden: 500 too.
 import { createHash } from 'node:crypto';
 import type { CookieSettings } from './cookie.ts';
 import { MemoryStore } from './store/memory.ts';
@@ -22,6 +23,8 @@ export type SettingsResult = { ok: true; settings: Settings } | { ok: false; pro
 
 /** A key from `openssl rand -base64 32`: base64, 32 bytes at least. */
 const KEY_BYTES = 32;
+/** The owner's keys: set on Vercel for Production only, never on a preview, a local run or a test. */
+const KEYS = ['ASCIARIUM_COOKIE_KEY', 'ASCIARIUM_FORM_KEY', 'ASCIARIUM_IP_KEY'];
 
 function readKey(value: string | undefined): Uint8Array | undefined {
     if (!value || !/^[A-Za-z0-9+/]+={0,2}$/.test(value.trim())) return undefined;
@@ -52,7 +55,7 @@ function productionSettings(env: Record<string, string | undefined>): SettingsRe
     const token = env.KV_REST_API_TOKEN?.trim() ?? '';
     if (token === '') problems.push('KV_REST_API_TOKEN: missing');
     const keys = Object.fromEntries(
-        ['ASCIARIUM_COOKIE_KEY', 'ASCIARIUM_FORM_KEY', 'ASCIARIUM_IP_KEY'].map((name) => {
+        KEYS.map((name) => {
             const key = readKey(env[name]);
             if (!key) problems.push(`${name}: missing, or not base64 of ${KEY_BYTES} bytes or more`);
             return [name, key];
@@ -79,8 +82,11 @@ function productionSettings(env: Record<string, string | undefined>): SettingsRe
 /** The settings of a run, from its environment variables. */
 export function readSettings(env: Record<string, string | undefined>): SettingsResult {
     if (env.VERCEL_ENV === 'production') return productionSettings(env);
-    // On Vercel without VERCEL_ENV (system variables not exposed), production would quietly run on the memory store
-    if (env.VERCEL && !env.VERCEL_ENV) return { ok: false, problems: ['VERCEL_ENV: missing on Vercel'] };
+    // Production with its system variables not exposed (Vercel's docs tie VERCEL to that setting, so a check on it
+    // cannot see it off) still holds the owner's keys: it would quietly run on the memory store, take no write, and
+    // health would say ok
+    if (!env.VERCEL_ENV && KEYS.some((name) => env[name]))
+        return { ok: false, problems: ['VERCEL_ENV: missing beside production keys (System Environment Variables)'] };
     // A preview takes writes from its own addresses only; Vercel sets both, without the scheme
     const origins = [env.VERCEL_URL, env.VERCEL_BRANCH_URL].flatMap((host) => (host ? [`https://${host}`] : []));
     return { ok: true, settings: testSettings(new MemoryStore(), origins) };

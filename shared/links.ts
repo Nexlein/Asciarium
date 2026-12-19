@@ -1,8 +1,9 @@
 // A fish's links (docs/adr/0033-links-on-a-fish.md): the one list of the kinds a visitor may leave, for the page and
 // the server alike. Each kind reads what a visitor types to the value kept, or says why not; builds the address the
-// value leads to; and says what the card and the list show. Everything else goes through `LINKS`: a new kind is one
-// entry here and its words (src/i18n), a dropped one is skipped as a stored fish is read (`readLinks`). The server's
-// word check and its list of link shorteners come on top (server/links.ts).
+// value leads to; and says what the card and the list show. The card, the maker's fields and the API go through
+// `LINKS`; a new kind takes more than its entry here, its words included: docs/recipes.md#add-a-kind-of-link. A dropped
+// one is skipped as a stored fish is read (`readLinks`). The server's word check and its list of link shorteners come
+// on top (server/links.ts).
 import { fieldsOf } from './json.ts';
 
 /** Longest raw input, in UTF-16 code units: refused before anything else runs on it. */
@@ -15,13 +16,16 @@ export const LINK_ERRORS = ['too-long', 'not-a-link', 'not-https'] as const;
 export type LinkError = (typeof LINK_ERRORS)[number];
 export type LinkResult = { ok: true; value: string } | { ok: false; error: LinkError };
 
-interface LinkRule {
+export interface LinkRule {
     /** The value kept from what a visitor types, or why not. A value kept reads back to itself. */
     read(input: string): LinkResult;
     /** The address the value leads to: always https, built here, never taken as typed but for a site. */
     href(value: string): string;
     /** What the card and the list show, beside the kind's name: no more than tells it from another of its kind. */
     shown(value: string): string;
+    /** The host the value leads to, for a kind whose host the visitor picks (a site): the server refuses a link
+     * shortener there. None for a kind on its own site. */
+    host?(value: string): string;
 }
 
 const NOT_A_LINK = { ok: false, error: 'not-a-link' } as const;
@@ -100,7 +104,8 @@ export const LINKS = {
     site: {
         read: readSite,
         href: (address) => address,
-        shown: (address) => address.slice('https://'.length)
+        shown: (address) => address.slice('https://'.length),
+        host: (address) => new URL(address).hostname
     }
 } as const satisfies Record<string, LinkRule>;
 

@@ -202,7 +202,7 @@ The list's search field ([The list](design.md#the-list)) looks for a fish by its
 | `moderation`    | 200  | a hidden fish or a report waits for the owner; it says nothing more in public                                                         | its moderation job fails: GitHub mails the owner |
 | `full`          | 503  | this instance saw the store refuse a write for its data size within a day ([ADR 0053](adr/0053-signs-the-store-outgrows-its-plan.md)) | fails                                            |
 | `unavailable`   | 503  | the store does not answer                                                                                                             | fails                                            |
-| `misconfigured` | 500  | a required setting is missing in production ([ADR 0011](adr/0011-environments-and-local-api.md))                                      | fails                                            |
+| `misconfigured` | 500  | a required setting is missing in production, `VERCEL_ENV` included ([ADR 0011](adr/0011-environments-and-local-api.md))               | fails                                            |
 
 The edge keeps an `ok` or `moderation` answer for a few minutes (`HEALTH_CACHE` in `server/rules.ts`, [ADR 0002](adr/0002-upstash-redis-over-rest.md)): a fish hidden just now shows as `moderation` only once that copy expires, and the next uptime run after that mails the owner. After the owner's changes, `moderation` lingers the same way.
 

@@ -70,7 +70,7 @@ describe('readSettings, production', () => {
 });
 
 describe('readSettings, everywhere else', () => {
-    it.each([['preview'], ['development'], [undefined]])(
+    it.each([['preview'], ['development']])(
         'VERCEL_ENV=%s: the memory store and fixed keys, even with production variables',
         (environment) => {
             const result = readSettings({ ...production, VERCEL_ENV: environment });
@@ -82,11 +82,23 @@ describe('readSettings, everywhere else', () => {
         }
     );
 
-    it('refuses to run on Vercel without VERCEL_ENV: production would quietly lose its store', () => {
-        expect(readSettings({ ...production, VERCEL_ENV: undefined, VERCEL: '1' })).toEqual({
-            ok: false,
-            problems: ['VERCEL_ENV: missing on Vercel']
-        });
+    // Vercel's production with "Enable access to System Environment Variables" off: its docs tie the system variables
+    // to that setting, so no VERCEL_ENV, but every variable of its own. Run on the memory store, it would refuse every
+    // write and health would say ok
+    const missing = { ok: false, problems: [expect.stringMatching(/^VERCEL_ENV: /)] };
+
+    it('refuses the production variables without VERCEL_ENV: production would quietly lose its store', () => {
+        expect(readSettings({ ...production, VERCEL_ENV: undefined })).toEqual(missing);
+    });
+
+    it.each([['ASCIARIUM_COOKIE_KEY'], ['ASCIARIUM_FORM_KEY'], ['ASCIARIUM_IP_KEY']])(
+        'refuses to run with %s alone and no VERCEL_ENV: it is set for Production only',
+        (name) => expect(readSettings({ [name]: key(1) })).toEqual(missing)
+    );
+
+    it('runs on the memory store with the Upstash variables alone, as `.env.local` holds them', () => {
+        const result = readSettings({ KV_REST_API_URL: 'http://localhost:8079', KV_REST_API_TOKEN: 'test-token' });
+        expect(result.ok && result.settings.store).toBeInstanceOf(MemoryStore);
     });
 
     it("takes writes from the preview's own addresses only", () => {

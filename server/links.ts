@@ -1,12 +1,13 @@
 // The links a visitor sends, as the server takes them ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): each kind's
 // own rules (shared/links.ts), then what the page cannot be trusted with, the word list and the link shorteners.
-import type { LinkKind, Links } from '../shared/links.ts';
+import type { LinkKind, LinkRule, Links } from '../shared/links.ts';
 import { LINKS, checkLinks } from '../shared/links.ts';
 import { OWNER_GITHUB, OWNER_SITE } from '../shared/site.ts';
 import { fail } from './http.ts';
 import { holdsSiteName, isRefusedLinkText } from './words.ts';
 
-/** Hosts that only send a visitor on elsewhere: a site link must say where it leads. */
+/** Hosts that only send a visitor on elsewhere: a link whose host the visitor picks (`host` in LINKS: a site) must say
+ * where it leads. */
 const SHORTENERS = [
     'bit.ly',
     'buff.ly',
@@ -55,12 +56,11 @@ function passesForTheSite(kind: LinkKind, value: string): boolean {
  * of 7 digits or more is a gap too: an id, not a word, so a hate code of digits inside one refuses no link
  * (x.com/someone/status/1814886012345678901). A shorter one may be a code padded (14888), so it counts. */
 export function isRefusedLink(kind: LinkKind, value: string): boolean {
-    if (kind === 'site') {
-        const host = new URL(value).hostname;
-        if (SHORTENERS.some((shortener) => host === shortener || host.endsWith(`.${shortener}`))) return true;
-    }
+    const rule: LinkRule = LINKS[kind];
+    const host = rule.host?.(value);
+    if (host && SHORTENERS.some((shortener) => host === shortener || host.endsWith(`.${shortener}`))) return true;
     if (passesForTheSite(kind, value)) return true;
-    const shown = LINKS[kind].shown(value);
+    const shown = rule.shown(value);
     return [decoded(shown), shown.replaceAll(/%[\da-f]{2}/gi, ' ')]
         .map((text) => text.replaceAll(/\d{7,}/g, ' '))
         .some((text) => isRefusedLinkText(text));

@@ -53,33 +53,35 @@ A part (a fin) with its own list. A stored fish and the backups (`server/store/b
 
 ## Add a kind of link
 
-A kind of link a fish may carry: Bluesky, Mastodon ([ADR 0033](adr/0033-links-on-a-fish.md)). Its order in `LINKS` is the order the card, the list and the fields show. A new kind is a new decision: a new ADR, and ADR 0033 "Superseded by NNNN, partly".
+A kind of link a fish may carry: Bluesky, Mastodon ([ADR 0033](adr/0033-links-on-a-fish.md)). Its order in `LINKS` is the order the card, the list and the fields show. A new kind is a new decision: a new ADR, and ADR 0033 "Superseded by NNNN, partly", ADR 0043 too when the kind is searchable; in `docs/adr/README.md`, the new ADR's row, and the status of each ADR it supersedes.
 
 1. `shared/links.ts`: an entry in `LINKS`: `read` (what a visitor types, to the value kept or why not; a value kept reads back to itself), `href` (the https address, built from the value) and `shown` (what the card shows beside the kind's name, which `read` takes back).
 2. `src/i18n/en.ts` and `fr.ts`: in `links`, its name (`kinds`), a placeholder and the sentence when it is no address of that kind (`notA`).
 3. `shared/links.test.ts`: what it takes and refuses, and its entry in the tests that go over every kind.
-4. A kind that takes a free address, as a site does: the server's list of link shorteners and its check of look-alike hosts (`isRefusedLink` in `server/links.ts`) and the field's `autocomplete` (`linkField` in `src/tank/maker/link-fields.ts`) treat the site alone. Any other kind's name may not hold the site's or the owner's name (`passesForTheSite`), unless it is one of the owner's own accounts there.
+4. A kind whose host the visitor picks, as a site's or a Mastodon account's server: `host` in its entry, which the server's list of link shorteners checks (`isRefusedLink` in `server/links.ts`), and a case in `server/links.test.ts`. The look-alike check (`passesForTheSite`) reads a site's host, and the whole value of any other kind: it may not hold the site's or the owner's name, unless it is one of the owner's own accounts there. The field's `autocomplete` (`linkField` in `src/tank/maker/link-fields.ts`) treats the site alone.
 5. `docs/api.md` names the kinds; the legal notice (`legal` in `src/i18n/en.ts` and `fr.ts`), if it names them: the owner signs it off.
 
 A kind a visitor may search a fish by, as LinkedIn and GitHub ([ADR 0043](adr/0043-search-by-link.md)), names its site in each of these places:
 
-| File                         | What                                                                                                                                                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shared/search.ts`           | `KINDS`; `readSearch` (a text both sites take is a bare name: a third site makes that rule a choice); `readSearchPath`, which writes the kind's typed form back (`in/…`, `@…`), or its address answers 404; `finds` |
-| `server/store/redis.ts`      | the same match in the Lua script `SEARCH`                                                                                                                                                                           |
-| `server/store/contract.ts`   | a case in the store contract, so the memory and the Redis stores agree                                                                                                                                              |
-| `src/i18n/en.ts` and `fr.ts` | the search's words (`searchLabel`, `searchNotLink`) and the legal notice's line on searches                                                                                                                         |
-| `docs/design.md`             | [Finding a fish by its link](design.md#finding-a-fish-by-its-link) and the list's Search row name the sites                                                                                                         |
+| File                         | What                                                                                                                                                                                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/search.ts`           | `KINDS`; `readSearch` (a text both sites take is a bare name: a third site makes that rule a choice); `readSearchPath`, which writes the kind's typed form back (`in/…`, `@…`), or its address answers 404; `finds`                                                             |
+| `server/store/redis.ts`      | the same match in the Lua script `SEARCH`. It matches plain text in the JSON, lowercased by Lua's `string.lower`, which knows ASCII only: a searchable value takes printable ASCII without `"` or `\`, which JSON escapes, or the memory store finds a fish that Redis does not |
+| Comments                     | those that name the two sites: the search's comment in `index.html`, the headers of `src/tank/list/search.ts` and `shared/search.ts` (and its doc comments), and the comment over `SEARCH` in `server/store/redis.ts`                                                           |
+| `server/store/contract.ts`   | a case in the store contract, so the memory and the Redis stores agree                                                                                                                                                                                                          |
+| `src/i18n/en.ts` and `fr.ts` | the search's words (`searchLabel`, `searchNotLink`) and the legal notice's line on searches                                                                                                                                                                                     |
+| `docs/design.md`             | [Finding a fish by its link](design.md#finding-a-fish-by-its-link) and the list's Search row name the sites                                                                                                                                                                     |
 
 To drop a kind, take its entry and words out: a stored fish's link of that kind is skipped as it is read (`readLinks`), so no fish breaks.
 
-| Fails until done                    | Why                                                             |
-| ----------------------------------- | --------------------------------------------------------------- |
-| `npm run typecheck`                 | the words lack the kind, or the tests' records of every kind do |
-| `shared/links.test.ts`              | its reads, address and what it shows                            |
-| `shared/search.test.ts`             | a search that reads back to another address                     |
-| `npm run test:redis`                | the Lua `SEARCH` against the contract (Docker; CI runs it)      |
-| `npm run test:visual` (maker shots) | the maker shows one more field                                  |
+| Fails until done                    | Why                                                                                      |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `npm run typecheck`                 | the words lack the kind, or the tests' records of every kind do                          |
+| `shared/links.test.ts`              | its reads, address and what it shows                                                     |
+| `shared/search.test.ts`             | a search that reads back to another address                                              |
+| `tests/docs.test.ts`                | the new ADR without its row in `docs/adr/README.md`, or a status there unlike its file's |
+| `npm run test:redis`                | the Lua `SEARCH` against the contract (Docker; CI runs it)                               |
+| `npm run test:visual` (maker shots) | the maker shows one more field                                                           |
 
 ## Retune a limit
 
