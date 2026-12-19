@@ -4,7 +4,7 @@
 // which the compositor runs (CSS keyframes that read var() ran on the main thread). The floor is the seabed's, which
 // moves its own (src/tank/seabed/). The marine snow is made here: it is motion only. Reduced motion leaves the decor
 // still as drawn; the pause holds every animation where it is.
-import { motionPaused, prefersReducedMotion } from '../../ui/motion.ts';
+import { endless, motionPaused, prefersReducedMotion } from '../../ui/motion.ts';
 import { OVERHANG } from '../bounds.ts';
 import { GLYPHS, glyph } from '../world/glyphs.ts';
 import * as motifs from '../pixel-art/motifs.ts';
@@ -107,14 +107,6 @@ function dress(tank: HTMLElement, random: Random): void {
     const surface = tank.querySelector('.tank-wave');
     if (surface?.textContent)
         surface.textContent = wave(random).repeat(Math.round(surface.textContent.length / DRAWN.wave.length));
-}
-
-/** An endless animation, started paused while the visitor holds animations paused: the seabed's life runs on it too
- * (src/tank/seabed/life.ts). */
-export function endless(element: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Animation {
-    const animation = element.animate(keyframes, { iterations: Infinity, ...options });
-    if (motionPaused()) animation.pause();
-    return animation;
 }
 
 export interface Decor {

@@ -8,10 +8,15 @@ import type { DrawnSeabed } from './draw.ts';
 import { startLife } from './life.ts';
 
 const motion = vi.hoisted(() => ({ paused: false, reduced: false }));
-vi.mock('../../ui/motion.ts', () => ({
+vi.mock('../../ui/motion.ts', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../ui/motion.ts')>()),
     motionPaused: () => motion.paused,
     prefersReducedMotion: () => motion.reduced
 }));
+// The real endless reads the pause from the page (html.still): a made-up page that holds the test's pause
+vi.stubGlobal('document', {
+    documentElement: { classList: { contains: (name: string) => name === 'still' && motion.paused } }
+});
 
 /** What life.ts touches of an animation. */
 class Motion {
