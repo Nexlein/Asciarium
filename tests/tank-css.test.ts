@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import stylelint from 'stylelint';
 import { describe, expect, it } from 'vitest';
+import { HANDHELD, PHONE } from '../src/tank/world/screen-kind.ts';
 
 const STYLES = resolve(import.meta.dirname, '../src/styles');
 const read = (path: string) => readFileSync(resolve(STYLES, path), 'utf8');
@@ -11,8 +12,9 @@ const read = (path: string) => readFileSync(resolve(STYLES, path), 'utf8');
 const imports = [...read('tank.css').matchAll(/^@import '\.\/([^']+)';$/gm)].map(([, path = '']) => path);
 const parts = imports.filter((path) => path.startsWith('tank/'));
 const LAST = 'tank/motion-and-phone.css';
-// As the last part writes them: reduced motion, and a phone (PHONE in src/tank/screen.ts)
-const OVERRIDES = ['(prefers-reduced-motion: reduce)', '(width <= 640px)'];
+// As the last part writes them: reduced motion, a phone's width, a phone either way up (src/tank/screen.ts), and a
+// touch screen
+const OVERRIDES = ['(prefers-reduced-motion: reduce)', PHONE, HANDHELD, '(pointer: coarse)'];
 // Rules that compare one selector with another earlier in the sheet: one part at a time, they miss the others
 const ACROSS = ['no-duplicate-selectors', 'no-descending-specificity'];
 

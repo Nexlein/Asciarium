@@ -6,6 +6,7 @@
 // follows a click stops under reduced motion (src/ui/motion.ts). Built with textContent, styled through the CSSOM.
 import { COLOURED } from '../../../shared/fish.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../../shared/fish.ts';
+import { recordOf } from '../../../shared/json.ts';
 import { easeOut, holdStill, onStillChange, prefersReducedMotion } from '../../ui/motion.ts';
 import { drawOne, within } from '../world/chance.ts';
 import { LAUNCH } from '../world/launch.ts';
@@ -102,23 +103,21 @@ export function createStage(
     line.setAttribute('role', 'tablist');
     line.setAttribute('aria-label', label);
     // Each part's tab, and its word: its name too
-    const words = Object.fromEntries(
-        COLOURED.map((part) => {
-            const word = document.createElement('span');
-            word.className = 'maker-tag';
-            word.textContent = names[part];
-            return [part, word];
-        })
-    ) as Record<ColouredPart, HTMLElement>;
-    const tabs = Object.fromEntries(
-        COLOURED.map((part) => {
-            const tab = document.createElement('button');
-            tab.type = 'button';
-            tab.className = 'maker-part';
-            tab.append(words[part]);
-            return [part, tab];
-        })
-    ) as Record<ColouredPart, HTMLButtonElement>;
+    const words = recordOf(COLOURED, (part) => {
+        const word = document.createElement('span');
+        word.className = 'maker-tag';
+        word.textContent = names[part];
+        return word;
+    });
+    const tabs = recordOf(COLOURED, (part) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'maker-part';
+        // Which part, for the styles: the eye's target reaches over the mouth (tank/motion-and-phone.css)
+        tab.setAttribute('data-part', part);
+        tab.append(words[part]);
+        return tab;
+    });
     // The mouth takes the body's colour, and is no tab: it changes with the body
     const mouth = document.createElement('span');
     mouth.className = 'maker-mouth';

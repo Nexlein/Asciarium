@@ -6,11 +6,24 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { vividChroma } from '../src/tank/draw/chroma.ts';
 import { CAST_SIZE } from '../src/tank/world/school.ts';
-import { PHONE } from '../src/tank/screen.ts';
+import { PHONE } from '../src/tank/world/screen-kind.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { QUIET, castSize, countFrames, nextFrames, openMaker, reachedMiddle, simWait, transform } from './tank.ts';
+import {
+    QUIET,
+    bootPaused,
+    castSize,
+    countFrames,
+    nextFrames,
+    openMaker,
+    reachedMiddle,
+    simWait,
+    transform
+} from './tank.ts';
+
+/** The seed that boots thirty fish with their far ones in sight, uncovered, at the pause below. */
+const FAR_IN_SIGHT = 5;
 
 test.describe('the fish', () => {
     test("swim from the API's list, the visitor's with its name, and the tank says how many and who", async ({
@@ -196,9 +209,12 @@ test.describe('the fish', () => {
         desktopOnly
     }) => {
         desktopOnly('a mouse holds a far fish');
+        // Booted the same on every run, and held still below at the same moment: the far fish where nothing covers them
+        await bootPaused(page, FAR_IN_SIGHT);
         await answer(page, { fish: latest(30) });
         await page.goto('/');
         await expect(page.locator('.plane-far .fish')).not.toHaveCount(0);
+        await page.clock.runFor(3000);
         const style = (selector: string, property: string) =>
             page
                 .locator(selector)
@@ -216,6 +232,7 @@ test.describe('the fish', () => {
         expect(await style('.plane-far .fish-line', 'filter')).toBe('blur(0.9px)');
         // Held still, the mouse holds a far fish where nothing covers it: that one is sharp
         await page.getByRole('button', { name: en.controls.pause }).click();
+        await page.clock.resume();
         const far = page.locator('.plane-far .fish');
         let held = false;
         for (let at = 0; at < (await far.count()) && !held; at += 1) {
@@ -296,19 +313,28 @@ test.describe('the fish', () => {
     test('turn round each in its own way, a character at a time; a turn ends at once under the pause', async ({
         page
     }) => {
+        // A turn is short: caught as it happens, the first time a turning fish's character moves off its place
+        await page.addInitScript(() => {
+            const seen = new MutationObserver((changes) => {
+                const moved = changes.some(({ target }) => {
+                    if (!(target instanceof HTMLElement) || !target.matches('.fish-turning .fish-glyph')) return false;
+                    return target.style.transform !== '' && !target.style.transform.startsWith('translate(0px, 0px)');
+                });
+                if (!moved) return;
+                Object.assign(window, { turned: true });
+                seen.disconnect();
+            });
+            seen.observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
+        });
         await answer(page, { fish: latest(30) });
         await page.goto('/');
         // Thirty fish: one soon turns, at a wall or of its own accord, and its characters move each on its own
+        const often = { ...simWait(5), intervals: [50] };
+        await expect.poll(() => page.evaluate(() => 'turned' in window), often).toBe(true);
+        // Paused while one turns, every turn ends where it would have: no fish turning, no character out of its line.
+        // Looked for often: a turn lasts under a second
         const turning = page.locator('.fish-turning');
-        await expect(turning.first()).toBeAttached(simWait(5));
-        const moved = () =>
-            page.evaluate(() =>
-                [...document.querySelectorAll<HTMLElement>('.fish-turning .fish-glyph')].some(
-                    (glyph) => glyph.style.transform && !glyph.style.transform.startsWith('translate(0px, 0px)')
-                )
-            );
-        await expect.poll(moved).toBe(true);
-        // Paused, every turn ends where it would have: no fish turning, no character out of its line
+        await expect.poll(() => turning.count(), often).toBeGreaterThan(0);
         await page.getByRole('button', { name: en.controls.pause }).click();
         await expect(turning).toHaveCount(0);
         await expect(page.locator('.fish-glyph[style*="transform"]')).toHaveCount(0);

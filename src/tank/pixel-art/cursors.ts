@@ -2,8 +2,9 @@
 // hook, as if to catch it) and feeding (crumbs, as on the Feed button); the water keeps the system's. Each in the
 // theme's ink, outlined in its --bg so that it reads on the water and on a fish, as an SVG file at the page's size and
 // one at twice it, for screens of high density, and the stylesheet naming them by theme. scripts/cursors.ts writes
-// the files to public/cursors/ and the stylesheet to src/styles/cursors.css, which src/styles/tank.css takes. Pure: no
-// page.
+// the files to public/cursors/ and the stylesheet to src/styles/cursors.css, which src/styles/tank.css takes.
+// Pure: no page.
+import { keysOf } from '../../../shared/json.ts';
 import type { Theme } from '../../ui/themes.ts';
 import { THEME_COLORS, THEME_INK, THEMES } from '../../ui/themes.ts';
 import { PIXEL, pathsOf } from './rows.ts';
@@ -36,7 +37,7 @@ const DRAWINGS = {
 export type CursorMode = keyof typeof DRAWINGS;
 
 /** Every place with a cursor of its own. */
-export const CURSOR_MODES = Object.keys(DRAWINGS) as readonly CursorMode[];
+export const CURSOR_MODES: readonly CursorMode[] = keysOf(DRAWINGS);
 
 /** The densities each cursor is drawn at: the page's pixels, and twice as many. */
 const DENSITIES = [1, 2] as const;

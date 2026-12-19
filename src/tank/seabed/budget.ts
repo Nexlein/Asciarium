@@ -3,7 +3,7 @@
 // own shape, the draws that only pick a side, a shape or a look, stays with it, its ranges named at the top of its file
 // (pieces.ts, figures.ts, ground.ts, motifs.ts, twins.ts, scenes.ts, compose.ts:
 // docs/adr/0048-the-seabed-s-budget-and-its-pieces-ranges.md). A phone's floor is narrower and lighter; what both
-// screens hold alike is written once (SAME).
+// screens hold alike is written once (SAME). Pure: no page.
 import type { Range } from '../world/chance.ts';
 import type { Screen } from '../world/screen-kind.ts';
 

@@ -4,7 +4,7 @@
 // (`readParts`, as `{ fin: DEFAULT, ...fields }` before its check over `SHAPED`): the stored fish and every backup
 // lack it (server/store/backup-v1.json); any other change bumps the backup's version
 // (docs/adr/0017-backup-the-fish-only.md).
-import { fieldsOf, isOneOf } from './json.ts';
+import { fieldsOf, isOneOf, keysOf, recordOf } from './json.ts';
 import { readLinks } from './links.ts';
 import type { Links } from './links.ts';
 
@@ -29,7 +29,7 @@ export const SHAPES = { tail: TAILS, body: BODIES, eye: EYES, size: SIZES } as c
 export type ShapedPart = Exclude<keyof FishParts, 'colours'>;
 
 /** The parts of `SHAPES`, in its order. */
-export const SHAPED = Object.keys(SHAPES) as ShapedPart[];
+export const SHAPED: ShapedPart[] = keysOf(SHAPES);
 
 /** The parts that take a colour, in the order a fish keeps them and the maker shows them; the mouth takes the body's.
  * `FishParts` takes its colours from this list. */
@@ -119,7 +119,7 @@ function isPartColour(value: unknown): value is PartColour {
 /** A fish's parts and nothing else, in the order of `SHAPES` and `COLOURED`: the order the API sends them and the
  * stores keep them, whatever else the value carries. */
 export function partsOf(parts: FishParts): FishParts {
-    const colours = Object.fromEntries(COLOURED.map((part) => [part, parts.colours[part]]));
+    const colours = recordOf(COLOURED, (part) => parts.colours[part]);
     return { ...Object.fromEntries(SHAPED.map((part) => [part, parts[part]])), colours } as FishParts;
 }
 

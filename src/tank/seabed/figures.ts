@@ -3,7 +3,8 @@
 // the end are (docs/adr/0030-the-decor-is-generated-from-rules.md): no two floors draw the same crab or the same
 // shell. A figure keeps its silhouette, its letters and its hues (src/tank/seabed/pixels.ts); its poses come from the
 // same drawn sizes, so a creature that moves stays itself. Pure: no page.
-import { between, drawCount, drawUpTo, drawWeighted, within } from '../world/chance.ts';
+import { keysOf } from '../../../shared/json.ts';
+import { between, drawCount, drawUpTo, drawWeighted, mapAll, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
 import { drawn } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';
@@ -197,10 +198,7 @@ function framed(sheets: readonly [Sheet, ...Sheet[]]): [Rows, ...Rows[]] {
     const ys = points.map(([, y]) => y);
     const [left, top] = [Math.min(...xs), Math.min(...ys)];
     const [wide, high] = [Math.max(...xs) - left + 1, Math.max(...ys) - top + 1];
-    const [first, ...others] = sheets.map((sheet) =>
-        drawn(wide, high, (x, y) => sheet.get(spot(x + left, y + top)) ?? '.')
-    );
-    return [first!, ...others];
+    return mapAll(sheets, (sheet) => drawn(wide, high, (x, y) => sheet.get(spot(x + left, y + top)) ?? '.'));
 }
 
 /** A coiled shell `wide` by `high`, its box from 0, 0: its outline, a coil from its middle out to it, `pitch` pixels
@@ -851,7 +849,7 @@ export function shrimp(random: Random): Figure {
     const shape = SHAPES.shrimp;
     const { way } = drawWeighted(
         random,
-        (Object.keys(SHRIMP) as (keyof typeof SHRIMP)[]).map((name) => ({ way: name, weight: SHRIMP[name] }))
+        keysOf(SHRIMP).map((name) => ({ way: name, weight: SHRIMP[name] }))
     );
     const curl = way === 'long' ? 0 : way === 'curled' ? 1 : within(random, shape.bent);
     const head = within(random, shape.head);

@@ -45,8 +45,10 @@ export function linkList(links: Links | undefined, lang: Lang, focusable: boolea
         return [row];
     });
     if (rows.length === 0) return undefined;
+    // A list to screen readers in Safari too, which drops it from a list unstyled (list-style: none)
     const list = document.createElement('ul');
     list.className = 'fish-links';
+    list.setAttribute('role', 'list');
     list.append(...rows);
     return list;
 }

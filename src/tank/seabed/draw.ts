@@ -277,17 +277,12 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         living,
         tentacles: anemone(layer, cell, living)
     }));
-    const posedText = (living: Living, kind: Posed['kind'], [first, second]: [Sprite, Sprite]) =>
-        ({
-            kind,
-            living,
-            poses: firstShown(
-                [first, second].map((sprite) =>
-                    fill(placed('pre', 'seabed-pose', layer, cell, living.col, living.row), sprite)
-                ) as [HTMLElement, HTMLElement]
-            )
-        }) satisfies Posed;
-    // A chest's poses in a box of their size, which the tank finds to let bubbles out from (src/tank/bounds.ts)
+    const posedText = (living: Living, kind: Posed['kind'], [first, second]: [Sprite, Sprite]) => {
+        const posedAs = (sprite: Sprite) =>
+            fill(placed('pre', 'seabed-pose', layer, cell, living.col, living.row), sprite);
+        return { kind, living, poses: firstShown([posedAs(first), posedAs(second)]) } satisfies Posed;
+    };
+    // A chest's poses in a box of their size, which the tank finds to let bubbles out from (src/tank/measure.ts)
     const chestOf = (living: Creature): Posed => {
         const box = placed('div', 'seabed-chest', layer, cell, living.col, living.row);
         const poses = stepsOf(living.look, box);

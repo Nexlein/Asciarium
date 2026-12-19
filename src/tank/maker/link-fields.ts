@@ -4,6 +4,7 @@
 // (src/i18n). A field is read with the server's rules, its error said as the name's (field-error.ts); the server's
 // word check comes on top. Built with textContent.
 import type { SentLinks } from '../../../shared/api.ts';
+import { recordOf } from '../../../shared/json.ts';
 import { LINK_INPUT_MAX, LINK_KINDS, LINKS, readLink } from '../../../shared/links.ts';
 import type { LinkKind, Links } from '../../../shared/links.ts';
 import type { Lang } from '../../core/lang.ts';
@@ -73,10 +74,7 @@ function linkField(kind: LinkKind, prefix: string, lang: Lang): LinkField {
 /** The links' fields, a field per kind, their ids after `prefix`: none is needed. */
 export function linkFields(prefix: string, lang: Lang): LinkFields {
     const words = WORDS[lang].links;
-    const fields = Object.fromEntries(LINK_KINDS.map((kind) => [kind, linkField(kind, prefix, lang)])) as Record<
-        LinkKind,
-        LinkField
-    >;
+    const fields = recordOf(LINK_KINDS, (kind) => linkField(kind, prefix, lang));
     const group = document.createElement('fieldset');
     group.className = 'link-group';
     const legend = document.createElement('legend');

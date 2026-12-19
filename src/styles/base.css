@@ -1,5 +1,5 @@
-/* Page base: tokens, type, the bar at the top, the frosted glass, and the 404's frame. The tank and the legal page bring
-   their own styles. */
+/* Page base: tokens, type, the bar at the top, the frosted glass, and the 404's frame. The tank and the legal page
+   bring their own styles. */
 @import './tokens.css';
 
 *,
@@ -96,21 +96,28 @@ a {
     content: var(--close, ']');
 }
 
-/* The bar's buttons: the themes' words between brackets, as every button; the pause, its drawing alone. The border
-   shows only in forced colours, which paint it */
-.bar button {
+/* A button, in the bar or on the water and the glass (.pill, tank/words.css), and a choice's face in the maker
+   (.maker-face, tank/maker.css, which draws its own border): a target's height, its words centred, muted until hovered
+   or chosen. The border shows only in forced colours, which paint it */
+.bar button,
+.pill,
+.maker-face {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: var(--target);
     min-height: var(--target);
-    padding: 0 0.25rem;
     border: 1px solid transparent;
     border-radius: 2px;
     background: transparent;
     color: var(--muted);
-    font: inherit;
     cursor: pointer;
+}
+
+/* The bar's buttons: the themes' words between brackets, as every button; the pause, its drawing alone */
+.bar button {
+    min-width: var(--target);
+    padding: 0 0.25rem;
+    font: inherit;
 }
 
 /* Only a pointer that hovers: after a tap, a touch screen keeps :hover until the next tap */
@@ -169,8 +176,8 @@ a {
     }
 }
 
-/* A phone (src/tank/screen.ts: PHONE): less room round each control, so the bar keeps to one row down to 320 px wide
-   (WCAG 1.4.10); each control stays as tall */
+/* A phone (src/tank/world/screen-kind.ts: PHONE): less room round each control, so the bar keeps to one row down to
+   320 px wide (WCAG 1.4.10); each control stays as tall */
 @media (width <= 640px) {
     .bar {
         padding-inline: 8px;

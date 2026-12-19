@@ -15,7 +15,7 @@ import type { Body } from '../world/personality.ts';
 import * as motifs from '../pixel-art/motifs.ts';
 import { motifArt } from '../pixel-art/svg.ts';
 import type { FishDrawer } from '../world/school.ts';
-import { screen } from '../screen.ts';
+import { device, screen } from '../screen.ts';
 import { clamp, mouthOpen } from '../world/sim.ts';
 import type { Bubble, Crumb, Depth, Swimmer } from '../world/sim.ts';
 import { poseOf } from '../world/turns.ts';
@@ -67,9 +67,10 @@ function charactersWidth(count: number, size: number): number {
     return count * size * measureAdvance();
 }
 
-/** How wide the name under the visitor's own fish is on this screen, in pixels. */
+/** How wide the name under the visitor's own fish is on this screen, in pixels: at a phone's size on a phone either way
+ * up, as src/styles/tank/motion-and-phone.css sets it. */
 function nameWidth(name: string): number {
-    const size = NAME.size[screen()];
+    const size = NAME.size[device()];
     return (textWidth(nameFont(size), name) ?? 0) + Array.from(name).length * size * NAME.spacing;
 }
 
@@ -296,7 +297,7 @@ export function swingOf(pace: number): number {
 /** Bends a swimming fish's line where its body's wave is drawn (beatPlace), each character following (.fish-glyph
  * in src/styles/tank/creatures.css), as far as it swims now (`swingOf` its pace): written as the wave moves to its next
  * place only, so the swing paints the line no more often than the wave does. */
-export function swimAt(line: HTMLElement, beat: number, pace = 1): void {
+export function swimAt(line: HTMLElement, beat: number, pace: number): void {
     const bend = beatPlace(beat).toFixed(3);
     if (line.style.getPropertyValue('--beat') === bend) return;
     line.style.setProperty('--beat', bend);

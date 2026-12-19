@@ -61,8 +61,8 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     // the page scrolls with ends in pointercancel, with no lift. Only the first finger down: two make a gesture
     let tookFish = false;
     const act = (event: PointerEvent) => {
-        const target = event.target as Element;
-        if (target.closest(CONTROLS)) return;
+        const target = event.target;
+        if (!(target instanceof Element) || target.closest(CONTROLS)) return;
         // The words hide the water behind them: a press there drops none
         if (to.feeding()) {
             if (!target.closest('.intro')) to.feed(local(event).x);

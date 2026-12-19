@@ -108,8 +108,11 @@
     margin: 0;
 }
 
-.keep > summary:hover {
-    background: var(--hair);
+/* Only a pointer that hovers: after a tap, a touch screen keeps :hover until the next tap */
+@media (hover: hover) {
+    .keep > summary:hover {
+        background: var(--hair);
+    }
 }
 
 .keep-glyph {
@@ -145,8 +148,10 @@
     content: '[-]';
 }
 
-summary:hover .keep-toggle {
-    color: var(--ink);
+@media (hover: hover) {
+    summary:hover .keep-toggle {
+        color: var(--ink);
+    }
 }
 
 /* A row's lines, under its item */
@@ -189,7 +194,8 @@ summary:hover .keep-toggle {
     overflow-wrap: anywhere;
 }
 
-/* A phone (src/tank/screen.ts: PHONE): who sees it and how long wraps under the item; a value under its word */
+/* A phone (src/tank/world/screen-kind.ts: PHONE): who sees it and how long wraps under the item; a value under its
+   word */
 @media (width <= 640px) {
     .keep > summary {
         grid-template-areas:

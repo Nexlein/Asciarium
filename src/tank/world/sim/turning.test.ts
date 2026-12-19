@@ -202,8 +202,10 @@ describe('a half-turn', () => {
         expect([fish.turn, fish.facing]).toEqual([undefined, 'right']);
     });
 
-    it('swims on between its turns in a tank too narrow for them, instead of turning on the spot', () => {
-        for (const style of TURN_STYLES) {
+    // One case a style, so no case runs near the time limit
+    it.each(TURN_STYLES)(
+        'swims on between its turns in a tank too narrow for them, instead of turning on the spot (%s)',
+        (style) => {
             const narrow = { ...TANK, right: TANK.left + 80 + 40 };
             const world = createWorld(1, narrow);
             const fish = addFish(world, {
@@ -233,5 +235,5 @@ describe('a half-turn', () => {
             });
             expect(turns, style).toBeGreaterThan(2);
         }
-    });
+    );
 });

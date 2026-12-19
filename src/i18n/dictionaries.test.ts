@@ -29,6 +29,13 @@ describe('the dictionaries', () => {
         for (const [key, text] of texts(DICTIONARIES.en)) expect(String(text), key).not.toMatch(/\s[:?!;]/);
     });
 
+    it('French holds its quotes to the words inside them with a no-break space: "«\u00a0Vos liens\u00a0»"', () => {
+        for (const [key, text] of texts(DICTIONARIES.fr)) {
+            expect(String(text), key).not.toMatch(/«(?!\u00a0)/);
+            expect(String(text), key).not.toMatch(/(?<!\u00a0)»/);
+        }
+    });
+
     it.each(LANGS.filter((lang) => lang !== DEFAULT_LANG))(
         '%s: holds the keys of English, and their placeholders as many times: "{count}", "{name}"',
         (lang) => {

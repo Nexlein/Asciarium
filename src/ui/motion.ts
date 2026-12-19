@@ -1,6 +1,6 @@
 // Whether anything may move by itself: the visitor's pause (remembered, marked on <html> as html.still) and their
-// reduced-motion setting, as the portfolio's own (src/ui/motion.ts there). Asciarium's own addition: the site's ease
-// out, for what moves at runtime.
+// reduced-motion setting, as the portfolio's own (src/ui/motion.ts there). Asciarium's own additions: an endless
+// animation that starts paused under the pause, and the site's ease out, for what moves at runtime.
 import { withStorage } from './storage.ts';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
@@ -53,6 +53,14 @@ export function storedPause(): boolean | undefined {
  */
 export function holdStill(): boolean {
     return motionPaused() || prefersReducedMotion();
+}
+
+/** An endless animation, started paused while the visitor holds animations paused: the tank's decor
+ * (src/tank/draw/decor.ts) and the seabed's life (src/tank/seabed/life.ts) run on it. */
+export function endless(element: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Animation {
+    const animation = element.animate(keyframes, { iterations: Infinity, ...options });
+    if (motionPaused()) animation.pause();
+    return animation;
 }
 
 /** Runs `fn` whenever holdStill() may have changed: the pause switched, or reduced motion turned on or off mid-visit. */

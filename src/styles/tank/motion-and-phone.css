@@ -1,5 +1,5 @@
-/* Imported last (tank.css): every reduced-motion or phone override goes here, after the rules it overrides in the
-   other parts (tests/tank-css.test.ts) */
+/* Imported last (tank.css): every reduced-motion, phone or touch override goes here, after the rules it overrides in
+   the other parts (tests/tank-css.test.ts) */
 
 /* Reduced motion, after the rules it overrides: the fish swim straight, the card stands straight and comes in at once,
    also one the mouse turned before it came on; the controls and panes change without a transition */
@@ -37,7 +37,7 @@
     }
 }
 
-/* A phone: fewer rays, rocks and stalks, the near ones smaller (PHONE in src/tank/screen.ts) */
+/* A phone: fewer rays, rocks and stalks, the near ones smaller (PHONE in src/tank/world/screen-kind.ts) */
 @media (width <= 640px) {
     .ray:nth-child(2),
     .ray:nth-child(3),
@@ -57,25 +57,6 @@
 
     .rock-left {
         left: -60px;
-    }
-
-    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as
-       src/tank/draw/render.ts measures .fish-own; in the panes and the card in rem, as the rest of their text */
-    .fish-own,
-    .intro-count {
-        font-size: 14px;
-    }
-
-    .card-meta,
-    .mark,
-    .fish-row-number,
-    .fish-row-meta,
-    .maker-tag,
-    .maker-count,
-    .fish-link,
-    .link-hint,
-    .links-name {
-        font-size: 0.875rem;
     }
 
     .anemone-1 {
@@ -116,5 +97,59 @@
 
     .maker-fish {
         font-size: 34px;
+    }
+}
+
+/* A phone either way up, on its side too (HANDHELD in src/tank/world/screen-kind.ts): text at 14 px at least
+   (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as src/tank/draw/render.ts measures .fish-own
+   (device()); in the panes and the card in rem, as the rest of their text */
+@media (width <= 640px), (pointer: coarse) and (height <= 640px) {
+    .fish-own,
+    .intro-count {
+        font-size: 14px;
+    }
+
+    .card-meta,
+    .mark,
+    .fish-row-number,
+    .fish-row-meta,
+    .maker-tag,
+    .maker-count,
+    .fish-link,
+    .link-hint,
+    .links-name {
+        font-size: 0.875rem;
+    }
+}
+
+/* A touch screen: a finger's target (--target, 44 px) where a mouse's is smaller. The links' rows and the swatches
+   grow; the card's corner buttons reach past their box, a target round them, so the card keeps its size */
+@media (pointer: coarse) {
+    .fish-link,
+    .fish-list-links .fish-link {
+        min-height: var(--target);
+    }
+
+    .maker-swatch {
+        height: var(--target);
+    }
+
+    .card-copy::before,
+    .card-download::before {
+        content: '';
+        position: absolute;
+        inset: min(0px, (100% - var(--target)) / 2);
+        z-index: 1;
+    }
+
+    /* The eye, one character, reaches over the mouth after it, which is no tab (src/tank/maker/maker-stage.ts): the
+       fish's characters stay together. Over the mouth's characters too, which their scale paints over what comes
+       before them */
+    .maker-part[data-part='eye']::before {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        z-index: 1;
+        width: max(100%, var(--target));
     }
 }
