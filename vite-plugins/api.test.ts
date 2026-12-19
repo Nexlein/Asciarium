@@ -7,11 +7,11 @@ import { posix, resolve } from 'node:path';
 import type { PreviewServer, ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Created, FishList, FormToken } from '../shared/api.ts';
-import { answer } from '../server/router.ts';
+import vercelFunction from '../api/index.ts';
 import { issueToken } from '../server/form-token.ts';
 import { INSTANCE_LIMITS } from '../server/rules.ts';
 import type { SettingsResult } from '../server/settings.ts';
-import { readSettings, testSettings } from '../server/settings.ts';
+import { testSettings } from '../server/settings.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import { apiMiddleware, localApi, previewFish, vercelHeaders } from './api.ts';
 import { NEMO } from '../tests/fixtures.ts';
@@ -145,7 +145,8 @@ async function listed(kind: 'configureServer' | 'configurePreviewServer', env: R
     return ((await response.json()) as FishList).fish;
 }
 
-/** What the files deployed to Vercel import, from api/ down: every file reached through a relative import. */
+/** What the files deployed to Vercel import, from api/ down: every file reached through a relative import, static,
+ * for its side effects only or dynamic with a literal path. A path built at runtime is not followed. */
 function deployed(): Set<string> {
     const ROOT = resolve(import.meta.dirname, '..');
     const files = new Set(
@@ -153,7 +154,7 @@ function deployed(): Set<string> {
     );
     for (const file of files) {
         for (const [, specifier = ''] of readFileSync(resolve(ROOT, file), 'utf8').matchAll(
-            /from\s*['"](\.[^'"]+)['"]/g
+            /(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g
         ))
             files.add(posix.join(posix.dirname(file), specifier));
     }
@@ -187,9 +188,14 @@ describe("the preview's fish, for Lighthouse (PREVIEW_FISH)", () => {
                 readFileSync(resolve(import.meta.dirname, '..', file), 'utf8').includes('PREVIEW_FISH')
             )
         ).toEqual([]);
-        // The function as Vercel runs it, the variable set: its store starts empty
-        const env = { VERCEL: '1', VERCEL_ENV: 'preview', PREVIEW_FISH: '60' };
-        const list = await answer(new Request('https://preview.example/api/fish'), () => readSettings(env));
-        expect(((await list.json()) as FishList).fish).toEqual([]);
+        // The function as Vercel calls it, on a preview with the variable set: its store starts empty
+        for (const [name, value] of Object.entries({ VERCEL: '1', VERCEL_ENV: 'preview', PREVIEW_FISH: '60' }))
+            vi.stubEnv(name, value);
+        try {
+            const list = await vercelFunction.fetch(new Request('https://preview.example/api/fish'));
+            expect(((await list.json()) as FishList).fish).toEqual([]);
+        } finally {
+            vi.unstubAllEnvs();
+        }
     });
 });

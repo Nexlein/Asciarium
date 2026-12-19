@@ -74,7 +74,7 @@ export function apiMiddleware(settings: () => SettingsResult) {
 const PREVIEW_FISH_MAX = 1000;
 
 /** What `PREVIEW_FISH=<count>` asks the preview's store to start with: that many of the tests' fish
- * (tests/fixtures.ts), so Lighthouse measures a tank that swims (config/lighthouserc.json,
+ * (tests/fixtures.ts), so Lighthouse measures a tank that swims (its step in .github/workflows/ci.yml,
  * [ADR 0055](../docs/adr/0055-lighthouse-measures-a-tank-with-fish.md)). Unset or empty, nothing. Only `vite preview`
  * reads it (localApi): the dev server and Vercel's functions never do, and production makes its store in
  * server/settings.ts. */
