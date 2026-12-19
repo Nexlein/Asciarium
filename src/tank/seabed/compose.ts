@@ -4,6 +4,7 @@
 // comes from the screen's budget (budget.ts). The hues come from a sequence of their own, seeded from the floor's, so
 // a change to the colours never moves a thing; the twins' motifs and figures from another
 // (docs/adr/0032-ascii-and-pixel-art-mixed.md). Pure: no page; src/tank/seabed/draw.ts puts it in the page.
+import { keysOf } from '../../../shared/json.ts';
 import { OVERHANG } from '../bounds.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import { clamp } from '../world/sim.ts';
@@ -173,7 +174,7 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     if (random() < budget.chance.hermit) layOpen(measured(() => creature(lay, hermit(random), seabed.hermits)));
     // Small things: a starfish, a few flowers, pebbles or a shell, each by its share, in one draw
     const { per100, shares } = budget.trinkets;
-    const small = (Object.keys(SMALL) as (keyof typeof SMALL)[]).map((kind) => ({ weight: shares[kind], kind }));
+    const small = keysOf(SMALL).map((kind) => ({ weight: shares[kind], kind }));
     for (let i = 0, n = drawNear(random, [(cols / 100) * per100[0], (cols / 100) * per100[1]]); i < n; i++) {
         const { kind } = drawWeighted(random, small);
         layOpen(measured(() => SMALL[kind](lay)));
@@ -213,14 +214,15 @@ function sediment(cols: number, { random, twin, style, budget }: Lay): Sprite {
         })
     );
     for (let i = 0, n = drawCount(random, budget.buried); i < n; i++) {
-        const [cells] = trinket(random, random() < budget.chance.shell);
+        const cells = trinket(random, random() < budget.chance.shell)[0];
+        if (!cells) continue;
         const line = sprite[1 + drawUpTo(random, SEDIMENT.rows - 2)]!;
-        const col = drawUpTo(random, cols - cells!.length);
-        if (line.slice(col, col + cells!.length).some(({ cls }) => cls === 'fossil')) continue;
+        const col = drawUpTo(random, cols - cells.length);
+        if (line.slice(col, col + cells.length).some(({ cls }) => cls === 'fossil')) continue;
         if (style(['ascii', 'pixel']) === 'pixel') {
-            const motif = cells![0]!.cls === 'shell' ? motifs.shell(twin) : motifs.bead(twin);
-            line[col] = { ch: cells![0]!.ch, cls: 'fossil', motif };
-        } else cells!.forEach(({ ch }, j) => (line[col + j] = { ch, cls: 'fossil' }));
+            const motif = cells[0]!.cls === 'shell' ? motifs.shell(twin) : motifs.bead(twin);
+            line[col] = { ch: cells[0]!.ch, cls: 'fossil', motif };
+        } else cells.forEach(({ ch }, j) => (line[col + j] = { ch, cls: 'fossil' }));
     }
     return sprite;
 }

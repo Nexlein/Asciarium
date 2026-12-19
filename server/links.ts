@@ -1,7 +1,7 @@
 // The links a visitor sends, as the server takes them ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): each kind's
 // own rules (shared/links.ts), then what the page cannot be trusted with, the word list and the link shorteners.
 import type { LinkKind, LinkRule, Links } from '../shared/links.ts';
-import { LINKS, checkLinks } from '../shared/links.ts';
+import { LINK_KINDS, LINKS, checkLinks } from '../shared/links.ts';
 import { OWNER_GITHUB, OWNER_SITE } from '../shared/site.ts';
 import { fail } from './http.ts';
 import { holdsSiteName, isRefusedLinkText } from './words.ts';
@@ -72,8 +72,10 @@ export function sentLinks(value: unknown): Links | Response {
     const checked = checkLinks(value);
     if (!checked) return fail({ error: 'bad-request' });
     if (!checked.ok) return fail({ error: 'bad-link', kind: checked.kind, reason: checked.error });
-    for (const [kind, link] of Object.entries(checked.links) as [LinkKind, string][]) {
-        if (isRefusedLink(kind, link)) return fail({ error: 'bad-link', kind, reason: 'refused' });
+    for (const kind of LINK_KINDS) {
+        const link = checked.links[kind];
+        if (link !== undefined && isRefusedLink(kind, link))
+            return fail({ error: 'bad-link', kind, reason: 'refused' });
     }
     return checked.links;
 }

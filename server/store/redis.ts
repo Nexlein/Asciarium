@@ -289,7 +289,9 @@ export class RedisStore implements OwnerStore {
             throw new Error(error);
         }
         if (!Array.isArray(body) || body.length !== commands.length) throw new Error('Upstash: unexpected answer');
-        return body.map((item: { result?: unknown; error?: unknown }) => {
+        return body.map((entry: unknown) => {
+            const item = fieldsOf(entry);
+            if (!item) throw new Error('Upstash: unexpected answer');
             if (typeof item.error === 'string') {
                 if (isFull(item.error)) this.#refusedAt = Date.now();
                 throw isQuota(item.error) ? new StoreUnavailable(item.error) : new Error(`Redis: ${item.error}`);

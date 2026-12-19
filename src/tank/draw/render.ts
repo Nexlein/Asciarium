@@ -296,7 +296,7 @@ export function swingOf(pace: number): number {
 /** Bends a swimming fish's line where its body's wave is drawn (beatPlace), each character following (.fish-glyph
  * in src/styles/tank/creatures.css), as far as it swims now (`swingOf` its pace): written as the wave moves to its next
  * place only, so the swing paints the line no more often than the wave does. */
-export function swimAt(line: HTMLElement, beat: number, pace = 1): void {
+export function swimAt(line: HTMLElement, beat: number, pace: number): void {
     const bend = beatPlace(beat).toFixed(3);
     if (line.style.getPropertyValue('--beat') === bend) return;
     line.style.setProperty('--beat', bend);

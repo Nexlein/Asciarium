@@ -410,6 +410,16 @@ describe('redis: the REST calls', () => {
         );
     });
 
+    it.each([
+        ['that is not a list', { result: 1 }],
+        ['short of a result', []],
+        ['with a result that is no object', [null]]
+    ])('says so on an answer %s', async (_label, body) => {
+        await expect(new RedisStore('https://x.test', 't', answer(200, body)).needsOwner()).rejects.toThrow(
+            'Upstash: unexpected answer'
+        );
+    });
+
     describe('a write refused for the data size', () => {
         afterEach(() => {
             vi.useRealTimers();

@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { drawCount, drawNear, drawOne, drawUpTo, seeded, shuffled, within } from './chance.ts';
+import { drawCount, drawNear, drawOne, drawUpTo, mapAll, seeded, shuffled, within } from './chance.ts';
 
 describe('the random', () => {
     it('draws a whole number from 0 to the highest, and one of a list: none from an empty one', () => {
         expect([0, 0.5, 0.999_999].map((roll) => drawUpTo(() => roll, 359))).toEqual([0, 180, 359]);
         expect([0, 0.999_999].map((roll) => drawOne(() => roll, ['a', 'b', 'c']))).toEqual(['a', 'c']);
         expect(drawOne(() => 0.5, [])).toBeUndefined();
+    });
+
+    it('maps a list that is not empty entry by entry, in its order, with each index', () => {
+        const mapped = mapAll(['a', 'b'] as const, (entry, at) => `${entry}${at}`);
+        expect(mapped).toEqual(['a0', 'b1']);
+        // Not empty either, so a draw from it gives a string, never undefined
+        expect(drawOne(() => 0, mapped).toUpperCase()).toBe('A0');
     });
 
     it('shuffles a list into an order drawn, keeping every entry, the list itself untouched', () => {

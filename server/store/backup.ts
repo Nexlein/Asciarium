@@ -55,8 +55,11 @@ function readState(value: unknown, now: number): FishState | undefined {
 /** A backup's content, or undefined when it is not one `export` wrote: every fish whole, each id and number once and
  * already taken, each hidden fish waiting, and each one that waits not deleted. */
 export function readBackup(text: string, now: number): Backup | undefined {
-    const { version, made, fish, waiting } = fieldsOf(parseJson(text)) ?? {};
-    if (version !== 1 || !isCount(made) || !Array.isArray(fish) || !Array.isArray(waiting)) return undefined;
+    const { version, made, fish: listed, waiting: queued } = fieldsOf(parseJson(text)) ?? {};
+    if (version !== 1 || !isCount(made) || !Array.isArray(listed) || !Array.isArray(queued)) return undefined;
+    // Array.isArray types them any[]: read as unknown, every entry is checked before use
+    const fish: unknown[] = listed;
+    const waiting: unknown[] = queued;
     const states = fish.map((state) => readState(state, now));
     if (!states.every((state) => state !== undefined)) return undefined;
     const ids = states.map((state) => idAndNumber(state).id);
@@ -65,10 +68,11 @@ export function readBackup(text: string, now: number): Backup | undefined {
     if (numbers.some((number) => number >= made)) return undefined;
     const waits = new Set(waiting);
     const canWait = new Set(states.flatMap((state) => (state.status === 'removed' ? [] : [state.fish.id])));
-    if (waits.size !== waiting.length || !waiting.every((id) => canWait.has(id))) return undefined;
+    if (!waiting.every(isFishId) || waits.size !== waiting.length || !waiting.every((id) => canWait.has(id)))
+        return undefined;
     // The site never hides a fish without telling the owner: a hidden fish that did not wait would stay out of sight
     if (states.some((state) => state.status === 'hidden' && !waits.has(state.fish.id))) return undefined;
-    return { version, made, fish: states, waiting: waiting as string[] };
+    return { version, made, fish: states, waiting };
 }
 
 /** The fish whose names today's name rules (`checkName`) would refuse or change: an import loads them as they are,

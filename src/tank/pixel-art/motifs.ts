@@ -11,7 +11,7 @@ import type { Rows } from './rows.ts';
 export const BUBBLE_LINE = 13;
 
 /** How many pixels round a bubble grows at most: as tall as its character, to the nearest pixel, so it keeps as
- * clear of the bar's controls as the character does (src/tank/bounds.ts). */
+ * clear of the bar's controls as the character does (src/tank/measure.ts). */
 const BUBBLE_MOST = Math.round((BUBBLE_LINE / PIXEL - 1) / 2);
 
 /** A speck of snow: a pixel, now and then two. */
@@ -57,10 +57,10 @@ const SIDES = [
  * one already there, now and then one darker; its empty rows and columns cut. */
 export function crumb(random: Random): Rows {
     const grid = clear(3, 3);
-    const lit: (readonly [number, number])[] = [[1, 1]];
+    const lit: [readonly [number, number], ...(readonly [number, number])[]] = [[1, 1]];
     grid[1]![1] = 'o';
     for (let more = drawUpTo(random, 3); more > 0; more--) {
-        const [x, y] = drawOne(random, lit)!;
+        const [x, y] = drawOne(random, lit);
         const beside = SIDES.map(([dx, dy]) => [x + dx, y + dy] as const).filter(([u, v]) => grid[v]?.[u] === '.');
         const next = drawOne(random, beside);
         if (!next) continue;

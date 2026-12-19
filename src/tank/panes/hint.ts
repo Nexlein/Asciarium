@@ -26,7 +26,7 @@ const FOLDING = 250;
 const BUBBLE = { took: 1600, every: 200 } as const;
 
 /** Whether this browser put the hint away. Storage blocked: not known, so it shows. */
-export function hintPutAway(): boolean {
+export function wasHintPutAway(): boolean {
     return withStorage((storage) => storage.getItem(HINT_KEY) === '1') ?? false;
 }
 
@@ -134,7 +134,7 @@ export function createHint({ hint, bubbles, lines, close, row }: HintParts, to: 
             if (offered) return;
             offered = true;
             if (finished()) return putHintAway();
-            if (hintPutAway()) return;
+            if (wasHintPutAway()) return;
             askFood();
             hint.hidden = false;
             to.changed();

@@ -1,5 +1,5 @@
 // The seabed's shapes, shared by the composer that draws a floor (compose.ts), its scenes (scenes.ts) and what draws
-// and moves it (draw.ts, life.ts): types only, so none of them imports another for its types.
+// and moves it (draw.ts, life.ts): types only, so none of them imports another for its types. Pure: no page.
 import type { Rows } from '../pixel-art/rows.ts';
 import type { Sprite } from './grid.ts';
 import type { AnemoneShape } from './pieces.ts';
