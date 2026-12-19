@@ -1,8 +1,8 @@
 // The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, as an
 // anemone takes it and as a fish does (src/tank/draw/chroma.ts), also on a fish's card of glass over the water and on
-// the row chosen in the list of fish, the bar reads on the water and its rays, and the no-JavaScript fallback for a
-// light system preference repeats Daylight's values exactly; a seabed shrimp's legs stand out from the water behind
-// them. The canvas draws in the page's monospace, and the ease out is a cubic-bezier.
+// the row chosen in the list of fish, the bar and the words read on the water and its rays, and the no-JavaScript
+// fallback for a light system preference repeats Daylight's values exactly; a seabed shrimp's legs stand out from the
+// water behind them. The canvas draws in the page's monospace, and the ease out is a cubic-bezier.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -17,6 +17,7 @@ import { seeded } from '../src/tank/world/chance.ts';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
 const waterCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/water.css'), 'utf8');
+const wordsCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/words.css'), 'utf8');
 const creaturesCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/creatures.css'), 'utf8');
 const seabedCss = readFileSync(resolve(import.meta.dirname, '../src/styles/seabed.css'), 'utf8');
 
@@ -181,6 +182,18 @@ function vivid(tokens: Record<string, string>): [string, Rgb][] {
     ]);
 }
 
+/** A ray's colour, and its alpha `depth` down the tank (0 at the top, 1 at the floor): a ray starts above the tank and
+ * fades as it goes down (src/styles/tank/water.css). */
+function rayAt(depth: number, tokens: Record<string, string>): [Rgb, number] {
+    const geometry = /\.ray \{[^}]*top: -(\d+)%;[^}]*height: (\d+)%;[^}]*var\(--ray\), transparent (\d+)%\)/.exec(
+        waterCss
+    );
+    expect(geometry, '.ray').not.toBeNull();
+    const [, above = 0, height = 0, fadesBy = 0] = (geometry ?? []).map(Number);
+    const [ray, full] = seeThrough(forScheme(derived['--ray'] ?? '', tokens), tokens);
+    return [ray, Math.max(0, full * (1 - (above + 100 * depth) / height / (fadesBy / 100)))];
+}
+
 /** The derived block: surfaces, text tones, the water, the glass. */
 const derived = block('[data-theme] {');
 
@@ -289,14 +302,8 @@ describe('themes', () => {
     it.each(all)(
         '%s: on the water at the top, under no ray, one, or two that cross, and the vignette, the bar reads at AA',
         (_, tokens) => {
-            // A ray starts above the tank and fades as it goes down (src/styles/tank/water.css): at the top, where the
-            // bar floats, it has faded some already
-            const geometry =
-                /\.ray \{[^}]*top: -(\d+)%;[^}]*height: (\d+)%;[^}]*var\(--ray\), transparent (\d+)%\)/.exec(waterCss);
-            expect(geometry, '.ray').not.toBeNull();
-            const [, above = 0, height = 0, fadesBy = 0] = (geometry ?? []).map(Number);
-            const [ray, full] = seeThrough(forScheme(derived['--ray'] ?? '', tokens), tokens);
-            const alpha = full * (1 - above / height / (fadesBy / 100));
+            // At the top, where the bar floats, a ray has faded some already
+            const [ray, alpha] = rayAt(0, tokens);
             const water = evaluate('var(--water-top)', tokens);
             const oneRay = over(ray, alpha, water);
             // The vignette darkens the corners, where the bar's controls sit: counted at its darkest
@@ -314,6 +321,59 @@ describe('themes', () => {
                     .filter((under) => contrast(text, under) < 4.5)
                     .map((under) => `${name}: ${contrast(text, under).toFixed(2)}:1`)
             );
+            expect(failing).toEqual([]);
+        }
+    );
+
+    it.each(all)(
+        '%s: the words read at AA on the water down to its middle, under up to two rays, where their pool thins',
+        (_, tokens) => {
+            // The pool of calm water under the words (.intro::before) is solid to a stop, then fades out to its edge.
+            // Measured in Chromium from 320×568 to 3840×2160: the muted words (the text, the count, the pills beside
+            // it) start a tenth of the way down at least and reach 0.8 of the pool's radius at most; the ink ones (the
+            // title, the name in ASCII, the lines under the count) are counted from the top, on the bare water. No word
+            // measured passes 45% of the tank's height: the water is counted down to its middle stop. Between the
+            // stops the browser mixes in OKLab, as the stops are mixed colours. Two rays can cross under the words
+            // (src/tank/draw/decor.ts places, slants and sways them at random), at full strength: their sway's
+            // brightest is 0.9, but with motion reduced they stand still at 1. The vignette, a few per cent at the
+            // words' edge, is left out. Not counted: three rays under one word, rare, on a portrait window near
+            // 1080×1800 with all three cores lined up (Midnight's muted reads 4.37:1 there at 0.9 each)
+            const middle =
+                /\.tank \{[^}]*linear-gradient\(to bottom, var\(--water-top\), var\(--water-mid\) (\d+)%,/.exec(
+                    waterCss
+                );
+            const pool = /\.intro::before \{[^}]*closest-side,\s*(color-mix\([^;]*?\)) (\d+)%,\s*transparent\s*\)/.exec(
+                wordsCss
+            );
+            expect(middle, '.tank').not.toBeNull();
+            expect(pool, '.intro::before').not.toBeNull();
+            const stop = Number(middle?.[1]) / 100;
+            const solid = Number(pool?.[2]) / 100;
+            const calm = evaluate(pool?.[1] ?? '', tokens);
+            const texts = [
+                {
+                    name: 'muted',
+                    text: evaluate(derived['--muted'] ?? '', tokens),
+                    from: 0.1,
+                    strength: 0.2 / (1 - solid)
+                },
+                { name: 'ink', text: fromHex(tokens['--ink']), from: 0, strength: 0 }
+            ];
+            const failing: string[] = [];
+            for (const { name, text, from, strength } of texts)
+                for (let tenth = 0; tenth <= 10; tenth += 1) {
+                    // A share of the middle stop's colour, whole, as color-mix() writes it
+                    const share = Math.round((100 * from) / stop + ((100 - (100 * from) / stop) * tenth) / 10);
+                    const depth = (stop * share) / 100;
+                    const water = evaluate(`color-mix(in oklab, var(--water-mid) ${share}%, var(--water-top))`, tokens);
+                    const [ray, alpha] = rayAt(depth, tokens);
+                    const oneRay = over(ray, alpha, water);
+                    for (const behind of [water, oneRay, over(ray, alpha, oneRay)]) {
+                        const ratio = contrast(text, over(calm, Math.min(1, strength), behind));
+                        if (ratio < 4.5)
+                            failing.push(`${name}, ${Math.round(depth * 100)}% down: ${ratio.toFixed(2)}:1`);
+                    }
+                }
             expect(failing).toEqual([]);
         }
     );
