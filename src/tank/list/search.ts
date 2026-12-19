@@ -6,7 +6,7 @@ import { LINK_INPUT_MAX } from '../../../shared/links.ts';
 import { readSearch } from '../../../shared/search.ts';
 import type { Search } from '../../../shared/search.ts';
 import type { Lang } from '../../core/lang.ts';
-import { DICTIONARIES } from '../../i18n/dictionaries.ts';
+import { WORDS } from '../../i18n/dictionaries.ts';
 import { stranger } from '../world/cast.ts';
 import type { Member } from '../world/cast.ts';
 import type { Found } from '../client.ts';
@@ -47,7 +47,7 @@ export interface SearchField {
 
 export function createSearch(parts: SearchParts, lang: Lang, to: SearchHandlers): SearchField {
     const { pane, form, field, said, rows } = parts;
-    const words = DICTIONARIES[lang].tank;
+    const words = WORDS[lang].tank;
     // Each search's turn: an answer to an older one, or to one the list closed on, is moot
     let turn = 0;
     field.maxLength = LINK_INPUT_MAX;

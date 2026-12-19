@@ -4,7 +4,7 @@
 import { LINK_KINDS, LINKS } from '../../../shared/links.ts';
 import type { Links } from '../../../shared/links.ts';
 import type { Lang } from '../../core/lang.ts';
-import { DICTIONARIES } from '../../i18n/dictionaries.ts';
+import { WORDS } from '../../i18n/dictionaries.ts';
 import { piece } from './facts.ts';
 
 /** What a link to a visitor's address carries: no ranking passed on to it, no opener, no referrer. */
@@ -14,7 +14,7 @@ const REL = 'nofollow ugc noopener noreferrer';
  * a new tab, and says so to screen readers. Undefined when it has none. `focusable` false keeps them out of the Tab
  * order, as on a card, which the keyboard reaches through the list. */
 export function linkList(links: Links | undefined, lang: Lang, focusable: boolean): HTMLUListElement | undefined {
-    const words = DICTIONARIES[lang].links;
+    const words = WORDS[lang].links;
     const rows = LINK_KINDS.flatMap((kind) => {
         const value = links?.[kind];
         if (value === undefined) return [];

@@ -40,6 +40,33 @@ const WORLD_TESTS_MAY_IMPORT = new Map([
 const ANY_SPECIFIER =
     /^\s*(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"\n]+)['"]|^\s*import\s*['"]([^'"\n]+)['"]|\bimport\(\s*['"]([^'"\n]+)['"]/gm;
 
+// The tank's script reads its words from WORDS only (docs/adr/0059-lighter-frames-and-fewer-requests.md): one read of
+// the whole dictionaries brings every page's words, the legal page's too, back into it. The pages built in Node
+// (vite-plugins/) and the tests read them whole; no other file under src/ does, outside src/i18n/
+describe("the tank's script's words", () => {
+    const code = files.filter(
+        (file) => file.startsWith('src/') && !file.startsWith('src/i18n/') && !file.endsWith('.test.ts')
+    );
+
+    it('finds the code', () => {
+        expect(code).toContain('src/tank/words.ts');
+    });
+
+    it('never names DICTIONARIES or lookup, nor imports en.ts or fr.ts', () => {
+        const wrong = code.flatMap((file) => {
+            const text = readFileSync(resolve(ROOT, file), 'utf8');
+            // Comments may name them: the code may not
+            const bare = text.replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+            const names = [...bare.matchAll(/\b(DICTIONARIES|lookup)\b/g)].map((match) => match[1] ?? '');
+            const imports = [...text.matchAll(ANY_SPECIFIER)]
+                .map((match) => match[1] ?? match[2] ?? match[3] ?? '')
+                .filter((specifier) => /^src\/i18n\/(en|fr)\.ts$/.test(posix.join(posix.dirname(file), specifier)));
+            return [...names, ...imports].map((what) => `${file}: ${what}`);
+        });
+        expect(wrong).toEqual([]);
+    });
+});
+
 // The world is the engine without the page, tested in Node (docs/architecture.md): one import from the page, even of a
 // type, brings the DOM into it
 describe('the world (src/tank/world/)', () => {

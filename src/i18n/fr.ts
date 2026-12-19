@@ -5,22 +5,13 @@
 // partout) and on 2026-12-13 (Télécharger, the date on a fish's picture): awaits the owner's sign-off. The search by
 // link's signed off for V1 on 2026-12-14. The legal page's (legal), written in French on 2026-12-14, not word for
 // word from the English, signed off the same day; accuracy fixes on 2026-12-14 after review.
-import type { Dictionary } from './en.ts';
+import type { Dictionary, TankWords } from './en.ts';
 
-// French puts a space before ":", "?", "!" and ";": a no-break one (\u00a0), so the sign never starts a line
-export const fr: Dictionary = {
-    page: {
-        title: 'Asciarium · nexlein.dev',
-        description:
-            'Un aquarium ASCII partagé\u00a0: chaque visiteur y ajoute un poisson, et tout le monde les regarde nager.',
-        shareImageAlt:
-            'Des poissons en ASCII de toutes les couleurs nagent dans un aquarium sombre, sous le mot Asciarium.',
-        intro: 'Un poisson par visiteur, et tous nagent ensemble.',
-        noScript: 'Les poissons ont besoin de JavaScript pour nager.',
-        skip: "Aller à l'aquarium",
-        footer: 'Un projet nexlein.dev',
-        legal: 'Mentions légales et confidentialité'
-    },
+// French puts a space before ":", "?", "!" and ";", here and in `fr` below: a no-break one (\u00a0), so the sign never
+// starts a line
+
+/** The words the tank's script reads in the browser, as enTank (src/i18n/en.ts). */
+export const frTank: TankWords = {
     tank: {
         countOne: '1\u00a0poisson',
         countOther: '{count}\u00a0poissons',
@@ -166,7 +157,24 @@ export const fr: Dictionary = {
         tab: 'Liens',
         tabCount: 'Liens ({count})',
         locked: "Les liens de votre poisson ont été retirés par le responsable de l'aquarium\u00a0: ils ne peuvent plus changer."
+    }
+};
+
+/** Every French word: the tank's script's (frTank), and those only the templates take. */
+export const fr: Dictionary = {
+    page: {
+        title: 'Asciarium · nexlein.dev',
+        description:
+            'Un aquarium ASCII partagé\u00a0: chaque visiteur y ajoute un poisson, et tout le monde les regarde nager.',
+        shareImageAlt:
+            'Des poissons en ASCII de toutes les couleurs nagent dans un aquarium sombre, sous le mot Asciarium.',
+        intro: 'Un poisson par visiteur, et tous nagent ensemble.',
+        noScript: 'Les poissons ont besoin de JavaScript pour nager.',
+        skip: "Aller à l'aquarium",
+        footer: 'Un projet nexlein.dev',
+        legal: 'Mentions légales et confidentialité'
     },
+    ...frTank,
     hint: {
         label: 'Astuces',
         look: 'Survolez un poisson ou choisissez-le dans la liste pour voir sa carte',

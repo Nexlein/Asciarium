@@ -10,7 +10,7 @@ import type { SentLinks } from '../../../shared/api.ts';
 import type { LinkKind } from '../../../shared/links.ts';
 import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../../shared/name.ts';
 import type { Lang } from '../../core/lang.ts';
-import { DICTIONARIES } from '../../i18n/dictionaries.ts';
+import { WORDS } from '../../i18n/dictionaries.ts';
 import { drawOne } from '../world/chance.ts';
 import { SWATCHES, drawColour } from './colours.ts';
 import { fieldError } from './field-error.ts';
@@ -158,7 +158,7 @@ interface NameField extends Pick<MakerFields, 'refuse'> {
  * region, written only when it changes: Enter in the field leaves the focus there, so its description is not read
  * again. */
 function nameField(naming: HTMLElement, lang: Lang): NameField {
-    const words = DICTIONARIES[lang].maker;
+    const words = WORDS[lang].maker;
     const input = document.createElement('input');
     const count = document.createElement('span');
     const error = fieldError(input, 'maker-error', () => {
@@ -249,7 +249,7 @@ type MakerTab = ColouredPart | 'links';
  * they choose. */
 export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     const { preview, naming, dieIcon, linksTab, linksIcon, fields } = parts;
-    const words = DICTIONARIES[lang].maker;
+    const words = WORDS[lang].maker;
     const stage = createStage(preview, dieIcon, words.parts, { tail: words.tail, body: words.body, eye: words.eye });
     showIcon(linksIcon, LINK_OUT);
     // The fish as chosen; one colour for every part while `same` holds

@@ -42,8 +42,11 @@ describe('a cursor file', () => {
     });
 });
 
+/** A version per file, as scripts/cursors.ts hashes them: here its name's length. */
+const versionOf = (file: string) => `${file.length}`;
+
 describe('the stylesheet', () => {
-    const css = cursorCss();
+    const css = cursorCss(versionOf);
 
     it('names none in forced colours, nor in a browser that takes no image-set() in a cursor', () => {
         expect(css).toContain('@media not (forced-colors: active) { @supports (cursor: image-set(');
@@ -52,13 +55,14 @@ describe('the stylesheet', () => {
     it.each(THEMES)('%s: names each cursor as cursorValue() writes it', (theme) => {
         const start = css.indexOf(`[data-theme='${theme}'] {`);
         const block = css.slice(start, css.indexOf('}', start));
-        for (const mode of CURSOR_MODES) expect(block).toContain(`--cursor-${mode}: ${cursorValue(mode, theme)};`);
+        for (const mode of CURSOR_MODES)
+            expect(block).toContain(`--cursor-${mode}: ${cursorValue(mode, theme, versionOf)};`);
     });
 
-    it('names files by mode, theme and density', () => {
+    it('names files by mode, theme and density, each by its version', () => {
         expect(cursorFile('food', 'daylight', 2)).toBe('food-daylight-2x.svg');
-        expect(cursorValue('fish', 'midnight')).toBe(
-            "image-set(url('/cursors/fish-midnight.svg') 1x, url('/cursors/fish-midnight-2x.svg') 2x) 3 11, auto"
+        expect(cursorValue('fish', 'midnight', versionOf)).toBe(
+            "image-set(url('/cursors/fish-midnight.svg?v=17') 1x, url('/cursors/fish-midnight-2x.svg?v=20') 2x) 3 11, auto"
         );
     });
 });

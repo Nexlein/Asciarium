@@ -6,10 +6,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## (root)
 - **404.html** (33) — The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html for every address that ma...
   - → styles/base.css, pages/not-found
-- **index.html** (627) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
-  - → styles/base.css, styles/tank.css, styles/seabed.css, styles/descent.css, pages/home
-- **legal.html** (237) — The legal notice and privacy page, rendered once per language by vite-plugins/pages.ts (/legal.html, /fr/legal.html), listed and indexed;...
-  - → styles/base.css, styles/legal.css, pages/legal
+- **index.html** (626) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
+  - → styles/tank.css, styles/seabed.css, styles/descent.css, pages/home
+- **legal.html** (236) — The legal notice and privacy page, rendered once per language by vite-plugins/pages.ts (/legal.html, /fr/legal.html), listed and indexed;...
+  - → styles/legal.css, pages/legal
 
 ## api
 - **index.ts** (13) — Every route of docs/api.md, as one Vercel Function: vercel.json rewrites every address under /api here, so the routes share one instance:...
@@ -41,7 +41,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: CLIPS, MEDIA, POSTCARD_FILE, Clip, MAX_BYTES
   - → tank/card/postcard
 - **codemap.ts** (119) — Code map for AI assistants and new contributors: every source file with its purpose, exports, local imports and who uses it, in one small...
-- **cursors.ts** (33) — The tank's cursors (src/tank/pixel-art/cursors.ts) written out: each one in each theme at the page's size and at twice it, in public/curs...
+- **cursors.ts** (41) — The tank's cursors (src/tank/pixel-art/cursors.ts) written out: each one in each theme at the page's size and at twice it, in public/curs...
   - exports: CURSORS_OUT, cursorOutputs
   - → tank/pixel-art/cursors
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
@@ -213,16 +213,16 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: deferred.test.ts, lang.test.ts
 
 ## src/i18n
-- **dictionaries.ts** (20) — Every language's words, and the lookup of a dotted key ('page.intro').
-  - exports: DICTIONARIES, lookup
+- **dictionaries.ts** (27) — Every language's words, and the lookup of a dotted key ('page.intro').
+  - exports: DICTIONARIES, WORDS, lookup
   - → shared/json, core/lang, i18n/en, i18n/fr
   - ← tank/card/card, tank/card/link-rows, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/words, vite-plugins/pages
-- **en.ts** (321) — The page's words in English.
-  - exports: en, Dictionary
+- **en.ts** (331) — The page's words in English.
+  - exports: enTank, en, Dictionary, TankWords
   - → shared/fish, shared/links
   - ← e2e/tank, i18n/dictionaries, i18n/fr
-- **fr.ts** (295) — The page's words in French: the same keys as src/i18n/en.ts.
-  - exports: fr
+- **fr.ts** (303) — The page's words in French: the same keys as src/i18n/en.ts.
+  - exports: frTank, fr
   - → i18n/en
   - ← i18n/dictionaries
 - tests: dictionaries.test.ts, legal.test.ts
@@ -241,17 +241,18 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## src/styles
 - **base.css** (315) — Page base: tokens, type, the bar at the top, the frosted glass, and the 404's frame.
   - → styles/tokens.css
-  - ← 404.html, index.html, legal.html
-- **cursors.css** (20) — Written by scripts/cursors.ts (npm run media:cursors) from src/tank/pixel-art/cursors.ts: drawn again, never edited.
+  - ← 404.html, styles/legal.css, styles/tank.css
+- **cursors.css** (40) — Written by scripts/cursors.ts (npm run media:cursors) from src/tank/pixel-art/cursors.ts: drawn again, never edited.
   - ← styles/tank.css
 - **descent.css** (324) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts --dive above the surfac...
   - ← index.html
-- **legal.css** (221) — The legal page (legal.html): the 404's shell and frame (base.css) over a column of reading width, and its one bold piece, the list of wha...
+- **legal.css** (224) — The legal page (legal.html): the 404's shell and frame (base.css) over a column of reading width, and its one bold piece, the list of wha...
+  - → styles/base.css
   - ← legal.html
 - **seabed.css** (314) — The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join (GRID in src/tank/se...
   - ← index.html
-- **tank.css** (16) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
-  - → styles/cursors.css, styles/tank/water.css, styles/tank/creatures.css, styles/tank/card.css, styles/tank/words.css, styles/tank/panes.css, styles/tank/maker.css, styles/tank/links.css, styles/tank/motion-and-phone.css
+- **tank.css** (18) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
+  - → styles/base.css, styles/cursors.css, styles/tank/water.css, styles/tank/creatures.css, styles/tank/card.css, styles/tank/words.css, styles/tank/panes.css, styles/tank/maker.css, styles/tank/links.css, styles/tank/motion-and-phone.css
   - ← index.html
 - **tokens.css** (164) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): the themes' colours, the fonts, the ease and the measures more t...
   - ← styles/base.css
@@ -269,7 +270,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/tank.css
 - **panes.css** (447) — The panes under the words: what every pane shares, the list with its search and report, the lines under the count, and the hint a first v...
   - ← styles/tank.css
-- **water.css** (321) — The tank's water, first of the parts tank.css imports: its frame, the bar on it, the planes, the light from above and the floor, with its...
+- **water.css** (322) — The tank's water, first of the parts tank.css imports: its frame, the bar on it, the planes, the light from above and the floor, with its...
   - ← styles/tank.css
 - **words.css** (157) — The words on the water: the title, the name drawn in ASCII, the count, and the buttons under them (.pill)
   - ← styles/tank.css
@@ -373,8 +374,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: tint, showHues
   - → ui/themes, tank/draw/chroma
   - ← tank/card/download, tank/draw/render, tank/maker/maker-fields, tank/tank
-- **light.ts** (230) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
-  - exports: Ring, Waves, drawWaves, FONT, lightField, glyphFor, Light, createLight
+- **light.ts** (273) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
+  - exports: Ring, maskAt, Waves, drawWaves, FONT, lightField, glyphFor, Light, createLight
   - → tank/bounds, tank/world/glyphs, tank/screen, tank/world/sim, tank/world/chance
   - ← tank/tank
 - **parallax.ts** (59) — The planes' parallax (docs/design.md, "The tank's look"): each plane of the tank drifts against a mouse, the near ones most, easing towar...
@@ -455,8 +456,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: hint.test.ts, pane.test.ts
 
 ## src/tank/pixel-art
-- **cursors.ts** (121) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse over a fish (a hook, as if to catch i...
-  - exports: CURSOR_DIR, CursorMode, CURSOR_MODES, outlined, cursorDrawing, cursorFile, cursorFiles, cursorValue, cursorCss
+- **cursors.ts** (133) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse over a fish (a hook, as if to catch i...
+  - exports: CURSOR_DIR, CursorMode, CURSOR_MODES, outlined, cursorDrawing, cursorFile, cursorFiles, VersionOf, cursorValue, cursorCss
   - → shared/json, ui/themes, tank/pixel-art/rows
   - ← scripts/cursors
 - **icons.ts** (116) — The icons in pixels: the maker's (docs/adr/0034-make-a-fish-on-the-fish.md), a die for a fish drawn at random, any of its six faces; a bo...

@@ -93,21 +93,33 @@ export function cursorFiles(): Map<string, string> {
     );
 }
 
+/** A file's version, from what it holds: changed with it, so that a browser asks for it again at once. */
+export type VersionOf = (file: string) => string;
+
+/** A cursor file's address, its version after it: `/cursors/fish-midnight.svg?v=...`. */
+function cursorUrl(file: string, versionOf: VersionOf): string {
+    return `/${CURSOR_DIR}/${file}?v=${versionOf(file)}`;
+}
+
 /** A cursor's value for CSS: its two files by density, its hot spot in the middle of its pixel, in page pixels, then
  * the system's cursor. */
-export function cursorValue(mode: CursorMode, theme: Theme): string {
+export function cursorValue(mode: CursorMode, theme: Theme, versionOf: VersionOf): string {
     const [x, y] = cursorDrawing(mode).hot.map((at) => at * PIXEL + PIXEL / 2);
-    const files = DENSITIES.map((density) => `url('/${CURSOR_DIR}/${cursorFile(mode, theme, density)}') ${density}x`);
+    const files = DENSITIES.map(
+        (density) => `url('${cursorUrl(cursorFile(mode, theme, density), versionOf)}') ${density}x`
+    );
     return `image-set(${files.join(', ')}) ${x} ${y}, ${DRAWINGS[mode].fallback}`;
 }
 
 /** The stylesheet naming each theme's cursors, as custom properties for src/styles/tank/creatures.css
  * (`--cursor-fish`...): none in forced colours, which no picture follows, nor in a browser that takes no image-set() in
- * a cursor, so the system's cursors stay there. Unformatted: scripts/cursors.ts formats it. */
-export function cursorCss(): string {
-    const probe = `image-set(url('/${CURSOR_DIR}/${cursorFile('fish', THEMES[0], 1)}') 1x) 0 0, auto`;
+ * a cursor, so the system's cursors stay there. Each file by its version (scripts/cursors.ts hashes them), so that a
+ * cursor drawn again reaches a visitor whose browser still keeps the old one (vercel.json caches them a week).
+ * Unformatted: scripts/cursors.ts formats it. */
+export function cursorCss(versionOf: VersionOf): string {
+    const probe = `image-set(url('${cursorUrl(cursorFile('fish', THEMES[0], 1), versionOf)}') 1x) 0 0, auto`;
     const themes = THEMES.map((theme) => {
-        const values = CURSOR_MODES.map((mode) => `--cursor-${mode}: ${cursorValue(mode, theme)};`);
+        const values = CURSOR_MODES.map((mode) => `--cursor-${mode}: ${cursorValue(mode, theme, versionOf)};`);
         return `[data-theme='${theme}'] { ${values.join(' ')} }`;
     });
     // A blank line between the themes, which Prettier keeps
