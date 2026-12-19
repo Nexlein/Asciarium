@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-19
-- Links: supersedes [ADR 0017](0017-backup-the-fish-only.md), [ADR 0033](0033-links-on-a-fish.md) and [ADR 0052](0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md), partly; [ADR 0054](0054-a-young-fish-s-report-reaches-the-owner.md)
+- Links: supersedes [ADR 0017](0017-backup-the-fish-only.md), [ADR 0033](0033-links-on-a-fish.md) and [ADR 0052](0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md), partly; [ADR 0054](0054-a-young-fish-s-report-reaches-the-owner.md); [#141](https://github.com/Nexlein/Asciarium/pull/141)
 
 ## Context
 
