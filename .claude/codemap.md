@@ -52,7 +52,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **playwright-image.ts** (111) — Playwright's Docker image, pinned by digest here and nowhere else: the browser tests (.github/workflows/ci.yml) and the visual tests (scr...
   - exports: needDocker, pull, pullImage, runPlaywright
   - ← scripts/test-redis, scripts/visual
-- **test-redis.ts** (52) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
+- **test-redis.ts** (54) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
   - → scripts/playwright-image
 - **visual.ts** (14) — Visual tests (e2e/visual.spec.ts) in Playwright's Docker image (scripts/playwright-image.ts), the one the browser test jobs run in: the s...
   - → scripts/playwright-image
