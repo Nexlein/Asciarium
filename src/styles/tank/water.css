@@ -90,11 +90,12 @@
     rotate: 11deg;
 }
 
+/* Its fade down the tank is drawn into each glyph (MASK in src/tank/draw/light.ts): no mask on a layer redrawn 15
+   times a second */
 .tank-light {
     width: 100%;
     height: 100%;
     color: var(--water-light);
-    mask-image: linear-gradient(to bottom, transparent 3%, #000 12%, rgb(0 0 0 / 40%) 55%, transparent 85%);
 }
 
 .tank-surface {

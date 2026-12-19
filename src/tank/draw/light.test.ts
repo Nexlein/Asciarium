@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createLight, drawWaves, glyphFor, lightField } from './light.ts';
+import { createLight, drawWaves, glyphFor, lightField, maskAt } from './light.ts';
 import type { Ring, Waves } from './light.ts';
 import type { World } from '../world/sim.ts';
 import { seeded } from '../world/chance.ts';
 import { RIPPLE_LIFE } from '../world/sim.ts';
 import { mediaOf } from '../screen-fixture.ts';
+import { SURFACE } from '../bounds.ts';
 
 /** A window of 1,440 by 900 CSS pixels in cells of 8.4 by 18 */
 const COLUMNS = 170;
@@ -245,27 +246,102 @@ describe('the light as drawn', () => {
         expect(fields).toEqual(['29c0fa2f', '95c9aeb0', 'eeb58b19']);
     });
 
+    // Pinned since the mask went into each glyph's opacity, rounded to LEVELS: the test after checks each glyph
+    // against its light
     it('draws the same glyphs, as bright, in the same places', () => {
-        vi.stubGlobal('window', { devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
-        vi.stubGlobal('getComputedStyle', () => ({ color: 'rgb(255, 255, 255)' }));
-        const draws = DRAWS.map(({ seed, width, height, words, t, ripples }) => {
-            vi.spyOn(Math, 'random').mockImplementation(seeded(seed));
-            const calls: number[] = [];
-            const context = {
-                globalAlpha: 1,
-                setTransform: () => undefined,
-                clearRect: () => undefined,
-                measureText: (text: string) => ({ width: text.length * 8.4 }),
-                fillText(glyph: string, x: number, y: number) {
-                    calls.push(this.globalAlpha, glyph.codePointAt(0)!, x, y);
-                }
+        expect(DRAWS.map((draw) => drawn(draw).pinned)).toEqual(['1375 2f775363', '246 eb6465d6', '141 3afda3a3']);
+    });
+
+    it.each(DRAWS)(
+        'draws each glyph of its cell, as bright as its light under the mask, to 1/64, and every cell it shows (seed $seed)',
+        (draw) => {
+            const columns = Math.ceil(draw.width / 8.4);
+            const rows = Math.ceil(draw.height / 18);
+            const lightAt = lightField(
+                draw.t,
+                18 / 8.4,
+                columns,
+                rows,
+                draw.ripples.map(({ x, y, t0 }) => ({ column: x / 8.4, row: y / 18, age: draw.t - t0 })),
+                drawWaves(seeded(draw.seed))
+            );
+            /** A cell's opacity under the mask, as drawn: its light's, faded at the glyph's middle. */
+            const alphaAt = (light: number, row: number) =>
+                (0.45 + Math.min(1, light) * 0.55) * maskAt((row * 18 + 8) / draw.height);
+            const { calls } = drawn(draw);
+            for (const { alpha, glyph, x, y } of calls) {
+                const light = lightAt(Math.round(x / 8.4), y / 18);
+                expect(glyph).toBe(glyphFor(light));
+                expect(Math.abs(alpha - alphaAt(light, y / 18))).toBeLessThan(1 / 64 + 1e-9);
+            }
+            // Every cell under the surface and off the words' box (30 px across, 20 down round it), lit, and not so
+            // faded it rounds to nothing: none left out
+            const { left, top, width, height } = draw.words;
+            const blank = {
+                left: Math.floor((left - 30) / 8.4),
+                right: Math.ceil((left + width + 30) / 8.4),
+                top: Math.floor((top - 20) / 18),
+                bottom: Math.ceil((top + height + 20) / 18)
             };
-            const canvas = { width: 0, height: 0, getContext: () => context };
-            const light = createLight(canvas as unknown as HTMLCanvasElement)!;
-            light.layout(width, height, words);
-            light.draw({ t, ripples } as unknown as World);
-            return `${calls.length / 4} ${fingerprint(calls)}`;
-        });
-        expect(draws).toEqual(['1534 a2e5056c', '262 b9d05e2f', '257 3350f540']);
+            let shown = 0;
+            for (let row = Math.ceil(SURFACE / 18); row < rows; row++)
+                for (let column = 0; column < columns; column++) {
+                    const words = row >= blank.top && row <= blank.bottom && column >= blank.left;
+                    if (words && column <= blank.right) continue;
+                    const light = lightAt(column, row);
+                    if (glyphFor(light) && Math.round(alphaAt(light, row) * 32) > 0) shown++;
+                }
+            expect(calls).toHaveLength(shown);
+        }
+    );
+
+    it.each(DRAWS)('draws nothing the mask hides, at the top or under its last stop (seed $seed)', (draw) => {
+        const { calls, alphas } = drawn(draw);
+        expect(calls.length).toBeGreaterThan(100);
+        for (const { y } of calls) {
+            expect(maskAt((y + 8) / draw.height)).toBeGreaterThan(0);
+            expect(y + 8).toBeLessThan(draw.height * 0.85);
+        }
+        // One opacity set for each level drawn, and once more back to 1: not one a cell
+        expect(alphas).toBeLessThanOrEqual(34);
+    });
+});
+
+/** A draw of DRAWS on a made-up canvas: each glyph drawn, how many times the opacity was set, and a fingerprint. */
+function drawn({ seed, width, height, words, t, ripples }: (typeof DRAWS)[number]) {
+    vi.stubGlobal('window', { devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal('getComputedStyle', () => ({ color: 'rgb(255, 255, 255)' }));
+    vi.spyOn(Math, 'random').mockImplementation(seeded(seed));
+    const calls: { alpha: number; glyph: string; x: number; y: number }[] = [];
+    let alpha = 1;
+    let alphas = 0;
+    const context = {
+        set globalAlpha(value: number) {
+            alpha = value;
+            alphas++;
+        },
+        get globalAlpha() {
+            return alpha;
+        },
+        setTransform: () => undefined,
+        clearRect: () => undefined,
+        measureText: (text: string) => ({ width: text.length * 8.4 }),
+        fillText(glyph: string, x: number, y: number) {
+            calls.push({ alpha, glyph, x, y });
+        }
+    };
+    const canvas = { width: 0, height: 0, getContext: () => context };
+    const light = createLight(canvas as unknown as HTMLCanvasElement)!;
+    light.layout(width, height, words);
+    alphas = 0;
+    light.draw({ t, ripples } as unknown as World);
+    const numbers = calls.flatMap((call) => [call.alpha, call.glyph.codePointAt(0)!, call.x, call.y]);
+    return { calls, alphas, pinned: `${calls.length} ${fingerprint(numbers)}` };
+}
+
+describe('the mask', () => {
+    it('fades in under the surface, full at 12%, to 40% at 55%, and out at 85%', () => {
+        const shares = [0, 0.03, 0.075, 0.12, 0.55, 0.7, 0.85, 1];
+        expect(shares.map((share) => Math.round(maskAt(share) * 1000) / 1000)).toEqual([0, 0, 0.5, 1, 0.4, 0.2, 0, 0]);
     });
 });

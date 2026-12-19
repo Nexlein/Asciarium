@@ -32,6 +32,29 @@ const CELL_WIDTH = 8.4;
 const WORDS_MARGIN = { across: 30, down: 20 } as const;
 /** A glyph's opacity: `base` at the faintest, up to `base + gain` at full light. */
 const ALPHA = { base: 0.45, gain: 0.55 } as const;
+/** How the light fades down the tank: its opacity at each stop, by share of the tank's height, straight between them,
+ * none above the first or below the last. As the CSS mask on the canvas had it; drawn into each glyph instead, as a
+ * mask on a layer redrawn 15 times a second costs a pass of its own at each frame. */
+const MASK = [
+    { at: 0.03, alpha: 0 },
+    { at: 0.12, alpha: 1 },
+    { at: 0.55, alpha: 0.4 },
+    { at: 0.85, alpha: 0 }
+] as const;
+/** Where in its cell a glyph's ink sits, down from the cell's top, in CSS pixels: the mask is read there. */
+const GLYPH_MIDDLE = 8;
+/** How many opacities a glyph takes, its light's and the mask's together, each rounded to the nearest: a draw sets each
+ * once, not once a cell. At 32, a glyph is at most 1/64 off, 4 shades in 255 at most. */
+const LEVELS = 32;
+
+/** The mask's opacity at `share` of the tank's height (MASK). */
+export function maskAt(share: number): number {
+    const below = MASK.findIndex((stop) => stop.at > share);
+    if (below <= 0) return 0;
+    const from = MASK[below - 1]!;
+    const to = MASK[below]!;
+    return from.alpha + ((share - from.at) / (to.at - from.at)) * (to.alpha - from.alpha);
+}
 
 /**
  * What the light is drawn from, once a visit, so no two visits open on the same lines drifting the same way. Three
@@ -175,6 +198,9 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
     let colour = '';
     // Drawn each visit, so no two pages open on the same lines
     const waves = drawWaves(Math.random);
+    // A draw's lit cells, by opacity level (0 to LEVELS): their glyphs, and their places as x then y. Kept between
+    // draws
+    const levels = Array.from({ length: LEVELS + 1 }, () => ({ glyphs: [] as string[], places: [] as number[] }));
 
     return {
         layout(w, h, words) {
@@ -211,18 +237,35 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
                 age: world.t - t0
             }));
             const lightAt = lightField(world.t, ratio, columns, rows, rings, waves);
-            ctx.clearRect(0, 0, width, height);
-            ctx.fillStyle = colour;
+            for (const level of levels) {
+                level.glyphs.length = 0;
+                level.places.length = 0;
+            }
             for (let row = FIRST_ROW; row < rows; row++) {
+                // The mask at the glyphs' middle; a row it hides is not drawn
+                const mask = maskAt((row * CELL_HEIGHT + GLYPH_MIDDLE) / height);
+                if (mask === 0) continue;
                 const under = row >= blank.top && row <= blank.bottom;
                 for (let column = 0; column < columns; column++) {
                     if (under && column >= blank.left && column <= blank.right) continue;
                     const light = lightAt(column, row);
                     const glyph = glyphFor(light);
                     if (!glyph) continue;
-                    ctx.globalAlpha = ALPHA.base + Math.min(1, light) * ALPHA.gain;
-                    ctx.fillText(glyph, column * cellWidth, row * CELL_HEIGHT);
+                    const at = Math.round((ALPHA.base + Math.min(1, light) * ALPHA.gain) * mask * LEVELS);
+                    if (at === 0) continue;
+                    const level = levels[at]!;
+                    level.glyphs.push(glyph);
+                    level.places.push(column * cellWidth, row * CELL_HEIGHT);
                 }
+            }
+            // One opacity at a time: the cells never overlap, so the order they are drawn in shows nowhere
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = colour;
+            for (const [at, { glyphs, places }] of levels.entries()) {
+                if (glyphs.length === 0) continue;
+                ctx.globalAlpha = at / LEVELS;
+                for (let cell = 0; cell < glyphs.length; cell++)
+                    ctx.fillText(glyphs[cell]!, places[cell * 2]!, places[cell * 2 + 1]!);
             }
             ctx.globalAlpha = 1;
         }
