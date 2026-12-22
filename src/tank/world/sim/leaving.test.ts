@@ -61,8 +61,10 @@ describe('a fish leaving past a wall', () => {
         expect(fish.dash).toBe(0);
         expect(fish.facing).toBe('right');
         scatter(world, fish.x + 100);
-        run(world, 6);
-        expect(fish.eating.meal).toBeUndefined();
+        // At every step: once the crumbs are gone, a fish that ate shows nothing of it
+        let ate = false;
+        run(world, 6, () => (ate ||= fish.eating.meal !== undefined || fish.eating.gulp > 0));
+        expect(ate).toBe(false);
     });
 
     it('goes out at once, its dash dropped, never pausing, roaming or hopping on its way', () => {

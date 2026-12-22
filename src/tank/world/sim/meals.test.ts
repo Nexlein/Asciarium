@@ -161,11 +161,14 @@ describe('feeding the fish', () => {
         const fed = fishIn(world, { id: 'full', line: 500, appetite: { start: 0.2, want: 0.8 } });
         hold(world, 'held');
         scatter(world, 700);
-        runUntil(world, 20, () => false);
-        for (const fish of [far, held, fed]) {
-            expect(fish.eating.meal).toBeUndefined();
-            expect(fish.eating.gulp).toBe(0);
-        }
+        // At every step: once the crumbs are gone, a fish that ate shows nothing of it
+        const ate = new Set<string>();
+        runUntil(world, 20, () => {
+            for (const { id, eating } of [far, held, fed])
+                if (eating.meal !== undefined || eating.gulp > 0) ate.add(id);
+            return false;
+        });
+        expect([...ate]).toEqual([]);
     });
 
     it('a fish full swims slower a while', () => {
