@@ -3,7 +3,7 @@ import { PLAIN_APPETITE, PLAIN_SWIM } from '../personality.ts';
 import type { Appetite } from '../personality.ts';
 import { addFish } from './entering.ts';
 import { GULP_TIME, MAX_CRUMBS, PINCH, mouthOpen } from './crumbs.ts';
-import { TANK } from './fixture.ts';
+import { TANK, strokes } from './fixture.ts';
 import { full, pinchNews, scatter } from './meals.ts';
 import { STEP } from './place.ts';
 import { hold } from './swim.ts';
@@ -118,6 +118,40 @@ describe('feeding the fish', () => {
         const fish = fishIn(world, { x: 900 });
         scatter(world, 700);
         expect(runUntil(world, 30, () => fish.facing === 'left')).toBe(true);
+    });
+
+    it('hungry in the middle of a hop, comes down from it smoothly, then goes for the crumb and eats it', () => {
+        const world = createWorld(2, TANK);
+        const fish = fishIn(world);
+        // Not hungry while the crumbs sink in its sight; then hungry at the top of its hop
+        fish.eating.hunger = 0;
+        scatter(world, 760);
+        runUntil(world, 3, () => false);
+        fish.move.now = { kind: 'hop', left: 1, took: 1, height: 20 };
+        runUntil(world, 0.5, () => false);
+        expect(fish.lift).toBeGreaterThan(19);
+        fish.eating.hunger = 1;
+        const falling = strokes(world, fish, 0.4);
+        expect(fish.eating.meal).toBeUndefined();
+        // The hop over, it goes for the crumb at once, and takes it
+        falling.push(...strokes(world, fish, 0.2));
+        expect(fish.eating.meal).toBeDefined();
+        // A hop goes by about a pixel a step, and its line follows a crumb by under 1.5: more is a jump
+        for (const { down } of falling) expect(down).toBeLessThan(3);
+        expect(runUntil(world, 40, () => fish.eating.gulp > 0)).toBe(true);
+    });
+
+    it('leaves the crumb to another hungry fish while it hops', () => {
+        const world = createWorld(2, TANK);
+        const hops = fishIn(world);
+        const other = fishIn(world, { id: 'b', x: 1000, facing: 'left' });
+        for (const fish of [hops, other]) fish.eating.hunger = 0;
+        scatter(world, 840);
+        runUntil(world, 3, () => false);
+        hops.move.now = { kind: 'hop', left: 1, took: 1, height: 20 };
+        for (const fish of [hops, other]) fish.eating.hunger = 1;
+        advance(world, STEP);
+        expect([hops.eating.meal, other.eating.meal !== undefined]).toEqual([undefined, true]);
     });
 
     it('lets the crumbs go by: a far fish, a fish looked at, a fish not hungry enough', () => {
