@@ -457,7 +457,8 @@ test.describe('reporting a fish', () => {
                 (tank?.y ?? 0) + (tank?.height ?? 0)
             );
             await links.last().focus();
-            await expect(links.last()).toBeInViewport({ ratio: 1 });
+            // Whole but for a fraction of a pixel: a box scrolls by whole pixels, and its edge may fall between two
+            await expect(links.last()).toBeInViewport({ ratio: 0.98 });
         });
 });
 
