@@ -2,7 +2,7 @@
 
 - Status: Superseded by [ADR 0047](0047-motion-from-named-ranges.md), partly: the hues of a fish drawn at random
 - Date: 2026-12-12
-- Links: [ADR 0010](0010-accessibility-and-motion.md), [ADR 0014](0014-a-free-hue-per-part.md), [ADR 0022](0022-make-a-fish-in-the-page.md), [ADR 0032](0032-ascii-and-pixel-art-mixed.md), [ADR 0033](0033-links-on-a-fish.md)
+- Links: supersedes [ADR 0014](0014-a-free-hue-per-part.md), [ADR 0022](0022-make-a-fish-in-the-page.md) and [ADR 0025](0025-each-hue-as-vivid-as-srgb-holds-it.md), partly; [ADR 0010](0010-accessibility-and-motion.md), [ADR 0032](0032-ascii-and-pixel-art-mixed.md), [ADR 0033](0033-links-on-a-fish.md)
 
 ## Context
 

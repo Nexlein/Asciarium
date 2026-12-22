@@ -25,14 +25,14 @@ export function fail(body: ApiError, headers: Record<string, string> = {}): Resp
     return json(body, ERRORS[body.error], headers);
 }
 
-/** The `Accept` values the list and health take: none, curl's and the page's. Vercel's page says its CDN keeps an
+/** The `Accept` values the guarded routes take: none, curl's and the page's. Vercel's page says its CDN keeps an
  * answer for each value it meets (https://vercel.com/docs/caching/cdn-cache), so any other would reach the store; a
  * preview kept one for all ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)). */
 const ACCEPTS: ReadonlySet<string | null> = new Set([null, '*/*', 'application/json']);
 
-/** Refuses what would get past the edge cache of the list and health: any query string, an `Authorization` header,
- * with which Vercel's CDN never answers from its cache (https://vercel.com/docs/caching/cdn-cache), and an `Accept` its
- * page says it keeps apart. */
+/** Refuses what would get past a route's edge cache (the list, a fish by its number, a search, health): any query
+ * string, an `Authorization` header, with which Vercel's CDN never answers from its cache
+ * (https://vercel.com/docs/caching/cdn-cache), and an `Accept` its page says it keeps apart. */
 export function refuseUncached(request: Request): Response | undefined {
     // A lone `?` leaves `URL.search` empty, yet the edge would keep it apart
     const uncached =
