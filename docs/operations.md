@@ -148,7 +148,7 @@ A fish's number is public, and so are the latest ids (`/api/fish`): check that t
     - their cookie, which names a deleted fish: that browser makes no new fish while it lasts.
 4. If they insist that the number and id go too ([ADR 0061](adr/0061-the-right-to-object-set-apart.md)), after step 3:
     - Upstash console → the database → CLI: `DEL fish:<id>`. That browser may then make a new fish; the number is never given again;
-    - `npm run moderate -- export <file>` again. If it says the file holds more fish than this database, answer yes: the one more is the fish erased;
+    - `npm run moderate -- export <file>` again. It asks, as the database no longer has that fish: answer yes only when it names one fish, the number erased (`This database does not have 1 of them: #<number> (deleted)`);
     - tell them the id is not gone everywhere yet: it runs out on its own within a day from its reports on other fish (`reports:<other fish>:by`), its count of link changes and the edge's copies, as in step 3.
 
 ### Watch Vercel's usage
@@ -168,7 +168,7 @@ Decided on 2026-12-18: the tank stays on Hobby, which includes the first 1,000,0
 
 ### Restore the fish
 
-Load the last export ([ADR 0017](adr/0017-backup-the-fish-only.md)) into an empty database, before visitors make fish: theirs would take numbers from #0 again and block the import. If an `export` asks before replacing the file because this database does not have some of its fish, the database lost them or is another one: answer no, and keep the file.
+Load the last export ([ADR 0017](adr/0017-backup-the-fish-only.md)) into an empty database, before visitors make fish: theirs would take numbers from #0 again and block the import. If an `export` asks before replacing the file because this database does not have some of its fish, the database lost them or is another one: answer no, and keep the file. One exception: right after a `DEL` for an [erasure](#a-visitors-request-about-their-data), when it names that fish's number alone.
 
 1. Get an empty database, one of two ways:
     - a new one, made as in rows 5 and 13 of the [owner setup](#owner-setup) and connected to the project in place of the old one; redeploy, so production reads its variables; its REST URL and token into `.env.local` ([setup 9](#owner-setup));

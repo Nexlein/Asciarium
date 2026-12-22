@@ -21,6 +21,7 @@ import { createInterface } from 'node:readline/promises';
 import { inspect, parseEnv } from 'node:util';
 import type { Fish } from '../shared/fish.ts';
 import { drawFish, isFishId } from '../shared/fish.ts';
+import { fieldsOf } from '../shared/json.ts';
 import { LINK_KINDS, LINKS } from '../shared/links.ts';
 import { REPORTS } from '../server/rules.ts';
 import { oddNames, readBackup, summary } from '../server/store/backup.ts';
@@ -228,9 +229,12 @@ const LOST_SHOWN = 5;
 
 /** What to ask before replacing the file: when it is not a backup, when it holds a fish this database does not know (a
  * database lost, replaced or cut: a deleted fish keeps its id, so it is no loss), or when it took more numbers than
- * this database (they never go back); nothing otherwise. */
+ * this database (they never go back); nothing otherwise. A file that is there but cannot be read stops the export. */
 async function replaceQuestion(file: string, backup: Backup, io: Io): Promise<string | undefined> {
-    const previous = await io.read(file).catch(() => undefined);
+    const previous = await io.read(file).catch((error: unknown) => {
+        if (fieldsOf(error)?.code === 'ENOENT') return undefined;
+        throw error;
+    });
     if (previous === undefined) return undefined;
     const old = readBackup(previous, Date.now());
     if (!old) return `${file} is not a backup: replace it?`;

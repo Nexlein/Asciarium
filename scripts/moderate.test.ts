@@ -34,7 +34,8 @@ function terminal(yes = true): Io & { printed: string[]; asked: string[]; files:
         },
         read: (file) => {
             const text = files.get(file);
-            return text === undefined ? Promise.reject(new Error(`${file}: no such file`)) : Promise.resolve(text);
+            const missing = Object.assign(new Error(`${file}: no such file`), { code: 'ENOENT' });
+            return text === undefined ? Promise.reject(missing) : Promise.resolve(text);
         },
         write: (file, text) => {
             files.set(file, text);
@@ -472,6 +473,14 @@ describe('npm run moderate', () => {
         await store.swap(second.id, third.id);
         expect(await moderate(['export', 'fish.json'], store, io)).toBe(0);
         expect(io.asked).toEqual([]);
+    });
+
+    it('writes nothing over a file it cannot read: only a missing one is a first export', async () => {
+        const io = terminal();
+        const locked = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+        io.read = () => Promise.reject(locked);
+        await expect(moderate(['export', 'fish.json'], await threeFish(), io)).rejects.toBe(locked);
+        expect(io.files.size).toBe(0);
     });
 
     it('writes nothing when the database changed during the export', async () => {
