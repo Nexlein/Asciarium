@@ -191,9 +191,9 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
         }
     });
     // A report came back: the rows again, with their states, and the visitor's own fish as it now stands; the choice
-    // stays, and takes the focus from the list, or from where it was when the report was sent (Safari, and Firefox on
-    // a Mac, focus no button a click presses: it was on the page): a visitor who put it elsewhere meanwhile keeps it
-    // there. Closed meanwhile: the rows are built again on opening
+    // stays, and takes the focus from the rows, the links and the report's buttons, or from where it was when the
+    // report was sent (Safari, and Firefox on a Mac, focus no button a click presses: it was on the page): a visitor
+    // who put it elsewhere meanwhile keeps it there. Closed meanwhile: the rows are built again on opening
     const chosen = () => shown[at]?.member;
     const refresh = () => {
         if (pane.hidden) return false;
@@ -203,7 +203,10 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
         build();
         at = -1;
         const index = shown.findIndex((entry) => entry.member === was);
-        choose(Math.max(0, index), inside);
+        // Not from a search being typed, which the choice is nothing to; nor from Download and Copy link, unless the
+        // fish they acted on left: they would act on another, unsaid
+        const stays = parts.search.form.contains(focused) || (index >= 0 && (focused === download || focused === copy));
+        choose(Math.max(0, index), inside && !stays);
         offer();
         return true;
     };
