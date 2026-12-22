@@ -165,7 +165,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: backup.test.ts, memory.test.ts, redis.test.ts
 
 ## server/words
-- **extra.ts** (371) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
+- **extra.ts** (375) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
   - exports: SITE_NAMES, RESERVED_ANYWHERE, RESERVED_WORDS, ANYWHERE_EVEN_SHORT, OWNER_WORDS, WHOLE_WORDS, ALLOWED
   - ← server/words
 - **ldnoobw.ts** (508) — Content warning: offensive words, kept here only so names can be checked against them.
@@ -320,7 +320,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: screen, device
   - → tank/world/screen-kind
   - ← tank/draw/decor, tank/draw/light, tank/draw/render, tank/seabed/seabed, tank/tank
-- **tank.ts** (442) — The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
+- **tank.ts** (444) — The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
   - exports: startTank
   - → shared/api, core/lang, ui/motion, ui/parts, ui/themes, tank/arrivals, tank/attention, tank/bounds, tank/measure, tank/card/card, tank/world/cast, tank/client, tank/draw/decor, tank/world/descent, tank/draw/descent-view, tank/draw/hues, tank/keep-loading, tank/panes/feed-button, tank/card/fish-link, tank/panes/hint, tank/draw/light, tank/list/list, tank/loop, tank/maker/maker, tank/maker/maker-fields, tank/panes/my-links, tank/panes/pane, tank/own, tank/draw/parallax, tank/pointer, tank/draw/render, tank/world/school, tank/seabed/seabed, tank/world/mix, tank/world/sim, tank/screen, tank/world/sky, tank/words
   - ← pages/home

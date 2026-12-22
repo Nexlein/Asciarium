@@ -108,6 +108,10 @@ export const OWNER_WORDS: readonly string[] = [
     'klansmen',
     'pedo',
     'tantouze',
+    // A word ending in t glued to horny, which Thorny, an allowed word, would excuse
+    'hothorny',
+    'gethorny',
+    'bithorny',
     // Hate codes and slogans with letters: 88 with SS or HH, 14 words, white pride world wide, Aryan pride and nation
     // (https://www.adl.org/resources/hate-symbols/search)
     'ss88',

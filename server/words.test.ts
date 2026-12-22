@@ -192,6 +192,8 @@ describe('isRefusedName', () => {
         ['a listed word after its own first letter', 'Marc Conne'],
         ['a listed word, its first letter apart', 'B-b-astard'],
         ['a word that Thorny holds', 'Horny'],
+        ['the same, after a t, where Thorny stands too', 'Hothorny'],
+        ['the same, longer', 'Gethornygirls'],
         ['a word that Wristwatch holds', 'Twat'],
         ['a word that Follet begins', 'Folle'],
         // Hate codes: 14 words and 88, Heil Hitler (ADL)
