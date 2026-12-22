@@ -254,11 +254,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **tank.css** (18) — The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md).
   - → styles/base.css, styles/cursors.css, styles/tank/water.css, styles/tank/creatures.css, styles/tank/card.css, styles/tank/words.css, styles/tank/panes.css, styles/tank/maker.css, styles/tank/links.css, styles/tank/motion-and-phone.css
   - ← index.html
-- **tokens.css** (163) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): the themes' colours, the fonts, the ease and the measures more t...
+- **tokens.css** (167) — Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): the themes' colours, the fonts, the ease and the measures more t...
   - ← styles/base.css
 
 ## src/styles/tank
-- **card.css** (117) — A fish's card (src/tank/card/card.ts), and the marks it and the list's rows show
+- **card.css** (118) — A fish's card (src/tank/card/card.ts), and the marks it and the list's rows show
   - ← styles/tank.css
 - **creatures.css** (267) — What moves through the water, made by src/tank/: the fish, bubbles, crumbs and pixel motifs, the tank's cursors, and forced colours for t...
   - ← styles/tank.css
