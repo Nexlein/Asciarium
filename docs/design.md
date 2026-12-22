@@ -502,7 +502,7 @@ Each in the theme's `--ink`, outlined in its `--bg` so that it reads on the wate
 | `public/favicon.png`          | 48x48    | `favicon.svg`, transparent, for Safari before 26 ([no SVG icon](https://caniuse.com/link-icon-svg)); linked before the SVG |
 
 <p align="center">
-    <img src="../public/og-image.png" width="600" alt="The English share preview: the tank in Midnight, the word Asciarium in ASCII over its line, fish of many colours over the kelp and anemones">
+    <img src="../public/og-image.png" width="600" alt="The English share preview: the tank in Midnight, the word Asciarium in ASCII over its line, fish of many colours over kelp, corals, a bottle, a clam and a shrimp">
 </p>
 
 The files are committed; draw them again when the look changes. The script starts Vite through Node, so it runs on Windows too.
