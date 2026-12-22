@@ -2,8 +2,9 @@
 // build serves it: the camera sinks from a sky of the visitor's hour, the first fish come in one by one, anything the
 // visitor does lands it at once, and nothing of it plays with motion reduced or the pause on. Every other spec lands
 // it as the page loads (e2e/fixtures.ts). The draws: src/tank/world/sky.test.ts, src/tank/world/descent.test.ts.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
+import { HINT_KEY } from '../src/tank/panes/hint.ts';
 import { DESCENT, ENTRY } from '../src/tank/world/descent.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
@@ -17,6 +18,22 @@ const holdCamera = (page: Page) =>
             for (const animation of document.getAnimations()) animation.pause();
         });
     });
+
+/** A tap where `target` sits once the page has arrived, its fish in: read on a first load, landed at once. Leaves the
+ * page loaded again, held above the water, its fish in too, so their count has pushed `target` to its place. */
+async function tapWhereItWillBe(page: Page, target: Locator): Promise<() => Promise<void>> {
+    const fishIn = () => expect(page.locator('.intro-count')).toHaveText('3 fish');
+    await page.goto('/');
+    await fishIn();
+    await page.keyboard.press('Shift');
+    await expect(target).toBeVisible();
+    const { x, y, width, height } = (await target.boundingBox())!;
+    await holdCamera(page);
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+    await fishIn();
+    return () => page.touchscreen.tap(x + width / 2, y + height / 2);
+}
 
 /** The words' translate, as the camera's animation sets it: "none" once arrived. */
 const wordsTranslate = (page: Page) => page.locator('.intro').evaluate((words) => getComputedStyle(words).translate);
@@ -70,21 +87,35 @@ test.describe('as the page arrives', () => {
     }) => {
         mobileOnly('a tap clicks what the page moved under it; a mouse, what it was over from the start');
         await answer(page, { fish: latest(3) });
-        await page.goto('/');
-        await page.keyboard.press('Shift');
         const feed = page.getByRole('button', { name: en.tank.feed });
-        // Where Feed sits once the page has arrived; then the page again, held above the water
-        const { x, y, width, height } = (await feed.boundingBox())!;
-        await holdCamera(page);
-        await page.goto('/', { waitUntil: 'domcontentloaded' });
-        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
-        await expect(feed).toBeAttached();
-        const tap = () => page.touchscreen.tap(x + width / 2, y + height / 2);
+        const tap = await tapWhereItWillBe(page, feed);
         await tap();
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
         await expect(feed).not.toHaveAttribute('aria-pressed');
         await tap();
         await expect(feed).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    test.describe('on a first visit', () => {
+        test.use({ hint: true });
+
+        test('a tap where the hint will show only lands the page: the hint stays to be read', async ({
+            page,
+            mobileOnly
+        }) => {
+            mobileOnly('a tap clicks what the page moved under it; a mouse, what it was over from the start');
+            await answer(page, { fish: latest(3) });
+            const close = page.getByRole('button', { name: en.hint.close });
+            const tap = await tapWhereItWillBe(page, close);
+            await tap();
+            await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+            await expect(close).toBeVisible();
+            // The click comes after the tap, if at all: a frame later, the hint is still there, and not put away
+            await page.evaluate(() => new Promise(requestAnimationFrame));
+            expect(await page.evaluate((key) => localStorage.getItem(key), HINT_KEY)).toBeNull();
+            await tap();
+            await expect(close).toBeHidden();
+        });
     });
 
     test('shows the sun by day and the moon and stars at night, by the visitor’s own hour', async ({ page }) => {
