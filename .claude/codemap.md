@@ -46,7 +46,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → tank/pixel-art/cursors
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
 - **gallery.ts** (17) — A gallery of real floors, to judge the decor's variety by eye (e2e/gallery.spec.ts): the production build in Chromium, a floor from each ...
-- **moderate.ts** (422) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
+- **moderate.ts** (443) — The owner's moderation, from his own machine ([ADR 0004](../docs/adr/0004-moderation.md)): it reads `.env.local` (KV_REST_API_URL and KV_...
   - exports: Io, moderate, errorText, writeWhole, readEnv
   - → shared/fish, shared/links, server/rules, server/store/backup, server/store/redis, server/store/store
 - **playwright-image.ts** (111) — Playwright's Docker image, pinned by digest here and nowhere else: the browser tests (.github/workflows/ci.yml) and the visual tests (scr...
@@ -79,7 +79,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: refuse, limitFish, limitLinks, limitReports
   - → shared/time, server/http, server/network, server/rules, server/store/store
   - ← server/instance-limit, server/routes/fish, server/routes/me, server/routes/report
-- **links.ts** (81) — The links a visitor sends, as the server takes them ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): each kind's own rules (shared/link...
+- **links.ts** (86) — The links a visitor sends, as the server takes them ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): each kind's own rules (shared/link...
   - exports: isRefusedLink, sentLinks
   - → shared/links, shared/site, server/http, server/words
   - ← server/routes/fish, server/routes/me
@@ -147,25 +147,25 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: BACKUP_NAME_MAX, readBackup, oddNames, summary
   - → shared/fish, shared/json, shared/name, shared/time, server/store/store
   - ← scripts/moderate
-- **contract.ts** (667) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
+- **contract.ts** (677) — The behaviour every store must have: the memory store (memory.test.ts) and Redis (redis.test.ts) both run these tests, so previews and pr...
   - exports: storeContract
   - → shared/fish, shared/time, server/rules, server/store/store, tests/fixtures
 - **memory.ts** (275) — The store of previews, local runs and tests: the same behaviour as the Redis scripts (redis.ts), in one process's memory.
   - exports: MemoryStore
   - → shared/fish, shared/links, shared/search, server/network, server/store/store
   - ← server/routes/fixtures, server/settings, vite-plugins/api
-- **redis.ts** (605) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
+- **redis.ts** (604) — The production store: Upstash Redis over its REST API, with fetch and no client library ([ADR 0002](../../docs/adr/0002-upstash-redis-ove...
   - exports: LOAD_BATCH, RedisStore
   - → shared/api, shared/fish, shared/links, shared/search, shared/json, shared/time, server/network, server/rules, server/store/store
   - ← scripts/moderate, server/settings
-- **store.ts** (163) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
+- **store.ts** (164) — What the API asks of its store, whatever holds the data: Upstash Redis in production, memory everywhere else ([ADR 0011](../../docs/adr/0...
   - exports: FishState, Counter, ReportInput, ReportOutcome, Store, Waiting, OwnerOutcome, Backup, LoadOutcome, OwnerStore, idAndNumber, byNumber, cleanFish, LOADED_TTL_S, AUTO_HIDDEN_TTL_S, StoreUnavailable
   - → shared/fish, shared/links, shared/search, shared/time
   - ← scripts/moderate, server/limits, server/routes/fish, server/routes/fixtures, server/serve, server/settings, server/store/backup, server/store/contract, server/store/memory, server/store/redis, vite-plugins/api
 - tests: backup.test.ts, memory.test.ts, redis.test.ts
 
 ## server/words
-- **extra.ts** (308) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
+- **extra.ts** (357) — The owner's part of the word check ([ADR 0004](../../docs/adr/0004-moderation.md)), next to the vendored lists (ldnoobw.ts).
   - exports: SITE_NAMES, RESERVED_ANYWHERE, RESERVED_WORDS, ANYWHERE_EVEN_SHORT, OWNER_WORDS, WHOLE_WORDS, ALLOWED
   - ← server/words
 - **ldnoobw.ts** (508) — Content warning: offensive words, kept here only so names can be checked against them.
