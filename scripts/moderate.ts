@@ -26,6 +26,7 @@ import { REPORTS } from '../server/rules.ts';
 import { oddNames, readBackup, summary } from '../server/store/backup.ts';
 import { RedisStore } from '../server/store/redis.ts';
 import type { Backup, FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
+import { idAndNumber } from '../server/store/store.ts';
 
 const USAGE =
     'Usage: npm run moderate -- list | find <number>... | hide <id or number>... | delete <id or number>... | ' +
@@ -214,17 +215,37 @@ async function idsOf(store: OwnerStore, named: readonly (string | number[])[], i
     return [...found];
 }
 
-/** What to ask before replacing the file: when it is not a backup, when it took more numbers than this database
- * (numbers never go back: this database is another one, or a new one waiting for that backup), or when it holds more
- * fish (a partial loss: fish gone while the numbers stay); nothing otherwise. */
+/** The most lost fish a question names. */
+const LOST_SHOWN = 5;
+
+/** What to ask before replacing the file: when it is not a backup, when it holds a fish this database does not know (a
+ * database lost, replaced or cut: a deleted fish keeps its id, so it is no loss), or when it took more numbers than
+ * this database (they never go back); nothing otherwise. */
 async function replaceQuestion(file: string, backup: Backup, io: Io): Promise<string | undefined> {
     const previous = await io.read(file).catch(() => undefined);
     if (previous === undefined) return undefined;
     const old = readBackup(previous, Date.now());
     if (!old) return `${file} is not a backup: replace it?`;
-    if (old.made > backup.made) return `${file} holds ${summary(old)}: more numbers than this database. Replace it?`;
-    if (old.fish.length > backup.fish.length)
-        return `${file} holds ${summary(old)}: more fish than this database. Replace it?`;
+    const held = `${file} holds ${summary(old)}`;
+    const ids = new Set(backup.fish.map((state) => idAndNumber(state).id));
+    const lost = old.fish.filter((state) => !ids.has(idAndNumber(state).id));
+    if (lost.length > 0) {
+        const named = lost
+            .slice(0, LOST_SHOWN)
+            .map((state) =>
+                state.status === 'removed'
+                    ? `#${state.number} (deleted)`
+                    : `#${state.fish.number} ${JSON.stringify(state.fish.name)}`
+            )
+            .join(', ');
+        const more = lost.length > LOST_SHOWN ? ` and ${lost.length - LOST_SHOWN} more` : '';
+        const they = lost.length === 1 ? 'It' : 'They';
+        return (
+            `${held}. This database does not have ${lost.length} of them: ${named}${more}. ` +
+            `${they} will be lost for good. Replace it?`
+        );
+    }
+    if (old.made > backup.made) return `${held}: more numbers than this database. Replace it?`;
     return undefined;
 }
 

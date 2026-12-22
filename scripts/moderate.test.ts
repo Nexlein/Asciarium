@@ -303,18 +303,17 @@ describe('npm run moderate', () => {
     it('exports every fish to a file, replacing an older backup, and asks nothing', async () => {
         const store = await threeFish();
         const io = terminal();
-        const older = new MemoryStore();
-        await older.create(newFish());
-        await moderate(['export', 'fish.json'], older, io);
+        await moderate(['export', 'fish.json'], store, io);
+        await store.create(newFish('Since'));
         expect(await moderate(['export', 'fish.json'], store, io)).toBe(0);
         expect(io.files.get('fish.json')).toBe(`${JSON.stringify(await store.backup(), undefined, 2)}\n`);
         expect(io.printed.at(-1)).toBe(
-            'Saved 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #3, to fish.json.'
+            'Saved 4 fish (2 swimming, 1 hidden, 1 deleted), the next one #4, to fish.json.'
         );
         expect(io.asked).toEqual([]);
     });
 
-    it('asks before replacing a backup that took more numbers, or a file that is not a backup', async () => {
+    it('asks before replacing the backup of another database, or a file that is not a backup', async () => {
         const io = terminal(false);
         await moderate(['export', 'fish.json'], await threeFish(), io);
         const saved = io.files.get('fish.json');
@@ -322,7 +321,7 @@ describe('npm run moderate', () => {
         expect(await moderate(['export', 'fish.json'], new MemoryStore(), io)).toBe(0);
         expect(await moderate(['export', 'notes.txt'], new MemoryStore(), io)).toBe(0);
         expect(io.asked).toEqual([
-            'fish.json holds 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #3: more numbers than this database. Replace it?',
+            'fish.json holds 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #3. This database does not have 3 of them: #0 "Nemo", #1 "Dory", #2 (deleted). They will be lost for good. Replace it?',
             'notes.txt is not a backup: replace it?'
         ]);
         expect(io.printed.slice(-2)).toEqual(['Nothing done.', 'Nothing done.']);
@@ -333,21 +332,64 @@ describe('npm run moderate', () => {
         expect(yes.printed).toEqual(['Saved 0 fish (0 swimming, 0 hidden, 0 deleted), the next one #0, to notes.txt.']);
     });
 
-    it('asks before replacing a backup that holds more fish, even with the same numbers', async () => {
+    it('asks before replacing a backup whose fish this database lacks, however many it holds, and names them', async () => {
+        const io = terminal(false);
+        const old = new MemoryStore();
+        for (let made = 0; made < 7; made += 1) await old.create(newFish(`Old ${made}`));
+        await moderate(['export', 'fish.json'], old, io);
+        const saved = io.files.get('fish.json');
+        // The database was lost, and visitors made more fish than the old one had
+        const fresh = new MemoryStore();
+        for (let made = 0; made < 9; made += 1) await fresh.create(newFish(`New ${made}`));
+        expect(await moderate(['export', 'fish.json'], fresh, io)).toBe(0);
+        expect(io.asked).toEqual([
+            'fish.json holds 7 fish (7 swimming, 0 hidden, 0 deleted), the next one #7. This database does not have 7 of them: #0 "Old 0", #1 "Old 1", #2 "Old 2", #3 "Old 3", #4 "Old 4" and 2 more. They will be lost for good. Replace it?'
+        ]);
+        expect(io.printed.at(-1)).toBe('Nothing done.');
+        expect(io.files.get('fish.json')).toBe(saved);
+    });
+
+    it('asks for one fish lost among others, even with the same numbers', async () => {
         const io = terminal(false);
         const full = await threeFish();
         await moderate(['export', 'fish.json'], full, io);
-        const saved = io.files.get('fish.json');
-        // A partial loss: the fish keys are gone while the count of numbers taken stays
+        // A partial loss: one fish's key is gone while the count of numbers taken stays
         const whole = await full.backup();
         const lost = Object.create(full, {
-            backup: { value: () => Promise.resolve({ ...whole, fish: whole.fish.slice(0, 1), waiting: [] }) }
+            backup: { value: () => Promise.resolve({ ...whole, fish: whole.fish.slice(1) }) }
         }) as MemoryStore;
         expect(await moderate(['export', 'fish.json'], lost, io)).toBe(0);
         expect(io.asked).toEqual([
-            'fish.json holds 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #3: more fish than this database. Replace it?'
+            'fish.json holds 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #3. This database does not have 1 of them: #0 "Nemo". It will be lost for good. Replace it?'
         ]);
-        expect(io.files.get('fish.json')).toBe(saved);
+    });
+
+    it('asks before replacing a backup that took more numbers, its fish all here', async () => {
+        const io = terminal(false);
+        const store = await threeFish();
+        await moderate(['export', 'fish.json'], store, io);
+        const older = { ...(await store.backup()), made: 9 };
+        io.files.set('fish.json', JSON.stringify(older));
+        expect(await moderate(['export', 'fish.json'], store, io)).toBe(0);
+        expect(io.asked).toEqual([
+            'fish.json holds 3 fish (1 swimming, 1 hidden, 1 deleted), the next one #9: more numbers than this database. Replace it?'
+        ]);
+    });
+
+    it('asks nothing once a fish of the backup was deleted, hidden or given another number', async () => {
+        const io = terminal();
+        const store = new MemoryStore();
+        const [first, second, third] = [
+            await store.create(newFish('One')),
+            await store.create(newFish('Two')),
+            await store.create(newFish('Three'))
+        ];
+        await moderate(['export', 'fish.json'], store, io);
+        await store.remove(first.id);
+        await store.hide(second.id);
+        await store.swap(second.id, third.id);
+        expect(await moderate(['export', 'fish.json'], store, io)).toBe(0);
+        expect(io.asked).toEqual([]);
     });
 
     it('writes nothing when the database changed during the export', async () => {

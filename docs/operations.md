@@ -119,7 +119,7 @@ Decided on 2026-12-18: the tank stays on Hobby, which includes the first 1,000,0
 
 ### Restore the fish
 
-Load the last export ([ADR 0017](adr/0017-backup-the-fish-only.md)) into an empty database, before visitors make fish: theirs would take numbers from #0 again and block the import.
+Load the last export ([ADR 0017](adr/0017-backup-the-fish-only.md)) into an empty database, before visitors make fish: theirs would take numbers from #0 again and block the import. If an `export` asks before replacing the file because this database does not have some of its fish, the database lost them or is another one: answer no, and keep the file.
 
 1. Get an empty database, one of two ways:
     - a new one, made as in steps 5 and 13 of the [owner setup](#owner-setup) and connected to the project in place of the old one; redeploy, so production reads its variables; its REST URL and token into `.env.local` (step 9);
