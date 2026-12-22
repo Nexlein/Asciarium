@@ -8,7 +8,8 @@ node = "26"
 # The pre-commit hook's secret scan (.husky/no-secrets.sh)
 gitleaks = "8.30.1"
 # Checks the GitHub workflows (pre-commit and CI): a broken one would only show when it runs
-actionlint = "1.7.12"
+# By its source: mise calls the short name deprecated, in favour of a fork; the original works and is kept
+"aqua:rhysd/actionlint" = "1.7.12"
 # Lints the hooks and shell scripts, and the workflows' run: scripts through actionlint
 shellcheck = "0.12.0"
 # Security lint of the workflows and actions: token scope, template injection, credentials (.github/zizmor.yml)

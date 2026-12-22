@@ -30,7 +30,7 @@ jobs:
             - name: Check tools
               # The version calls fail the step if a tool is not on PATH (actionlint would skip shellcheck silently)
               run: |
-                  mise install actionlint shellcheck zizmor gitleaks
+                  mise install aqua:rhysd/actionlint shellcheck zizmor gitleaks
                   actionlint --version && shellcheck --version && zizmor --version && gitleaks version
               env:
                   GITHUB_TOKEN: ${{ github.token }} # mise resolves the tools on GitHub: avoids the anonymous rate limit
