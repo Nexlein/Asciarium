@@ -914,6 +914,25 @@ test.describe('making a fish', () => {
         await expect(tab).toHaveAttribute('aria-selected', 'true');
     });
 
+    test('the die pressed as it still rolls draws another fish', async ({ page }) => {
+        const { pane } = await openWith(page);
+        const die = pane.getByRole('button', { name: en.maker.random });
+        await die.evaluate((button) =>
+            button.addEventListener('click', () =>
+                button.setAttribute('data-clicks', `${button.dataset.clicks ?? ''}|`)
+            )
+        );
+        const face = await die.locator('.maker-icon > *').elementHandle();
+        const { x, y, width, height } = (await die.locator('.maker-icon').boundingBox())!;
+        await page.mouse.move(x + width / 2, y + height / 2);
+        // Rolling from a first press by the time the mouse, down on one face, lets go on another
+        await page.mouse.down();
+        await die.dispatchEvent('click');
+        await page.waitForFunction((shown) => !shown?.isConnected, face);
+        await page.mouse.up();
+        await expect(die).toHaveAttribute('data-clicks', '||');
+    });
+
     test('paused, the new fish shows at once, whole, where it swims', async ({ page }) => {
         const { pane, name } = await openWith(page, { fish: BULLE });
         await page.getByRole('button', { name: en.controls.pause }).click();

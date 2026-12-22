@@ -45,7 +45,7 @@
     cursor: pointer;
 }
 
-/* A press on the characters is the tab's: a blink, or a part drawn again, swaps them under the finger, and a browser
+/* A press on the characters is the tab's: a blink, or a part drawn again, swaps them under the pointer, and a browser
    gives no click to a press whose element went meanwhile (WebKit for a text alone) */
 .maker-part .fish-part {
     pointer-events: none;
@@ -275,10 +275,12 @@
     text-align: center;
 }
 
-/* An icon in pixels, in a button's brackets or by the name (src/tank/pixel-art/icons.ts) */
+/* An icon in pixels, in a button's brackets or by the name (src/tank/pixel-art/icons.ts). A press on it is its
+   button's, as on a tab's characters: the die rolls and the copy's tick goes under the pointer */
 .maker-icon,
 .pill-icon {
     display: flex;
+    pointer-events: none;
 }
 
 /* The links' tab and the die, either side of the name. The links' tab shown reads as a button pressed; the die tilts
