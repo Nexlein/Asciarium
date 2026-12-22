@@ -2,16 +2,17 @@
 // library: a call to an API newer than the floor throws there, and the page with it. This lists the newer ones that
 // are easy to find by name, with the first version of each engine (a dash: not supported yet).
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
-// The page's tracked code and what it shares with the server; tests and the e2e run on Node or Playwright's own browser
+// The page's tracked code and what it shares with the server; tests and the e2e run on Node or Playwright's own
+// browser. A file deleted, not yet staged, is still listed
 const files = execFileSync('git', ['ls-files', 'src', 'shared'], { cwd: ROOT, encoding: 'utf8' })
     .split('\n')
-    .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'));
+    .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts') && existsSync(resolve(ROOT, file)));
 
 const NEWER: readonly { api: string; pattern: RegExp; since: string }[] = [
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/withResolvers

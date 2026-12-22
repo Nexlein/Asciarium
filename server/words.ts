@@ -63,15 +63,21 @@ function unique(words: readonly string[]): string[] {
     return [...new Set(words.filter((word) => word !== ''))];
 }
 
+/** A letter as a pattern, in any of its forms. */
+function forms(char: string): string {
+    return LEET[char] ? `[${LEET[char]}]` : char;
+}
+
 /** A word as a pattern: each letter in any of its forms, repeated as often as the name likes. The shortest match is
  * taken, the one an allowed word may hold whole. */
 function pattern(word: string): string {
-    return Array.from(word, (char) => `${LEET[char] ? `[${LEET[char]}]` : char}+?`).join('');
+    return Array.from(word, (char) => `${forms(char)}+?`).join('');
 }
 
-/** Finds a word at every place it starts, overlaps included. */
+/** Finds a word at every place it starts, overlaps included. Its first letter is taken once: where a name
+ * repeats it, the match starts at the last one, not in the word before (Eric Conner). */
 function finder(word: string): RegExp {
-    return new RegExp(`(?=(${pattern(word)}))`, 'g');
+    return new RegExp(`(?=(${forms(word.charAt(0))}${pattern(word.slice(1))}))`, 'g');
 }
 
 const listed = unique([...ENGLISH, ...FRENCH, ...OWNER_WORDS].map(letters));

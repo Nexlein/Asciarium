@@ -411,8 +411,8 @@ interface Drawn {
     swims: boolean;
     /** The way its line was last written, none before the first draw. */
     facing: 'right' | 'left' | undefined;
-    /** The turn its line was last written for, its characters and how each was last drawn; none as it cruises. */
-    /** The turn it is drawn in, with its characters' spans and how they were last drawn, `seconds` into it. */
+    /** The turn it is drawn in, with its characters' spans and how they were last drawn, `seconds` into it; none as it
+     * cruises. */
     turning:
         | { turn: Turn; characters: TurnCharacters; glyphs: HTMLElement[]; looks: GlyphLook[]; seconds: number }
         | undefined;

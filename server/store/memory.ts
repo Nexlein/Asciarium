@@ -44,9 +44,9 @@ export class MemoryStore implements OwnerStore {
     }
 
     /** A counter or a mark that is still alive, or undefined. */
-    #alive(key: string): number | undefined {
+    #alive(key: string, now = this.#now()): number | undefined {
         const entry = this.#expiring.get(key);
-        if (entry && entry.expiresAt > this.#now()) return entry.value;
+        if (entry && entry.expiresAt > now) return entry.value;
         this.#expiring.delete(key);
         return undefined;
     }
@@ -107,9 +107,9 @@ export class MemoryStore implements OwnerStore {
         return false;
     }
 
-    take(counters: readonly Counter[]): Promise<number> {
-        const full = counters.findIndex(({ key, max }) => (this.#alive(key) ?? 0) >= max);
-        if (full === -1) this.#countNow(counters);
+    take(counters: readonly Counter[], now: number): Promise<number> {
+        const full = counters.findIndex(({ key, max }) => (this.#alive(key, now) ?? 0) >= max);
+        if (full === -1) this.#countNow(counters, now);
         return Promise.resolve(full);
     }
 
@@ -145,12 +145,12 @@ export class MemoryStore implements OwnerStore {
     }
 
     /** Adds one to each counter, kept `ttl` seconds from its first: the take's, or the day's automatic hides. */
-    #countNow(counters: readonly { key: string; ttl: number }[]): number[] {
+    #countNow(counters: readonly { key: string; ttl: number }[], now = this.#now()): number[] {
         return counters.map(({ key, ttl }) => {
-            const value = (this.#alive(key) ?? 0) + 1;
+            const value = (this.#alive(key, now) ?? 0) + 1;
             this.#expiring.set(key, {
                 value,
-                expiresAt: this.#expiring.get(key)?.expiresAt ?? this.#now() + ttl * 1000
+                expiresAt: this.#expiring.get(key)?.expiresAt ?? now + ttl * 1000
             });
             return value;
         });

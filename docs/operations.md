@@ -128,7 +128,7 @@ The tank takes `LIMITS.tankPerDay` new fish a UTC day (`server/rules.ts`); a few
 
 1. Pause new fish: Vercel → the project → Firewall → ⋯ → Configure → Add New… → Rule. Name it "Pause new fish"; If Method Equals `POST` AND Request Path Equals `/api/fish`; Then Deny. Save Rule, then Review Changes → Publish. It acts at once, with no redeploy; Hobby allows 3 custom rules ([custom rules](https://vercel.com/docs/vercel-firewall/vercel-waf/custom-rules), [conditions](https://vercel.com/docs/vercel-firewall/vercel-waf/rule-configuration), [limits](https://vercel.com/docs/vercel-firewall/vercel-waf/usage-and-pricing#firewall-limits)). The rest of the tank works; a visitor who sends a fish gets Vercel's 403, which the page reads as "the tank takes no more new fish today" ([API](api.md#making-a-fish)). Denied requests count toward no CDN request ([deny](https://vercel.com/docs/vercel-firewall/firewall-concepts#deny)).
 2. Find the wave: the list shows the latest fish with their numbers; `npm run moderate -- find 140-239` shows each fish of a range with its id (100 numbers a range at most).
-3. Clean up: `npm run moderate -- hide 140-239` while you judge, or `delete 140-239`; each fish is shown before the one question, and a real fish inside the range can go back with `restore <id>`. Then `npm run moderate -- export <file>` ([setup 12](#owner-setup)).
+3. Clean up: `npm run moderate -- hide 140-239` while you judge, or `delete 140-239`; each fish is shown before the one question, and a real fish inside the range can go back with `restore <id>`. If a fish's line says an error, run the same command again: the fish already deleted are left out. Then `npm run moderate -- export <file>` ([setup 12](#owner-setup)).
 4. Reopen the day, if the wave reached the cap: Upstash console → the database → CLI: `DEL limit:tank:<YYYY-MM-DD>`, today's UTC date ([DEL](https://upstash.com/docs/redis/commands/generic/del)). A function instance that already met the full cap keeps refusing until midnight UTC: redeploy production (Deployments → ⋯ on the current one → Redeploy, [Vercel](https://vercel.com/docs/deployments/managing-deployments#redeploy-a-project)), so new instances serve it.
 5. Remove the pause: Firewall → ⋯ → Configure → the rule → delete or disable it, then Review Changes → Publish ([custom rules](https://vercel.com/docs/vercel-firewall/vercel-waf/custom-rules#custom-rule-configuration)). Keep it while the wave goes on: the networks' limits still let each one make fish again the next hour.
 
@@ -148,7 +148,7 @@ A fish's number is public, and so are the latest ids (`/api/fish`): check that t
     - their cookie, which names a deleted fish: that browser makes no new fish while it lasts.
 4. If they insist that the number and id go too ([ADR 0061](adr/0061-the-right-to-object-set-apart.md)), after step 3:
     - Upstash console → the database → CLI: `DEL fish:<id>`. That browser may then make a new fish; the number is never given again;
-    - `npm run moderate -- export <file>` again. If it says the file holds more fish than this database, answer yes: the one more is the fish erased;
+    - `npm run moderate -- export <file>` again. It asks, as the database no longer has that fish: answer yes only when it names one fish, the number erased (`This database does not have 1 of them: #<number> (deleted)`);
     - tell them the id is not gone everywhere yet: it runs out on its own within a day from its reports on other fish (`reports:<other fish>:by`), its count of link changes and the edge's copies, as in step 3.
 
 ### Watch Vercel's usage
@@ -168,7 +168,7 @@ Decided on 2026-12-18: the tank stays on Hobby, which includes the first 1,000,0
 
 ### Restore the fish
 
-Load the last export ([ADR 0017](adr/0017-backup-the-fish-only.md)) into an empty database, before visitors make fish: theirs would take numbers from #0 again and block the import.
+Load the last export ([ADR 0017](adr/0017-backup-the-fish-only.md)) into an empty database, before visitors make fish: theirs would take numbers from #0 again and block the import. If an `export` asks before replacing the file because this database does not have some of its fish, the database lost them or is another one: answer no, and keep the file. One exception: right after a `DEL` for an [erasure](#a-visitors-request-about-their-data), when it names that fish's number alone.
 
 1. Get an empty database, one of two ways:
     - a new one, made as in rows 5 and 13 of the [owner setup](#owner-setup) and connected to the project in place of the old one; redeploy, so production reads its variables; its REST URL and token into `.env.local` ([setup 9](#owner-setup));

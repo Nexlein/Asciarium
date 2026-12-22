@@ -66,8 +66,11 @@ export function resize(world: World, tank: Tank): void {
             dropTurn(fish);
         const travel = room(before, fish.width);
         const across = travel > 0 ? clamp((fish.x - before.left) / travel, 0, 1) : 0;
-        // One still past a wall stays as far out
-        const out = fish.x - clamp(fish.x, before.left, before.left + travel);
+        // One still past a wall stays as far out, if it swims back in or leaves that way. Any other was in the tank and
+        // grew past its wall: kept out facing it, it could neither swim in nor turn round, so the wall holds it
+        const past = fish.x - clamp(fish.x, before.left, before.left + travel);
+        const comesIn = past < 0 === (fish.facing === 'right');
+        const out = comesIn || fish.exit?.way === 'side' ? past : 0;
         fish.x = tank.left + across * room(tank, fish.width) + out;
         fish.line = lineOf(tank, fish.lane, fish.bob);
         fish.y = bobbed(fish, world.t);
