@@ -404,6 +404,7 @@ describe('isRefusedName', () => {
         ['Mcconnell'],
         ['Montenegro'],
         ['Thorny'],
+        ['Orange Thorny'],
         ['Horsemen'],
         ['Norsemen'],
         ['Wristwatch'],
