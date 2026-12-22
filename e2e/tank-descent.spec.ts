@@ -10,6 +10,14 @@ import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { castSize, seedRandom, simWait } from './tank.ts';
 
+/** Holds the camera above the water, however slow the machine: its animations never start. */
+const holdCamera = (page: Page) =>
+    page.addInitScript(() => {
+        addEventListener('DOMContentLoaded', () => {
+            for (const animation of document.getAnimations()) animation.pause();
+        });
+    });
+
 /** The words' translate, as the camera's animation sets it: "none" once arrived. */
 const wordsTranslate = (page: Page) => page.locator('.intro').evaluate((words) => getComputedStyle(words).translate);
 
@@ -40,12 +48,7 @@ test.describe('as the page arrives', () => {
         page,
         isMobile
     }) => {
-        // The camera held above the water, however slow the machine: its animations never start
-        await page.addInitScript(() => {
-            addEventListener('DOMContentLoaded', () => {
-                for (const animation of document.getAnimations()) animation.pause();
-            });
-        });
+        await holdCamera(page);
         await page.goto('/', { waitUntil: 'domcontentloaded' });
         await expect(page.locator('.descent-sky > *').first()).toBeAttached();
         const pause = page.getByRole('button', { name: en.controls.pause });
@@ -59,6 +62,29 @@ test.describe('as the page arrives', () => {
         await expect(pause).toHaveAttribute('aria-pressed', 'false');
         await press();
         await expect(pause).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    test('a tap where the words have yet to come in only lands the page: it does not turn feeding on', async ({
+        page,
+        mobileOnly
+    }) => {
+        mobileOnly('a tap clicks what the page moved under it; a mouse, what it was over from the start');
+        await answer(page, { fish: latest(3) });
+        await page.goto('/');
+        await page.keyboard.press('Shift');
+        const feed = page.getByRole('button', { name: en.tank.feed });
+        // Where Feed sits once the page has arrived; then the page again, held above the water
+        const { x, y, width, height } = (await feed.boundingBox())!;
+        await holdCamera(page);
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        await expect(feed).toBeAttached();
+        const tap = () => page.touchscreen.tap(x + width / 2, y + height / 2);
+        await tap();
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await expect(feed).not.toHaveAttribute('aria-pressed');
+        await tap();
+        await expect(feed).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('shows the sun by day and the moon and stars at night, by the visitor’s own hour', async ({ page }) => {

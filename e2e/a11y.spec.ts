@@ -4,8 +4,9 @@
 // then with the maker open and a name and a link it refuses, then with the visitor's own links open and one refused;
 // every other page also with its rows open.
 // axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it); motion is reduced, so it reads each
-// piece where it rests, not halfway in. Then what forced colours keep of the glass, the fish and the maker's swatches,
-// and on a phone either way up, the size of every word in the tank. Keyboard and screen reader flows: tank-*.spec.ts.
+// piece where it rests, not halfway in. Then how far the words reach in the calm water that keeps them readable, what
+// forced colours keep of the glass, the fish and the maker's swatches, and on a phone either way up, the size of every
+// word in the tank. Keyboard and screen reader flows: tank-*.spec.ts.
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
 import type { Fish } from '../shared/fish.ts';
@@ -14,6 +15,7 @@ import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { en } from '../src/i18n/en.ts';
 import type { Theme } from '../src/ui/themes.ts';
 import { THEMES } from '../src/ui/themes.ts';
+import { latest } from '../tests/fixtures.ts';
 import { PAGES } from '../vite-plugins/pages.ts';
 import { answer, answerMaking, answerSearch, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
@@ -243,6 +245,51 @@ for (const side of [false, true])
         await (await openMaker(page)).name.fill('Bulle');
         await expect(page.locator('.maker-tag').first()).toBeVisible();
         expect(await smallWords(page)).toEqual([]);
+    });
+
+for (const lang of LANGS)
+    test(`${localizedPath(HOME, lang)}: the muted words stay in the pool of calm water as far as their contrast is counted`, async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('sizes of its own');
+        // The buttons' row at its widest: a full list, and Feed, which a page held still leaves out
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await answer(page, { fish: latest(60) });
+        await page.goto(localizedPath(HOME, lang));
+        await expect(page.getByRole('button', { name: DICTIONARIES[lang].tank.feed })).toBeVisible();
+        for (const [width, height] of [
+            [375, 667],
+            [1366, 633],
+            [1920, 1080]
+        ] as const) {
+            await page.setViewportSize({ width, height });
+            // The furthest corner of a word, as a share of the pool's radius: tests/tokens.test.ts counts to 0.8
+            const furthest = await page.evaluate(() => {
+                const words = document.querySelector('.intro') as Element;
+                const box = words.getBoundingClientRect();
+                const pool = getComputedStyle(words, '::before');
+                const range = document.createRange();
+                const corners = [...words.querySelectorAll('.intro-text, .intro-count, .intro-fish button')].flatMap(
+                    (word) => {
+                        range.selectNodeContents(word);
+                        return [...range.getClientRects()].flatMap(({ left, right, top, bottom }) =>
+                            [left, right].flatMap((x) => [top, bottom].map((y) => ({ x, y })))
+                        );
+                    }
+                );
+                return Math.max(
+                    ...corners.map(({ x, y }) =>
+                        Math.hypot(
+                            (x - box.x - box.width / 2) / (Number.parseFloat(pool.width) / 2),
+                            (y - box.y - box.height / 2) / (Number.parseFloat(pool.height) / 2)
+                        )
+                    )
+                );
+            });
+            expect(furthest, `${width}×${height}`).toBeGreaterThan(0.5);
+            expect(furthest, `${width}×${height}`).toBeLessThanOrEqual(0.8);
+        }
     });
 
 // Forced colours (a contrast theme on Windows) drop shadows and gradients, and keep a colour's see-through: the glass

@@ -86,7 +86,6 @@
 
 .maker-part[aria-selected='true'] .maker-tag {
     color: var(--ink);
-    font-weight: 500;
 }
 
 .maker-part[aria-selected='true'] .maker-tag::after {
