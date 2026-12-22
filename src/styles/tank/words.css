@@ -23,7 +23,7 @@
 .intro::before {
     content: '';
     position: absolute;
-    inset: -80px -140px;
+    inset: -80px -180px;
     z-index: -1;
     pointer-events: none;
     background: radial-gradient(
