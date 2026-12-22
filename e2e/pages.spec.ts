@@ -1,12 +1,13 @@
 // The page shell in both languages, as the production build serves it: its words, links and fonts, the language switch
-// and the French redirect, the themes, the pause, the bar on a narrow phone, and the line shown without
-// JavaScript.
+// and the French redirect, the themes, the pause, the bar on a narrow phone, every page with the text twice as large,
+// and the line shown without JavaScript.
 import { SITE } from '../shared/site.ts';
 import { LANGS, localizedPath } from '../src/core/lang.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { THEME_COLORS } from '../src/ui/themes.ts';
+import { PAGES } from '../vite-plugins/pages.ts';
 import { expect, test } from './fixtures.ts';
 
 /** The site the footer links to. */
@@ -208,6 +209,19 @@ test('the bar keeps to one row down to 320 px wide, its controls as tall as a fi
         );
         const row = { top: controls[0]?.top, height: 44 };
         expect(controls, path).toEqual([row, row, row]);
+    }
+});
+
+test('with the text twice as large, no page is wider than a phone, in each language', async ({ page, desktopOnly }) => {
+    desktopOnly('a size of its own');
+    await page.setViewportSize({ width: 360, height: 640 });
+    for (const path of PAGES.flatMap((one) => LANGS.map((lang) => localizedPath(one.path, lang)))) {
+        await page.goto(path);
+        await page.evaluate(() => {
+            document.documentElement.style.fontSize = '200%';
+            for (const row of document.querySelectorAll('details')) row.open = true;
+        });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(360);
     }
 });
 
