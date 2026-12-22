@@ -896,6 +896,24 @@ test.describe('making a fish', () => {
         expect(await beat()).toBe(closed);
     });
 
+    test('the eye pressed as it blinks shows its panel', async ({ page }) => {
+        const { pane } = await openWith(page);
+        const tab = pane.getByRole('tab', { name: en.maker.eye });
+        const eye = tab.locator('.fish-part');
+        const { x, y, width, height } = (await eye.boundingBox())!;
+        await page.mouse.move(x + width / 2, y + height / 2);
+        // Held down until the eye shuts, or opens again: its character is another one by the time the mouse lets go
+        const pressed = await eye.textContent();
+        await page.mouse.down();
+        // Looked at in every frame: the eye is shut for 140 ms
+        await page.waitForFunction(
+            (was) => document.querySelector('.maker-part[data-part="eye"] .fish-part')?.textContent !== was,
+            pressed
+        );
+        await page.mouse.up();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
+    });
+
     test('paused, the new fish shows at once, whole, where it swims', async ({ page }) => {
         const { pane, name } = await openWith(page, { fish: BULLE });
         await page.getByRole('button', { name: en.controls.pause }).click();
