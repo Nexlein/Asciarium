@@ -182,8 +182,8 @@ export interface World {
     /** Seconds simulated. */
     t: number;
     fish: Swimmer[];
-    /** The fish the visitor looks at (hovered, tapped, focused): it brakes to a stop and floats there. One at a time,
-     * like its card. */
+    /** The fish the visitor looks at (hovered, tapped, focused): it brakes to a stop and floats there, once in if it
+     * still comes in past a wall. One at a time, like its card. */
     held: string | undefined;
     bubbles: Bubble[];
     vents: Vent[];

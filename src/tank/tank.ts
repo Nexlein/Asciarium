@@ -423,6 +423,8 @@ export function startTank(): void {
                 linked: bringing,
                 ways: arrivals.ways
             });
+            // Late, once the page has arrived, under the pause: no frame would let in the fish still to come
+            settleIfStill();
             attention.awaitLinked(bringing && school.cast.find((member) => member.fish.id === bringing.id));
             sayCast(school);
             school.draw();

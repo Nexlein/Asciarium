@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { addFish } from './entering.ts';
-import { TANK, run } from './fixture.ts';
-import { STEP } from './place.ts';
+import { TANK, plain, run } from './fixture.ts';
+import { leaveBy } from './leaving.ts';
+import { STEP, pastWall } from './place.ts';
 import { hold } from './swim.ts';
-import type { Tank } from './types.ts';
+import type { Swimmer, Tank, World } from './types.ts';
 import { advance, createWorld, removeFish, resize } from './world.ts';
 
 describe('time', () => {
@@ -86,4 +87,110 @@ describe('a resized tank', () => {
         expect(fish.x).toBe(10);
         expect(Number.isFinite(fish.y)).toBe(true);
     });
+});
+
+/** A phone's tank upright, and on its side: its fish are larger there, by as much as their font (fishSize). */
+const UPRIGHT: Tank = { left: 16, right: 374, top: 130, bottom: 654, surface: 26 };
+const SIDEWAYS: Tank = { left: 16, right: 828, top: 98, bottom: 273, surface: 26 };
+const SMALL = { width: 80, height: 16 };
+const LARGE = { width: 90, height: 18 };
+
+/** The phone turned to `tank`: every fish takes its size there first, then the world fits them in, as the page lays
+ * the tank out (tank.ts). */
+function turnPhone(world: World, tank: Tank, size: typeof SMALL): void {
+    for (const fish of world.fish) Object.assign(fish, size);
+    resize(world, tank);
+}
+
+/** A plain fish on an upright phone, against the right wall, facing it. */
+function atTheRightWall(): { world: World; fish: Swimmer } {
+    const world = createWorld(1, UPRIGHT);
+    const fish = addFish(world, { personality: plain(), id: 'a', ...SMALL, count: 8, depth: 1 });
+    fish.x = UPRIGHT.right - SMALL.width;
+    fish.facing = 'right';
+    return { world, fish };
+}
+
+describe('a phone turned round, its fish grown with it', () => {
+    it('keeps a fish at the right wall in the tank, and it turns round there', () => {
+        const { world, fish } = atTheRightWall();
+        turnPhone(world, SIDEWAYS, LARGE);
+        expect(fish.x + fish.width).toBeCloseTo(SIDEWAYS.right, 9);
+        run(world, 10);
+        expect(fish.facing).toBe('left');
+        expect(fish.x + fish.width).toBeLessThan(SIDEWAYS.right - 20);
+    });
+
+    it('one held at the right wall stays held, in the tank', () => {
+        const { world, fish } = atTheRightWall();
+        hold(world, fish.id);
+        turnPhone(world, SIDEWAYS, LARGE);
+        run(world, 5);
+        expect(fish.x + fish.width).toBeCloseTo(SIDEWAYS.right, 0);
+        expect(pastWall(world.tank, fish)).toBe(false);
+    });
+
+    it('one in the middle of its turn at the right wall gives it up there, and turns round again', () => {
+        const { world, fish } = atTheRightWall();
+        run(world, 0.2);
+        expect(fish.turn).toBeDefined();
+        turnPhone(world, SIDEWAYS, LARGE);
+        expect(fish.turn).toBeUndefined();
+        expect(fish.x + fish.width).toBeCloseTo(SIDEWAYS.right, 9);
+        run(world, 10);
+        expect(fish.facing).toBe('left');
+        expect(pastWall(world.tank, fish)).toBe(false);
+    });
+
+    it('one swimming off the right wall already swims on from where it is, without a jump, back in the tank', () => {
+        const { world, fish } = atTheRightWall();
+        fish.facing = 'left';
+        turnPhone(world, SIDEWAYS, LARGE);
+        expect(fish.x + fish.width).toBeCloseTo(SIDEWAYS.right + 10, 9);
+        run(world, 2);
+        expect(pastWall(world.tank, fish)).toBe(false);
+    });
+
+    it('one on its way out past the right wall goes on out', () => {
+        const { world, fish } = atTheRightWall();
+        leaveBy(world, fish, { way: 'side', beyond: 40 });
+        run(world, 0.5);
+        const out = fish.x + fish.width - UPRIGHT.right;
+        expect(out).toBeGreaterThan(5);
+        turnPhone(world, SIDEWAYS, LARGE);
+        expect(fish.x + fish.width - SIDEWAYS.right).toBeCloseTo(out + 10, 9);
+        run(world, 5);
+        expect(fish.x).toBeGreaterThan(SIDEWAYS.right + 40);
+    });
+
+    it('one on its way up at the right wall leaves within the tank, and turns round there as ever', () => {
+        const { world, fish } = atTheRightWall();
+        leaveBy(world, fish, { way: 'up', took: 3, nose: 30 });
+        turnPhone(world, SIDEWAYS, LARGE);
+        run(world, 2.5);
+        expect(fish.facing).toBe('left');
+        expect(pastWall(world.tank, fish)).toBe(false);
+    });
+
+    it.each(['right', 'left'] as const)(
+        'one coming in facing %s comes in all the same, the phone turned either way',
+        (facing) => {
+            const world = createWorld(1, SIDEWAYS);
+            const from = { way: 'in', middle: 200, facing, beyond: 40, after: 0 } as const;
+            const fish = addFish(world, { personality: plain(), id: 'a', ...LARGE, count: 8, depth: 1 }, from);
+            // How far out its left edge is from the last place in the tank: the fish and the 40 pixels beyond it
+            const out = () => (facing === 'right' ? world.tank.left - fish.x : fish.x + fish.width - world.tank.right);
+            expect(out()).toBeCloseTo(130, 9);
+            turnPhone(world, UPRIGHT, SMALL);
+            // Smaller, no nearer: still wholly out of sight
+            const shrunk = out();
+            expect(shrunk).toBeGreaterThanOrEqual(SMALL.width + 40);
+            turnPhone(world, SIDEWAYS, LARGE);
+            expect(out()).toBeCloseTo(130, 9);
+            turnPhone(world, UPRIGHT, SMALL);
+            run(world, shrunk / fish.speed + 0.5);
+            expect(pastWall(world.tank, fish)).toBe(false);
+            expect(fish.facing).toBe(facing);
+        }
+    );
 });

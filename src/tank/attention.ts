@@ -69,7 +69,8 @@ export interface Attention {
     keepLinked(): void;
     /** The hint for a first visit, once the page has arrived and fish swim, no linked fish awaited or held. */
     offerHint(): void;
-    /** The linked fish, once it swims in sight: held for the visitor, its card open. Once a frame. */
+    /** The linked fish, once it swims in sight: held for the visitor, its card open; or the fish chosen in the list, if
+     * it was not in the water yet. Once a frame. */
     meet(): void;
     /** A fish found by its link and chosen: it comes in, then is held as a linked fish is. */
     bring(fish: Fish): void;
@@ -161,10 +162,13 @@ export function createAttention(from: AttentionFrom): Attention {
     };
     // The linked fish, once it swims in sight: held for the visitor, its card open, and said under the count. A fish
     // under a mouse at rest keeps its card until the mouse leaves it, then the linked one's shows (lookAt). Not if it
-    // left the tank meanwhile (reported gone)
+    // left the tank meanwhile (reported gone). So too the fish chosen in the list before it was in the water, let go as
+    // no fish was there to hold (place): with the list open, nothing else leaves its choice unheld
     const meet = () => {
         const member = awaited;
         const swimming = school();
+        const chosen = held ? undefined : from.chosen();
+        if (chosen && swimming?.inSight(chosen.fish.id)) pick(chosen);
         if (!member || !swimming) return;
         if (!swimming.cast.includes(member)) {
             awaited = undefined;
