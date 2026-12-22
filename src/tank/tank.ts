@@ -166,7 +166,7 @@ export function startTank(): void {
         // Bubbles rising under the bar's controls pop at their foot, never behind their words; crumbs rest on the sand
         // as drawn (world/sim/bubbles.ts, world/sim/meals.ts)
         resize(world, { ...bounds(width, height, barOver(bar, tank)), sand: seabed.sand() });
-        // Under the pause, a fish the turned phone put past a wall could not swim back in
+        // Held still (the pause, reduced motion), a fish that a turned phone put past a wall could not swim back in
         settleIfStill();
         setVents(world, ventsIn(tank, width));
         wordsBox = boxOf(words);

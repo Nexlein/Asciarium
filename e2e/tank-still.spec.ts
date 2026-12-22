@@ -113,13 +113,17 @@ test('a phone turned under the pause cuts no fish at its edges', async ({ page, 
     await page.getByRole('button', { name: en.controls.pause }).click();
     const { width, height } = page.viewportSize()!;
     await page.setViewportSize({ width: height, height: width });
-    // The page has laid itself out again: its light takes the new width
-    await expect.poll(async () => (await page.locator('.tank-light').boundingBox())?.width).toBe(height);
-    await page.clock.runFor(200);
+    // The tank laid out again, after its short wait: the light's canvas takes the new width, one pixel each on a phone
+    await expect
+        .poll(async () => {
+            await page.clock.runFor(200);
+            return page.locator('.tank-light').evaluate((canvas: HTMLCanvasElement) => canvas.width);
+        })
+        .toBe(height);
     for (const one of await fish.all()) {
         const box = (await one.boundingBox())!;
-        expect(box.x).toBeGreaterThanOrEqual(-0.5);
-        expect(box.x + box.width).toBeLessThanOrEqual(height + 0.5);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(height);
     }
 });
 
