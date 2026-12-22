@@ -400,6 +400,7 @@ describe('themes', () => {
             const lowest = (bounds(3840, tallest).bottom + 30) / tallest;
             const [, stop] = /var\(--water-mid\) (\d+)%/.exec(waterCss) ?? [];
             const middle = Number(stop) / 100;
+            expect(creaturesCss).toMatch(/\.fish-own \{[^}]*color: var\(--signal-on-water\);/);
             const name = evaluate(derived['--signal-on-water'] ?? '', tokens);
             const failing: string[] = [];
             for (let depth = 0; depth <= lowest; depth += 0.01) {
