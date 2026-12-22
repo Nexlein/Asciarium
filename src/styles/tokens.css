@@ -81,7 +81,6 @@
     /* Quiet text: a dark theme's a step nearer the ink, so the words read at AA on the water where two rays cross
        (tests/tokens.test.ts) */
     --muted: light-dark(color-mix(in oklab, var(--ink) 66%, var(--bg)), color-mix(in oklab, var(--ink) 69%, var(--bg)));
-    --line: color-mix(in oklab, var(--ink) 11%, var(--bg));
     --hair: color-mix(in oklab, var(--ink) 10%, transparent);
     --line-quiet: color-mix(in oklab, var(--ink) 24%, transparent);
     --line-hover: color-mix(in oklab, var(--ink) 40%, var(--bg));
