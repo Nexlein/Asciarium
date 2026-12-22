@@ -117,9 +117,9 @@
     }
 }
 
-/* A phone, or a short window as a small laptop's: the maker closer set, so that the shapes of the tail or the eye, its
-   colours and the buttons all show at once, where the colours were left under the fold of its panel. A phone by its
-   width alone: its height may change as the browser's bar folds */
+/* A phone, or a short window as a small laptop's: the maker closer set, so that the shapes of the tail or the eye and
+   its colours show at once, the buttons too on a wide window, where the colours were left under the fold of its panel.
+   A phone by its width alone: its height may change as the browser's bar folds */
 @media (width <= 640px), (height < 800px) {
     .maker-top {
         gap: 8px 4px;
