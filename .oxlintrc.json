@@ -14,6 +14,9 @@
     "rules": {
         // DOM code narrows event.target by hand: a guard for each one would only add noise
         "typescript/no-unsafe-type-assertion": "off",
+        // `return hide();` leaves a function that returns nothing, in one line; a value forgotten on one path is an error
+        // of TypeScript's already (noImplicitReturns)
+        "typescript/consistent-return": "off",
         // One import per module and kind: a type import may sit beside the value import of its module
         "import/no-duplicates": "error",
         "vitest/no-focused-tests": "error",
