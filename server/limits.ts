@@ -21,7 +21,7 @@ interface Limit extends Counter {
 
 /** Takes from every limit, or answers the 429 of the first that is full. */
 async function take(store: Store, limits: readonly Limit[], now: number): Promise<Response | undefined> {
-    const full = limits[await store.take(limits)];
+    const full = limits[await store.take(limits, now)];
     return full ? refuse(full.error, now, full.ttl) : undefined;
 }
 

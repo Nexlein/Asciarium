@@ -21,11 +21,13 @@ import { createInterface } from 'node:readline/promises';
 import { inspect, parseEnv } from 'node:util';
 import type { Fish } from '../shared/fish.ts';
 import { drawFish, isFishId } from '../shared/fish.ts';
+import { fieldsOf } from '../shared/json.ts';
 import { LINK_KINDS, LINKS } from '../shared/links.ts';
 import { REPORTS } from '../server/rules.ts';
 import { oddNames, readBackup, summary } from '../server/store/backup.ts';
 import { RedisStore } from '../server/store/redis.ts';
 import type { Backup, FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
+import { idAndNumber } from '../server/store/store.ts';
 
 const USAGE =
     'Usage: npm run moderate -- list | find <number>... | hide <id or number>... | delete <id or number>... | ' +
@@ -55,6 +57,11 @@ const OUTCOMES: Readonly<Record<OwnerOutcome, string>> = {
     changed: 'A fish changed meanwhile: nothing done, look again.'
 };
 
+/** A change the store gave no outcome for: its error, in words. It may be made or not. */
+interface Failed {
+    error: string;
+}
+
 interface Change {
     /** The question, about `what`: "it", or "these 3 fish". */
     question: (what: string) => string;
@@ -63,12 +70,15 @@ interface Change {
     /** Takes numbers and ranges as well as ids: the fish that swim or wait with them. */
     byNumber?: true;
     /** One outcome per fish, or one for them all. */
-    run: (store: OwnerStore, ids: readonly string[], now: number) => Promise<OwnerOutcome[]>;
+    run: (store: OwnerStore, ids: readonly string[], now: number) => Promise<(OwnerOutcome | Failed)[]>;
 }
 
-/** A change made to each fish named, one by one. */
+/** A change made to each fish named, on its own: one that fails stops no other, and hides none of their outcomes. */
 function each(change: (store: OwnerStore, id: string, now: number) => Promise<OwnerOutcome>): Change['run'] {
-    return (store, ids, now) => Promise.all(ids.map((id) => change(store, id, now)));
+    return (store, ids, now) =>
+        Promise.all(
+            ids.map((id) => change(store, id, now).catch((error: unknown): Failed => ({ error: errorText(error) })))
+        );
 }
 
 const CHANGES = new Map<string, Change>([
@@ -214,17 +224,40 @@ async function idsOf(store: OwnerStore, named: readonly (string | number[])[], i
     return [...found];
 }
 
-/** What to ask before replacing the file: when it is not a backup, when it took more numbers than this database
- * (numbers never go back: this database is another one, or a new one waiting for that backup), or when it holds more
- * fish (a partial loss: fish gone while the numbers stay); nothing otherwise. */
+/** The most lost fish a question names. */
+const LOST_SHOWN = 5;
+
+/** What to ask before replacing the file: when it is not a backup, when it holds a fish this database does not know (a
+ * database lost, replaced or cut: a deleted fish keeps its id, so it is no loss), or when it took more numbers than
+ * this database (they never go back); nothing otherwise. A file that is there but cannot be read stops the export. */
 async function replaceQuestion(file: string, backup: Backup, io: Io): Promise<string | undefined> {
-    const previous = await io.read(file).catch(() => undefined);
+    const previous = await io.read(file).catch((error: unknown) => {
+        if (fieldsOf(error)?.code === 'ENOENT') return undefined;
+        throw error;
+    });
     if (previous === undefined) return undefined;
     const old = readBackup(previous, Date.now());
     if (!old) return `${file} is not a backup: replace it?`;
-    if (old.made > backup.made) return `${file} holds ${summary(old)}: more numbers than this database. Replace it?`;
-    if (old.fish.length > backup.fish.length)
-        return `${file} holds ${summary(old)}: more fish than this database. Replace it?`;
+    const held = `${file} holds ${summary(old)}`;
+    const ids = new Set(backup.fish.map((state) => idAndNumber(state).id));
+    const lost = old.fish.filter((state) => !ids.has(idAndNumber(state).id));
+    if (lost.length > 0) {
+        const named = lost
+            .slice(0, LOST_SHOWN)
+            .map((state) =>
+                state.status === 'removed'
+                    ? `#${state.number} (deleted)`
+                    : `#${state.fish.number} ${JSON.stringify(state.fish.name)}`
+            )
+            .join(', ');
+        const more = lost.length > LOST_SHOWN ? ` and ${lost.length - LOST_SHOWN} more` : '';
+        const they = lost.length === 1 ? 'It' : 'They';
+        return (
+            `${held}. This database does not have ${lost.length} of them: ${named}${more}. ` +
+            `${they} will be lost for good. Replace it?`
+        );
+    }
+    if (old.made > backup.made) return `${held}: more numbers than this database. Replace it?`;
     return undefined;
 }
 
@@ -333,21 +366,31 @@ async function changeFish(command: string, args: readonly string[], store: Owner
         return 1;
     }
     const states = await Promise.all(ids.map((id) => store.find(id)));
-    for (const [at, state] of states.entries()) io.print(state ? line(state) : `${ids[at]}: no fish has that id`);
+    const left = ids.filter((_, at) => states[at]?.status !== 'removed');
+    // A deleted fish is left out of several, as a number no fish has, so a run cut short can be run again. A swap
+    // needs all its fish
+    const leavesOut = change.ids === undefined && left.length > 0;
+    for (const [at, state] of states.entries()) {
+        const more = leavesOut && state?.status === 'removed' ? '  nothing left to change, left out' : '';
+        io.print(state ? line(state, more) : `${ids[at]}: no fish has that id`);
+    }
     if (states.includes(undefined)) return 1;
-    if (states.some((state) => state?.status === 'removed')) {
+    if (left.length < ids.length && !leavesOut) {
         io.print(OUTCOMES.removed);
         return 1;
     }
-    const what = ids.length === 1 ? 'it' : `these ${ids.length} fish`;
+    const what = left.length === 1 ? 'it' : `these ${left.length} fish`;
     if (!(await io.ask(change.question(what)))) {
         io.print('Nothing done.');
         return 0;
     }
-    const outcomes = await change.run(store, ids, Date.now());
+    const outcomes = await change.run(store, left, Date.now());
     for (const [at, outcome] of outcomes.entries()) {
-        io.print(outcomes.length === 1 ? OUTCOMES[outcome] : `${ids[at]}: ${OUTCOMES[outcome]}`);
+        const said = typeof outcome === 'string' ? OUTCOMES[outcome] : outcome.error;
+        io.print(outcomes.length === 1 ? said : `${left[at]}: ${said}`);
     }
+    if (outcomes.some((outcome) => typeof outcome !== 'string'))
+        io.print('A fish with an error may be changed or not: run the same command again.');
     return outcomes.every((outcome) => outcome === 'done') ? 0 : 1;
 }
 
