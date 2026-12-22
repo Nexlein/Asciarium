@@ -10,12 +10,15 @@
  * (tokens.css); the sea under it takes the sky's colours.
  */
 
-.tank {
-    /* The camera's numbers until the script draws its own: DESCENT.unset (src/tank/world/descent.ts), kept by a script
-       late to run */
-    --dive: 50svh;
+/* The camera's numbers until the script draws its own: DESCENT.unset (src/tank/world/descent.ts), kept by a script late
+   to run. Its times on the body: the bar, outside the tank, comes in by them too */
+.home {
     --sink: 1.9s;
     --sink-from: 1.2s;
+}
+
+.tank {
+    --dive: 50svh;
     --sky-top: light-dark(#7fbdf2, #0f2a4d);
     --sky-low: light-dark(#eaf5ff, #2b5d8f);
     --sky-ink: light-dark(#fff, #a9c0dc);

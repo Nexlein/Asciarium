@@ -3,6 +3,7 @@
 // visitor does lands it at once, and nothing of it plays with motion reduced or the pause on. Every other spec lands
 // it as the page loads (e2e/fixtures.ts). The draws: src/tank/world/sky.test.ts, src/tank/world/descent.test.ts.
 import type { Page } from '@playwright/test';
+import { en } from '../src/i18n/en.ts';
 import { DESCENT, ENTRY } from '../src/tank/world/descent.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
@@ -22,6 +23,42 @@ test.describe('as the page arrives', () => {
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
         expect(await wordsTranslate(page)).toBe('none');
         await expect(page.locator('.descent-sky > *, .descent-sea > *, .descent-rush > *')).toHaveCount(0);
+    });
+
+    test('the bar comes in under the water, not over the sky', async ({ page }) => {
+        const bar = page.locator('.bar');
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        // Its way in, there until the page has arrived: a slow machine may look once the bar already shows
+        await expect(bar).toHaveCSS('animation-name', 'descent-rise');
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
+        await expect(bar).toHaveCSS('animation-name', 'none');
+        await expect(bar).toHaveCSS('opacity', '1');
+    });
+
+    test('a press where the bar has yet to come in only lands the page; the next one presses it', async ({
+        page,
+        isMobile
+    }) => {
+        // The camera held above the water, however slow the machine: its animations never start
+        await page.addInitScript(() => {
+            addEventListener('DOMContentLoaded', () => {
+                for (const animation of document.getAnimations()) animation.pause();
+            });
+        });
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        const pause = page.getByRole('button', { name: en.controls.pause });
+        const { x, y, width, height } = (await pause.boundingBox())!;
+        const press = () =>
+            isMobile
+                ? page.touchscreen.tap(x + width / 2, y + height / 2)
+                : page.mouse.click(x + width / 2, y + height / 2);
+        await press();
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await expect(pause).toHaveAttribute('aria-pressed', 'false');
+        await press();
+        await expect(pause).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('shows the sun by day and the moon and stars at night, by the visitor’s own hour', async ({ page }) => {

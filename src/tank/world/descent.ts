@@ -19,8 +19,8 @@ export const DESCENT = {
     sink: [1.7, 2.1],
     /** When it breaks the surface, a share of its time down. */
     plunge: 0.86,
-    /** The camera's numbers before the script draws its own: descent.css's on .tank. A script late to run keeps them,
-     * as the camera is on its way already. */
+    /** The camera's numbers before the script draws its own: descent.css's on .home and .tank. A script late to run
+     * keeps them, as the camera is on its way already. */
     unset: { above: 0.5, start: 1.2, sink: 1.9 },
     rush: {
         count: { wide: [60, 90], phone: [30, 45] },
