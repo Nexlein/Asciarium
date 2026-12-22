@@ -135,6 +135,23 @@ const RISING = { steps: 5, sways: [1.5, 2.5], shown: 0.95, clear: 0.85, fade: 0.
 /** The events that land it all at once: the visitor doing anything. */
 const LANDING = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
 
+/** Keeps the press that lands the page from pressing the bar too, while the bar has yet to come in: nobody saw what
+ * was under the finger. Only the click of this press, not the next one's. */
+function spareBar(): void {
+    const bar = document.querySelector('.bar');
+    if (!bar || getComputedStyle(bar).opacity !== '0') return;
+    const press = new AbortController();
+    const options = { capture: true, signal: press.signal };
+    const stop = (click: Event) => {
+        press.abort();
+        if (!(click.target instanceof Node && bar.contains(click.target))) return;
+        click.preventDefault();
+        click.stopPropagation();
+    };
+    window.addEventListener('click', stop, options);
+    for (const next of ['pointerdown', 'keydown'] as const) window.addEventListener(next, () => press.abort(), options);
+}
+
 /** Seconds the layers are emptied after the last bubble of the rush has risen, so none is cut short. */
 const AFTER_LAST = 0.1;
 
@@ -378,7 +395,8 @@ export function startDescent(
         early = true;
         end();
     };
-    function landNow() {
+    function landNow(event?: Event) {
+        if (event?.type === 'pointerdown') spareBar();
         land();
         landed();
     }
