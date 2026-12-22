@@ -131,7 +131,7 @@ export interface Health {
 /** Every error code and its HTTP status. */
 export const ERRORS = {
     /** A body too large, the wrong content type, not JSON, a missing or malformed field, the honeypot filled, or a
-     * query string on the list or the health route. */
+     * request the cache guard refuses (`refuseUncached`, server/http.ts). */
     'bad-request': 400,
     /** The name is refused: `reason` says why. */
     'bad-name': 400,

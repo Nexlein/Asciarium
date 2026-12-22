@@ -668,6 +668,29 @@ test.describe('making a fish', () => {
         await expect(page.getByRole('button', { name: en.tank.report })).toBeVisible();
     });
 
+    for (const { where, at } of [
+        {
+            where: 'a search being typed',
+            at: (page: Page) => page.getByRole('searchbox', { name: en.tank.searchLabel })
+        },
+        { where: 'Copy link', at: (page: Page) => page.getByRole('button', { name: en.tank.copyLink }) }
+    ])
+        test(`the new fish come into the open list leaves the focus on ${where}`, async ({ page }) => {
+            const held = Promise.withResolvers<void>();
+            const { pane, name, sent } = await openWith(page, { fish: BULLE, after: held.promise });
+            await name.fill('Bulle');
+            await pane.getByRole('button', { name: en.maker.send }).click();
+            await expect.poll(() => sent.length).toBe(1);
+            await page.getByRole('button', { name: en.tank.list }).click();
+            const rows = page.getByRole('option');
+            await expect(rows).toHaveCount(4);
+            await at(page).focus();
+            held.resolve();
+            await expect(rows).toHaveCount(5);
+            await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
+            await expect(at(page)).toBeFocused();
+        });
+
     test('let go swimming, the preview swims off out of the pane cleared round it; the new fish takes its place, as big, then its name shows', async ({
         page,
         browserName
