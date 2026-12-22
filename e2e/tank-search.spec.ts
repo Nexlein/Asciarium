@@ -1,7 +1,8 @@
 // A search for a fish by its maker's link (src/tank/list/search.ts, docs/adr/0043-search-by-link.md), as the production
 // build serves it: at the top of the list, the fish found as rows; the one chosen comes into the tank as another
 // leaves, then is held for the visitor, its card open; none found, a text that is no link, too many searches and a
-// search that failed are said under the field, and an answer to an older search is moot.
+// search that failed are said under the field; a late answer is moot (a newer search, the field emptied, the list
+// closed).
 import type { Locator, Page } from '@playwright/test';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
@@ -9,7 +10,7 @@ import { fr } from '../src/i18n/fr.ts';
 import { latest, numbered } from '../tests/fixtures.ts';
 import { answer, answerSearch, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { castSize, simWait } from './tank.ts';
+import { castSize, QUIET, simWait } from './tank.ts';
 
 /** Fish #400, older than any the list holds, with its maker's links. */
 const wanda = (): Fish => ({ ...numbered(400), name: 'Wanda', links: { linkedin: 'wanda-fish', github: 'Wanda' } });
@@ -106,30 +107,56 @@ test.describe('a search by link', () => {
         await expect(fish).toHaveCount(swimming);
     });
 
-    test('an answer that comes after a newer search is moot', async ({ page }) => {
-        const fish = named();
-        const ada = fish.find((one) => one.name === 'Ada');
-        if (ada) ada.links = { github: 'Ada-L' };
-        await answer(page, { fish });
-        await answerSearch(page, fish);
-        // The first search's answer held back until the second's is said (the later route answers first)
-        const held = Promise.withResolvers<void>();
-        await page.route('**/api/search/name/ada-l', async (route) => {
-            await held.promise;
-            await route.fulfill({ json: { fish: ada ? [ada] : [] } });
+    for (const [since, then] of [
+        [
+            'a newer search',
+            async (page: Page) => {
+                await search(page, '@nobody', en.tank, false);
+                return en.tank.searchNone;
+            }
+        ],
+        [
+            'the field emptied',
+            async (page: Page) => {
+                await page.getByRole('searchbox', { name: en.tank.searchLabel }).fill('');
+                return '';
+            }
+        ],
+        [
+            'the list closed',
+            async (page: Page) => {
+                await page.keyboard.press('Escape');
+                await expect(page.getByRole('listbox')).toBeHidden();
+                return '';
+            }
+        ]
+    ] as const)
+        test(`an answer that comes after ${since} is moot`, async ({ page }) => {
+            const fish = named();
+            const ada = fish.find((one) => one.name === 'Ada');
+            if (ada) ada.links = { github: 'Ada-L' };
+            await answer(page, { fish });
+            await answerSearch(page, fish);
+            // The first search's answer held back until what came since is said (the later route answers first)
+            const held = Promise.withResolvers<void>();
+            await page.route('**/api/search/name/ada-l', async (route) => {
+                await held.promise;
+                await route.fulfill({ json: { fish: ada ? [ada] : [] } });
+            });
+            await page.goto('/');
+            const said = page.locator('.fish-search-said');
+            await search(page, 'ada-l');
+            await expect(said).toHaveText(en.tank.searching);
+            const now = await then(page);
+            await expect(said).toHaveText(now);
+            const late = page.waitForResponse('**/api/search/name/ada-l');
+            held.resolve();
+            await late;
+            // The page has yet to read it
+            await page.waitForTimeout(QUIET);
+            await expect(said).toHaveText(now);
+            await expect(page.locator('.fish-found')).toHaveCount(0);
         });
-        await page.goto('/');
-        const said = page.locator('.fish-search-said');
-        await search(page, 'ada-l');
-        await expect(said).toHaveText(en.tank.searching);
-        await search(page, '@nobody', en.tank, false);
-        await expect(said).toHaveText(en.tank.searchNone);
-        const late = page.waitForResponse('**/api/search/name/ada-l');
-        held.resolve();
-        await late;
-        await expect(said).toHaveText(en.tank.searchNone);
-        await expect(page.locator('.fish-found')).toHaveCount(0);
-    });
 
     test('says what came of a search that brings no fish, and asks nobody for a text that is no link', async ({
         page

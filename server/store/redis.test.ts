@@ -36,8 +36,8 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
         it('keeps a nonce and a counter no longer than asked', async () => {
             const store = await fresh();
             await store.spendNonce('abc', 1800);
-            await store.take([{ key: 'limit:x', ttl: 3600, max: 10 }]);
-            await store.take([{ key: 'limit:x', ttl: 3600, max: 10 }]);
+            await store.take([{ key: 'limit:x', ttl: 3600, max: 10 }], Date.now());
+            await store.take([{ key: 'limit:x', ttl: 3600, max: 10 }], Date.now());
             const [nonceTtl, counterTtl] = (await store.run([
                 ['TTL', 'nonce:abc'],
                 ['TTL', 'limit:x']
@@ -84,9 +84,9 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
 
         it('gives a counter its lifetime when it starts, and keeps it as it grows', async () => {
             const store = await fresh();
-            await store.take([{ key: 'limit:y', ttl: 60, max: 10 }]);
+            await store.take([{ key: 'limit:y', ttl: 60, max: 10 }], Date.now());
             await store.run([['EXPIRE', 'limit:y', 30]]);
-            await store.take([{ key: 'limit:y', ttl: 60, max: 10 }]);
+            await store.take([{ key: 'limit:y', ttl: 60, max: 10 }], Date.now());
             const [ttl = 0] = (await store.run([['TTL', 'limit:y']])) as number[];
             expect(ttl).toBeLessThanOrEqual(30);
             expect(ttl).toBeGreaterThan(0);
@@ -361,13 +361,26 @@ describe('redis: the REST calls', () => {
             const store = new RedisStore('https://x.test', 't', answer(200, [{ result: 1 }]));
             const hour = { key: 'limit:hour', ttl: 3600, max: 1 };
             const day = { key: 'limit:day', ttl: 86_400, max: 1 };
-            expect(await store.take([hour, day])).toBe(1);
-            expect(await store.take([hour, day])).toBe(1);
-            expect(await store.take([day])).toBe(0);
+            expect(await store.take([hour, day], Date.now())).toBe(1);
+            expect(await store.take([hour, day], Date.now())).toBe(1);
+            expect(await store.take([day], Date.now())).toBe(0);
             expect(calls).toHaveLength(1);
             // The next day: the store is asked again
             vi.setSystemTime(Date.UTC(2026, 11, 8));
-            expect(await store.take([hour, day])).toBe(1);
+            expect(await store.take([hour, day], Date.now())).toBe(1);
+            expect(calls).toHaveLength(2);
+        });
+
+        it('is held to the end of the window the request arrived in, though the store hears of it past midnight', async () => {
+            calls.length = 0;
+            const store = new RedisStore('https://x.test', 't', answer(200, [{ result: 0 }]));
+            const day = { key: 'limit:2026-12-07:hash', ttl: 86_400, max: 1 };
+            const midnight = Date.UTC(2026, 11, 8);
+            // The clock passes midnight between the request's arrival and the store's turn
+            vi.useFakeTimers({ now: midnight + 1, toFake: ['Date'] });
+            expect(await store.take([day], midnight - 1)).toBe(0);
+            // Nothing holds it past its day: the store is asked again
+            expect(await store.take([day], midnight + 2)).toBe(0);
             expect(calls).toHaveLength(2);
         });
 
@@ -378,17 +391,17 @@ describe('redis: the REST calls', () => {
             const store = new RedisStore('https://x.test', 't', () =>
                 Promise.resolve(Response.json([{ result: results.shift() }]))
             );
-            expect(await store.take([{ key: 'limit:hour', ttl: 3600, max: 1 }])).toBe(0);
+            expect(await store.take([{ key: 'limit:hour', ttl: 3600, max: 1 }], Date.now())).toBe(0);
             const dropped = vi.spyOn(Map.prototype, 'delete');
             vi.setSystemTime(Date.UTC(2026, 11, 7, 13));
-            expect(await store.take([{ key: 'limit:day', ttl: 86_400, max: 9 }])).toBe(-1);
+            expect(await store.take([{ key: 'limit:day', ttl: 86_400, max: 9 }], Date.now())).toBe(-1);
             expect(dropped).toHaveBeenCalledWith('limit:hour');
         });
 
         it('is dropped at the first request past its window, whatever it asks: kept until then', async () => {
             vi.useFakeTimers({ now: Date.UTC(2026, 11, 7, 12, 30), toFake: ['Date'] });
             const store = new RedisStore('https://x.test', 't', answer(200, [{ result: 0 }]));
-            expect(await store.take([{ key: 'limit:hour', ttl: 3600, max: 1 }])).toBe(0);
+            expect(await store.take([{ key: 'limit:hour', ttl: 3600, max: 1 }], Date.now())).toBe(0);
             const dropped = vi.spyOn(Map.prototype, 'delete');
             store.forget(Date.UTC(2026, 11, 7, 12, 59));
             expect(dropped).not.toHaveBeenCalled();
@@ -400,8 +413,8 @@ describe('redis: the REST calls', () => {
             calls.length = 0;
             const store = new RedisStore('https://x.test', 't', answer(200, [{ result: -1 }]));
             const counter = { key: 'limit:day', ttl: 86_400, max: 9 };
-            expect(await store.take([counter])).toBe(-1);
-            expect(await store.take([counter])).toBe(-1);
+            expect(await store.take([counter], Date.now())).toBe(-1);
+            expect(await store.take([counter], Date.now())).toBe(-1);
             expect(calls).toHaveLength(2);
         });
     });

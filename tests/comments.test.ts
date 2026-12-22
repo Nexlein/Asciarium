@@ -1,7 +1,7 @@
 // Comments stay within 120 columns, as Prettier keeps the code (CLAUDE.md): Prettier leaves a comment as it is written,
 // so a long one would pass every other check. Strings and code past 120 are Prettier's call, not this test's.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -31,7 +31,8 @@ function commentLines(file: string, text: string): { line: number; text: string 
 
 const files = execFileSync('git', ['ls-files', '*.ts', '*.css', '*.html'], { cwd: ROOT, encoding: 'utf8' })
     .split('\n')
-    .filter(Boolean);
+    // A file deleted, not yet staged, is still listed
+    .filter((file) => file && existsSync(resolve(ROOT, file)));
 
 describe('comments', () => {
     it('finds the comment lines of each kind, and no code', () => {

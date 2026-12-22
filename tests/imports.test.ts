@@ -1,13 +1,16 @@
 // Relative imports name the .ts file itself: Vercel runs them (proved on a preview, docs/architecture.md), plain node
 // runs them for the scripts, Vite and Vitest resolve them. A .js specifier would work in some of these places only.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
-const files = execFileSync('git', ['ls-files', '*.ts'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+// A file deleted, not yet staged, is still listed
+const files = execFileSync('git', ['ls-files', '*.ts'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\n')
+    .filter((file) => file && existsSync(resolve(ROOT, file)));
 
 // from '...', import '...', import('...'): the relative specifiers only
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g;

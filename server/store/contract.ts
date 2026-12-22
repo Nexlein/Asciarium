@@ -115,18 +115,28 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const store = await fresh();
             const a = { key: 'a', ttl: 60, max: 2 };
             const b = { key: 'b', ttl: 60, max: 1 };
-            expect(await store.take([])).toBe(-1);
-            expect(await store.take([a, b])).toBe(-1);
-            expect(await store.take([a, b])).toBe(1);
-            expect(await store.take([a])).toBe(-1);
-            expect(await store.take([a])).toBe(0);
-            expect(await store.take([b, a])).toBe(0);
+            expect(await store.take([], noon)).toBe(-1);
+            expect(await store.take([a, b], noon)).toBe(-1);
+            expect(await store.take([a, b], noon)).toBe(1);
+            expect(await store.take([a], noon)).toBe(-1);
+            expect(await store.take([a], noon)).toBe(0);
+            expect(await store.take([b, a], noon)).toBe(0);
+        });
+
+        it('counts a request that arrived before midnight as one after it, in any order', async () => {
+            const store = await fresh();
+            const day = { key: 'limit:day', ttl: 86_400, max: 2 };
+            const midnight = Date.UTC(2026, 11, 6);
+            expect(await store.take([day], midnight + 1)).toBe(-1);
+            expect(await store.take([day], midnight - 1)).toBe(-1);
+            expect(await store.take([day], midnight - 1)).toBe(0);
+            expect(await store.take([day], midnight + 2)).toBe(0);
         });
 
         it('never lets attempts made at once take more than the max', async () => {
             const store = await fresh();
             const counter = { key: 'c', ttl: 60, max: 5 };
-            const taken = await Promise.all(Array.from({ length: 12 }, () => store.take([counter])));
+            const taken = await Promise.all(Array.from({ length: 12 }, () => store.take([counter], noon)));
             expect(taken.filter((full) => full === -1)).toHaveLength(5);
         });
     });
@@ -628,7 +638,7 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
                 await store.report(input);
             }
             await store.spendNonce('nonce-kept', 60);
-            await store.take([{ key: 'limit:kept', ttl: 60, max: 5 }]);
+            await store.take([{ key: 'limit:kept', ttl: 60, max: 5 }], noon);
             const text = JSON.stringify(await store.backup());
             for (const secret of ['net-', 'nonce-kept', 'limit:kept', ...reports.map(({ reporter }) => reporter)]) {
                 expect(text).not.toContain(secret);

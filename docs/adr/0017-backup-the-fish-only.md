@@ -1,6 +1,6 @@
 # ADR 0017: Back up the fish only, with the owner's script
 
-- Status: Superseded by [ADR 0052](0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md), partly: how the export reads the fish, its cost, and the names the import takes; by [ADR 0062](0062-the-backup-keeps-the-links-taken-off.md), partly: the links taken off
+- Status: Superseded by [ADR 0052](0052-the-backup-reads-the-tank-by-pages-and-keeps-old-names.md), partly: how the export reads the fish, its cost, and the names the import takes; by [ADR 0062](0062-the-backup-keeps-the-links-taken-off.md), partly: the links taken off; by [ADR 0064](0064-an-export-compares-fish-and-a-linkedin-code-is-no-word.md), partly: when an export asks
 - Date: 2026-12-06
 - Links: [#21](https://github.com/Nexlein/Asciarium/pull/21)
 
