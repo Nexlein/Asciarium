@@ -26,7 +26,7 @@ Release:
 
 1. Open a PR from `dev` into `main` ("Release: ...").
 2. Wait for every required check.
-3. Merge with a merge commit (squash and rebase are off).
+3. Merge with a merge commit (squash and rebase are off), then look that `dev` is still there: GitHub deletes a merged branch in both repositories, and took the Portfolio's `dev` after two releases in October. If it went: "Restore branch" on the PR's page, then set each PR that was open on `dev` back to it (Edit, beside its title), as GitHub moves them to `main` ([GitHub](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/merging-a-pull-request)).
 4. Vercel deploys production from `main`.
 5. Run the uptime workflow by hand (Actions → Uptime check → Run workflow).
 
@@ -54,7 +54,7 @@ flowchart LR
 5. Vercel → the project → Settings → Environment Variables: check "Enable access to System Environment Variables". Without it, production may answer 500 ([Vercel settings](#vercel-settings)).
 6. Finish step 4 of the [status](../README.md#status): the audit, and a pass on real phones, a screen reader and Windows.
 7. Vercel → the project → Deployments: open the latest preview of `dev`, signed in to Vercel. In the browser's developer tools, Network, reload the page and pick `fish`: its response headers hold no `access-control-allow-origin`, which Vercel adds to static files ([ADR 0007](adr/0007-no-captcha.md)).
-8. Redraw the previews with `npm run media:brand` if the look changed since they were last drawn (`git log -1 --format=%cs -- public/og-image.png`): look at both, `public/og-image.png` and `public/og-image-fr.png`, then commit them in a PR into `dev`. A network keeps a post's picture for a while.
+8. Redraw the previews with `npm run media:brand` if the look changed since they were last drawn (`git log -1 --format=%cs -- public/og-image.png`): look at both, `public/og-image.png` and `public/og-image-fr.png`, then commit them in a PR into `dev`. A network keeps a post's picture for a while. Have the Portfolio's PR of step 18 written and its words signed off too.
 9. Merge the last PR into `dev`: the docs, as they will be true once released. GitHub shows the README of `main`, so a later fix would wait for the next release. Its places:
     - `README.md`, the line under the title: the tank is in production;
     - `README.md`, the [status](../README.md#status): row 0 "done", rows 1 to 4, 3b too, "done, in production", row 5 "done" (the link follows the same day, step 20);
@@ -66,7 +66,7 @@ flowchart LR
 #### Release day
 
 10. Open the release PR, `dev` into `main`, and wait for every required check. Not on a Monday: Renovate merges its updates into `dev` that day, and each one starts the checks again.
-11. Merge it with a merge commit, then wait until Vercel shows the production deployment as Ready. Look that `dev` is still there: GitHub deletes a merged branch in both repositories, and took the Portfolio's `dev` after two releases in October. "Restore branch" on the PR's page brings it back.
+11. Merge it with a merge commit, then wait until Vercel shows the production deployment as Ready. Look that `dev` is still there ([Release](#branches-and-release), step 3).
 12. At once, make your fish on asciarium.nexlein.dev: the first one made is #0 (setup 10).
 13. Run `npm run moderate -- find 0`: it shows your fish. If it shows a visitor's, swap the two (setup 10).
 14. Run the uptime check by hand (Actions → Uptime check → Run workflow): both jobs pass. If one fails: [incidents](#incidents-and-keys).
@@ -75,7 +75,7 @@ flowchart LR
 17. Portfolio: merge [#199](https://github.com/Nexlein/Portfolio/pull/199) into its `dev`. Without it, #189 would ship the long Asciarium section that #199 removes.
 18. Portfolio: merge the PR that puts the tank among its projects, with a link to the site, into its `dev` (setup 15; it can be written and signed off before release day). Neither #199 nor #189 carries it.
 19. Portfolio: rewrite the title and the body of its release PR, [#189](https://github.com/Nexlein/Portfolio/pull/189), to say what it now ships, then mark it ready: it stays a draft until this step, so nobody merges it early. The title becomes the message of the merge commit on its `main`, for good.
-20. Portfolio: merge #189, `dev` into `main`, once its checks pass. Never before step 11: nexlein.dev would link to `/fr/` and `/legal.html` here, which answer 404 until then. Look that its `dev` is still there, as in step 11.
+20. Portfolio: merge #189, `dev` into `main`, once its checks pass. Never before step 11: nexlein.dev would link to `/fr/` and `/legal.html` here, which answer 404 until then. Look that its `dev` is still there too.
 21. Google Search Console: add the sitemap, and ask for indexing (setup 14).
 22. Post the launch: #0 is yours, and nexlein.dev links the tank. Launch week starts.
 
@@ -85,7 +85,7 @@ flowchart LR
 24. When the uptime check mails you, follow its row in the [incidents](#incidents-and-keys). It runs every hour this week, so a fish that waits for you mails you within the hour (free on a public repository, [GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-actions)).
 25. A week after the launch post, merge one PR into `dev`:
     - `.github/workflows/uptime.yml`: `schedule` back to every 6 hours (`'23 */6 * * *'`);
-    - `.github/workflows/uptime.yml`: the check also wants at least one fish in `/api/fish`, so a database connected by mistake, or emptied, fails it; its opening comment and its row in [docs/checks.md](checks.md#ci) say so too;
+    - `.github/workflows/uptime.yml`: the check also wants at least one fish in `/api/fish`, so a database connected by mistake, or emptied, fails it; its opening comment, the one above `cron` and its row in [docs/checks.md](checks.md#ci) say so too;
     - this page: the State of setup 10, 12, 14 and 15, the words of setup 11 and 15 on the order with the Portfolio, this section made a short record, and step 2 of [a bad deploy](#a-bad-deploy), on the placeholder, gone.
 26. Release that PR: scheduled workflows run from `main`.
 
