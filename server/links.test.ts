@@ -101,6 +101,27 @@ describe('isRefusedLink', () => {
         expect(isRefusedLink('site', 'https://example.com/item/21488')).toBe(true);
     });
 
+    it.each(['marie-dupont-30612fa68', 'marie-dupont-1a553072', 'jean-7caca4123'])(
+        'reads the code that ends a default LinkedIn address as no word: %s',
+        (name) => expect(isRefusedLink('linkedin', name)).toBe(false)
+    );
+
+    it.each([
+        ['in the readable part, before a code', 'big-bastard-30612fa68'],
+        ['cut by the code', 'big-ass-30612fa68'],
+        ['at the end, in letters', 'marie-dupont-bastard'],
+        ['at the end, too short for a code', 'marie-dupont-fa6'],
+        ['at the end, as long as a code, with other letters', 'marie-b4stards1'],
+        ['alone, with nothing readable before it', '30612fa68']
+    ])('still refuses a listed word in a LinkedIn address, %s: %s', (_label, name) =>
+        expect(isRefusedLink('linkedin', name)).toBe(true)
+    );
+
+    it('knows that code on LinkedIn alone', () => {
+        expect(isRefusedLink('github', 'marie-dupont-30612fa68')).toBe(true);
+        expect(isRefusedLink('site', 'https://example.com/marie-dupont-30612fa68')).toBe(true);
+    });
+
     it('takes innocent words that a new entry could be read across', () => {
         expect(isRefusedLink('site', 'https://maxhamster.com')).toBe(false);
         expect(isRefusedLink('site', 'https://six-hamsters.fr')).toBe(false);
