@@ -190,16 +190,19 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
             to.bring(fish);
         }
     });
+    /** What a refresh leaves as it was, so a focus there stays: a search being typed is not cut off. */
+    const stays = [parts.search.form, download, copy];
     // A report came back: the rows again, with their states, and the visitor's own fish as it now stands; the choice
-    // stays, and takes the focus from the list, or from where it was when the report was sent (Safari, and Firefox on
-    // a Mac, focus no button a click presses: it was on the page): a visitor who put it elsewhere meanwhile keeps it
-    // there. Closed meanwhile: the rows are built again on opening
+    // stays, and takes the focus from the rows, the links and the report's buttons, or from where it was when the
+    // report was sent (Safari, and Firefox on a Mac, focus no button a click presses: it was on the page): a visitor
+    // who put it elsewhere meanwhile keeps it there. Closed meanwhile: the rows are built again on opening
     const chosen = () => shown[at]?.member;
     const refresh = () => {
         if (pane.hidden) return false;
         const was = chosen();
         const focused = document.activeElement;
-        const inside = pane.contains(focused) || focused === sentFrom;
+        const inside =
+            (pane.contains(focused) && !stays.some((part) => part.contains(focused))) || focused === sentFrom;
         build();
         at = -1;
         const index = shown.findIndex((entry) => entry.member === was);
