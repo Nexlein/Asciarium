@@ -1,10 +1,11 @@
 // The tank held still, as the production build serves it: reduced motion stops every frame and every animation, from
-// the start or turned on mid-visit, the fish swimming again once it goes; without JavaScript the decor still shows.
+// the start or turned on mid-visit, the fish swimming again once it goes; a list that comes late under the pause shows
+// every fish; without JavaScript the decor still shows.
 import { en } from '../src/i18n/en.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
-import { expect, test } from './fixtures.ts';
-import { QUIET, animations, countFrames, light, nextFrames, simWait, transform } from './tank.ts';
+import { expect, statusOf, test } from './fixtures.ts';
+import { QUIET, animations, bootPaused, castSize, countFrames, light, nextFrames, simWait, transform } from './tank.ts';
 
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
@@ -97,6 +98,33 @@ test('a card the mouse turned stands straight once reduced motion comes on', asy
     await expect(pane).toHaveCSS('transform', /^matrix3d/);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(pane).toHaveCSS('transform', 'none');
+});
+
+test.describe('a list that comes late, once the page has arrived', () => {
+    // The browser logs the failed request itself
+    test.use({ descent: true, allowedErrors: [statusOf(503)] });
+
+    test('under the pause, shows every fish it counts at once, none left to come in', async ({ page }) => {
+        await bootPaused(page, 1);
+        await answer(page, { status: 503 });
+        await page.goto('/');
+        await expect(page.locator('.intro-count')).toHaveText(en.tank.error);
+        // The camera comes down its own way, in under 8 seconds: landed by the visitor, the fish would be in at once
+        await page.clock.runFor(8000);
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await page.getByRole('button', { name: en.controls.pause }).click();
+        // Asked again 10 seconds after it failed (src/tank/keep-loading.ts)
+        await answer(page, { fish: latest(30) });
+        await page.clock.runFor(10_000);
+        const size = await castSize(page);
+        await expect(page.locator('.intro-count')).toHaveText(`${size} fish`);
+        const fish = page.locator('.tank .fish');
+        await expect(fish).toHaveCount(size);
+        for (const one of await fish.all()) {
+            await expect(one).toBeInViewport();
+            await expect(one).toHaveCSS('opacity', '1');
+        }
+    });
 });
 
 test.describe('without JavaScript', () => {

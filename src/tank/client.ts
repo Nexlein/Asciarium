@@ -297,11 +297,11 @@ export function createFishSender(): FishSender {
     };
 }
 
-/** What became of the links sent: saved, the fish as the API now keeps it; a link refused, and why; the visitor's
- * fish swims no more; too many changes today; or no answer to read. */
 // Every error the links' pane acts on: any other answer is "failed"
 const LINKS_ERRORS = ['bad-link', 'no-fish', 'too-many', 'links-locked'] as const;
 
+/** What became of the links sent: saved, the fish as the API now keeps it; a link refused, and why; the visitor's
+ * fish swims no more; too many changes today; or no answer to read. */
 export type LinksOutcome =
     | { outcome: 'saved'; fish: Fish }
     | { outcome: 'bad-link'; kind: LinkKind; reason: LinkRefusal }
