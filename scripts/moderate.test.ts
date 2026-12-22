@@ -6,6 +6,8 @@ import { drawFish } from '../shared/fish.ts';
 import { DAY_MS } from '../shared/time.ts';
 import { REPORTS } from '../server/rules.ts';
 import { MemoryStore } from '../server/store/memory.ts';
+import type { OwnerOutcome } from '../server/store/store.ts';
+import { StoreUnavailable } from '../server/store/store.ts';
 import type { Io } from './moderate.ts';
 import { errorText, moderate, readEnv, writeWhole } from './moderate.ts';
 import { newFish } from '../tests/fixtures.ts';
@@ -255,6 +257,86 @@ describe('npm run moderate', () => {
             `${first.id}: Done.`,
             `${second.id}: A fish changed meanwhile: nothing done, look again.`
         ]);
+    });
+
+    describe('when the store fails for one fish of several', () => {
+        /** A store whose changes to one fish get no answer, until it is mended. */
+        class Failing extends MemoryStore {
+            broken: string | undefined;
+            #orFail(id: string, change: () => Promise<OwnerOutcome>): Promise<OwnerOutcome> {
+                const cause = new Error('timeout');
+                return id === this.broken
+                    ? Promise.reject(new StoreUnavailable('Upstash did not answer', { cause }))
+                    : change();
+            }
+            override remove(id: string) {
+                return this.#orFail(id, () => super.remove(id));
+            }
+            override hide(id: string) {
+                return this.#orFail(id, () => super.hide(id));
+            }
+            override restore(id: string, now: number) {
+                return this.#orFail(id, () => super.restore(id, now));
+            }
+            override unlink(id: string) {
+                return this.#orFail(id, () => super.unlink(id));
+            }
+        }
+        const AGAIN = 'A fish with an error may be changed or not: run the same command again.';
+
+        it.each(['hide', 'delete', 'restore', 'unlink'])(
+            'says what became of each fish on %s, and exits with 1',
+            async (command) => {
+                const store = new Failing();
+                const ids: string[] = [];
+                for (let made = 0; made < 3; made += 1) ids.push((await store.create(newFish())).id);
+                store.broken = ids[1];
+                const io = terminal();
+                expect(await moderate([command, ...ids], store, io)).toBe(1);
+                expect(io.printed.slice(-4)).toEqual([
+                    `${ids[0]}: Done.`,
+                    `${ids[1]}: Upstash did not answer: timeout`,
+                    `${ids[2]}: Done.`,
+                    AGAIN
+                ]);
+            }
+        );
+
+        it('takes the same delete again: the fish already deleted are said and left out', async () => {
+            const store = new Failing();
+            const ids: string[] = [];
+            for (let made = 0; made < 3; made += 1) ids.push((await store.create(newFish())).id);
+            store.broken = ids[1];
+            const io = terminal();
+            await moderate(['delete', ...ids], store, io);
+            store.broken = undefined;
+            io.printed.length = 0;
+            expect(await moderate(['delete', ...ids], store, io)).toBe(0);
+            expect(io.printed[0]).toBe(`#0  (deleted)  ${ids[0]}  nothing left to change, left out`);
+            expect(io.printed[2]).toBe(`#2  (deleted)  ${ids[2]}  nothing left to change, left out`);
+            expect(io.printed.at(-1)).toBe('Done.');
+            expect(io.asked.at(-1)).toBe('Delete it for good?');
+            expect(await store.list(60)).toEqual([]);
+        });
+
+        it('says the error of a single fish, and exits with 1', async () => {
+            const store = new Failing();
+            const { id } = await store.create(newFish());
+            store.broken = id;
+            const io = terminal();
+            expect(await moderate(['delete', '0'], store, io)).toBe(1);
+            expect(io.printed.slice(-2)).toEqual(['Upstash did not answer: timeout', AGAIN]);
+        });
+    });
+
+    it('swaps nothing with a deleted fish', async () => {
+        const store = new MemoryStore();
+        const [first, second] = [await store.create(newFish('One')), await store.create(newFish('Two'))];
+        await store.remove(first.id);
+        const io = terminal();
+        expect(await moderate(['swap', first.id, second.id], store, io)).toBe(1);
+        expect(io.printed.at(-1)).toBe('That fish was deleted: nothing left to change.');
+        expect(io.asked).toEqual([]);
     });
 
     describe('with the clock set', () => {

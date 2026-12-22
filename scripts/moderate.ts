@@ -56,6 +56,11 @@ const OUTCOMES: Readonly<Record<OwnerOutcome, string>> = {
     changed: 'A fish changed meanwhile: nothing done, look again.'
 };
 
+/** A change the store gave no outcome for: its error, in words. It may be made or not. */
+interface Failed {
+    error: string;
+}
+
 interface Change {
     /** The question, about `what`: "it", or "these 3 fish". */
     question: (what: string) => string;
@@ -64,12 +69,15 @@ interface Change {
     /** Takes numbers and ranges as well as ids: the fish that swim or wait with them. */
     byNumber?: true;
     /** One outcome per fish, or one for them all. */
-    run: (store: OwnerStore, ids: readonly string[], now: number) => Promise<OwnerOutcome[]>;
+    run: (store: OwnerStore, ids: readonly string[], now: number) => Promise<(OwnerOutcome | Failed)[]>;
 }
 
-/** A change made to each fish named, one by one. */
+/** A change made to each fish named, on its own: one that fails stops no other, and hides none of their outcomes. */
 function each(change: (store: OwnerStore, id: string, now: number) => Promise<OwnerOutcome>): Change['run'] {
-    return (store, ids, now) => Promise.all(ids.map((id) => change(store, id, now)));
+    return (store, ids, now) =>
+        Promise.all(
+            ids.map((id) => change(store, id, now).catch((error: unknown): Failed => ({ error: errorText(error) })))
+        );
 }
 
 const CHANGES = new Map<string, Change>([
@@ -354,21 +362,31 @@ async function changeFish(command: string, args: readonly string[], store: Owner
         return 1;
     }
     const states = await Promise.all(ids.map((id) => store.find(id)));
-    for (const [at, state] of states.entries()) io.print(state ? line(state) : `${ids[at]}: no fish has that id`);
+    const left = ids.filter((_, at) => states[at]?.status !== 'removed');
+    // A deleted fish is left out of several, as a number no fish has, so a run cut short can be run again. A swap
+    // needs all its fish
+    const leavesOut = change.ids === undefined && left.length > 0;
+    for (const [at, state] of states.entries()) {
+        const more = leavesOut && state?.status === 'removed' ? '  nothing left to change, left out' : '';
+        io.print(state ? line(state, more) : `${ids[at]}: no fish has that id`);
+    }
     if (states.includes(undefined)) return 1;
-    if (states.some((state) => state?.status === 'removed')) {
+    if (left.length < ids.length && !leavesOut) {
         io.print(OUTCOMES.removed);
         return 1;
     }
-    const what = ids.length === 1 ? 'it' : `these ${ids.length} fish`;
+    const what = left.length === 1 ? 'it' : `these ${left.length} fish`;
     if (!(await io.ask(change.question(what)))) {
         io.print('Nothing done.');
         return 0;
     }
-    const outcomes = await change.run(store, ids, Date.now());
+    const outcomes = await change.run(store, left, Date.now());
     for (const [at, outcome] of outcomes.entries()) {
-        io.print(outcomes.length === 1 ? OUTCOMES[outcome] : `${ids[at]}: ${OUTCOMES[outcome]}`);
+        const said = typeof outcome === 'string' ? OUTCOMES[outcome] : outcome.error;
+        io.print(outcomes.length === 1 ? said : `${left[at]}: ${said}`);
     }
+    if (outcomes.some((outcome) => typeof outcome !== 'string'))
+        io.print('A fish with an error may be changed or not: run the same command again.');
     return outcomes.every((outcome) => outcome === 'done') ? 0 : 1;
 }
 
