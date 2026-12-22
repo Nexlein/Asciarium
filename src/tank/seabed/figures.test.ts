@@ -158,11 +158,12 @@ describe('every figure', () => {
         }
     });
 
-    it('draws each figure in so many ways that one seldom comes back', () => {
-        // Their parts drawn, not only their sizes (docs/adr/0060-figures-drawn-from-enough-parts-to-seldom-repeat.md);
-        // the pebbles aside: one small pebble is drawn often, and is only a pebble
-        for (const [name, make] of MAKERS) {
-            if (name === 'pebbles') continue;
+    // Their parts drawn, not only their sizes (docs/adr/0060-figures-drawn-from-enough-parts-to-seldom-repeat.md);
+    // the pebbles aside: one small pebble is drawn often, and is only a pebble. A test each: together they can pass
+    // the time limit on a busy machine
+    it.each(MAKERS.filter(([name]) => name !== 'pebbles'))(
+        'draws the %s in so many ways that one seldom comes back',
+        (_, make) => {
             const counts = new Map<string, number>();
             for (let seed = 1; seed <= 400; seed++) {
                 const key = make(seeded(seed))
@@ -170,10 +171,12 @@ describe('every figure', () => {
                     .join('|');
                 counts.set(key, (counts.get(key) ?? 0) + 1);
             }
-            expect(counts.size, name).toBeGreaterThan(100);
-            expect(Math.max(...counts.values()) / 400, name).toBeLessThanOrEqual(0.03);
+            expect(counts.size).toBeGreaterThan(100);
+            expect(Math.max(...counts.values()) / 400).toBeLessThanOrEqual(0.03);
         }
-        // The bottle's width drawn too, each width seen
+    );
+
+    it('draws the bottle in each of its widths', () => {
         const widths = new Set(Array.from({ length: 400 }, (_, seed) => bottle(seeded(seed + 1)).poses[0][0]!.length));
         expect(widths).toEqual(new Set([7, 8, 9]));
     });

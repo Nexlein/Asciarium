@@ -244,15 +244,6 @@
 
 /* As the name is typed, its count takes the pencil's place; past the longest, it stays, in the text colour, and the
    words under the field say why */
-
-/* Under the buttons, quiet: the page's plain underlined link in the muted ink */
-.maker-legal {
-    justify-self: start;
-    margin-top: 12px;
-    color: var(--muted);
-    font-size: 0.875rem;
-}
-
 .maker-count {
     color: var(--muted);
     font: 400 0.8125rem/1 var(--font-mono);
@@ -481,6 +472,14 @@
 
     /* The swatch keeps its colour in forced colours; its mark takes the system's text colour */
     forced-color-adjust: auto;
+}
+
+/* Under the buttons, quiet: the page's plain underlined link in the muted ink */
+.maker-legal {
+    justify-self: start;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 0.875rem;
 }
 
 .maker-said,
