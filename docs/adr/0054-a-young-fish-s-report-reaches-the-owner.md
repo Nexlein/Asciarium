@@ -30,4 +30,4 @@
 
 ## Errata
 
-- 2026-12-22, Consequences, the legal page: "Before the tank's release, the legal page must say [...] The owner signs the words off; they come in a later change" → "The legal page says [...] The owner signed the words off for V1 on 2026-12-19": the words came in [#140](https://github.com/Nexlein/Asciarium/pull/140)
+- 2026-12-22, Consequences, the legal page: "Before the tank's release, the legal page must say that a report from a fish under a day old puts the reported fish in front of the publisher" → "The legal page says that a report from a fish under a day old may put the reported fish in front of the publisher" (a fish the owner restored stays out of his list); "The owner signs the words off; they come in a later change" → "The owner signed the words off for V1 on 2026-12-19": the words came in [#140](https://github.com/Nexlein/Asciarium/pull/140)
