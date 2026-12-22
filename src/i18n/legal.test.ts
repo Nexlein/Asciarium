@@ -83,7 +83,8 @@ describe('the legal page, against the code', () => {
         for (const key of [THEME_KEY, LANG_KEY, PAUSE_KEY, HINT_KEY]) expect(page).toContain(`<code>${key}</code>`);
     });
 
-    // The firewall's rule is set in Vercel's dashboard, not in the code: the runbook's step 7 is its record
+    // The firewall's rule is set in Vercel's dashboard, not in the code: row 7 of the owner setup
+    // (docs/operations.md) is its record
     it("gives the firewall's window as the runbook sets it", () => {
         const minutes = /keyed by IP, a fixed window of (\d+) minutes/.exec(read('docs/operations.md'))?.[1];
         expect(minutes).toBeDefined();

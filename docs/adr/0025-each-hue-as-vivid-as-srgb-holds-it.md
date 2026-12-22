@@ -1,6 +1,6 @@
 # ADR 0025: Each hue as vivid as sRGB holds it
 
-- Status: Accepted
+- Status: Superseded by [ADR 0034](0034-make-a-fish-on-the-fish.md), partly: the maker's hue track
 - Date: 2026-12-09
 - Links: [ADR 0014](0014-a-free-hue-per-part.md)
 
