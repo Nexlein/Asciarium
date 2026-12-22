@@ -89,7 +89,9 @@ The page (`createFishSender` in `src/tank/client.ts`) asks for a token as the ma
 
 `MAKE_WAIT` and `REPORT_WAIT` outlast the server's slowest answer, `MAKE_STORE_CALLS` or `REPORT_STORE_CALLS` store calls in a row of up to `STORE_WAIT_MS` each (`shared/api.ts`): the page never gives up on a request the server may still carry out.
 
-A lost answer: Redis may make the fish and its answer come back past `STORE_WAIT_MS`. The API picks the fish's id before it asks, so its 503 `unavailable` sets the cookie for that id all the same. The next try sends it back: 409 `has-fish` with that fish when Redis made it, a new fish when it did not: a retry never makes a second fish.
+A lost answer: Redis may make the fish and its answer come back past `STORE_WAIT_MS`. The API picks the fish's id before it asks, so its 503 `unavailable` sets the cookie for that id all the same. The next try sends it back: 409 `has-fish` with that fish when Redis made it, a new fish when it did not. A retry then never makes a second fish.
+
+One case is left: the network cut between the API and the visitor, once the fish is made. The cookie was in the lost answer, so a retry makes a second fish, and nobody holds the first: only the owner can remove it (`npm run moderate -- delete`).
 
 ## Coming back
 
