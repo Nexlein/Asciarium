@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkName, foldName } from '../shared/name.ts';
-import { isRefusedName } from './words.ts';
+import { isRefusedLinkText, isRefusedName } from './words.ts';
 import {
     ALLOWED,
     ANYWHERE_EVEN_SHORT,
@@ -19,14 +19,14 @@ function refused(raw: string): boolean {
     return isRefusedName(result.name);
 }
 
-/** How long checking each set of names takes: the fastest of a few rounds, the sets taking turns, so a busy moment
+/** How long checking each set of texts takes: the fastest of a few rounds, the sets taking turns, so a busy moment
  * counts in neither, and never in one set alone. */
-function timeChecks(sets: readonly (readonly string[])[]): number[] {
+function timeChecks(sets: readonly (readonly string[])[], check: (text: string) => boolean): number[] {
     const fastest = sets.map(() => Infinity);
     for (let round = 0; round < 5; round += 1)
-        for (const [at, names] of sets.entries()) {
+        for (const [at, texts] of sets.entries()) {
             const start = performance.now();
-            for (let run = 0; run < 20; run += 1) for (const name of names) isRefusedName(name);
+            for (let run = 0; run < 20; run += 1) for (const text of texts) check(text);
             fastest[at] = Math.min(fastest[at] ?? Infinity, performance.now() - start);
         }
     return fastest;
@@ -503,10 +503,27 @@ describe('isRefusedName', () => {
     it('checks the hardest names of the longest length about as fast as plain names', () => {
         const hardest = ['aaaaaaaaaaaaaaab', 'a b c d e f g h', 'aBaBaBaBaBaBaBaB', 's.h.i.t.a.n.c.h'];
         const plain = ['Bubbles the fish', 'Nemo and Dory ok', 'Captain Finnegan', 'Little Blue Tang'];
-        timeChecks([plain]);
+        timeChecks([plain], isRefusedName);
         // They take about as long as plain names of the same length; catastrophic backtracking makes them many times
         // slower. Both are measured on the same machine in the same run, so a slow or busy machine never fails it
-        const [hard = 0, easy = 0] = timeChecks([hardest, plain]);
+        const [hard = 0, easy = 0] = timeChecks([hardest, plain], isRefusedName);
         expect(hard).toBeLessThan(3 * easy);
+    });
+
+    it('checks a link of the longest length fast too, whatever letters it repeats', () => {
+        // A link holds up to 100 characters. A run of a doubled letter once took 300 ms, split in every way (killall,
+        // ball licking), and a run of a word's first letter was read again from each of its letters. Without either,
+        // these texts take less than half the time of plain ones
+        const hardest = [
+            `k${'l'.repeat(48)}a${'l'.repeat(49)}`,
+            `${'b'.repeat(46)}a${'l'.repeat(48)}ickin`,
+            `${'a'.repeat(47)}n${'il'.repeat(24)}ingu`
+        ];
+        const plain = ['marie-dupont-'.repeat(8), 'captain-finnegan-'.repeat(6), 'little.blue.tang.'.repeat(6)].map(
+            (text) => text.slice(0, 100)
+        );
+        timeChecks([plain], isRefusedLinkText);
+        const [hard = 0, easy = 0] = timeChecks([hardest, plain], isRefusedLinkText);
+        expect(hard).toBeLessThan(easy);
     });
 });
