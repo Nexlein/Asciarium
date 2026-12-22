@@ -340,8 +340,9 @@ export function startDescent(
     if (drawn === plan) {
         // Its height only before its first frame: once shown, the sky would jump
         if (!camera || camera.pending) tank.style.setProperty('--dive', `${(plan.above * 100).toFixed(1)}svh`);
-        tank.style.setProperty('--sink', seconds(plan.sink));
-        tank.style.setProperty('--sink-from', seconds(plan.start));
+        // On the body, for the bar too (descent.css)
+        document.body.style.setProperty('--sink', seconds(plan.sink));
+        document.body.style.setProperty('--sink-from', seconds(plan.start));
     }
     const moving = [
         ...paintSky(parts.sky, sky, screen),

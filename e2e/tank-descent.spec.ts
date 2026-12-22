@@ -24,6 +24,15 @@ test.describe('as the page arrives', () => {
         await expect(page.locator('.descent-sky > *, .descent-sea > *, .descent-rush > *')).toHaveCount(0);
     });
 
+    test('the bar comes in under the water, not over the sky', async ({ page }) => {
+        const bar = page.locator('.bar');
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        await expect(bar).toHaveCSS('opacity', '0');
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
+        await expect(bar).toHaveCSS('opacity', '1');
+    });
+
     test('shows the sun by day and the moon and stars at night, by the visitor’s own hour', async ({ page }) => {
         await page.clock.setFixedTime(new Date(2026, 11, 13, 12, 30));
         await page.goto('/', { waitUntil: 'domcontentloaded' });
