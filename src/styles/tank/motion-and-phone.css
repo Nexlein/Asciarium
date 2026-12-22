@@ -1,5 +1,5 @@
-/* Imported last (tank.css): every reduced-motion, phone or touch override goes here, after the rules it overrides in
-   the other parts (tests/tank-css.test.ts) */
+/* Imported last (tank.css): every reduced-motion, phone, short-window or touch override goes here, after the rules it
+   overrides in the other parts (tests/tank-css.test.ts) */
 
 /* Reduced motion, after the rules it overrides: the fish swim straight, the card stands straight and comes in at once,
    also one the mouse turned before it came on; the controls and panes change without a transition */
@@ -97,6 +97,47 @@
 
     .maker-fish {
         font-size: 34px;
+    }
+}
+
+/* A short window, a small laptop's or a small phone's: the maker closer set, so that a part's shapes, its colours and
+   the buttons all show, where the colours were left under the fold of its panel */
+@media (height < 760px) {
+    .maker-top {
+        gap: 8px 4px;
+        padding: 38px 8px 4px;
+    }
+
+    .maker-fields {
+        padding-block: 12px;
+    }
+
+    .maker-panel {
+        gap: 12px;
+    }
+
+    .maker-foot {
+        padding-block: 6px 10px;
+    }
+
+    .maker-legal {
+        margin-top: 4px;
+    }
+}
+
+/* Shorter still, the pane at its least: the words right under the bar, and what they leave goes to the pane */
+@media (height < 700px) {
+    .intro {
+        --maker-least: 22.25rem;
+
+        margin-top: var(--under-bar);
+    }
+}
+
+/* On a touch screen, the pane at its least holds taller swatches (--target, below) */
+@media (pointer: coarse) and (height < 700px) {
+    .intro {
+        --maker-least: 23rem;
     }
 }
 

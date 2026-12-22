@@ -629,6 +629,26 @@ test.describe('making a fish', () => {
             await expect.poll(() => past('.fish-list')).toBeLessThanOrEqual(0);
         });
 
+    for (const [width, height] of [
+        [1366, 633],
+        [375, 667]
+    ] as const)
+        test(`in a short window, ${width}×${height}, a part's shapes, its colours and the buttons all show at once`, async ({
+            page
+        }) => {
+            await page.setViewportSize({ width, height });
+            const { pane } = await openWith(page);
+            const tail = pane.getByRole('tabpanel', { name: en.maker.tail });
+            // The chosen swatch rises a little over the others: nearly whole is enough
+            for (const seen of [
+                tail.locator('.maker-shapes .maker-face').last(),
+                tail.locator('.maker-swatch').first(),
+                tail.locator('.maker-swatch').last(),
+                pane.getByRole('button', { name: en.maker.send })
+            ])
+                await expect(seen).toBeInViewport({ ratio: 0.9 });
+        });
+
     test('made while the visitor went elsewhere: the focus stays where they put it', async ({ page, desktopOnly }) => {
         desktopOnly('a keyboard');
         const held = Promise.withResolvers<void>();
