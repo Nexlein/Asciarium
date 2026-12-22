@@ -69,15 +69,27 @@ function forms(char: string): string {
 }
 
 /** A word as a pattern: each letter in any of its forms, repeated as often as the name likes. The shortest match is
- * taken, the one an allowed word may hold whole. */
+ * taken, the one an allowed word may hold whole. A letter doubled in the word is one repeat of two or more: as two
+ * repeats, a long run of it in a link splits between them in every way, hundreds of milliseconds of work. A single one
+ * stays `+?`, the shortest form: V8 stops optimising a regex whose source is over 20,480 characters, several times
+ * slower, and all the long words together come close. */
 function pattern(word: string): string {
-    return Array.from(word, (char) => `${forms(char)}+?`).join('');
+    return word.replace(
+        /(.)\1*/g,
+        (run, char: string) => `${forms(char)}${run.length > 1 ? `{${run.length},}` : '+'}?`
+    );
 }
 
-/** Finds a word at every place it starts, overlaps included. Its first letter is taken once: where a name
- * repeats it, the match starts at the last one, not in the word before (Eric Conner). */
+/** A word as a pattern for anywhere in a text. Its first letter is taken once: where the text repeats it, the match
+ * starts at the last one, not in the word before (Eric Conner), and a long run of it is not read again from each of
+ * its letters. */
+function anywhere(word: string): string {
+    return forms(word.charAt(0)) + pattern(word.slice(1));
+}
+
+/** Finds a word at every place it starts, overlaps included. */
 function finder(word: string): RegExp {
-    return new RegExp(`(?=(${forms(word.charAt(0))}${pattern(word.slice(1))}))`, 'g');
+    return new RegExp(`(?=(${anywhere(word)}))`, 'g');
 }
 
 const listed = unique([...ENGLISH, ...FRENCH, ...OWNER_WORDS].map(letters));
@@ -148,8 +160,8 @@ function refuser(reserved: boolean): (text: string) => boolean {
         ...strong,
         ...[...(reserved ? RESERVED_WORDS : []), ...WHOLE_WORDS].map(letters)
     ]);
-    const anyLong = new RegExp(long.map(pattern).join('|'));
-    const anyStrong = new RegExp(strong.map(pattern).join('|'));
+    const anyLong = new RegExp(long.map(anywhere).join('|'));
+    const anyStrong = new RegExp(strong.map(anywhere).join('|'));
     const longFinders = long.map(finder);
     const strongFinders = strong.map(finder);
     const wholeWord = new RegExp(`^\\d*(?:${whole.map(pattern).join('|')})\\d*$`);
@@ -179,7 +191,7 @@ export const isRefusedName = refuser(true);
  * (`holdsSiteName`). */
 export const isRefusedLinkText = refuser(false);
 
-const siteNames = new RegExp(SITE_NAMES.map(letters).map(pattern).join('|'));
+const siteNames = new RegExp(SITE_NAMES.map(letters).map(anywhere).join('|'));
 
 /** Whether a link's host or account name holds the site's or its owner's name, dressed up or not (nexle1n-dev.com,
  * asciarium-staff): server/links.ts refuses it unless it is the owner's own. */
