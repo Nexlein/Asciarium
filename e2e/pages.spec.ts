@@ -1,5 +1,5 @@
 // The page shell in both languages, as the production build serves it: its words, links and fonts, the language switch
-// and the first-visit French redirect, the themes, the pause, the bar on a narrow phone, and the line shown without
+// and the French redirect, the themes, the pause, the bar on a narrow phone, and the line shown without
 // JavaScript.
 import { SITE } from '../shared/site.ts';
 import { LANGS, localizedPath } from '../src/core/lang.ts';
@@ -101,6 +101,15 @@ test.describe('the language switch', () => {
         await expect(page).toHaveURL(/:\d+\/$/);
         expect(await page.evaluate(() => localStorage.getItem('lang'))).toBe('en');
     });
+});
+
+test('French picked with the switch is kept: the English address opens in French the next time', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: en.controls.otherLanguage }).click();
+    await expect(page).toHaveURL(/\/fr\/$/);
+    await page.goto('/?from=link');
+    await expect(page).toHaveURL(/\/fr\/\?from=link$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
 });
 
 test('/fr leads to the French home, its query kept, as on Vercel', async ({ page }) => {

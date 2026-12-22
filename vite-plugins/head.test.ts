@@ -1,5 +1,5 @@
 // The head plugin's tags, and the inline head script run as a page would run it, on a made-up document: the theme,
-// html.js, html.still and html.fragment before the first paint, the first-visit French redirect, and the 404's move to
+// html.js, html.still and html.fragment before the first paint, the French redirect, and the 404's move to
 // /fr/404.html. The portfolio's own (src/pages/head-script.test.ts there), without a DOM library: the script touches
 // only what is faked here.
 import { readFileSync } from 'node:fs';
@@ -196,7 +196,7 @@ describe('the shared head of every page', () => {
     });
 });
 
-describe('the first-visit French redirect', () => {
+describe('the French redirect', () => {
     it('sends a French browser on its first visit to the same address in French, hidden until it goes', () => {
         browser('fr-FR');
         const { replace, hidden } = run({ path: '/', search: '?a=1', hash: '#x' });
@@ -211,11 +211,18 @@ describe('the first-visit French redirect', () => {
         }
     });
 
-    it('leaves a French browser alone once a language was picked with the switch', () => {
+    it('leaves a French browser alone once English was picked with the switch', () => {
         browser('fr-FR');
-        for (const lang of ['en', 'fr']) {
-            visitor({ lang });
-            expect(run({ path: '/' }).replace, lang).not.toHaveBeenCalled();
+        visitor({ lang: 'en' });
+        expect(run({ path: '/' }).replace).not.toHaveBeenCalled();
+    });
+
+    it('sends any browser to the French page once French was picked, and still lets it reach the English one', () => {
+        for (const language of ['en-US', 'fr-FR']) {
+            browser(language);
+            visitor({ lang: 'fr' });
+            expect(run({ path: '/', search: '?a=1' }).replace, language).toHaveBeenCalledWith('/fr/?a=1');
+            expect(run({ path: '/', referrer: 'https://site.test/fr/' }).replace, language).not.toHaveBeenCalled();
         }
     });
 
