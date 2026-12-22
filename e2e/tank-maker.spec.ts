@@ -128,23 +128,25 @@ function arrival(page: Page): Promise<{
     });
 }
 
-/** How far the maker's pane has moved at the first frame laid out after the count or the line under it changes, as a
- * fish let go from the side is said and counted (src/tank/own.ts), and whether the pane was still open then: read in a
- * resize observer that runs after the pane's own, which holds it where it was (src/tank/maker/maker.ts). Those words
- * change in the task that lets the fish go, and the pane's fade only starts at the next frame: the pane is open then,
- * however slowly the engine draws, and whenever the fish comes in. Ask before the fish is sent. */
-function paneAsWordsChange(page: Page): Promise<{ open: boolean; moved: number }> {
+/** How far the maker's pane has moved, and how much taller it is, at the first frame laid out after the count or the
+ * line under it changes, as a fish let go from the side is said and counted (src/tank/own.ts), and whether the pane
+ * was still open then: read in a resize observer that runs after the pane's own, which holds it where it was
+ * (src/tank/maker/maker.ts). Those words change in the task that lets the fish go, and the pane's fade only starts at
+ * the next frame: the pane is open then, however slowly the engine draws, and whenever the fish comes in. Ask before
+ * the fish is sent. */
+function paneAsWordsChange(page: Page): Promise<{ open: boolean; moved: number; grown: number }> {
     return page.evaluate(() => {
         const water = document.querySelector('.tank')!;
         const pane = document.querySelector<HTMLElement>('.fish-maker')!;
         const top = () => pane.getBoundingClientRect().top - water.getBoundingClientRect().top;
         const before = top();
+        const height = pane.offsetHeight;
         return new Promise((resolve) => {
             const said = new MutationObserver(() => {
                 said.disconnect();
                 const laidOut = new ResizeObserver(() => {
                     laidOut.disconnect();
-                    resolve({ open: !pane.hidden, moved: top() - before });
+                    resolve({ open: !pane.hidden, moved: top() - before, grown: pane.offsetHeight - height });
                 });
                 laidOut.observe(pane.parentElement!);
             });
@@ -739,10 +741,12 @@ test.describe('making a fish', () => {
         const held = paneAsWordsChange(page);
         const arriving = arrival(page);
         await pane.getByRole('button', { name: en.maker.send }).click();
-        // The words over the pane changed, the pane held where it was, at once: at the next frame, still open
-        const { open, moved } = await held;
+        // The words over the pane changed, the pane held where it was, as tall as it was where they leave it less
+        // room, at once: at the next frame, still open
+        const { open, moved, grown } = await held;
         expect(open).toBe(true);
         expect(Math.abs(moved)).toBeLessThan(1);
+        expect(grown).toBe(0);
         // Past the left wall, out of sight, its name too
         const { fish, name, paneMoved } = await arriving;
         expect(fish.right).toBeLessThan(0);

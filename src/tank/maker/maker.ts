@@ -145,9 +145,10 @@ export function createMaker(parts: MakerParts, lang: Lang, panes: Panes, to: Mak
             // Out of reach, every part lit and at its size (src/styles/tank/maker.css), measured so
             pane.inert = true;
             const where = stage.where(frame);
-            // The words over the pane change as the fish is said and comes in (own.ts), which would move it: it stays
-            // where it was, the preview with it, each time before the frame is drawn, till it closes; measured in
-            // `frame`'s pixels, as the page may scroll meanwhile
+            // The words over the pane change as the fish is said and comes in (own.ts), which would move it, and leave
+            // it less room (pane.ts): it stays as tall as it was, and where it was, the preview with it, each time
+            // before the frame is drawn, till it closes; measured in `frame`'s pixels, as the page may scroll meanwhile
+            pane.style.minHeight = `${pane.offsetHeight}px`;
             const above = () => pane.getBoundingClientRect().top - frame.getBoundingClientRect().y;
             const held = above();
             let moved = 0;
