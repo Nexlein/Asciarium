@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-22
-- Links: supersedes [ADR 0018](0018-tank-engine.md), partly; [ADR 0039](0039-a-link-to-a-fish.md); [ADR 0042](0042-fish-come-and-go-their-ways.md)
+- Links: supersedes [ADR 0018](0018-tank-engine.md), partly; [ADR 0039](0039-a-link-to-a-fish.md); [ADR 0042](0042-fish-come-and-go-their-ways.md); [#153](https://github.com/Nexlein/Asciarium/pull/153)
 
 ## Context
 
