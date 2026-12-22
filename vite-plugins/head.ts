@@ -10,9 +10,10 @@ import { THEME_COLORS } from '../src/ui/themes.ts';
  *    html.still while the visitor holds animations paused (key 'motion-paused', src/ui/motion.ts), and
  *    html.fragment for a link to a part of the page, which plays no descent (src/styles/descent.css): WebKit matches
  *    :target only once the page is parsed, after it may have painted.
- * 2. Language: a first visit from a French browser to an English page goes to the French one. Never on French pages
- *    (a shared /fr/ link stays French), on data-static pages (the 404), once the visitor picked a language with the
- *    switch (stored), or when they come from this site (storage can be blocked, and the switch must still work).
+ * 2. Language: an English page opened by a visitor who reads French goes to the French one: French as they picked it
+ *    with the switch (stored), else as their browser has it. Never on French pages (a shared /fr/ link stays French),
+ *    on data-static pages (the 404), or when they come from this site (storage can be blocked, and the switch must
+ *    still work).
  * 3. The 404: Vercel serves the one English /404.html for every unknown address, so under /fr/ it moves on to
  *    /fr/404.html.
  *
@@ -36,7 +37,7 @@ export const HEAD_SCRIPT = `(function () {
         return;
     }
     if (root.lang !== 'en' || root.hasAttribute('data-static')) return;
-    if (chosen || navigator.language.slice(0, 2) !== 'fr' || document.referrer.indexOf(location.origin + '/') === 0) return;
+    if ((chosen || navigator.language.slice(0, 2)) !== 'fr' || document.referrer.indexOf(location.origin + '/') === 0) return;
     root.style.visibility = 'hidden';
     location.replace('/fr' + location.pathname + location.search + location.hash);
 })();`;

@@ -1,6 +1,6 @@
 # ADR 0046: Two languages and a binary switch
 
-- Status: Accepted
+- Status: Superseded by [ADR 0065](0065-a-picked-language-is-kept.md), partly: whom the head script sends to `/fr/`
 - Date: 2026-12-15
 - Links: [ADR 0004](0004-moderation.md), [ADR 0005](0005-strict-csp-no-third-party.md), [ADR 0019](0019-list-in-words.md)
 

@@ -8,7 +8,7 @@ import { isTheme, THEME_COLORS, THEME_EVENT } from './themes.ts';
 
 /** Where the chosen theme is kept; the head script reads it before the first paint. */
 export const THEME_KEY = 'theme';
-/** Where a language picked by hand is kept; it turns the head script's first-visit redirect off. */
+/** Where a language picked by hand is kept; the head script goes by it before the browser's. */
 export const LANG_KEY = 'lang';
 const LIGHT = '(prefers-color-scheme: light)';
 
