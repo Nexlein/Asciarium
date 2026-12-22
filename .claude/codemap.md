@@ -264,7 +264,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/tank.css
 - **links.css** (197) — A fish's links: shown on its card and under the list's rows, typed in the maker and in the links' pane
   - ← styles/tank.css
-- **maker.css** (494) — The maker (src/tank/maker/): its top with the fish and its parts' tabs, the name, and the panels of shapes and colours
+- **maker.css** (502) — The maker (src/tank/maker/): its top with the fish and its parts' tabs, the name, and the panels of shapes and colours
   - ← styles/tank.css
 - **motion-and-phone.css** (155) — Imported last (tank.css): every reduced-motion, phone or touch override goes here, after the rules it overrides in the other parts (tests...
   - ← styles/tank.css
