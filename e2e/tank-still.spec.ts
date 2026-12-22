@@ -1,6 +1,6 @@
 // The tank held still, as the production build serves it: reduced motion stops every frame and every animation, from
-// the start or turned on mid-visit, the fish swimming again once it goes; a list that comes late under the pause shows
-// every fish; without JavaScript the decor still shows.
+// the start or turned on mid-visit, the fish swimming again once it goes; under the pause, a turned phone cuts no fish
+// and a list that comes late shows every fish; without JavaScript the decor still shows.
 import { en } from '../src/i18n/en.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
@@ -98,6 +98,33 @@ test('a card the mouse turned stands straight once reduced motion comes on', asy
     await expect(pane).toHaveCSS('transform', /^matrix3d/);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(pane).toHaveCSS('transform', 'none');
+});
+
+test('a phone turned under the pause cuts no fish at its edges', async ({ page, mobileOnly }) => {
+    mobileOnly('a phone, which turns');
+    // 8 seconds into this seed, a fish near the right wall faces the other way: larger on the turned phone, it grew
+    // past the wall. Should the world draw its random numbers otherwise, look for another seed
+    await bootPaused(page, 6);
+    await answer(page, { fish: latest(30) });
+    await page.goto('/');
+    const fish = page.locator('.tank .fish-line');
+    await expect(fish).toHaveCount(await castSize(page));
+    await page.clock.runFor(8000);
+    await page.getByRole('button', { name: en.controls.pause }).click();
+    const { width, height } = page.viewportSize()!;
+    await page.setViewportSize({ width: height, height: width });
+    // The tank laid out again, after its short wait: the light's canvas takes the new width, one pixel each on a phone
+    await expect
+        .poll(async () => {
+            await page.clock.runFor(200);
+            return page.locator('.tank-light').evaluate((canvas: HTMLCanvasElement) => canvas.width);
+        })
+        .toBe(height);
+    for (const one of await fish.all()) {
+        const box = (await one.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(height);
+    }
 });
 
 test.describe('a list that comes late, once the page has arrived', () => {

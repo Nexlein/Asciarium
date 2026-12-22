@@ -47,7 +47,12 @@ export const ANYWHERE_EVEN_SHORT: readonly string[] = [
     // Hate codes of digits, which no whole word could hold alone (a name needs a letter): 14 words and 88, Heil Hitler,
     // and its reverse (https://www.adl.org/resources/hate-symbol/1488). Fish 21488 is refused with them
     '1488',
-    '8814'
+    '8814',
+    // Not short, but inside one word only: horny after a t, which Thorny, an allowed word, would excuse. Orange Thorny
+    // swims
+    'hothorny',
+    'gethorny',
+    'bithorny'
 ];
 
 /** The owner's own words, added to the lists: spellings the lists miss, hate, and French and English abbreviations.

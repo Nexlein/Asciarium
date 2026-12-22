@@ -131,10 +131,11 @@ describe('limitFish', () => {
         expect((await limitFish(store, key, home, top))?.headers.get('Retry-After')).toBe('3600');
     });
 
-    it('keeps no part of the IP in its keys', async () => {
+    it("keeps no part of the IP in its keys, and gives the store the request's time", async () => {
         const keys: string[] = [];
         class Spy extends MemoryStore {
             override take(counters: readonly Counter[], at: number) {
+                expect(at).toBe(now);
                 keys.push(...counters.map((counter) => counter.key));
                 return super.take(counters, at);
             }
