@@ -1,11 +1,5 @@
-// The page's words in English. src/i18n/fr.ts has the same keys: its type, Dictionary, makes tsc check it. Texts signed
-// off by the owner on 2026-12-05 (the tank's on 2026-12-06, the share picture's description on 2026-12-07), to revisit
-// once he sees the page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the sizes, the
-// missing page) and on 2026-12-13 (Download, the date on a fish's picture): awaits the owner's sign-off. The search
-// by link's signed off for V1 on 2026-12-14. The legal page's (legal), written on 2026-12-14, signed off the same
-// day; accuracy fixes on 2026-12-14 after review. Sixteen texts changed and signed off for V1 on 2026-12-19 (W6-L);
-// the legal page's facts added the same day (the firewall, what stays after a removal, a young fish's report, the
-// logs, objecting) await the owner's sign-off.
+// The page's words in English. src/i18n/fr.ts has the same keys: its type, Dictionary, makes tsc check it. The owner
+// signed off every text for V1 on 2026-12-19: a new or changed one needs that sign-off again.
 import type { BODIES, EYES, SIZES, TAILS } from '../../shared/fish.ts';
 import type { LinkKind } from '../../shared/links.ts';
 
