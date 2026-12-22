@@ -12,9 +12,16 @@ const read = (path: string) => readFileSync(resolve(STYLES, path), 'utf8');
 const imports = [...read('tank.css').matchAll(/^@import '\.\/([^']+)';$/gm)].map(([, path = '']) => path);
 const parts = imports.filter((path) => path.startsWith('tank/'));
 const LAST = 'tank/motion-and-phone.css';
-// As the last part writes them: reduced motion, a phone's width, a phone either way up (src/tank/screen.ts), and a
-// touch screen
-const OVERRIDES = ['(prefers-reduced-motion: reduce)', PHONE, HANDHELD, '(pointer: coarse)'];
+// As the last part writes them: reduced motion, a phone's width, a phone either way up (src/tank/screen.ts), a touch
+// screen, and a short window, a phone's or not
+const OVERRIDES = [
+    '(prefers-reduced-motion: reduce)',
+    PHONE,
+    HANDHELD,
+    '(pointer: coarse)',
+    `${PHONE}, (height < 800px)`,
+    '(width > 640px) and (height < 700px)'
+];
 // Rules that compare one selector with another earlier in the sheet: one part at a time, they miss the others
 const ACROSS = ['no-duplicate-selectors', 'no-descending-specificity'];
 

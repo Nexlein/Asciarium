@@ -92,17 +92,35 @@
     }
 
     .intro {
+        --maker-least: 22rem;
+
         margin-top: calc(var(--under-bar) + 16px);
     }
 
     .maker-fish {
         font-size: 34px;
     }
+
+    /* A part's shapes in one row on a phone 360 px wide */
+    .maker-choices {
+        gap: 3px;
+    }
+
+    /* Its two buttons in one row, in French too, on WebKit too, whose letters are a little wider */
+    .maker-actions {
+        gap: 0;
+        margin-inline: -4px -16px;
+    }
+
+    .maker-actions .pill {
+        padding-inline: 4px;
+    }
 }
 
-/* A short window, a small laptop's or a small phone's: the maker closer set, so that a part's shapes, its colours and
-   the buttons all show, where the colours were left under the fold of its panel */
-@media (height < 760px) {
+/* A phone, or a short window as a small laptop's: the maker closer set, so that the shapes of the tail or the eye, its
+   colours and the buttons all show at once, where the colours were left under the fold of its panel. A phone by its
+   width alone: its height may change as the browser's bar folds */
+@media (width <= 640px), (height < 800px) {
     .maker-top {
         gap: 8px 4px;
         padding: 38px 8px 4px;
@@ -125,19 +143,26 @@
     }
 }
 
-/* Shorter still, the pane at its least: the words right under the bar, and what they leave goes to the pane */
-@media (height < 700px) {
+/* The buttons under the words in one row, in French too, which leaves the pane under them the room of a second */
+@media (width > 640px) and (height < 800px) {
+    .intro {
+        max-width: 42rem;
+    }
+}
+
+/* Shorter still, the pane at its least: the words right under the bar, and what they leave goes to the pane; a little
+   more on a touch screen, for its taller swatches (--target, below) */
+@media (width > 640px) and (height < 700px) {
     .intro {
         --maker-least: 22.25rem;
 
         margin-top: var(--under-bar);
     }
-}
 
-/* On a touch screen, the pane at its least holds taller swatches (--target, below) */
-@media (pointer: coarse) and (height < 700px) {
-    .intro {
-        --maker-least: 23rem;
+    @media (pointer: coarse) {
+        .intro {
+            --maker-least: 23rem;
+        }
     }
 }
 

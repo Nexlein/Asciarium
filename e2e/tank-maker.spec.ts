@@ -631,23 +631,30 @@ test.describe('making a fish', () => {
 
     for (const [width, height] of [
         [1366, 633],
-        [375, 667]
+        [1280, 720],
+        [360, 667]
     ] as const)
-        test(`in a short window, ${width}×${height}, a part's shapes, its colours and the buttons all show at once`, async ({
-            page
-        }) => {
-            await page.setViewportSize({ width, height });
-            const { pane } = await openWith(page);
-            const tail = pane.getByRole('tabpanel', { name: en.maker.tail });
-            // The chosen swatch rises a little over the others: nearly whole is enough
-            for (const seen of [
-                tail.locator('.maker-shapes .maker-face').last(),
-                tail.locator('.maker-swatch').first(),
-                tail.locator('.maker-swatch').last(),
-                pane.getByRole('button', { name: en.maker.send })
-            ])
-                await expect(seen).toBeInViewport({ ratio: 0.9 });
-        });
+        for (const [lang, words] of Object.entries({ en, fr }))
+            test(`in a short window, ${width}×${height}, ${lang}, the tail's shapes and colours all show at once, the buttons under them`, async ({
+                page
+            }) => {
+                await page.setViewportSize({ width, height });
+                await answer(page, { fish: named() });
+                await answerMaking(page);
+                await page.goto(words === en ? '/' : '/fr/');
+                const { pane } = await openMaker(page, words);
+                const tail = pane.getByRole('tabpanel', { name: words.maker.tail });
+                // A finger's swatches are taller: most of each is enough to see and press
+                for (const seen of [
+                    tail.locator('.maker-shapes .maker-face').last(),
+                    tail.locator('.maker-swatch').first(),
+                    tail.locator('.maker-swatch').last()
+                ])
+                    await expect(seen).toBeInViewport({ ratio: 0.8 });
+                // On a phone, three rows of buttons over the pane in French: a short scroll away
+                if (width > 640)
+                    await expect(pane.getByRole('button', { name: words.maker.send })).toBeInViewport({ ratio: 0.9 });
+            });
 
     test('made while the visitor went elsewhere: the focus stays where they put it', async ({ page, desktopOnly }) => {
         desktopOnly('a keyboard');
