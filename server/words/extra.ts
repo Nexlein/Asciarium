@@ -252,9 +252,24 @@ export const WHOLE_WORDS: readonly string[] = [
     'fags',
     'poofs',
     'mongs',
-    'pds',
     'pedes',
     'putes',
+    // Calls to kill a group, the shorter ones: Kill Blacksmith and Mort au Noirot, a name, swim
+    'killjews',
+    'killthejews',
+    'killblacks',
+    'killtheblacks',
+    'killmuslims',
+    'killthemuslims',
+    'killarabs',
+    'killthearabs',
+    'killgays',
+    'killthegays',
+    'mortaujuif',
+    'mortaunoir',
+    'mortaumusulman',
+    'mortalarabe',
+    'mortaugay',
     // Insults and sexual words the lists miss, which names read across (Bacon Asset, Monique Rose, Jasper Martin,
     // Tess Eggs, Doc Ouillée)
     'conasse',
@@ -264,6 +279,8 @@ export const WHOLE_WORDS: readonly string[] = [
     // Conner, a name let through (ALLOWED), would excuse these; Maçonnerie and Fauconnerie swim with it
     'connerie',
     'conneries',
+    'connerd',
+    'connerds',
     'sperm',
     'seggs',
     // Adult sites, which names read across (Jerome, Miss Avril, Fred Tuber, Live Jasmine, Max Hamster, Steep Ornera,
@@ -337,11 +354,8 @@ export const ALLOWED: readonly string[] = [
     'chiller',
     'tilt',
     'rapping',
-    // Names, and words for a fish (Feu Follet, a will-o'-the-wisp; Garçonnet, Métronome, Magnétron, Trappiste). Mc
-    // Connell is McConnell, cut at its capital
+    // Names, and words for a fish (Feu Follet, a will-o'-the-wisp; Garçonnet, Métronome, Magnétron, Trappiste)
     'connell',
-    'mc connell',
-    'mcconnell',
     'conner',
     'connery',
     'follet',

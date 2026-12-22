@@ -117,6 +117,10 @@ describe('isRefusedLink', () => {
         expect(isRefusedLink('linkedin', name)).toBe(true)
     );
 
+    it('takes a code on LinkedIn even when it spells a slur: a known limit', () => {
+        expect(isRefusedLink('linkedin', 'joe-1488a1488')).toBe(false);
+    });
+
     it('knows that code on LinkedIn alone', () => {
         expect(isRefusedLink('github', 'marie-dupont-30612fa68')).toBe(true);
         expect(isRefusedLink('site', 'https://example.com/marie-dupont-30612fa68')).toBe(true);
@@ -126,6 +130,8 @@ describe('isRefusedLink', () => {
         expect(isRefusedLink('site', 'https://maxhamster.com')).toBe(false);
         expect(isRefusedLink('site', 'https://six-hamsters.fr')).toBe(false);
         expect(isRefusedLink('site', 'https://example.com/ratons-laveurs')).toBe(false);
+        expect(isRefusedLink('site', 'https://pds.nasa.gov')).toBe(false);
+        expect(isRefusedLink('github', 'marc-conner')).toBe(false);
     });
 
     it('takes the site’s own hosts, and hosts that only hold a staff word or the old name', () => {

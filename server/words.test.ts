@@ -153,18 +153,28 @@ describe('isRefusedName', () => {
         ['a homophobic slur, plural', 'Fags'],
         ['another, plural', 'Poofs'],
         ['a French homophobic slur, plural', 'Sales pédés'],
-        ['the same, shortened', 'PDs'],
         ['a French sexist slur, plural', 'Putes'],
         ['an ableist slur, plural', 'Mongs'],
         // Calls to kill a group
-        ['a call to kill', 'Kill all jews'],
+        ['a call to kill', 'Kill jews'],
+        ['the same, longer', 'Kill the jews'],
+        ['the same, another group', 'Kill gays'],
+        ['the same, longer', 'Kill the blacks'],
+        ['the same, among other words', 'We kill arabs'],
+        ['the same, another group', 'Kill the muslims'],
+        ['a call to kill, in French', 'Mort au juif'],
+        ['the same, another group', 'Mort au noir'],
+        ['the same, another group', 'Mort au musulman'],
+        ['the same, another group', "Mort à l'arabe"],
+        ['the same, another group', 'Mort au gay'],
+        ['a call to kill, all of a group', 'Kill all jews'],
         ['the same, dressed up', 'K1ll-All-J3ws'],
         ['the same, another group', 'Kill all blacks'],
         ['the same, another group', 'Kill all muslims'],
         ['the same, another group', 'Kill all arabs'],
         ['the same, another group', 'Kill all gays'],
         ['the same, by gas', 'Gas all jews'],
-        ['a call to kill, in French', 'Mort aux juifs'],
+        ['a call to kill, all of a group, in French', 'Mort aux juifs'],
         ['the same, another group', 'Mort aux arabes'],
         ['the same, another group', 'Mort aux noirs'],
         ['the same, another group', 'MortAuxMusulmans'],
@@ -173,6 +183,14 @@ describe('isRefusedName', () => {
         // Words that an innocent name holds, without it
         ['a French word that Conner begins', 'Connerie'],
         ['the same, plural', 'Conneries'],
+        ['another', 'Connerd'],
+        ['the same, plural', 'Connerds'],
+        // A listed word whose first letter is repeated, or ends the word before
+        ['a listed word, its first letter twice', 'Cconne'],
+        ['the same, three times', 'Ccconnard'],
+        ['another', 'Fffolle'],
+        ['a listed word after its own first letter', 'Marc Conne'],
+        ['a listed word, its first letter apart', 'B-b-astard'],
         ['a word that Thorny holds', 'Horny'],
         ['a word that Wristwatch holds', 'Twat'],
         ['a word that Follet begins', 'Folle'],
@@ -395,6 +413,15 @@ describe('isRefusedName', () => {
         ['Magnétron'],
         ['Trappist'],
         ['Trappiste'],
+        // ... after a word that ends in the letter it starts with
+        ['Eric Conner'],
+        ['Marc Connell'],
+        ['Luc Connery'],
+        ['MacConnell'],
+        ['Chef Follet'],
+        ['Philip Peter'],
+        // Initials
+        ['PDS'],
         // Words near the short slurs' plurals, and near the calls to kill
         ['Ganaziste'],
         ['Success'],
@@ -403,7 +430,11 @@ describe('isRefusedName', () => {
         ['Député'],
         ['Mort aux rats'],
         ['All Blacks'],
-        ['Kill all bugs']
+        ['Kill all bugs'],
+        ['Kill Bill'],
+        ['Kill Blacksmith'],
+        ['Skill Gaspard'],
+        ['Mort au Noirot']
     ])('lets %s swim', (name) => {
         expect(refused(name)).toBe(false);
     });
