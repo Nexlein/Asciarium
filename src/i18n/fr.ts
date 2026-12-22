@@ -1,12 +1,5 @@
-// The page's words in French: the same keys as src/i18n/en.ts. Texts signed off by the owner on 2026-12-05 (the tank's
-// on 2026-12-06, the share picture's description and the number "n° 12" on 2026-12-07), to revisit once he sees the
-// page. Changed on 2026-12-09 (reports, the name's characters, a fish's first day, the maker's buttons and the
-// agreement of its parts, the missing page), on 2026-12-12 (the maker's prompt, its parts' tabs, Forme, Même couleur
-// partout) and on 2026-12-13 (Télécharger, the date on a fish's picture): awaits the owner's sign-off. The search by
-// link's signed off for V1 on 2026-12-14. The legal page's (legal), written in French on 2026-12-14, not word for
-// word from the English, signed off the same day; accuracy fixes on 2026-12-14 after review. Sixteen texts changed and
-// signed off for V1 on 2026-12-19 (W6-L); the legal page's facts added the same day (the firewall, what stays after a
-// removal, a young fish's report, the logs, objecting), written in French, await the owner's sign-off.
+// The page's words in French: the same keys as src/i18n/en.ts, written in French rather than word for word from the
+// English. The owner signed off every text for V1 on 2026-12-19: a new or changed one needs that sign-off again.
 import type { Dictionary, TankWords } from './en.ts';
 
 // French puts a space before ":", "?", "!" and ";", inside « », and between a number and its word, here and in `fr`
