@@ -80,7 +80,7 @@
 
 .maker-part[aria-selected='true'] .maker-tag {
     color: var(--ink);
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .maker-part[aria-selected='true'] .maker-tag::after {
@@ -260,7 +260,7 @@
 
 .maker-count-over {
     color: var(--ink);
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .maker-error {
@@ -467,7 +467,7 @@
     right: 0;
     left: 0;
     color: var(--ink);
-    font: 600 13px/1 var(--font-mono);
+    font: 500 13px/1 var(--font-mono);
     text-align: center;
 
     /* The swatch keeps its colour in forced colours; its mark takes the system's text colour */

@@ -90,6 +90,10 @@
        it reads at AA (tests/tokens.test.ts) */
     --on-water: color-mix(in oklab, var(--ink) 80%, var(--bg));
 
+    /* The name under the visitor's own fish, straight on the water: in a light theme --signal a step nearer the ink, so
+       it reads at AA down to the lowest a fish swims (tests/tokens.test.ts) */
+    --signal-on-water: light-dark(color-mix(in oklab, var(--signal) 70%, var(--ink)), var(--signal));
+
     /* The water (tank/water.css), top, middle and deep: light-dark() takes the theme's colour scheme, so a dark
        theme gets deep water lit in --cold, through the page's colour; a light one clear blue water, --sky-water mixed
        with white, the surface all light and bluer as it goes down, with white rays and white light on it. The six

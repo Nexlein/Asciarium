@@ -1,12 +1,13 @@
 // The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, as an
 // anemone takes it and as a fish does (src/tank/draw/chroma.ts), also on a fish's card of glass over the water and on
-// the row chosen in the list of fish, the bar and the words read on the water and its rays, and the no-JavaScript
+// the row chosen in the list of fish, the bar, the words and your fish's name read on the water, and the no-JavaScript
 // fallback for a light system preference repeats Daylight's values exactly; a seabed shrimp's legs stand out from the
 // water behind them. The canvas draws in the page's monospace, and the ease out is a cubic-bezier.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HUE_MAX } from '../shared/fish.ts';
+import { bounds } from '../src/tank/bounds.ts';
 import { vividChroma } from '../src/tank/draw/chroma.ts';
 import { MONO } from '../src/tank/world/glyphs.ts';
 import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
@@ -17,6 +18,7 @@ import { seeded } from '../src/tank/world/chance.ts';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
 const waterCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/water.css'), 'utf8');
+const cardCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/card.css'), 'utf8');
 const wordsCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/words.css'), 'utf8');
 const creaturesCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/creatures.css'), 'utf8');
 const seabedCss = readFileSync(resolve(import.meta.dirname, '../src/styles/seabed.css'), 'utf8');
@@ -197,6 +199,14 @@ function rayAt(depth: number, tokens: Record<string, string>): [Rgb, number] {
 /** The derived block: surfaces, text tones, the water, the glass. */
 const derived = block('[data-theme] {');
 
+/** A fish's mark, "Your fish" or "Newest", against its own pill over what is behind it: the pill tints it. */
+function markContrast(under: Rgb, tokens: Record<string, string>): number {
+    const tint = /\.mark \{[^}]*background: color-mix\(in oklab, var\(--signal\) (\d+)%, transparent\);/.exec(cardCss);
+    expect(tint, '.mark').not.toBeNull();
+    const signal = fromHex(tokens['--signal']);
+    return contrast(signal, over(signal, Number(tint?.[1]) / 100, under));
+}
+
 describe('themes', () => {
     // Every theme the bar offers, so a new one is checked as soon as it is declared
     const all = THEMES.map((id): [string, Record<string, string>] => [
@@ -286,8 +296,7 @@ describe('themes', () => {
             );
             const texts: [string, Rgb][] = [
                 ['ink', fromHex(tokens['--ink'])],
-                ['muted', evaluate(derived['--muted'] ?? '', tokens)],
-                ['signal, the marks', fromHex(tokens['--signal'])]
+                ['muted', evaluate(derived['--muted'] ?? '', tokens)]
             ];
             texts.push(...vivid(tokens));
             const failing = texts.flatMap(([name, text]) =>
@@ -295,6 +304,10 @@ describe('themes', () => {
                     .filter((under) => contrast(text, under) < 4.5)
                     .map((under) => `${name}: ${contrast(text, under).toFixed(2)}:1`)
             );
+            for (const under of unders) {
+                const ratio = markContrast(under, tokens);
+                if (ratio < 4.5) failing.push(`the marks: ${ratio.toFixed(2)}:1`);
+            }
             expect(failing).toEqual([]);
         }
     );
@@ -378,6 +391,32 @@ describe('themes', () => {
         }
     );
 
+    it.each(all)(
+        "%s: the name under the visitor's own fish reads at AA on the water, down to the lowest a fish swims",
+        (_, tokens) => {
+            // The lowest line a fish swims (src/tank/bounds.ts), its name about 30 px under it, on the tallest window
+            // counted. Under no ray: over dark text in a light theme a ray only helps, and it has faded this far down
+            const tallest = 2160;
+            const lowest = (bounds(3840, tallest).bottom + 30) / tallest;
+            const [, stop] = /var\(--water-mid\) (\d+)%/.exec(waterCss) ?? [];
+            const middle = Number(stop) / 100;
+            expect(creaturesCss).toMatch(/\.fish-own \{[^}]*color: var\(--signal-on-water\);/);
+            const name = evaluate(derived['--signal-on-water'] ?? '', tokens);
+            const failing: string[] = [];
+            for (let depth = 0; depth <= lowest; depth += 0.01) {
+                const [from, to, share] =
+                    depth < middle
+                        ? ['--water-top', '--water-mid', depth / middle]
+                        : ['--water-mid', '--water-deep', (depth - middle) / (1 - middle)];
+                const percent = Math.round(100 * share);
+                const water = evaluate(`color-mix(in oklab, var(${to}) ${percent}%, var(${from}))`, tokens);
+                const ratio = contrast(name, water);
+                if (ratio < 4.5) failing.push(`${Math.round(depth * 100)}% down: ${ratio.toFixed(2)}:1`);
+            }
+            expect(failing).toEqual([]);
+        }
+    );
+
     it.each(all)('%s: "ink", the text colour, reads at WCAG AA on the page and on a card', (_, tokens) => {
         const ink = fromHex(tokens['--ink']);
         expect(contrast(ink, fromHex(tokens['--bg']))).toBeGreaterThanOrEqual(4.5);
@@ -389,13 +428,13 @@ describe('themes', () => {
         (_, tokens) => {
             const texts: [string, Rgb][] = [
                 ['ink', fromHex(tokens['--ink'])],
-                ['muted', evaluate(derived['--muted'] ?? '', tokens)],
-                ['signal, the marks', fromHex(tokens['--signal'])]
+                ['muted', evaluate(derived['--muted'] ?? '', tokens)]
             ];
             const failing = texts
                 .filter(([, text]) => contrast(text, raised(tokens)) < 4.5)
                 .map(([name, text]) => `${name}: ${contrast(text, raised(tokens)).toFixed(2)}:1`);
             expect(failing).toEqual([]);
+            expect(markContrast(raised(tokens), tokens), 'the marks').toBeGreaterThanOrEqual(4.5);
         }
     );
 

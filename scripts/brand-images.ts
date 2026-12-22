@@ -3,7 +3,8 @@
 // Midnight's water) and the PNG favicon for Safari before 26, which takes no SVG icon (public/favicon.png, 48x48, the
 // same drawing, transparent). The preview is the real page, built and held still in Midnight, as the visual tests
 // hold it (e2e/picture.ts), with 24 fish of random parts; the row with the count and the list's button is left out, as
-// a number in a picture would soon be wrong. These files are committed outputs, redrawn by hand when the look changes.
+// a number in a picture would soon be wrong, and the first visit's hint, which nobody can follow there. These files are
+// committed outputs, redrawn by hand when the look changes.
 // Usage: npm run media:brand   (builds first; Node runs this TypeScript file as it is)
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -31,14 +32,14 @@ try {
         preview.on('exit', (code) => fail(new Error(`vite preview stopped (code ${code}): is port ${PORT} taken?`)));
     });
     for (const lang of LANGS) {
-        // The CSP set aside, for the one style that hides the count's row
+        // The CSP set aside, for the one style that hides the count's row and the hint
         const context = await browser.newContext({ viewport: OG_SIZE, reducedMotion: 'reduce', bypassCSP: true });
         await context.addInitScript<Theme>(settle, 'midnight');
         const page = await context.newPage();
         await answer(page, { fish: FISH });
         await page.goto(`http://localhost:${PORT}${localizedPath('/', lang)}`);
         await untilDrawn(page, FISH.length);
-        await page.addStyleTag({ content: '.intro-fish { visibility: hidden; }' });
+        await page.addStyleTag({ content: '.intro-fish, .hint { visibility: hidden; }' });
         const path = `public/${ogImage(lang)}`;
         await page.screenshot({ path });
         console.log(`media: ${path}`);
