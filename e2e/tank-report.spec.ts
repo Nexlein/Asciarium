@@ -203,6 +203,29 @@ test.describe('reporting a fish', () => {
             await expect(page.locator('.tank .fish')).toHaveCount(3);
             await expect(page.locator('.intro-count')).toHaveText('3 poissons');
         });
+
+        test('the fish reported gone, its choice taken by another: the focus goes to it, not left on Copy link', async ({
+            page
+        }) => {
+            const fish = named();
+            await answer(page, { fish }, fish[2]);
+            const { promise: answered, resolve: answerNow } = Promise.withResolvers<void>();
+            await page.route('**/api/report', async (route) => {
+                await answered;
+                await route.fulfill({ status: 404, json: { error: 'not-found' } });
+            });
+            await page.goto('/');
+            await page.getByRole('button', { name: en.tank.list }).click();
+            const rows = page.getByRole('option');
+            await rows.nth(2).click();
+            await page.getByRole('button', { name: en.tank.report }).click();
+            await page.getByRole('button', { name: en.tank.reportYes, exact: true }).click();
+            await page.getByRole('button', { name: en.tank.copyLink }).focus();
+            answerNow();
+            await expect(rows).toHaveCount(3);
+            await expect(rows.first()).toHaveAttribute('aria-selected', 'true');
+            await expect(rows.first()).toBeFocused();
+        });
     });
 
     test("there is no report without a fish of one's own that swims", async ({ page }) => {
