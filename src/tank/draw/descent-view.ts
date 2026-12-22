@@ -135,16 +135,19 @@ const RISING = { steps: 5, sways: [1.5, 2.5], shown: 0.95, clear: 0.85, fade: 0.
 /** The events that land it all at once: the visitor doing anything. */
 const LANDING = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
 
-/** Keeps the press that lands the page from pressing the bar too, while the bar has yet to come in: nobody saw what
- * was under the finger. Only the click of this press, not the next one's. */
-function spareBar(): void {
-    const bar = document.querySelector('.bar');
-    if (!bar || getComputedStyle(bar).opacity !== '0') return;
+/** Keeps the press that lands the page from pressing the bar or a button of the words too, while they have yet to come
+ * in: nobody saw what was under the finger. Only the click of this press, not the next one's. */
+function spareUnseen(): void {
+    const unseen = [...document.querySelectorAll('.bar, .intro > *')].filter(
+        (part) => getComputedStyle(part).opacity === '0'
+    );
+    if (unseen.length === 0) return;
     const press = new AbortController();
     const options = { capture: true, signal: press.signal };
     const stop = (click: Event) => {
         press.abort();
-        if (!(click.target instanceof Node && bar.contains(click.target))) return;
+        const { target } = click;
+        if (!(target instanceof Node && unseen.some((part) => part.contains(target)))) return;
         click.preventDefault();
         click.stopPropagation();
     };
@@ -396,7 +399,7 @@ export function startDescent(
         end();
     };
     function landNow(event?: Event) {
-        if (event?.type === 'pointerdown') spareBar();
+        if (event?.type === 'pointerdown') spareUnseen();
         land();
         landed();
     }
