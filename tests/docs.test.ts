@@ -316,7 +316,7 @@ describe('docs', () => {
     it('maps every test file in docs/checks.md', () => {
         const checks = read('docs/checks.md');
         const tests = FILES.filter((file) =>
-            /^(src|server|shared|tests)\/.+\.test\.ts$|^e2e\/.+\.spec\.ts$/.test(file)
+            /^(src|server|shared|scripts|vite-plugins|tests)\/.+\.test\.ts$|^e2e\/.+\.spec\.ts$/.test(file)
         );
         expect(tests.filter((file) => !checks.includes(`\`${file}\``))).toEqual([]);
     });
