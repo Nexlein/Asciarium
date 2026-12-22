@@ -1,6 +1,6 @@
 # ADR 0001: Vanilla TypeScript, Vite and Vercel Functions
 
-- Status: Accepted
+- Status: Superseded by [ADR 0065](0065-a-picked-language-is-kept.md), partly: who is sent to the French page
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 
