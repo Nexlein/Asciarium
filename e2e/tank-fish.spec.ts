@@ -416,7 +416,8 @@ test.describe('the fish', () => {
             await page.clock.runFor(10_000);
             await expect.poll(() => asked).toBe(3);
             // Past the quick tries, the first slow one (SLOW_WAIT in src/tank/keep-loading.ts), the clock jumped to
-            // it: two minutes of frames played one by one can take longer than a test may on a slow machine
+            // it: two minutes of frames played one by one can take longer than a test may on a slow machine. In steps:
+            // the page may not have read the third failure yet; the try after this one is 4 minutes later, out of reach
             await expect
                 .poll(async () => {
                     await page.clock.fastForward(30_000);

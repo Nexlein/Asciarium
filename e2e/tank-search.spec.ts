@@ -1,7 +1,8 @@
 // A search for a fish by its maker's link (src/tank/list/search.ts, docs/adr/0043-search-by-link.md), as the production
 // build serves it: at the top of the list, the fish found as rows; the one chosen comes into the tank as another
 // leaves, then is held for the visitor, its card open; none found, a text that is no link, too many searches and a
-// search that failed are said under the field, and an answer to an older search is moot.
+// search that failed are said under the field; a late answer is moot (a newer search, the field emptied, the list
+// closed).
 import type { Locator, Page } from '@playwright/test';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
