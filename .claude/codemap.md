@@ -620,7 +620,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: RIPPLE_LIFE, ripple, fadeRipples
   - → tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/meals, tank/world/sim/swim, tank/world/sim/world
-- **swim.ts** (316) — How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking held, darting off a tap,...
+- **swim.ts** (319) — How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking held, darting off a tap,...
   - exports: EXIT_RUSH, AROUND, ROAM_WAIT, splash, strideTime, moveWait, swim, hold, release, tap
   - → tank/world/chance, tank/world/personality, tank/world/launch, tank/world/sim/bubbles, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/leaving, tank/world/sim/world
@@ -632,7 +632,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Box, Tank, Depth, Swimmer, Stride, Bubble, World
   - → tank/world/chance, tank/world/sim/crumbs, tank/world/personality, tank/world/turns
   - ← tank/world/sim, tank/world/sim/bubbles, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/leaving, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/world
-- **world.ts** (102) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
+- **world.ts** (105) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: createWorld, settleWorld, removeFish, resize, advance
   - → tank/world/chance, tank/world/turns, tank/world/sim/bubbles, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/fixture

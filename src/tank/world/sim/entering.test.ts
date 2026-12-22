@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addFish } from './entering.ts';
 import type { Launch } from './entering.ts';
 import { TANK, plain, run, strokes } from './fixture.ts';
-import { STEP } from './place.ts';
+import { STEP, inSight } from './place.ts';
 import { hold, release, tap } from './swim.ts';
 import type { Depth, Swimmer, Tank, World } from './types.ts';
 import { advance, createWorld, resize, settleWorld } from './world.ts';
@@ -126,6 +126,36 @@ describe('a fish let in past a wall', () => {
         const { world, fish } = letIn(IN);
         tap(world, TANK.left, fish.y);
         expect([fish.facing, fish.dash]).toEqual(['right', 0]);
+    });
+
+    it.each(['right', 'left'] as const)(
+        'looked at, facing %s, swims in all the same, then brakes in sight',
+        (facing) => {
+            const { world, fish } = letIn({ ...IN, facing });
+            hold(world, 'a');
+            run(world, 10);
+            expect(inSight(world, fish)).toBe(true);
+            // Stopped just inside the wall it came past, facing the tank, whole in sight
+            const inside = facing === 'right' ? fish.x - TANK.left : TANK.right - fish.width - fish.x;
+            expect(inside).toBeLessThan(10);
+            expect([fish.facing, fish.turn, fish.going]).toEqual([facing, undefined, 0]);
+            const { x } = fish;
+            run(world, 5);
+            expect(fish.x).toBe(x);
+            release(world, 'a');
+            run(world, 3);
+            expect(Math.abs(fish.x - x)).toBeGreaterThan(20);
+        }
+    );
+
+    it('looked at, then the tank held still, is in at once, and stays held where it is once it runs again', () => {
+        const { world, fish } = letIn(IN);
+        hold(world, 'a');
+        settleWorld(world);
+        expect(fish.x).toBe(TANK.left);
+        run(world, 5);
+        expect(fish.going).toBe(0);
+        expect(fish.x - TANK.left).toBeLessThan(10);
     });
 
     it('stays as far out when the tank is resized meanwhile', () => {

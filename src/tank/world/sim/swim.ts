@@ -193,8 +193,11 @@ export function swim(world: World, fish: Swimmer): void {
     digest(fish);
     // The crumb it goes for: no other move, no roaming, its line after the crumb, at its best pace once it faces it
     const meal = mealOf(world, fish);
-    // Held, it brakes and floats where it stopped, a turn under way paused; let go, it speeds up again
-    const held = fish.id === world.held;
+    // One past a wall swims in, never further out; once in, the walls hold it
+    const coming = pastWall(tank, fish);
+    // Held, it brakes and floats where it stopped, a turn under way paused; let go, it speeds up again. Chosen in the
+    // list while still past a wall, it swims in first: braked there, it would stay out of sight
+    const held = fish.id === world.held && !coming;
     fish.going = held
         ? Math.max(fish.going - STEP / BRAKE_TIME, 0)
         : Math.min(fish.going + STEP / fish.personality.swim.habits.start, 1);
@@ -210,9 +213,8 @@ export function swim(world: World, fish: Swimmer): void {
     const vertical = exit?.way === 'side' ? undefined : exit;
     if (vertical) vertical.time = Math.min(vertical.time + STEP, vertical.took);
     const loose = !held && !fish.turn && !dive && !exit;
-    // One past a wall swims in, never further out; once in, the walls hold it. It roams once in
-    const coming = pastWall(tank, fish);
     if (loose) stride(world, fish);
+    // One coming in past a wall roams once in
     if (loose && !fish.move.now && !coming && !meal) roam(world, fish);
     moveOn(world, fish, loose && fish.dash === 0 && !meal);
     fish.drive += (driveFor(fish) - fish.drive) * Math.min(STEP * fish.personality.swim.strides.ease, 1);
@@ -280,8 +282,9 @@ export function swim(world: World, fish: Swimmer): void {
     }
 }
 
-/** The visitor looks at this fish: it brakes to a stop, and the one held before swims on. A turn under way waits
- * where it is, but for a snap or a scramble: half done, they would look broken, so they end at once. */
+/** The visitor looks at this fish: it brakes to a stop, once in if it still comes in past a wall, and the one held
+ * before swims on. A turn under way waits where it is, but for a snap or a scramble: half done, they would look broken,
+ * so they end at once. */
 export function hold(world: World, id: string): void {
     world.held = id;
     const fish = world.fish.find((swimmer) => swimmer.id === id);
