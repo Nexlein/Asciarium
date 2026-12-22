@@ -1,7 +1,7 @@
 // The production headers in vercel.json: a strict Content-Security-Policy and the security headers, and HTML that
 // the policy would not break (no inline style, script or handler).
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import vercel from '../vercel.json' with { type: 'json' };
@@ -155,7 +155,7 @@ describe('vercel.json', () => {
 describe('HTML pages', () => {
     const pages = execFileSync('git', ['ls-files', '*.html'], { cwd: ROOT, encoding: 'utf8' })
         .split('\n')
-        .filter(Boolean);
+        .filter((file) => file && existsSync(resolve(ROOT, file)));
 
     it('finds the pages', () => {
         expect(pages).toContain('index.html');
