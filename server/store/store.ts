@@ -64,8 +64,9 @@ export interface Store {
     /** True the first time a form token's nonce is seen; it is kept `ttl` seconds. */
     spendNonce(nonce: string, ttl: number): Promise<boolean>;
     /** Adds one to every counter, or to none: when one is already at its max, nothing moves and the answer is its
-     * index (the first in order); otherwise -1. A refused attempt never counts against the limits. */
-    take(counters: readonly Counter[]): Promise<number>;
+     * index (the first in order); otherwise -1. A refused attempt never counts against the limits. `now` is when the
+     * request arrived, which the counters' keys name: midnight may have passed since. */
+    take(counters: readonly Counter[], now: number): Promise<number>;
     report(input: ReportInput): Promise<ReportOutcome>;
     /** A report from a fish under a day old: the fish, if it swims and the owner never restored it, joins his list, and
      * no report counts ([ADR 0054](../../docs/adr/0054-a-young-fish-s-report-reaches-the-owner.md)). Nothing of the

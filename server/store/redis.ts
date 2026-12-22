@@ -372,9 +372,8 @@ export class RedisStore implements OwnerStore {
         for (const [key, ends] of this.#full) if (ends <= now) this.#full.delete(key);
     }
 
-    async take(counters: readonly Counter[]): Promise<number> {
+    async take(counters: readonly Counter[], now: number): Promise<number> {
         if (counters.length === 0) return -1;
-        const now = Date.now();
         this.forget(now);
         // A counter before it may have filled since, in another instance: the answer then names a window that ends
         // sooner, and a script that comes back meets the other. A person never fills these

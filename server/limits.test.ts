@@ -134,9 +134,9 @@ describe('limitFish', () => {
     it('keeps no part of the IP in its keys', async () => {
         const keys: string[] = [];
         class Spy extends MemoryStore {
-            override take(counters: readonly Counter[]) {
+            override take(counters: readonly Counter[], at: number) {
                 keys.push(...counters.map((counter) => counter.key));
-                return super.take(counters);
+                return super.take(counters, at);
             }
         }
         await limitFish(new Spy(() => now), key, networksOf('2001:db8:aa:bb::1'), now);
