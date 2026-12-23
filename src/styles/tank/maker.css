@@ -108,11 +108,21 @@
     opacity: 0.7;
 }
 
-/* Forced colours drop the glow: the system's highlight round the part shown instead; the focus, after, still shows */
+/* Forced colours: the system's highlight round the part shown instead of its glow, and no ground of the system's behind
+   the characters, which would cover the highlight and the name's ring; the focus, after, still shows */
 @media (forced-colors: active) {
     .maker-part[aria-selected='true'] {
         outline: 2px solid Highlight;
         outline-offset: 4px;
+    }
+
+    .maker-fish .fish-part {
+        color: CanvasText;
+        forced-color-adjust: none;
+    }
+
+    .maker-part[aria-selected='true'] .fish-part {
+        filter: none;
     }
 }
 

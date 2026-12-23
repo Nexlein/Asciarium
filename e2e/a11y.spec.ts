@@ -309,18 +309,25 @@ test('in forced colours, the list of fish has an edge and the fish stand out fro
         return {
             edge: pane.borderTopStyle,
             glass: pane.backgroundColor,
-            fish: [...document.querySelectorAll('.fish-part')].map((part) => getComputedStyle(part).color),
+            // Its characters too: a near fish has each in a span of its own, for its wave
+            fish: [...document.querySelectorAll('.fish-part, .fish-part *')].map(
+                (part) => getComputedStyle(part).color
+            ),
+            letters: document.querySelectorAll('.plane .fish-part *').length,
             floor: getComputedStyle(document.querySelector('.sb-sand') as Element).color
         };
     });
     expect(look.edge).toBe('solid');
     expect(look.glass).toMatch(/^rgb\(/);
+    expect(look.letters).toBeGreaterThan(0);
     expect(look.fish).not.toContain(look.floor);
 });
 
 // Forced colours would paint every swatch the system's one colour: they keep their own, and the one chosen is
 // ringed in the system's highlight. A drawn hue may be no swatch's: one is chosen first
-test('in forced colours, the maker has an edge and its swatches keep their colours', async ({ page }) => {
+test('in forced colours, the maker has an edge, its swatches keep their colours and the part shown a ring, no glow', async ({
+    page
+}) => {
     await answer(page, { fish: named() });
     await answerMaking(page);
     await page.emulateMedia({ forcedColors: 'active' });
@@ -334,12 +341,18 @@ test('in forced colours, the maker has an edge and its swatches keep their colou
             edge: getComputedStyle(document.querySelector('.fish-maker') as Element).borderTopStyle,
             colours: new Set(swatches.map((swatch) => getComputedStyle(swatch).backgroundColor)).size,
             swatches: swatches.length,
-            ring: chosen ? getComputedStyle(chosen).outlineStyle : 'none'
+            ring: chosen ? getComputedStyle(chosen).outlineStyle : 'none',
+            part: getComputedStyle(document.querySelector(".maker-part[aria-selected='true']") as Element).outlineStyle,
+            // The system drops a text's shadow, not a filter's
+            glow: getComputedStyle(document.querySelector(".maker-part[aria-selected='true'] .fish-part") as Element)
+                .filter
         };
     });
     expect(look.edge).toBe('solid');
     expect(look.colours).toBe(look.swatches);
     expect(look.ring).toBe('solid');
+    expect(look.part).toBe('solid');
+    expect(look.glow).toBe('none');
 });
 
 /** Every other page in each language (vite-plugins/pages.ts): the legal page and the 404. */

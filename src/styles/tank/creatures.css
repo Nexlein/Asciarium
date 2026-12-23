@@ -246,8 +246,14 @@
     }
 
     .plane .fish-part,
+    .plane .fish-part *,
     .plane .fish-own {
         color: CanvasText;
+    }
+
+    /* Out of focus, all shadow: with none left, it would be the sharpest thing in the water */
+    .plane-front .snow {
+        visibility: hidden;
     }
 
     /* A motif in one colour, its character's, without a halo */
