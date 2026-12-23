@@ -39,9 +39,10 @@
     letter-spacing: -0.035em;
 }
 
-/* The name drawn in ASCII (index.html), only wider than a phone: on a phone it would shrink past reading. There the
-   words make room for it, 51 columns at 17px at most, and the h1 stays for screen readers and search engines, clipped
-   out of sight */
+/* The name drawn in ASCII (index.html), only wider than a phone, and not on a phone on its side either
+   (motion-and-phone.css): it would shrink past reading on the one, and take the water's height on the other. Where it
+   shows, the words make room for it, 51 columns at 17px at most, and the h1 stays for screen readers and search
+   engines, clipped out of sight */
 .intro-art {
     display: none;
     font: 500 clamp(11px, 1.55vw, 17px) / 1.2 var(--font-mono);
