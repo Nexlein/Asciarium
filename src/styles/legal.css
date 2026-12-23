@@ -206,6 +206,13 @@
         padding-inline: 0.5rem;
     }
 
+    /* A long word breaks rather than widen the page: with the text twice as large, "signalements" is wider than its
+       row */
+    .keep-item,
+    .keep-body {
+        overflow-wrap: anywhere;
+    }
+
     .keep-meta {
         text-align: start;
     }

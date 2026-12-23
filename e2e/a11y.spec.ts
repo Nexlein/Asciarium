@@ -257,7 +257,9 @@ for (const lang of LANGS)
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         await answer(page, { fish: latest(60) });
         await page.goto(localizedPath(HOME, lang));
-        await expect(page.getByRole('button', { name: DICTIONARIES[lang].tank.feed })).toBeVisible();
+        const { maker, tank } = DICTIONARIES[lang];
+        for (const name of [maker.make, tank.feed, tank.list])
+            await expect(page.getByRole('button', { name })).toBeVisible();
         for (const [width, height] of [
             [375, 667],
             [1366, 633],
