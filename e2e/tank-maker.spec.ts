@@ -320,6 +320,26 @@ test.describe('making a fish', () => {
         await expect(page.locator('.intro-own')).toHaveText('Your fish Bulle swims in the tank.');
     });
 
+    for (const end of ['contextmenu', 'dragend']) {
+        test(`a field left by a press that ends in "${end}", the button never let up, says its error too`, async ({
+            page,
+            desktopOnly
+        }) => {
+            desktopOnly('a mouse');
+            await answer(page, { fish: latest(1) });
+            await page.goto('/');
+            const { pane, name } = await openMaker(page);
+            await name.fill('Bulle!');
+            await pane.locator('.maker-colour-legend').filter({ visible: true }).hover();
+            await page.mouse.down();
+            await expect(name).not.toBeFocused();
+            await page.waitForTimeout(QUIET);
+            await expect(name).not.toHaveAttribute('aria-invalid');
+            await pane.dispatchEvent(end);
+            await expect(name).toHaveAttribute('aria-invalid', 'true');
+        });
+    }
+
     test('the maker links the legal page, in a new tab, in each language, before a fish is sent', async ({ page }) => {
         const { pane } = await openWith(page, { fish: BULLE });
         await checkLegalLink(pane, en, '/legal.html');

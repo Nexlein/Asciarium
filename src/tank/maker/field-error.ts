@@ -22,10 +22,16 @@ let press = Promise.resolve();
 /** A field left by a press in `pane` waits for the click to say its error: said as the press lands, it would move what
  * is under it, and the click would miss. */
 export function sayAfterPress(pane: HTMLElement): void {
+    let over: (() => void) | undefined;
     pane.addEventListener('mousedown', () => {
-        // The click comes in the same task as the button let up
-        press = new Promise((over) => window.addEventListener('mouseup', () => setTimeout(over), { once: true }));
+        if (!over) press = new Promise((done) => (over = done));
     });
+    // The click comes in the same task as the button let up; a menu opened or a link dragged away may send neither
+    const end = () => {
+        if (over) setTimeout(over);
+        over = undefined;
+    };
+    for (const type of ['mouseup', 'contextmenu', 'dragend']) window.addEventListener(type, end);
 }
 
 /** The error of `input`, with this id: `why` says what is wrong with its words, or "" when nothing is. */
