@@ -471,6 +471,8 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         add(member) {
             const element = document.createElement('span');
             element.className = 'fish';
+            // Its characters and its own name: a browser's translation of the page leaves them as they are
+            element.translate = false;
             const line = document.createElement('span');
             line.className = 'fish-line';
             element.append(line);

@@ -5,7 +5,7 @@ import { LINK_KINDS, LINKS } from '../../../shared/links.ts';
 import type { Links } from '../../../shared/links.ts';
 import type { Lang } from '../../core/lang.ts';
 import { WORDS } from '../../i18n/dictionaries.ts';
-import { piece } from './facts.ts';
+import { keptPiece, piece } from './facts.ts';
 
 /** What a link to a visitor's address carries: no ranking passed on to it, no opener, no referrer. */
 const REL = 'nofollow ugc noopener noreferrer';
@@ -31,7 +31,7 @@ export function linkList(links: Links | undefined, lang: Lang, focusable: boolea
         }
         // The address within its brackets, cut short on one line when it is too long: read whole all the same
         const shown = piece('fish-link-shown');
-        shown.append(piece('fish-link-text', rule.shown(value)));
+        shown.append(keptPiece('fish-link-text', rule.shown(value)));
         // Spaces between the pieces, for the name it is read with; a grid drops them
         anchor.append(
             piece('fish-link-kind', words.kinds[kind]),

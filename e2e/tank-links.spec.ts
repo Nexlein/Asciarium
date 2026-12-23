@@ -41,6 +41,32 @@ async function answerLinks(page: Page, ...answers: (Me | Refusal)[]): Promise<un
 }
 
 test.describe("a fish's links", () => {
+    // Chrome translates a page whose language the visitor does not read: a fish called Bubbles must stay Bubbles
+    test('a browser’s translation leaves the fish, their names and their addresses as they are', async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a keyboard');
+        const fish = linked();
+        await answer(page, { fish }, fish[2]);
+        await page.goto('/');
+        await expect(page.locator('.tank .fish')).toHaveCount(fish.length);
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await page.keyboard.press('ArrowDown');
+        await expect(page.locator('.card-name')).toHaveText('Nemo');
+        const kept = ['.intro-title', '.links-top', '.tank .fish', '.fish-own', '.fish-row-name', '.card-name'];
+        for (const place of [...kept, '.fish-link-text']) {
+            const translated = await page
+                .locator(place)
+                .evaluateAll((all) => all.map((element) => (element as HTMLElement).translate));
+            expect(translated.length, place).toBeGreaterThan(0);
+            expect(translated, place).not.toContain(true);
+        }
+        // The rest is for the browser to translate
+        const list = page.getByRole('button', { name: en.tank.list });
+        expect(await list.evaluate((button) => (button as HTMLElement).translate)).toBe(true);
+    });
+
     test('the list gives the chosen fish its links, each one Tab stop that opens a new tab; the card shows them too', async ({
         page,
         desktopOnly

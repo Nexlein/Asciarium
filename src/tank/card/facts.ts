@@ -14,6 +14,13 @@ export function piece(className: string, text = ''): HTMLElement {
     return element;
 }
 
+/** A piece that a browser's translation of the page leaves as it is: a name or an address a visitor chose. */
+export function keptPiece(className: string, text: string): HTMLElement {
+    const element = piece(className, text);
+    element.translate = false;
+    return element;
+}
+
 /** How a fish's date and days read: short on its card, "2026-12-03" and "3 d"; long in the list, "3 December 2026" and
  * "3 days in the tank", the words its row is read aloud with (words.ts: spokenText). */
 export type Form = 'short' | 'long';
@@ -38,7 +45,7 @@ export function facts(member: Member, now: number, lang: Lang, prefix: string, f
     paint(line, fish, 'right');
     return {
         line,
-        name: piece(`${prefix}-name`, fish.name),
+        name: keptPiece(`${prefix}-name`, fish.name),
         number: piece(`${prefix}-number`, numberText(fish.number, lang)),
         date: piece(`${prefix}-date`, long ? longDateText(fish.createdAt, lang) : dateText(fish.createdAt)),
         days: piece(`${prefix}-days`, (long ? longDaysText : daysText)(fish.createdAt, now, lang)),
