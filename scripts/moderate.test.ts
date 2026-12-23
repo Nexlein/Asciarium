@@ -14,7 +14,7 @@ import { newFish } from '../tests/fixtures.ts';
 
 const USAGE =
     'Usage: npm run moderate -- list | find <number>... | hide <id or number>... | delete <id or number>... | ' +
-    'restore <id>... | unlink <id>... | swap <id> <id> | export <file> | import <file>';
+    'restore <id>... | unlink <id>... | swap <id> <id> | rename <id or number> <name> | export <file> | import <file>';
 
 /** A terminal that answers every question with `yes`, and keeps what was printed and asked, and the files written. */
 function terminal(yes = true): Io & { printed: string[]; asked: string[]; files: Map<string, string> } {
@@ -372,6 +372,39 @@ describe('npm run moderate', () => {
             '1 Visitor',
             '0 Owner fish'
         ]);
+    });
+
+    it('renames a fish, by its number or its id, a reserved name too, after showing it and asking', async () => {
+        const store = new MemoryStore();
+        const fish = await store.create(newFish('Nielsen'));
+        const io = terminal();
+        expect(await moderate(['rename', '0', 'Nexlein'], store, io)).toBe(0);
+        expect(io.printed).toEqual([`#0  Nielsen  ${drawFish(fish)}  swimming  ${fish.id}`, 'Done.']);
+        expect(io.asked).toEqual(['Rename it "Nexlein"?']);
+        expect((await store.numbered(0))?.name).toBe('Nexlein');
+        expect(await moderate(['rename', fish.id, ' Le  premier '], store, io)).toBe(0);
+        expect((await store.numbered(0))?.name).toBe('Le premier');
+    });
+
+    it('renames nothing to what is no name, nor several fish at once, nor when the owner says no', async () => {
+        const store = new MemoryStore();
+        await store.create(newFish('Nemo'));
+        await store.create(newFish('Dory'));
+        await store.create(newFish('Marlin'));
+        for (const [args, said] of [
+            [['0', 'A name far too long'], '"A name far too long" cannot be a name: too-long.'],
+            [['0', '<b>'], '"<b>" cannot be a name: bad-character.'],
+            [['0'], USAGE],
+            [['0', 'Le', 'premier'], USAGE],
+            [['1-2', 'Nexlein'], USAGE]
+        ] as const) {
+            const io = terminal();
+            expect(await moderate(['rename', ...args], store, io)).toBe(1);
+            expect(io.printed).toEqual([said]);
+            expect(io.asked).toEqual([]);
+        }
+        expect(await moderate(['rename', '0', 'Nexlein'], store, terminal(false))).toBe(0);
+        expect((await store.list(60)).map(({ name }) => name)).toEqual(['Marlin', 'Dory', 'Nemo']);
     });
 
     it('changes nothing when the owner says no', async () => {

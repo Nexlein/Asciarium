@@ -83,7 +83,7 @@ export class MemoryStore implements OwnerStore {
     setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed' | 'locked'> {
         const state = this.#fish.get(fish.id);
         if (state?.status !== 'swimming') return Promise.resolve('gone');
-        if (state.fish.number !== fish.number) return Promise.resolve('changed');
+        if (state.fish.number !== fish.number || state.fish.name !== fish.name) return Promise.resolve('changed');
         if (this.#unlinked.has(fish.id)) return Promise.resolve('locked');
         const changed = cleanFish({ ...state.fish, links }, fish.number);
         this.#fish.set(fish.id, { status: 'swimming', fish: changed });
@@ -233,6 +233,14 @@ export class MemoryStore implements OwnerStore {
         if (typeof b === 'string') return Promise.resolve(b);
         this.#renumber(a, b.number);
         this.#renumber(b, a.number);
+        return Promise.resolve('done');
+    }
+
+    rename(id: string, name: string): Promise<OwnerOutcome> {
+        const state = this.#fish.get(id);
+        if (!state) return Promise.resolve('unknown');
+        if (state.status === 'removed') return Promise.resolve('removed');
+        this.#fish.set(id, { status: state.status, fish: cleanFish({ ...state.fish, name }, state.fish.number) });
         return Promise.resolve('done');
     }
 
