@@ -54,9 +54,15 @@ export function withName(fish: Box, name: NameBox | undefined): Box {
 /** Where the card goes, in the tank: to the right of its fish when there is room, else to its left, level with it. When
  * neither side has room (a phone), under it, or over it, centred on it. `clear` is the words, with the pane open under
  * them if any (the list of fish, the maker, your links) or else the hint: the first of these places that leaves them
- * uncovered, else beside them, level with the fish (it swims behind them); none when there is no room there either (a
- * phone). */
-export function cardSpot(fish: Box, card: Size, tank: Water, clear?: Box): { x: number; y: number } | undefined {
+ * uncovered, else beside them, level with the fish (it swims behind them), else, `beneath`, right under them, as near
+ * the fish as it can (a phone, where the words take the whole width); none when there is no room there either. */
+export function cardSpot(
+    fish: Box,
+    card: Size,
+    tank: Water,
+    clear?: Box,
+    beneath = false
+): { x: number; y: number } | undefined {
     const inside = (x: number, y: number) => ({
         x: Math.round(clamp(x, SIDE, tank.width - card.width - SIDE)),
         y: Math.round(clamp(y, tank.top, tank.height - card.height - BOTTOM))
@@ -67,12 +73,14 @@ export function cardSpot(fish: Box, card: Size, tank: Water, clear?: Box): { x: 
     const under = fish.top + fish.height + GAP;
     const across = fish.left + (fish.width - card.width) / 2;
     const beside = clear && clear.left + clear.width + GAP;
+    const foot = beneath && clear && clear.top + clear.height + GAP;
     const spots = [
         ...(right + card.width <= tank.width - SIDE ? [inside(right, level)] : []),
         ...(left >= SIDE ? [inside(left, level)] : []),
         ...(under + card.height <= tank.height - BOTTOM ? [inside(across, under)] : []),
         inside(across, fish.top - card.height - GAP),
-        ...(beside !== undefined && beside + card.width <= tank.width - SIDE ? [inside(beside, level)] : [])
+        ...(beside !== undefined && beside + card.width <= tank.width - SIDE ? [inside(beside, level)] : []),
+        ...(foot ? [inside(across, Math.max(under, foot))] : [])
     ];
     const covers = ({ x, y }: { x: number; y: number }) =>
         clear !== undefined &&
@@ -90,9 +98,10 @@ export interface Card {
     /** Measures its size again while it shows: the name's font may come in after it, and its size changes with it.
      * When the tank is laid out, before it is placed again. */
     measure(): void;
-    /** Puts the card beside its fish, clear of the words and of what hangs under them, if any (`clear`):
-     * whenever the fish or the planes move. Out of sight while no place is clear. */
-    place(fish: Box, tank: Water, clear?: Box): void;
+    /** Puts the card beside its fish, clear of the words and of what hangs under them, if any (`clear`), else of
+     * `words` alone, given while no pane is open: whenever the fish or the planes move. Out of sight while no place is
+     * clear, as under an open pane on a phone. */
+    place(fish: Box, tank: Water, clear?: Box, words?: Box): void;
     /** Turns the pane toward a mouse at this point of the tank. */
     tilt(x: number, y: number): void;
     /** Whether this element is in the card: a mouse on it keeps its fish held. */
@@ -157,8 +166,10 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
     };
     // Reading a size makes the browser apply the styles so far: the card counts as hidden once, between two fish
     const flushStyles = () => card.offsetWidth;
-    const place = (fish: Box, water: Water, clear?: Box) => {
-        const found = cardSpot(fish, size, water, clear);
+    const place = (fish: Box, water: Water, clear?: Box, words?: Box) => {
+        const found = words
+            ? (cardSpot(fish, size, water, clear, true) ?? cardSpot(fish, size, water, words, true))
+            : cardSpot(fish, size, water, clear);
         // Hidden by its visibility, not `hidden`: it would come in again each time it shows
         card.classList.toggle('card-away', !found);
         if (!found) return;

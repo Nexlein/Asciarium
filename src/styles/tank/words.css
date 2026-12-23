@@ -139,6 +139,11 @@ html:not(.js) .intro-fish {
     color: var(--ink);
 }
 
+/* The list's button, in a word on a phone (motion-and-phone.css) */
+.intro-list-short {
+    display: none;
+}
+
 .intro-list-chevron {
     width: 6px;
     height: 6px;

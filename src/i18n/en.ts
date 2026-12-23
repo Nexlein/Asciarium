@@ -40,6 +40,8 @@ export const enTank = {
         hidden: 'Hidden',
         reported: 'Reported',
         list: 'List of fish',
+        /** On a phone, where the buttons keep to one row; screen readers read `list`. */
+        listShort: 'List',
         empty: 'No fish yet.',
         error: 'The fish could not be loaded. Try again later.',
         ownHidden: 'Your fish is hidden while it is checked.',
@@ -191,12 +193,14 @@ export const en = {
     },
     ...enTank,
     /** The hint a first visit finds under the words (docs/adr/0040-a-hint-for-a-first-visit.md), in the page as
-     * built: each line for a mouse, then for a finger (`Touch`). The feeding line names the button to feed
-     * (`tank.feed`) as it reads. `label` names the hint for screen readers, and `done` a line ticked. */
+     * built: each line for a mouse, then for a finger (`Touch`); `orList` ends the finger's line for screen readers
+     * alone, which open a fish's card from the list. The feeding line names the button to feed (`tank.feed`) as it
+     * reads. `label` names the hint for screen readers, and `done` a line ticked. */
     hint: {
         label: 'Tips',
         look: 'Point at a fish, or pick one in the list, to see its card',
-        lookTouch: 'Tap a fish, or pick one in the list, to see its card',
+        lookTouch: 'Tap a fish to see its card',
+        orList: ', or pick one in the list',
         feed: 'Click Feed, then the water',
         feedTouch: 'Press Feed, then tap the water',
         done: 'Done.',

@@ -25,7 +25,7 @@ function fitRoom(pane: HTMLElement): void {
 }
 
 /** The box of the words, with their buttons, and what hangs under them (`under`, in their pixels: an open pane, the
- * hint): a fish's card keeps clear of it. */
+ * hint): a fish's card keeps clear of it, of the hint while it can. */
 export function areaUnder(words: HTMLElement, under: HTMLElement): Box {
     return {
         left: words.offsetLeft,

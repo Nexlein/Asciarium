@@ -344,13 +344,14 @@ describe('themes', () => {
             // The pool of calm water under the words (.intro::before) is solid to a stop, then fades out to its edge.
             // Measured in Chromium from 320×568 to 3840×2160: the muted words (the text, the count, the pills beside
             // it) start a tenth of the way down at least and reach 0.8 of the pool's radius at most
-            // (e2e/a11y.spec.ts); the ink ones (the title, the name in ASCII, the lines under the count) are counted
-            // from the top, on the bare water. No word measured passes 45% of the tank's height: the water is counted
-            // down to its middle stop. Between the stops the browser mixes in OKLab, as the stops are mixed colours. Up
-            // to three rays can cross under one word (src/tank/draw/decor.ts places, slants and sways them at random;
-            // three on a portrait window near 1080×1800 with their cores lined up), at full strength: their sway's
-            // brightest is 0.9, but with motion reduced they stand still at 1. The vignette, a few per cent at the
-            // words' edge, is left out.
+            // (e2e/a11y.spec.ts); in a narrow window over about 960 px tall the count and the text start a little
+            // higher, near the pool's middle, where it is solid. The ink ones (the title, the name in ASCII, the lines
+            // under the count) are counted from the top, on the bare water. No word measured passes 45% of the tank's
+            // height: the water is counted down to its middle stop. Between the stops the browser mixes in OKLab, as
+            // the stops are mixed colours. Up to three rays can cross under one word (src/tank/draw/decor.ts places,
+            // slants and sways them at random; three on a portrait window near 1080×1800 with their cores lined up), at
+            // full strength: their sway's brightest is 0.9, but with motion reduced they stand still at 1. The
+            // vignette, a few per cent at the words' edge, is left out.
             const middle =
                 /\.tank \{[^}]*linear-gradient\(to bottom, var\(--water-top\), var\(--water-mid\) (\d+)%,/.exec(
                     waterCss

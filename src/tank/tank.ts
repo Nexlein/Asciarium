@@ -74,6 +74,7 @@ function tankParts() {
         floor: ['.plane-floor', HTMLElement],
         near: ['.plane-near', HTMLElement],
         words: ['.intro', HTMLElement],
+        buttons: ['.intro-fish', HTMLElement],
         count: ['.intro-count', HTMLElement],
         described: ['.intro-described', HTMLElement],
         ownLine: ['.intro-own', HTMLElement],
@@ -103,7 +104,7 @@ function tankParts() {
 export function startTank(): void {
     const found = tankParts();
     if (!found) return;
-    const { tank, canvas, far, mid, floor, near, words, count, described, ownLine, linkedLine, bar } = found;
+    const { tank, canvas, far, mid, floor, near, words, buttons, count, described, ownLine, linkedLine, bar } = found;
     const { listUi, makerUi, myLinksUi, feedUi, hintUi } = found;
     const parallax = createParallax(tank);
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
@@ -146,7 +147,7 @@ export function startTank(): void {
     // The panes under the words, one open at a time: the list, the maker and the visitor's own links
     const panes = createPanes();
     // The words, as last laid out, and with the hint under them while it shows: the card keeps clear of them, so it
-    // never takes their buttons' presses
+    // never takes their buttons' presses; it goes over the hint only where nowhere else is clear
     let wordsBox: Box | undefined;
     let wordsArea: Box | undefined;
     // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop but as the
@@ -165,11 +166,14 @@ export function startTank(): void {
         if (fontIn) seabed.layout(width);
         // Bubbles rising under the bar's controls pop at their foot, never behind their words; crumbs rest on the sand
         // as drawn (world/sim/bubbles.ts, world/sim/meals.ts)
-        resize(world, { ...bounds(width, height, barOver(bar, tank)), sand: seabed.sand() });
+        wordsBox = boxOf(words);
+        // A phone's words take its whole width: the fish swim under their buttons; a line said under those comes and
+        // goes, and moves no fish
+        const foot = screen() === 'phone' ? wordsBox.top + buttons.offsetTop + buttons.offsetHeight : undefined;
+        resize(world, { ...bounds(width, height, barOver(bar, tank), foot), sand: seabed.sand() });
         // Held still (the pause, reduced motion), a fish that a turned phone put past a wall could not swim back in
         settleIfStill();
         setVents(world, ventsIn(tank, width));
-        wordsBox = boxOf(words);
         wordsArea = hint.area() ?? wordsBox;
         light?.layout(width, height, wordsBox);
         light?.draw(world);
@@ -223,6 +227,7 @@ export function startTank(): void {
         parallax,
         size,
         clear: () => panes.shown()?.area() ?? wordsArea,
+        words: () => (panes.shown() ? undefined : wordsBox),
         chosen: () => list.chosen(),
         hint,
         arrived: () => arrived,
@@ -431,7 +436,9 @@ export function startTank(): void {
             sayCast(school);
             school.draw();
             own.show(me);
-            // Once the words' buttons are in: the hint, if offered, is measured under them
+            // The words' buttons are in, on one row or two: the fish and the card keep under them, and the hint, if
+            // offered, is measured under them
+            layout();
             attention.keepLinked();
             if (answered === 'missing' && !bringing && asked !== undefined) sayLinked(linkedGoneText(asked, lang));
             attention.meet();

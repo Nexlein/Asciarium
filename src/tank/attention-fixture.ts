@@ -30,6 +30,7 @@ export function heldTank() {
         parallax: { shift: () => ({ x: 0, y: 0 }) },
         size: { width: 1000, height: 700, top: 0 },
         clear: () => undefined,
+        words: () => undefined,
         chosen: () => chosen.now,
         hint: { did: vi.fn(), offer: vi.fn() },
         arrived: () => true,

@@ -1,6 +1,6 @@
 # ADR 0040: A hint for a first visit
 
-- Status: Accepted
+- Status: Superseded by [ADR 0066](0066-on-a-phone-the-water-comes-first.md), partly: a finger's words, and the card kept clear of the hint on a phone
 - Date: 2026-12-14
 - Links: [ADR 0010](0010-accessibility-and-motion.md), [ADR 0036](0036-the-page-arrives-from-above-the-water.md), [ADR 0038](0038-feeding-the-fish.md), [ADR 0039](0039-a-link-to-a-fish.md)
 

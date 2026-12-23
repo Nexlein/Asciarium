@@ -31,6 +31,22 @@ describe("the card's place", () => {
         expect(cardSpot({ left: 160, top: 600, width: 90, height: 14 }, card, phone)?.y).toBe(600 - 190 - 22);
     });
 
+    describe("under a phone's words, which take its whole width", () => {
+        const phone = { width: 390, height: 664, top: 86 };
+        const words = { left: 23, top: 86, width: 344, height: 99 };
+
+        it('goes right under them for a fish behind them', () => {
+            const behind = { left: 160, top: 120, width: 90, height: 14 };
+            expect(cardSpot(behind, card, phone, words, true)).toEqual({ x: 79, y: 207 });
+        });
+
+        it('stays as near its fish as it can, when neither over nor under it leaves the words uncovered', () => {
+            const low = { left: 160, top: 660 - 260, width: 90, height: 14 };
+            const tall = { width: 252, height: 230 };
+            expect(cardSpot(low, tall, phone, words, true)).toEqual({ x: 79, y: 664 - 230 - 16 });
+        });
+    });
+
     describe('with the list of fish open', () => {
         it('keeps clear of the list, on the next side that has room', () => {
             const right = { left: 722, top: 290, width: 368, height: 410 };

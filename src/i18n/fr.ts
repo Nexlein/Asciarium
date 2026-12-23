@@ -28,6 +28,7 @@ export const frTank: TankWords = {
         hidden: 'Masqué',
         reported: 'Signalé',
         list: 'Liste des poissons',
+        listShort: 'Liste',
         empty: "Aucun poisson pour l'instant.",
         error: 'Impossible de charger les poissons. Réessayez plus tard.',
         ownHidden: "Votre poisson est masqué le temps d'une vérification.",
@@ -176,7 +177,8 @@ export const fr: Dictionary = {
     hint: {
         label: 'Astuces',
         look: 'Survolez un poisson ou choisissez-le dans la liste pour voir sa carte',
-        lookTouch: 'Touchez un poisson ou choisissez-le dans la liste pour voir sa carte',
+        lookTouch: 'Touchez un poisson pour voir sa carte',
+        orList: ', ou choisissez-le dans la liste',
         feed: "Cliquez sur Nourrir, puis dans l'eau",
         feedTouch: "Appuyez sur Nourrir, puis touchez l'eau",
         done: 'Fait.',
