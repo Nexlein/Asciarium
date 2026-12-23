@@ -1,8 +1,9 @@
 /* The owner's fish (docs/adr/0068-the-owner-s-fish.md): the bones its characters carry, its crown, its name in gold
    with the owner's tag, and its card */
 
-/* A rib above the spine and one under it, each a character that sweeps back from the spine, away from the head, as long
-   as its size says (--rib, 0 to 1). Drawn on a picture from the same measures: RIB in src/tank/draw/king.ts */
+/* A rib above the spine and one under it, each a character that sweeps back from its foot in the spine, away from the
+   head, as long as its size says (--rib, 0 to 1). Drawn on a picture from the same measures: RIB in
+   src/tank/draw/king.ts */
 .fish-glyph[data-bone] {
     position: relative;
 }
@@ -17,14 +18,14 @@
 
 [data-bone='rib']::before {
     content: '\\';
-    bottom: 0.5em;
-    transform-origin: 100% 82%;
+    bottom: 0.469em;
+    transform-origin: 100% 101.6%;
 }
 
 [data-bone='rib']::after {
     content: '/';
-    top: 0.416em;
-    transform-origin: 100% 18%;
+    top: 0.491em;
+    transform-origin: 100% 10.9%;
 }
 
 /* Swimming left, its mirror */
@@ -36,12 +37,12 @@
 
 [data-bone='rib'][data-facing='left']::before {
     content: '/';
-    transform-origin: 0 82%;
+    transform-origin: 0 101.6%;
 }
 
 [data-bone='rib'][data-facing='left']::after {
     content: '\\';
-    transform-origin: 0 18%;
+    transform-origin: 0 10.9%;
 }
 
 /* The eye glows in its own colour, on the water too, where a fish's line casts a shadow */

@@ -4,7 +4,7 @@ import { CROWN, CROWN_ART, RIB } from '../draw/king.ts';
 import type { Bone } from '../draw/king.ts';
 import { pathsOf } from '../pixel-art/rows.ts';
 
-/** Where a character of the line stands: its left, its width, the line's middle and its font size, in CSS pixels. */
+/** Where a character of the line stands: its left, its width, its box's middle and its font size, in CSS pixels. */
 export interface Spot {
     x: number;
     wide: number;
@@ -25,14 +25,14 @@ function drawRibs(
     context.font = font(tall);
     context.textAlign = 'right';
     context.textBaseline = 'alphabetic';
-    for (const [character, down, foot] of [
-        [RIB.above, -RIB.from.up, RIB.foot],
-        [RIB.below, RIB.from.down, 1 - RIB.foot]
+    for (const [character, foot] of [
+        [RIB.above, RIB.foot.above],
+        [RIB.below, RIB.foot.below]
     ] as const) {
         const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = context.measureText(character);
         context.save();
-        // From where the rib leaves the spine: the right side of its box, `foot` of its height down
-        context.translate(x + wide / 2 + RIB.from.along * size, middle + down * size);
+        // From its foot in the spine: the right side of its box, `foot` of its height down
+        context.translate(x + wide / 2 + RIB.from.along * size, middle + RIB.from.down * size);
         context.scale(RIB.wide.least + RIB.wide.more * length, RIB.tall * length);
         context.fillText(character, 0, (0.5 - foot) * tall + (ascent - descent) / 2);
         context.restore();

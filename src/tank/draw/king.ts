@@ -30,17 +30,17 @@ export const KING: readonly KingCharacter[] = [
     { character: '>', part: 'body' }
 ];
 
-/** A rib above the spine and its mirror under it, each a character that sweeps back from where it leaves the spine: its
- * font size, in em of the line's; where that point is, from the middle of its character on the spine, toward the head
- * and up for the rib above, down for the one below (the spine runs a little above that middle); how far down the box of
- * the rib above it is, its mirror's as far up. From there it is drawn wider and taller by `wide` and `tall` as its size
- * goes from 0 to 1. As in src/styles/tank/king.css. */
+/** A rib above the spine and its mirror under it, each a character that sweeps back from its foot, in the thick of the
+ * spine: its font size, in em of the line's; where its foot is, in em of the line, from the middle of the box of its
+ * character on the spine, toward the head and down; how far down its own box its foot is, 1 for the whole of it (the
+ * mono font's `\` runs a little out of it). From there it is drawn wider and taller by `wide` and `tall` as its size
+ * goes from 0 to 1: whatever its size, it holds to the spine. As in src/styles/tank/king.css. */
 export const RIB = {
     above: '\\',
     below: '/',
     font: 0.95,
-    from: { along: 0.251, up: 0.146, down: 0.066 },
-    foot: 0.82,
+    from: { along: 0.251, down: 0.07 },
+    foot: { above: 1.016, below: 0.109 },
     wide: { least: 0.75, more: 0.35 },
     tall: 0.7
 } as const;

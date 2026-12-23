@@ -265,7 +265,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/tank.css
 - **creatures.css** (273) — What moves through the water, made by src/tank/: the fish, bubbles, crumbs and pixel motifs, the tank's cursors, and forced colours for t...
   - ← styles/tank.css
-- **king.css** (141) — The owner's fish (docs/adr/0068-the-owner-s-fish.md): the bones its characters carry, its crown, its name in gold with the owner's tag, a...
+- **king.css** (142) — The owner's fish (docs/adr/0068-the-owner-s-fish.md): the bones its characters carry, its crown, its name in gold with the owner's tag, a...
   - ← styles/tank.css
 - **links.css** (197) — A fish's links: shown on its card and under the list's rows, typed in the maker and in the links' pane
   - ← styles/tank.css
@@ -340,7 +340,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Water, withName, cardSpot, Card, createCard
   - → shared/owner, core/lang, i18n/dictionaries, ui/motion, tank/world/cast, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-rows, tank/panes/pill, tank/pixel-art/icons, tank/draw/render, tank/world/sim
   - ← tank/attention, tank/tank
-- **download.ts** (284) — Downloading a fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the picture laid out ...
+- **download.ts** (289) — Downloading a fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the picture laid out ...
   - exports: BUBBLE_INK, WATER, downloadFish
   - → shared/fish, shared/owner, shared/site, core/lang, tank/world/cast, tank/draw/hues, tank/draw/king, tank/draw/line, tank/card/king-picture, tank/card/postcard, tank/words
   - ← tank/card/card, tank/list/list

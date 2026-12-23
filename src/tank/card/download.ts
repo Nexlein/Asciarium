@@ -143,7 +143,10 @@ function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
     context.font = fontOf(palette.mono, WEIGHT.medium, LAYOUT.fish.size);
     context.textAlign = 'left';
     context.textBaseline = 'middle';
-    let x = (POSTCARD.width - context.measureText(palette.fish.map(({ glyphs }) => textOf(glyphs)).join('')).width) / 2;
+    const line = context.measureText(palette.fish.map(({ glyphs }) => textOf(glyphs)).join(''));
+    let x = (POSTCARD.width - line.width) / 2;
+    // Bones stand from the middle of a character's box, as in the page: a little above the canvas's middle
+    const middle = LAYOUT.fish.middle + (line.fontBoundingBoxDescent - line.fontBoundingBoxAscent) / 2;
     for (const run of palette.fish) {
         const text = textOf(run.glyphs);
         const wide = context.measureText(text).width;
@@ -151,8 +154,10 @@ function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
         context.fillText(text, x, LAYOUT.fish.middle);
         // A character with a bone is a run of its own (line.ts)
         const bone = run.glyphs[0]?.bone;
-        if (bone)
-            drawBone(context, bone, { x, wide, ...LAYOUT.fish }, (size) => fontOf(palette.mono, WEIGHT.medium, size));
+        if (bone) {
+            const spot = { x, wide, middle, size: LAYOUT.fish.size };
+            drawBone(context, bone, spot, (size) => fontOf(palette.mono, WEIGHT.medium, size));
+        }
         x += wide;
     }
     context.textBaseline = 'alphabetic';

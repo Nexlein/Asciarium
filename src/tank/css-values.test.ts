@@ -101,24 +101,23 @@ describe('the values written in TypeScript and in CSS', () => {
         );
         const above = rule(king, "[data-bone='rib']::before");
         const below = rule(king, "[data-bone='rib']::after");
-        expect(above).toMatchObject({ content: `'\\${RIB.above}'`, 'transform-origin': `100% ${foot * 100}%` });
-        expect(below).toMatchObject({ content: `'${RIB.below}'`, 'transform-origin': `100% ${100 - foot * 100}%` });
+        expect(above).toMatchObject({ content: `'\\${RIB.above}'`, 'transform-origin': `100% ${foot.above * 100}%` });
+        expect(below).toMatchObject({ content: `'${RIB.below}'`, 'transform-origin': `100% ${foot.below * 100}%` });
         // Where the foot of each is, from the middle of its character on the spine, in em of the line: the rib's box is
         // 0.6 em of its own wide, a character of the mono font
         const left = Number.parseFloat(both.left ?? '') * font;
         expect(left + 0.6 * font - 0.3).toBeCloseTo(from.along, 2);
-        const away = (edge = '') => (Number.parseFloat(edge) + 1 - foot) * font - 0.5;
-        expect(away(above.bottom)).toBeCloseTo(from.up, 2);
-        expect(away(below.top)).toBeCloseTo(from.down, 2);
+        expect(0.5 - (Number.parseFloat(above.bottom ?? '') + 1 - foot.above) * font).toBeCloseTo(from.down, 2);
+        expect((Number.parseFloat(below.top ?? '') + foot.below) * font - 0.5).toBeCloseTo(from.down, 2);
         const flipped = "[data-bone='rib'][data-facing='left']";
         expect(rule(king, `${flipped}::before, ${flipped}::after`)).toEqual({ right: both.left, left: 'auto' });
         expect(rule(king, `${flipped}::before`)).toEqual({
             content: below.content,
-            'transform-origin': `0 ${foot * 100}%`
+            'transform-origin': `0 ${foot.above * 100}%`
         });
         expect(rule(king, `${flipped}::after`)).toEqual({
             content: above.content,
-            'transform-origin': `0 ${100 - foot * 100}%`
+            'transform-origin': `0 ${foot.below * 100}%`
         });
     });
 
