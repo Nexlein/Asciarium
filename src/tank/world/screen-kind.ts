@@ -8,5 +8,6 @@ export type Screen = 'phone' | 'wide';
 export const PHONE = '(width <= 640px)';
 
 /** A phone either way up: a phone's width, or a touch screen whose short side is a phone's width (a phone on its side,
- * wide to the layout). src/styles/tank/motion-and-phone.css keeps the text at 14 px at least by it. */
+ * wide to the layout). By it, src/styles/tank/motion-and-phone.css keeps the words small and any text at 14 px at
+ * least. */
 export const HANDHELD = `${PHONE}, (pointer: coarse) and (height <= 640px)`;

@@ -9,6 +9,14 @@ import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { openMaker, reachedMiddle, seedSequence } from './tank.ts';
 
+/** The box its words take, not its line: to run in the page. */
+const textBox = (element: Element) => {
+    const words = document.createRange();
+    words.selectNodeContents(element);
+    const { left, right, top, bottom } = words.getBoundingClientRect();
+    return { left, right, top, bottom };
+};
+
 /** An iPhone's page in Safari, its bars shown; and a small one's, the shortest counted. */
 const SHORT = { width: 390, height: 664 };
 const SHORTEST = { width: 375, height: 553 };
@@ -46,6 +54,54 @@ for (const { path, own, share } of [
         // Clear of the calm water round the words too, which hides what swims behind it
         const tops = await lines.evaluateAll((all) => all.map((line) => line.getBoundingClientRect().top));
         for (const top of tops) expect(top).toBeGreaterThan(foot + 20);
+    });
+
+test('with the text twice as large, the count keeps off the name', async ({ page, mobileOnly }) => {
+    mobileOnly('a phone');
+    await answer(page, { fish: latest(24) });
+    await page.goto('/fr/');
+    const beside = async () => {
+        const name = await page.locator('.intro-title').evaluate(textBox);
+        const count = await page.locator('.intro-count').evaluate(textBox);
+        return { gap: count.left - name.right, under: count.top - name.bottom };
+    };
+    await expect(page.locator('.intro-count')).not.toBeEmpty();
+    expect((await beside()).gap).toBeGreaterThan(8);
+    await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+    });
+    expect((await beside()).under).toBeGreaterThanOrEqual(0);
+});
+
+for (const { what, size } of [
+    { what: 'on its side', size: { width: 844, height: 390 } },
+    { what: 'small', size: { width: 320, height: 568 } }
+])
+    test(`on a phone ${what}, the words leave half of the window, and a fish touched shows its card whole`, async ({
+        page,
+        mobileOnly
+    }) => {
+        mobileOnly('a finger');
+        await page.setViewportSize(size);
+        await page.addInitScript((key) => localStorage.setItem(key, '1'), PAUSE_KEY);
+        await seedSequence(page, 7);
+        await answer(page, { fish: latest(24) });
+        await page.goto('/fr/');
+        await expect(page.locator('.tank .fish').first()).toBeVisible();
+        const foot = await page.locator('.intro').evaluate((words) => words.getBoundingClientRect().bottom);
+        expect(foot / size.height).toBeLessThan(0.51);
+        const card = page.locator('.card');
+        let touched = 0;
+        for (const fish of await page.locator('.tank .fish').all()) {
+            await page.evaluate(() => window.scrollTo(0, 0));
+            const middle = await fish.evaluate(reachedMiddle);
+            if (!middle) continue;
+            await page.touchscreen.tap(middle.x, middle.y);
+            await expect(card).toBeInViewport({ ratio: 0.99 });
+            touched++;
+            await page.keyboard.press('Escape');
+        }
+        expect(touched).toBeGreaterThan(2);
     });
 
 test('a press on the button under a link refused counts, though the field left shows its error', async ({
@@ -100,7 +156,6 @@ test.describe('a first visit', () => {
             const hint = page.locator('.hint');
             await expect(hint).toBeVisible();
             const card = page.locator('.card');
-            const words = (await page.locator('.intro').boundingBox())!;
             for (const open of [true, false]) {
                 if (!open) await page.locator('.hint-close').tap();
                 await expect(hint).toBeVisible({ visible: open });
@@ -110,7 +165,13 @@ test.describe('a first visit', () => {
                     if (!middle) continue;
                     await page.touchscreen.tap(middle.x, middle.y);
                     await expect(card, `hint ${open ? 'open' : 'away'}, a fish at ${middle.y}`).toBeVisible();
-                    expect((await card.boundingBox())!.y).toBeGreaterThanOrEqual(words.y + words.height);
+                    // Both read at once: the page may have scrolled to show the card whole
+                    const under = await card.evaluate(
+                        (shown) =>
+                            shown.getBoundingClientRect().top -
+                            document.querySelector('.intro')!.getBoundingClientRect().bottom
+                    );
+                    expect(under).toBeGreaterThanOrEqual(0);
                     touched++;
                     await page.keyboard.press('Escape');
                     await expect(card).toBeHidden();

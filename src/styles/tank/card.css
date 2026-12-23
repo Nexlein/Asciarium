@@ -28,6 +28,9 @@
     z-index: 2;
     width: 252px;
     perspective: 900px;
+
+    /* Scrolled to, it keeps off the window's edge (reveal in src/tank/card/card.ts) */
+    scroll-margin-block: 12px;
 }
 
 .card-pane {

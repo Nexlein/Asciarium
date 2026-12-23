@@ -22,8 +22,9 @@
    phone on its side, larger text or wider spacing scrolls to the floor (e2e/tank-maker.spec.ts). Clipped, not hidden:
    the planes overhang it, and a hidden overflow can still be scrolled, so a control brought into view (a focus, a
    click) would slide the whole tank sideways. Its own formatting context, as hidden gave it: the words' margins stay
-   inside */
+   inside. A container by its width, for the count's place on a phone (motion-and-phone.css) */
 .tank {
+    container: tank / inline-size;
     display: flow-root;
     position: relative;
     min-height: 100svh;

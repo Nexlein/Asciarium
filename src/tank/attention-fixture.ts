@@ -18,7 +18,15 @@ export function heldTank() {
     addFish(world, { id: mine.fish.id, width: 80, height: 18, count: 8, depth: mine.depth });
     const cast = [mine];
     const school = { cast, keep: vi.fn(), inSight: () => true } as unknown as School;
-    const card = { show: vi.fn(), hide: vi.fn(), place: vi.fn(), measure: vi.fn(), tilt: vi.fn(), holds: () => false };
+    const card = {
+        show: vi.fn(),
+        hide: vi.fn(),
+        place: vi.fn(),
+        reveal: vi.fn(),
+        measure: vi.fn(),
+        tilt: vi.fn(),
+        holds: () => false
+    };
     const name: { now: NameBox | undefined } = { now: { left: 0, width: 120, bottom: 30 } };
     const chosen: { now: Member | undefined } = { now: undefined };
     const saidLinked: string[] = [];
