@@ -4,7 +4,7 @@
 
 A shared ASCII aquarium: every visitor adds one fish with a name, and everyone watches them swim. One fish per browser, names filtered, reports and the owner's moderation; no CAPTCHA, analytics or third party. Part of [nexlein.dev](https://nexlein.dev).
 
-**asciarium.nexlein.dev** serves a placeholder page in production (`main`); the tank runs on `dev` and goes live with the next release ([status](#status)).
+The tank is in production at **[asciarium.nexlein.dev](https://asciarium.nexlein.dev)** ([status](#status)).
 
 ## Quick start
 
@@ -34,15 +34,15 @@ How the parts fit together: the diagram in [Architecture](docs/architecture.md).
 
 ## Status
 
-| Step | What                                                                                                   | State               |
-| ---- | ------------------------------------------------------------------------------------------------------ | ------------------- |
-| 0    | Tooling, CI, docs, placeholder page                                                                    | done, in production |
-| 1    | Shared contract (1a); API, moderation, limits, cookie, local API (1b)                                  | done, on `dev`      |
-| 2    | The tank, the 404 page, docs screenshots, visual tests                                                 | done, on `dev`      |
-| 3    | Making a fish in the page                                                                              | done, on `dev`      |
-| 3b   | Links, download, a link to a fish, feeding, the hint, cursors, ways in and out, search (ADR 0033-0043) | done, on `dev`      |
-| 4    | Audit, a pass on real phones, a screen reader and Windows, then production                             | under way           |
-| 5    | Link from the portfolio                                                                                | later               |
+| Step | What                                                                                                   | State                          |
+| ---- | ------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| 0    | Tooling, CI, docs, placeholder page                                                                    | done                           |
+| 1    | Shared contract (1a); API, moderation, limits, cookie, local API (1b)                                  | done, in production            |
+| 2    | The tank, the 404 page, docs screenshots, visual tests                                                 | done, in production            |
+| 3    | Making a fish in the page                                                                              | done, in production            |
+| 3b   | Links, download, a link to a fish, feeding, the hint, cursors, ways in and out, search (ADR 0033-0043) | done, in production            |
+| 4    | Audit, a pass on a real phone and a screen reader, production; then a pass on Windows                  | in production; Windows to come |
+| 5    | Link from the portfolio                                                                                | done                           |
 
 ## Docs
 

@@ -14,8 +14,6 @@ flowchart LR
 
 ## Parts
 
-The table describes `dev`. Production (`main`) serves the placeholder page until the next release ([release](operations.md#branches-and-release)).
-
 | Part         | Where                                          | Now                                                                                                                                                                                                                                                                                                                                                                                |
 | ------------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Page         | `index.html`, `legal.html`, `404.html`, `src/` | the bar (language, themes, pause) and the tank page (`src/pages/home.ts`), English at `/`, French at `/fr/`, the legal page and the 404 in both ([Pages and languages](#pages-and-languages))                                                                                                                                                                                      |
