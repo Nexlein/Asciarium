@@ -222,6 +222,9 @@ test.describe('making a fish', () => {
         await expect(name).toBeFocused();
         await page.keyboard.type('Bulle');
         await expect(pane.locator('.maker-count')).toHaveText(`5/${NAME_MAX}`);
+        // The count is read once, in the field's description, not in its name too
+        await expect(name).toHaveAccessibleName(en.maker.name);
+        await expect(name).toHaveAccessibleDescription(`5/${NAME_MAX}`);
         // The fish's parts are its tabs, before the name: the arrows show each part's panel
         const parts = pane.getByRole('tablist', { name: en.maker.parts });
         await page.keyboard.press('Shift+Tab');

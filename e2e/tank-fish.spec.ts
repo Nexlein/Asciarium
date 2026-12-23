@@ -249,9 +249,11 @@ test.describe('the fish', () => {
             held = true;
         }
         expect(held, 'a far fish the mouse can reach').toBe(true);
-        // Forced colours: every fish sharp, and none casts a shadow
+        // Forced colours: every fish sharp, and none casts a shadow; a speck out of focus, all shadow, goes with it
         await page.mouse.move(0, 0);
+        expect(await style('.plane-front .snow', 'visibility')).toBe('visible');
         await page.emulateMedia({ forcedColors: 'active' });
+        expect(await style('.plane-front .snow', 'visibility')).toBe('hidden');
         expect(await style('.plane-far .fish-line', 'filter')).toBe('none');
         expect(await style('.plane-near .fish-line', 'text-shadow')).toBe('none');
     });

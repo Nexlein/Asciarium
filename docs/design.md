@@ -62,7 +62,7 @@ The tail, the body and the eye each take their own colour; the mouth follows the
 - Any hue, not any colour: a free lightness would hide some fish in one theme, a dark blue on Midnight, a pale yellow on Daylight.
 - `--signal` marks activity around a fish, your own and the newest one, never as its colour; and the brackets of the button that acts ([Buttons](#buttons)).
 - A fish is never told apart by its colour alone: its name and its number do that ([ADR 0010](adr/0010-accessibility-and-motion.md)).
-- Far fish are hazed into the water and out of focus, below AA on purpose: depth, not information. The one held is sharp; their name and number read at AA on the card and in the list. In Daylight, near and middle fish cast a soft shadow down onto the water (`--fish-shadow`); dark water shows none. Forced colours draw every fish sharp.
+- Far fish are hazed into the water and out of focus, below AA on purpose: depth, not information. The one held is sharp; their name and number read at AA on the card and in the list. In Daylight, near and middle fish cast a soft shadow down onto the water (`--fish-shadow`); dark water shows none. Forced colours draw every fish sharp, in the text's colour over a decor in the quiet grey, and hide the specks out of focus.
 - The bar floats on the water: its quiet text takes `--on-water`, a step nearer the ink than `--muted`, so it reads at AA over the water's top, two rays that cross and the vignette (`tests/tokens.test.ts`).
 - The words on the water take `--muted` over their pool of calm water (`.intro::before`): they read at AA where it thins, down to the water's middle, under up to three rays that cross. A dark theme's `--muted` is a step nearer the ink for it (`tests/tokens.test.ts`).
 
@@ -396,7 +396,7 @@ A button beside the count opens the maker while this browser has no fish (`src/t
 - Per part, a swatch for each colour, the middle of its band (`SWATCHES` in `src/tank/maker/colours.ts`), then No colour, the ink: native radios read by the colour's name (French agrees the tail's with "queue"), the one chosen raised and named over them.
 - A fish icon gives every part the colour shown, and keeps them together while pressed (`aria-pressed`), until Surprise me.
 - Surprise me draws a colour's band, then any hue of it, or now and then the ink (`drawColour`, [ADR 0047](adr/0047-motion-from-named-ranges.md)).
-- In forced colours, the swatches keep their colours, the chosen one ringed in the system's highlight.
+- In forced colours, the swatches keep their colours, the chosen one ringed in the system's highlight, as the part shown is, without its glow.
 
 ### Refused
 
