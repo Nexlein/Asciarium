@@ -2,9 +2,12 @@
 node_modules/
 
 # testing
-/coverage
 /test-results
 /playwright-report
+# npm run gallery: real floors, to look at
+/gallery
+# npm run media:clips: what to cut from each video and the postcard, while it runs; the GIFs go to docs/media/
+/clips
 
 # production
 /dist

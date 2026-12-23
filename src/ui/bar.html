@@ -1,0 +1,28 @@
+<header class="bar">
+    <nav class="bar-controls" aria-label="{{controls.label}}">
+        <a class="bar-lang" href="{{link.other}}" hreflang="{{lang.other}}" lang="{{lang.other}}"
+            >{{controls.otherLanguage}}</a
+        >
+        <div class="bar-themes" role="group" aria-label="{{controls.theme}}">
+            <button type="button" data-theme-id="midnight" aria-pressed="false">
+                <span class="bracket" aria-hidden="true"></span>
+                {{themes.midnight}}
+                <span class="bracket" aria-hidden="true"></span>
+            </button>
+            <button type="button" data-theme-id="daylight" aria-pressed="false">
+                <span class="bracket" aria-hidden="true"></span>
+                {{themes.daylight}}
+                <span class="bracket" aria-hidden="true"></span>
+            </button>
+        </div>
+        <button
+            type="button"
+            class="bar-pause"
+            aria-pressed="false"
+            aria-label="{{controls.pause}}"
+            title="{{controls.pause}}"
+        >
+            <span class="bar-pause-icon" aria-hidden="true"></span>
+        </button>
+    </nav>
+</header>

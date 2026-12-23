@@ -1,0 +1,136 @@
+// The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves
+// rings of light, a press on the water startles the fish close by. A mouse holds a fish while over it or its card, and
+// a moment more to cross from one to the other (WCAG 1.4.13); a finger or a pen holds the fish nearest it with a tap,
+// and lets go with another tap; a swipe takes nothing (WCAG 2.5.2). A mouse pressed on the water lets go too, of a
+// fish held for the visitor (a link's, attention.ts). Held still (the pause, reduced motion), the water takes no ring
+// or press: they would wait, and play out once it goes again. Feeding, a press drops a pinch of food instead
+// (feed-button.ts).
+import { holdStill } from '../ui/motion.ts';
+import type { Member } from './world/cast.ts';
+import { ripple, tap } from './world/sim.ts';
+import type { World } from './world/sim.ts';
+
+/** The pointer leaves a ring of light every so far and so often: pixels, milliseconds. */
+const RING_GAP = 60;
+const RING_WAIT = 250;
+/** How far from a fish's characters a finger or a pen still takes it, in pixels: a fish is a thin line to a finger. */
+const FINGER_REACH = 24;
+/** How far a finger or a pen may move between going down and lifting, in pixels, and still tap: past it, it swiped. */
+export const TAP_SLOP = 16;
+/** How long a mouse that left a fish has to reach its card, or another fish, before the fish swims on: milliseconds. */
+export const LEAVE_WAIT = 300;
+/** The page's controls in the tank, the list of fish, the maker, the hint and a fish's card among them: they take their
+ * own presses. */
+const CONTROLS = 'a, button, .fish-list, .fish-maker, .links-pane, .hint, .card';
+
+/** What the page does with the pointer. A mouse's points are in the tank's pixels, from its top left corner; the
+ * nearest fish is looked for from a point of the window. */
+export interface PointerHandlers {
+    /** Which fish this element shows, if any: the fish itself, its row in the list, or its card. */
+    find(target: EventTarget | null): Member | undefined;
+    /** The fish nearest this point of the window, within `reach` pixels. */
+    nearest(x: number, y: number, reach: number): Member | undefined;
+    /** A mouse moved over the tank. */
+    mouse(x: number, y: number): void;
+    /** The fish a mouse is over now, or undefined once it leaves. */
+    hover(member: Member | undefined): void;
+    /** A finger or a pen tapped this fish, or the water (undefined); a mouse pressed the water. */
+    press(member: Member | undefined): void;
+    /** Whether a press on the water drops a pinch of food (feed-button.ts). */
+    feeding(): boolean;
+    /** A pinch of food falls in above this point across, in the tank's pixels. */
+    feed(x: number): void;
+}
+
+export function followPointer(tank: HTMLElement, world: World, to: PointerHandlers): void {
+    let ring = { x: -Infinity, y: -Infinity, at: -Infinity };
+    let leaving: number | undefined;
+    const local = (event: PointerEvent) => {
+        const box = tank.getBoundingClientRect();
+        return { x: event.clientX - box.left, y: event.clientY - box.top };
+    };
+    tank.addEventListener('pointermove', (event) => {
+        const { x, y } = local(event);
+        if (event.pointerType === 'mouse') to.mouse(x, y);
+        if (holdStill() || Math.hypot(x - ring.x, y - ring.y) < RING_GAP || event.timeStamp - ring.at < RING_WAIT)
+            return;
+        ripple(world, x, y);
+        ring = { x, y, at: event.timeStamp };
+    });
+    // A mouse acts as it goes down; a finger or a pen once it lifts where it went down, so a swipe takes nothing: one
+    // the page scrolls with ends in pointercancel, with no lift. Only the first finger down: two make a gesture
+    let tookFish = false;
+    const act = (event: PointerEvent) => {
+        const target = event.target;
+        if (!(target instanceof Element) || target.closest(CONTROLS)) return;
+        // The words hide the water behind them: a press there drops none
+        if (to.feeding()) {
+            if (!target.closest('.intro')) to.feed(local(event).x);
+            return;
+        }
+        const mouse = event.pointerType === 'mouse';
+        // The words hide the fish behind them: a press there takes none
+        const member = mouse
+            ? to.find(target)
+            : target.closest('.intro')
+              ? undefined
+              : to.nearest(event.clientX, event.clientY, FINGER_REACH);
+        if (!mouse) {
+            to.press(member);
+            tookFish = member !== undefined;
+        } else if (!member && !target.closest('.intro')) to.press(undefined);
+        if (member || holdStill()) return;
+        const { x, y } = local(event);
+        tap(world, x, y);
+    };
+    let down: { id: number; x: number; y: number } | undefined;
+    tank.addEventListener('pointerdown', (event) => {
+        // The main button only: the others open a menu, scroll or go back, a pen's barrel button too
+        if (event.button !== 0) {
+            down = undefined;
+            return;
+        }
+        if (event.pointerType === 'mouse') return act(event);
+        down = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined;
+        tookFish = false;
+    });
+    // A tap that took a fish ends there. The browser's click after it may land on a button near the finger, which a
+    // touch screen moves it onto (WebKit, by the words' list button): it would open the list, and put the card away
+    tank.addEventListener(
+        'touchend',
+        (event) => {
+            if (tookFish) event.preventDefault();
+            tookFish = false;
+        },
+        { passive: false }
+    );
+    tank.addEventListener('pointerup', (event) => {
+        if (event.pointerType === 'mouse' || event.pointerId !== down?.id) return;
+        const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
+        down = undefined;
+        if (moved <= TAP_SLOP) act(event);
+    });
+    tank.addEventListener('pointercancel', () => {
+        down = undefined;
+    });
+    // A mouse over a fish: over and out bubble up from it, so one listener sees every fish. Off every fish and card,
+    // the fish swims on a moment later, counted from leaving them, unless the mouse comes to one before. Over the water
+    // too: a card hidden under the mouse (Escape) sends no out
+    const leave = () => {
+        leaving ??= window.setTimeout(() => {
+            leaving = undefined;
+            to.hover(undefined);
+        }, LEAVE_WAIT);
+    };
+    tank.addEventListener('pointerover', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        const member = to.find(event.target);
+        if (!member) return leave();
+        clearTimeout(leaving);
+        leaving = undefined;
+        to.hover(member);
+    });
+    tank.addEventListener('pointerout', (event) => {
+        if (event.pointerType === 'mouse' && !to.find(event.relatedTarget)) leave();
+    });
+}

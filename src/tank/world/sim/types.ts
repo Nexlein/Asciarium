@@ -1,0 +1,206 @@
+// What the world is made of (world.ts): the tank, the fish, the bubbles, the ripples and the vents. Plain data, no
+// DOM; the modules beside it move them.
+import type { Random } from '../chance.ts';
+import type { Crumb, Pinch } from './crumbs.ts';
+import type { Personality } from '../personality.ts';
+import type { Turn } from '../turns.ts';
+
+/** A box in the tank, in pixels from its top left corner: a fish's, the words', the list's. */
+export interface Box {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+}
+
+/**
+ * Where a fish may swim, and where a bubble pops: pixels from the tank's top left corner. A fish's left edge stays
+ * from `left`, its right edge up to `right`; its line's top from `top` to `bottom`, so the renderer sets `bottom` a
+ * line above the floor.
+ */
+export interface Tank {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    surface: number;
+    /** The bar's controls, floating on the water: a bubble that rises beneath them pops at their foot, never behind
+     * their words. */
+    bar?: { left: number; right: number; bottom: number };
+    /** The sand's top, where a crumb comes to rest: pixels down, one every `step` pixels across from `left`. Without
+     * it (a floor not drawn yet), crumbs rest a little under the fish's lowest line. */
+    sand?: { left: number; step: number; tops: readonly number[] };
+}
+
+/** The plane a fish swims in: far (small, slow, hazed), middle, near (big, quick). */
+export type Depth = 0 | 1 | 2;
+
+export interface Swimmer {
+    id: string;
+    /** The fish's left edge and its line's top. */
+    x: number;
+    y: number;
+    facing: 'right' | 'left';
+    /** Measured by the renderer, in pixels, and again when the font or its size changes (then it calls `resize`). */
+    width: number;
+    /** Its line's height, in pixels: its font size, set by the renderer with its width. */
+    height: number;
+    /** How many characters its line has, all as wide. */
+    count: number;
+    /** Its ways, read from its id: how it turns round and how it swims. */
+    personality: Personality;
+    /** How far its own turn may reach ahead of its head, in pixels (`aheadOf`, turns.ts): measured with its size. */
+    reach: number;
+    depth: Depth;
+    /** Pixels per second at cruise, on its plane. */
+    speed: number;
+    /** The half-turn under way, as drawn when it started (turns.ts), in its personality's style; none as it cruises
+     * along its line. It faces its old way until the turn ends, then swims off from rest. */
+    turn: Turn | undefined;
+    /** Seconds into the turn. */
+    turning: number;
+    /** Its place in the height, 0 the top, 1 the bottom: the line follows it when the tank is resized. */
+    lane: number;
+    /** The line it bobs around, and how: pixels, and a phase so no two fish bob together. */
+    line: number;
+    bob: number;
+    phase: number;
+    /** The newest fish: its bubbles are marked, drawn in the signal colour, and always find room. */
+    marked: boolean;
+    /** Seconds to its next bubble. */
+    nextBubble: number;
+    /** Seconds of a dash still to go, once a tap startled it. */
+    dash: number;
+    /** How much of its speed it swims at: 1 free, easing down to 0 while it is held, and back up once let go, or from 0
+     * once let into the water. */
+    going: number;
+    /** Where in its bob it was last free, from -1 (top) to 1 (bottom): held, it floats about there. */
+    rest: number;
+    /** Where its body's wave is, in radians: it beats with its pace, faster as it darts off, slower as it brakes. */
+    beat: number;
+    /** Its pace this step, all told: the share of its speed it swims at, which its body's wave follows (render.ts). */
+    pace: number;
+    /** Where its gait has it now: going, gliding or at rest, for this many seconds more. */
+    stride: { kind: Stride; left: number };
+    /** The share of its speed its gait and its moves ask for now, eased toward: 1 at cruise. */
+    drive: number;
+    /** Where its mood's two cycles start, in radians. */
+    moods: readonly [number, number];
+    /** A pause or a hop under way: seconds left of how many, and how high a hop goes, in pixels. Seconds to the next
+     * move. */
+    move: { now: { kind: 'pause' | 'hop'; left: number; took: number; height: number } | undefined; next: number };
+    /** How far a hop lifts it now, in pixels. */
+    lift: number;
+    /** A roamer on its way to another height: from and to which lane, seconds into it and how long it takes. Seconds
+     * to the next. */
+    roam: { now: { from: number; to: number; time: number; took: number } | undefined; next: number };
+    /** How far its nose is up, in degrees: below 0, down. */
+    pitch: number;
+    /** A dive in from the surface under way (addFish): from how many pixels above its line (below 0, below it: a rise
+     * from the floor), its nose down as far as `nose` degrees (below 0, up), seconds into it and how long it takes.
+     * Falling from the sky first, it drops `fall.height` pixels more, gathering speed, for `fall.took` seconds, and
+     * dives once it splashes in, `fall.bubbles` rising where it went in. */
+    dive:
+        | {
+              height: number;
+              nose: number;
+              time: number;
+              took: number;
+              fall?: { height: number; time: number; took: number; bubbles: number };
+          }
+        | undefined;
+    /** On its way out of the tank, swapped out (leaveBy): past the wall it heads for, or up to the surface or down to
+     * the floor, `height` pixels from its line (below 0, down), its nose down as far as `nose` degrees (below 0, up),
+     * `time` seconds into `took`. It swims no other way meanwhile: no turn, move, roam or crumb, nor a tap's dash. */
+    exit:
+        | { way: 'side'; toward: Swimmer['facing']; beyond: number }
+        | { way: 'up' | 'down'; height: number; nose: number; time: number; took: number }
+        | undefined;
+    /** What it eats, and when (meals.ts). */
+    eating: {
+        /** How hungry it is, from 0 (full) to 1 (starving): it grows back in its own time (`appetite.regrow`). */
+        hunger: number;
+        /** The crumb it goes for, by id, if any (crumbs.ts), and the lane it swam in before, to go back to after. */
+        meal: number | undefined;
+        home: number | undefined;
+        /** Seconds left of its gulp, its mouth open then shut on a crumb; seconds it still swims slower, full. */
+        gulp: number;
+        sated: number;
+    };
+}
+
+/** Where a fish's gait has it: going, gliding (its body still) or at rest. */
+export type Stride = 'go' | 'glide' | 'rest';
+
+/** A ring on the water where the pointer passed or tapped: the light field draws it, spreading and fading. */
+interface Ripple {
+    x: number;
+    y: number;
+    /** The world's time when it started. */
+    t0: number;
+}
+
+export interface Bubble {
+    /** Unique in its world: the renderer keys its element on it. */
+    id: number;
+    x: number;
+    y: number;
+    /** What it shows now, one of its `looks`: four round things, smallest first, as it rises, then a star as it pops
+     * at the surface. Each bubble draws its own. */
+    glyph: string;
+    looks: string;
+    /** How far its halo spreads, 0 to 1. */
+    glow: number;
+    /** Blown by the newest fish. */
+    marked: boolean;
+    /** Where it started, how long it has risen, how fast, and how much faster each second (a share of its rise); its
+     * sway's phase, how quickly it sways, in radians a second, and how fast across at most, in pixels a second. */
+    from: number;
+    life: number;
+    rise: number;
+    speedUp: number;
+    phase: number;
+    swayRate: number;
+    swayAcross: number;
+    /** How much later than the others it shows each next look, a share of its way up (less than 0, sooner). */
+    late: number;
+    /** Seconds its star still shows, once it reached the surface. */
+    popping: number | undefined;
+}
+
+/** A spot on the floor that lets bubbles out now and then: an anemone. */
+interface Vent {
+    x: number;
+    y: number;
+    /** Seconds between two bursts, on average, and to the next one. */
+    every: number;
+    next: number;
+}
+
+export interface World {
+    tank: Tank;
+    /** Seconds simulated. */
+    t: number;
+    fish: Swimmer[];
+    /** The fish the visitor looks at (hovered, tapped, focused): it brakes to a stop and floats there, once in if it
+     * still comes in past a wall. One at a time, like its card. */
+    held: string | undefined;
+    bubbles: Bubble[];
+    vents: Vent[];
+    ripples: Ripple[];
+    /** The id the next bubble takes. */
+    bubbleId: number;
+    random: () => number;
+    /** The vents' own sequence, for their timing and their bubbles' looks: they are set at each layout and blow before
+     * the fish list arrives, both when the page says, so drawing them from `random` would change the fish drawn
+     * after. */
+    ventRandom: Random;
+    /** Time received but not simulated yet: less than one step. */
+    pending: number;
+    /** The crumbs in the water or on the sand, the pinches the visitor gave not yet told of, and the ids the next crumb
+     * and the next pinch take. */
+    crumbs: Crumb[];
+    pinches: Pinch[];
+    crumbId: number;
+    pinchId: number;
+}

@@ -1,0 +1,40 @@
+/* Written by scripts/cursors.ts (npm run media:cursors) from src/tank/pixel-art/cursors.ts: drawn again,
+   never edited. Each theme's cursors (docs/adr/0041-the-tank-s-cursors.md), which tank/creatures.css uses:
+   none in forced colours, which no picture follows, nor where a browser takes no image-set() in a cursor */
+@media not (forced-colors: active) {
+    @supports (cursor: image-set(url('/cursors/fish-midnight.svg?v=320f3d61') 1x) 0 0, auto) {
+        [data-theme='midnight'] {
+            --cursor-fish:
+                image-set(
+                        url('/cursors/fish-midnight.svg?v=320f3d61') 1x,
+                        url('/cursors/fish-midnight-2x.svg?v=ef852995') 2x
+                    )
+                    3 11,
+                auto;
+            --cursor-food:
+                image-set(
+                        url('/cursors/food-midnight.svg?v=b89b2fca') 1x,
+                        url('/cursors/food-midnight-2x.svg?v=e3848c9e') 2x
+                    )
+                    7 9,
+                crosshair;
+        }
+
+        [data-theme='daylight'] {
+            --cursor-fish:
+                image-set(
+                        url('/cursors/fish-daylight.svg?v=2101f1cb') 1x,
+                        url('/cursors/fish-daylight-2x.svg?v=186ea310') 2x
+                    )
+                    3 11,
+                auto;
+            --cursor-food:
+                image-set(
+                        url('/cursors/food-daylight.svg?v=caca1a80') 1x,
+                        url('/cursors/food-daylight-2x.svg?v=ef83e4d2') 2x
+                    )
+                    7 9,
+                crosshair;
+        }
+    }
+}

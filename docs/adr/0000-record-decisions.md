@@ -1,6 +1,6 @@
 # ADR 0000: Record decisions as ADRs
 
-- Status: Accepted
+- Status: Superseded by [ADR 0016](0016-errata-in-accepted-adrs.md), partly: errata
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 

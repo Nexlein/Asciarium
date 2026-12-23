@@ -17,18 +17,23 @@
 
 ## Decision
 
-| Where         | Name                                                |
-| ------------- | --------------------------------------------------- |
-| Repo          | `Nexlein/Asciarium`                                 |
-| Local folder  | `~/dev/perso/Asciarium`                             |
-| Domain        | `asciarium.nexlein.dev` (DNS names are lower case)  |
-| Page title    | Asciarium                                           |
-| npm package   | `asciarium` (npm names are lower case)              |
-| Env variables | `ASCIARIUM_*`                                       |
-| Description   | "a shared ASCII aquarium" stays: it says what it is |
+| Where         | Name                                                  |
+| ------------- | ----------------------------------------------------- |
+| Repo          | `Nexlein/Asciarium`                                   |
+| Local folder  | `Asciarium`, wherever it is cloned                    |
+| Domain        | `asciarium.nexlein.dev` (DNS names are lower case)    |
+| Page title    | Asciarium · nexlein.dev (`page.title` in `src/i18n/`) |
+| npm package   | `asciarium` (npm names are lower case)                |
+| Env variables | `ASCIARIUM_*`                                         |
+| Description   | "a shared ASCII aquarium" stays: it says what it is   |
 
 ## Consequences
 
 - GitHub redirects the old `Nexlein/aquarium` addresses; the repo itself links to the new name only.
 - "aquarium" stays a reserved fish name, next to "asciarium" ([ADR 0004](0004-moderation.md)).
 - The rename came before the Vercel project and the DNS record: nothing to move there.
+
+## Errata
+
+- 2026-12-08, Decision, Page title: "Asciarium" → "Asciarium · nexlein.dev", the title the page has had since the rename
+- 2026-12-08, Decision, Local folder: "`~/dev/perso/Asciarium`" → "`Asciarium`, wherever it is cloned": a path of one machine

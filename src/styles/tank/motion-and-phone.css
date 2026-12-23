@@ -1,0 +1,292 @@
+/* Imported last (tank.css): every reduced-motion, phone, short-window or touch override goes here, after the rules it
+   overrides in the other parts (tests/tank-css.test.ts) */
+
+/* Reduced motion, after the rules it overrides: the fish swim straight, the card stands straight and comes in at once,
+   also one the mouse turned before it came on; the controls and panes change without a transition */
+@media (prefers-reduced-motion: reduce) {
+    .fish-glyph {
+        translate: none;
+        rotate: none;
+    }
+
+    .card-pane {
+        transform: none;
+        transition: none;
+    }
+
+    .card-pane::after {
+        background-position: 50% 0;
+    }
+
+    .pill,
+    .intro-list-chevron,
+    .fish-list,
+    .fish-maker,
+    .links-pane,
+    .maker-face,
+    .maker-part .fish-part,
+    .maker-mouth .fish-part,
+    .maker-tag,
+    .maker-tag::after,
+    .maker-name-line,
+    .maker-pencil,
+    .maker-swatch,
+    .maker-surprise:hover .maker-icon,
+    .hint-steps li {
+        transition: none;
+    }
+}
+
+/* A phone: fewer rays, rocks and stalks, none of those out of focus, which only smear a view this narrow, and the near
+   specks smaller (PHONE in src/tank/world/screen-kind.ts) */
+@media (width <= 640px) {
+    .ray:nth-child(2),
+    .ray:nth-child(3),
+    .ray:nth-child(5),
+    .rock-right,
+    .anemone-2,
+    .anemone-3,
+    .kelp-3,
+    .kelp-4,
+    .kelp-5,
+    .kelp-6,
+    .kelp-7,
+    .kelp-8,
+    .kelp-far,
+    .kelp-front {
+        display: none;
+    }
+
+    .rock-left {
+        left: -60px;
+    }
+
+    .anemone-1 {
+        left: 120px;
+    }
+
+    .anemone-4 {
+        left: calc(100% - 138px);
+    }
+
+    .kelp-1 {
+        left: 30px;
+    }
+
+    .kelp-2 {
+        left: 60px;
+    }
+
+    .kelp-9 {
+        left: calc(100% - 88px);
+    }
+
+    .plane-front .snow {
+        font-size: 12px;
+    }
+
+    /* The pane under the words, at its least: a little taller than on a wide window */
+    .intro {
+        --maker-least: 22rem;
+    }
+
+    .maker-fish {
+        font-size: 34px;
+    }
+
+    /* A part's shapes in one row on a phone 360 px wide */
+    .maker-choices {
+        gap: 3px;
+    }
+
+    /* Its two buttons in one row, in French too, on WebKit too, whose letters are a little wider */
+    .maker-actions {
+        gap: 0;
+        margin-inline: -4px -16px;
+    }
+
+    .maker-actions .pill {
+        padding-inline: 4px;
+    }
+}
+
+/* A phone, or a short window as a small laptop's: the maker closer set, so that the shapes of the tail or the eye and
+   its colours show at once, the buttons too on a wide window, where the colours were left under the fold of its panel.
+   A phone by its width alone: its height may change as the browser's bar folds */
+@media (width <= 640px), (height < 800px) {
+    .maker-top {
+        gap: 8px 4px;
+        padding: 38px 8px 4px;
+    }
+
+    .maker-fields {
+        padding-block: 12px;
+    }
+
+    .maker-panel {
+        gap: 12px;
+    }
+
+    .maker-foot {
+        padding-block: 6px 10px;
+    }
+
+    .maker-legal {
+        margin-top: 4px;
+    }
+}
+
+/* A short window, the pane at its least: the words right under the bar, and what they leave goes to the pane; a little
+   more on a touch screen, for its taller swatches (--target, below) */
+@media (width > 640px) and (height < 700px) {
+    .intro {
+        --maker-least: 22.25rem;
+
+        margin-top: var(--under-bar);
+    }
+
+    @media (pointer: coarse) {
+        .intro {
+            --maker-least: 23rem;
+        }
+    }
+}
+
+/* A phone either way up, on its side too (HANDHELD in src/tank/world/screen-kind.ts) */
+@media (width <= 640px), (pointer: coarse) and (height <= 640px) {
+    /* The water comes first (docs/adr/0066-on-a-phone-the-water-comes-first.md): the words smaller, on as few lines as
+       they fit, right under the bar, their pool of calm water shorter */
+    .home .bar {
+        padding-bottom: 0.25rem;
+    }
+
+    .intro {
+        /* The bar's room under its controls is less here, before the script measures it too */
+        --under-bar: var(--bar-height, calc(var(--surface-height) + 1rem + var(--target)));
+
+        margin-top: var(--under-bar);
+    }
+
+    .intro::before {
+        inset: -48px -180px;
+    }
+
+    /* On its side too, the name in plain letters: drawn in ASCII, it would take a third of the height */
+    .intro-art {
+        display: none;
+    }
+
+    .intro-title {
+        position: static;
+        clip-path: none;
+    }
+
+    .intro-text {
+        margin-top: 6px;
+        font-size: 0.875rem;
+    }
+
+    .intro-fish {
+        gap: 0 8px;
+        margin-top: 2px;
+    }
+
+    /* The buttons in one row down to 360 px wide, in French too, whose words are longer */
+    .intro-fish .pill {
+        gap: 0.3ch;
+        padding-inline: 0;
+    }
+
+    @media (width < 390px) {
+        .intro-fish {
+            column-gap: 6px;
+        }
+
+        .intro-feed:lang(fr) .pill-icon {
+            display: none;
+        }
+    }
+
+    /* The field itself keeps 16 px, under which an iPhone zooms the page in */
+    .fish-search-field::placeholder {
+        font-size: 0.875rem;
+    }
+
+    /* The count beside the name once the fish are in, which leaves the buttons its room; a longer line, as the one that
+       says they could not come, stays in their row. It stays there too in a browser without :has(), and with larger
+       text, where it would run into the name: em in a container query is the tank's own text size, enlarged or not */
+    @container tank (width >= 20em) {
+        .intro-count:has(~ .intro-list:not([hidden])) {
+            position: absolute;
+            top: 0.6rem;
+            right: 0;
+        }
+    }
+
+    .intro-list-full {
+        position: absolute;
+        clip-path: inset(50%);
+    }
+
+    .intro-list-short {
+        display: inline;
+    }
+
+    /* A card with every link fits between the words and the floor on the shortest phone (e2e/tank-phone.spec.ts) */
+    .card-specimen {
+        height: 76px;
+        margin-bottom: 8px;
+    }
+
+    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as
+       src/tank/draw/render.ts measures .fish-own (device()); in the panes and the card in rem, as the rest of their
+       text */
+    .fish-own,
+    .intro-count {
+        font-size: 14px;
+    }
+
+    .card-meta,
+    .mark,
+    .fish-row-number,
+    .fish-row-meta,
+    .maker-tag,
+    .maker-count,
+    .fish-link,
+    .link-hint,
+    .links-name {
+        font-size: 0.875rem;
+    }
+}
+
+/* A touch screen: a finger's target (--target, 44 px) where a mouse's is smaller. The links' rows and the swatches
+   grow; the card's corner buttons reach past their box, a target round them, so the card keeps its size */
+@media (pointer: coarse) {
+    .fish-link,
+    .fish-list-links .fish-link {
+        min-height: var(--target);
+    }
+
+    .maker-swatch {
+        height: var(--target);
+    }
+
+    .card-copy::before,
+    .card-download::before {
+        content: '';
+        position: absolute;
+        inset: min(0px, (100% - var(--target)) / 2);
+        z-index: 1;
+    }
+
+    /* The eye, one character, reaches over the mouth after it, which is no tab (src/tank/maker/maker-stage.ts): the
+       fish's characters stay together. Over the mouth's characters too, which their scale paints over what comes
+       before them */
+    .maker-part[data-part='eye']::before {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        z-index: 1;
+        width: max(100%, var(--target));
+    }
+}

@@ -1,0 +1,251 @@
+// The page arriving from above the water (src/tank/draw/descent-view.ts, src/styles/descent.css), as the production
+// build serves it: the camera sinks from a sky of the visitor's hour, the first fish come in one by one, anything the
+// visitor does lands it at once, and nothing of it plays with motion reduced or the pause on. Every other spec lands
+// it as the page loads (e2e/fixtures.ts). The draws: src/tank/world/sky.test.ts, src/tank/world/descent.test.ts.
+import type { Locator, Page } from '@playwright/test';
+import { en } from '../src/i18n/en.ts';
+import { HINT_KEY } from '../src/tank/panes/hint.ts';
+import { DESCENT, ENTRY } from '../src/tank/world/descent.ts';
+import { latest } from '../tests/fixtures.ts';
+import { answer } from './answers.ts';
+import { expect, test } from './fixtures.ts';
+import { castSize, pauseFirst, seedRandom, simWait } from './tank.ts';
+
+/** Holds the camera above the water, however slow the machine: its animations never start. */
+const holdCamera = (page: Page) =>
+    page.addInitScript(() => {
+        addEventListener('DOMContentLoaded', () => {
+            for (const animation of document.getAnimations()) animation.pause();
+        });
+    });
+
+/** A tap where `target` sits once the page has arrived, its fish in: read on a first load, landed at once. Leaves the
+ * page loaded again, held above the water, its fish in too, so their count has pushed `target` to its place. */
+async function tapWhereItWillBe(page: Page, target: Locator): Promise<() => Promise<void>> {
+    const fishIn = () => expect(page.locator('.intro-count')).toHaveText('3 fish');
+    await page.goto('/');
+    await fishIn();
+    await page.keyboard.press('Shift');
+    await expect(target).toBeVisible();
+    const { x, y, width, height } = (await target.boundingBox())!;
+    await holdCamera(page);
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+    await fishIn();
+    return () => page.touchscreen.tap(x + width / 2, y + height / 2);
+}
+
+/** The words' translate, as the camera's animation sets it: "none" once arrived. */
+const wordsTranslate = (page: Page) => page.locator('.intro').evaluate((words) => getComputedStyle(words).translate);
+
+test.describe('as the page arrives', () => {
+    test.use({ descent: true });
+
+    test('the camera starts above the water and sinks into the tank, then the sky is gone', async ({ page }) => {
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        expect(await wordsTranslate(page)).not.toBe('none');
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
+        expect(await wordsTranslate(page)).toBe('none');
+        await expect(page.locator('.descent-sky > *, .descent-sea > *, .descent-rush > *')).toHaveCount(0);
+    });
+
+    test('the bar comes in under the water, not over the sky', async ({ page }) => {
+        const bar = page.locator('.bar');
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        // Its way in, there until the page has arrived: a slow machine may look once the bar already shows
+        await expect(bar).toHaveCSS('animation-name', 'descent-rise');
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
+        await expect(bar).toHaveCSS('animation-name', 'none');
+        await expect(bar).toHaveCSS('opacity', '1');
+    });
+
+    test('a press where the bar has yet to come in only lands the page; the next one presses it', async ({
+        page,
+        isMobile
+    }) => {
+        await holdCamera(page);
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        const pause = page.getByRole('button', { name: en.controls.pause });
+        const { x, y, width, height } = (await pause.boundingBox())!;
+        const press = () =>
+            isMobile
+                ? page.touchscreen.tap(x + width / 2, y + height / 2)
+                : page.mouse.click(x + width / 2, y + height / 2);
+        await press();
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await expect(pause).toHaveAttribute('aria-pressed', 'false');
+        await press();
+        await expect(pause).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    test('a tap where the words have yet to come in only lands the page: it does not turn feeding on', async ({
+        page,
+        mobileOnly
+    }) => {
+        mobileOnly('a tap clicks what the page moved under it; a mouse, what it was over from the start');
+        await answer(page, { fish: latest(3) });
+        const feed = page.getByRole('button', { name: en.tank.feed });
+        const tap = await tapWhereItWillBe(page, feed);
+        await tap();
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await expect(feed).not.toHaveAttribute('aria-pressed');
+        await tap();
+        await expect(feed).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    test.describe('on a first visit', () => {
+        test.use({ hint: true });
+
+        test('a tap where the hint will show only lands the page: the hint stays to be read', async ({
+            page,
+            mobileOnly
+        }) => {
+            mobileOnly('a tap clicks what the page moved under it; a mouse, what it was over from the start');
+            await answer(page, { fish: latest(3) });
+            const close = page.getByRole('button', { name: en.hint.close });
+            const tap = await tapWhereItWillBe(page, close);
+            await tap();
+            await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+            await expect(close).toBeVisible();
+            // The click comes after the tap, if at all: a frame later, the hint is still there, and not put away
+            await page.evaluate(() => new Promise(requestAnimationFrame));
+            expect(await page.evaluate((key) => localStorage.getItem(key), HINT_KEY)).toBeNull();
+            await tap();
+            await expect(close).toBeHidden();
+        });
+    });
+
+    test('shows the sun by day and the moon and stars at night, by the visitor’s own hour', async ({ page }) => {
+        await page.clock.setFixedTime(new Date(2026, 11, 13, 12, 30));
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.tank')).toHaveAttribute('data-phase', 'day');
+        await expect(page.locator('.descent-sky .sky-sun')).toBeAttached();
+        await expect(page.locator('.descent-sky .sky-moon')).toHaveCount(0);
+
+        await page.clock.setFixedTime(new Date(2026, 11, 13, 23, 30));
+        // A clear sky, so the stars are out
+        await seedRandom(page, 0.1);
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.tank')).toHaveAttribute('data-phase', 'night');
+        await expect(page.locator('.tank')).toHaveAttribute('data-weather', 'clear');
+        await expect(page.locator('.descent-sky .sky-moon')).toBeAttached();
+        expect(await page.locator('.descent-sky .sky-star').count()).toBeGreaterThan(0);
+    });
+
+    test('lets the first fish in one by one, each its own way, until all of them swim', async ({ page }) => {
+        await answer(page, { fish: latest(30) });
+        // Draws from a few values only, none low enough for a fish past a wall or in a school, which joins the tank at
+        // once, out of sight: the fish come in at their times, each in sight as it does
+        await page.addInitScript(() => {
+            const draws = [0.6, 0.4, 0.95, 0.45];
+            let next = 0;
+            Math.random = () => draws[next++ % draws.length]!;
+        });
+        // How many fish the page shows each time some come in: the first cast's first fish, then more and more
+        await page.addInitScript(() => {
+            const seen: number[] = [];
+            Object.assign(window, { seen });
+            new MutationObserver(() => {
+                const fish = document.querySelectorAll('.tank .fish').length;
+                if (fish > 0 && fish !== seen.at(-1)) seen.push(fish);
+            }).observe(document, { childList: true, subtree: true });
+        });
+        await page.goto('/');
+        const size = await castSize(page);
+        // The latest plunge, then the latest a fish shows after it (no school here): the world's seconds
+        const last = DESCENT.start[1] + DESCENT.sink[1] * DESCENT.plunge + ENTRY.after[1];
+        await expect(page.locator('.tank .fish')).toHaveCount(size, simWait(last));
+        const seen = await page.evaluate<number[]>('seen');
+        expect(seen[0]).toBeLessThan(size);
+        expect(seen.at(-1)).toBe(size);
+    });
+
+    test('lands at once on a key: every fish in, under the water', async ({ page }) => {
+        await answer(page, { fish: latest(30) });
+        await page.goto('/');
+        const size = await castSize(page);
+        await expect(page.locator('.tank .fish')).not.toHaveCount(0);
+        await expect(page.locator('.tank')).not.toHaveClass(/\barrived\b/);
+        await page.keyboard.press('Shift');
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        // At once: sooner than the first cast's last fish would come in on its own
+        await expect(page.locator('.tank .fish')).toHaveCount(size, { timeout: 1000 });
+        expect(await wordsTranslate(page)).toBe('none');
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+
+    test('lands at once on the wheel', async ({ page, desktopOnly }) => {
+        desktopOnly('a mouse wheel');
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        await page.mouse.wheel(0, 40);
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+
+    test('lands at once when the tab is put away, which stops the fish but not the camera', async ({ page }) => {
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        await page.evaluate(() => {
+            Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+
+    test('lands at once when motion is reduced on the way down', async ({ page }) => {
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        expect(await wordsTranslate(page)).toBe('none');
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+
+    test('plays none of it for a link to a part of the page, not even for a moment', async ({ page }) => {
+        await page.goto('/#tank', { waitUntil: 'commit' });
+        // The camera's rules never match the tank linked to, from the first paint on (descent.css)
+        await expect(page.locator('.intro')).toBeAttached();
+        expect(await wordsTranslate(page)).toBe('none');
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+});
+
+test.describe('held still', () => {
+    test.use({ descent: true });
+
+    test('with motion reduced, nothing plays: the tank is there at once', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        expect(await wordsTranslate(page)).toBe('none');
+        await expect(page.locator('.descent-sky > *')).toHaveCount(0);
+    });
+
+    test("with the visitor's pause on, nothing plays either", async ({ page }) => {
+        await pauseFirst(page);
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        expect(await wordsTranslate(page)).toBe('none');
+    });
+
+    for (const [draw, weather, opacity] of [
+        [0.9, 'rain', '0.45'],
+        [0.8, 'overcast', '0.55'],
+        [0.5, 'clouds', '1']
+    ] as const)
+        test(`under a sky of ${weather}, the light under the water is at ${opacity} for the visit`, async ({
+            page
+        }) => {
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await seedRandom(page, draw);
+            await page.goto('/');
+            await expect(page.locator('.tank')).toHaveAttribute('data-weather', weather);
+            await expect(page.locator('.tank-rays')).toHaveCSS('opacity', opacity);
+        });
+});

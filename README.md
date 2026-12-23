@@ -2,84 +2,96 @@
 
 [![CI](https://github.com/Nexlein/Asciarium/actions/workflows/ci.yml/badge.svg)](https://github.com/Nexlein/Asciarium/actions/workflows/ci.yml)
 
-A shared ASCII aquarium: every visitor adds one fish with a name, and everyone watches them swim. Part of [nexlein.dev](https://nexlein.dev).
+A shared ASCII aquarium: every visitor adds one fish with a name, and everyone watches them swim. One fish per browser, names filtered, reports and the owner's moderation; no CAPTCHA, analytics or third party. Part of [nexlein.dev](https://nexlein.dev).
 
-**asciarium.nexlein.dev**: not online yet ([status](#status)).
-
-```mermaid
-flowchart LR
-    accTitle: Asciarium in one picture
-    accDescr: A visitor's browser loads the page from Vercel, then lists and adds fish through Vercel Functions, which keep them in Upstash Redis in the EU. Only the page and a health route exist so far.
-    visitor["Visitor"] --> page["Page<br/>vanilla TypeScript, Vite"]
-    page -- "/api/*" --> functions["Vercel Functions<br/>Frankfurt"]
-    functions -.-> redis[("Upstash Redis, EU<br/>(planned)")]
-```
-
-| What     | How                                                                                                                                 |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Page     | one page, vanilla TypeScript and CSS, built by Vite; English and French                                                             |
-| API      | Vercel Functions in `api/`                                                                                                          |
-| Store    | Upstash Redis, EU (planned)                                                                                                         |
-| Rules    | planned: one fish per browser, numbered in order (#0 is the owner's); names filtered; reports; no CAPTCHA, analytics or third party |
-| Checks   | Git hooks, `npm run check`, browser tests (Chromium locally; Firefox and WebKit too in CI), Lighthouse, CodeQL                      |
-| Versions | Node and tools: [`mise.toml`](mise.toml). Packages: [`package.json`](package.json)                                                  |
-
-## Status
-
-The one place that says where the work stands.
-
-| Step | What                                                    | State               |
-| ---- | ------------------------------------------------------- | ------------------- |
-| 0    | Tooling, CI, docs, placeholder page                     | done, in production |
-| 1a   | Shared contract: fish parts, colours, types, API shapes | next                |
-| 1b   | API: fish, moderation, limits, cookie, local API        | then                |
-| 2    | The tank, the 404 page, docs screenshots, visual tests  | with 1b             |
-| 3    | Making a fish                                           | later               |
-| 4    | Audit and production                                    | later               |
-| 5    | Link from the portfolio                                 | later               |
+The tank is in production at **[asciarium.nexlein.dev](https://asciarium.nexlein.dev)** ([status](#status)).
 
 ## Quick start
 
-Needs Git and [mise](https://mise.jdx.dev).
+Needs Git and [mise](https://mise.jdx.dev); Docker too for the visual and Redis tests (without it, CI runs them); ffmpeg for `npm run media:clips`.
 
 ```bash
-mise run setup   # Node and the hook tools (mise.toml), npm packages and Git hooks, Playwright's Chromium
-npm run dev      # http://localhost:5180
+mise run setup   # Node and the hook tools (mise.toml), npm packages, Git hooks, Chromium
+npm run dev      # the dev server; its port is in vite.config.ts
 ```
 
-`git config core.hooksPath` should print `.husky/_`: the hooks are on. They run inside mise, so any Git client finds their tools.
+`git config core.hooksPath` should print `.husky/_`: the hooks are on. A new Git worktree needs `mise run setup` there too, or the hooks silently do not run ([Problems](docs/checks.md#problems)).
 
-## Commands
+| Folder                      | Holds                                                                                                                |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `src/`                      | the page, vanilla TypeScript and CSS built by Vite: the tank (`src/tank/`), the bar, the words in English and French |
+| `api/`, `server/`           | one Vercel Function and the API behind it, on Upstash Redis in production ([API](docs/api.md))                       |
+| `shared/`                   | what the page and the server agree on: the fish, the names, the links, the API's shapes                              |
+| `e2e/`, `tests/`            | the browser and visual tests; the unit tests about the whole repo (the others sit next to their code)                |
+| `docs/`                     | the docs below and the decisions (`docs/adr/`)                                                                       |
+| `scripts/`, `vite-plugins/` | the repo's scripts and the build's plugins                                                                           |
 
-| Command                | Does                                                                |
-| ---------------------- | ------------------------------------------------------------------- |
-| `npm run dev`          | dev server, port 5180 (the portfolio keeps 5173)                    |
-| `npm run build`        | `tsc`, then build to `dist/`                                        |
-| `npm run preview`      | serve `dist/` with the production page headers, port 4180           |
-| `npm run check`        | audit, format, lint, tooling lint, dead code, typecheck, unit tests |
-| `npm run check:fast`   | the same without `npm audit`: what the pre-push hook runs           |
-| `npm test`             | unit tests (Vitest)                                                 |
-| `npm run test:e2e`     | build, then browser tests (Playwright, Chromium locally)            |
-| `npm run typecheck`    | `tsc` on the browser code, then on the Node code                    |
-| `npm run lint`         | Oxlint and Stylelint; `lint:fix` fixes what it can                  |
-| `npm run lint:tooling` | workflows and actions (actionlint, zizmor), hooks (shellcheck)      |
-| `npm run format`       | Prettier on tracked files; `format:check` only reports              |
-| `npm run knip`         | dead code and unused dependencies                                   |
-| `npm run audit`        | fail on high or critical advisories                                 |
-| `npm run codemap`      | refresh `.claude/codemap.md` (the pre-commit hook does it)          |
+How the parts fit together: the diagram in [Architecture](docs/architecture.md). Versions: Node and tools in [`mise.toml`](mise.toml), packages in [`package.json`](package.json). Every file: `.claude/codemap.md`.
+
+<p align="center">
+    <img src="docs/media/tank.gif" width="560" alt="The tank at night: ASCII fish of many colours swim and turn round over the sand and the kelp, under the word Asciarium, and a new fish comes in as another leaves">
+</p>
+
+## Status
+
+| Step | What                                                                                                   | State                          |
+| ---- | ------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| 0    | Tooling, CI, docs, placeholder page                                                                    | done                           |
+| 1    | Shared contract (1a); API, moderation, limits, cookie, local API (1b)                                  | done, in production            |
+| 2    | The tank, the 404 page, docs screenshots, visual tests                                                 | done, in production            |
+| 3    | Making a fish in the page                                                                              | done, in production            |
+| 3b   | Links, download, a link to a fish, feeding, the hint, cursors, ways in and out, search (ADR 0033-0043) | done, in production            |
+| 4    | Audit, a pass on a real phone and a screen reader, production; then a pass on Windows                  | in production; Windows to come |
+| 5    | Link from the portfolio                                                                                | done                           |
 
 ## Docs
 
-| Page                                         | Read it to                                          |
-| -------------------------------------------- | --------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md) | see the parts, the files and the security headers   |
-| [docs/checks.md](docs/checks.md)             | know what each hook, test and CI job checks         |
-| [docs/operations.md](docs/operations.md)     | release, GitHub and Vercel settings, scheduled jobs |
-| [docs/repo-map.md](docs/repo-map.md)         | find where something is configured                  |
-| [docs/adr/](docs/adr/README.md)              | learn why things are the way they are               |
-| [CLAUDE.md](CLAUDE.md)                       | rules for AI agents                                 |
-| [SECURITY.md](SECURITY.md)                   | report a vulnerability                              |
+| Page                                         | Read it to                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md) | see the parts, the files, the pages and the security headers                                    |
+| [docs/design.md](docs/design.md)             | see a fish, how it swims, the tank, the seabed and each pane                                    |
+| [docs/api.md](docs/api.md)                   | see each API route, its answers and its errors                                                  |
+| [docs/recipes.md](docs/recipes.md)           | add a shape, a part, a link, a seabed piece, a way in or out, a page or a theme; retune a limit |
+| [docs/checks.md](docs/checks.md)             | know what each hook, test and CI job checks                                                     |
+| [docs/operations.md](docs/operations.md)     | release, GitHub and Vercel settings, scheduled jobs                                             |
+| [docs/repo-map.md](docs/repo-map.md)         | find where something is configured                                                              |
+| [docs/adr/](docs/adr/README.md)              | learn why things are the way they are                                                           |
+| [CLAUDE.md](CLAUDE.md)                       | rules for AI agents                                                                             |
+| [SECURITY.md](SECURITY.md)                   | report a vulnerability                                                                          |
+
+## Commands
+
+<details>
+<summary>Every npm script</summary>
+
+| Command                 | Does                                                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`           | dev server, on its own port (`vite.config.ts`), apart from the portfolio's                                       |
+| `npm run build`         | build to `dist/` (no typecheck: the hooks and CI run it)                                                         |
+| `npm run preview`       | serve `dist/` with the production page headers, on its own port (`vite.config.ts`)                               |
+| `npm run check`         | audit, format, lint, tooling lint, dead code, typecheck, unit tests                                              |
+| `npm run check:fast`    | the same without `npm audit`: what the pre-push hook runs                                                        |
+| `npm test`              | unit tests (Vitest)                                                                                              |
+| `npm run test:e2e`      | build, then browser tests (Playwright, Chromium locally)                                                         |
+| `npm run test:visual`   | build, then compare screenshots with the baselines, in Docker; `test:visual:update` rewrites those that differ   |
+| `npm run test:redis`    | the Redis store's tests in Docker (Redis, SRH); `-- check` wraps the whole check, as in CI                       |
+| `npm run gallery`       | build, then draw floors from a few seeds on a wide screen and a phone into `gallery/` (not tracked), to look at  |
+| `npm run typecheck`     | `tsc` on the browser code, then on the Node code, then on the engine without the DOM (`tsconfig.world.json`)     |
+| `npm run lint`          | Oxlint and Stylelint; `lint:fix` fixes what it can                                                               |
+| `npm run lint:tooling`  | workflows and actions (actionlint, zizmor), hooks (shellcheck)                                                   |
+| `npm run format`        | Prettier on tracked files; `format:check` only reports                                                           |
+| `npm run knip`          | dead code and unused dependencies                                                                                |
+| `npm run audit`         | fail on high or critical advisories                                                                              |
+| `npm run codemap`       | refresh `.claude/codemap.md` (the pre-commit hook does it)                                                       |
+| `npm run media:brand`   | build, then draw the share previews and the icons again (`scripts/brand-images.ts`); commit them                 |
+| `npm run media:cursors` | draw the tank's cursors and their stylesheet again (`scripts/cursors.ts`); commit them                           |
+| `npm run media:clips`   | build, record the docs' clips and the postcard into `docs/media/` (`scripts/clips.ts`, ffmpeg); commit them      |
+| `npm run moderate`      | the owner's moderation and the fish's backup, on production: [Operations](docs/operations.md#incidents-and-keys) |
+
+</details>
 
 ## License
 
 All rights reserved. The code is public to read ([ADR 0009](docs/adr/0009-no-open-source-license.md)).
+
+Except `server/words/ldnoobw.ts`: the word lists of [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), CC BY 4.0, attribution in the file.

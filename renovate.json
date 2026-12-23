@@ -10,6 +10,22 @@
         "enabled": true,
         "schedule": ["* * * * 1"]
     },
+    "docker-compose": {
+        "description": "The Redis test images live in config/redis-test.yml, a name the manager's default pattern (compose*.yml) misses",
+        "managerFilePatterns": ["/(^|/)config/redis-test\\.yml$/"]
+    },
+    "customManagers": [
+        {
+            "customType": "regex",
+            "description": "Playwright's image, pinned by digest in scripts/playwright-image.ts, which pulls it and runs the browser and visual tests in it: no built-in manager reads a TypeScript string. The same name and datasource as a workflow's container, so the Playwright rules below apply",
+            "managerFilePatterns": ["/(^|/)scripts/playwright-image\\.ts$/"],
+            "matchStrings": [
+                "'(?<depName>mcr\\.microsoft\\.com/playwright):(?<currentValue>[^'@]+)@(?<currentDigest>sha256:[0-9a-f]{64})'"
+            ],
+            "datasourceTemplate": "docker",
+            "versioningTemplate": "docker"
+        }
+    ],
     "packageRules": [
         {
             "description": "Non-major updates merge themselves into dev once every check is green; majors and the lockfile refresh (no release-age wait can apply to it) wait for a review. Renovate merges on its own next run (platformAutomerge off): dev has no required checks, so GitHub's auto-merge would not wait for CI",
@@ -37,11 +53,40 @@
             "minimumReleaseAge": "7 days"
         },
         {
+            "description": "Playwright's image (scripts/playwright-image.ts), where the browser and visual tests run, carries the browsers of one @playwright/test version: one PR moves both. Each takes its newest version (internalChecksFilter none: a version still in its waiting time cannot drop out of the PR); the PR merges itself only once the package is 3 days old, as every npm package does. package.json pins the exact version, so the weekly lockfile refresh cannot move it alone. After the npm and Actions rules, which would split them",
+            "matchDepNames": ["@playwright/test", "mcr.microsoft.com/playwright"],
+            "groupName": "Playwright",
+            "internalChecksFilter": "none"
+        },
+        {
+            "description": "No waiting time of its own for the image: its registry gives no release dates (Renovate reads them on Docker Hub only), so a wait would hold it back for ever. The package's 3 days hold the PR, image included",
+            "matchDepNames": ["mcr.microsoft.com/playwright"],
+            "minimumReleaseAge": null
+        },
+        {
+            "description": "A new digest of the same image tag waits for a review: with no release date it would merge at once, and every browser test runs in it",
+            "matchDepNames": ["mcr.microsoft.com/playwright"],
+            "matchUpdateTypes": ["digest"],
+            "automerge": false
+        },
+        {
             "description": "One PR for the exact tool versions of mise.toml, 3 days after a release: the hooks install a new version at the next commit",
             "matchManagers": ["mise"],
             "matchDepNames": ["!node"],
             "groupName": "mise tools",
             "minimumReleaseAge": "3 days"
+        },
+        {
+            "description": "One PR for Redis and SRH, the images of the Redis store's tests (npm run test:redis, locally and in CI), 7 days after a release, like the Actions: SRH is a one-maintainer image",
+            "matchFileNames": ["config/redis-test.yml"],
+            "groupName": "Redis test images",
+            "minimumReleaseAge": "7 days"
+        },
+        {
+            "description": "Redis stays on 8.4, the newest protocol Upstash speaks: only its digest moves. Raise it here when Upstash does",
+            "matchFileNames": ["config/redis-test.yml"],
+            "matchDepNames": ["redis"],
+            "allowedVersions": "/^8\\.4[.-]/"
         },
         {
             "description": "A new Node major moves mise.toml, engines and @types/node together",

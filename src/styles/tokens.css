@@ -1,17 +1,27 @@
 /*
- * Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): every colour the page uses comes from here.
+ * Design tokens, the portfolio's own (nexlein.dev, src/styles/tokens.css): the themes' colours, the fonts, the ease and
+ * the measures more than one rule shares come from here. The sky's own colours (descent.css) and a few shades of the
+ * floor (seabed.css) are set where they are drawn, mixed from these where they can be.
  *
- * A theme is SIX colours plus a colour scheme and a depth, in one block keyed on [data-theme='<id>']. Everything
- * else (surfaces, text tones, lines, shadows) is derived below, the same way for every theme.
+ * A theme is SIX colours plus a colour scheme, in one block keyed on [data-theme='<id>'], with the lightness every fish
+ * hue takes (--fish-l), the chroma any hue takes there (--fish-c, the anemones') and the most a fish's hue takes
+ * (--fish-vivid: each hue as far as sRGB holds it, up to this, src/tank/draw/chroma.ts). Everything else (surfaces,
+ * text tones, lines, the water, a card's glass and its shadow) is derived below, the same way for every theme; a light
+ * theme's water and floor take the tank's own colours (--sky-water, --sand, --rock), and a dark theme's muted text is a
+ * step nearer the ink, in light-dark().
  *
  *   --bg       page background           --signal  the accent: activity, the one bright colour, used sparingly
  *   --surface  cards and panels          --cold    the quiet blue-grey of anything idle
- *   --ink      text                      --third   a third hue: success, a second fish colour
- *   --depth    shadow strength (0 flat, 0.35 deep)
+ *   --ink      text                      --third   a third hue: success
  */
+
+/* Each font file holds one subset of letters, and loads only when the page shows one of them (unicode-range): the
+   Latin files for the page's words, preloaded (vite-plugins/head.ts); Latin Extended only for a name that needs it
+   (ł, ő, ș: ADR 0004). A weight's file (400.css) gives every subset its range; the one-subset files (latin-ext-400.css)
+   give none, so they would load on every page */
 @import '@fontsource-variable/schibsted-grotesk/wght.css';
-@import '@fontsource/ibm-plex-mono/latin-400.css';
-@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
 
 /* Midnight (default): ink-blue black, a sharp orange for what is active, a steel blue for what is idle */
 :root,
@@ -22,7 +32,11 @@
     --signal: #ff7a1a;
     --cold: #4c8dff;
     --third: #2dd4a0;
-    --depth: 0.35;
+
+    /* Fish colours: any hue at this OKLCH lightness reads at AA on the page, a card and a raised card */
+    --fish-l: 0.74;
+    --fish-c: 0.125;
+    --fish-vivid: 0.17;
 
     color-scheme: dark;
 }
@@ -35,7 +49,9 @@
     --signal: #4f46e5;
     --cold: #64748b;
     --third: #047857;
-    --depth: 0.06;
+    --fish-l: 0.48;
+    --fish-c: 0.08;
+    --fish-vivid: 0.2;
 
     color-scheme: light;
 }
@@ -49,7 +65,9 @@
         --signal: #4f46e5;
         --cold: #64748b;
         --third: #047857;
-        --depth: 0.06;
+        --fish-l: 0.48;
+        --fish-c: 0.08;
+        --fish-vivid: 0.2;
 
         color-scheme: light;
     }
@@ -59,11 +77,75 @@
 :root,
 [data-theme] {
     --raised: color-mix(in oklab, var(--surface) 92%, var(--ink));
-    --muted: color-mix(in oklab, var(--ink) 66%, var(--bg));
-    --line: color-mix(in oklab, var(--ink) 11%, var(--bg));
+
+    /* Quiet text: a dark theme's a step nearer the ink, so the words read at AA on the water where two rays cross
+       (tests/tokens.test.ts) */
+    --muted: light-dark(color-mix(in oklab, var(--ink) 66%, var(--bg)), color-mix(in oklab, var(--ink) 69%, var(--bg)));
     --hair: color-mix(in oklab, var(--ink) 10%, transparent);
-    --shadow:
-        0 1px 0 rgb(255 255 255 / calc(var(--depth) * 12%)) inset, 0 10px 30px rgb(0 0 0 / calc(var(--depth) * 100%));
+    --line-quiet: color-mix(in oklab, var(--ink) 24%, transparent);
+    --line-hover: color-mix(in oklab, var(--ink) 40%, var(--bg));
+    --snow: color-mix(in oklab, var(--ink) 45%, transparent);
+
+    /* The bar's text on the water (tank/water.css), where the rays cross: a step nearer the ink than --muted, so
+       it reads at AA (tests/tokens.test.ts) */
+    --on-water: color-mix(in oklab, var(--ink) 80%, var(--bg));
+
+    /* The name under the visitor's own fish, straight on the water: in a light theme --signal a step nearer the ink, so
+       it reads at AA down to the lowest a fish swims (tests/tokens.test.ts) */
+    --signal-on-water: light-dark(color-mix(in oklab, var(--signal) 70%, var(--ink)), var(--signal));
+
+    /* The water (tank/water.css), top, middle and deep: light-dark() takes the theme's colour scheme, so a dark
+       theme gets deep water lit in --cold, through the page's colour; a light one clear blue water, --sky-water mixed
+       with white, the surface all light and bluer as it goes down, with white rays and white light on it. The six
+       colours stay the portfolio's: the water's blue is the tank's own */
+    --sky-water: #3f97d8;
+    --water-top: light-dark(
+        color-mix(in oklab, var(--sky-water) 5%, #fff),
+        color-mix(in oklab, var(--bg) 80%, var(--cold))
+    );
+    --water-mid: light-dark(color-mix(in oklab, var(--sky-water) 45%, #fff), var(--bg));
+    --water-deep: light-dark(color-mix(in oklab, var(--sky-water) 67%, #fff), color-mix(in oklab, var(--bg) 70%, #000));
+    --water-light: light-dark(#fff, color-mix(in oklab, var(--cold) 50%, var(--bg)));
+    --ray: light-dark(rgb(255 255 255 / 85%), color-mix(in oklab, var(--cold) 22%, transparent));
+    --vignette: light-dark(rgb(20 50 110 / 14%), rgb(0 0 0 / 60%));
+    --kelp: color-mix(in oklab, var(--third) 70%, var(--water-mid));
+    --kelp-dark: color-mix(in oklab, var(--third) 38%, var(--water-mid));
+
+    /* The floor: in a light theme, warm sand and brown rocks; in a dark one, shades of the ink */
+    --sand: light-dark(#b49a6c, color-mix(in oklab, var(--ink) 45%, var(--bg)));
+    --rock: light-dark(#7a6550, color-mix(in oklab, var(--ink) 52%, var(--bg)));
+    --rock-fill: light-dark(#dccbab, color-mix(in oklab, var(--ink) 22%, var(--bg)));
+
+    /* Food for the fish (tank/creatures.css): a flake's warm brown, lighter in the dark, never a bubble's cold */
+    --food: light-dark(#b45a1c, #ffa25c);
+
+    /* The seabed's solid sand and rock under their characters, and the sand deeper down, under the footer
+       (src/styles/seabed.css): the floor's colours sunk into the deep water */
+    --ground: light-dark(
+        color-mix(in oklab, var(--sand) 62%, var(--water-deep)),
+        color-mix(in oklab, var(--sand) 26%, var(--water-deep))
+    );
+    --ground-deep: light-dark(
+        color-mix(in oklab, var(--sand) 80%, var(--water-deep)),
+        color-mix(in oklab, var(--sand) 14%, #000)
+    );
+    --rock-mass: light-dark(
+        color-mix(in oklab, color-mix(in oklab, var(--rock) 42%, var(--rock-fill)) 82%, var(--water-deep)),
+        color-mix(in oklab, var(--rock) 38%, var(--water-deep))
+    );
+
+    /* The shadow a near or middle fish casts on the water (tank/creatures.css): the deep water, faint, in a light
+       theme; none in a dark one, where it would not show */
+    --fish-shadow: light-dark(color-mix(in oklab, var(--water-deep) 45%, transparent), transparent);
+
+    /* Frosted glass, for a fish's card, the panes under the words and the name's field: the surface seen through, its
+       edge catching the light */
+    --glass: color-mix(in oklab, var(--surface) 60%, transparent);
+    --glass-edge: light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 28%));
+    --sheen: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 10%));
+    --glass-shadow:
+        0 30px 60px -18px light-dark(rgb(30 41 59 / 30%), rgb(0 0 0 / 70%)),
+        0 10px 20px -10px light-dark(rgb(30 41 59 / 20%), rgb(0 0 0 / 50%));
 }
 
 :root {
@@ -71,10 +153,15 @@
     --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-    /* Motion: strong ease-out for UI, ease-in-out for things moving on screen */
+    /* Motion: a strong ease-out for the page's controls, and for what moves at runtime (easeOut in src/ui/motion.ts) */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
     /* Layout */
     --gutter: 20px;
+
+    /* A pane of glass's corners (.glass in base.css), and those of a card's specimen at its top (tank/card.css) */
+    --radius-glass: 18px;
+
+    /* A control's least height and width: 44 px, for a finger as much as a mouse */
+    --target: 2.75rem;
 }

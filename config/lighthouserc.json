@@ -4,7 +4,7 @@
             "startServerCommand": "npx vite preview",
             "startServerReadyPattern": "Local",
             "numberOfRuns": 3,
-            "url": ["http://localhost:4180/index.html"]
+            "url": ["http://localhost:4180/index.html", "http://localhost:4180/fr/index.html"]
         },
         "assert": {
             "assertions": {

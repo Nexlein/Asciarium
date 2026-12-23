@@ -1,0 +1,79 @@
+// A fish's picture to download (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md):
+// the size of a share picture, the fish big in the middle on the tank's water, its name and number under it, the day
+// it came, and the site's address in a corner; bubbles rise either side, drawn from ranges, so no two pictures are
+// the same. Pure: no page. download.ts paints it.
+import { foldName } from '../../../shared/name.ts';
+import { drawCount, drawOne, within } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
+import { GLYPHS } from '../world/glyphs.ts';
+
+/** The picture, in CSS pixels, drawn at `scale` device pixels each: a share picture's 1200x630, sharp on a phone. */
+export const POSTCARD = { width: 1200, height: 630, scale: 2 } as const;
+
+/** Where the words sit, from the top, in CSS pixels, and their sizes: the fish's middle, then the baselines. */
+export const LAYOUT = {
+    fish: { middle: 270, size: 140 },
+    name: { baseline: 432, size: 48 },
+    since: { baseline: 482, size: 24 },
+    site: { inset: 28, size: 20 }
+} as const;
+
+/** The bubbles: a band each side, clear of the fish (8 characters at most, 0.6 em each: 672 px wide) and of the
+ * words under it; a few trails in each, each trail its bubbles one over the other, swaying, growing as they rise, as
+ * in water. */
+const BUBBLES = {
+    bands: [
+        [70, 210],
+        [990, 1130]
+    ],
+    trails: [1, 2],
+    count: [3, 6],
+    start: [440, 540],
+    rise: [42, 74],
+    sway: [-14, 14],
+    size: [14, 20],
+    growth: [1.06, 1.18],
+    /** A trail grows through the round characters (glyphs.ts) from one of `first` up to `last`: past it, a bubble this
+     * big would read as a letter. */
+    glyphs: { first: ['°', 'º'], last: 'o' }
+} as const;
+
+const ROUND = Array.from(GLYPHS.round);
+
+export interface Bubble {
+    /** Its middle, from the left. */
+    x: number;
+    /** Its baseline, from the top. */
+    y: number;
+    size: number;
+    glyph: string;
+}
+
+/** Bubbles for one picture, drawn with `random`: in trails either side of the fish, inside the picture. */
+export function bubbles(random: Random): Bubble[] {
+    return BUBBLES.bands.flatMap((band) =>
+        Array.from({ length: drawCount(random, BUBBLES.trails) }, () => {
+            const x = within(random, band);
+            let y = within(random, BUBBLES.start);
+            let size = within(random, BUBBLES.size);
+            const first = ROUND.indexOf(drawOne(random, BUBBLES.glyphs.first));
+            const last = ROUND.indexOf(BUBBLES.glyphs.last);
+            return Array.from({ length: drawCount(random, BUBBLES.count) }, (_, step) => {
+                const glyph = ROUND[Math.min(first + step, last)] ?? BUBBLES.glyphs.last;
+                const bubble = { x: x + within(random, BUBBLES.sway), y, size, glyph };
+                y -= within(random, BUBBLES.rise);
+                size *= within(random, BUBBLES.growth);
+                return bubble;
+            });
+        }).flat()
+    );
+}
+
+/** The file's name: "asciarium-nemo-12.png", the name folded to ASCII as the word check reads it, a hyphen for any
+ * run of other characters. */
+export function fileName(name: string, number: number): string {
+    const folded = foldName(name)
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+    return `asciarium-${folded || 'fish'}-${number}.png`;
+}

@@ -1,0 +1,234 @@
+// The decor (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in index.html,
+// still without JavaScript. With it, each visit draws their looks anew
+// (docs/adr/0030-the-decor-is-generated-from-rules.md) and sets them moving by Web Animations with concrete keyframes,
+// which the compositor runs (CSS keyframes that read var() ran on the main thread). The floor is the seabed's, which
+// moves its own (src/tank/seabed/). The marine snow is made here: it is motion only. Reduced motion leaves the decor
+// still as drawn; the pause holds every animation where it is.
+import { endless, motionPaused, prefersReducedMotion } from '../../ui/motion.ts';
+import { OVERHANG } from '../bounds.ts';
+import { GLYPHS, glyph } from '../world/glyphs.ts';
+import * as motifs from '../pixel-art/motifs.ts';
+import { motifArt } from '../pixel-art/svg.ts';
+import { screen } from '../screen.ts';
+import { stalk, turns } from '../seabed/pieces.ts';
+import { between, drawCount, within } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
+
+/** How many snow specks fall, on a wide screen and on a phone, drawn once a visit, so a resize keeps them; a third of
+ * them in front, big and out of focus. */
+const SNOW = { wide: [22, 30], phone: [9, 15] } as const;
+
+/** What each visit draws the decor's looks from. Stalks: how many rows high, and where they stand: the far ones each
+ * in its part of the width, in percent, the near ones each this many pixels in from its side. Rays: the first `first`
+ * percent in, each next `gap` further, as the page places them (src/styles/tank/water.css), up to `stray` percent off
+ * its place, slanted and as wide as drawn. The surface: one length of
+ * its wave, in characters, which it drifts by (`startStill`); a run of `~` is drawn at `runs` of the draws, else a
+ * ripple on its own, and a gap of spaces after each, as long as drawn. */
+export const DRAWN = {
+    far: {
+        rows: [9, 16],
+        within: [
+            [8, 42],
+            [58, 92]
+        ]
+    },
+    front: { rows: [8, 13], inset: [8, 70] },
+    ray: { first: 10, gap: 17, stray: 5, slant: [8, 20], width: [160, 260] },
+    wave: { length: 28, runs: 0.75, run: [1, 3], gap: [1, 2] }
+} as const;
+
+/** How the decor moves, drawn for each piece as it starts: kelp leans and rays swing either way by `swing` degrees,
+ * a ray from dim to bright, each over its own `period` each way, in milliseconds, from anywhere in its round trip;
+ * the surface drifts its wave's length in `period`. Snow falls at `near` or `far` pixels a second, from `above` pixels
+ * over the tank to `below` pixels under it, and drifts across by `drift` pixels. */
+const MOTION = {
+    kelp: { swing: [5, 10], period: [4500, 6900] },
+    ray: { swing: [3, 5], dim: 0.35, bright: 0.9, period: [14_000, 24_000] },
+    surface: { period: [24_000, 36_000] },
+    snow: { near: [9, 14], far: [5, 10], above: 30, below: 60, drift: [-20, 20] }
+} as const;
+
+/** A swaying piece's motion, drawn within MOTION: how far it leans or swings either way, in degrees, how long each
+ * way takes, in milliseconds, and its start, anywhere in its round trip (a delay of none down to two ways). */
+export function swayOf(random: Random, kind: 'kelp' | 'ray'): { angle: number; duration: number; delay: number } {
+    const { swing, period } = MOTION[kind];
+    const angle = within(random, swing);
+    const duration = within(random, period);
+    return { angle, duration, delay: -between(random, 0, 2 * duration) };
+}
+
+/** A snow speck's fall down a tank `height` pixels high, drawn within MOTION: how long it takes, in milliseconds, and
+ * how far it drifts across, in pixels. */
+export function fallOf(random: Random, near: boolean, height: number): { duration: number; drift: number } {
+    const { snow } = MOTION;
+    return {
+        duration: ((height + snow.below) / within(random, near ? snow.near : snow.far)) * 1000,
+        drift: within(random, snow.drift)
+    };
+}
+
+/** One length of the surface's wave: runs of one to three `~`, now and then another ripple on its own, a space or two
+ * between them. */
+export function wave(random: Random): string {
+    const { length, runs, run, gap } = DRAWN.wave;
+    let drawn = '';
+    while (drawn.length < length) {
+        drawn += random() < runs ? '~'.repeat(drawCount(random, run)) : glyph(random, GLYPHS.wave);
+        drawn += ' '.repeat(drawCount(random, gap));
+    }
+    return drawn.slice(0, length - 1) + ' ';
+}
+
+/** Draws the decor's looks over the page's own: each stalk's height, turns and place, each ray's place, slant and
+ * width, the surface's wave. */
+function dress(tank: HTMLElement, random: Random): void {
+    [...tank.querySelectorAll('.kelp-far')]
+        .filter((kelp) => kelp instanceof HTMLElement)
+        .forEach((kelp, i) => {
+            kelp.textContent = stalk(drawCount(random, DRAWN.far.rows), turns(random));
+            kelp.style.left = `${within(random, DRAWN.far.within[i % DRAWN.far.within.length]!).toFixed(1)}%`;
+        });
+    [...tank.querySelectorAll('.kelp-front')]
+        .filter((kelp) => kelp instanceof HTMLElement)
+        .forEach((kelp, i) => {
+            kelp.textContent = stalk(drawCount(random, DRAWN.front.rows), turns(random));
+            const inset = within(random, DRAWN.front.inset).toFixed(0);
+            // The first at the left side, the second at the right, its own width in from it
+            kelp.style.left = i === 0 ? `${inset}px` : `calc(100% - ${inset}px - 1ch)`;
+        });
+    [...tank.querySelectorAll('.ray')]
+        .filter((ray) => ray instanceof HTMLElement)
+        .forEach((ray, i) => {
+            const { first, gap, stray } = DRAWN.ray;
+            ray.style.left = `${(first + gap * i + between(random, -stray, stray)).toFixed(1)}%`;
+            ray.style.rotate = `${within(random, DRAWN.ray.slant).toFixed(1)}deg`;
+            ray.style.width = `${within(random, DRAWN.ray.width).toFixed(0)}px`;
+        });
+    const surface = tank.querySelector('.tank-wave');
+    if (surface?.textContent)
+        surface.textContent = wave(random).repeat(Math.round(surface.textContent.length / DRAWN.wave.length));
+}
+
+export interface Decor {
+    /** The tank's new size: the snow falls all the way down, across the whole width. */
+    resize(width: number, height: number): void;
+    /** Follows the pause and reduced motion: call it when either changes. */
+    sync(): void;
+}
+
+export function startDecor(tank: HTMLElement, pixelShare: number): Decor {
+    let width = tank.clientWidth;
+    let height = tank.clientHeight;
+    let still: Animation[] = [];
+    let snow: { element: HTMLElement; animation: Animation }[] = [];
+    const snowCount = { wide: drawCount(Math.random, SNOW.wide), phone: drawCount(Math.random, SNOW.phone) };
+
+    const startStill = () => {
+        // Kelp leans from its foot, each stalk at its own pace
+        for (const kelp of tank.querySelectorAll('.kelp')) {
+            const { angle, duration, delay } = swayOf(Math.random, 'kelp');
+            still.push(
+                endless(kelp, [{ transform: `skewX(${-angle}deg)` }, { transform: `skewX(${angle}deg)` }], {
+                    duration,
+                    delay,
+                    direction: 'alternate',
+                    easing: 'ease-in-out'
+                })
+            );
+        }
+        const { dim, bright } = MOTION.ray;
+        for (const ray of tank.querySelectorAll('.ray')) {
+            const { angle, duration, delay } = swayOf(Math.random, 'ray');
+            still.push(
+                endless(
+                    ray,
+                    [
+                        { transform: `rotate(${(-angle).toFixed(1)}deg)`, opacity: dim },
+                        { transform: `rotate(${angle.toFixed(1)}deg)`, opacity: bright }
+                    ],
+                    { duration, delay, direction: 'alternate', easing: 'ease-in-out' }
+                )
+            );
+        }
+        // The surface drifts by one length of its wave, then starts again
+        const surface = tank.querySelector('.tank-wave');
+        if (surface)
+            still.push(
+                endless(
+                    surface,
+                    [{ transform: 'translateX(0)' }, { transform: `translateX(-${DRAWN.wave.length}ch)` }],
+                    { duration: within(Math.random, MOTION.surface.period) }
+                )
+            );
+    };
+
+    const stopSnow = () => {
+        for (const { element, animation } of snow) {
+            animation.cancel();
+            element.remove();
+        }
+        snow = [];
+    };
+
+    const startSnow = () => {
+        const mid = tank.querySelector('.plane-mid');
+        const front = tank.querySelector('.plane-front');
+        if (!mid || !front) return;
+        const count = snowCount[screen()];
+        const { above, below } = MOTION.snow;
+        for (let i = 0; i < count; i++) {
+            const near = i % 3 === 0;
+            const element = document.createElement('span');
+            element.className = 'snow';
+            // Near, a round speck; further, any speck, in characters or now and then in pixels, by the visit's share
+            if (!near && Math.random() < pixelShare) element.append(motifArt(motifs.speck(Math.random)));
+            else element.textContent = glyph(Math.random, near ? GLYPHS.bead : GLYPHS.speck);
+            (near ? front : mid).append(element);
+            // Across the tank's width, in its plane, which overhangs the tank
+            const x = OVERHANG + between(Math.random, 0, width);
+            // The near specks fall faster
+            const { duration, drift } = fallOf(Math.random, near, height);
+            const animation = endless(
+                element,
+                [
+                    { transform: `translate(${x.toFixed(0)}px, -${above}px)` },
+                    { transform: `translate(${(x + drift).toFixed(0)}px, ${height + below}px)` }
+                ],
+                { duration, delay: -between(Math.random, 0, duration) }
+            );
+            snow.push({ element, animation });
+        }
+    };
+
+    const stopAll = () => {
+        for (const animation of still) animation.cancel();
+        still = [];
+        stopSnow();
+    };
+
+    const sync = () => {
+        if (prefersReducedMotion()) return stopAll();
+        if (still.length === 0) {
+            startStill();
+            startSnow();
+        }
+        const paused = motionPaused();
+        for (const running of [...still, ...snow.map((speck) => speck.animation)])
+            if (paused) running.pause();
+            else running.play();
+    };
+
+    dress(tank, Math.random);
+    sync();
+    return {
+        resize(nextWidth, nextHeight) {
+            if (nextWidth === width && nextHeight === height) return;
+            width = nextWidth;
+            height = nextHeight;
+            if (still.length === 0) return;
+            stopSnow();
+            startSnow();
+        },
+        sync
+    };
+}

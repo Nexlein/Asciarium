@@ -1,30 +1,634 @@
 <!doctype html>
 <!--
-    Asciarium's page: a placeholder until the tank and the fish maker land (docs/architecture.md).
+    The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/. Each text is a
+    key of src/i18n/ between double braces; the bar mark takes src/ui/bar.html, the seo mark the canonical and
+    alternate links and the share preview's tags, which repeat the title and description. vite-plugins/head.ts adds
+    the head script, the icons, the theme-color metas and the font preloads.
 -->
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Asciarium · nexlein.dev</title>
-        <meta
-            name="description"
-            content="A shared ASCII aquarium: every visitor adds one fish, everyone watches them swim. Opening soon."
-        />
-        <link rel="canonical" href="https://asciarium.nexlein.dev/" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <meta name="theme-color" content="#0a0e14" media="(prefers-color-scheme: dark)" />
-        <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" />
-        <link rel="stylesheet" href="/src/styles/base.css" />
+        <title>{{page.title}}</title>
+        <meta name="description" content="{{page.description}}" />
+        <!-- seo -->
+        <link rel="stylesheet" href="/src/styles/tank.css" />
+        <link rel="stylesheet" href="/src/styles/seabed.css" />
+        <link rel="stylesheet" href="/src/styles/descent.css" />
+        <script type="module" src="/src/pages/home.ts"></script>
     </head>
 
-    <body>
-        <main class="soon">
-            <pre class="soon-fish" aria-hidden="true">&gt;&lt;(((°&gt;</pre>
-            <h1 class="soon-title">asciarium</h1>
-            <p>An ASCII aquarium where every visitor adds one fish. Opening soon.</p>
-            <p lang="fr">Un aquarium ASCII où chaque visiteur ajoute son poisson. Ouverture prochaine.</p>
-            <a class="soon-home" href="https://nexlein.dev">nexlein.dev</a>
+    <body class="home">
+        <a class="skip" href="#tank">{{page.skip}}</a>
+        <!-- bar -->
+
+        <main class="tank" id="tank">
+            <!-- The decor: still without JavaScript; src/tank/draw/decor.ts sets it moving. Planes back to front -->
+            <!-- The sky the page arrives from, out of sight above the water (src/tank/draw/descent-view.ts) -->
+            <div class="descent-sky" aria-hidden="true"></div>
+            <div class="tank-rays" aria-hidden="true">
+                <div class="ray"></div>
+                <div class="ray"></div>
+                <div class="ray"></div>
+                <div class="ray"></div>
+                <div class="ray"></div>
+            </div>
+            <canvas class="tank-light" aria-hidden="true"></canvas>
+            <div class="plane plane-far" aria-hidden="true">
+                <pre class="kelp kelp-far kelp-far-1">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+                <pre class="kelp kelp-far kelp-far-2">
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+            </div>
+            <div class="plane plane-mid" aria-hidden="true"></div>
+            <div class="plane plane-floor" aria-hidden="true">
+                <pre class="dunes">
+       . ...   .                    ..      . .  ..  ..... .                                                                                       .  .  .  .    ..  .               . .    .. . ...  .                                                                                             ...  .      .. ..  ..                .  ..   ...   .                                                                                           . ..
+.,,..:,,::.::,.:.,,:::.:,.,.::.:...,....,,,,.,,,,:...,,,...:.,,..:.,,.                                                                   ..:..,,..,,,,:,:,,.::,..:::,:.:.:.,,,,,,.:,::,..:,.,,.,:::.:..:...,.,.:,..:                                                                   :..,..:,,:,.,.,,.....:,:,.,,,.,,.,.,...,:,..,,.:::.,:..:,:,.,:::.,.,,..:.::,                                                                   ,.::,,::::...,:..:
+;;.`,:;`';``:`.:;:;'`'``'',`.:,`;'``;:.`:;`'`...'''::;''':,::`,;',''.',::::`..```:``,'`;;,:,.;,'.`'```;.',,;;:`;:,`:':,;','`''.;`.,,;::'...`;,;:,;.;'::,.``:;'...,.`';'.;,,'::.`''':.`',,,`,:,`:;``,`,',:.:'::;:.;`.`:'',';','`';.::'';,;;,`;.`.,';;;:,,.'';':,:`.;,':,:;':`.,..'',,:'';:;,''`;;,;';;;`':;``'':.,';'`:,',,,.:.:.:`..:.,:,'.;..,'.``:,`:','':':',;``'::.:`.;..;,..;;.,`,;:';';,,.'..`,`.:,';;'`:;:.`;',;:'.::.;':;;,:`:..'``:`::,.;':,:'`</pre>
+                <pre class="rock rock-left">            _.--~~--._
+        _.-'<span class="rock-fill">::::::::::</span>'-._
+     .-'<span class="rock-fill">::::::::::::::::::::</span>'-.__
+   _/<span class="rock-fill">:::::::::::::::::::::::::::::</span>'-.
+ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
+                <pre class="rock rock-right">              _.-'<span class="rock-fill">::::::::::</span>'-._
+       __.-'<span class="rock-fill">::::::::::::::::::::</span>'-.
+   .-'<span class="rock-fill">:::::::::::::::::::::::::::::</span>\_
+_/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
+                <div class="anemone anemone-1">
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <span class="anemone-core">@</span>
+                </div>
+                <div class="anemone anemone-2">
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <span class="anemone-core">@</span>
+                </div>
+                <div class="anemone anemone-3">
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <span class="anemone-core">@</span>
+                </div>
+                <div class="anemone anemone-4">
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <pre class="tentacle"><span class="tentacle-tip">°</span>
+|
+|
+|</pre>
+                    <span class="anemone-core">@</span>
+                </div>
+                <pre class="kelp kelp-1">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-2">
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-3">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-4">
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-5">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-6">
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+                <pre class="kelp kelp-7">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+                <pre class="kelp kelp-8">
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+                <pre class="kelp kelp-9">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+            </div>
+            <div class="plane plane-near" aria-hidden="true"></div>
+            <div class="plane plane-front" aria-hidden="true">
+                <pre class="kelp kelp-front kelp-front-1">
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(
+)</pre>
+                <pre class="kelp kelp-front kelp-front-2">
+)
+(
+)
+(
+)
+(
+)
+(
+)
+(</pre>
+            </div>
+            <div class="tank-surface" aria-hidden="true">
+                <pre class="tank-wave">
+~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ ~ ~~ ~~~ - ~ ~~ ~ ~~~ ~~ -~ </pre>
+            </div>
+            <div class="descent-sea" aria-hidden="true"></div>
+            <div class="tank-vignette" aria-hidden="true"></div>
+            <div class="descent-rush" aria-hidden="true"></div>
+            <div class="descent-splash" aria-hidden="true"></div>
+            <div class="intro">
+                <!-- The name, drawn: shown on a screen larger than a phone, where the h1 under it is read but not seen
+                     (src/styles/tank/words.css) -->
+                <pre class="intro-art" aria-hidden="true">
+    _               _            _
+   / \    ___   ___(_) __ _ _ __(_)_   _ _ __ ___
+  / _ \  / __| / __| |/ _` | '__| | | | | '_ ` _ \
+ / ___ \ \__ \| (__| | (_| | |  | | |_| | | | | | |
+/_/   \_\|___/ \___|_|\__,_|_|  |_|\__,_|_| |_| |_|</pre>
+                <h1 class="intro-title" translate="no">Asciarium</h1>
+                <p class="intro-text">{{page.intro}}</p>
+                <p class="no-js">{{page.noScript}}</p>
+                <!-- The count, the button to make a fish or the one to change its links, and the one to the list of
+                     fish: shown once the fish are in, the first only while this browser has none, the second while its
+                     fish swims (src/tank/maker/maker.ts, src/tank/panes/my-links.ts, src/tank/list/list.ts). The count
+                     is a status line, so screen readers hear the fish come in, or the line that says they could not.
+                     The one to feed the fish, shown with the script unless motion is reduced
+                     (src/tank/panes/feed-button.ts), comes before the list's: the list's button stays next to its list,
+                     which Shift+Tab goes back from -->
+                <div class="intro-fish">
+                    <p class="intro-count" role="status"></p>
+                    <button
+                        type="button"
+                        class="pill pill-strong intro-make"
+                        aria-expanded="false"
+                        aria-controls="fish-maker"
+                        hidden
+                    >
+                        <span class="bracket" aria-hidden="true"></span>
+                        {{maker.make}}
+                        <span class="bracket" aria-hidden="true"></span>
+                    </button>
+                    <button
+                        type="button"
+                        class="pill intro-links"
+                        aria-expanded="false"
+                        aria-controls="my-links"
+                        hidden
+                    >
+                        <span class="bracket" aria-hidden="true"></span>
+                        {{links.edit}}
+                        <span class="bracket" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" class="pill intro-feed" hidden>
+                        <span class="bracket" aria-hidden="true"></span>
+                        <span class="pill-icon"></span>
+                        {{tank.feed}}
+                        <span class="bracket" aria-hidden="true"></span>
+                    </button>
+                    <button
+                        type="button"
+                        class="pill intro-list"
+                        aria-expanded="false"
+                        aria-controls="fish-list"
+                        hidden
+                    >
+                        <span class="bracket" aria-hidden="true"></span>
+                        <span class="intro-list-full">{{tank.list}}</span>
+                        <span class="intro-list-short" aria-hidden="true">{{tank.listShort}}</span>
+                        <span class="intro-list-chevron" aria-hidden="true"></span>
+                        <span class="bracket" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <!-- Where the visitor's own fish stands: just made, hidden by reports, or removed. It takes the focus
+                     when the maker goes and the list's button is not there -->
+                <p class="intro-own" role="status" tabindex="-1"></p>
+                <!-- The fish the page's link names (?fish=, src/tank/card/fish-link.ts): here, or no longer in
+                     the tank -->
+                <p class="intro-linked" role="status"></p>
+                <!-- What a first visit can do that no button shows (src/tank/panes/hint.ts), shown once the fish are
+                     in, where a pane hangs; an open pane covers it. Each line in words for a mouse and for a finger,
+                     one shown as the screen's pointer is; the line for food only while its button shows (hint.ts). A
+                     line ticks as the visitor does it, said "Done." to screen readers then -->
+                <section class="hint glass" aria-label="{{hint.label}}" hidden>
+                    <span class="hint-bubbles" aria-hidden="true"><span>°</span><span>o</span><span>O</span></span>
+                    <ul class="hint-steps" role="list">
+                        <li class="hint-look">
+                            <span class="hint-box" aria-hidden="true"><span class="hint-mark"></span></span>
+                            <span class="visually-hidden hint-said">{{hint.done}}</span>
+                            <span class="hint-mouse">{{hint.look}}</span>
+                            <span class="hint-touch"
+                                >{{hint.lookTouch}}<span class="visually-hidden">{{hint.orList}}</span></span
+                            >
+                        </li>
+                        <li class="hint-feed">
+                            <span class="hint-box" aria-hidden="true"><span class="hint-mark"></span></span>
+                            <span class="visually-hidden hint-said">{{hint.done}}</span>
+                            <span class="hint-mouse">{{hint.feed}}</span>
+                            <span class="hint-touch">{{hint.feedTouch}}</span>
+                        </li>
+                    </ul>
+                    <button type="button" class="pill hint-close">
+                        <span class="bracket" aria-hidden="true"></span>
+                        {{hint.close}}
+                        <span class="bracket" aria-hidden="true"></span>
+                    </button>
+                </section>
+                <div class="fish-list glass" hidden>
+                    <!-- Finding a fish by its maker's LinkedIn or GitHub link (src/tank/list/search.ts): the line says
+                         what came of a search, the fish found follow it, and the one chosen comes into the tank -->
+                    <form class="fish-search" role="search" novalidate>
+                        <label class="fish-search-label" for="fish-search">{{tank.searchLabel}}</label>
+                        <div class="fish-search-line">
+                            <input
+                                class="link-field fish-search-field"
+                                id="fish-search"
+                                type="search"
+                                name="link"
+                                placeholder="{{tank.searchPrompt}}"
+                                autocomplete="off"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                inputmode="url"
+                                enterkeyhint="search"
+                                aria-describedby="fish-search-said"
+                            />
+                            <button type="submit" class="pill fish-search-go">
+                                <span class="bracket" aria-hidden="true"></span>
+                                {{tank.search}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                        <p class="fish-search-said" id="fish-search-said" role="status"></p>
+                        <ul class="fish-search-rows" role="list" aria-label="{{tank.searchResults}}" hidden></ul>
+                    </form>
+                    <!-- The rows and the links scroll together when they pass the pane's room, the foot kept in
+                         sight (src/styles/tank/panes.css); tabindex="-1" here and on the rows keeps Firefox from adding
+                         a Tab stop for a box that scrolls -->
+                    <div class="fish-list-body" tabindex="-1">
+                        <!-- Its rows take the Tab stop (src/tank/list/list.ts) -->
+                        <ul
+                            class="fish-list-rows"
+                            id="fish-list"
+                            role="listbox"
+                            aria-label="{{tank.list}}"
+                            tabindex="-1"
+                        ></ul>
+                        <!-- The links of the fish chosen, when it has any (src/tank/card/link-rows.ts) -->
+                        <div class="fish-list-links" hidden></div>
+                    </div>
+                    <!-- Downloading the picture of the fish chosen (src/tank/card/download.ts), copying its link
+                         (src/tank/card/fish-link.ts), said in the line after them; reporting it, while the visitor's
+                         own fish swims: asked again first -->
+                    <div class="fish-list-foot">
+                        <div class="fish-list-actions">
+                            <button type="button" class="pill fish-download">
+                                <span class="bracket" aria-hidden="true"></span>
+                                <span class="pill-icon"></span>
+                                {{tank.download}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" class="pill fish-copy">
+                                <span class="bracket" aria-hidden="true"></span>
+                                <span class="pill-icon"></span>
+                                {{tank.copyLink}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" class="pill report" hidden>
+                                <span class="bracket" aria-hidden="true"></span>
+                                {{tank.report}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                        <div class="report-ask" role="group" aria-labelledby="report-question" hidden>
+                            <p class="report-question" id="report-question"></p>
+                            <div class="report-answers">
+                                <button type="button" class="pill pill-strong report-yes">
+                                    <span class="bracket" aria-hidden="true"></span>
+                                    {{tank.reportYes}}
+                                    <span class="bracket" aria-hidden="true"></span>
+                                </button>
+                                <button type="button" class="pill report-no">
+                                    <span class="bracket" aria-hidden="true"></span>
+                                    {{tank.reportNo}}
+                                    <span class="bracket" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="report-said" role="status"></p>
+                        <p class="visually-hidden fish-copied" role="status"></p>
+                    </div>
+                </div>
+                <!-- Making the visitor's fish: the fields are built from the lists of parts
+                     (src/tank/maker/maker-fields.ts) -->
+                <form class="fish-maker glass" id="fish-maker" aria-label="{{maker.title}}" novalidate hidden>
+                    <div class="maker-top">
+                        <!-- Pixel icons (src/tank/pixel-art/icons.ts) either side of the name: the links' tab, first
+                             so the focus meets it before the name, as the eye does; and the die -->
+                        <button type="button" class="pill maker-links" title="{{links.tab}}">
+                            <span class="bracket" aria-hidden="true"></span>
+                            <span class="maker-icon"></span>
+                            <span class="bracket" aria-hidden="true"></span>
+                        </button>
+                        <!-- The fish as it is made, a tab per part (src/tank/maker/maker-stage.ts), its name
+                             under it -->
+                        <span class="maker-fish"></span>
+                        <div class="maker-naming"></div>
+                        <button
+                            type="button"
+                            class="pill maker-surprise"
+                            aria-label="{{maker.random}}"
+                            title="{{maker.random}}"
+                        >
+                            <span class="bracket" aria-hidden="true"></span>
+                            <span class="maker-icon"></span>
+                            <span class="bracket" aria-hidden="true"></span>
+                        </button>
+                        <!-- The fish drawn, part by part: its characters are hidden, its tabs say only the parts -->
+                        <p class="visually-hidden maker-surprise-said" aria-live="polite"></p>
+                    </div>
+                    <div class="maker-fields"></div>
+                    <!-- Filled only by scripts: no one sees it, and it takes no focus -->
+                    <div class="visually-hidden maker-trap" aria-hidden="true">
+                        <input type="text" name="reef" tabindex="-1" autocomplete="off" />
+                    </div>
+                    <div class="maker-foot">
+                        <p class="maker-said" role="status"></p>
+                        <div class="maker-actions">
+                            <button type="submit" class="pill pill-strong maker-send">
+                                <span class="bracket" aria-hidden="true"></span>
+                                {{maker.send}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" class="pill maker-cancel">
+                                <span class="bracket" aria-hidden="true"></span>
+                                {{maker.cancel}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                        <!-- What the tank keeps, before the fish is sent: the legal page, in a new tab so the fish
+                             half made is kept -->
+                        <a class="maker-legal" href="{{link.legal}}" target="_blank" rel="noopener"
+                            >{{maker.legal}} <span class="visually-hidden">{{links.newTab}}</span></a
+                        >
+                    </div>
+                </form>
+                <!-- The links of the visitor's own fish, while it swims: the fields are built from the kinds of links
+                     (src/tank/panes/my-links.ts) -->
+                <form class="links-pane glass" id="my-links" aria-label="{{links.edit}}" novalidate hidden>
+                    <!-- The fish whose links they are: a picture, its words are the pane's -->
+                    <div class="links-top" translate="no" aria-hidden="true">
+                        <span class="links-fish"></span>
+                        <span class="links-name"></span>
+                    </div>
+                    <div class="links-fields"></div>
+                    <div class="links-foot">
+                        <p class="links-said" role="status"></p>
+                        <div class="links-actions">
+                            <button type="submit" class="pill pill-strong links-save">
+                                <span class="bracket" aria-hidden="true"></span>
+                                {{links.save}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" class="pill links-close">
+                                <span class="bracket" aria-hidden="true"></span>
+                                {{links.close}}
+                                <span class="bracket" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                <p class="visually-hidden intro-described"></p>
+                <!-- How many fish came to a pinch of food, said a moment after it fell in
+                     (src/tank/panes/feed-button.ts) -->
+                <p class="visually-hidden intro-fed" role="status"></p>
+            </div>
         </main>
+
+        <footer class="foot">
+            <a href="{{link.portfolio}}">{{page.footer}}</a>
+            <a href="{{link.legal}}">{{page.legal}}</a>
+        </footer>
     </body>
 </html>

@@ -1,0 +1,18 @@
+/*
+ * The tank (index.html): the water fills the window, seen through the glass at night (docs/design.md). Light from
+ * above, then planes back to front: far, middle (fish), floor, near (fish, bubbles), front (out of focus). Every
+ * piece here is still; src/tank/draw/decor.ts sets the decor moving, src/tank/tank.ts the rest. Colours: tokens.css.
+ * One file per job, in the order of the cascade: reduced motion and a phone last, after the rules they override.
+ * The page base first, here and not in a <link> of its own: the tank's page then loads one stylesheet.
+ */
+
+@import './base.css';
+@import './cursors.css';
+@import './tank/water.css';
+@import './tank/creatures.css';
+@import './tank/card.css';
+@import './tank/words.css';
+@import './tank/panes.css';
+@import './tank/maker.css';
+@import './tank/links.css';
+@import './tank/motion-and-phone.css';

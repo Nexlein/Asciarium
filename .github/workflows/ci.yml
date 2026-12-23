@@ -25,12 +25,12 @@ jobs:
 
             - uses: ./.github/actions/setup
 
-            # actionlint, shellcheck and zizmor for npm run lint:tooling, gitleaks for the secret scan, at the versions in
-            # mise.toml
+            # actionlint, shellcheck and zizmor for npm run lint:tooling, gitleaks for the secret scan, at the versions
+            # in mise.toml
             - name: Check tools
               # The version calls fail the step if a tool is not on PATH (actionlint would skip shellcheck silently)
               run: |
-                  mise install actionlint shellcheck zizmor gitleaks
+                  mise install aqua:rhysd/actionlint shellcheck zizmor gitleaks
                   actionlint --version && shellcheck --version && zizmor --version && gitleaks version
               env:
                   GITHUB_TOKEN: ${{ github.token }} # mise resolves the tools on GitHub: avoids the anonymous rate limit
@@ -40,10 +40,29 @@ jobs:
             - name: Secret scan
               run: gitleaks git --redact --no-banner --verbose
 
+            # Docker Hub limits pulls per address, and the runners share theirs: its 429s and 504s failed the check
+            # below. The Docker daemon pulls the Redis and SRH images through Google's cache of Docker Hub, and from
+            # Docker Hub when the cache lacks one; their digests (config/redis-test.yml) pin the bytes either way
+            # (https://docs.cloud.google.com/artifact-registry/docs/pull-cached-dockerhub-images)
+            - name: Docker Hub through its mirror
+              run: |
+                  config=$(sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}')
+                  echo "$config" | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' |
+                      sudo tee /etc/docker/daemon.json > /dev/null
+                  sudo systemctl restart docker
+                  docker info --format '{{json .RegistryConfig.Mirrors}}' | grep --fixed-strings mirror.gcr.io
+
             # The same command as locally (package.json): audit, then check:fast (format, lint, tooling lint, dead code,
-            # typecheck, unit tests). It stops at the first that fails
+            # typecheck, unit tests). It stops at the first that fails. scripts/test-redis.ts runs it with Redis behind
+            # SRH, the stand-in for Upstash's REST API, up in Docker (config/redis-test.yml), as npm run test:redis does
+            # locally: the Redis store's tests (server/store/redis.test.ts) run against them, once
             - name: Check
-              run: npm run check
+              run: npm run test:redis -- check
+
+            # The pre-commit hook regenerates .claude/codemap.md, but hooks do not run everywhere (the web editor,
+            # Renovate, a Git worktree without its .husky/_): a map that no longer matches the code fails here
+            - name: Code map up to date
+              run: npm run codemap && git diff --exit-code .claude/codemap.md
 
             # zizmor's online audits, which need the GitHub API: impostor commits, known-vulnerable actions, stale refs
             - name: Workflow security, online
@@ -51,19 +70,12 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
 
-            # Typecheck already ran: only the bundle is left (npm run build would run tsc again)
             - name: Build
-              run: npx vite build
+              run: npm run build
 
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              with:
-                  name: dist
-                  path: dist
-                  retention-days: 7
-
+    # The browser jobs build dist/ themselves (under a second) rather than wait for the job above
     lighthouse:
         name: Lighthouse
-        needs: check
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -73,25 +85,27 @@ jobs:
 
             - uses: ./.github/actions/setup
 
-            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-              with:
-                  name: dist
-                  path: dist
+            - name: Build
+              run: npm run build
 
-            # Audits pages from dist/ served by vite preview with the production headers, CSP included (median of 3
-            # runs): accessibility, best practices and SEO must stay >= 95, performance >= 85 (it scores 94 to 99
-            # locally; the margin is for shared CI runners).
-            - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
+            # Audits pages from dist/ served by vite preview with the production headers, CSP included, its store
+            # filled with 60 fish so the tank swims: PREVIEW_FISH (vite-plugins/api.ts), which the preview lhci starts
+            # inherits from this step. Median of 3 runs: accessibility, best practices and SEO must stay >= 95,
+            # performance >= 85 (an empty tank scored 94 to 99 locally; the margin is for shared CI runners).
+            - uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # 13.8.0
               with:
                   configPath: ./config/lighthouserc.json
                   uploadArtifacts: true
+              env:
+                  PREVIEW_FISH: 60
 
-    # One job per engine, in parallel: each installs only its browser. "Browser tests" below is the check main requires
+    # One job per engine, in parallel, in Playwright's image (scripts/playwright-image.ts pins it): it carries the three
+    # browsers and their system packages, so nothing installs them through apt. WebKit's two projects run in a job each:
+    # together they took up to 14 minutes. "Browser tests" below is the check main requires
     e2e:
         name: Browser tests (${{ matrix.engine }})
-        needs: check
         runs-on: ubuntu-latest
-        # About 4 minutes; the margin is for the Ubuntu mirror, which can take 14 minutes for the browsers' packages
+        # Every step keeps its own limit below: this one only backs them up
         timeout-minutes: 30
         strategy:
             fail-fast: false # a failure in one engine still shows the others' results
@@ -103,27 +117,33 @@ jobs:
                       projects: --project=firefox
                     - engine: webkit
                       projects: --project=webkit
+                    - engine: webkit-mobile
+                      projects: --project=webkit-mobile
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
 
+            # First: the pull script below runs on mise's Node
             - uses: ./.github/actions/setup
 
-            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-              with:
-                  name: dist
-                  path: dist
+            # A step of its own, not the job's container: GitHub pulls a container's image before any step, where no
+            # step limit reaches and nothing retries, and a stuck pull held this job until its limit (runs 49365198455,
+            # 49319056260). The script kills a stuck pull and tries again
+            - name: Pull Playwright's image
+              timeout-minutes: 8
+              run: node scripts/playwright-image.ts pull
 
-            - uses: ./.github/actions/browsers
-              with:
-                  browsers: ${{ matrix.engine }}
+            - name: Build
+              run: npm run build
 
-            # Against the production build, served with the production headers (playwright.config.ts)
+            # Against the production build, served with the production headers (playwright.config.ts), in the image
+            # pulled above: the workspace mounted, the runner's user, the network on
             - name: Run Playwright
+              timeout-minutes: 20
               run: |
                   # shellcheck disable=SC2086 # unquoted on purpose: one argument per project
-                  npx playwright test $PROJECTS
+                  node scripts/playwright-image.ts test $PROJECTS
               env:
                   PROJECTS: ${{ matrix.projects }}
 
@@ -146,3 +166,37 @@ jobs:
               run: test "$RESULT" = success
               env:
                   RESULT: ${{ needs.e2e.result }}
+
+    # Screenshots of each page and of the list at work against e2e/visual.spec.ts-snapshots/, in Playwright's image
+    # (scripts/visual.ts runs it in Docker, with no network). A required check on main (docs/checks.md)
+    visual:
+        name: Visual
+        runs-on: ubuntu-latest
+        # Under a minute once the image is pulled; the pull keeps its own limit below
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: ./.github/actions/setup
+
+            # As in the browser tests: a stuck pull is killed and tried again, within this step's limit
+            - name: Pull Playwright's image
+              timeout-minutes: 8
+              run: node scripts/playwright-image.ts pull
+
+            # The same command as locally: build, then compare
+            - name: Compare screenshots
+              timeout-minutes: 10
+              run: npm run test:visual
+
+            # Per failed shot: expected, actual and diff images, also side by side in the HTML report
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: failure()
+              with:
+                  name: visual-diff
+                  path: |
+                      test-results
+                      playwright-report
+                  retention-days: 7
