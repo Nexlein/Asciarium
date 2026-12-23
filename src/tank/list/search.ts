@@ -56,7 +56,7 @@ export function createSearch(parts: SearchParts, lang: Lang, to: SearchHandlers)
     // reported if the visitor reported it before a swap took it out
     const row = (fish: Fish, now: number) => {
         const member = to.cast().find((swimming) => swimming.fish.id === fish.id) ?? {
-            ...stranger(fish),
+            ...stranger(fish, Math.random),
             reported: to.reported(fish.id)
         };
         const item = document.createElement('li');

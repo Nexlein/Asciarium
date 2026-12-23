@@ -37,9 +37,10 @@ export interface Figure {
  * the `vivid` factor. Within these the figures keep their contrast, in both themes. */
 export const STRAY = { light: 0.04, vivid: [0.75, 1.2] } as const;
 
-/** A palette for a figure: each dye in a hue drawn within its ranges, each degree of them as likely, so a narrow
- * range is not drawn as often as a wide one; the whole a little lighter or darker, more or less vivid. */
-export function colour({ dyes, fixed }: Figure, random: Random): Palette {
+/** A palette for a figure's dyes, or a crown's (src/tank/draw/crown.ts): each in a hue drawn within its ranges, each
+ * degree of them as likely, so a narrow range is not drawn as often as a wide one; the whole a little lighter or
+ * darker, more or less vivid. */
+export function colour({ dyes, fixed }: Pick<Figure, 'dyes' | 'fixed'>, random: Random): Palette {
     const light = between(random, -STRAY.light, STRAY.light);
     const vivid = within(random, STRAY.vivid);
     const palette: Record<string, string> = { ...fixed };

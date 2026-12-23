@@ -4,11 +4,13 @@
 import { fishSegments, turned } from '../../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../../shared/fish.ts';
 import { isOwners } from '../../../shared/owner.ts';
+import type { Crown } from './crown.ts';
 import type { Bone } from './king.ts';
-import { KING } from './king.ts';
+import { kingOf } from './king.ts';
 
-/** A fish to draw: its parts, and its number if it has one yet (one being made has none). */
-export type Look = FishParts & { number?: number };
+/** A fish to draw: its parts, its number if it has one yet (one being made has none), and the number the owner's is
+ * dressed by (Dressed, src/tank/world/cast.ts). */
+export type Look = FishParts & { number?: number; dress?: number | undefined };
 
 /** A character of a line, and the bone it carries, if any, with the way that one faces. */
 export interface Glyph {
@@ -29,7 +31,7 @@ export function lineOf(fish: Look, facing: 'right' | 'left'): Run[] {
             colour,
             glyphs: Array.from(text, (character) => ({ character }))
         }));
-    const right = KING.map(({ character, part, bone }) => ({
+    const right = kingOf(fish.dress ?? 0).map(({ character, part, bone }) => ({
         colour: fish.colours[part],
         glyphs: [
             {
@@ -43,6 +45,12 @@ export function lineOf(fish: Look, facing: 'right' | 'left'): Run[] {
 
 /** These characters as text. */
 export const textOf = (glyphs: readonly Glyph[]): string => glyphs.map(({ character }) => character).join('');
+
+/** The crown a line wears: the owner's fish's; none on another's. */
+export function crownOf(line: readonly Pick<Run, 'glyphs'>[]): Crown | undefined {
+    const skull = line.flatMap(({ glyphs }) => glyphs).find(({ bone }) => bone?.kind === 'skull')?.bone;
+    return skull?.kind === 'skull' ? skull.crown : undefined;
+}
 
 /** How many characters the fish's line has. */
 export function lengthOf(fish: Look): number {

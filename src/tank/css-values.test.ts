@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest';
 import { OVERHANG, SURFACE } from './bounds.ts';
 import { BUBBLE_INK, WATER } from './card/download.ts';
 import { DRAWN } from './draw/decor.ts';
-import { CROWN, RIB } from './draw/king.ts';
+import { CROWN } from './draw/crown.ts';
+import { RIB } from './draw/king.ts';
 import { FISH_WEIGHT, NAME, TAG } from './draw/render.ts';
 import { HANDHELD } from './world/screen-kind.ts';
 
@@ -122,13 +123,16 @@ describe('the values written in TypeScript and in CSS', () => {
     });
 
     it("set the crown of the owner's fish in the page as CROWN sets it on his picture, and its mirror", () => {
-        const crown = { width: `${CROWN.width}em`, top: `${CROWN.top}em`, left: `${CROWN.left}em` };
-        expect(rule(king, '.crown')).toMatchObject({ ...crown, rotate: `-${CROWN.lean}deg` });
-        expect(rule(king, "[data-facing='left'] > .crown")).toEqual({
-            right: crown.left,
-            left: 'auto',
-            rotate: `${CROWN.lean}deg`
+        expect(rule(king, '.crown')).toMatchObject({ top: `${CROWN.down}em`, left: `${CROWN.along}em` });
+        expect(rule(king, "[data-facing='left'] > .crown").left).toBe(`calc(100% - ${CROWN.along}em)`);
+        expect(rule(king, '.crown-pixels').width).toBe(`calc(var(--columns) * ${CROWN.pixel}em)`);
+        expect(rule(king, '.crown-mark::before')).toMatchObject({
+            'font-size': `${CROWN.font}em`,
+            'line-height': '1',
+            '-webkit-text-stroke': `${CROWN.stroke}em`
         });
+        // A line an em high holds the mono font's baseline 0.875 em down it: 1.025 em over it, 0.275 em under it
+        expect(rule(king, '.crown-mark').bottom).toBe(`calc(var(--y) - ${0.125 * CROWN.font}em)`);
     });
 
     it('draw the fish at the weight render.ts measures', () => {

@@ -40,7 +40,13 @@ export const GLYPHS = {
     /** The water's surface. */
     wave: '~-_.',
     /** What a stalk of kelp winds with, its two turns: parentheses, braces or brackets. */
-    turns: ['()', '{}', '[]']
+    turns: ['()', '{}', '[]'],
+    /** The crown of the owner's fish (src/tank/draw/crown.ts): its side points, a pair, each opening upward; what
+     * stands between them, a point or a jewel; its band. */
+    crownSides: ['\\/', 'vv', 'VV', 'ww', 'WW', 'YY'],
+    crownPoint: 'vVwWY^',
+    crownJewel: '*°+',
+    crownBand: '─═'
 } as const;
 
 /** One character of a family. */

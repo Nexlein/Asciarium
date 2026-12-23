@@ -50,22 +50,85 @@
     text-shadow: 0 0 0.5em currentColor;
 }
 
-/* The crown, square pixels on the skull: CROWN in src/tank/draw/king.ts */
+/* The crown on the skull, drawn anew at each visit (src/tank/draw/crown.ts): a point, the middle of its foot, which its
+   pieces stand on, leaning back; the measures are CROWN's there. Swimming left, it leans the other way */
 .crown {
     position: absolute;
-    top: -0.5em;
-    left: 0.22em;
-    width: 0.86em;
-    height: auto;
-    overflow: visible;
-    rotate: -9deg;
-    shape-rendering: crispEdges;
+    top: 0.07em;
+    left: 0.69em;
+    width: 0;
+    height: 0;
+    rotate: calc(-1 * var(--back));
 }
 
 [data-facing='left'] > .crown {
-    right: 0.22em;
-    left: auto;
-    rotate: 9deg;
+    left: calc(100% - 0.69em);
+    rotate: var(--back);
+}
+
+/* In pixels, as wide as its columns */
+.crown > svg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: auto;
+    overflow: visible;
+    translate: -50% 0;
+    shape-rendering: crispEdges;
+}
+
+.crown-pixels {
+    width: calc(var(--columns) * 0.096em);
+}
+
+/* In characters, bolder than the font has them: each stands on its baseline, 0.125 em over the foot of its line */
+.crown-mark {
+    position: absolute;
+    bottom: calc(var(--y) - 0.0725em);
+    left: var(--x);
+    translate: -50% 0;
+}
+
+.crown-mark:not(.fish-part) {
+    color: var(--gold-crown);
+}
+
+.crown-mark::before {
+    display: block;
+    font-size: 0.58em;
+    line-height: 1;
+    -webkit-text-stroke: 0.05em;
+    content: attr(data-character);
+}
+
+/* Light glints on its tips now and then, at times of their own */
+.crown > .crown-glint {
+    bottom: var(--y);
+    left: var(--x);
+    width: 0.42em;
+    opacity: 0;
+    translate: -50% 50%;
+    filter: drop-shadow(0 0 0.08em var(--gold));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.still) .crown-glint {
+        animation: crown-glint var(--every) var(--after) infinite;
+    }
+}
+
+@keyframes crown-glint {
+    0%,
+    86%,
+    100% {
+        opacity: 0;
+        scale: 0.3;
+    }
+
+    93% {
+        opacity: 1;
+        scale: 1;
+    }
 }
 
 /* Going back in a half-turn, it sinks into the water as its character does (.fish-hazed) */
@@ -134,6 +197,10 @@
     /* The crown in the text's colour, as a motif's character would be; the tag outlined, its fill gone */
     .crown path {
         fill: CanvasText;
+    }
+
+    .crown > .crown-mark {
+        color: CanvasText;
     }
 
     .fish-owner > span {

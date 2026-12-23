@@ -123,6 +123,17 @@ describe("the owner's fish, #0", () => {
         expect(numbers(firstCast(latest(60, 60), NONE, 24, seeded(1)))).not.toContain(0);
     });
 
+    it('is dressed anew each time it comes, by a number of its own; no other fish is', () => {
+        const casts = [1, 2, 3].map((seed) => firstCast(latest(60), NONE, 24, seeded(seed)));
+        const found = [4, 5].map((seed) => bringing([], owners, 24, [], seeded(seed)).coming);
+        const made = arrival([], { status: 'swimming', fish: owners }, 24, [], seeded(6)).coming;
+        const members = [...casts.flat(), ...found, made];
+        const dresses = members.filter(({ fish }) => fish.number === 0).map(({ fish }) => fish.dress);
+        expect(new Set(dresses).size).toBe(6);
+        for (const dress of dresses) expect(dress).toBeGreaterThanOrEqual(0);
+        expect(members.filter(({ fish }) => fish.number !== 0 && 'dress' in fish)).toEqual([]);
+    });
+
     it('is never what a swap takes out or brings in, nor what makes room for an arrival', () => {
         const cast = [memberOf(numbered(9), { newest: true }), memberOf(owners)];
         expect(nextSwap(cast, latest(9), [], seeded(1))).toBeUndefined();

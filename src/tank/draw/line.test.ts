@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { drawFish } from '../../../shared/fish.ts';
-import { NEMO, OWNERS, isDrawing, numbered } from '../../../tests/fixtures.ts';
-import { CROWN_ART } from './king.ts';
+import { NEMO, OWNERS, numbered } from '../../../tests/fixtures.ts';
 import { lengthOf, lineOf, textOf } from './line.ts';
 import type { Run } from './line.ts';
 
 const written = (runs: readonly Run[]) => runs.map(({ glyphs }) => textOf(glyphs)).join('');
 const bonesOf = (runs: readonly Run[]) => runs.flatMap(({ glyphs }) => glyphs.flatMap(({ bone }) => bone ?? []));
+/** The bones of the owner's fish dressed by this number, from left to right, without the way they face. */
+const dressed = (dress: number, way: 'right' | 'left' = 'right') =>
+    bonesOf(lineOf({ ...OWNERS, dress }, way)).map(({ facing: _facing, ...bone }) => bone);
 
 describe("a fish's line as drawn", () => {
     it("is the line its parts make, both ways, without a bone: any fish's but the owner's, one being made too", () => {
@@ -39,12 +41,15 @@ describe("a fish's line as drawn", () => {
         expect(bonesOf(lineOf(OWNERS, 'right')).every(({ facing }) => facing === 'right')).toBe(true);
         // The ribs still grow from the tail to the head
         const sizes = bonesOf(left).flatMap((bone) => (bone.kind === 'rib' ? [bone.size] : []));
-        expect(sizes).toEqual([1, 1, 0.8, 0.55]);
+        expect(sizes).toHaveLength(4);
+        expect(sizes.at(-1)).toBeLessThan(sizes[2]!);
+        expect(sizes[2]).toBeLessThanOrEqual(sizes[1]!);
     });
 
-    it('crowns it with a drawing in its palette, the same both ways, so one crown serves both', () => {
-        const { rows, palette } = CROWN_ART;
-        expect(isDrawing(rows, Object.keys(palette).join(''))).toBe(true);
-        for (const row of rows) expect(Array.from(row).toReversed().join('')).toBe(row);
+    it('dresses it by its number: the same one, the same ribs and crown both ways, another, others', () => {
+        expect(dressed(5)).toEqual(dressed(5));
+        expect(dressed(5, 'left')).toEqual(dressed(5).toReversed());
+        const looks = new Set(Array.from({ length: 20 }, (_, dress) => JSON.stringify(dressed(dress))));
+        expect(looks.size).toBe(20);
     });
 });

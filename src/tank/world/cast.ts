@@ -7,8 +7,12 @@ import { isOwners } from '../../../shared/owner.ts';
 import { drawOne, drawUpTo, drawWeighted } from './chance.ts';
 import type { Depth } from './sim.ts';
 
+/** A fish as it swims here: the owner's with a number drawn anew each time it comes, which its ribs and its crown are
+ * drawn from (kingOf, src/tank/draw/king.ts), so the tank, its card, the list and its picture show the same. */
+type Dressed = Fish & { dress?: number | undefined };
+
 export interface Member {
-    fish: Fish;
+    fish: Dressed;
     depth: Depth;
     /** The visitor's own fish: its name swims under it. */
     own: boolean;
@@ -36,14 +40,15 @@ function drawDepth(random: () => number): Depth {
     return drawWeighted(random, DEPTHS).depth;
 }
 
-/** A member drawn from the pool: neither the visitor's fish nor the newest. */
-function drawn(fish: Fish, depth: Depth): Member {
-    return { fish, depth, own: false, newest: false, hidden: false, reported: false };
+/** A member drawn from the pool: neither the visitor's fish nor the newest; the owner's, dressed anew. */
+function drawn(fish: Fish, depth: Depth, random: () => number): Member {
+    const dressed = isOwners(fish) ? { ...fish, dress: drawUpTo(random, 2 ** 31) } : fish;
+    return { fish: dressed, depth, own: false, newest: false, hidden: false, reported: false };
 }
 
 /** A fish found by its link, as it comes: on the middle plane, where a visitor's own swims, nobody's own, unmarked. */
-export function stranger(fish: Fish): Member {
-    return drawn(fish, OWN_DEPTH);
+export function stranger(fish: Fish, random: () => number): Member {
+    return drawn(fish, OWN_DEPTH, random);
 }
 
 /** The members a swap or an arrival may take out: not the visitor's own fish, nor the owner's, which goes at times of
@@ -73,19 +78,19 @@ export function firstCast(pool: readonly Fish[], me: Me, size: number, random: (
         undefined
     );
     const cast: Member[] = [];
-    if (other) cast.push({ ...drawn(other, 1), newest: other.id === newest?.id });
-    if (mine)
-        cast.push({ fish: mine, depth: OWN_DEPTH, own: true, newest: mine.id === newest?.id, hidden, reported: false });
-    if (newest && newest.id !== mine?.id && newest.id !== linked?.id) cast.push({ ...drawn(newest, 1), newest: true });
+    if (other) cast.push({ ...drawn(other, 1, random), newest: other.id === newest?.id });
+    if (mine) cast.push({ ...drawn(mine, OWN_DEPTH, random), own: true, newest: mine.id === newest?.id, hidden });
+    if (newest && newest.id !== mine?.id && newest.id !== linked?.id)
+        cast.push({ ...drawn(newest, 1, random), newest: true });
     const inCast = ({ id }: Fish) => cast.some((member) => member.fish.id === id);
     const owners = pool.find(isOwners);
-    if (owners && !inCast(owners)) cast.push(drawn(owners, OWN_DEPTH));
+    if (owners && !inCast(owners)) cast.push(drawn(owners, OWN_DEPTH, random));
     // The rest drawn one by one, each taken out of `rest`, until the cast is full or nobody is left
     const rest = pool.filter((fish) => !inCast(fish));
     while (cast.length < size) {
         const [fish] = rest.splice(drawUpTo(random, rest.length - 1), 1);
         if (!fish) break;
-        cast.push(drawn(fish, drawDepth(random)));
+        cast.push(drawn(fish, drawDepth(random), random));
     }
     return cast;
 }
@@ -104,7 +109,7 @@ export function arrival(
     const hidden = me.status === 'hidden';
     const before = cast.find((member) => member.newest);
     const newest = !hidden && me.fish.number > (before?.fish.number ?? -1);
-    const coming: Member = { fish: me.fish, depth: OWN_DEPTH, own: true, newest, hidden, reported: false };
+    const coming: Member = { ...drawn(me.fish, OWN_DEPTH, random), own: true, newest, hidden };
     const former = newest ? before : undefined;
     if (cast.length < size) return { coming, leaving: undefined, former };
     return { coming, leaving: drawOne(random, free(cast, kept, newest)), former };
@@ -121,7 +126,7 @@ export function bringing(
     kept: readonly (string | undefined)[],
     random: () => number
 ): { coming: Member; leaving: Member | undefined } {
-    const coming = stranger(fish);
+    const coming = stranger(fish, random);
     if (cast.length < size) return { coming, leaving: undefined };
     return { coming, leaving: drawOne(random, free(cast, kept)) };
 }
@@ -138,14 +143,14 @@ export function nextSwap(
     const leaving = drawOne(random, free(cast, kept));
     const fish = drawWaiting(cast, pool, random);
     if (!leaving || !fish) return undefined;
-    return { leaving, coming: drawn(fish, leaving.depth) };
+    return { leaving, coming: drawn(fish, leaving.depth, random) };
 }
 
 /** The fish that takes the place of the owner's as that one goes, on a plane of its own: the owner's swam in the
  * middle, whichever plane it had taken a fish from. Undefined when nobody waits. */
 export function relief(cast: readonly Member[], pool: readonly Fish[], random: () => number): Member | undefined {
     const fish = drawWaiting(cast, pool, random);
-    return fish && drawn(fish, drawDepth(random));
+    return fish && drawn(fish, drawDepth(random), random);
 }
 
 /** A fish of the pool that does not swim yet; never the owner's, which comes at times of its own. */

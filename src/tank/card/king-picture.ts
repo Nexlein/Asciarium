@@ -1,6 +1,9 @@
 // The bones of the owner's fish on its picture (docs/adr/0068-the-owner-s-fish.md): what src/styles/tank/king.css draws
-// in the page around the characters of its line, drawn on the canvas from the same measures (src/tank/draw/king.ts).
-import { CROWN, CROWN_ART, RIB } from '../draw/king.ts';
+// in the page around the characters of its line, drawn on the canvas from the same measures
+// (src/tank/draw/king.ts, src/tank/draw/crown.ts).
+import { CROWN } from '../draw/crown.ts';
+import type { Crown } from '../draw/crown.ts';
+import { RIB } from '../draw/king.ts';
 import type { Bone } from '../draw/king.ts';
 import { pathsOf } from '../pixel-art/rows.ts';
 
@@ -40,24 +43,43 @@ function drawRibs(
     context.restore();
 }
 
-/** The crown on the skull, in its own colours. */
-function drawCrown(context: CanvasRenderingContext2D, { x, middle, size }: Spot): void {
-    const { rows, palette } = CROWN_ART;
-    const columns = rows[0]!.length;
-    const pixel = (CROWN.width * size) / columns;
+/** The crown's colours for its characters, as the page shows them: its gold, and its jewels'. */
+export interface CrownInks {
+    gold: string;
+    jewel: string;
+}
+
+/** The crown on the skull, standing on the middle of its foot. */
+function drawCrown(
+    context: CanvasRenderingContext2D,
+    { lean, pixels, marks }: Crown,
+    { x, middle, size }: Spot,
+    font: (size: number) => string,
+    inks: CrownInks
+): void {
     context.save();
-    context.translate(
-        x + (CROWN.left + CROWN.width / 2) * size,
-        middle + (CROWN.top - 0.5) * size + (rows.length * pixel) / 2
-    );
-    context.rotate((-CROWN.lean * Math.PI) / 180);
-    context.scale(pixel, pixel);
-    context.translate(-columns / 2, -rows.length / 2);
-    // One path for each colour: no line shows between two of its pixels, leaning as they are
-    const paths = Array.from(pathsOf(rows), ([letter, d]) => ({ colour: palette[letter]!, path: new Path2D(d) }));
-    for (const { colour, path } of paths) {
-        context.fillStyle = colour;
-        context.fill(path);
+    context.translate(x + CROWN.along * size, middle + (CROWN.down - 0.5) * size);
+    context.rotate((-lean * Math.PI) / 180);
+    context.font = font(CROWN.font * size);
+    context.textAlign = 'center';
+    context.textBaseline = 'alphabetic';
+    context.lineWidth = CROWN.stroke * CROWN.font * size;
+    for (const { character, x: across, y: up, jewel } of marks) {
+        context.fillStyle = jewel ? inks.jewel : inks.gold;
+        context.strokeStyle = context.fillStyle;
+        context.fillText(character, across * size, -up * size);
+        context.strokeText(character, across * size, -up * size);
+    }
+    if (pixels) {
+        const { rows, palette } = pixels;
+        context.scale(CROWN.pixel * size, CROWN.pixel * size);
+        context.translate(-rows[0]!.length / 2, -rows.length);
+        // One path for each colour: no line shows between two of its pixels, leaning as they are
+        const paths = Array.from(pathsOf(rows), ([letter, d]) => ({ colour: palette[letter]!, path: new Path2D(d) }));
+        for (const { colour, path } of paths) {
+            context.fillStyle = colour;
+            context.fill(path);
+        }
     }
     context.restore();
 }
@@ -67,8 +89,9 @@ export function drawBone(
     context: CanvasRenderingContext2D,
     bone: Bone,
     spot: Spot,
-    font: (size: number) => string
+    font: (size: number) => string,
+    inks: CrownInks | undefined
 ): void {
     if (bone.kind === 'rib') drawRibs(context, bone.size, spot, font);
-    if (bone.kind === 'skull') drawCrown(context, spot);
+    if (bone.kind === 'skull' && inks) drawCrown(context, bone.crown, spot, font, inks);
 }

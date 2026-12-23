@@ -9,9 +9,10 @@ import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
 import { tint } from '../draw/hues.ts';
 import { RIB } from '../draw/king.ts';
-import { lineOf, textOf } from '../draw/line.ts';
+import { crownOf, lineOf, textOf } from '../draw/line.ts';
 import type { Look, Run } from '../draw/line.ts';
 import { drawBone } from './king-picture.ts';
+import type { CrownInks } from './king-picture.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD, TAG } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
 import { numberText, ownerText, sinceText } from '../words.ts';
@@ -52,6 +53,8 @@ interface Palette {
     fishGlow: string;
     /** The fish's runs of one colour, from its tail. */
     fish: { glyphs: Run['glyphs']; colour: string }[];
+    /** The characters of the crown of the owner's fish. */
+    crown: CrownInks | undefined;
     /** The owner's tag: its gold, and the ink on it. */
     gold: string;
     goldInk: string;
@@ -96,6 +99,8 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
             };
         });
     });
+    const line = lineOf(fish, 'right');
+    const crown = crownOf(line);
     return {
         mono: getComputedStyle(probe).fontFamily,
         water,
@@ -106,7 +111,11 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
         fishGlow: isOwners(fish)
             ? read(`color-mix(in oklab, var(--gold) ${GLOW.fish.share}%, transparent)`)
             : part(fish.colours.body, GLOW.fish.share),
-        fish: lineOf(fish, 'right').map(({ glyphs, colour }) => ({ glyphs, colour: part(colour) })),
+        fish: line.map(({ glyphs, colour }) => ({ glyphs, colour: part(colour) })),
+        crown: crown && {
+            gold: read('var(--gold-crown)'),
+            jewel: part(crown.jewel)
+        },
         gold: read('var(--gold)'),
         goldInk: read('var(--gold-ink)')
     };
@@ -156,7 +165,7 @@ function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
         const bone = run.glyphs[0]?.bone;
         if (bone) {
             const spot = { x, wide, middle, size: LAYOUT.fish.size };
-            drawBone(context, bone, spot, (size) => fontOf(palette.mono, WEIGHT.medium, size));
+            drawBone(context, bone, spot, (size) => fontOf(palette.mono, WEIGHT.medium, size), palette.crown);
         }
         x += wide;
     }
@@ -242,6 +251,7 @@ async function paint({ fish }: Member, lang: Lang): Promise<HTMLCanvasElement | 
     const text = [
         ...palette.fish.map(({ glyphs }) => textOf(glyphs)),
         ...(isOwners(fish) ? [RIB.above, RIB.below] : []),
+        ...(crownOf(palette.fish)?.marks ?? []).map(({ character }) => character),
         ...drawn.map(({ glyph }) => glyph),
         ...Object.values(words)
     ];
