@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fishSegments } from '../../../shared/fish.ts';
 import type { FishParts } from '../../../shared/fish.ts';
+import { OWNERS } from '../../../tests/fixtures.ts';
 import { PLAIN_SWIM } from '../world/personality.ts';
 import { nameShift, beatPlace, leanOf, swingOf, turnCharacters, turnLooks, waveOf } from './render.ts';
 import type { GlyphLook } from './render.ts';
@@ -143,6 +144,16 @@ describe('a fish turning round, as drawn', () => {
                 const end = turnLooks(characters, facing, turn, turn.seconds);
                 expect(read(end), style).toEqual(drawn(facing === 'right' ? 'left' : 'right'));
             }
+    });
+
+    it("faces the bones and the crown of the owner's fish round with their characters", () => {
+        const turn = drawTurn('leap', seeded(4), shape);
+        const facings = (seconds: number) =>
+            turnLooks(turnCharacters(OWNERS, 'right'), 'right', turn, seconds).flatMap(
+                ({ glyph }) => glyph.bone?.facing ?? []
+            );
+        expect(facings(0)).toEqual(Array.from({ length: 6 }, () => 'right'));
+        expect(facings(turn.seconds)).toEqual(Array.from({ length: 6 }, () => 'left'));
     });
 
     it('moves a fish facing left the mirror way of one facing right', () => {

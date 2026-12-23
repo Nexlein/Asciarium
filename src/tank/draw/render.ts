@@ -4,10 +4,8 @@
 // Widths are measured on a canvas: the page's layout is read only on a visitor's action (nameBox, nearest). A fish's
 // line and glow are written here for its card and its row in the list too (paint, glowLike).
 import type { Fish, FishSegment } from '../../../shared/fish.ts';
-import { isOwners } from '../../../shared/owner.ts';
-import type { Lang } from '../../core/lang.ts';
+import { isOwners, ownersTag } from '../../../shared/owner.ts';
 import { OVERHANG } from '../bounds.ts';
-import { ownerText } from '../words.ts';
 import type { Member } from '../world/cast.ts';
 import { GLYPHS, MONO } from '../world/glyphs.ts';
 import { glyphElement, writeGlyph } from './glyph-element.ts';
@@ -82,12 +80,13 @@ function isNamed({ own, fish }: Pick<Member, 'own' | 'fish'>): boolean {
 
 /** How wide the name under a fish is on this screen, in pixels, its tag with it on the owner's: at a phone's size on a
  * phone either way up, as src/styles/tank/motion-and-phone.css sets it. */
-function nameWidth(fish: Fish, lang: Lang): number {
+function nameWidth(fish: Fish): number {
     const size = NAME.size[device()];
     const wide = (text: string) =>
         (textWidth(nameFont(size), text) ?? 0) + Array.from(text).length * size * NAME.spacing;
     const name = wide(fish.name);
-    return isOwners(fish) ? name + wide(ownerText(lang)) + size * (TAG.gap + 2 * TAG.padding) : name;
+    const [tag] = ownersTag(fish);
+    return tag ? name + wide(tag) + size * (TAG.gap + 2 * TAG.padding) : name;
 }
 
 /** How far a name this wide, starting `left` pixels into a tank `room` pixels wide, moves along to stay inside it: to
@@ -198,9 +197,9 @@ export function lineWidth(fish: Look, depth: Depth): number {
 
 /** How much wider than a fish the name under it is on this screen, on its plane, in pixels, 0 for one that swims
  * without: how much further out a fish past a wall must be for its name to stay out of sight with it (nameShift). */
-export function nameOverhang(member: Pick<Member, 'fish' | 'depth' | 'own'>, lang: Lang): number {
+export function nameOverhang(member: Pick<Member, 'fish' | 'depth' | 'own'>): number {
     const { fish, depth } = member;
-    return isNamed(member) ? Math.max(nameWidth(fish, lang) - lineWidth(fish, depth), 0) : 0;
+    return isNamed(member) ? Math.max(nameWidth(fish) - lineWidth(fish, depth), 0) : 0;
 }
 
 /** A span for a run of one colour of a fish's line, tinted with its hue (hues.ts). */
@@ -468,13 +467,14 @@ export interface ShownFish extends FishDrawer {
 }
 
 /** The name under a fish, and the tag after it on the owner's. */
-function nameUnder(fish: Fish, lang: Lang): HTMLElement {
+function nameUnder(fish: Fish): HTMLElement {
     const name = document.createElement('span');
     name.className = 'fish-own';
     name.textContent = fish.name;
-    if (isOwners(fish)) {
+    const [word] = ownersTag(fish);
+    if (word) {
         const tag = document.createElement('span');
-        tag.textContent = ownerText(lang);
+        tag.textContent = word;
         name.classList.add('fish-owner');
         name.append(tag);
     }
@@ -483,7 +483,7 @@ function nameUnder(fish: Fish, lang: Lang): HTMLElement {
 
 /** Draws the cast into the planes, far, middle and near: a span per fish, its name under it if it is the visitor's own
  * or the owner's. */
-export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLElement], lang: Lang): ShownFish {
+export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLElement]): ShownFish {
     const shown = new Map<string, Drawn>();
     let held: HTMLElement | undefined;
     let room = Infinity;
@@ -493,7 +493,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         const size = fishSize(member.depth);
         const count = lengthOf(member.fish);
         element.style.fontSize = `${size}px`;
-        drawn.widths = { line: charactersWidth(count, size), name: name ? nameWidth(member.fish, lang) : 0 };
+        drawn.widths = { line: charactersWidth(count, size), name: name ? nameWidth(member.fish) : 0 };
         return { width: drawn.widths.line, height: size, count };
     };
     return {
@@ -505,7 +505,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
             const line = document.createElement('span');
             line.className = 'fish-line';
             element.append(line);
-            const name = isNamed(member) ? nameUnder(member.fish, lang) : undefined;
+            const name = isNamed(member) ? nameUnder(member.fish) : undefined;
             if (name) element.append(name);
             planes[member.depth].append(element);
             const drawn: Drawn = {

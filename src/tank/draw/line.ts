@@ -4,7 +4,6 @@
 import { fishSegments, turned } from '../../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../../shared/fish.ts';
 import { isOwners } from '../../../shared/owner.ts';
-import type { Crown } from './crown.ts';
 import type { Bone } from './king.ts';
 import { kingOf } from './king.ts';
 
@@ -45,12 +44,6 @@ export function lineOf(fish: Look, facing: 'right' | 'left'): Run[] {
 
 /** These characters as text. */
 export const textOf = (glyphs: readonly Glyph[]): string => glyphs.map(({ character }) => character).join('');
-
-/** The crown a line wears: the owner's fish's; none on another's. */
-export function crownOf(line: readonly Pick<Run, 'glyphs'>[]): Crown | undefined {
-    const skull = line.flatMap(({ glyphs }) => glyphs).find(({ bone }) => bone?.kind === 'skull')?.bone;
-    return skull?.kind === 'skull' ? skull.crown : undefined;
-}
 
 /** How many characters the fish's line has. */
 export function lengthOf(fish: Look): number {

@@ -9,7 +9,7 @@ import type { Depth } from './sim.ts';
 
 /** A fish as it swims here: the owner's with a number drawn anew each time it comes, which its ribs and its crown are
  * drawn from (kingOf, src/tank/draw/king.ts), so the tank, its card, the list and its picture show the same. */
-type Dressed = Fish & { dress?: number | undefined };
+export type Dressed = Fish & { dress?: number | undefined };
 
 export interface Member {
     fish: Dressed;
@@ -40,14 +40,15 @@ function drawDepth(random: () => number): Depth {
     return drawWeighted(random, DEPTHS).depth;
 }
 
-/** A member drawn from the pool: neither the visitor's fish nor the newest; the owner's, dressed anew. */
-function drawn(fish: Fish, depth: Depth, random: () => number): Member {
-    const dressed = isOwners(fish) ? { ...fish, dress: drawUpTo(random, 2 ** 31) } : fish;
+/** A member drawn from the pool: neither the visitor's fish nor the newest; the owner's dressed anew, unless it comes
+ * dressed, as the row of a search showed it (src/tank/list/search.ts). */
+function drawn(fish: Dressed, depth: Depth, random: () => number): Member {
+    const dressed = isOwners(fish) ? { ...fish, dress: fish.dress ?? drawUpTo(random, 2 ** 31) } : fish;
     return { fish: dressed, depth, own: false, newest: false, hidden: false, reported: false };
 }
 
 /** A fish found by its link, as it comes: on the middle plane, where a visitor's own swims, nobody's own, unmarked. */
-export function stranger(fish: Fish, random: () => number): Member {
+export function stranger(fish: Dressed, random: () => number): Member {
     return drawn(fish, OWN_DEPTH, random);
 }
 
@@ -97,8 +98,8 @@ export function firstCast(pool: readonly Fish[], me: Me, size: number, random: (
 
 /** The visitor's own fish joins a cast it is not in: made on this visit, or found by the cookie once another tab made
  * it. It swims first, on the middle plane, and is the newest when it is newer than the newest swimming and no report
- * hides it: that one, `former`, is then the newest no more. A full cast makes room: a member other than the newest and
- * those `kept` (held, or linked: see School.keep) leaves; when nobody may, the cast holds one more. */
+ * hides it: that one, `former`, is then the newest no more. A full cast makes room: a member who may leave does (free);
+ * when nobody may, the cast holds one more. */
 export function arrival(
     cast: readonly Member[],
     me: OwnFish,
@@ -115,13 +116,12 @@ export function arrival(
     return { coming, leaving: drawOne(random, free(cast, kept, newest)), former };
 }
 
-/** A fish the visitor found (docs/adr/0043-search-by-link.md) joins a cast it is not in: first, on the middle plane,
- * where it is seen best, as a linked fish does; marked the newest only by the list. A full cast makes room as an
- * arrival does: a member other than the own fish, the newest and those `kept` leaves; when nobody may, the cast holds
- * one more. */
+/** A fish the visitor found (docs/adr/0043-search-by-link.md), or the owner's as its visit starts, joins a cast it is
+ * not in: on the middle plane, where it is seen best, as a linked fish does; marked the newest only by the list. A full
+ * cast makes room as an arrival does (free); when nobody may leave, the cast holds one more. */
 export function bringing(
     cast: readonly Member[],
-    fish: Fish,
+    fish: Dressed,
     size: number,
     kept: readonly (string | undefined)[],
     random: () => number

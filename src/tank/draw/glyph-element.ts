@@ -51,7 +51,7 @@ function crownElement({ lean, jewel, pixels, marks, glints }: Crown): HTMLElemen
     for (const glint of glints) {
         const spark = pixelArt(SPARK, 'crown-glint');
         spark.style.setProperty('--every', `${glint.every.toFixed(2)}s`);
-        spark.style.setProperty('--after', `${glint.after.toFixed(2)}s`);
+        spark.style.setProperty('--since', `${glint.since.toFixed(2)}s`);
         crown.append(set(spark, glint));
     }
     return crown;

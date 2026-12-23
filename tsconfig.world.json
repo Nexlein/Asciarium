@@ -19,6 +19,7 @@
         "src/tank/draw/line.ts",
         "src/tank/maker/colours.ts",
         "src/tank/pixel-art/cursors.ts",
+        "src/tank/pixel-art/dyes.ts",
         "src/tank/pixel-art/icons.ts",
         "src/tank/pixel-art/motifs.ts",
         "src/tank/pixel-art/rows.ts",

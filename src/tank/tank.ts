@@ -119,7 +119,7 @@ export function startTank(): void {
     const drawBubbles = bubbleDrawer(near, mix.pixel);
     const drawCrumbs = crumbDrawer(near, mix.pixel);
     const lang = langOf(document.documentElement.lang);
-    const drawer = fishDrawer([far, mid, near], lang);
+    const drawer = fishDrawer([far, mid, near]);
     // The tank's size, and where the water shows under the bar, as last laid out
     const size = { width: tank.clientWidth, height: tank.clientHeight, top: 0 };
     // The fish, once the list is in
@@ -142,7 +142,7 @@ export function startTank(): void {
     const descent = startDescent(tank, planDescent(Math.random, screen()), sky, screen(), settleAll);
     // How the fish come into the water and leave it: the visitor's own from the maker, the first cast as the page
     // arrives, and those swapped in and out
-    const arrivals = createArrivals({ world, words, parallax, descent, lang });
+    const arrivals = createArrivals({ world, words, parallax, descent });
     const card = createCard(tank, lang);
     // The panes under the words, one open at a time: the list, the maker and the visitor's own links
     const panes = createPanes();

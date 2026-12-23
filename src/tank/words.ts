@@ -9,7 +9,7 @@ import type { ColouredPart, Fish, FishParts, ShapedPart } from '../../shared/fis
 import { SHAPED } from '../../shared/fish.ts';
 import type { LinkKind } from '../../shared/links.ts';
 import { NAME_MAX } from '../../shared/name.ts';
-import { isOwners } from '../../shared/owner.ts';
+import { isOwners, ownersTag } from '../../shared/owner.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { LOCALES } from '../core/lang.ts';
@@ -95,11 +95,6 @@ export function numberText(number: number, lang: Lang): string {
     return WORDS[lang].tank.number.replace('{number}', String(number));
 }
 
-/** The tag the owner's fish carries everywhere, under it in the tank and with its marks: "Owner". */
-export function ownerText(lang: Lang): string {
-    return WORDS[lang].tank.owner;
-}
-
 /** A fish's marks: "Your fish" for the visitor's own, "Newest" for the newest. */
 export function marksText({ own, newest }: Pick<Member, 'own' | 'newest'>, lang: Lang): string[] {
     const words = WORDS[lang].tank;
@@ -176,7 +171,7 @@ export function spokenText(member: Member, now: number, lang: Lang): string {
         numberText(number, lang),
         longDateText(createdAt, lang),
         longDaysText(createdAt, now, lang),
-        ...(isOwners(member.fish) ? [ownerText(lang)] : []),
+        ...ownersTag(member.fish),
         ...marksText(member, lang),
         ...statesText(member, lang),
         ...(Object.keys(member.fish.links ?? {}).length > 0 ? [WORDS[lang].links.has] : [])

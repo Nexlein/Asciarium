@@ -36,8 +36,6 @@ export const enTank = {
         longDaysOther: '{count} days in the tank',
         longDaysToday: 'arrived today',
         yours: 'Your fish',
-        // The publisher's fish, #0, for everyone who sees it (ADR 0068)
-        owner: 'Owner',
         newest: 'Newest',
         hidden: 'Hidden',
         reported: 'Reported',

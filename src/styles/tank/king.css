@@ -8,6 +8,14 @@
     position: relative;
 }
 
+/* A drawing hidden from assistive tech: a visitor's own text spacing (WCAG 1.4.12) would pull the crown off the skull
+   and open the spine, as in the seabed (../seabed.css) */
+.fish-glyph[data-bone],
+.fish-glyph[data-bone] * {
+    line-height: 1 !important;
+    letter-spacing: 0 !important;
+}
+
 [data-bone='rib']::before,
 [data-bone='rib']::after {
     position: absolute;
@@ -67,18 +75,19 @@
 }
 
 /* In pixels, as wide as its columns */
-.crown > svg {
+.crown-pixels,
+.crown-glint {
     position: absolute;
-    bottom: 0;
-    left: 0;
     height: auto;
     overflow: visible;
-    translate: -50% 0;
     shape-rendering: crispEdges;
 }
 
 .crown-pixels {
+    bottom: 0;
+    left: 0;
     width: calc(var(--columns) * 0.096em);
+    translate: -50% 0;
 }
 
 /* In characters, bolder than the font has them: each stands on its baseline, 0.125 em over the foot of its line */
@@ -102,7 +111,7 @@
 }
 
 /* Light glints on its tips now and then, at times of their own */
-.crown > .crown-glint {
+.crown-glint {
     bottom: var(--y);
     left: var(--x);
     width: 0.42em;
@@ -113,7 +122,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
     html:not(.still) .crown-glint {
-        animation: crown-glint var(--every) var(--after) infinite;
+        animation: crown-glint var(--every) calc(-1 * var(--since)) infinite;
     }
 }
 

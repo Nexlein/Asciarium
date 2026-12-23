@@ -10,7 +10,8 @@ import { between, drawCount, drawUpTo, drawWeighted, mapAll, within } from '../w
 import type { Random, Range } from '../world/chance.ts';
 import { drawn } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';
-import type { Dye, Figure } from './pixels.ts';
+import type { Dye } from '../pixel-art/dyes.ts';
+import type { Figure } from './pixels.ts';
 
 /** The ranges each figure is drawn within, in pixels unless said: a count is a whole number, each as likely, the ends
  * included; a size or an angle any number between. */

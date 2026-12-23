@@ -1,19 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { EYES, SIZES, TAILS } from '../../../shared/fish.ts';
 import { NAME_MAX } from '../../../shared/name.ts';
+import { OWNERS } from '../../../tests/fixtures.ts';
+import { lengthOf } from '../draw/line.ts';
 import { seeded } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD } from './postcard.ts';
 
-/** The length of the longest part in this list. */
-const longest = (list: readonly string[]) => Math.max(...list.map((part) => part.length));
-
 describe("a fish's picture", () => {
     const seeds = Array.from({ length: 200 }, (_, seed) => seed);
-    // A character of the mono font is 0.6 em wide. The longest fish, a tail, its body repeated, an eye and a mouth, and
-    // the longest name with a number up to 9999, centred: the bubbles keep out of the widest
+    // A character of the mono font is 0.6 em wide. The longest fish, the owner's (shared/fish.ts has none longer than
+    // eight), and the longest name with a number up to 9999, centred: the bubbles keep out of the widest
     const ADVANCE = 0.6;
-    const fish = (longest(TAILS) + Math.max(...SIZES) + longest(EYES) + 1) * LAYOUT.fish.size * ADVANCE;
+    const fish = lengthOf(OWNERS) * LAYOUT.fish.size * ADVANCE;
     const name = (NAME_MAX + ' n° 9999'.length) * LAYOUT.name.size * ADVANCE;
     const widest = Math.max(fish, name);
     const clear = { left: (POSTCARD.width - widest) / 2, right: (POSTCARD.width + widest) / 2 };

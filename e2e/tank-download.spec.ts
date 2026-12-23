@@ -9,7 +9,7 @@ import { LAYOUT, POSTCARD, TAG } from '../src/tank/card/postcard.ts';
 import { OWNERS, ordinary } from '../tests/fixtures.ts';
 import { answer, answerFound, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { reachedMiddle, seedRandom, useFixedDay } from './tank.ts';
+import { reachedMiddle, seedRandom, seedSequence, useFixedDay } from './tank.ts';
 
 interface Picture {
     width: number;
@@ -20,8 +20,10 @@ interface Picture {
     coloured: number;
     /** How many pixels of the name's row are as bright as the ink of Midnight, or as dark as Daylight's. */
     inked: number;
-    /** How many pixels are the gold of the owner's fish (--gold), in the row of its crown and in that of its tag. */
-    gold: number[];
+    /** How many pixels are of a gold, whichever, in the row of the crown of the owner's fish. */
+    crown: number;
+    /** How many pixels are the gold of its tag (--gold), in the tag's row. */
+    tag: number;
 }
 
 /** A downloaded picture, read back in the page: a PNG, its size, and what a few of its rows hold. */
@@ -31,12 +33,11 @@ async function picture(page: Page, download: Download): Promise<Picture> {
     const rows = {
         fish: LAYOUT.fish.middle * POSTCARD.scale,
         name: (LAYOUT.name.baseline - LAYOUT.name.size / 4) * POSTCARD.scale,
-        gilt: [LAYOUT.fish.middle - LAYOUT.fish.size * 0.7, LAYOUT.name.baseline - TAG.up].map(
-            (y) => y * POSTCARD.scale
-        )
+        crown: (LAYOUT.fish.middle - LAYOUT.fish.size * 0.7) * POSTCARD.scale,
+        tag: (LAYOUT.name.baseline - TAG.up) * POSTCARD.scale
     };
     return page.evaluate(
-        async ({ data, fish, name, gilt }) => {
+        async ({ data, fish, name, crown, tag }) => {
             const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)], { type: 'image/png' }));
             const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
             const context = canvas.getContext('2d');
@@ -54,12 +55,8 @@ async function picture(page: Page, download: Download): Promise<Picture> {
                 corner,
                 coloured: row(fish).filter((pixel) => Math.max(...pixel) - Math.min(...pixel) > 80).length,
                 inked: row(name).filter((pixel) => (light ? Math.max(...pixel) < 80 : Math.min(...pixel) > 180)).length,
-                gold: gilt.map(
-                    (y) =>
-                        row(Math.round(y)).filter((pixel) =>
-                            [243, 186, 37].every((c, at) => Math.abs(pixel[at]! - c) < 12)
-                        ).length
-                )
+                crown: row(crown).filter(([red = 0, , blue = 0]) => red - blue > 120).length,
+                tag: row(tag).filter((pixel) => [243, 186, 37].every((c, at) => Math.abs(pixel[at]! - c) < 12)).length
             };
         },
         { data: Array.from(bytes), ...rows }
@@ -156,6 +153,8 @@ test.describe("a fish's picture", () => {
         page
     }) => {
         const fish = [...named(), OWNERS];
+        // One crown, the same on every run
+        await seedSequence(page, 7);
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await answer(page, { fish });
         await answerFound(page, fish);
@@ -171,7 +170,9 @@ test.describe("a fish's picture", () => {
         expect(owners.suggestedFilename()).toBe('asciarium-nexlein-0.png');
         const drawn = await picture(page, owners);
         expect(drawn.inked).toBeGreaterThan(20);
-        for (const count of drawn.gold) expect(count).toBeGreaterThan(80);
-        expect((await picture(page, await saved(3))).gold).toEqual([0, 0]);
+        expect(drawn.crown).toBeGreaterThan(20);
+        expect(drawn.tag).toBeGreaterThan(80);
+        const plain = await picture(page, await saved(3));
+        expect([plain.crown, plain.tag]).toEqual([0, 0]);
     });
 });

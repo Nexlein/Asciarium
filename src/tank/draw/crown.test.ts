@@ -6,7 +6,9 @@ import { CROWN, drawCrown } from './crown.ts';
 import type { Crown } from './crown.ts';
 
 const crowns = Array.from({ length: 600 }, (_, seed) => drawCrown(seeded(seed)));
-const inStyle = (style: Crown['style']) => crowns.filter((crown) => crown.style === style);
+/** What a crown is drawn in: pixels alone, characters alone, or both. */
+const styleOf = ({ pixels, marks }: Crown) => (!pixels ? 'ascii' : marks.length > 0 ? 'mixed' : 'pixel');
+const inStyle = (style: ReturnType<typeof styleOf>) => crowns.filter((crown) => styleOf(crown) === style);
 const mirrored = (text: string) => Array.from(text).toReversed().join('');
 /** A crown's characters, its band's first if it has one in characters. */
 const written = ({ marks }: Crown) => marks.map(({ character }) => character).join('');
@@ -32,8 +34,7 @@ describe("the crown of the owner's fish", () => {
     it('comes in pixels, in characters or in both, about as often', () => {
         for (const style of ['pixel', 'ascii', 'mixed'] as const)
             expect(inStyle(style).length / crowns.length, style).toBeCloseTo(1 / 3, 0.9);
-        for (const { pixels, marks } of inStyle('pixel')) expect([!!pixels, marks.length]).toEqual([true, 0]);
-        for (const { pixels, marks } of inStyle('ascii')) expect([!!pixels, marks.length]).toEqual([false, 6]);
+        for (const { marks } of inStyle('ascii')) expect(marks).toHaveLength(6);
         for (const { pixels, marks } of inStyle('mixed')) expect([pixels?.rows.length, marks.length]).toEqual([2, 3]);
     });
 
@@ -53,10 +54,16 @@ describe("the crown of the owner's fish", () => {
         for (const { pixels } of inStyle('pixel')) {
             const rows = pixels!.rows;
             const outline = heights(rows);
-            const peaks = outline.filter((at, x) => at > (outline[x - 1] ?? 0) && at >= (outline[x + 1] ?? 0));
+            const peaks = [...outline.keys()].filter(
+                (x) => outline[x]! > (outline[x - 1] ?? 0) && outline[x]! >= (outline[x + 1] ?? 0)
+            );
             expect(peaks.length, rows.join('\n')).toBeGreaterThanOrEqual(3);
-            expect(Math.min(...peaks) - Math.min(...outline), rows.join('\n')).toBeGreaterThanOrEqual(2);
-            expect(rows.length).toBeLessThan(rows[0]!.length + 1);
+            for (const [before, peak] of peaks.slice(1).entries()) {
+                const between = outline.slice(peaks[before], peak + 1);
+                const lower = Math.min(between[0]!, between.at(-1)!);
+                expect(lower - Math.min(...between), rows.join('\n')).toBeGreaterThanOrEqual(2);
+            }
+            expect(rows.length).toBeLessThan(rows[0]!.length);
             // About as wide as a character and a half, so it stays off the next fish's line
             expect(rows[0]!.length * CROWN.pixel).toBeLessThan(1.1);
         }
@@ -77,12 +84,12 @@ describe("the crown of the owner's fish", () => {
             expect([2, 3]).toContain(glints.length);
             expect(new Set(glints.map(({ x }) => x)).size).toBe(glints.length);
             const top = pixels && !marks.length ? pixels.rows.length * CROWN.pixel : 0.8;
-            for (const { x, y, every, after } of glints) {
+            for (const { x, y, every, since } of glints) {
                 expect(Math.abs(x)).toBeLessThan(0.6);
                 expect(y).toBeGreaterThan(0.2);
                 expect(y).toBeLessThan(top);
                 expect(every).toBeGreaterThanOrEqual(4);
-                expect(after).toBeLessThan(every);
+                expect(since).toBeLessThan(every);
             }
         }
     });

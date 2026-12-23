@@ -240,10 +240,10 @@ export function startSchool(
     // The fish that may come in: one fading out swims still, and may come back once it is gone, not before
     const waiting = () => pool.filter(({ id }) => !fades.get(id)?.leaving);
     // One fish out for another, which swims from now on or once its way in ends
-    const swapFor = (leaving: Member, coming: Member, first?: First) => {
+    const swapFor = (leaving: Member, coming: Member) => {
         cast[cast.indexOf(leaving)] = coming;
         goOut(leaving);
-        enter(coming, first);
+        enter(coming);
     };
     // The owner's fish in or out as its time comes: out only when another waits for its place, and neither while the
     // visitor looks at it nor where it is their own: it stays on; in by a way in sight soon, as a full cast makes room.
@@ -261,11 +261,9 @@ export function startSchool(
         const fish = waiting().find(isOwners);
         if (!fish) return false;
         const { coming, leaving } = bringing(cast, fish, size, [world.held, kept], world.random);
-        if (leaving) swapFor(leaving, coming, 'own');
-        else {
-            cast.push(coming);
-            enter(coming, 'own');
-        }
+        makeRoom(leaving);
+        cast.push(coming);
+        enter(coming, 'own');
         return true;
     };
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Me } from '../../../shared/api.ts';
-import { latest, numbered } from '../../../tests/fixtures.ts';
+import { OWNERS, latest, numbered, ordinary } from '../../../tests/fixtures.ts';
 import { FADE, OUT_MOST, startSchool, VISITS } from './school.ts';
 import type { FishDrawer, Ways } from './school.ts';
 import { advance, createWorld, isOut, settleWorld, STEP } from './sim.ts';
@@ -10,7 +10,7 @@ const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 }
 
 const pool = latest(60);
 /** The same without the owner's fish, #0, which comes and goes at times of its own. */
-const others = pool.slice(0, -1);
+const others = ordinary(59);
 /** A fade's shortest and longest times, in seconds: each fade draws its own between. */
 const [SHORTEST, LONGEST] = FADE;
 /** A fade's time at the middle of its range, as every draw a half gives it. */
@@ -732,42 +732,40 @@ describe('a fish found by its link', () => {
     });
 });
 
-describe("the owner's fish, #0, coming and going at times of its own", () => {
-    const OWNERS = numbered(0);
-
-    /** A school from this list, the owner's fish coming `ownersFrom` seconds from now at the soonest, and a clock of
-     * its visits: when it came into the cast and when it left, in seconds, over a run. */
-    function visited(seed: number, list = pool, { me = NONE, ownersFrom = 0, still = false } = {}) {
-        const world = createWorld(seed, TANK);
-        const { ways, asked } = waysOf(world, { way: 'fade' });
-        const firsts: (string | undefined)[] = [];
-        const school = startSchool(world, fakeDrawer().drawer, list, me, 24, {
-            ways: {
-                ...ways,
-                coming(member, first) {
-                    if (member.fish.id === OWNERS.id) firsts.push(first);
-                    return ways.coming(member, first);
-                }
-            },
-            ownersFrom: still ? undefined : ownersFrom
-        });
-        const swimsNow = () => school.cast.some(({ fish }) => fish.id === OWNERS.id);
-        const watch = (seconds: number, swapping = true) => {
-            const came: number[] = [];
-            const left: number[] = [];
-            let before = swimsNow();
-            const each = () => {
-                const now = swimsNow();
-                if (now !== before) (now ? came : left).push(world.t);
-                before = now;
-            };
-            // At the world's own step: visits last minutes
-            run(world, school, seconds, swapping, each, STEP);
-            return { came, left };
+/** A school from this list, the owner's fish coming `ownersFrom` seconds from now at the soonest, and a clock of
+ * its visits: when it came into the cast and when it left, in seconds, over a run. */
+function visited(seed: number, list = pool, { me = NONE, ownersFrom = 0, still = false } = {}) {
+    const world = createWorld(seed, TANK);
+    const { ways, asked } = waysOf(world, { way: 'fade' });
+    const firsts: (string | undefined)[] = [];
+    const school = startSchool(world, fakeDrawer().drawer, list, me, 24, {
+        ways: {
+            ...ways,
+            coming(member, first) {
+                if (member.fish.id === OWNERS.id) firsts.push(first);
+                return ways.coming(member, first);
+            }
+        },
+        ownersFrom: still ? undefined : ownersFrom
+    });
+    const swimsNow = () => school.cast.some(({ fish }) => fish.id === OWNERS.id);
+    const watch = (seconds: number, swapping = true) => {
+        const came: number[] = [];
+        const left: number[] = [];
+        let before = swimsNow();
+        const each = () => {
+            const now = swimsNow();
+            if (now !== before) (now ? came : left).push(world.t);
+            before = now;
         };
-        return { world, school, swimsNow, watch, asked, firsts };
-    }
+        // At the world's own step: visits last minutes
+        run(world, school, seconds, swapping, each, STEP);
+        return { came, left };
+    };
+    return { world, school, swimsNow, watch, asked, firsts };
+}
 
+describe("the owner's fish, #0, coming and going at times of its own", () => {
     it('comes 5 to 25 seconds after the start, never at the same time twice, in the place of another', () => {
         const times = Array.from({ length: 12 }, (_, seed) => {
             const { school, swimsNow, watch, firsts } = visited(seed);

@@ -17,7 +17,7 @@ export interface Spot {
 
 /** Ribs this long above and below the spine, in the colour the canvas is filled with; `font`, the line's font at a
  * size. */
-function drawRibs(
+function paintRibs(
     context: CanvasRenderingContext2D,
     length: number,
     { x, wide, middle, size }: Spot,
@@ -50,7 +50,7 @@ export interface CrownInks {
 }
 
 /** The crown on the skull, standing on the middle of its foot. */
-function drawCrown(
+function paintCrown(
     context: CanvasRenderingContext2D,
     { lean, pixels, marks }: Crown,
     { x, middle, size }: Spot,
@@ -75,23 +75,30 @@ function drawCrown(
         context.scale(CROWN.pixel * size, CROWN.pixel * size);
         context.translate(-rows[0]!.length / 2, -rows.length);
         // One path for each colour: no line shows between two of its pixels, leaning as they are
-        const paths = Array.from(pathsOf(rows), ([letter, d]) => ({ colour: palette[letter]!, path: new Path2D(d) }));
-        for (const { colour, path } of paths) {
-            context.fillStyle = colour;
+        for (const [letter, d] of pathsOf(rows)) {
+            const path = new Path2D(d);
+            context.fillStyle = palette[letter]!;
+            // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- a canvas, not an array
             context.fill(path);
         }
     }
     context.restore();
 }
 
+/** The characters this bone is drawn with, for the font to be there before the canvas is. */
+export function charactersOf(bone: Bone): string[] {
+    if (bone.kind === 'rib') return [RIB.above, RIB.below];
+    return bone.kind === 'skull' ? bone.crown.marks.map(({ character }) => character) : [];
+}
+
 /** Draws what this bone adds to its character, already drawn. The eye's light is the glow the whole fish stands on. */
-export function drawBone(
+export function paintBone(
     context: CanvasRenderingContext2D,
     bone: Bone,
     spot: Spot,
     font: (size: number) => string,
     inks: CrownInks | undefined
 ): void {
-    if (bone.kind === 'rib') drawRibs(context, bone.size, spot, font);
-    if (bone.kind === 'skull' && inks) drawCrown(context, bone.crown, spot, font, inks);
+    if (bone.kind === 'rib') paintRibs(context, bone.size, spot, font);
+    if (bone.kind === 'skull' && inks) paintCrown(context, bone.crown, spot, font, inks);
 }

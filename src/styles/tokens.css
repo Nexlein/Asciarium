@@ -155,7 +155,7 @@
        edge catching the light */
     --glass: color-mix(in oklab, var(--surface) 60%, transparent);
     --glass-edge: light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 28%));
-    --sheen: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 10%));
+    --sheen: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 6%));
     --glass-shadow:
         0 30px 60px -18px light-dark(rgb(30 41 59 / 30%), rgb(0 0 0 / 70%)),
         0 10px 20px -10px light-dark(rgb(30 41 59 / 20%), rgb(0 0 0 / 50%));

@@ -131,6 +131,9 @@ describe("the owner's fish, #0", () => {
         const dresses = members.filter(({ fish }) => fish.number === 0).map(({ fish }) => fish.dress);
         expect(new Set(dresses).size).toBe(6);
         for (const dress of dresses) expect(dress).toBeGreaterThanOrEqual(0);
+        // Brought from a search's row, which dressed it to show it, it comes in the dress seen there
+        const [shown] = found;
+        expect(bringing([], shown!.fish, 24, [], seeded(7)).coming.fish).toEqual(shown!.fish);
         expect(members.filter(({ fish }) => fish.number !== 0 && 'dress' in fish)).toEqual([]);
     });
 

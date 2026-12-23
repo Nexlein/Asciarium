@@ -24,8 +24,6 @@ export const frTank: TankWords = {
         longDaysOther: "{count}\u00a0jours dans l'aquarium",
         longDaysToday: "arrivé aujourd'hui",
         yours: 'Votre poisson',
-        // The owner's own word, in both languages (ADR 0068)
-        owner: 'Owner',
         newest: 'Dernier arrivé',
         hidden: 'Masqué',
         reported: 'Signalé',

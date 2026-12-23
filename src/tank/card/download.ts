@@ -3,19 +3,18 @@
 // fish's colours as the page shows them, in the page's mono font, then saved as a PNG through a link to it. Made in
 // the browser: nothing is sent.
 import type { FishParts } from '../../../shared/fish.ts';
-import { isOwners } from '../../../shared/owner.ts';
+import { isOwners, ownersTag } from '../../../shared/owner.ts';
 import { SITE } from '../../../shared/site.ts';
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
 import { tint } from '../draw/hues.ts';
-import { RIB } from '../draw/king.ts';
-import { crownOf, lineOf, textOf } from '../draw/line.ts';
+import { lineOf, textOf } from '../draw/line.ts';
 import type { Look, Run } from '../draw/line.ts';
-import { drawBone } from './king-picture.ts';
+import { charactersOf, paintBone } from './king-picture.ts';
 import type { CrownInks } from './king-picture.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD, TAG } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
-import { numberText, ownerText, sinceText } from '../words.ts';
+import { numberText, sinceText } from '../words.ts';
 
 /** The mono font's weights the picture takes: the words' and the fish's, and its name's. */
 const WEIGHT = { regular: 400, medium: 500 } as const;
@@ -60,6 +59,10 @@ interface Palette {
     goldInk: string;
 }
 
+/** The bones a line's characters carry, from its tail: the owner's fish's; none on another's. */
+const bonesOf = (line: readonly Pick<Run, 'glyphs'>[]) =>
+    line.flatMap(({ glyphs }) => glyphs).flatMap(({ bone }) => bone ?? []);
+
 /** The page's colours and font for this fish, as the browser works them out on an element out of sight: tokens, mixes,
  * and the fish's parts with their hues (.fish-part). Forced colours would turn every colour into the system's: the
  * element keeps the theme's. */
@@ -100,7 +103,7 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
         });
     });
     const line = lineOf(fish, 'right');
-    const crown = crownOf(line);
+    const skull = bonesOf(line).find((bone) => bone.kind === 'skull');
     return {
         mono: getComputedStyle(probe).fontFamily,
         water,
@@ -112,9 +115,9 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
             ? read(`color-mix(in oklab, var(--gold) ${GLOW.fish.share}%, transparent)`)
             : part(fish.colours.body, GLOW.fish.share),
         fish: line.map(({ glyphs, colour }) => ({ glyphs, colour: part(colour) })),
-        crown: crown && {
+        crown: skull && {
             gold: read('var(--gold-crown)'),
-            jewel: part(crown.jewel)
+            jewel: part(skull.crown.jewel)
         },
         gold: read('var(--gold)'),
         goldInk: read('var(--gold-ink)')
@@ -165,7 +168,7 @@ function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
         const bone = run.glyphs[0]?.bone;
         if (bone) {
             const spot = { x, wide, middle, size: LAYOUT.fish.size };
-            drawBone(context, bone, spot, (size) => fontOf(palette.mono, WEIGHT.medium, size), palette.crown);
+            paintBone(context, bone, spot, (size) => fontOf(palette.mono, WEIGHT.medium, size), palette.crown);
         }
         x += wide;
     }
@@ -183,7 +186,7 @@ function drawFish(context: CanvasRenderingContext2D, palette: Palette): void {
 /** The owner's tag, a gold pill `wide` pixels wide from `left`, beside the name. */
 function drawTag(
     context: CanvasRenderingContext2D,
-    { gold, goldInk }: Palette,
+    { mono, gold, goldInk }: Palette,
     tag: string,
     left: number,
     wide: number
@@ -193,6 +196,7 @@ function drawTag(
     context.beginPath();
     context.roundRect(left, middle - TAG.height / 2, wide, TAG.height, TAG.height / 2);
     context.fill();
+    context.font = fontOf(mono, WEIGHT.medium, TAG.size);
     context.fillStyle = goldInk;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
@@ -240,18 +244,18 @@ function drawWords(
  * face of the font that cannot come (offline, a letter of a subset never fetched) leaves its fallback. */
 async function paint({ fish }: Member, lang: Lang): Promise<HTMLCanvasElement | undefined> {
     const palette = readPalette(fish);
+    const [tag = ''] = ownersTag(fish);
     const drawn = bubbles(Math.random);
     const words = {
         name: fish.name,
         number: numberText(fish.number, lang),
-        tag: isOwners(fish) ? ownerText(lang) : '',
+        tag,
         since: sinceText(fish.createdAt, lang),
         site: new URL(SITE).host
     };
     const text = [
         ...palette.fish.map(({ glyphs }) => textOf(glyphs)),
-        ...(isOwners(fish) ? [RIB.above, RIB.below] : []),
-        ...(crownOf(palette.fish)?.marks ?? []).map(({ character }) => character),
+        ...bonesOf(palette.fish).flatMap(charactersOf),
         ...drawn.map(({ glyph }) => glyph),
         ...Object.values(words)
     ];

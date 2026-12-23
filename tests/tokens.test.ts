@@ -14,7 +14,7 @@ import { MONO } from '../src/tank/world/glyphs.ts';
 import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { THEMES } from '../src/ui/themes.ts';
 import { shrimp } from '../src/tank/seabed/figures.ts';
-import { STRAY } from '../src/tank/seabed/pixels.ts';
+import { STRAY } from '../src/tank/pixel-art/dyes.ts';
 import { seeded } from '../src/tank/world/chance.ts';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
@@ -212,6 +212,13 @@ function waterAt(depth: number, tokens: Record<string, string>): Rgb {
 /** The derived block: surfaces, text tones, the water, the glass. */
 const derived = block('[data-theme] {');
 
+/** What the words of a card may lie on, over this glass: the glass itself, or the sheen that crosses it under them
+ * (card.css). */
+function sheened(glass: Rgb, tokens: Record<string, string>): Rgb[] {
+    const [sheen, alpha] = seeThrough(forScheme(derived['--sheen'] ?? '', tokens), tokens);
+    return [glass, over(sheen, alpha, glass)];
+}
+
 /** A fish's mark, "Your fish" or "Newest", against its own pill over what is behind it: the pill tints it. */
 function markContrast(under: Rgb, tokens: Record<string, string>): number {
     const tint = /\.mark \{[^}]*background: color-mix\(in oklab, var\(--signal\) (\d+)%, transparent\);/.exec(cardCss);
@@ -297,16 +304,22 @@ describe('themes', () => {
     });
 
     it.each(all)(
-        "%s: on a fish's card, glass over the water top to bottom, every hue, the text, muted and the marks read at AA",
+        "%s: on a fish's card, glass and its sheen over the water, a ray at its top, every hue, the text, muted and the marks read at AA",
         (_, tokens) => {
             // The glass is the surface, see-through: drawn over the water as the screen blends it
             const glass = /--glass: color-mix\(in oklab, var\(--surface\) (\d+)%, transparent\);/.exec(css);
             expect(glass, '--glass').not.toBeNull();
             const opacity = Number(glass?.[1]) / 100;
             const surface = fromHex(tokens['--surface']);
-            const unders = ['var(--water-top)', 'var(--water-mid)', 'var(--water-deep)'].map((water) =>
-                over(surface, opacity, evaluate(water, tokens))
-            );
+            const top = evaluate('var(--water-top)', tokens);
+            const [ray, alpha] = rayAt(0, tokens);
+            const waters = [
+                top,
+                over(ray, alpha, top),
+                evaluate('var(--water-mid)', tokens),
+                evaluate('var(--water-deep)', tokens)
+            ];
+            const unders = waters.flatMap((water) => sheened(over(surface, opacity, water), tokens));
             const texts: [string, Rgb][] = [
                 ['ink', fromHex(tokens['--ink'])],
                 ['muted', evaluate(derived['--muted'] ?? '', tokens)]
@@ -442,11 +455,11 @@ describe('themes', () => {
             for (const glass of ['--gold-glass', '--gold-glass-foot'])
                 for (const depth of [0, 0.5, 1]) {
                     const [colour, alpha] = seeThrough(forScheme(derived[glass] ?? '', tokens), tokens);
-                    const under = over(colour, alpha, waterAt(depth, tokens));
-                    for (const [name, text] of texts) {
-                        const ratio = contrast(text, under);
-                        if (ratio < 4.5) failing.push(`${name} on ${glass}: ${ratio.toFixed(2)}:1`);
-                    }
+                    for (const under of sheened(over(colour, alpha, waterAt(depth, tokens)), tokens))
+                        for (const [name, text] of texts) {
+                            const ratio = contrast(text, under);
+                            if (ratio < 4.5) failing.push(`${name} on ${glass}: ${ratio.toFixed(2)}:1`);
+                        }
                 }
             expect(failing).toEqual([]);
         }

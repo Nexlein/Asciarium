@@ -65,7 +65,7 @@ export function createSearch(parts: SearchParts, lang: Lang, to: SearchHandlers)
         button.className = 'fish-row fish-found';
         button.setAttribute('aria-label', spokenText(member, now, lang));
         button.append(...rowPieces(member, now, lang));
-        button.addEventListener('click', () => to.bring(fish));
+        button.addEventListener('click', () => to.bring(member.fish));
         item.append(button);
         return item;
     };
