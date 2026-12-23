@@ -174,9 +174,6 @@ function nameField(naming: HTMLElement, lang: Lang): NameField {
     // The field and its pencil in one label: either takes the focus to the field
     const line = document.createElement('label');
     line.className = 'maker-name-line';
-    const said = document.createElement('span');
-    said.className = 'visually-hidden';
-    said.textContent = words.name;
     input.type = 'text';
     input.id = 'maker-name';
     input.name = 'fish-name';
@@ -185,13 +182,15 @@ function nameField(naming: HTMLElement, lang: Lang): NameField {
     input.maxLength = NAME_INPUT_MAX;
     input.autocomplete = 'off';
     input.spellcheck = false;
+    // Its name, for screen readers: the label's words would give it the count too, read again in the description
+    input.setAttribute('aria-label', words.name);
     input.setAttribute('aria-describedby', 'maker-count maker-error');
     const pencil = document.createElement('span');
     pencil.className = 'maker-pencil';
     showIcon(pencil, PENCIL);
     count.id = 'maker-count';
     count.className = 'maker-count';
-    line.append(said, input, pencil, count);
+    line.append(input, pencil, count);
     error.line.className = 'maker-error';
     naming.replaceChildren(line, error.line);
     input.addEventListener('input', countName);
