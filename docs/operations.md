@@ -19,14 +19,14 @@ flowchart LR
 | Branch                       | From  | Merges into         | Notes                                                 |
 | ---------------------------- | ----- | ------------------- | ----------------------------------------------------- |
 | `feat/*`, `fix/*`, `chore/*` | `dev` | `dev` (PR)          | a Vercel preview per PR, behind Vercel Authentication |
-| `dev`                        |       | `main` (release PR) | not protected; CI runs on its PRs                     |
+| `dev`                        |       | `main` (release PR) | cannot be deleted; CI runs on its PRs                 |
 | `main`                       |       |                     | protected, deploys production                         |
 
 Release:
 
 1. Open a PR from `dev` into `main` ("Release: ...").
 2. Wait for every required check.
-3. Merge with a merge commit (squash and rebase are off), then look that `dev` is still there: GitHub deletes a merged branch in both repositories, and took the Portfolio's `dev` after two releases in October. If it went: "Restore branch" on the PR's page, then set each PR that was open on `dev` back to it (Edit, beside its title), as GitHub moves them to `main` ([GitHub](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/merging-a-pull-request)).
+3. Merge with a merge commit (squash and rebase are off). GitHub deletes a merged branch in both repositories; the ruleset "Keep dev" stops it for `dev` ([GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-the-automatic-deletion-of-branches)).
 4. Vercel deploys production from `main`.
 5. Run the uptime workflow by hand (Actions → Uptime check → Run workflow).
 
@@ -66,7 +66,7 @@ flowchart LR
 #### Release day
 
 10. Open the release PR, `dev` into `main`, and wait for every required check. Not on a Monday: Renovate merges its updates into `dev` that day, and each one starts the checks again.
-11. Merge it with a merge commit, then wait until Vercel shows the production deployment as Ready. Look that `dev` is still there ([Release](#branches-and-release), step 3).
+11. Merge it with a merge commit, then wait until Vercel shows the production deployment as Ready.
 12. At once, make your fish on asciarium.nexlein.dev: the first one made is #0 (setup 10).
 13. Run `npm run moderate -- find 0`: it shows your fish. If it shows a visitor's, swap the two (setup 10).
 14. Run the uptime check by hand (Actions → Uptime check → Run workflow): both jobs pass. If one fails: [incidents](#incidents-and-keys).
@@ -75,7 +75,7 @@ flowchart LR
 17. Portfolio: merge [#199](https://github.com/Nexlein/Portfolio/pull/199) into its `dev`. Without it, #189 would ship the long Asciarium section that #199 removes.
 18. Portfolio: merge [#204](https://github.com/Nexlein/Portfolio/pull/204), which puts the tank among its projects, with a link to the site, into its `dev` (setup 15; it can be written and signed off before release day). Neither #199 nor #189 carries it.
 19. Portfolio: rewrite the title and the body of its release PR, [#189](https://github.com/Nexlein/Portfolio/pull/189), to say what it now ships, then mark it ready: it stays a draft until this step, so nobody merges it early. The title becomes the message of the merge commit on its `main`, for good.
-20. Portfolio: merge #189, `dev` into `main`, once its checks pass. Never before step 11: nexlein.dev would link to `/fr/` and `/legal.html` here, which answer 404 until then. Look that its `dev` is still there too.
+20. Portfolio: merge #189, `dev` into `main`, once its checks pass. Never before step 11: nexlein.dev would link to `/fr/` and `/legal.html` here, which answer 404 until then.
 21. Google Search Console: add the sitemap, and ask for indexing (setup 14).
 22. Post the launch: #0 is yours, and nexlein.dev links the tank. Launch week starts.
 
@@ -241,6 +241,7 @@ The variables list cannot make the integration's variables Secret ([Vercel](http
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Merge                           | merge commits only; head branches deleted after merge                                                                           |
 | `main` protection               | required: the checks marked so in [Checks](checks.md#ci); admins included; no force push, no deletion                           |
+| Branch ruleset "Keep dev"       | `dev`: no deletion, so a release does not take it away                                                                          |
 | Actions                         | every action pinned by commit SHA (required); workflow token read-only; fork PRs from first-time contributors wait for approval |
 | Secret scanning                 | on, with push protection; gitleaks in the hooks and in CI ([Checks](checks.md#ci))                                              |
 | Private vulnerability reporting | on ([SECURITY.md](../SECURITY.md))                                                                                              |
