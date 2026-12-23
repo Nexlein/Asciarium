@@ -100,9 +100,6 @@
     --gold-ink: #1b1405;
     --gold-text: light-dark(#6b3f00, #f7c747);
 
-    /* Its crown in characters: a drawing, brighter than a text may be */
-    --gold-crown: light-dark(#a16b0b, #f5c23b);
-
     /* Its card's glass, warm at the top, the water's at the foot */
     --gold-glass: light-dark(rgb(253 245 223 / 92%), rgb(29 20 6 / 88%));
     --gold-glass-foot: light-dark(rgb(227 241 251 / 88%), rgb(9 15 26 / 88%));

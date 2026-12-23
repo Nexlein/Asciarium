@@ -8,7 +8,7 @@ import { colour } from '../pixel-art/dyes.ts';
 import { drawn } from '../pixel-art/rows.ts';
 import type { Pixels, Rows } from '../pixel-art/rows.ts';
 import { drawCount, drawOne, shuffled, within } from '../world/chance.ts';
-import type { Random } from '../world/chance.ts';
+import type { Random, Range } from '../world/chance.ts';
 import { GLYPHS, glyph } from '../world/glyphs.ts';
 
 /** A point of the crown, from the middle of its foot: across, and up, in em of the fish's line. */
@@ -23,12 +23,17 @@ interface Mark extends Place {
     jewel: boolean;
 }
 
-/** A light that glints on a tip of the crown: once every so many seconds, counted from so many before it shows, so the
- * first comes soon. */
+/** A light that glints on a tip of the crown: once every so many seconds, `since` of them gone as the page's clock
+ * starts, so the first comes soon. */
 interface Glint extends Place {
     every: number;
     since: number;
 }
+
+/** How many seconds of its turn this light has behind it, so many seconds into the page: a crown drawn again, as its
+ * fish turns, goes on glinting where it was. */
+export const elapsed = ({ every, since }: Pick<Glint, 'every' | 'since'>, seconds: number): number =>
+    (since + seconds) % every;
 
 /** What a style draws: its rows in pixels, standing on its foot, its characters, and its tips. */
 interface Shape {
@@ -40,7 +45,8 @@ interface Shape {
 export interface Crown {
     /** How far it leans back on the skull, in degrees. */
     lean: number;
-    /** Its jewels' hue, in degrees. */
+    /** Its gold's hue, its pixels' and its characters', and its jewels', in degrees. */
+    gold: number;
     jewel: number;
     /** What stands on its foot in pixels: all of it, or its band; nothing where it is all in characters. */
     pixels: Pixels | undefined;
@@ -73,10 +79,13 @@ const VALLEY = 2;
  * valley beside any point. */
 const SLOPES = [1, 2, 9] as const;
 
-/** Its gold, a hue drawn for each: its body, its lights, its band's shade. */
-const GOLD: Dye = {
-    hues: [[74, 92]],
-    tones: { o: { l: 0.82, c: 0.18 }, l: { l: 0.95, c: 0.09, turn: 8 }, d: { l: 0.61, c: 0.13, turn: -12 } }
+/** Its gold's hues, from one near amber to one near lemon. */
+const GOLD = [74, 92] as const;
+/** The gold's tones in pixels: its body, its lights, its band's shade. */
+const TONES: Dye['tones'] = {
+    o: { l: 0.82, c: 0.18 },
+    l: { l: 0.95, c: 0.09, turn: 8 },
+    d: { l: 0.61, c: 0.13, turn: -12 }
 };
 
 /** A drawing as wide as this either side of its middle column, each side the other's mirror: each pixel's letter from
@@ -111,8 +120,9 @@ function outline(peaks: readonly { x: number; high: number }[], half: number): n
 /** The whole crown in pixels. */
 function inPixels(random: Random): Shape {
     const half = drawCount(random, SHAPE.half);
-    const middle = Math.min(drawCount(random, SHAPE.middle), half);
-    const side = Math.min(drawCount(random, SHAPE.side), half);
+    const rise = ([least, most]: Range) => drawCount(random, [least, Math.min(most, half)]);
+    const middle = rise(SHAPE.middle);
+    const side = rise(SHAPE.side);
     const between = half > SHAPE.half[0] && random() < CHANCE.between;
     const peaks = [
         { x: 0, high: middle },
@@ -185,13 +195,17 @@ const STYLES = [inPixels, inCharacters, inBoth] as const;
 /** A crown, from these numbers: the same ones, the same crown. */
 export function drawCrown(random: Random): Crown {
     const { rows, marks, tips } = drawOne(random, STYLES)(random);
+    const gold = within(random, GOLD);
     const jewel = drawCount(random, JEWELS) % 360;
-    const palette = colour({ dyes: [GOLD], fixed: { r: `oklch(0.64 0.21 ${jewel})` } }, random);
+    const palette = colour(
+        { dyes: [{ hues: [[gold, gold]], tones: TONES }], fixed: { r: `oklch(0.64 0.21 ${jewel})` } },
+        random
+    );
     const glints = shuffled(tips, random)
         .slice(0, drawCount(random, GLINT.count))
         .map(({ x, y }) => {
             const every = within(random, GLINT.every);
             return { x, y, every, since: random() * every };
         });
-    return { lean: drawCount(random, LEAN), jewel, pixels: rows && { rows, palette }, marks, glints };
+    return { lean: drawCount(random, LEAN), gold, jewel, pixels: rows && { rows, palette }, marks, glints };
 }

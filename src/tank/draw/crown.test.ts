@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
 import { seeded } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
-import { CROWN, drawCrown } from './crown.ts';
+import { CROWN, drawCrown, elapsed } from './crown.ts';
 import type { Crown } from './crown.ts';
 
-const crowns = Array.from({ length: 600 }, (_, seed) => drawCrown(seeded(seed)));
+const crowns = Array.from({ length: 1200 }, (_, seed) => drawCrown(seeded(seed)));
 /** What a crown is drawn in: pixels alone, characters alone, or both. */
 const styleOf = ({ pixels, marks }: Crown) => (!pixels ? 'ascii' : marks.length > 0 ? 'mixed' : 'pixel');
 const inStyle = (style: ReturnType<typeof styleOf>) => crowns.filter((crown) => styleOf(crown) === style);
@@ -15,6 +15,10 @@ const written = ({ marks }: Crown) => marks.map(({ character }) => character).jo
 /** How high its pixels stand in each column, from its foot. */
 const heights = (rows: readonly string[]) =>
     Array.from(rows[0]!, (_letter, x) => rows.length - rows.findIndex((row) => row[x] !== '.'));
+/** What its middle point ends in: a light, a jewel, or its gold. */
+const tip = (rows: readonly string[]) => rows.map((row) => row[(row.length - 1) / 2]!).find((at) => at !== '.');
+/** Whether a light lies on its shoulders, inside its side points, as high as its body. */
+const shoulder = (rows: readonly string[]) => rows.at(-2)![1] === 'l' || rows.at(-3)![1] === 'l';
 
 describe("the crown of the owner's fish", () => {
     it('is the same from the same numbers, and seldom twice the same from others', () => {
@@ -27,7 +31,8 @@ describe("the crown of the owner's fish", () => {
             const looks = new Set(inStyle(style).map((crown) => written(crown) + (crown.pixels?.rows.join('/') ?? '')));
             expect(looks.size, style).toBeGreaterThan(least);
         }
-        expect(new Set(crowns.map(({ jewel }) => jewel)).size).toBeGreaterThan(150);
+        expect(new Set(crowns.map(({ jewel }) => jewel)).size).toBeGreaterThan(200);
+        expect(new Set(crowns.map(({ gold }) => gold.toFixed(1))).size).toBeGreaterThan(150);
         expect(new Set(crowns.map(({ lean }) => lean)).size).toBe(10);
     });
 
@@ -69,6 +74,26 @@ describe("the crown of the owner's fish", () => {
         }
     });
 
+    it('rises as often low as high, a narrow one too, and carries jewels, light on its tips and its shoulders', () => {
+        const all = inStyle('pixel').map(({ pixels }) => pixels!.rows);
+        const narrow = all.filter((rows) => rows[0]!.length === 7).map((rows) => heights(rows)[3]!);
+        expect(new Set(narrow)).toEqual(new Set([4, 5]));
+        expect(narrow.filter((high) => high === 4).length / narrow.length).toBeCloseTo(0.5, 0.7);
+        const share = (has: (rows: readonly string[]) => boolean) => all.filter(has).length / all.length;
+        // Its band's jewels, on the row over its foot; then its caps
+        expect(share((rows) => rows.at(-2)!.includes('r'))).toBeGreaterThan(0.9);
+        for (const [cap, odds] of [
+            ['l', 0.56],
+            ['r', 0.24],
+            ['o', 0.2]
+        ] as const)
+            expect(
+                share((rows) => tip(rows) === cap),
+                cap
+            ).toBeCloseTo(odds, 0.9);
+        expect(share(shoulder)).toBeGreaterThan(0.3);
+    });
+
     it('holds a point or a jewel between two sides that open upward, a plain stroke between two others only', () => {
         for (const crown of [...inStyle('ascii'), ...inStyle('mixed')]) {
             const text = written(crown).slice(-3);
@@ -83,6 +108,7 @@ describe("the crown of the owner's fish", () => {
         for (const { glints, marks, pixels } of crowns) {
             expect([2, 3]).toContain(glints.length);
             expect(new Set(glints.map(({ x }) => x)).size).toBe(glints.length);
+            expect(new Set(glints.map(({ every, since }) => every - since)).size).toBe(glints.length);
             const top = pixels && !marks.length ? pixels.rows.length * CROWN.pixel : 0.8;
             for (const { x, y, every, since } of glints) {
                 expect(Math.abs(x)).toBeLessThan(0.6);
@@ -92,5 +118,12 @@ describe("the crown of the owner's fish", () => {
                 expect(since).toBeLessThan(every);
             }
         }
+    });
+
+    it('goes on glinting where it was when it is drawn again, as its fish turns', () => {
+        const glint = { every: 5, since: 1.5 };
+        expect([0, 1, 3.4, 3.6, 13.5].map((seconds) => Number(elapsed(glint, seconds).toFixed(2)))).toEqual([
+            1.5, 2.5, 4.9, 0.1, 0
+        ]);
     });
 });

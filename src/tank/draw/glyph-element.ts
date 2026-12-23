@@ -3,6 +3,7 @@
 // SVG and its characters written by the styles too (crown.ts).
 import { pixelArt } from '../pixel-art/svg.ts';
 import type { Pixels } from '../pixel-art/rows.ts';
+import { elapsed } from './crown.ts';
 import type { Crown } from './crown.ts';
 import { tint } from './hues.ts';
 import type { Glyph } from './line.ts';
@@ -35,23 +36,25 @@ function set<Piece extends HTMLElement | SVGSVGElement>(piece: Piece, { x, y }: 
     return piece;
 }
 
-function crownElement({ lean, jewel, pixels, marks, glints }: Crown): HTMLElement {
+function crownElement({ lean, gold, jewel, pixels, marks, glints }: Crown): HTMLElement {
     const crown = document.createElement('span');
     crown.className = 'crown';
     crown.style.setProperty('--back', `${lean}deg`);
+    crown.style.setProperty('--gold-hue', gold.toFixed(1));
     if (pixels) crown.append(crownPixels(pixels));
     for (const mark of marks) {
         const element = set(crownCharacter(mark.character), mark);
         if (mark.jewel) {
             element.classList.add('fish-part');
             tint(element, jewel);
-        }
+        } else element.classList.add('crown-gold');
         crown.append(element);
     }
+    const seconds = performance.now() / 1000;
     for (const glint of glints) {
         const spark = pixelArt(SPARK, 'crown-glint');
         spark.style.setProperty('--every', `${glint.every.toFixed(2)}s`);
-        spark.style.setProperty('--since', `${glint.since.toFixed(2)}s`);
+        spark.style.setProperty('--since', `${elapsed(glint, seconds).toFixed(2)}s`);
         crown.append(set(spark, glint));
     }
     return crown;

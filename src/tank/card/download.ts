@@ -91,6 +91,12 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
         else tint(probe, colour);
         return read(`color-mix(in oklab, var(--tone) ${share}%, transparent)`);
     };
+    // The gold of a crown's characters (src/styles/tank/king.css)
+    const gold = (hue: number) => {
+        probe.className = 'crown-gold';
+        probe.style.setProperty('--gold-hue', hue.toFixed(1));
+        return read('var(--tone)');
+    };
     // Each stretch from one end to the other: where two meet, the same colour twice
     const water = WATER.slice(1).flatMap((to, at) => {
         const from = WATER[at] ?? to;
@@ -116,7 +122,7 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
             : part(fish.colours.body, GLOW.fish.share),
         fish: line.map(({ glyphs, colour }) => ({ glyphs, colour: part(colour) })),
         crown: skull && {
-            gold: read('var(--gold-crown)'),
+            gold: gold(skull.crown.gold),
             jewel: part(skull.crown.jewel)
         },
         gold: read('var(--gold)'),

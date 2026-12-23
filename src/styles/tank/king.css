@@ -98,8 +98,12 @@
     translate: -50% 0;
 }
 
-.crown-mark:not(.fish-part) {
-    color: var(--gold-crown);
+/* The gold of its characters, in the hue drawn for its pixels too (--gold-hue, src/tank/draw/crown.ts): a drawing,
+   brighter than a text may be */
+.crown-gold {
+    --tone: light-dark(oklch(57% 0.118 calc(var(--gold-hue) - 12)), oklch(84% 0.154 var(--gold-hue)));
+
+    color: var(--tone);
 }
 
 .crown-mark::before {
