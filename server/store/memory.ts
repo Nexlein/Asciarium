@@ -141,10 +141,11 @@ export class MemoryStore implements OwnerStore {
         return Promise.resolve('hidden');
     }
 
-    flag(target: string): Promise<'flagged' | 'gone'> {
-        if (this.#fish.get(target)?.status !== 'swimming') return Promise.resolve('gone');
-        // A fish the owner kept takes counted reports to wait for him again
-        if (!this.#restored.has(target)) this.#moderation.add(target);
+    flag(target: string, spared: number): Promise<'flagged' | 'gone'> {
+        const state = this.#fish.get(target);
+        if (state?.status !== 'swimming') return Promise.resolve('gone');
+        // A fish the owner kept takes counted reports to wait for him again, but his own
+        if (!this.#restored.has(target) || state.fish.number === spared) this.#moderation.add(target);
         return Promise.resolve('flagged');
     }
 

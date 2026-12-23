@@ -30,7 +30,7 @@ export async function report(request: Request, settings: Settings, now: number):
     // must wait a day, but the fish reported waits for the owner (ADR 0054)
     const young = !(now - Date.parse(reporter.fish.createdAt) >= REPORTER_MIN_AGE_MS);
     const outcome = young
-        ? await store.flag(target)
+        ? await store.flag(target, REPORTS.spared)
         : await store.report({
               target,
               reporter: mine.id,

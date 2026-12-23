@@ -92,10 +92,12 @@ redis.call('ZREM', KEYS[2], redis.call('HGET', KEYS[1], 'json'))
 return 'hidden'`;
 
 // A report from a fish under a day old: the fish waits for the owner, if it swims and he never kept it (`restored`:
-// then only counted reports bring it back). KEYS: the fish, `moderation`; ARGV[1]: its id
+// then only counted reports bring it back; the owner's own, the number spared, always waits again). KEYS: the fish,
+// `moderation`; ARGV: its id, the number spared
 const FLAG = `
 if redis.call('HGET', KEYS[1], 'status') ~= 'swimming' then return 'gone' end
-if redis.call('HEXISTS', KEYS[1], 'restored') == 1 then return 'flagged' end
+local kept = redis.call('HEXISTS', KEYS[1], 'restored') == 1
+if kept and redis.call('HGET', KEYS[1], 'number') ~= ARGV[2] then return 'flagged' end
 redis.call('SADD', KEYS[2], ARGV[1])
 return 'flagged'`;
 
@@ -431,8 +433,9 @@ export class RedisStore implements OwnerStore {
         return (await this.#one(evalCommand(REPORT, keys, args))) as ReportOutcome;
     }
 
-    async flag(target: string): Promise<'flagged' | 'gone'> {
-        return (await this.#one(evalCommand(FLAG, [`fish:${target}`, 'moderation'], [target]))) as 'flagged' | 'gone';
+    async flag(target: string, spared: number): Promise<'flagged' | 'gone'> {
+        const args = [target, String(spared)];
+        return (await this.#one(evalCommand(FLAG, [`fish:${target}`, 'moderation'], args))) as 'flagged' | 'gone';
     }
 
     async needsOwner(): Promise<boolean> {

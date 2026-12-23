@@ -87,6 +87,20 @@ describe('POST /api/report', () => {
         ]);
     });
 
+    it("takes a young fish's report of the owner's fish to him even once he has restored it, no other's", async () => {
+        const { settings, store } = watched();
+        const owners = await store.inner.create(newFish('Owner'));
+        const other = await store.inner.create(newFish('Target'));
+        const young = await store.inner.create(newFish('Young'));
+        for (const { id } of [owners, other]) {
+            await store.inner.restore(id, NOW);
+            expect((await send(settings, id, young)).status).toBe(204);
+        }
+        expect((await store.inner.waiting(NOW, DAY_MS)).map(({ state }) => state)).toEqual([
+            { status: 'swimming', fish: owners }
+        ]);
+    });
+
     it("answers 404 to a young fish's report of a fish that swims no more", async () => {
         const { settings, store } = watched();
         const target = await store.inner.create(newFish('Target'));

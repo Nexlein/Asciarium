@@ -13,6 +13,9 @@ const noon = Date.UTC(2026, 11, 5, 12);
 
 const LINKED = { linkedin: 'nielsen-cb', github: 'Nexlein', site: 'https://nexlein.dev' };
 
+/** No fish made here is spared but in the test of it: the first one is one like any other. */
+const NOBODY = -1;
+
 function report(target: string, block: string, more: Partial<ReportInput> = {}): ReportInput {
     return {
         target,
@@ -21,8 +24,7 @@ function report(target: string, block: string, more: Partial<ReportInput> = {}):
         blockYesterday: `${block}-yesterday`,
         now: noon,
         ...REPORTS,
-        // No fish spared but in the test of it: the first fish made here is one like any other
-        spared: -1,
+        spared: NOBODY,
         ...more
     };
 }
@@ -212,10 +214,15 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             for (let block = 2; block <= REPORTS.toHide + REPORTS.autoHidePerDay + 1; block++)
                 expect(await store.report(report(owners.id, `n${block}`, { spared }))).toBe('waiting');
             expect(await store.find(owners.id)).toEqual({ status: 'swimming', fish: owners });
-            // Kept by the owner, it waits no more, until the next report
+            // Kept by the owner, it waits no more, until the next report, a young fish's too
             expect(await store.restore(owners.id, noon)).toBe('done');
             expect(await store.waiting(noon, DAY_MS)).toEqual([]);
             expect(await store.report(report(owners.id, 'n1', { spared, now: noon + 1 }))).toBe('waiting');
+            expect(await store.restore(owners.id, noon)).toBe('done');
+            expect(await store.flag(owners.id, spared)).toBe('flagged');
+            expect((await store.waiting(noon, DAY_MS)).map(({ state }) => state)).toEqual([
+                { status: 'swimming', fish: owners }
+            ]);
             // Another fish still takes its reports, and the day's hides are whole
             for (const outcome of ['counted', 'counted', 'hidden'])
                 expect(await store.report(report(by.id, `m${outcome}${randomUUID()}`, { spared }))).toBe(outcome);
@@ -322,8 +329,8 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
         it("puts a swimming fish a young fish reported in the owner's list, and counts no report", async () => {
             const store = await fresh();
             const fish = await store.create(newFish());
-            expect(await store.flag(fish.id)).toBe('flagged');
-            expect(await store.flag(fish.id)).toBe('flagged');
+            expect(await store.flag(fish.id, NOBODY)).toBe('flagged');
+            expect(await store.flag(fish.id, NOBODY)).toBe('flagged');
             expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish });
             expect(await store.needsOwner()).toBe(true);
             expect(await store.waiting(noon, DAY_MS)).toEqual([
@@ -335,14 +342,14 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             // The owner keeps it: it leaves the list, and a young report no longer puts it back
             expect(await store.restore(fish.id, noon)).toBe('done');
             expect(await store.needsOwner()).toBe(false);
-            expect(await store.flag(fish.id)).toBe('flagged');
+            expect(await store.flag(fish.id, NOBODY)).toBe('flagged');
             expect(await store.needsOwner()).toBe(false);
             expect(await store.waiting(noon, DAY_MS)).toEqual([]);
-            expect(await store.flag(randomUUID())).toBe('gone');
+            expect(await store.flag(randomUUID(), NOBODY)).toBe('gone');
             await store.hide(fish.id);
-            expect(await store.flag(fish.id)).toBe('gone');
+            expect(await store.flag(fish.id, NOBODY)).toBe('gone');
             await store.remove(fish.id);
-            expect(await store.flag(fish.id)).toBe('gone');
+            expect(await store.flag(fish.id, NOBODY)).toBe('gone');
             expect(await store.needsOwner()).toBe(false);
         });
 
@@ -352,12 +359,12 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             const unlinked = await store.create({ ...newFish('Unlinked'), links: { github: 'Nexlein' } });
             for (const kept of [fish, unlinked]) expect(await store.restore(kept.id, noon)).toBe('done');
             expect(await store.unlink(unlinked.id)).toBe('done');
-            await store.flag(fish.id);
-            await store.flag(unlinked.id);
+            await store.flag(fish.id, NOBODY);
+            await store.flag(unlinked.id, NOBODY);
             expect(await store.needsOwner()).toBe(false);
             const changed = await store.setLinks(fish, { github: 'Nexlein' });
             expect(changed).toMatchObject({ links: { github: 'Nexlein' } });
-            expect(await store.flag(fish.id)).toBe('flagged');
+            expect(await store.flag(fish.id, NOBODY)).toBe('flagged');
             expect(await store.needsOwner()).toBe(true);
         });
 

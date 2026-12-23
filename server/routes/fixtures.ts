@@ -65,9 +65,9 @@ export class WatchedStore implements Store {
         return this.inner.report(input);
     }
 
-    flag(target: string): Promise<'flagged' | 'gone'> {
+    flag(target: string, spared: number): Promise<'flagged' | 'gone'> {
         this.calls.push('flag');
-        return this.inner.flag(target);
+        return this.inner.flag(target, spared);
     }
 
     numbered(number: number): Promise<Fish | undefined> {
