@@ -6,7 +6,7 @@ import type { ApiError, Me } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import type { Refusal } from './answers.ts';
 import { answer, answerMaking, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
@@ -174,7 +174,7 @@ test.describe('links in the maker', () => {
         page
     }) => {
         await answer(page, { fish: named() });
-        const made: Fish = { ...latest(5)[0]!, name: 'Bulle', links: { github: 'bulle' } };
+        const made: Fish = { ...ordinary(5)[0]!, name: 'Bulle', links: { github: 'bulle' } };
         const sent = await answerMaking(page, { fish: made });
         await page.goto('/');
         const { pane, name } = await openMaker(page);
@@ -207,7 +207,7 @@ test.describe('links in the maker', () => {
         allowedErrors.push(statusOf(400));
         await answer(page, { fish: named() });
         const refused: Refusal = { status: 400, json: { error: 'bad-link', kind: 'site', reason: 'refused' } };
-        const sent = await answerMaking(page, refused, { fish: { ...latest(5)[0]!, name: 'Bulle' } });
+        const sent = await answerMaking(page, refused, { fish: { ...ordinary(5)[0]!, name: 'Bulle' } });
         await page.goto('/');
         const { pane, name } = await openMaker(page);
         await name.fill('Bulle');

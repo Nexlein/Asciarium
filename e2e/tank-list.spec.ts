@@ -3,7 +3,7 @@
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { TYPED_WAIT } from '../src/tank/list/list.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { cardCoversList, useFixedDay } from './tank.ts';
@@ -29,17 +29,17 @@ test.describe('the list of fish', () => {
         const options = page.getByRole('listbox', { name: en.tank.list }).getByRole('option');
         // The visitor's fish first, then the newest first
         const spoken = [
-            'Bubbles, #1, 6 December 2026, 3 days in the tank, Your fish',
-            'Nemo, #3, 6 December 2026, 3 days in the tank, Newest',
-            'Ada, #2, 6 December 2026, 3 days in the tank',
-            'Dory, #0, 6 December 2026, 3 days in the tank'
+            'Bubbles, #2, 6 December 2026, 3 days in the tank, Your fish',
+            'Nemo, #4, 6 December 2026, 3 days in the tank, Newest',
+            'Ada, #3, 6 December 2026, 3 days in the tank',
+            'Dory, #1, 6 December 2026, 3 days in the tank'
         ];
         await expect(options).toHaveCount(4);
         for (const [at, name] of spoken.entries()) await expect(options.nth(at)).toHaveAccessibleName(name);
         // Each row shows the words it is read with
         await expect(options.nth(0).locator('.fish-row-name, .fish-row-number, .fish-row-meta > span')).toHaveText([
             'Bubbles',
-            '#1',
+            '#2',
             '6 December 2026',
             '3 days in the tank',
             'Your fish'
@@ -98,7 +98,7 @@ test.describe('the list of fish', () => {
     }) => {
         desktopOnly('a keyboard');
         // Firefox makes a scrolling box a Tab stop unless it says otherwise (tabindex="-1" in index.html)
-        await answer(page, { fish: latest(24) });
+        await answer(page, { fish: ordinary(24) });
         await page.goto('/');
         const button = page.getByRole('button', { name: en.tank.list });
         await button.focus();
@@ -116,7 +116,7 @@ test.describe('the list of fish', () => {
     }) => {
         desktopOnly('a keyboard');
         // Every other fish with links: each step shows them or takes them away, and the rows' box shrinks or grows
-        const fish = latest(24);
+        const fish = ordinary(24);
         for (const [at, each] of fish.entries())
             if (at % 2 === 1) each.links = { linkedin: 'nielsen-cb', github: 'Nexlein', site: 'https://nexlein.dev' };
         await answer(page, { fish });

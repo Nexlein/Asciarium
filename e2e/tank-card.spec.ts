@@ -5,7 +5,7 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { RELAYOUT_WAIT } from '../src/tank/loop.ts';
 import { LEAVE_WAIT, TAP_SLOP } from '../src/tank/pointer.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer, meOf } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
 import {
@@ -63,7 +63,7 @@ test.describe("a fish's card", () => {
         desktopOnly
     }) => {
         desktopOnly('a mouse');
-        const only = latest(1);
+        const only = ordinary(1);
         await answer(page, { fish: only }, only[0]);
         await page.goto('/');
         const fish = page.locator('.tank .fish');
@@ -73,8 +73,8 @@ test.describe("a fish's card", () => {
         await page.mouse.move(x, y);
         await expect(card).toBeVisible();
         await expect(card).toHaveAttribute('aria-hidden', 'true');
-        await expect(card.locator('.card-name')).toHaveText('Fish 0');
-        await expect(card.locator('.card-number')).toHaveText('#0');
+        await expect(card.locator('.card-name')).toHaveText('Fish 1');
+        await expect(card.locator('.card-number')).toHaveText('#1');
         await expect(card.locator('.card-meta > span')).toHaveText(['2026-12-06', '3 d']);
         await expect(card.locator('.mark')).toHaveText([en.tank.yours, en.tank.newest]);
         // Clear of the words, the list closed
@@ -113,13 +113,13 @@ test.describe("a fish's card", () => {
         // card beside the name, where the name grows. The clock stays paused: the tank is laid out again only when the
         // test runs it, not when a font event or a resize comes in on a slow engine as the name grows
         await bootPaused(page, NAME_BESIDE_CARD);
-        const only = latest(1);
+        const only = ordinary(1);
         await answer(page, { fish: only }, only[0]);
         await page.goto('/');
         const fish = page.locator('.tank .fish');
         const name = page.locator('.fish-own');
         const card = page.locator('.card');
-        await expect(name).toHaveText('Fish 0');
+        await expect(name).toHaveText('Fish 1');
         await page.clock.runFor(2000);
         const { x, y } = await reach(fish);
         await page.mouse.move(x, y);
@@ -149,7 +149,7 @@ test.describe("a fish's card", () => {
             desktopOnly
         }) => {
             desktopOnly('a mouse');
-            const only = latest(1);
+            const only = ordinary(1);
             let known = false;
             await answer(page, { fish: only });
             // /api/me fails (503) as the tank loads, then names this fish: the tank asks again once the network is back
@@ -169,7 +169,7 @@ test.describe("a fish's card", () => {
             await page.clock.pauseAt(new Date('2026-12-09T12:00:01+01:00'));
             known = true;
             await page.evaluate(() => window.dispatchEvent(new Event('online')));
-            await expect(page.locator('.fish-own')).toHaveText('Fish 0');
+            await expect(page.locator('.fish-own')).toHaveText('Fish 1');
             await expect(card).toBeHidden();
         });
     });
@@ -179,7 +179,7 @@ test.describe("a fish's card", () => {
         desktopOnly
     }) => {
         desktopOnly('a mouse');
-        await answer(page, { fish: latest(1) });
+        await answer(page, { fish: ordinary(1) });
         await page.goto('/');
         const fish = page.locator('.tank .fish');
         const card = page.locator('.card');
@@ -222,7 +222,7 @@ test.describe("a fish's card", () => {
         desktopOnly
     }) => {
         desktopOnly('a mouse');
-        await answer(page, { fish: latest(1) });
+        await answer(page, { fish: ordinary(1) });
         await page.goto('/');
         const fish = page.locator('.tank .fish');
         const card = page.locator('.card');
@@ -256,7 +256,7 @@ test.describe("a fish's card", () => {
         desktopOnly
     }) => {
         desktopOnly('a mouse');
-        const two = latest(2);
+        const two = ordinary(2);
         await answer(page, { fish: two }, two[1]);
         await page.goto('/fr/');
         const card = page.locator('.card');
@@ -272,7 +272,7 @@ test.describe("a fish's card", () => {
             await expect(card.locator('.card-meta > span')).toHaveText(['2026-12-06', '3 j']);
             marks[name] = await card.locator('.mark').allTextContents();
         }
-        expect(marks).toEqual({ 'Fish 1': [fr.tank.newest], 'Fish 0': [fr.tank.yours] });
+        expect(marks).toEqual({ 'Fish 2': [fr.tank.newest], 'Fish 1': [fr.tank.yours] });
     });
 
     test('a finger holds a fish with a tap, and lets go with another, on it or on the water', async ({
@@ -280,7 +280,7 @@ test.describe("a fish's card", () => {
         mobileOnly
     }) => {
         mobileOnly('a touch screen');
-        await answer(page, { fish: latest(1) });
+        await answer(page, { fish: ordinary(1) });
         await page.goto('/');
         const fish = page.locator('.tank .fish');
         const card = page.locator('.card');
@@ -341,7 +341,7 @@ test.describe("a fish's card", () => {
         mobileOnly
     }) => {
         mobileOnly('a touch screen');
-        await answer(page, { fish: latest(1) });
+        await answer(page, { fish: ordinary(1) });
         await page.goto('/');
         const fish = page.locator('.tank .fish');
         await expect(fish).toHaveCount(1);

@@ -6,7 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { HINT_KEY } from '../src/tank/panes/hint.ts';
 import { DESCENT, ENTRY } from '../src/tank/world/descent.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { castSize, pauseFirst, seedRandom, simWait } from './tank.ts';
@@ -86,7 +86,7 @@ test.describe('as the page arrives', () => {
         mobileOnly
     }) => {
         mobileOnly('a tap clicks what the page moved under it; a mouse, what it was over from the start');
-        await answer(page, { fish: latest(3) });
+        await answer(page, { fish: ordinary(3) });
         const feed = page.getByRole('button', { name: en.tank.feed });
         const tap = await tapWhereItWillBe(page, feed);
         await tap();
@@ -104,7 +104,7 @@ test.describe('as the page arrives', () => {
             mobileOnly
         }) => {
             mobileOnly('a tap clicks what the page moved under it; a mouse, what it was over from the start');
-            await answer(page, { fish: latest(3) });
+            await answer(page, { fish: ordinary(3) });
             const close = page.getByRole('button', { name: en.hint.close });
             const tap = await tapWhereItWillBe(page, close);
             await tap();
@@ -136,7 +136,7 @@ test.describe('as the page arrives', () => {
     });
 
     test('lets the first fish in one by one, each its own way, until all of them swim', async ({ page }) => {
-        await answer(page, { fish: latest(30) });
+        await answer(page, { fish: ordinary(30) });
         // Draws from a few values only, none low enough for a fish past a wall or in a school, which joins the tank at
         // once, out of sight: the fish come in at their times, each in sight as it does
         await page.addInitScript(() => {
@@ -164,7 +164,7 @@ test.describe('as the page arrives', () => {
     });
 
     test('lands at once on a key: every fish in, under the water', async ({ page }) => {
-        await answer(page, { fish: latest(30) });
+        await answer(page, { fish: ordinary(30) });
         await page.goto('/');
         const size = await castSize(page);
         await expect(page.locator('.tank .fish')).not.toHaveCount(0);

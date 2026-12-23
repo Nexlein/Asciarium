@@ -58,14 +58,14 @@ test.describe('a link to a fish', () => {
         const fish = named();
         await answer(page, { fish });
         const asked = await answerFound(page, fish);
-        await page.goto('/?fish=2');
+        await page.goto('/?fish=3');
         const line = page.locator('.intro-linked');
         const card = page.locator('.card');
-        await expect(line).toHaveText('Here is Ada, #2.');
+        await expect(line).toHaveText('Here is Ada, #3.');
         await expect(card.locator('.card-name')).toHaveText('Ada');
-        expect(asked).toEqual([2]);
+        expect(asked).toEqual([3]);
         // The other language brings it too
-        await expect(page.locator('.bar-lang')).toHaveAttribute('href', /\/fr\/\?fish=2$/);
+        await expect(page.locator('.bar-lang')).toHaveAttribute('href', /\/fr\/\?fish=3$/);
         // Its name first among those the count names
         await expect(page.locator('.intro-described')).toHaveText(/^4 fish swim in the tank, including Ada, /);
         // The list opens on it, and keeps it held once closed
@@ -76,7 +76,7 @@ test.describe('a link to a fish', () => {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('listbox')).toBeHidden();
         await expect(card.locator('.card-name')).toHaveText('Ada');
-        await expect(line).toHaveText('Here is Ada, #2.');
+        await expect(line).toHaveText('Here is Ada, #3.');
         // Looking away: the card goes, and the line with it
         await page.keyboard.press('Escape');
         await expect(card).toBeHidden();
@@ -95,7 +95,7 @@ test.describe('a link to a fish', () => {
         const fish = named();
         await answer(page, { fish });
         await answerFound(page, fish);
-        await page.goto('/?fish=2');
+        await page.goto('/?fish=3');
         await expect(page.locator('.tank .fish')).toHaveCount(fish.length);
         await page.clock.resume();
         const line = page.locator('.intro-linked');
@@ -108,10 +108,10 @@ test.describe('a link to a fish', () => {
         expect(point, 'another fish in open water').toBeDefined();
         await page.mouse.move(point?.x ?? 0, point?.y ?? 0);
         await expect(name).not.toHaveText('Ada');
-        await expect(line).toHaveText('Here is Ada, #2.');
+        await expect(line).toHaveText('Here is Ada, #3.');
         await page.keyboard.press('Escape');
         await expect(name).toHaveText('Ada');
-        await expect(line).toHaveText('Here is Ada, #2.');
+        await expect(line).toHaveText('Here is Ada, #3.');
         const water = await openWater(page);
         expect(water).toBeDefined();
         await page.mouse.click(water?.x ?? 0, water?.y ?? 0);
@@ -145,8 +145,8 @@ test.describe('a link to a fish', () => {
 
         test("brings the list's copy, held, its card open", async ({ page }) => {
             await failNumbers(page);
-            await page.goto('/?fish=2');
-            await expect(page.locator('.intro-linked')).toHaveText('Here is Ada, #2.');
+            await page.goto('/?fish=3');
+            await expect(page.locator('.intro-linked')).toHaveText('Here is Ada, #3.');
             await expect(page.locator('.card .card-name')).toHaveText('Ada');
         });
 
@@ -179,7 +179,7 @@ test.describe("copying a fish's link", () => {
         await expect(page.getByRole('option', { selected: true })).toHaveAccessibleName(/^Nemo,/);
         await page.getByRole('button', { name: fr.tank.copyLink }).click();
         await expect(page.locator('.fish-copied')).toHaveText(fr.tank.linkCopied);
-        expect(await copied(page)).toBe(new URL('/fr/?fish=3', page.url()).href);
+        expect(await copied(page)).toBe(new URL('/fr/?fish=4', page.url()).href);
         // Said a moment, then the line is empty again
         await expect(page.locator('.fish-copied')).toBeEmpty();
     });
@@ -189,13 +189,13 @@ test.describe("copying a fish's link", () => {
         const fish = named();
         await answer(page, { fish });
         await answerFound(page, fish);
-        await page.goto('/?fish=1');
+        await page.goto('/?fish=2');
         const button = page.locator('.card .card-copy');
         await expect(button).toHaveAttribute('title', en.tank.copyLink);
         await expect(button).toHaveAttribute('tabindex', '-1');
         await (isMobile ? button.tap() : button.click());
         await expect(button).toHaveAttribute('title', en.tank.linkCopied);
-        expect(await copied(page)).toBe(new URL('/?fish=1', page.url()).href);
+        expect(await copied(page)).toBe(new URL('/?fish=2', page.url()).href);
         await expect(button).not.toBeFocused();
         // The fish stays held, its card open
         await expect(page.locator('.card .card-name')).toHaveText('Bubbles');
@@ -218,9 +218,9 @@ test.describe('a link to a fish, as the page arrives', () => {
         const fish = named();
         await answer(page, { fish });
         await answerFound(page, fish);
-        await page.goto('/?fish=0');
+        await page.goto('/?fish=1');
         // The camera's way down, then the fish's way in, both in the world's seconds
         await expect(page.locator('.card .card-name')).toHaveText('Dory', simWait(6));
-        await expect(page.locator('.intro-linked')).toHaveText('Here is Dory, #0.');
+        await expect(page.locator('.intro-linked')).toHaveText('Here is Dory, #1.');
     });
 });

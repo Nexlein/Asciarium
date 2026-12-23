@@ -2,7 +2,7 @@
 // visit's seed, across the window and again when its width changes, its sand running on under the footer, and still
 // under reduced motion.
 import type { Page } from '@playwright/test';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { QUIET, TEXT_SPACING, addRules, seedRandom } from './tank.ts';
@@ -124,7 +124,7 @@ test('the floor spans the window, and is drawn again across a new width', async 
     // Its rows reach across the floor's plane, and no further than one more character
     const spans = ({ cols, drawn, plane }: Awaited<ReturnType<typeof floor>>) =>
         drawn >= plane && drawn < plane + drawn / cols;
-    await answer(page, { fish: latest(24) });
+    await answer(page, { fish: ordinary(24) });
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     const wide = await floor(page);
