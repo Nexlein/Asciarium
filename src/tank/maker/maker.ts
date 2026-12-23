@@ -9,7 +9,7 @@ import type { Lang } from '../../core/lang.ts';
 import { createFishSender } from '../client.ts';
 import type { MakeOutcome } from '../client.ts';
 import { LAUNCH } from '../world/launch.ts';
-import { keepPress } from './field-error.ts';
+import { sayAfterPress } from './field-error.ts';
 import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
 import { PREVIEW_FACING } from './maker-stage.ts';
@@ -68,8 +68,8 @@ export interface FishMaker {
 }
 
 export function createMaker(parts: MakerParts, lang: Lang, panes: Panes, to: MakerHandlers): FishMaker {
-    const { button, pane, surprise, trap, foot, said, send, cancel } = parts;
-    keepPress(foot);
+    const { button, pane, surprise, trap, said, send, cancel } = parts;
+    sayAfterPress(pane);
     const sender = createFishSender();
     // Built at the first opening
     let fields: MakerFields | undefined;

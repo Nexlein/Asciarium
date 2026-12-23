@@ -8,7 +8,7 @@ import type { Lang } from '../../core/lang.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { saveLinks } from '../client.ts';
 import type { LinksOutcome } from '../client.ts';
-import { keepPress } from '../maker/field-error.ts';
+import { sayAfterPress } from '../maker/field-error.ts';
 import { linkFields } from '../maker/link-fields.ts';
 import type { LinkFields } from '../maker/link-fields.ts';
 import { busyWhile, focusFree } from './pane.ts';
@@ -17,8 +17,8 @@ import { paint } from '../draw/render.ts';
 import { linkErrorText, linksText } from '../words.ts';
 
 /** The pane's parts under the words (index.html), or undefined when one is missing: the button beside the count, and
- * in the pane the fish and its name, the place for the fields, and its foot: the line that says what became of the
- * links sent, and two buttons. */
+ * in the pane the fish and its name, the place for the fields, the line that says what became of the links sent, and
+ * its two buttons. */
 export function myLinksParts(words: HTMLElement) {
     return partsIn(words, {
         button: ['.intro-links', HTMLButtonElement],
@@ -26,7 +26,6 @@ export function myLinksParts(words: HTMLElement) {
         fish: ['.links-fish', HTMLElement],
         name: ['.links-name', HTMLElement],
         fields: ['.links-fields', HTMLElement],
-        foot: ['.links-foot', HTMLElement],
         said: ['.links-said', HTMLElement],
         save: ['.links-save', HTMLButtonElement],
         close: ['.links-close', HTMLButtonElement]
@@ -54,8 +53,8 @@ export interface MyLinks {
 }
 
 export function createMyLinks(parts: MyLinksParts, lang: Lang, panes: Panes, to: MyLinksHandlers): MyLinks {
-    const { button, pane, fish, name, fields: place, foot, said, save, close } = parts;
-    keepPress(foot);
+    const { button, pane, fish, name, fields: place, said, save, close } = parts;
+    sayAfterPress(pane);
     // Built at the first opening, from the fish's links
     let fields: LinkFields | undefined;
     const glass = panes.add(button, pane, {

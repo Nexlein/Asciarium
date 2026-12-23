@@ -1,7 +1,7 @@
-// A typed field's error, as the maker's name (maker-fields.ts) and the links' fields (link-fields.ts) say it: under the
-// field, once it is left with words in it or its form is sent, then following the typing. The error is a polite live
-// region, written only when it changes, so a field that keeps the focus (Enter) is not read again; the field is
-// marked invalid while it shows. Built with textContent.
+// A typed field's error, as the maker's name (maker-fields.ts) and the links' fields (link-fields.ts) say it: under
+// the field, once it is left with words in it (sayAfterPress) or its form is sent, then following the typing. The
+// error is a polite live region, written only when it changes, so a field that keeps the focus (Enter) is not read
+// again; the field is marked invalid while it shows. Built with textContent.
 
 export interface FieldError {
     /** The error's line, for the field's row: its id is the field's description. */
@@ -16,16 +16,15 @@ export interface FieldError {
     clear(): void;
 }
 
-/** The typed fields, each with whether it would say an error, left now. */
-const wouldSay = new WeakMap<Element, () => boolean>();
+/** Over once the press under way in a form is, its click done; at once when there is none. */
+let press = Promise.resolve();
 
-/** A press on a button or a link of `foot`, under the fields, leaves the focus in a field whose words are refused:
- * left, it would say so at once, which moves the foot down from under the press, and the click would fall beside the
- * button. What the button does checks the fields itself, or closes them. */
-export function keepPress(foot: HTMLElement): void {
-    foot.addEventListener('mousedown', (event) => {
-        const pressed = event.target instanceof Element && event.target.closest('button, a');
-        if (pressed && document.activeElement && wouldSay.get(document.activeElement)?.()) event.preventDefault();
+/** A field left by a press in `pane` waits for the click to say its error: said as the press lands, it would move what
+ * is under it, and the click would miss. */
+export function sayAfterPress(pane: HTMLElement): void {
+    pane.addEventListener('mousedown', () => {
+        // The click comes in the same task as the button let up
+        press = new Promise((over) => window.addEventListener('mouseup', () => setTimeout(over), { once: true }));
     });
 }
 
@@ -50,9 +49,8 @@ export function fieldError(input: HTMLInputElement, id: string, why: () => strin
         if (checking) check();
     });
     input.addEventListener('blur', () => {
-        if (input.value.trim()) check();
+        void press.then(() => input.value.trim() && check());
     });
-    wouldSay.set(input, () => input.value.trim() !== '' && why() !== '');
     return {
         line,
         fails: () => why() !== '',
