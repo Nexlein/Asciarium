@@ -79,6 +79,21 @@ describe('a resized tank', () => {
         expect(middle.x).toBeCloseTo((phone.left + phone.right - middle.width) / 2, 6);
     });
 
+    it('its top alone moved, keeps every fish on its line, but those the top pushes down', () => {
+        const world = createWorld(5, TANK);
+        for (let i = 0; i < 8; i++) addFish(world, { id: `f${i}`, width: 90, height: 18, count: 8, depth: 1 });
+        const lines = world.fish.map((fish) => fish.line);
+        const lower: Tank = { ...TANK, top: TANK.top + 60 };
+        resize(world, lower);
+        for (const [i, fish] of world.fish.entries())
+            expect(fish.line).toBeCloseTo(Math.max(lines[i]!, lower.top + fish.bob), 6);
+        expect(world.fish.filter((fish, i) => fish.line === lines[i]).length).toBeGreaterThan(3);
+        // Swimming on, none jumps back to the lane it had
+        const now = world.fish.map((fish) => fish.line);
+        run(world, 0.1);
+        for (const [i, fish] of world.fish.entries()) expect(Math.abs(fish.line - now[i]!)).toBeLessThan(6);
+    });
+
     it('narrower than a fish, keeps it at the left wall, still', () => {
         const world = createWorld(5, TANK);
         const fish = addFish(world, { id: 'a', width: 90, height: 18, count: 8, depth: 1 });

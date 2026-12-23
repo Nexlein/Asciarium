@@ -15,22 +15,32 @@ export const SURFACE = 26;
 const SIDE_MARGIN = 16;
 /** How far past a wall a fish swims before nothing of it shows: the margin, and its glow (render.ts). */
 export const OUT_BEYOND = SIDE_MARGIN + OVERHANG;
-/** How far the fish keep above the tank's floor, in pixels: `most`, or a `share` of its height in a short tank. */
+/** How far the fish keep above the tank's floor, in pixels: `most`, or a `share` of its height in a short tank; closer
+ * under a phone's words, which take the water above. */
 const FLOOR_BAND = { most: 190, share: 0.3 } as const;
+const PHONE_FLOOR_BAND = { most: 140, share: 0.2 } as const;
 /** How far the fish keep below the tank's top, in pixels: `most`, or a `share` of its height in a short tank;
  * further down under a taller bar. */
 const SURFACE_BAND = { most: 130, share: 0.25 } as const;
+/** How far under a phone's words the fish start, where the calm water round the words has thinned (.intro::before),
+ * and the least water they keep to swim in whatever the words take, in pixels. */
+const UNDER_WORDS = 34;
+const LEAST_WATER = 160;
 
 /** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
  * short tank (a phone on its side) keeps them in less room, so they still have some to swim in; a bar that larger
- * text makes taller, or puts on two rows, pushes them down. */
-export function bounds(width: number, height: number, bar?: Tank['bar']): Tank {
-    const bottom = height - Math.min(FLOOR_BAND.most, height * FLOOR_BAND.share);
+ * text makes taller, or puts on two rows, pushes them down. `words` is the foot of the words where they take the whole
+ * width, on a phone: the fish swim under them, not hidden behind them. */
+export function bounds(width: number, height: number, bar?: Tank['bar'], words?: number): Tank {
+    const band = words === undefined ? FLOOR_BAND : PHONE_FLOOR_BAND;
+    const bottom = height - Math.min(band.most, height * band.share);
+    const under = words === undefined ? 0 : Math.min(words + UNDER_WORDS, bottom - LEAST_WATER);
+    const surface = Math.min(SURFACE_BAND.most, height * SURFACE_BAND.share);
     return {
         left: SIDE_MARGIN,
         right: width - SIDE_MARGIN,
         // Never below the floor's line: a short tank under a tall bar leaves the fish one lane
-        top: Math.min(Math.max(Math.min(SURFACE_BAND.most, height * SURFACE_BAND.share), bar?.bottom ?? 0), bottom),
+        top: Math.min(Math.max(surface, bar?.bottom ?? 0, under), bottom),
         bottom,
         surface: SURFACE,
         bar

@@ -33,6 +33,31 @@ test("the seabed takes the page's own floor's place, and its sand runs on under 
     await expect(page.locator('.foot a').first()).toBeVisible();
 });
 
+test('the sand comes up to the rocks: no strip of water under them', async ({ page }) => {
+    // Wide enough for this seed to draw rocks, on a phone's project too
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedRandom(page, 0.37);
+    await page.goto('/');
+    await expect(page.locator('.seabed-ground')).toBeAttached();
+    const gaps = await page.evaluate(() => {
+        const sand = document.querySelector('.seabed-ground')!;
+        const box = sand.getBoundingClientRect();
+        // The outline it is cut to: "polygon(0px 120px, 3.6px 84px, ...)"
+        const outline = [...getComputedStyle(sand).clipPath.matchAll(/([\d.]+)px ([\d.]+)px/g)].map(([, x, y]) => ({
+            x: box.x + Number(x),
+            y: box.y + Number(y)
+        }));
+        return [...document.querySelectorAll('.seabed-rock')].map((rock) => {
+            const { left, right, bottom } = rock.getBoundingClientRect();
+            const under = outline.filter(({ x }) => x > left && x < right).map(({ y }) => y);
+            // Level under a rock, but for its last column on either side
+            return Math.max(...under) - bottom;
+        });
+    });
+    expect(gaps.length).toBeGreaterThan(0);
+    for (const gap of gaps) expect(gap).toBeLessThanOrEqual(0.5);
+});
+
 test('one seed draws one floor; another seed, another', async ({ page }) => {
     await seedRandom(page, 0.5);
     await page.goto('/');

@@ -29,6 +29,9 @@ interface AttentionFrom {
     parallax: Pick<Parallax, 'shift'>;
     size: Water;
     clear: () => Box | undefined;
+    /** The words alone, which the card never covers: where the hint under them leaves it no room, it goes over the
+     * hint. None while a pane is open: the card stays away then. */
+    words: () => Box | undefined;
     chosen: () => Member | undefined;
     hint: Pick<Hint, 'did' | 'offer'>;
     arrived: () => boolean;
@@ -102,7 +105,7 @@ export function createAttention(from: AttentionFrom): Attention {
         // Its characters, spread by a turn it stopped in
         const box = lineBox(swimmer);
         const line = { ...box, left: box.left + moved.x, top: box.top + moved.y };
-        card.place(withName(line, heldName), from.size, from.clear());
+        card.place(withName(line, heldName), from.size, from.clear(), from.words());
     };
     // This fish brakes, floats and shows its card; none: the one held swims on, and the card goes
     const pick = (member: Member | undefined) => {

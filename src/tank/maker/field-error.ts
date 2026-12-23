@@ -16,6 +16,19 @@ export interface FieldError {
     clear(): void;
 }
 
+/** The typed fields, each with whether it would say an error, left now. */
+const wouldSay = new WeakMap<Element, () => boolean>();
+
+/** A press on a button or a link of `foot`, under the fields, leaves the focus in a field whose words are refused:
+ * left, it would say so at once, which moves the foot down from under the press, and the click would fall beside the
+ * button. What the button does checks the fields itself, or closes them. */
+export function keepPress(foot: HTMLElement): void {
+    foot.addEventListener('mousedown', (event) => {
+        const pressed = event.target instanceof Element && event.target.closest('button, a');
+        if (pressed && document.activeElement && wouldSay.get(document.activeElement)?.()) event.preventDefault();
+    });
+}
+
 /** The error of `input`, with this id: `why` says what is wrong with its words, or "" when nothing is. */
 export function fieldError(input: HTMLInputElement, id: string, why: () => string): FieldError {
     const line = document.createElement('p');
@@ -39,6 +52,7 @@ export function fieldError(input: HTMLInputElement, id: string, why: () => strin
     input.addEventListener('blur', () => {
         if (input.value.trim()) check();
     });
+    wouldSay.set(input, () => input.value.trim() !== '' && why() !== '');
     return {
         line,
         fails: () => why() !== '',

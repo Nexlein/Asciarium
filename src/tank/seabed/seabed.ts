@@ -23,9 +23,6 @@ export interface SeabedHandle {
     sand(): Tank['sand'];
 }
 
-/** A crumb rests this many pixels under its column's top, on the sand's outline as drawn (LIFT.ground, draw.ts). */
-const SAND_LIFT = 4;
-
 /** How wide a column of the grid is drawn, in pixels: read from the page, which may round the font's advance at
  * this small size (12 px of IBM Plex Mono, 7.2 px by its metrics, is drawn 7 px wide on some systems). 0 for a floor
  * not laid out, under an element not shown. */
@@ -73,7 +70,7 @@ export function startSeabed(parts: SeabedParts, seed: number, mix: Mix): SeabedH
         return {
             left: -OVERHANG,
             step: cell,
-            tops: tops.map((rows) => foot - GRID.base - rows * GRID.line + SAND_LIFT)
+            tops: tops.map((rows) => foot - GRID.base - rows * GRID.line)
         };
     };
     return { layout, sync, sand };

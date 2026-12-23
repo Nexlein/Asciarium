@@ -4,11 +4,11 @@ import { seeded } from '../chance.ts';
 import { aheadOf } from '../turns.ts';
 import { blowVents, riseBubbles } from './bubbles.ts';
 import { feed, restAt, sinkCrumbs } from './meals.ts';
-import { STEP, bobbed, clamp, lineOf, room, shapeOf } from './place.ts';
+import { STEP, bobbed, clamp, laneAt, lineOf, room, shapeOf } from './place.ts';
 import { fadeRipples } from './ripples.ts';
 import { release, swim } from './swim.ts';
 import { dropTurn, endTurn } from './turning.ts';
-import type { Tank, World } from './types.ts';
+import type { Swimmer, Tank, World } from './types.ts';
 
 /** The longest gap between two frames the world plays, in seconds. */
 const MAX_GAP = 0.25;
@@ -55,11 +55,15 @@ export function removeFish(world: World, id: string): void {
     release(world, id);
 }
 
-/** The tank changed size (a resized window, a turned phone): every fish keeps its place relative to the walls. */
+/** The tank changed size (a resized window, a turned phone): every fish keeps its place relative to the walls. Where
+ * only its top moved (a phone's words, one line more or less), every fish keeps the line it swims on, but those the
+ * new top pushes down. */
 export function resize(world: World, tank: Tank): void {
     const before = world.tank;
     world.tank = tank;
+    const topOnly = tank.left === before.left && tank.right === before.right && tank.bottom === before.bottom;
     for (const fish of world.fish) {
+        if (topOnly && tank.top !== before.top) keepLines(fish, before, tank);
         fish.reach = aheadOf(fish.personality.turn, shapeOf(tank, fish));
         // A turn drawn for the fish's old size would put its characters apart or on top of each other: dropped
         if (fish.turn && (fish.turn.advance !== fish.width / fish.count || fish.turn.size !== fish.height))
@@ -77,6 +81,15 @@ export function resize(world: World, tank: Tank): void {
     }
     // Crumbs on the sand stay on it, as it is drawn now
     for (const crumb of world.crumbs) if (crumb.rested !== undefined) crumb.y = restAt(tank, crumb.x);
+}
+
+/** Every lane this fish swims in, comes from or goes to, on the line it had in the tank before. */
+function keepLines(fish: Swimmer, before: Tank, tank: Tank): void {
+    const kept = (lane: number) => laneAt(tank, lineOf(before, lane, fish.bob), fish.bob);
+    fish.lane = kept(fish.lane);
+    const { now } = fish.roam;
+    if (now) fish.roam.now = { ...now, from: kept(now.from), to: kept(now.to) };
+    if (fish.eating.home !== undefined) fish.eating.home = kept(fish.eating.home);
 }
 
 /** One step of the world: the meals, then each fish, the crumbs, the vents, the bubbles and the ripples. */

@@ -12,8 +12,10 @@ import type { Pixels, Rows } from '../pixel-art/rows.ts';
 import type { Look } from './pixels.ts';
 import { motifArt, pixelArt } from '../pixel-art/svg.ts';
 
-/** How far a solid mass keeps under its characters' outline, in pixels: the outline stays drawn over it. */
-const LIFT = { rock: 3, ground: 4 } as const;
+/** How far a rock's solid mass keeps under its characters' outline, in pixels: the outline stays drawn over it. The
+ * sand's meets its line, where the rocks and the creatures stand and the crumbs rest (sand() in seabed.ts): lower, a
+ * strip of water would show under them. */
+const ROCK_LIFT = 3;
 /** The far dunes stand this many rows over the floor's foot. */
 const BACK_RISE = 3;
 
@@ -262,9 +264,9 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         return { living, element, kind: 'kelp' as const };
     });
     for (const rock of seabed.rocks)
-        mass('seabed-rock', layer, cell, rock.col, 0, rock.profile, LIFT.rock).style.bottom =
+        mass('seabed-rock', layer, cell, rock.col, 0, rock.profile, ROCK_LIFT).style.bottom =
             `${GRID.base + rock.row * GRID.line}px`;
-    mass('seabed-ground', layer, cell, 0, GRID.base, seabed.level, LIFT.ground).style.bottom = '0px';
+    mass('seabed-ground', layer, cell, 0, GRID.base, seabed.level, 0).style.bottom = '0px';
     fill(placed('pre', 'seabed-grid', layer, cell, 0, 0), seabed.grid);
 
     for (const living of seabed.grass)

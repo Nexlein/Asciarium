@@ -37,7 +37,8 @@
     }
 }
 
-/* A phone: fewer rays, rocks and stalks, the near ones smaller (PHONE in src/tank/world/screen-kind.ts) */
+/* A phone: fewer rays, rocks and stalks, none of those out of focus, which only smear a view this narrow, and the near
+   specks smaller (PHONE in src/tank/world/screen-kind.ts) */
 @media (width <= 640px) {
     .ray:nth-child(2),
     .ray:nth-child(3),
@@ -51,7 +52,8 @@
     .kelp-6,
     .kelp-7,
     .kelp-8,
-    .kelp-far {
+    .kelp-far,
+    .kelp-front {
         display: none;
     }
 
@@ -79,22 +81,73 @@
         left: calc(100% - 88px);
     }
 
-    .kelp-front {
-        font-size: 26px;
+    .plane-front .snow {
+        font-size: 12px;
     }
 
-    .kelp-front-1 {
-        left: 8px;
-    }
-
-    .kelp-front-2 {
-        left: calc(100% - 58px);
+    /* The water comes first (docs/adr/0066-on-a-phone-the-water-comes-first.md): the words smaller, on as few lines as
+       they fit, right under the bar, their pool of calm water shorter; the fish swim under them (src/tank/bounds.ts) */
+    .home .bar {
+        padding-bottom: 0.25rem;
     }
 
     .intro {
+        /* The bar's room under its controls is less here, before the script measures it too */
+        --under-bar: var(--bar-height, calc(var(--surface-height) + 1rem + var(--target)));
         --maker-least: 22rem;
 
-        margin-top: calc(var(--under-bar) + 16px);
+        width: auto;
+        max-width: none;
+        margin-top: var(--under-bar);
+        margin-right: var(--intro-left);
+    }
+
+    .intro::before {
+        inset: -48px -180px;
+    }
+
+    .intro-title {
+        font-size: 1.625rem;
+    }
+
+    .intro-text {
+        margin-top: 6px;
+        font-size: 0.875rem;
+    }
+
+    .intro-fish {
+        gap: 0 14px;
+        margin-top: 2px;
+    }
+
+    .intro-fish .pill {
+        padding-inline: 0;
+    }
+
+    /* The count beside the name once the fish are in, which leaves the buttons its room; a longer line, as the one that
+       says they could not come, stays in their row. It stays there too in a browser without :has(), on the narrowest
+       phones and with larger text, where it would run into the name: the width counts in the visitor's own text size */
+    @media (width >= 22rem) {
+        .intro-count:has(~ .intro-list:not([hidden])) {
+            position: absolute;
+            top: 0.6rem;
+            right: 0;
+        }
+    }
+
+    .intro-list-full {
+        position: absolute;
+        clip-path: inset(50%);
+    }
+
+    .intro-list-short {
+        display: inline;
+    }
+
+    /* A card with every link fits between the words and the floor on the shortest phone (e2e/tank-phone.spec.ts) */
+    .card-specimen {
+        height: 76px;
+        margin-bottom: 8px;
     }
 
     .maker-fish {

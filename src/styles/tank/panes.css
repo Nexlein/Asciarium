@@ -334,8 +334,8 @@
 /* The hint a first visit finds (src/tank/panes/hint.ts): a small pane of glass where a pane hangs, a line for each
    thing to do, ticked as it is done, [ ] then [x], the x in --signal and the line muted. It rises once from the water,
    its bubbles before it (src/tank/panes/hint.ts), which are out of sight otherwise. An open pane covers it, measured
-   all the same: a fish's card keeps clear of it. No :has() here: it would leave the hint over a pane in Firefox
-   before 121 */
+   all the same: a fish's card keeps clear of it while it can. No :has() here: it would leave the hint over a pane in
+   Firefox before 121 */
 .hint {
     display: grid;
     gap: 2px;

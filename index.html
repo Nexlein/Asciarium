@@ -415,7 +415,8 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                         hidden
                     >
                         <span class="bracket" aria-hidden="true"></span>
-                        {{tank.list}}
+                        <span class="intro-list-full">{{tank.list}}</span>
+                        <span class="intro-list-short" aria-hidden="true">{{tank.listShort}}</span>
                         <span class="intro-list-chevron" aria-hidden="true"></span>
                         <span class="bracket" aria-hidden="true"></span>
                     </button>
@@ -437,7 +438,9 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                             <span class="hint-box" aria-hidden="true"><span class="hint-mark"></span></span>
                             <span class="visually-hidden hint-said">{{hint.done}}</span>
                             <span class="hint-mouse">{{hint.look}}</span>
-                            <span class="hint-touch">{{hint.lookTouch}}</span>
+                            <span class="hint-touch"
+                                >{{hint.lookTouch}}<span class="visually-hidden">{{hint.orList}}</span></span
+                            >
                         </li>
                         <li class="hint-feed">
                             <span class="hint-box" aria-hidden="true"><span class="hint-mark"></span></span>
