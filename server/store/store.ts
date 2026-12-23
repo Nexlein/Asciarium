@@ -32,6 +32,8 @@ export interface ReportInput {
     windowMs: number;
     toHide: number;
     autoHidePerDay: number;
+    /** The number of the one fish that no report hides: each puts it in the owner's list. */
+    spared: number;
 }
 
 /**
@@ -40,7 +42,8 @@ export interface ReportInput {
  * - already: this reporter had reported it within the window;
  * - counted: taken, not enough blocks yet (or a block already counted);
  * - hidden: enough blocks: the fish hides and waits for the owner;
- * - waiting: enough blocks, but the day's automatic hides are spent: it swims on and waits for the owner.
+ * - waiting: enough blocks, but the day's automatic hides are spent, or the fish is the one spared: it swims on and
+ *   waits for the owner.
  */
 export type ReportOutcome = 'gone' | 'already' | 'counted' | 'hidden' | 'waiting';
 

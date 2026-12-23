@@ -59,7 +59,8 @@ return -1`;
 // also makes the window exact to the millisecond. A block that reported before the owner restored the fish no longer
 // counts towards hiding it (field `restored` of the fish)
 const REPORT = `
-if redis.call('HGET', KEYS[1], 'status') ~= 'swimming' then return 'gone' end
+local status, number = unpack(redis.call('HMGET', KEYS[1], 'status', 'number'))
+if status ~= 'swimming' then return 'gone' end
 local now, window = tonumber(ARGV[4]), tonumber(ARGV[5])
 local since = math.max(now - window, tonumber(redis.call('HGET', KEYS[1], 'restored') or '0'))
 local function live(key, field)
@@ -73,6 +74,10 @@ end
 if live(KEYS[3], ARGV[1]) then return 'already' end
 keep(KEYS[3], ARGV[1])
 if not live(KEYS[4], ARGV[2]) and not live(KEYS[4], ARGV[3]) then keep(KEYS[4], ARGV[2]) end
+if number == ARGV[10] then
+    redis.call('SADD', KEYS[6], ARGV[8])
+    return 'waiting'
+end
 local blocks, entries = 0, redis.call('HGETALL', KEYS[4])
 for i = 2, #entries, 2 do
     if tonumber(entries[i]) > since then blocks = blocks + 1 end
@@ -420,7 +425,8 @@ export class RedisStore implements OwnerStore {
             input.toHide,
             input.autoHidePerDay,
             target,
-            AUTO_HIDDEN_TTL_S
+            AUTO_HIDDEN_TTL_S,
+            input.spared
         ];
         return (await this.#one(evalCommand(REPORT, keys, args))) as ReportOutcome;
     }

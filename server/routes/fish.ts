@@ -5,23 +5,45 @@ import { randomUUID } from 'node:crypto';
 import type { Created, FishList, FoundFish } from '../../shared/api.ts';
 import { FOUND_PATH, TOKEN_MAX_AGE_MS } from '../../shared/api.ts';
 import { readFishNumber, readParts } from '../../shared/fish.ts';
+import type { Fish } from '../../shared/fish.ts';
 import { checkName } from '../../shared/name.ts';
+import { isOwners, OWNER_NUMBER } from '../../shared/owner.ts';
 import { readCookie, setCookie } from '../cookie.ts';
 import { checkToken } from '../form-token.ts';
 import { fail, json, readWrite, refuseUncached } from '../http.ts';
 import { limitFish } from '../limits.ts';
 import { sentLinks } from '../links.ts';
 import { clientNetworks } from '../network.ts';
-import { LIST_CACHE, LIST_SIZE, MISSING_CACHE } from '../rules.ts';
+import { LIST_CACHE, LIST_SIZE, MISSING_CACHE, OWNERS_KEPT_MS } from '../rules.ts';
+import type { Route } from '../serve.ts';
 import type { Settings } from '../settings.ts';
 import { StoreUnavailable } from '../store/store.ts';
 import { isRefusedName } from '../words.ts';
 
-export async function listFish(request: Request, settings: Settings): Promise<Response> {
-    const refused = refuseUncached(request);
-    if (refused) return refused;
-    const fish = await settings.store.list(LIST_SIZE);
-    return json({ fish } satisfies FishList, 200, { 'Cache-Control': LIST_CACHE });
+/** The latest fish, and the owner's after them once newer ones fill the list: it swims for everyone, however many come
+ * ([ADR 0068](../../docs/adr/0068-the-owner-s-fish.md)). The route keeps it between two lists, in this instance. */
+export function listFish(): Route {
+    let owners: Fish | undefined;
+    let keptUntil = 0;
+    return async (request, settings, now) => {
+        const refused = refuseUncached(request);
+        if (refused) return refused;
+        const fish = await settings.store.list(LIST_SIZE);
+        // A list with room left holds every fish that swims
+        if (fish.length === LIST_SIZE && !fish.some(isOwners)) {
+            if (now >= keptUntil) {
+                try {
+                    owners = await settings.store.numbered(OWNER_NUMBER);
+                    keptUntil = now + OWNERS_KEPT_MS;
+                } catch (error) {
+                    // The list is in: it goes out with that fish as last read, and the next one asks again
+                    if (!(error instanceof StoreUnavailable)) throw error;
+                }
+            }
+            if (owners) fish.push(owners);
+        }
+        return json({ fish } satisfies FishList, 200, { 'Cache-Control': LIST_CACHE });
+    };
 }
 
 /** The swimming fish a page's address names by its number (`?fish=42`). A hidden, removed or unknown fish is not found,

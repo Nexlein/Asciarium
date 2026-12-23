@@ -26,9 +26,14 @@ const send = (settings: Settings, target: string, by: Fish | string, ip = '203.0
 const aged = (name: string) => ({ ...newFish(name), createdAt: new Date(NOW - REPORTER_MIN_AGE_MS).toISOString() });
 
 describe('POST /api/report', () => {
-    it('takes a report, and hides a fish reported from 3 blocks', async () => {
+    it.each([
+        ['hides a fish reported from 3 blocks', 'hidden'],
+        ["never hides the owner's fish, #0, which waits for him", 'swimming']
+    ])('takes a report, and %s', async (_label, status) => {
         const { settings, store } = watched();
-        const target = await store.inner.create(newFish('Target'));
+        const owners = await store.inner.create(newFish('Owner'));
+        const other = await store.inner.create(newFish('Target'));
+        const target = status === 'hidden' ? other : owners;
         const reporters = await Promise.all(['A', 'B', 'C'].map((name) => store.inner.create(aged(name))));
         const ips = ['203.0.113.7', '198.51.100.7', '192.0.2.7'];
         for (const [at, reporter] of reporters.entries()) {
@@ -36,7 +41,7 @@ describe('POST /api/report', () => {
             expect(response.status).toBe(204);
             expect(response.headers.get('Cache-Control')).toBe('no-store');
         }
-        expect((await store.inner.find(target.id))?.status).toBe('hidden');
+        expect((await store.inner.find(target.id))?.status).toBe(status);
         expect(await store.inner.needsOwner()).toBe(true);
     });
 

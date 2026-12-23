@@ -35,7 +35,7 @@ export const ROUTES: ReadonlyMap<string, Readonly<Record<string, Handler>>> = ne
     string,
     Readonly<Record<string, Handler>>
 >([
-    ['/api/fish', { GET: run(listFish), POST: run(createFish) }],
+    ['/api/fish', { GET: run(listFish()), POST: run(createFish) }],
     [FOUND_ROUTE, { GET: run(findFish) }],
     [SEARCH_ROUTE, { GET: run(searchFish()) }],
     ['/api/me', { GET: run(me), PATCH: run(changeLinks) }],

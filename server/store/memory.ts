@@ -127,6 +127,10 @@ export class MemoryStore implements OwnerStore {
         if (!reports.blocks.has(input.block) && !reports.blocks.has(input.blockYesterday)) {
             reports.blocks.set(input.block, input.now);
         }
+        if (state.fish.number === input.spared) {
+            this.#moderation.add(input.target);
+            return Promise.resolve('waiting');
+        }
         const counted = Math.max(since, this.#restored.get(input.target) ?? since);
         const blocks = [...reports.blocks.values()].filter((at) => at > counted).length;
         if (blocks < input.toHide) return Promise.resolve('counted');

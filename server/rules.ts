@@ -1,7 +1,8 @@
 // The numbers of the ADRs, once: the guards, the limits, the reports and the caches read them from here, and the stores
 // take them as arguments, so the memory store and the Redis scripts can never disagree. The form token's window is in
 // shared/api.ts, as part of the API's contract: a client waits for it.
-import { DAY_MS, DAY_S } from '../shared/time.ts';
+import { OWNER_NUMBER } from '../shared/owner.ts';
+import { DAY_MS, DAY_S, MINUTE_MS } from '../shared/time.ts';
 
 /** Largest request body, in bytes ([ADR 0007](../docs/adr/0007-no-captcha.md)). */
 export const BODY_MAX = 2048;
@@ -51,11 +52,13 @@ export const INSTANCE_LIMITS = {
     networksKept: 100_000
 } as const;
 
-/** When reports hide a fish ([ADR 0004](../docs/adr/0004-moderation.md)). */
+/** When reports hide a fish ([ADR 0004](../docs/adr/0004-moderation.md)). They never hide the owner's (`spared`, its
+ * number): each one waits for him to judge ([ADR 0068](../docs/adr/0068-the-owner-s-fish.md)). */
 export const REPORTS = {
     toHide: 3,
     windowMs: DAY_MS,
-    autoHidePerDay: 5
+    autoHidePerDay: 5,
+    spared: OWNER_NUMBER
 } as const;
 
 /** A fish reports only once it is a day old: a younger fish's report is taken and not counted
@@ -67,6 +70,9 @@ export const REPORTER_MIN_AGE_MS = DAY_MS;
  * fails ([ADR 0024](../docs/adr/0024-keep-the-list-when-the-store-fails.md)); the health 5 minutes, never past a
  * failure, so the uptime check sees one ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */
 export const LIST_CACHE = 's-maxage=15, stale-while-revalidate=45, stale-if-error=86400';
+/** How long an instance keeps the owner's fish for the list once newer fish fill it: a command then, not one for each
+ * list ([ADR 0068](../docs/adr/0068-the-owner-s-fish.md)). */
+export const OWNERS_KEPT_MS = 5 * MINUTE_MS;
 /** A fish asked for by its number is kept as the list is (`LIST_CACHE`); none swimming with it, as long, never past a
  * failure: a fish made meanwhile shows within a minute, and a number asked again and again costs the store once a
  * quarter of a minute ([ADR 0039](../docs/adr/0039-a-link-to-a-fish.md)). A search is kept so too, found or not: a

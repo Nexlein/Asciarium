@@ -21,6 +21,8 @@ function report(target: string, block: string, more: Partial<ReportInput> = {}):
         blockYesterday: `${block}-yesterday`,
         now: noon,
         ...REPORTS,
+        // No fish spared but in the test of it: the first fish made here is one like any other
+        spared: -1,
         ...more
     };
 }
@@ -190,6 +192,33 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.report(report(kept.id, 'n3', { now: noon + DAY_MS - 1 }))).toBe('hidden');
             expect(await store.report(report(dropped.id, 'n3', { now: noon + DAY_MS }))).toBe('counted');
             expect((await store.find(dropped.id))?.status).toBe('swimming');
+        });
+
+        it("never hides the fish it spares: each report puts it in the owner's list, and takes none of the day's hides", async () => {
+            const store = await fresh();
+            const owners = await store.create(newFish('Owner'));
+            const spared = owners.number;
+            const by = await store.create(newFish('Reporter'));
+            const first = report(owners.id, 'n1', { spared, reporter: by.id });
+            expect(await store.report(first)).toBe('waiting');
+            expect(await store.report(first)).toBe('already');
+            expect(await store.waiting(noon, DAY_MS)).toEqual([
+                {
+                    state: { status: 'swimming', fish: owners },
+                    blocks: 1,
+                    reporters: [{ status: 'swimming', fish: by }]
+                }
+            ]);
+            for (let block = 2; block <= REPORTS.toHide + REPORTS.autoHidePerDay + 1; block++)
+                expect(await store.report(report(owners.id, `n${block}`, { spared }))).toBe('waiting');
+            expect(await store.find(owners.id)).toEqual({ status: 'swimming', fish: owners });
+            // Kept by the owner, it waits no more, until the next report
+            expect(await store.restore(owners.id, noon)).toBe('done');
+            expect(await store.waiting(noon, DAY_MS)).toEqual([]);
+            expect(await store.report(report(owners.id, 'n1', { spared, now: noon + 1 }))).toBe('waiting');
+            // Another fish still takes its reports, and the day's hides are whole
+            for (const outcome of ['counted', 'counted', 'hidden'])
+                expect(await store.report(report(by.id, `m${outcome}${randomUUID()}`, { spared }))).toBe(outcome);
         });
 
         it('takes a reporter again once their report is 24 hours old', async () => {
