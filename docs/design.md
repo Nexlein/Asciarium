@@ -437,7 +437,7 @@ A button beside the count opens the maker while this browser has no fish (`src/t
 - Tab between groups, arrows within.
 - Escape or Cancel close, back to the button from inside; Escape waits for a card the mouse brought, and for a composition.
 - A refused name takes the focus before its error is written, so it is heard once.
-- Words the server refused stay refused: the field keeps its error once left, and sending them again takes the focus back to it, with nothing sent.
+- The words the server refused last stay refused: the field keeps its error once left, and sending them again takes the focus back to it, with nothing sent.
 
 ### Once made
 

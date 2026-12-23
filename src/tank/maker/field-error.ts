@@ -11,7 +11,7 @@ export interface FieldError {
     /** Checks the field as its form is sent, and as it is typed from now on. True when its words may go. */
     check(): boolean;
     /** Says this, and follows the typing from now on: the server refused the words last sent, which the rules took.
-     * They are refused here too from now on, whatever the field holds meanwhile. */
+     * They are refused here too, until others are, whatever the field holds meanwhile. */
     refuse(why: string): void;
     /** Says nothing, and waits again for the field to be left. */
     clear(): void;
@@ -59,7 +59,9 @@ export function fieldError(input: HTMLInputElement, id: string, why: () => strin
         if (checking) check();
     });
     input.addEventListener('blur', () => {
-        void press.then(() => input.value.trim() && check());
+        void press.then(() => {
+            if (checking || input.value.trim()) check();
+        });
     });
     return {
         line,

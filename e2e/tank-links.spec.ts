@@ -233,6 +233,33 @@ test.describe('links in the maker', () => {
         await expect(page.locator('.intro-own')).toHaveText(en.maker.made.replace('{name}', 'Bulle'));
         expect(sent.map((body) => (body as { token: string }).token)).toEqual(['token-1', 'token-1']);
     });
+
+    test('one emptied while it was on its way: its refusal told, then gone once the field is left', async ({
+        page,
+        allowedErrors
+    }) => {
+        allowedErrors.push(statusOf(400));
+        await answer(page, { fish: named() });
+        const held = Promise.withResolvers<void>();
+        const sent = await answerMaking(page, {
+            status: 400,
+            json: { error: 'bad-link', kind: 'site', reason: 'refused' },
+            after: held.promise
+        });
+        await page.goto('/');
+        const { pane, name } = await openMaker(page);
+        await name.fill('Bulle');
+        await pane.getByRole('tab', { name: en.links.tab }).click();
+        const site = pane.getByRole('textbox', { name: en.links.kinds.site });
+        await site.fill('bulle.example');
+        await pane.getByRole('button', { name: en.maker.send }).click();
+        await expect.poll(() => sent.length).toBe(1);
+        await site.fill('');
+        held.resolve();
+        await expect(site).toHaveAttribute('aria-invalid', 'true');
+        await site.blur();
+        await expect(site).not.toHaveAttribute('aria-invalid');
+    });
 });
 
 test.describe("the maker's tabs", () => {
