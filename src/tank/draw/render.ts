@@ -506,7 +506,10 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
             line.className = 'fish-line';
             element.append(line);
             const name = isNamed(member) ? nameUnder(member.fish) : undefined;
-            if (name) element.append(name);
+            if (name) {
+                element.classList.add('fish-named');
+                element.append(name);
+            }
             planes[member.depth].append(element);
             const drawn: Drawn = {
                 element,

@@ -28,6 +28,8 @@ test.describe("the owner's fish", () => {
         for (let waited = 0; waited < 40 && (await owners.count()) === 0; waited += 2) await page.clock.runFor(2000);
         await expect(owners).toHaveCount(1);
         await expect(owners.locator('.fish-owner')).toHaveText(`${OWNERS.name}${OWNER_TAG}`);
+        // Over the others of its plane, which would swim across its name
+        await expect(owners).toHaveCSS('z-index', '1');
         await expect(owners.locator('[data-bone="rib"]')).toHaveCount(4);
         // Light glints on its crown, unless the tank is paused
         const glint = owners.locator('.crown-glint').first();
@@ -102,6 +104,8 @@ test.describe("the owner's fish", () => {
                 .evaluate(({ style }) => ['--back', '--gold-hue'].map((name) => style.getPropertyValue(name)));
         const worn = await crownOf('.fish-found');
         await page.locator('.fish-found').click();
+        // Off the tank: at rest over another fish once the list closes, the mouse would show that one's card
+        await page.mouse.move(0, 0);
         await expect(page.locator('.card .card-name')).toHaveText(OWNERS.name);
         expect(await crownOf('.card')).toEqual(worn);
         expect(await crownOf('.tank .fish')).toEqual(worn);

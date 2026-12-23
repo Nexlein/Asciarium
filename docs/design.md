@@ -225,7 +225,7 @@ Every sentence the tank says, in both languages: `src/i18n/en.ts` and `fr.ts`.
 
 ## The owner's fish
 
-Fish #0 is the owner's ([ADR 0068](adr/0068-the-owner-s-fish.md)), one of a kind and the same for every visitor.
+Fish #0 is the owner's ([ADR 0068](adr/0068-the-owner-s-fish.md)), one of a kind, dressed anew at each visit.
 
 <p align="center">
     <img src="../e2e/visual.spec.ts-snapshots/owner-en-midnight-wide.png" width="644" alt="The owner's fish chosen in the list, in Midnight: a white skeleton with an amber tail and eye and a gold crown; its card beside the list, edged and lit in gold, with an Owner tag in a gold pill, as in its row">
