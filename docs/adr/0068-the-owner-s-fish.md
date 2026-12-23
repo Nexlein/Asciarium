@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-23
-- Links: supersedes [ADR 0004](0004-moderation.md), partly; [ADR 0012](0012-fish-numbers.md), [ADR 0021](0021-reports-per-block.md), [ADR 0042](0042-fish-come-and-go-their-ways.md), [ADR 0067](0067-the-owner-names-his-fish.md)
+- Links: supersedes [ADR 0004](0004-moderation.md), partly; [#175](https://github.com/Nexlein/Asciarium/pull/175), [ADR 0012](0012-fish-numbers.md), [ADR 0021](0021-reports-per-block.md), [ADR 0042](0042-fish-come-and-go-their-ways.md), [ADR 0067](0067-the-owner-names-his-fish.md)
 
 ## Context
 
