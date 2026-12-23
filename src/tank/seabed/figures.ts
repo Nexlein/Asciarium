@@ -3,7 +3,7 @@
 // the end are (docs/adr/0030-the-decor-is-generated-from-rules.md), their parts drawn as well as their sizes, so a
 // floor seldom draws a crab or a shell another drew
 // (docs/adr/0060-figures-drawn-from-enough-parts-to-seldom-repeat.md). A figure keeps its silhouette, its letters and
-// its hues (src/tank/seabed/pixels.ts); its poses come from the same drawn sizes, so a creature that moves stays
+// its hues (src/tank/pixel-art/dyes.ts); its poses come from the same drawn sizes, so a creature that moves stays
 // itself. Pure: no page.
 import { keysOf } from '../../../shared/json.ts';
 import { between, drawCount, drawUpTo, drawWeighted, mapAll, within } from '../world/chance.ts';

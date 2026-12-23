@@ -315,9 +315,10 @@ test('in forced colours, the list of fish has an edge and the fish stand out fro
             ),
             letters: document.querySelectorAll('.plane .fish-part *').length,
             floor: getComputedStyle(document.querySelector('.sb-sand') as Element).color,
-            // What the floor and its kelp lay behind their text: a plate would hide the fish that swim behind them
+            // What the floor and its kelp lay behind their text: a plate would hide the fish that swim behind them.
+            // WebKit lays none, and knows no such property
             plates: [...document.querySelectorAll('.seabed-grid, .seabed-grid *, .seabed > .sb-kelp')].map(
-                (part) => getComputedStyle(part).forcedColorAdjust
+                (part) => getComputedStyle(part).getPropertyValue('forced-color-adjust') || 'none'
             )
         };
     });

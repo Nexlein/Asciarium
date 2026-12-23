@@ -490,7 +490,7 @@ describe('themes', () => {
         "%s: a seabed shrimp's legs, in every hue and stray a floor draws, stand out from the deep water and the far dunes",
         (_, tokens) => {
             // Its legs' tone as its dye gives it (src/tank/seabed/figures.ts), at each end of a floor's stray
-            // (src/tank/seabed/pixels.ts); behind them the water at the floor and the far dunes, see-through over it
+            // (src/tank/pixel-art/dyes.ts); behind them the water at the floor and the far dunes, see-through over it
             // (src/styles/seabed.css)
             const [{ hues, tones }] = shrimp(seeded(1)).dyes;
             const leg: { l: number; c: number; turn?: number } | undefined = tones.g;

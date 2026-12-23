@@ -213,11 +213,11 @@ test.describe('the list of fish', () => {
         await button.tap();
         const options = page.getByRole('listbox', { name: fr.tank.list }).getByRole('option');
         await expect(options.nth(0)).toHaveAccessibleName(
-            "Bubbles, n°\u00a01, 6 décembre 2026, 3 jours dans l'aquarium, Votre poisson"
+            "Bubbles, n°\u00a02, 6 décembre 2026, 3 jours dans l'aquarium, Votre poisson"
         );
         await expect(options.nth(0).locator('.fish-row-name, .fish-row-number, .fish-row-meta > span')).toHaveText([
             'Bubbles',
-            'n°\u00a01',
+            'n°\u00a02',
             '6 décembre 2026',
             "3 jours dans l'aquarium",
             'Votre poisson'

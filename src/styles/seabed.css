@@ -299,6 +299,7 @@
     :root:not(.js) .plane-floor,
     .seabed-ground,
     .seabed-rock,
+    .sb-cave,
     .seabed-dunes,
     .foot {
         background: Canvas;

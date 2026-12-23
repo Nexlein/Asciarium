@@ -207,14 +207,19 @@ test('in forced colours, the sand and the footer lie on the page’s own ground'
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/');
     await expect(page.locator('.seabed-grid')).toBeAttached();
-    // The rocks only on a floor with a reef
-    const grounds = await page.evaluate(() =>
-        [...document.querySelectorAll('.seabed-ground, .seabed-rock, .seabed-dunes, .foot')].map((part) => {
-            const style = getComputedStyle(part);
-            return `${style.backgroundImage} ${style.backgroundColor}`;
-        })
-    );
-    expect(grounds.length).toBeGreaterThanOrEqual(3);
+    // The rocks only on a floor with a reef; few floors draw a cave, so one is added
+    const grounds = await page.evaluate(() => {
+        const cave = document.createElement('span');
+        cave.className = 'sb-cave';
+        document.querySelector('.seabed-grid')!.append(cave);
+        return [...document.querySelectorAll('.seabed-ground, .seabed-rock, .sb-cave, .seabed-dunes, .foot')].map(
+            (part) => {
+                const style = getComputedStyle(part);
+                return `${style.backgroundImage} ${style.backgroundColor}`;
+            }
+        );
+    });
+    expect(grounds.length).toBeGreaterThanOrEqual(4);
     expect(new Set(grounds).size).toBe(1);
     expect(grounds[0]).toMatch(/^none rgb\(/);
 });
