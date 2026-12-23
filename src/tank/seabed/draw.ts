@@ -129,15 +129,7 @@ function fill(pre: HTMLElement, sprite: Sprite): HTMLElement {
 
 /** A solid shape under an outline: `heights` in rows, one per column from `col`, over `base` pixels of the plane's
  * foot; its top `lift` pixels under the outline. */
-function mass(
-    cls: string,
-    parent: HTMLElement,
-    cell: number,
-    col: number,
-    base: number,
-    heights: number[],
-    lift: number
-) {
+function mass(cls: string, parent: HTMLElement, cell: number, col: number, base: number, heights: number[], lift = 0) {
     const tall = (Math.max(...heights) + 1) * GRID.line + base;
     const wide = heights.length * cell;
     const top = (height: number) => (tall - base - height * GRID.line + lift).toFixed(1);
@@ -248,7 +240,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
     back.className = 'seabed-back';
     // Over the far kelp, under the far fish
     far.insertBefore(back, far.querySelector('.fish'));
-    mass('seabed-dunes', back, cell, 0, GRID.base + BACK_RISE * GRID.line, seabed.back, 0);
+    mass('seabed-dunes', back, cell, 0, GRID.base + BACK_RISE * GRID.line, seabed.back);
 
     // Back to front: kelp behind the rocks, the rocks' and the sand's solid shapes, the characters, the living things
     const sways: DrawnSeabed['sways'] = seabed.kelp.map((living) => {
@@ -266,7 +258,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
     for (const rock of seabed.rocks)
         mass('seabed-rock', layer, cell, rock.col, 0, rock.profile, ROCK_LIFT).style.bottom =
             `${GRID.base + rock.row * GRID.line}px`;
-    mass('seabed-ground', layer, cell, 0, GRID.base, seabed.level, 0).style.bottom = '0px';
+    mass('seabed-ground', layer, cell, 0, GRID.base, seabed.level).style.bottom = '0px';
     fill(placed('pre', 'seabed-grid', layer, cell, 0, 0), seabed.grid);
 
     for (const living of seabed.grass)

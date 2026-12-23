@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addFish } from './entering.ts';
 import { TANK, plain, run } from './fixture.ts';
 import { leaveBy } from './leaving.ts';
-import { STEP, pastWall } from './place.ts';
+import { STEP, lineOf, pastWall } from './place.ts';
 import { hold } from './swim.ts';
 import type { Swimmer, Tank, World } from './types.ts';
 import { advance, createWorld, removeFish, resize } from './world.ts';
@@ -79,19 +79,40 @@ describe('a resized tank', () => {
         expect(middle.x).toBeCloseTo((phone.left + phone.right - middle.width) / 2, 6);
     });
 
-    it('its top alone moved, keeps every fish on its line, but those the top pushes down', () => {
+    it('its top alone moved, keeps every fish on its line; those pushed down keep their share of the way', () => {
         const world = createWorld(5, TANK);
         for (let i = 0; i < 8; i++) addFish(world, { id: `f${i}`, width: 90, height: 18, count: 8, depth: 1 });
         const lines = world.fish.map((fish) => fish.line);
-        const lower: Tank = { ...TANK, top: TANK.top + 60 };
+        const lanes = world.fish.map((fish) => fish.lane);
+        const lower: Tank = { ...TANK, top: TANK.top + 160 };
         resize(world, lower);
-        for (const [i, fish] of world.fish.entries())
-            expect(fish.line).toBeCloseTo(Math.max(lines[i]!, lower.top + fish.bob), 6);
-        expect(world.fish.filter((fish, i) => fish.line === lines[i]).length).toBeGreaterThan(3);
+        const pushed = world.fish.filter((fish, i) => lines[i]! < lower.top + fish.bob);
+        expect(pushed.length).toBeGreaterThan(1);
+        expect(pushed.length).toBeLessThan(5);
+        for (const [i, fish] of world.fish.entries()) {
+            if (pushed.includes(fish)) expect(fish.lane).toBe(lanes[i]);
+            else expect(fish.line).toBeCloseTo(lines[i]!, 6);
+        }
         // Swimming on, none jumps back to the lane it had
         const now = world.fish.map((fish) => fish.line);
         run(world, 0.1);
         for (const [i, fish] of world.fish.entries()) expect(Math.abs(fish.line - now[i]!)).toBeLessThan(6);
+    });
+
+    it('its top alone moved, keeps the line a fish roams to and the one it goes back to after a meal, with no jump', () => {
+        const world = createWorld(5, TANK);
+        const fish = addFish(world, { id: 'a', width: 90, height: 18, count: 8, depth: 1 });
+        // From a line the new top covers
+        fish.roam.now = { from: 0.05, to: 0.8, time: 1, took: 4 };
+        fish.eating.home = 0.7;
+        run(world, 1);
+        const lines = () => [fish.roam.now!.to, fish.eating.home!].map((lane) => lineOf(world.tank, lane, fish.bob));
+        const before = lines();
+        const at = fish.line;
+        resize(world, { ...TANK, top: TANK.top + 60 });
+        for (const [i, line] of lines().entries()) expect(line).toBeCloseTo(before[i]!, 6);
+        run(world, STEP);
+        expect(Math.abs(fish.line - at)).toBeLessThan(2);
     });
 
     it('narrower than a fish, keeps it at the left wall, still', () => {

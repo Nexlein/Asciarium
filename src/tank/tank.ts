@@ -164,12 +164,11 @@ export function startTank(): void {
         // A phone's fish are smaller: each takes its width again before the world fits them in
         school?.refit();
         if (fontIn) seabed.layout(width);
+        wordsBox = boxOf(words);
+        // A phone's words take its whole width: the fish swim under their buttons, whatever a line under those says
+        const foot = screen() === 'phone' ? wordsBox.top + buttons.offsetTop + buttons.offsetHeight : undefined;
         // Bubbles rising under the bar's controls pop at their foot, never behind their words; crumbs rest on the sand
         // as drawn (world/sim/bubbles.ts, world/sim/meals.ts)
-        wordsBox = boxOf(words);
-        // A phone's words take its whole width: the fish swim under their buttons; a line said under those comes and
-        // goes, and moves no fish
-        const foot = screen() === 'phone' ? wordsBox.top + buttons.offsetTop + buttons.offsetHeight : undefined;
         resize(world, { ...bounds(width, height, barOver(bar, tank), foot), sand: seabed.sand() });
         // Held still (the pause, reduced motion), a fish that a turned phone put past a wall could not swim back in
         settleIfStill();
@@ -354,7 +353,7 @@ export function startTank(): void {
         light?.recolour();
         light?.draw(world);
     });
-    relayoutOn(tank, layout);
+    relayoutOn(tank, words, layout);
 
     // The planes and the card follow a mouse; a mouse over a fish, over its row in the list, or over its card, holds
     // it; a finger or a pen holds it with a tap. Not a fish on its way out, out of the cast already: it is let go
@@ -433,14 +432,12 @@ export function startTank(): void {
                 linked: bringing,
                 ways: arrivals.ways
             });
-            // Late, once the page has arrived, under the pause: no frame would let in the fish still to come
-            settleIfStill();
             attention.awaitLinked(bringing && school.cast.find((member) => member.fish.id === bringing.id));
             sayCast(school);
-            school.draw();
             own.show(me);
-            // The words' buttons are in, on one row or two: the fish and the card keep under them, and the hint, if
-            // offered, is measured under them
+            // The words' buttons are in, on one row or two: the fish, drawn now, and the card keep under them, and the
+            // hint, if offered, is measured under them. Under the pause, no frame would let in the fish still to come:
+            // they are settled here too
             layout();
             attention.keepLinked();
             if (answered === 'missing' && !bringing && asked !== undefined) sayLinked(linkedGoneText(asked, lang));
