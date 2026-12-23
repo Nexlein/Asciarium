@@ -95,9 +95,9 @@ return 'hidden'`;
 // then only counted reports bring it back; the owner's own, the number spared, always waits again). KEYS: the fish,
 // `moderation`; ARGV: its id, the number spared
 const FLAG = `
-if redis.call('HGET', KEYS[1], 'status') ~= 'swimming' then return 'gone' end
-local kept = redis.call('HEXISTS', KEYS[1], 'restored') == 1
-if kept and redis.call('HGET', KEYS[1], 'number') ~= ARGV[2] then return 'flagged' end
+local status, restored, number = unpack(redis.call('HMGET', KEYS[1], 'status', 'restored', 'number'))
+if status ~= 'swimming' then return 'gone' end
+if restored and number ~= ARGV[2] then return 'flagged' end
 redis.call('SADD', KEYS[2], ARGV[1])
 return 'flagged'`;
 
