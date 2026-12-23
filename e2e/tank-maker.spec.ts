@@ -449,6 +449,30 @@ test.describe('making a fish', () => {
             await expect(name).toHaveAccessibleDescription(`5/${NAME_MAX} ${en.maker.refused}`);
             await expect(pane.locator('.maker-error')).toHaveAttribute('aria-live', 'polite');
             await expect(pane).toBeVisible();
+            // Left as it is, it stays refused: the page's rules, which take it, do not wipe the server's word
+            await name.blur();
+            await expect(name).toHaveAttribute('aria-invalid', 'true');
+            await expect(name).toHaveAccessibleDescription(`5/${NAME_MAX} ${en.maker.refused}`);
+            await name.fill('Bulles');
+            await expect(name).not.toHaveAttribute('aria-invalid');
+        });
+
+        test('a name refused in the same instant as it is sent keeps its error', async ({ page }) => {
+            // The answer before the press on the button is over for the name it left, as on a slow device
+            await page.clock.install();
+            const { pane, name } = await openWith(page);
+            await page.clock.runFor(TOKEN_MIN_AGE_MS);
+            await page.evaluate(
+                (refusal) => {
+                    window.fetch = () => Promise.resolve(Response.json(refusal, { status: 400 }));
+                },
+                { error: 'bad-name', reason: 'refused' } satisfies Refusal['json']
+            );
+            await name.fill('Bulle');
+            await pane.getByRole('button', { name: en.maker.send }).click();
+            await expect(name).toHaveAttribute('aria-invalid', 'true');
+            await page.clock.runFor(1000);
+            await expect(name).toHaveAttribute('aria-invalid', 'true');
         });
 
         test('a name refused once the visitor went elsewhere: said under the field, the focus left where they put it', async ({

@@ -10,7 +10,8 @@ export interface FieldError {
     fails(): boolean;
     /** Checks the field now, and as it is typed from now on. True when the rules take it. */
     check(): boolean;
-    /** Says this, and follows the typing from now on: the server refused what the rules took. */
+    /** Says this, and follows the typing from now on: the server refused what the rules took. Left as it is, the field
+     * keeps saying so. */
     refuse(why: string): void;
     /** Says nothing, and waits again for the field to be left. */
     clear(): void;
@@ -40,6 +41,8 @@ export function fieldError(input: HTMLInputElement, id: string, why: () => strin
     line.id = id;
     line.setAttribute('aria-live', 'polite');
     let checking = false;
+    /** The words the server refused: the rules take them, and would wipe what it said. */
+    let refused: string | undefined;
     const show = (message: string) => {
         if (line.textContent !== message) line.textContent = message;
         if (message) input.setAttribute('aria-invalid', 'true');
@@ -55,17 +58,21 @@ export function fieldError(input: HTMLInputElement, id: string, why: () => strin
         if (checking) check();
     });
     input.addEventListener('blur', () => {
-        void press.then(() => input.value.trim() && check());
+        void press.then(() => {
+            if (input.value.trim() && input.value !== refused) check();
+        });
     });
     return {
         line,
         fails: () => why() !== '',
         check,
         refuse(message) {
+            refused = input.value;
             checking = true;
             show(message);
         },
         clear() {
+            refused = undefined;
             checking = false;
             show('');
         }
