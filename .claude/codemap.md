@@ -283,7 +283,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **attention-fixture.ts** (51) — What the unit tests of the held fish share (attention.test.ts, own.test.ts): the visitor's own fish swimming in a world without a page, a...
   - exports: heldTank
   - → tests/fixtures, tank/attention, tank/draw/render, tank/world/cast, tank/world/school, tank/world/sim
-- **attention.ts** (247) — The fish the visitor looks at (docs/design.md, "The card"; docs/adr/0039-a-link-to-a-fish.md): the one held, which brakes, floats and sho...
+- **attention.ts** (263) — The fish the visitor looks at (docs/design.md, "The card"; docs/adr/0039-a-link-to-a-fish.md): the one held, which brakes, floats and sho...
   - exports: Attention, createAttention
   - → core/lang, shared/fish, tank/card/card, tank/world/cast, tank/panes/hint, tank/panes/pane, tank/draw/parallax, tank/draw/render, tank/world/school, tank/world/sim, tank/words
   - ← tank/attention-fixture, tank/own, tank/tank
@@ -310,7 +310,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Own, createOwn
   - → shared/api, shared/fish, core/lang, ui/motion, tank/arrivals, tank/attention, tank/world/cast, tank/client, tank/list/list, tank/maker/maker, tank/panes/my-links, tank/panes/pane, tank/draw/render, tank/world/school, tank/world/sim, tank/words
   - ← tank/tank
-- **pointer.ts** (147) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
+- **pointer.ts** (136) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/world/cast, tank/world/sim
   - ← tank/tank
@@ -408,7 +408,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: ColourName, colourOf, SWATCHES, drawColour
   - → shared/fish, tank/world/chance
   - ← tank/maker/maker-fields, tank/words
-- **field-error.ts** (67) — A typed field's error, as the maker's name (maker-fields.ts) and the links' fields (link-fields.ts) say it: under the field, once it is l...
+- **field-error.ts** (73) — A typed field's error, as the maker's name (maker-fields.ts) and the links' fields (link-fields.ts) say it: under the field, once it is l...
   - exports: FieldError, sayAfterPress, fieldError
   - ← tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/panes/my-links
 - **link-fields.ts** (122) — A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the fields a visitor types them in, in the maker (maker-fields.ts) and in ...

@@ -44,14 +44,7 @@ export interface PointerHandlers {
 
 export function followPointer(tank: HTMLElement, world: World, to: PointerHandlers): void {
     let ring = { x: -Infinity, y: -Infinity, at: -Infinity };
-    // A mouse lets go only a fish it holds, never one a finger took: the browser sends its own mouse moves as the page
-    // scrolls or changes under it, on a touch screen too
-    let mouseHolds = false;
     let leaving: number | undefined;
-    const stay = () => {
-        clearTimeout(leaving);
-        leaving = undefined;
-    };
     const local = (event: PointerEvent) => {
         const box = tank.getBoundingClientRect();
         return { x: event.clientX - box.left, y: event.clientY - box.top };
@@ -83,8 +76,6 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
               ? undefined
               : to.nearest(event.clientX, event.clientY, FINGER_REACH);
         if (!mouse) {
-            mouseHolds = false;
-            stay();
             to.press(member);
             tookFish = member !== undefined;
         } else if (!member && !target.closest('.intro')) to.press(undefined);
@@ -126,10 +117,8 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     // the fish swims on a moment later, counted from leaving them, unless the mouse comes to one before. Over the water
     // too: a card hidden under the mouse (Escape) sends no out
     const leave = () => {
-        if (!mouseHolds) return;
         leaving ??= window.setTimeout(() => {
             leaving = undefined;
-            mouseHolds = false;
             to.hover(undefined);
         }, LEAVE_WAIT);
     };
@@ -137,8 +126,8 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         if (event.pointerType !== 'mouse') return;
         const member = to.find(event.target);
         if (!member) return leave();
-        stay();
-        mouseHolds = true;
+        clearTimeout(leaving);
+        leaving = undefined;
         to.hover(member);
     });
     tank.addEventListener('pointerout', (event) => {

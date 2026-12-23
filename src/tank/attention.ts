@@ -64,6 +64,9 @@ export interface Attention {
     lookAt(looked: Member | undefined): void;
     /** The visitor turns to a fish, or away from all (undefined): a tap, a press, a row of the list, Escape. */
     turnTo(turned: Member | undefined): void;
+    /** A tap on this fish holds it, the same fish again or none lets it go. A mouse only looks at others meanwhile: the
+     * browser sends its own mouse moves as the page scrolls or changes under it, on a touch screen too. */
+    tap(member: Member | undefined): void;
     /** A mouse over this fish, or none: a card put away by Escape stays away until the mouse leaves its fish. */
     hover(member: Member | undefined): void;
     /** Lets the linked fish go, and its line with it. */
@@ -84,9 +87,12 @@ export function createAttention(from: AttentionFrom): Attention {
     let held: Member | undefined;
     let awaited: Member | undefined;
     let linked: Member | undefined;
+    // The fish a tap took, held until the visitor turns elsewhere
+    let tapped: Member | undefined;
     // The name under the held fish, if it is the visitor's: the card keeps clear of it
     let heldName: NameBox | undefined;
-    // The fish whose card Escape put away, while the mouse stays on it
+    // The fish under the mouse, and the one it was on as Escape put a card away, while it stays on it
+    let hovered: Member | undefined;
     let dismissed: Member | undefined;
 
     // The held fish's card follows it as its plane drifts, clear of the words, and of the pane under them while one is
@@ -125,19 +131,22 @@ export function createAttention(from: AttentionFrom): Attention {
         place();
     };
 
-    // The visitor looks at a fish: it brakes, floats and shows its card. Undefined: back to the fish chosen in the list
-    // while it is open, else to the linked fish while it is held for them; else the fish swims on, and the card goes. A
-    // mouse passing over fish only looks: the linked fish is there again once it leaves them. A fish looked at ticks
-    // the hint's line for it, but the linked fish, whose card opened by itself
+    // The visitor looks at a fish: it brakes, floats and shows its card. Undefined: back to the fish tapped, unless a
+    // swap took it out meanwhile, else to the one chosen in the list while it is open (choosing lets the one tapped
+    // go), or to the linked fish while it is held for them; else the fish swims on, and the card goes. A mouse passing
+    // over fish only looks: the one tapped or linked is there again once it leaves them. A fish looked at ticks the
+    // hint's line for it, but the linked fish, whose card opened by itself
     const lookAt = (looked: Member | undefined) => {
         if (looked && looked !== linked) hint.did('look');
-        pick(looked ?? from.chosen() ?? linked);
+        const taken = tapped && school()?.cast.includes(tapped) ? tapped : undefined;
+        pick(looked ?? taken ?? from.chosen() ?? linked);
     };
     // The visitor turns to a fish, in the list or with a tap, or away from all (undefined: a press on the water,
     // Escape): the linked fish is let go, unless it is the one turned to. A fish turned to before the linked one came
     // in sight takes its place; a press on the water does not, as it may only land the descent. The hint's line ticks
     // first: the linked fish let go may offer the hint, which would else show with nothing left to say
     const turnTo = (turned: Member | undefined) => {
+        tapped = undefined;
         if (turned) {
             awaited = undefined;
             hint.did('look');
@@ -191,6 +200,7 @@ export function createAttention(from: AttentionFrom): Attention {
         const swimming = school();
         if (!swimming) return;
         awaited = swimming.bring(fish);
+        tapped = undefined;
         unlink();
         lookAt(undefined);
         from.settleIfStill();
@@ -208,11 +218,11 @@ export function createAttention(from: AttentionFrom): Attention {
         (event) => {
             if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return;
             if (!held || held === from.chosen()) return;
-            // Taken: the list, if open, stays open (pane.ts). A card the mouse brought goes, back to the linked fish if
-            // any; the linked fish's own lets it go
+            // Taken: the list, if open, stays open (pane.ts). A card the mouse brought goes, back to the one tapped or
+            // linked, if any; that one's own lets it go
             event.preventDefault();
-            dismissed = held;
-            if (held === linked) turnTo(undefined);
+            dismissed = hovered;
+            if (held === tapped || held === linked) turnTo(undefined);
             else lookAt(undefined);
         },
         { capture: true }
@@ -233,7 +243,13 @@ export function createAttention(from: AttentionFrom): Attention {
         reshow,
         lookAt,
         turnTo,
+        tap(member) {
+            const taken = member === held ? undefined : member;
+            turnTo(taken);
+            tapped = taken;
+        },
         hover(member) {
+            hovered = member;
             if (member && member === dismissed) return;
             dismissed = undefined;
             lookAt(member);

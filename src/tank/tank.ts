@@ -368,7 +368,7 @@ export function startTank(): void {
         },
         hover: (member) => attention.hover(member),
         press: (member) => {
-            attention.turnTo(member === attention.held() ? undefined : member);
+            attention.tap(member);
             if (member) card.reveal();
         },
         feeding: () => feeder.feeding(),
