@@ -132,25 +132,6 @@ describe('a mouse that passes over the water', () => {
         vi.advanceTimersByTime(1);
         expect(hover.mock.calls).toEqual([[fish], [undefined]]);
     });
-
-    it('lets go no fish a tap took, even one leaving a fish as the tap came', () => {
-        const tank = water();
-        const hover = vi.fn();
-        const press = vi.fn();
-        const find = vi.fn<PointerHandlers['find']>(() => fish);
-        followPointer(tank, tankWorld(), { ...NO_FISH, hover, press, find, nearest: () => fish });
-        tank.dispatchEvent(mouse('pointerover'));
-        find.mockReturnValue(undefined);
-        tank.dispatchEvent(mouse('pointerover'));
-        tank.dispatchEvent(pen('pointerdown', 0));
-        tank.dispatchEvent(pen('pointerup', 0));
-        expect(press).toHaveBeenCalledExactlyOnceWith(fish);
-        // As the browser sends it, the page scrolled under the mouse
-        tank.dispatchEvent(mouse('pointerover'));
-        tank.dispatchEvent(mouse('pointerout'));
-        vi.advanceTimersByTime(LEAVE_WAIT * 2);
-        expect(hover.mock.calls).toEqual([[fish]]);
-    });
 });
 
 describe('feeding', () => {

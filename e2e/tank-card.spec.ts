@@ -326,6 +326,11 @@ test.describe("a fish's card", () => {
             return undefined;
         }, held.y);
         if (!water) throw new Error('no open water');
+        // Nor does the mouse a touch screen's browser moves by itself put it away, off the card once the page scrolls
+        await page.mouse.move(pane.x + pane.width / 2, pane.y + pane.height / 2);
+        await page.mouse.move(water.x, water.y);
+        await page.waitForTimeout(QUIET);
+        await expect(card).toBeVisible();
         await page.touchscreen.tap(water.x, water.y);
         await expect(card).toBeHidden();
         await expect(fish).not.toHaveClass(/fish-held/);

@@ -1,9 +1,10 @@
 // The fish the visitor looks at (src/tank/attention.ts), in a world without a page: the card shown beside the fish
 // held, keeping clear of the name under it, measured again as the tank is laid out (a font come in); the fish the
 // page's link names, held once in sight, and let go with its card once it leaves the tank; the fish chosen in the list
-// before it is in the water. The browser tests
+// before it is in the water; the fish a tap took, which a mouse passing by does not put away. The browser tests
 // (e2e/tank-card.spec.ts, e2e/tank-fish-link.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { member, numbered } from '../../tests/fixtures.ts';
 import { heldTank } from './attention-fixture.ts';
 import { addFish, removeFish } from './world/sim.ts';
 import { linkedHereText } from './words.ts';
@@ -95,6 +96,9 @@ describe('a fish chosen in the list before it is in the water', () => {
     });
 });
 
+const pressEscape = () =>
+    window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: 'Escape' }));
+
 describe('a card put away', () => {
     it.each([
         ['a press on the water, or a tap', (tank: ReturnType<typeof heldTank>) => tank.attention.turnTo(undefined)],
@@ -102,8 +106,7 @@ describe('a card put away', () => {
         [
             'Escape, the mouse still on its fish',
             (tank: ReturnType<typeof heldTank>) => {
-                const escape = Object.assign(new Event('keydown', { cancelable: true }), { key: 'Escape' });
-                window.dispatchEvent(escape);
+                pressEscape();
                 tank.attention.hover(tank.mine);
             }
         ]
@@ -115,6 +118,82 @@ describe('a card put away', () => {
         putAway(tank);
         attention.meet();
         attention.place();
+        expect(attention.held()).toBeUndefined();
+    });
+
+    it('by Escape with the mouse elsewhere, comes back the first time the mouse is on its fish', () => {
+        const { mine, attention } = heldTank();
+        attention.awaitLinked(mine);
+        attention.meet();
+        expect(attention.held()).toBe(mine);
+        pressEscape();
+        expect(attention.held()).toBeUndefined();
+        attention.hover(mine);
+        expect(attention.held()).toBe(mine);
+    });
+});
+
+/** Your fish, tapped, and another beside it. */
+const tapped = () => {
+    const tank = heldTank();
+    const other = member(numbered(2));
+    addFish(tank.world, { id: other.fish.id, width: 80, height: 18, count: 8, depth: other.depth });
+    tank.cast.push(other);
+    tank.attention.tap(tank.mine);
+    expect(tank.attention.held()).toBe(tank.mine);
+    return { ...tank, other };
+};
+
+describe('a fish a tap took', () => {
+    it('stays when a mouse leaves it, as the browser moves one while the page scrolls, and is back after another', () => {
+        const { mine, other, attention } = tapped();
+        attention.hover(mine);
+        attention.hover(undefined);
+        expect(attention.held()).toBe(mine);
+        attention.hover(other);
+        expect(attention.held()).toBe(other);
+        attention.hover(undefined);
+        expect(attention.held()).toBe(mine);
+    });
+
+    it.each([
+        ['a tap on it again', ({ mine, attention }: ReturnType<typeof tapped>) => attention.tap(mine)],
+        ['a tap on the water', ({ attention }: ReturnType<typeof tapped>) => attention.tap(undefined)],
+        ['Escape', () => pressEscape()]
+    ])('is let go by %s, for good', (_, letGo) => {
+        const tank = tapped();
+        letGo(tank);
+        expect(tank.attention.held()).toBeUndefined();
+        tank.attention.hover(undefined);
+        expect(tank.attention.held()).toBeUndefined();
+    });
+
+    it('stays with the list open, in place of the fish chosen there, which Escape goes back to', () => {
+        const { mine, other, chosen, attention } = tapped();
+        chosen.now = other;
+        attention.turnTo(other);
+        attention.tap(mine);
+        attention.hover(mine);
+        attention.hover(undefined);
+        expect(attention.held()).toBe(mine);
+        pressEscape();
+        expect(attention.held()).toBe(other);
+    });
+
+    it('gives way to a fish found by its link', () => {
+        const { other, school, attention } = tapped();
+        Object.assign(school, { bring: () => other });
+        attention.bring(other.fish);
+        expect(attention.held()).toBe(other);
+        attention.hover(undefined);
+        expect(attention.held()).toBe(other);
+    });
+
+    it('is not taken back once a swap took it out, the mouse on another', () => {
+        const { mine, other, cast, attention } = tapped();
+        attention.hover(other);
+        cast.splice(cast.indexOf(mine), 1);
+        attention.hover(undefined);
         expect(attention.held()).toBeUndefined();
     });
 });
