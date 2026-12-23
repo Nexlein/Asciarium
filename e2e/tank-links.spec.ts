@@ -221,6 +221,12 @@ test.describe('links in the maker', () => {
         await expect(pane.getByRole('tab', { name: /^Links/ })).toHaveAttribute('aria-selected', 'true');
         await expect(site).toBeFocused();
         await expect(site).toHaveAccessibleDescription(en.links.refused);
+        // Left as it is, it stays refused; no name to send either, it still does
+        await name.fill('');
+        await send.click();
+        await expect(name).toBeFocused();
+        await expect(site).toHaveAttribute('aria-invalid', 'true');
+        await name.fill('Bulle');
         // Sent again without it, with the same token: the server spends none on a refused link
         await site.fill('');
         await send.click();

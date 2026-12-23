@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import type { Download, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
+import { MONO_BASELINE } from '../src/tank/card/king-picture.ts';
 import { LAYOUT, POSTCARD, TAG } from '../src/tank/card/postcard.ts';
 import { OWNERS, ordinary } from '../tests/fixtures.ts';
 import { answer, answerFound, named } from './answers.ts';
@@ -147,6 +148,20 @@ test.describe("a fish's picture", () => {
         expectDrawn(await picture(page, saved));
         await expect(button).not.toBeFocused();
         await expect(page.locator('.card .card-name')).toHaveText('Fish 1');
+    });
+
+    test('the mono font holds its baseline where the crown and the ribs are set from', async ({ page }) => {
+        await answer(page, { fish: [] });
+        await page.goto('/');
+        const baseline = await page.evaluate(async () => {
+            const context = document.createElement('canvas').getContext('2d');
+            if (!context) return undefined;
+            context.font = `500 1000px ${getComputedStyle(document.documentElement).getPropertyValue('--font-mono')}`;
+            await document.fonts.load(context.font);
+            const { fontBoundingBoxAscent, fontBoundingBoxDescent } = context.measureText('°');
+            return (fontBoundingBoxAscent - fontBoundingBoxDescent) / 2000;
+        });
+        expect(baseline).toBeCloseTo(MONO_BASELINE, 2);
     });
 
     test("the owner's fish is downloaded with its crown and its tag, in gold; another's holds none", async ({

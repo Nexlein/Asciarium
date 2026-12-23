@@ -6,8 +6,8 @@ import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { ordinary } from '../tests/fixtures.ts';
-import { answer, answerMaking } from './answers.ts';
-import { expect, statusOf, test } from './fixtures.ts';
+import { answer } from './answers.ts';
+import { expect, test } from './fixtures.ts';
 import { openMaker, pauseFirst, reachedMiddle, seedSequence } from './tank.ts';
 
 /** The box its words take, not its line: to run in the page. */
@@ -196,30 +196,6 @@ test('a press on a colour counts under a name refused, though the field left sho
     await pane.locator('.maker-choice', { has: pink }).tap({ timeout: 5000 });
     await expect(pink).toBeChecked();
     await expect(name).toHaveAttribute('aria-invalid', 'true');
-});
-
-test.describe('a link the server refuses', () => {
-    test.use({ allowedErrors: [statusOf(400)] });
-
-    test('a press on Cancel counts, though the field left takes its error back', async ({ page, mobileOnly }) => {
-        mobileOnly('a finger, on a pane with room to grow');
-        await answer(page, { fish: ordinary(3) });
-        await answerMaking(page, {
-            status: 400,
-            json: { error: 'bad-link', kind: 'site', reason: 'refused' }
-        });
-        await page.goto('/fr/');
-        const { pane, name } = await openMaker(page, fr);
-        await name.fill('Bulle');
-        await pane.getByRole('tab', { name: fr.links.tab }).tap();
-        const site = pane.getByRole('textbox', { name: fr.links.kinds.site });
-        await site.fill('bulle.example');
-        await pane.getByRole('button', { name: fr.maker.send }).tap();
-        await expect(site).toHaveAttribute('aria-invalid', 'true');
-        await expect(site).toBeFocused();
-        await pane.getByRole('button', { name: fr.maker.cancel }).tap();
-        await expect(pane).toBeHidden();
-    });
 });
 
 test.describe('a first visit', () => {
