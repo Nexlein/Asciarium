@@ -145,7 +145,7 @@ export function startTank(): void {
     const arrivals = createArrivals({ world, words, parallax, descent });
     const card = createCard(tank, lang);
     // The panes under the words, one open at a time: the list, the maker and the visitor's own links
-    const panes = createPanes();
+    const panes = createPanes(() => attention.place());
     // The words, as last laid out, and with the hint under them while it shows: the card keeps clear of them, so it
     // never takes their buttons' presses; it goes over the hint only where nowhere else is clear
     let wordsBox: Box | undefined;

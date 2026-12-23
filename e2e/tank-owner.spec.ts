@@ -3,9 +3,9 @@
 import { OWNER_TAG } from '../shared/owner.ts';
 import { en } from '../src/i18n/en.ts';
 import { OWNERS, ordinary } from '../tests/fixtures.ts';
-import { answer, answerFound } from './answers.ts';
+import { answer, answerFound, answerSearch } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { bootPaused, castSize } from './tank.ts';
+import { TEXT_SPACING, addRules, bootPaused, cardCoversList, castSize } from './tank.ts';
 
 /** The owner's fish and `count` others, the highest number first. */
 const withOwners = (count: number) => [...ordinary(count), OWNERS];
@@ -54,6 +54,9 @@ test.describe("the owner's fish", () => {
         await page.getByRole('button', { name: en.tank.list }).click();
         const rows = page.getByRole('option');
         await expect(rows).toHaveCount(4);
+        // Open, the list has the card step aside, though held still no frame moves it: out of sight on a phone, whose
+        // list takes the place of any card, else off its rows
+        expect(await cardCoversList(page)).toBe(false);
         await expect(rows.last().locator('.mark-owner')).toHaveText(OWNER_TAG);
         await expect(
             page.getByRole('option', { name: new RegExp(`${OWNERS.name}, #0, .*${OWNER_TAG}`) })
@@ -62,5 +65,45 @@ test.describe("the owner's fish", () => {
         await rows.first().click();
         await expect(card).not.toHaveClass(/card-owner/);
         await expect(rows.first().locator('.mark-owner')).toHaveCount(0);
+    });
+
+    test("keeps its bones and its crown together under a visitor's own text spacing", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await answer(page, { fish: withOwners(3) });
+        await answerFound(page, withOwners(3));
+        await page.goto('/?fish=0');
+        const skull = page.locator('.card [data-bone="skull"]');
+        await expect(skull).toBeVisible();
+        // The skull's width, and where its crown stands from its left and its top
+        const measure = () =>
+            skull.evaluate((element) => {
+                const { x, y, width } = element.getBoundingClientRect();
+                const crown = element.querySelector('.crown')!.getBoundingClientRect();
+                return [width, crown.x - x, crown.y - y].map((each) => each.toFixed(1));
+            });
+        const before = await measure();
+        await page.evaluate(addRules, TEXT_SPACING);
+        await expect(page.locator('.card .card-name')).not.toHaveCSS('letter-spacing', 'normal');
+        expect(await measure()).toEqual(before);
+    });
+
+    test('found by its link, comes in the crown it wears in the search', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await answer(page, { fish: ordinary(60) });
+        await answerSearch(page, [{ ...OWNERS, links: { github: 'Nexlein' } }]);
+        await page.goto('/');
+        await castSize(page);
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await page.getByRole('searchbox', { name: en.tank.searchLabel }).fill('Nexlein');
+        await page.getByRole('button', { name: en.tank.search, exact: true }).click();
+        const crownOf = (place: string) =>
+            page
+                .locator(`${place} .crown`)
+                .evaluate(({ style }) => ['--back', '--gold-hue'].map((name) => style.getPropertyValue(name)));
+        const worn = await crownOf('.fish-found');
+        await page.locator('.fish-found').click();
+        await expect(page.locator('.card .card-name')).toHaveText(OWNERS.name);
+        expect(await crownOf('.card')).toEqual(worn);
+        expect(await crownOf('.tank .fish')).toEqual(worn);
     });
 });

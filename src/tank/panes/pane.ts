@@ -108,10 +108,12 @@ export interface Panes {
 /** The pane open in a group, if any. */
 interface Group {
     shown?: Pane;
+    /** A pane opened, closed or changed size: a fish's card takes its place again, though held still no frame runs. */
+    moved(): void;
 }
 
-export function createPanes(): Panes {
-    const group: Group = {};
+export function createPanes(moved: () => void): Panes {
+    const group: Group = { moved };
     return {
         shown: () => group.shown,
         add: (button, pane, to) => createPane(group, button, pane, to)
@@ -127,6 +129,7 @@ function createPane(group: Group, button: HTMLElement, pane: HTMLElement, to: Pa
     const watch = new ResizeObserver((changed) => {
         if (changed.some(({ target }) => target !== pane)) self.measure();
         else area = areaOf(pane);
+        group.moved();
     });
     const self: Pane = {
         isOpen: () => !pane.hidden,
@@ -144,6 +147,7 @@ function createPane(group: Group, button: HTMLElement, pane: HTMLElement, to: Pa
             if (group.shown === self) group.shown = undefined;
             pane.parentElement?.removeAttribute('data-pane-open');
             to.closed?.();
+            group.moved();
         },
         leave() {
             self.close();
@@ -163,6 +167,7 @@ function createPane(group: Group, button: HTMLElement, pane: HTMLElement, to: Pa
         const words = placeOf(pane)?.words;
         if (words) watch.observe(words);
         to.opened();
+        group.moved();
     };
 
     button.addEventListener('click', () => (pane.hidden ? open() : self.close()));
