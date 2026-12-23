@@ -314,13 +314,18 @@ test('in forced colours, the list of fish has an edge and the fish stand out fro
                 (part) => getComputedStyle(part).color
             ),
             letters: document.querySelectorAll('.plane .fish-part *').length,
-            floor: getComputedStyle(document.querySelector('.sb-sand') as Element).color
+            floor: getComputedStyle(document.querySelector('.sb-sand') as Element).color,
+            // What the floor and its kelp lay behind their text: a plate would hide the fish that swim behind them
+            plates: [...document.querySelectorAll('.seabed-grid, .seabed-grid *, .seabed > .sb-kelp')].map(
+                (part) => getComputedStyle(part).forcedColorAdjust
+            )
         };
     });
     expect(look.edge).toBe('solid');
     expect(look.glass).toMatch(/^rgb\(/);
     expect(look.letters).toBeGreaterThan(0);
     expect(look.fish).not.toContain(look.floor);
+    expect(new Set(look.plates)).toEqual(new Set(['none']));
 });
 
 // Forced colours would paint every swatch the system's one colour: they keep their own, and the one chosen is
