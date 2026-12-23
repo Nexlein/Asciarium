@@ -20,8 +20,8 @@ const OVERRIDES = [
     HANDHELD,
     '(pointer: coarse)',
     `${PHONE}, (height < 800px)`,
-    '(width > 640px) and (height < 800px)',
-    '(width > 640px) and (height < 700px)'
+    '(width > 640px) and (height < 700px)',
+    '(width < 390px)'
 ];
 // Rules that compare one selector with another earlier in the sheet: one part at a time, they miss the others
 const ACROSS = ['no-duplicate-selectors', 'no-descending-specificity'];

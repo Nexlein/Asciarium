@@ -14,10 +14,7 @@
 
     position: relative;
     z-index: 1;
-    width: fit-content;
-    max-width: 32ch;
-    margin: calc(var(--under-bar) + 24px) 0 calc(var(--pane-top) + var(--maker-least) + var(--room-gap))
-        var(--intro-left);
+    margin: calc(var(--under-bar) + 24px) var(--intro-left) calc(var(--pane-top) + var(--maker-least) + var(--room-gap));
 }
 
 .intro::before {
@@ -35,22 +32,23 @@
 
 .intro-title {
     margin: 0;
-    font: 500 clamp(2rem, 4.6vw, 4rem) / 1 var(--font-mono);
+    font: 500 1.625rem/1 var(--font-mono);
     letter-spacing: -0.035em;
 }
 
-/* The name drawn in ASCII (index.html), only wider than a phone, and not on a phone on its side either
-   (motion-and-phone.css): it would shrink past reading on the one, and take the water's height on the other. Where it
-   shows, the words make room for it, 51 columns at 17px at most, and the h1 stays for screen readers and search
-   engines, clipped out of sight */
+/* The name drawn in ASCII (index.html), on any screen larger than a phone: upright, a phone would shrink it past
+   reading; on its side, it would take the water's height (motion-and-phone.css). Where it shows, 51 columns at 17px at
+   most, the h1 stays for screen readers and search engines, clipped out of sight */
 .intro-art {
     display: none;
     font: 500 clamp(11px, 1.55vw, 17px) / 1.2 var(--font-mono);
 }
 
 @media (width > 640px) {
+    /* Wide enough for the count and its buttons in one row, in French too */
     .intro {
-        max-width: 33rem;
+        width: fit-content;
+        max-width: 42rem;
     }
 
     .intro-art {

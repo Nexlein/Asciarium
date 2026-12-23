@@ -85,13 +85,9 @@
         font-size: 12px;
     }
 
-    /* The words over the whole width: the fish swim under them (src/tank/bounds.ts) */
+    /* The pane under the words, at its least: a little taller than on a wide window */
     .intro {
         --maker-least: 22rem;
-
-        width: auto;
-        max-width: none;
-        margin-right: var(--intro-left);
     }
 
     .maker-fish {
@@ -140,14 +136,7 @@
     }
 }
 
-/* The buttons under the words in one row, in French too, which leaves the pane under them the room of a second */
-@media (width > 640px) and (height < 800px) {
-    .intro {
-        max-width: 42rem;
-    }
-}
-
-/* Shorter still, the pane at its least: the words right under the bar, and what they leave goes to the pane; a little
+/* A short window, the pane at its least: the words right under the bar, and what they leave goes to the pane; a little
    more on a touch screen, for its taller swatches (--target, below) */
 @media (width > 640px) and (height < 700px) {
     .intro {
@@ -163,9 +152,7 @@
     }
 }
 
-/* A phone either way up, on its side too (HANDHELD in src/tank/world/screen-kind.ts): text at 14 px at least
-   (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as src/tank/draw/render.ts measures .fish-own
-   (device()); in the panes and the card in rem, as the rest of their text */
+/* A phone either way up, on its side too (HANDHELD in src/tank/world/screen-kind.ts) */
 @media (width <= 640px), (pointer: coarse) and (height <= 640px) {
     /* The water comes first (docs/adr/0066-on-a-phone-the-water-comes-first.md): the words smaller, on as few lines as
        they fit, right under the bar, their pool of calm water shorter */
@@ -192,7 +179,6 @@
     .intro-title {
         position: static;
         clip-path: none;
-        font-size: 1.625rem;
     }
 
     .intro-text {
@@ -201,18 +187,35 @@
     }
 
     .intro-fish {
-        gap: 0 14px;
+        gap: 0 8px;
         margin-top: 2px;
     }
 
+    /* The buttons in one row down to 360 px wide, in French too, whose words are longer */
     .intro-fish .pill {
+        gap: 0.3ch;
         padding-inline: 0;
+    }
+
+    @media (width < 390px) {
+        .intro-fish {
+            column-gap: 6px;
+        }
+
+        .intro-feed:lang(fr) .pill-icon {
+            display: none;
+        }
+    }
+
+    /* The field itself keeps 16 px, under which an iPhone zooms the page in */
+    .fish-search-field::placeholder {
+        font-size: 0.875rem;
     }
 
     /* The count beside the name once the fish are in, which leaves the buttons its room; a longer line, as the one that
        says they could not come, stays in their row. It stays there too in a browser without :has(), and with larger
-       text, where it would run into the name: rem in a container query is the page's own text size */
-    @container tank (width >= 20rem) {
+       text, where it would run into the name: em in a container query is the tank's own text size, enlarged or not */
+    @container tank (width >= 20em) {
         .intro-count:has(~ .intro-list:not([hidden])) {
             position: absolute;
             top: 0.6rem;
@@ -235,6 +238,9 @@
         margin-bottom: 8px;
     }
 
+    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as
+       src/tank/draw/render.ts measures .fish-own (device()); in the panes and the card in rem, as the rest of their
+       text */
     .fish-own,
     .intro-count {
         font-size: 14px;

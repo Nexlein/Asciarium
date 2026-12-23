@@ -49,10 +49,10 @@ export const frTank: TankWords = {
         linkedHere: 'Voici {name}, {number}.',
         linkedGone: "Le poisson {number}\u00a0n'est plus dans l'aquarium.",
         searchLabel: 'Trouver un poisson par LinkedIn ou GitHub',
-        searchPrompt: 'Lien ou identifiant',
+        searchPrompt: 'Lien ou pseudo',
         search: 'Chercher',
         searching: 'Recherche…',
-        searchNotLink: 'Saisissez un lien LinkedIn ou GitHub, ou un identifiant.',
+        searchNotLink: 'Saisissez un lien LinkedIn ou GitHub, ou un pseudo.',
         searchNone: "Aucun poisson n'a ce lien.",
         searchFoundOne: 'Un poisson a ce lien. Choisissez-le pour le faire venir.',
         searchFoundOther: '{count}\u00a0poissons ont ce lien. Choisissez-en un pour le faire venir.',
@@ -67,7 +67,7 @@ export const frTank: TankWords = {
         fedFull: "Il y a déjà assez à manger dans l'eau."
     },
     maker: {
-        make: 'Créer votre poisson',
+        make: 'Créer le vôtre',
         title: 'Votre poisson',
         name: 'Nom',
         prompt: 'Nommez-le',
