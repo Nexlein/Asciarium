@@ -112,8 +112,8 @@
     filter: none;
 }
 
-/* The visitor's own fish carries its name under it, moved along by a wall to stay in the tank (--name-shift, set by
-   src/tank/draw/render.ts, which measures the name in this font: NAME) */
+/* The visitor's own fish carries its name under it (the owner's too, for everyone: king.css), moved along by a wall to
+   stay in the tank (--name-shift, set by src/tank/draw/render.ts, which measures the name in this font: NAME) */
 .fish-own {
     position: absolute;
     left: 50%;

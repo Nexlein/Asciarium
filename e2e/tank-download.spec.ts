@@ -5,9 +5,9 @@ import { readFile } from 'node:fs/promises';
 import type { Download, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { LAYOUT, POSTCARD } from '../src/tank/card/postcard.ts';
-import { latest } from '../tests/fixtures.ts';
-import { answer, named } from './answers.ts';
+import { LAYOUT, POSTCARD, TAG } from '../src/tank/card/postcard.ts';
+import { OWNERS, ordinary } from '../tests/fixtures.ts';
+import { answer, answerFound, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { reachedMiddle, seedRandom, useFixedDay } from './tank.ts';
 
@@ -20,6 +20,8 @@ interface Picture {
     coloured: number;
     /** How many pixels of the name's row are as bright as the ink of Midnight, or as dark as Daylight's. */
     inked: number;
+    /** How many pixels are the gold of the owner's fish (--gold), in the row of its crown and in that of its tag. */
+    gold: number[];
 }
 
 /** A downloaded picture, read back in the page: a PNG, its size, and what a few of its rows hold. */
@@ -28,10 +30,13 @@ async function picture(page: Page, download: Download): Promise<Picture> {
     expect(bytes.subarray(1, 4).toString('latin1')).toBe('PNG');
     const rows = {
         fish: LAYOUT.fish.middle * POSTCARD.scale,
-        name: (LAYOUT.name.baseline - LAYOUT.name.size / 4) * POSTCARD.scale
+        name: (LAYOUT.name.baseline - LAYOUT.name.size / 4) * POSTCARD.scale,
+        gilt: [LAYOUT.fish.middle - LAYOUT.fish.size * 0.7, LAYOUT.name.baseline - TAG.up].map(
+            (y) => y * POSTCARD.scale
+        )
     };
     return page.evaluate(
-        async ({ data, fish, name }) => {
+        async ({ data, fish, name, gilt }) => {
             const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)], { type: 'image/png' }));
             const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
             const context = canvas.getContext('2d');
@@ -48,7 +53,13 @@ async function picture(page: Page, download: Download): Promise<Picture> {
                 height: bitmap.height,
                 corner,
                 coloured: row(fish).filter((pixel) => Math.max(...pixel) - Math.min(...pixel) > 80).length,
-                inked: row(name).filter((pixel) => (light ? Math.max(...pixel) < 80 : Math.min(...pixel) > 180)).length
+                inked: row(name).filter((pixel) => (light ? Math.max(...pixel) < 80 : Math.min(...pixel) > 180)).length,
+                gold: gilt.map(
+                    (y) =>
+                        row(Math.round(y)).filter((pixel) =>
+                            [243, 186, 37].every((c, at) => Math.abs(pixel[at]! - c) < 12)
+                        ).length
+                )
             };
         },
         { data: Array.from(bytes), ...rows }
@@ -84,7 +95,7 @@ test.describe("a fish's picture", () => {
         await page.keyboard.press('Tab');
         await expect(download).toBeFocused();
         const [saved] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
-        expect(saved.suggestedFilename()).toBe('asciarium-ada-2.png');
+        expect(saved.suggestedFilename()).toBe('asciarium-ada-3.png');
         const drawn = await picture(page, saved);
         expectDrawn(drawn);
         // Midnight's water is dark at the surface
@@ -107,7 +118,7 @@ test.describe("a fish's picture", () => {
             page.getByRole('button', { name: fr.tank.download, exact: true }).click()
         ]);
         // The visitor's own fish first
-        expect(saved.suggestedFilename()).toBe('asciarium-bubbles-1.png');
+        expect(saved.suggestedFilename()).toBe('asciarium-bubbles-2.png');
         const drawn = await picture(page, saved);
         expectDrawn(drawn);
         expect(Math.min(...drawn.corner)).toBeGreaterThan(200);
@@ -119,7 +130,7 @@ test.describe("a fish's picture", () => {
     }) => {
         // One fish out in the water (seedRandom), a seed per screen, its card with room to show
         await seedRandom(page, isMobile ? 0.3 : 0.5);
-        await answer(page, { fish: latest(1) });
+        await answer(page, { fish: ordinary(1) });
         await page.goto('/');
         const fish = page.locator('.tank .fish');
         const button = page.locator('.card .card-download');
@@ -135,9 +146,32 @@ test.describe("a fish's picture", () => {
         await expect(button).toHaveAttribute('title', en.tank.download);
         await expect(button).toHaveAttribute('tabindex', '-1');
         const [saved] = await Promise.all([page.waitForEvent('download'), isMobile ? button.tap() : button.click()]);
-        expect(saved.suggestedFilename()).toBe('asciarium-fish-0-0.png');
+        expect(saved.suggestedFilename()).toBe('asciarium-fish-1-1.png');
         expectDrawn(await picture(page, saved));
         await expect(button).not.toBeFocused();
-        await expect(page.locator('.card .card-name')).toHaveText('Fish 0');
+        await expect(page.locator('.card .card-name')).toHaveText('Fish 1');
+    });
+
+    test("the owner's fish is downloaded with its crown and its tag, in gold; another's holds none", async ({
+        page
+    }) => {
+        const fish = [...named(), OWNERS];
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await answer(page, { fish });
+        await answerFound(page, fish);
+        const saved = async (number: number) => {
+            await page.goto(`/?fish=${number}`);
+            const [file] = await Promise.all([
+                page.waitForEvent('download'),
+                page.locator('.card .card-download').click()
+            ]);
+            return file;
+        };
+        const owners = await saved(0);
+        expect(owners.suggestedFilename()).toBe('asciarium-nexlein-0.png');
+        const drawn = await picture(page, owners);
+        expect(drawn.inked).toBeGreaterThan(20);
+        for (const count of drawn.gold) expect(count).toBeGreaterThan(80);
+        expect((await picture(page, await saved(3))).gold).toEqual([0, 0]);
     });
 });

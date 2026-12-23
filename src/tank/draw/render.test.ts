@@ -123,7 +123,7 @@ describe('a fish turning round, as drawn', () => {
         looks
             .map((look, at) => ({ ...look, across: at * advance + look.x }))
             .toSorted((a, b) => a.across - b.across)
-            .map(({ text, colour }) => `${text}:${colour}`);
+            .map(({ glyph, colour }) => `${glyph.character}:${colour}`);
     const drawn = (facing: 'right' | 'left') =>
         fishSegments(fish, facing).flatMap(({ text, colour }) =>
             Array.from(text, (character) => `${character}:${colour}`)

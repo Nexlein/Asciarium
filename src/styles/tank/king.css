@@ -1,0 +1,141 @@
+/* The owner's fish (docs/adr/0068-the-owner-s-fish.md): the bones its characters carry, its crown, its name in gold
+   with the owner's tag, and its card */
+
+/* A rib above the spine and one under it, each a character that sweeps back from the spine, away from the head, as long
+   as its size says (--rib, 0 to 1). Drawn on a picture from the same measures: RIB in src/tank/draw/king.ts */
+.fish-glyph[data-bone] {
+    position: relative;
+}
+
+[data-bone='rib']::before,
+[data-bone='rib']::after {
+    position: absolute;
+    left: -0.02em;
+    font-size: 0.95em;
+    transform: scale(calc(0.75 + 0.35 * var(--rib)), calc(0.7 * var(--rib)));
+}
+
+[data-bone='rib']::before {
+    content: '\\';
+    bottom: 0.5em;
+    transform-origin: 100% 82%;
+}
+
+[data-bone='rib']::after {
+    content: '/';
+    top: 0.416em;
+    transform-origin: 100% 18%;
+}
+
+/* Swimming left, its mirror */
+[data-bone='rib'][data-facing='left']::before,
+[data-bone='rib'][data-facing='left']::after {
+    right: -0.02em;
+    left: auto;
+}
+
+[data-bone='rib'][data-facing='left']::before {
+    content: '/';
+    transform-origin: 0 82%;
+}
+
+[data-bone='rib'][data-facing='left']::after {
+    content: '\\';
+    transform-origin: 0 18%;
+}
+
+/* The eye glows in its own colour, on the water too, where a fish's line casts a shadow */
+[data-bone='eye'] {
+    text-shadow: 0 0 0.5em currentColor;
+}
+
+/* The crown, square pixels on the skull: CROWN in src/tank/draw/king.ts */
+.crown {
+    position: absolute;
+    top: -0.5em;
+    left: 0.22em;
+    width: 0.86em;
+    height: auto;
+    overflow: visible;
+    rotate: -9deg;
+    shape-rendering: crispEdges;
+}
+
+[data-facing='left'] > .crown {
+    right: 0.22em;
+    left: auto;
+    rotate: 9deg;
+}
+
+/* Going back in a half-turn, it sinks into the water as its character does (.fish-hazed) */
+.fish-hazed > .crown {
+    filter: opacity(calc(100% - var(--haze)));
+}
+
+/* Its name, for everyone, and the owner's tag after it, a gold pill; under the ribs. Measured by
+   src/tank/draw/render.ts (TAG) */
+.fish-owner {
+    top: 162%;
+    color: var(--gold-text);
+}
+
+.fish-owner > span {
+    margin-left: 0.4em;
+    padding: 0.15em 0.5em;
+    border-radius: 99px;
+    background: var(--gold);
+    color: var(--gold-ink);
+}
+
+/* Held, and on its card, it glows gold */
+.fish-held.glow-gold {
+    filter: drop-shadow(0 0 10px color-mix(in oklab, var(--gold) 70%, transparent));
+}
+
+.card-specimen.glow-gold {
+    --glow: color-mix(in oklab, var(--gold) 34%, transparent);
+}
+
+.mark-owner {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: var(--gold-ink);
+}
+
+/* Its card: warm glass, a gold edge that catches the light, and gold light around. Forced colours keep the glass's own
+   edge and window colour (.glass in src/styles/base.css) */
+@media (forced-colors: none) {
+    .card-owner > .card-pane {
+        background: linear-gradient(var(--gold-glass), var(--gold-glass-foot));
+        box-shadow:
+            var(--glass-shadow),
+            0 0 28px color-mix(in oklab, var(--gold) 22%, transparent);
+    }
+
+    .card-owner > .card-pane::before {
+        padding: 1.5px;
+        background: linear-gradient(135deg, #fde89a, #d49824 35%, #fadc7d 55%, #ad721c);
+    }
+
+    .card-owner .card-number {
+        color: var(--gold-text);
+    }
+}
+
+@media (forced-colors: active) {
+    /* No plate of the window's colour behind its bones: each would cover its neighbours, the spine first */
+    .fish-glyph[data-bone] {
+        color: CanvasText;
+        text-shadow: none;
+        forced-color-adjust: none;
+    }
+
+    /* The crown in the text's colour, as a motif's character would be; the tag outlined, its fill gone */
+    .crown path {
+        fill: CanvasText;
+    }
+
+    .fish-owner > span {
+        outline: 1px solid CanvasText;
+    }
+}

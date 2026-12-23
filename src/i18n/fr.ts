@@ -24,6 +24,8 @@ export const frTank: TankWords = {
         longDaysOther: "{count}\u00a0jours dans l'aquarium",
         longDaysToday: "arrivé aujourd'hui",
         yours: 'Votre poisson',
+        // The owner's own word, in both languages (ADR 0068)
+        owner: 'Owner',
         newest: 'Dernier arrivé',
         hidden: 'Masqué',
         reported: 'Signalé',
@@ -36,6 +38,7 @@ export const frTank: TankWords = {
         report: 'Signaler ce poisson',
         reportAsk:
             "Signaler {name}\u00a0? Après plusieurs signalements, un poisson est masqué jusqu'à sa vérification.",
+        reportAskOwners: 'Signaler {name}\u00a0? Chaque signalement est vérifié.',
         reportYes: 'Signaler',
         reportNo: 'Annuler',
         reportDone: 'Merci. Le poisson {name} a bien été signalé.',
@@ -240,7 +243,7 @@ export const fr: Dictionary = {
                 item: 'Vos signalements',
                 meta: "l'éditeur · 24\u00a0heures",
                 what: "Le poisson signalé, l'identifiant de votre poisson, l'empreinte de votre plage et l'heure, effacés au bout de 24\u00a0heures. D'ici là, l'éditeur peut voir quel poisson a fait chaque signalement, pour écarter les signalements de mauvaise foi.",
-                hide: "Des signalements venus de 3\u00a0plages de réseau en 24\u00a0heures masquent un poisson jusqu'à ce que l'éditeur le vérifie\u00a0; 5\u00a0poissons au plus sont masqués ainsi chaque jour. Les vôtres comptent pour le masquer une fois que votre poisson nage depuis un jour\u00a0; avant, un signalement ne masque rien et ne garde rien de votre poisson, mais peut porter le poisson signalé à l'attention de l'éditeur. Tout signalement d'un autre poisson est décompté de la limite quotidienne de votre réseau.",
+                hide: "Des signalements venus de 3\u00a0plages de réseau en 24\u00a0heures masquent un poisson jusqu'à ce que l'éditeur le vérifie\u00a0; 5\u00a0poissons au plus sont masqués ainsi chaque jour. Le poisson de l'éditeur n'est jamais masqué ainsi\u00a0: l'éditeur lit lui-même ses signalements. Les vôtres comptent pour le masquer une fois que votre poisson nage depuis un jour\u00a0; avant, un signalement ne masque rien et ne garde rien de votre poisson, mais peut porter le poisson signalé à l'attention de l'éditeur. Tout signalement d'un autre poisson est décompté de la limite quotidienne de votre réseau.",
                 decision: "Aucune décision produisant un effet juridique n'est automatisée."
             },
             searches: {

@@ -1,15 +1,17 @@
-// Visual tests: a full-page screenshot of each page, of the list at work, of a search by link, of the maker open and of
-// the visitor's own links open, per theme, wide and on a phone, compared with the baselines in
-// visual.spec.ts-snapshots/. Pixels differ between machines, so they run only in Playwright's Docker image, through npm
-// run test:visual (scripts/visual.ts); npm run test:e2e leaves them out. The tank is held still (picture.ts) and the
-// clock fixed, so nothing moves or ages between runs. README.md and docs/design.md show some of the shots: a renamed
-// one needs its link moved (tests/docs.test.ts fails on a dead one). The portfolio's own (e2e/visual.spec.ts there).
+// Visual tests: a full-page screenshot of each page, of the list at work, of the owner's fish chosen in it, of a search
+// by link, of the maker open and of the visitor's own links open, per theme, wide and on a phone, compared with the
+// baselines in visual.spec.ts-snapshots/. Pixels differ between machines, so they run only in Playwright's Docker
+// image, through npm run test:visual (scripts/visual.ts); npm run test:e2e leaves them out. The tank is held still
+// (picture.ts) and the clock fixed, so nothing moves or ages between runs. README.md and docs/design.md show some of
+// the shots: a renamed one needs its link moved (tests/docs.test.ts fails on a dead one). The portfolio's own
+// (e2e/visual.spec.ts there).
 import type { Page, Route } from '@playwright/test';
 import type { Lang } from '../src/core/lang.ts';
 import { localizedPath } from '../src/core/lang.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { CAST_SIZE } from '../src/tank/world/school.ts';
 import { THEMES } from '../src/ui/themes.ts';
+import { OWNERS } from '../tests/fixtures.ts';
 import { answer, answerMaking, answerSearch } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
 import { settle, untilDrawn, varied } from './picture.ts';
@@ -23,9 +25,9 @@ const ORIGIN = 'http://localhost';
  * (e2e/tank.ts): the baselines were taken on it. */
 const TODAY = new Date('2026-12-07T12:00:00Z');
 
-/** The fish, the newest (chosen in the list) and the visitor's (FISH[5]) with links: they show in the list, on the
- * card and in the pane of the visitor's own links. */
-const FISH = varied(24);
+/** The fish, the owner's the last (#0), the newest (chosen in the list) and the visitor's (FISH[5]) with links: they
+ * show in the list, on the card and in the pane of the visitor's own links. */
+const FISH = [...varied(24).slice(0, -1), OWNERS];
 Object.assign(FISH[0] ?? {}, { links: { linkedin: 'fish-23', github: 'fish23', site: 'https://fish23.example/tank' } });
 Object.assign(FISH[5] ?? {}, { links: { github: 'fish18', site: 'https://fish18.example' } });
 
@@ -55,6 +57,14 @@ async function askReport(page: Page, lang: Lang): Promise<void> {
     await page.keyboard.press('ArrowDown');
     await page.getByRole('button', { name: words.report }).click();
     await expect(page.locator('.report-ask')).toBeVisible();
+}
+
+/** The list open, its last fish chosen: the owner's, its card in gold where the list leaves it room. */
+async function chooseOwners(page: Page, lang: Lang): Promise<void> {
+    await page.getByRole('button', { name: DICTIONARIES[lang].tank.list }).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('End');
+    await expect(page.locator('.fish-row').last()).toHaveAttribute('aria-selected', 'true');
 }
 
 /** The list open, a search by a GitHub name made: the visitor's own fish found, in the room of the list. */
@@ -90,12 +100,14 @@ async function openLinks(page: Page, lang: Lang): Promise<void> {
 }
 
 /** What each shot shows, past the tank drawn: the home as a first visit finds it, the hint under the words (held
- * still, it says only how to look at a fish), the list at work for a visitor whose fish swims, a search finding it, a
- * first visit making its fish, then on the maker's links, or a visitor whose fish swims changing its links. French for
- * each but the maker's links (the maker's layout) and the other pages (English's layout). */
+ * still, it says only how to look at a fish), the list at work for a visitor whose fish swims, the owner's fish chosen
+ * there, a search finding the visitor's, a first visit making its fish, then on the maker's links, or a visitor whose
+ * fish swims changing its links. French for each but the owner's fish (the list's layout, its tag the same word), the
+ * maker's links (the maker's layout) and the other pages (English's layout). */
 const SCENES = [
     { name: 'home', langs: ['en', 'fr'], own: undefined, act: undefined },
     { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport },
+    { name: 'owner', langs: ['en'], own: undefined, act: chooseOwners },
     { name: 'search', langs: ['en', 'fr'], own: FISH[5], act: searchLink },
     { name: 'maker', langs: ['en', 'fr'], own: undefined, act: nameFish },
     { name: 'maker-links', langs: ['en'], own: undefined, act: typeLink },

@@ -1,6 +1,6 @@
 # ADR 0004: Moderation: closed fish parts, filtered names, reports after publishing
 
-- Status: Superseded by [ADR 0050](0050-names-and-links-that-pass-for-the-site.md), partly: the reserved names; by [ADR 0054](0054-a-young-fish-s-report-reaches-the-owner.md), partly: a young fish's report reaches the owner
+- Status: Superseded by [ADR 0050](0050-names-and-links-that-pass-for-the-site.md), partly: the reserved names; by [ADR 0054](0054-a-young-fish-s-report-reaches-the-owner.md), partly: a young fish's report reaches the owner; by [ADR 0068](0068-the-owner-s-fish.md), partly: reports never hide the owner's fish
 - Date: 2026-12-05
 - Links: [#1](https://github.com/Nexlein/Asciarium/pull/1)
 

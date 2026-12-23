@@ -9,6 +9,7 @@ import type { ColouredPart, Fish, FishParts, ShapedPart } from '../../shared/fis
 import { SHAPED } from '../../shared/fish.ts';
 import type { LinkKind } from '../../shared/links.ts';
 import { NAME_MAX } from '../../shared/name.ts';
+import { isOwners } from '../../shared/owner.ts';
 import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { LOCALES } from '../core/lang.ts';
@@ -94,6 +95,11 @@ export function numberText(number: number, lang: Lang): string {
     return WORDS[lang].tank.number.replace('{number}', String(number));
 }
 
+/** The tag the owner's fish carries everywhere, under it in the tank and with its marks: "Owner". */
+export function ownerText(lang: Lang): string {
+    return WORDS[lang].tank.owner;
+}
+
 /** A fish's marks: "Your fish" for the visitor's own, "Newest" for the newest. */
 export function marksText({ own, newest }: Pick<Member, 'own' | 'newest'>, lang: Lang): string[] {
     const words = WORDS[lang].tank;
@@ -113,8 +119,9 @@ function named(template: string, name: string): string {
 }
 
 /** The question before a report: "Report Nemo? Enough reports hide a fish until it is checked." */
-export function askText(name: string, lang: Lang): string {
-    return named(WORDS[lang].tank.reportAsk, name);
+export function askText(fish: Pick<Fish, 'name' | 'number'>, lang: Lang): string {
+    const words = WORDS[lang].tank;
+    return named(isOwners(fish) ? words.reportAskOwners : words.reportAsk, fish.name);
 }
 
 /** What became of a report, said once it is done. The visitor's own fish swimming no more is said by ownText. */
@@ -169,6 +176,7 @@ export function spokenText(member: Member, now: number, lang: Lang): string {
         numberText(number, lang),
         longDateText(createdAt, lang),
         longDaysText(createdAt, now, lang),
+        ...(isOwners(member.fish) ? [ownerText(lang)] : []),
         ...marksText(member, lang),
         ...statesText(member, lang),
         ...(Object.keys(member.fish.links ?? {}).length > 0 ? [WORDS[lang].links.has] : [])

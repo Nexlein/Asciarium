@@ -15,7 +15,7 @@ import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { en } from '../src/i18n/en.ts';
 import type { Theme } from '../src/ui/themes.ts';
 import { THEMES } from '../src/ui/themes.ts';
-import { latest } from '../tests/fixtures.ts';
+import { OWNERS, ordinary } from '../tests/fixtures.ts';
 import { PAGES } from '../vite-plugins/pages.ts';
 import { answer, answerMaking, answerSearch, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
@@ -76,9 +76,9 @@ function chooseTheme(theme: Theme): void {
     localStorage.setItem('theme', theme);
 }
 
-/** named()'s four, Nemo, the second in the list, with every kind of link. */
+/** named()'s four, Nemo, the second in the list, with every kind of link, and the owner's, the last. */
 function linked(): Fish[] {
-    const fish = named();
+    const fish = [...named(), OWNERS];
     const nemo = fish[0];
     if (nemo) nemo.links = { linkedin: 'nielsen-cb', github: 'Nexlein', site: 'https://nexlein.dev/projects' };
     return fish;
@@ -255,7 +255,7 @@ for (const lang of LANGS)
         desktopOnly('sizes of its own');
         // The buttons' row at its widest: a full list, and Feed, which a page held still leaves out
         await page.emulateMedia({ reducedMotion: 'no-preference' });
-        await answer(page, { fish: latest(60) });
+        await answer(page, { fish: ordinary(60) });
         await page.goto(localizedPath(HOME, lang));
         const { maker, tank } = DICTIONARIES[lang];
         for (const name of [maker.make, tank.feed, tank.list])

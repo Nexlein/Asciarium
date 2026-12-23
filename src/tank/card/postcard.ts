@@ -18,7 +18,11 @@ export const LAYOUT = {
     site: { inset: 28, size: 20 }
 } as const;
 
-/** The bubbles: a band each side, clear of the fish (8 characters at most, 0.6 em each: 672 px wide) and of the
+/** The owner's tag beside the name (docs/adr/0068-the-owner-s-fish.md): how far it stands from the number, its text's
+ * size and its padding on each side, its height, and how far its middle sits above the baseline. */
+export const TAG = { gap: 20, size: 24, padding: 14, height: 38, up: 16 } as const;
+
+/** The bubbles: a band each side, clear of the fish (9 characters at most, 0.6 em each: 756 px wide) and of the
  * words under it; a few trails in each, each trail its bubbles one over the other, swaying, growing as they rise, as
  * in water. */
 const BUBBLES = {

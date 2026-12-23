@@ -3,7 +3,8 @@
 // FishDrawer draws.
 import type { Me, OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
-import { arrival, bringing, firstCast, nextSwap } from './cast.ts';
+import { isOwners } from '../../../shared/owner.ts';
+import { arrival, bringing, firstCast, nextSwap, relief } from './cast.ts';
 import type { Member } from './cast.ts';
 import type { First } from './descent.ts';
 import { addFish, inSight, isOut, leaveBy, removeFish } from './sim.ts';
@@ -14,6 +15,10 @@ import type { Exit, Launch, Swimmer, World } from './sim.ts';
 export const CAST_SIZE = { wide: 24, phone: 10 } as const;
 /** Seconds of the world's time between two swaps, drawn between these. */
 export const SWAP_WAIT = [15, 30] as const;
+/** Seconds of the world's time the owner's fish takes before it first comes, then stays, then is away, each drawn
+ * between these ([ADR 0068](../../../docs/adr/0068-the-owner-s-fish.md)): soon enough for every visitor to see it, and
+ * back sooner than the others once many fish wait for a place. */
+export const VISITS = { first: [5, 25], stay: [60, 120], away: [90, 240] } as const;
 /** Seconds a fish takes to fade in or out, drawn for each fade. */
 export const FADE = [0.9, 1.5] as const;
 /** Seconds a fish leaving past a wall has to be out: past them (a tank grown wider meanwhile), it fades where it is. */
@@ -37,8 +42,9 @@ export interface School {
     /** Who swims, in the cast's order: the fish the page's link names, the visitor's fish, the newest, then the
      * others. */
     readonly cast: readonly Member[];
-    /** Swaps a fish when its time comes, unless `swapping` is false (the list of fish is open: it shows every fish
-     * swimming), then draws: once a frame, after the world moved. True when the cast changed. */
+    /** Swaps a fish when its time comes, or lets the owner's in or out when its own does, unless `swapping` is false
+     * (the list of fish is open: it shows every fish swimming), then draws: once a frame, after the world moved. True
+     * when the cast changed. */
     frame(swapping: boolean): boolean;
     /** Draws the fish where they are, without moving anything. */
     draw(): void;
@@ -90,7 +96,7 @@ export type Entrance = (member: Member, index: number) => Coming | undefined;
  * be in sight soon (descent.ts), and how one swapped out leaves (exits.ts). Without them, both fade where they swim. */
 export interface Ways {
     coming(member: Member, first?: First): Coming;
-    leaving(swimmer: Swimmer): Exit;
+    leaving(swimmer: Swimmer, member: Member): Exit;
 }
 
 /** A fish fading in or out where it swims, since when (the world's time) and over how many seconds; or leaving past a
@@ -99,11 +105,13 @@ type Fade =
     { kind: 'fade'; since: number; leaving: boolean; took: number } | { kind: 'out'; since: number; leaving: true };
 
 /** What else a school may start with: how the first cast comes in, the fish the page's link names, and how fish come
- * and go after. */
+ * and go after. `ownersFrom`, how many seconds from now the first wait of the owner's fish starts (VISITS); undefined,
+ * it is there with the first cast, as in a tank held still, whose frames would never let it in. */
 export interface SchoolOptions {
     entrance?: Entrance;
     linked?: Fish;
     ways?: Ways;
+    ownersFrom?: number | undefined;
 }
 
 /** Whether a fish let in this way comes whole: past a wall, from a point or from the sky, it is seen coming; out of
@@ -118,11 +126,13 @@ export function startSchool(
     latest: readonly Fish[],
     me: Me,
     size: number,
-    { entrance, linked, ways }: SchoolOptions = {}
+    { entrance, linked, ways, ownersFrom }: SchoolOptions = {}
 ): School {
     // The fish a swap may bring in: the latest, less those that must not come back
     const pool = [...latest];
-    const cast = firstCast(pool, me, size, world.random, linked);
+    // The owner's fish comes later, on its own, but where no other swims
+    const others = ownersFrom === undefined ? [] : pool.filter((fish) => !isOwners(fish));
+    const cast = firstCast(others.length > 0 ? others : pool, me, size, world.random, linked);
     // Fish coming in or leaving, by their ids
     const fades = new Map<string, Fade>();
     const fading = (leaving: boolean, took = within(world.random, FADE)): Fade => ({
@@ -169,7 +179,7 @@ export function startSchool(
     const goOut = (member: Member) => {
         const { id } = member.fish;
         const swimmer = world.fish.find((fish) => fish.id === id);
-        const exit: Exit = swimmer && ways ? ways.leaving(swimmer) : { way: 'fade' };
+        const exit: Exit = swimmer && ways ? ways.leaving(swimmer, member) : { way: 'fade' };
         if (swimmer) leaveBy(world, swimmer, exit);
         if (exit.way === 'side') fades.set(id, { kind: 'out', since: world.t, leaving: true });
         else fades.set(id, exit.way === 'fade' ? fading(true) : fading(true, exit.took));
@@ -187,6 +197,11 @@ export function startSchool(
     };
     let swapAt = world.t + within(world.random, SWAP_WAIT);
     let kept: string | undefined;
+    const owners = () => cast.find((member) => isOwners(member.fish));
+    // When the owner's fish comes next, or leaves once it swims
+    let ownersAt =
+        world.t +
+        (owners() ? within(world.random, VISITS.stay) : (ownersFrom ?? 0) + within(world.random, VISITS.first));
 
     const opacity = (id: string) => {
         const fade = fades.get(id);
@@ -222,6 +237,38 @@ export function startSchool(
         return index >= 0;
     };
 
+    // The fish that may come in: one fading out swims still, and may come back once it is gone, not before
+    const waiting = () => pool.filter(({ id }) => !fades.get(id)?.leaving);
+    // One fish out for another, which swims from now on or once its way in ends
+    const swapFor = (leaving: Member, coming: Member, first?: First) => {
+        cast[cast.indexOf(leaving)] = coming;
+        goOut(leaving);
+        enter(coming, first);
+    };
+    // The owner's fish in or out as its time comes: out only when another waits for its place, and neither while the
+    // visitor looks at it nor where it is their own: it stays on; in by a way in sight soon, as a full cast makes room.
+    // True when the cast changed
+    const ownersVisit = (): boolean => {
+        const swimming = owners();
+        if (swimming) {
+            const stays = swimming.own || [world.held, kept].includes(swimming.fish.id);
+            const next = stays ? undefined : relief(cast, waiting(), world.random);
+            ownersAt = world.t + within(world.random, next ? VISITS.away : VISITS.stay);
+            if (next) swapFor(swimming, next);
+            return next !== undefined;
+        }
+        ownersAt = world.t + within(world.random, VISITS.stay);
+        const fish = waiting().find(isOwners);
+        if (!fish) return false;
+        const { coming, leaving } = bringing(cast, fish, size, [world.held, kept], world.random);
+        if (leaving) swapFor(leaving, coming, 'own');
+        else {
+            cast.push(coming);
+            enter(coming, 'own');
+        }
+        return true;
+    };
+
     return {
         cast,
         frame(swapping) {
@@ -236,18 +283,15 @@ export function startSchool(
                 if (fade.leaving) drop(id);
             }
             // Held off while the list is open, and the shortest wait once it closes
-            if (!swapping) swapAt = Math.max(swapAt, world.t + SWAP_WAIT[0]);
+            if (!swapping) {
+                swapAt = Math.max(swapAt, world.t + SWAP_WAIT[0]);
+                ownersAt = Math.max(ownersAt, world.t + VISITS.first[0]);
+            } else if (world.t >= ownersAt) changed = ownersVisit();
             else if (world.t >= swapAt) {
                 swapAt = world.t + within(world.random, SWAP_WAIT);
-                // A fish fading out swims still: a swap may bring it back once it is gone, not before
-                const waiting = pool.filter(({ id }) => !fades.get(id)?.leaving);
-                const swap = nextSwap(cast, waiting, [world.held, kept], world.random);
-                if (swap) {
-                    cast[cast.indexOf(swap.leaving)] = swap.coming;
-                    goOut(swap.leaving);
-                    enter(swap.coming);
-                    changed = true;
-                }
+                const swap = nextSwap(cast, waiting(), [world.held, kept], world.random);
+                if (swap) swapFor(swap.leaving, swap.coming);
+                changed = swap !== undefined;
             }
             draw();
             return changed;
@@ -288,6 +332,8 @@ export function startSchool(
             makeRoom(leaving);
             cast.unshift(coming);
             enter(coming, 'linked');
+            // Found by the visitor, the owner's fish stays as long as when it comes by itself
+            if (isOwners(fish)) ownersAt = world.t + within(world.random, VISITS.stay);
             return coming;
         },
         keepOut(id) {

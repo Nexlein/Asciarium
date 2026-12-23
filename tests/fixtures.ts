@@ -28,10 +28,22 @@ export function numbered(n: number): Fish {
     };
 }
 
+/** The owner's fish (shared/owner.ts), named and coloured as on the site. The tests that need ordinary fish only leave
+ * #0 out: it has a look and visits of its own. */
+export const OWNERS: Fish = {
+    ...numbered(0),
+    name: 'Nexlein',
+    body: '{',
+    colours: { tail: 63, body: 'ink', eye: 63 }
+};
+
 /** What `GET /api/fish` sends: the latest `count` fish, the highest number first, up to `top`. */
 export function latest(count: number, top = count - 1): Fish[] {
     return Array.from({ length: count }, (_, i) => numbered(top - i));
 }
+
+/** The latest `count` fish, all ordinary: down to #1, without the owner's. */
+export const ordinary = (count: number): Fish[] => latest(count, count);
 
 /** A member of the tank's cast: this fish on the middle plane, nobody's own, not the newest, neither hidden nor
  * reported, unless `changes` say so. */

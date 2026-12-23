@@ -169,9 +169,13 @@ describe("a fish's states", () => {
 
 describe('a report', () => {
     it('is asked for with the name of the fish, in each language', () => {
-        expect(askText('Nemo', 'en')).toBe('Report Nemo? Enough reports hide a fish until it is checked.');
+        expect(askText({ name: 'Nemo', number: 7 }, 'en')).toBe(
+            'Report Nemo? Enough reports hide a fish until it is checked.'
+        );
         // French puts a space before "?", one that never breaks the line there
-        expect(askText('Nemo', 'fr')).toBe(
+        // The owner's fish, which reports never hide
+        expect(askText({ name: 'Nexlein', number: 0 }, 'en')).toBe('Report Nexlein? Every report is checked.');
+        expect(askText({ name: 'Nemo', number: 7 }, 'fr')).toBe(
             "Signaler Nemo\u00a0? Après plusieurs signalements, un poisson est masqué jusqu'à sa vérification."
         );
     });
@@ -188,7 +192,9 @@ describe('a report', () => {
     });
 
     it('takes a name as it is, even one that looks like a replacement pattern', () => {
-        expect(askText("$& $' $1", 'en')).toBe("Report $& $' $1? Enough reports hide a fish until it is checked.");
+        expect(askText({ name: "$& $' $1", number: 7 }, 'en')).toBe(
+            "Report $& $' $1? Enough reports hide a fish until it is checked."
+        );
         expect(reportText('reported', '$&', 'en')).toBe('Thank you. $& has been reported.');
     });
 });

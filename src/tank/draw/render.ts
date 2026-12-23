@@ -3,12 +3,17 @@
 // also bend with its body's wave, at twelve places a beat (docs/adr/0026-the-fish-swim-in-twelve-places-a-beat.md).
 // Widths are measured on a canvas: the page's layout is read only on a visitor's action (nameBox, nearest). A fish's
 // line and glow are written here for its card and its row in the list too (paint, glowLike).
-import { drawFish, fishSegments } from '../../../shared/fish.ts';
-import type { FishParts, FishSegment } from '../../../shared/fish.ts';
+import type { Fish, FishSegment } from '../../../shared/fish.ts';
+import { isOwners } from '../../../shared/owner.ts';
+import type { Lang } from '../../core/lang.ts';
 import { OVERHANG } from '../bounds.ts';
+import { ownerText } from '../words.ts';
 import type { Member } from '../world/cast.ts';
 import { GLYPHS, MONO } from '../world/glyphs.ts';
+import { glyphElement, writeGlyph } from './glyph-element.ts';
 import { tint } from './hues.ts';
+import { lengthOf, lineOf, textOf } from './line.ts';
+import type { Glyph, Look } from './line.ts';
 import { LAUNCH } from '../world/launch.ts';
 import { PLAIN_SWIM } from '../world/personality.ts';
 import type { Body } from '../world/personality.ts';
@@ -29,14 +34,17 @@ const FISH_SIZE = { wide: [14, 18, 23], phone: [14, 16, 19] } as const;
 export const FISH_WEIGHT = 500;
 const MEASURED_FONT = `${FISH_WEIGHT} 100px ${MONO}`;
 
-/** The name under the visitor's own fish, as .fish-own in src/styles/tank/creatures.css: its family (--font-sans in
- * tokens.css), its weight, its size in pixels on a wide screen and on a phone, and its letter spacing, in ems. */
+/** The name under a fish, as .fish-own in src/styles/tank/creatures.css: its family (--font-sans in tokens.css), its
+ * weight, its size in pixels on a wide screen and on a phone, and its letter spacing, in ems. */
 export const NAME = {
     family: '"Schibsted Grotesk Variable", system-ui, sans-serif',
     weight: 600,
     size: { wide: 12, phone: 14 },
     spacing: 0.01
 } as const;
+/** The tag after the owner's name, as .fish-owner in src/styles/tank/king.css, in em of the name: how far from it it
+ * stands, and its padding on each side. */
+export const TAG = { gap: 0.4, padding: 0.5 } as const;
 /** How far the name keeps from the tank's sides, in pixels: more than its plane drifts with the mouse (parallax.ts). */
 const NAME_MARGIN = 8;
 
@@ -67,11 +75,19 @@ function charactersWidth(count: number, size: number): number {
     return count * size * measureAdvance();
 }
 
-/** How wide the name under the visitor's own fish is on this screen, in pixels: at a phone's size on a phone either way
- * up, as src/styles/tank/motion-and-phone.css sets it. */
-function nameWidth(name: string): number {
+/** Whether a fish swims with its name under it, for everyone who sees it: the visitor's own, and the owner's. */
+function isNamed({ own, fish }: Pick<Member, 'own' | 'fish'>): boolean {
+    return own || isOwners(fish);
+}
+
+/** How wide the name under a fish is on this screen, in pixels, its tag with it on the owner's: at a phone's size on a
+ * phone either way up, as src/styles/tank/motion-and-phone.css sets it. */
+function nameWidth(fish: Fish, lang: Lang): number {
     const size = NAME.size[device()];
-    return (textWidth(nameFont(size), name) ?? 0) + Array.from(name).length * size * NAME.spacing;
+    const wide = (text: string) =>
+        (textWidth(nameFont(size), text) ?? 0) + Array.from(text).length * size * NAME.spacing;
+    const name = wide(fish.name);
+    return isOwners(fish) ? name + wide(ownerText(lang)) + size * (TAG.gap + 2 * TAG.padding) : name;
 }
 
 /** How far a name this wide, starting `left` pixels into a tank `room` pixels wide, moves along to stay inside it: to
@@ -176,14 +192,15 @@ export function fishSize(depth: Depth): number {
 }
 
 /** How wide a fish's characters are drawn on this screen, on its plane, in pixels. */
-export function lineWidth(fish: FishParts, depth: Depth): number {
-    return charactersWidth(Array.from(drawFish(fish)).length, fishSize(depth));
+export function lineWidth(fish: Look, depth: Depth): number {
+    return charactersWidth(lengthOf(fish), fishSize(depth));
 }
 
-/** How much wider than the visitor's own fish its name is on this screen, on its plane, in pixels: how much further
- * out a fish past a wall must be for its name to stay out of sight with it (nameShift). */
-export function nameOverhang(fish: FishParts & { name: string }, depth: Depth): number {
-    return Math.max(nameWidth(fish.name) - lineWidth(fish, depth), 0);
+/** How much wider than a fish the name under it is on this screen, on its plane, in pixels, 0 for one that swims
+ * without: how much further out a fish past a wall must be for its name to stay out of sight with it (nameShift). */
+export function nameOverhang(member: Pick<Member, 'fish' | 'depth' | 'own'>, lang: Lang): number {
+    const { fish, depth } = member;
+    return isNamed(member) ? Math.max(nameWidth(fish, lang) - lineWidth(fish, depth), 0) : 0;
 }
 
 /** A span for a run of one colour of a fish's line, tinted with its hue (hues.ts). */
@@ -196,11 +213,12 @@ function partIn(colour: FishSegment['colour']): HTMLElement {
 
 /** Writes the fish's line facing its way: one span per run of one colour. Its parts are enough: a fish being made has
  * no number yet. */
-export function paint(line: HTMLElement, fish: FishParts, facing: 'right' | 'left'): void {
+export function paint(line: HTMLElement, fish: Look, facing: 'right' | 'left'): void {
     line.replaceChildren(
-        ...fishSegments(fish, facing).map(({ text, colour }) => {
+        ...lineOf(fish, facing).map(({ glyphs, colour }) => {
             const part = partIn(colour);
-            part.textContent = text;
+            if (glyphs.some(({ bone }) => bone)) part.append(...glyphs.map(glyphElement));
+            else part.textContent = textOf(glyphs);
             return part;
         })
     );
@@ -233,30 +251,27 @@ export function leanOf(body: Body, count: number, facing: 'right' | 'left'): num
     return facing === 'right' ? lean : -lean;
 }
 
-/** A swimming fish's runs of one colour (fishSegments), a span each, with a span per character, each with its place in
+/** A swimming fish's runs of one colour (line.ts), a span each, with a span per character, each with its place in
  * its body's wave; `line`, which is to hold them, takes the wave's sway and lean. The maker puts each run in a control
  * of its own (maker-stage.ts). */
 export function swimmingSegments(
     line: HTMLElement,
-    fish: FishParts,
+    fish: Look,
     facing: 'right' | 'left',
     body: Body = PLAIN_SWIM.body
 ): HTMLElement[] {
-    const segments = fishSegments(fish, facing);
-    const count = segments.reduce((sum, { text }) => sum + Array.from(text).length, 0);
+    const count = lengthOf(fish);
     line.style.setProperty('--sway', `${body.sway.toFixed(3)}em`);
     line.style.setProperty('--lean', `${leanOf(body, count, facing).toFixed(2)}deg`);
     let at = 0;
-    return segments.map(({ text, colour }) => {
+    return lineOf(fish, facing).map(({ glyphs, colour }) => {
         const part = partIn(colour);
-        for (const character of text) {
-            const glyph = document.createElement('span');
-            glyph.className = 'fish-glyph';
-            glyph.textContent = character;
+        for (const glyph of glyphs) {
+            const element = glyphElement(glyph);
             const { reach, lag } = waveOf(at, count, facing, body);
-            glyph.style.setProperty('--reach', reach.toFixed(3));
-            glyph.style.setProperty('--lag', lag.toFixed(3));
-            part.append(glyph);
+            element.style.setProperty('--reach', reach.toFixed(3));
+            element.style.setProperty('--lag', lag.toFixed(3));
+            part.append(element);
             at += 1;
         }
         return part;
@@ -264,12 +279,7 @@ export function swimmingSegments(
 }
 
 /** Writes a swimming fish's line, as paint, with a span per character, each with its place in its body's wave. */
-function paintSwimming(
-    line: HTMLElement,
-    fish: FishParts,
-    facing: 'right' | 'left',
-    body: Body = PLAIN_SWIM.body
-): void {
+function paintSwimming(line: HTMLElement, fish: Look, facing: 'right' | 'left', body: Body = PLAIN_SWIM.body): void {
     line.replaceChildren(...swimmingSegments(line, fish, facing, body));
 }
 
@@ -304,32 +314,33 @@ export function swimAt(line: HTMLElement, beat: number, pace: number): void {
     line.style.setProperty('--swing', swingOf(pace).toFixed(1));
 }
 
-/** A fish's characters from its head, each with its part's colour: as it faces now, and as it will face round. */
+/** A character of a turning fish, in its part's colour. */
+type TurnCharacter = Glyph & { colour: FishSegment['colour'] };
+
+/** A fish's characters from its head: as it faces now, and as it will face round. */
 export interface TurnCharacters {
-    now: readonly { character: string; colour: FishSegment['colour'] }[];
-    turned: readonly { character: string; colour: FishSegment['colour'] }[];
+    now: readonly TurnCharacter[];
+    turned: readonly TurnCharacter[];
 }
 
-export function turnCharacters(fish: FishParts, facing: 'right' | 'left'): TurnCharacters {
+export function turnCharacters(fish: Look, facing: 'right' | 'left'): TurnCharacters {
     const fromHead = (way: 'right' | 'left') => {
-        const line = fishSegments(fish, way).flatMap(({ text, colour }) =>
-            Array.from(text, (character) => ({ character, colour }))
-        );
+        const line = lineOf(fish, way).flatMap(({ glyphs, colour }) => glyphs.map((glyph) => ({ ...glyph, colour })));
         return way === 'right' ? line.toReversed() : line;
     };
     return { now: fromHead(facing), turned: fromHead(facing === 'right' ? 'left' : 'right') };
 }
 
 /** A character of a turning fish as drawn: moved from its place in the line (pixels: across the screen, down), scaled,
- * behind the others (-1), level or in front (1), the character shown there in its part's colour, hazed into the water
- * and glowing, each from 0 to 1. */
+ * behind the others (-1), level or in front (1), the character shown there in its part's colour, with its bone unless
+ * it is scrambled, hazed into the water and glowing, each from 0 to 1. */
 export interface GlyphLook {
     x: number;
     y: number;
     scaleX: number;
     scaleY: number;
     layer: number;
-    text: string;
+    glyph: Glyph;
     colour: FishSegment['colour'];
     haze: number;
     flash: number;
@@ -357,7 +368,7 @@ export function turnLooks(
             scaleX: pose.scaleX,
             scaleY: pose.scaleY,
             layer: Math.sign(Math.round(pose.depth * 4)),
-            text: pose.noise ?? shown.character,
+            glyph: pose.noise === undefined ? shown : { character: pose.noise },
             colour: shown.colour,
             haze: Math.round(pose.haze * HAZE_STEPS) / HAZE_STEPS,
             flash: Math.round(pose.flash * FLASH_STEPS) / FLASH_STEPS
@@ -376,7 +387,8 @@ function turnAt(glyphs: readonly HTMLElement[], looks: readonly GlyphLook[], bef
         if (look.x !== was?.x || look.y !== was.y || look.scaleX !== was.scaleX || look.scaleY !== was.scaleY)
             style.transform = `translate(${look.x.toFixed(2)}px, ${look.y.toFixed(2)}px) scale(${look.scaleX.toFixed(3)}, ${look.scaleY.toFixed(3)})`;
         if (look.layer !== was?.layer) style.zIndex = String(look.layer);
-        if (look.text !== was?.text) glyph.textContent = look.text;
+        if (look.glyph.character !== was?.glyph.character || look.glyph.bone !== was.glyph.bone)
+            writeGlyph(glyph, look.glyph);
         if (look.colour !== was?.colour || look.haze !== was?.haze) {
             const hazed = look.haze > 0 ? ' fish-hazed' : '';
             if (look.colour === 'ink') {
@@ -394,10 +406,12 @@ function turnAt(glyphs: readonly HTMLElement[], looks: readonly GlyphLook[], bef
 }
 
 /** Gives an element its fish's body colour to glow in: tinted with its hue (hues.ts), or .glow-ink for the text
- * colour. */
-export function glowLike(element: HTMLElement, fish: FishParts): void {
+ * colour; .glow-gold for the owner's. */
+export function glowLike(element: HTMLElement, fish: Look): void {
     const { body } = fish.colours;
-    element.classList.toggle('glow-ink', body === 'ink');
+    const owners = isOwners(fish);
+    element.classList.toggle('glow-gold', owners);
+    element.classList.toggle('glow-ink', body === 'ink' && !owners);
     if (body !== 'ink') tint(element, body);
 }
 
@@ -419,13 +433,13 @@ interface Drawn {
     /** Whether its mouth is drawn open, on a crumb: the other way's character (docs/adr/0038-feeding-the-fish.md). */
     open: boolean;
     opacity: number;
-    /** The widths of its line and of the name under it (the visitor's own fish), and how far the name was last moved
+    /** The widths of its line and of the name under it, if it swims with one, and how far the name was last moved
      * along to stay in the tank, in pixels. */
     widths: { line: number; name: number };
     shift: number;
 }
 
-/** Where the name under the visitor's own fish sits, in pixels from the fish's left and top. */
+/** Where the name under a fish sits, in pixels from the fish's left and top. */
 export interface NameBox {
     left: number;
     width: number;
@@ -441,10 +455,10 @@ export interface ShownFish extends FishDrawer {
     nearest(x: number, y: number, reach: number, eligible: (member: Member) => boolean): Member | undefined;
     /** Lights the held fish up, and no other (none for undefined). */
     highlight(id: string | undefined): void;
-    /** Where the name under the visitor's own fish sits, moved along by a wall, read from the page: on a visitor's
-     * action only. */
+    /** Where the name under this fish sits, if it swims with one, moved along by a wall, read from the page: on a
+     * visitor's action only. */
     nameBox(id: string): NameBox | undefined;
-    /** The tank's width, as laid out: the name under the visitor's own fish stays inside it. */
+    /** The tank's width, as laid out: the name under a fish stays inside it. */
     resize(width: number): void;
     /** The name under this fish fades in: the visitor's, come into the water where the maker's preview swam to
      * (launch.ts). */
@@ -453,8 +467,23 @@ export interface ShownFish extends FishDrawer {
     land(): void;
 }
 
-/** Draws the cast into the planes, far, middle and near: a span per fish, its own fish's name under it. */
-export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLElement]): ShownFish {
+/** The name under a fish, and the tag after it on the owner's. */
+function nameUnder(fish: Fish, lang: Lang): HTMLElement {
+    const name = document.createElement('span');
+    name.className = 'fish-own';
+    name.textContent = fish.name;
+    if (isOwners(fish)) {
+        const tag = document.createElement('span');
+        tag.textContent = ownerText(lang);
+        name.classList.add('fish-owner');
+        name.append(tag);
+    }
+    return name;
+}
+
+/** Draws the cast into the planes, far, middle and near: a span per fish, its name under it if it is the visitor's own
+ * or the owner's. */
+export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLElement], lang: Lang): ShownFish {
     const shown = new Map<string, Drawn>();
     let held: HTMLElement | undefined;
     let room = Infinity;
@@ -462,9 +491,9 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
     const fit = (drawn: Drawn) => {
         const { member, element, name } = drawn;
         const size = fishSize(member.depth);
-        const count = Array.from(drawFish(member.fish)).length;
+        const count = lengthOf(member.fish);
         element.style.fontSize = `${size}px`;
-        drawn.widths = { line: charactersWidth(count, size), name: name ? nameWidth(member.fish.name) : 0 };
+        drawn.widths = { line: charactersWidth(count, size), name: name ? nameWidth(member.fish, lang) : 0 };
         return { width: drawn.widths.line, height: size, count };
     };
     return {
@@ -476,13 +505,8 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
             const line = document.createElement('span');
             line.className = 'fish-line';
             element.append(line);
-            let name: HTMLElement | undefined;
-            if (member.own) {
-                name = document.createElement('span');
-                name.className = 'fish-own';
-                name.textContent = member.fish.name;
-                element.append(name);
-            }
+            const name = isNamed(member) ? nameUnder(member.fish, lang) : undefined;
+            if (name) element.append(name);
             planes[member.depth].append(element);
             const drawn: Drawn = {
                 element,

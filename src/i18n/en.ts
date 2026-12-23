@@ -36,6 +36,8 @@ export const enTank = {
         longDaysOther: '{count} days in the tank',
         longDaysToday: 'arrived today',
         yours: 'Your fish',
+        // The publisher's fish, #0, for everyone who sees it (ADR 0068)
+        owner: 'Owner',
         newest: 'Newest',
         hidden: 'Hidden',
         reported: 'Reported',
@@ -48,6 +50,8 @@ export const enTank = {
         ownRemoved: 'Your fish was removed.',
         report: 'Report this fish',
         reportAsk: 'Report {name}? Enough reports hide a fish until it is checked.',
+        // The owner's fish, which reports never hide (docs/adr/0068-the-owner-s-fish.md)
+        reportAskOwners: 'Report {name}? Every report is checked.',
         reportYes: 'Report',
         reportNo: 'Cancel',
         reportDone: 'Thank you. {name} has been reported.',
@@ -263,7 +267,7 @@ export const en = {
                 item: 'Your reports',
                 meta: 'the publisher · 24 hours',
                 what: "The fish reported, your fish's identifier, your range's code and the time, deleted after 24 hours. Until then, the publisher can see which fish made each report, to stop reports made in bad faith.",
-                hide: "Reports from 3 network ranges within 24 hours hide a fish until the publisher checks it; no more than 5 fish are hidden this way each day. Yours count toward hiding once your fish is a day old; before that, a report hides nothing and keeps nothing of your fish, but may bring the fish reported to the publisher's attention. Every report of another fish counts toward your network's daily limit.",
+                hide: "Reports from 3 network ranges within 24 hours hide a fish until the publisher checks it; no more than 5 fish are hidden this way each day. The publisher's own fish is never hidden this way: the publisher reads its reports. Yours count toward hiding once your fish is a day old; before that, a report hides nothing and keeps nothing of your fish, but may bring the fish reported to the publisher's attention. Every report of another fish counts toward your network's daily limit.",
                 decision: 'No decision with a legal effect is automated.'
             },
             searches: {

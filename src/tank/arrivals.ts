@@ -5,6 +5,7 @@
 import { fishOf } from '../../shared/api.ts';
 import type { Me } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
+import type { Lang } from '../core/lang.ts';
 import { OUT_BEYOND } from './bounds.ts';
 import { OWN_DEPTH } from './world/cast.ts';
 import type { Member } from './world/cast.ts';
@@ -50,6 +51,7 @@ interface ArrivalsFrom {
     words: HTMLElement;
     parallax: Parallax;
     descent: Pick<Descent, 'plungeIn' | 'sky'> | undefined;
+    lang: Lang;
 }
 
 export interface Arrivals {
@@ -61,7 +63,7 @@ export interface Arrivals {
     ways: Ways;
 }
 
-export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom): Arrivals {
+export function createArrivals({ world, words, parallax, descent, lang }: ArrivalsFrom): Arrivals {
     // The open water under the calm pool behind the words (.intro::before), which veils what swims under it, for a fish
     // at this depth: the highest and the lowest middle of its line there, its bob kept out of the pool and in the tank
     // (world/sim/place.ts), and one `height` in between, 0 to 1; the lowest of all where the words leave none. From the
@@ -90,7 +92,8 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
         const { high, low, at } = water(fish, OWN_DEPTH);
         if (plan.way === 'in') {
             void letGo.fade();
-            return Promise.resolve(fromSide(plan.side, at(plan.height), nameOverhang(fish, OWN_DEPTH), plan.after));
+            const extra = nameOverhang({ fish, depth: OWN_DEPTH, own: true }, lang);
+            return Promise.resolve(fromSide(plan.side, at(plan.height), extra, plan.after));
         }
         if (plan.way === 'dive') return letGo.fade().then(() => fromDive(plan, at(plan.height)));
         // From the preview's nose as far as the fish's cruise takes it from rest in the swim's time, the wall allowing;
@@ -130,11 +133,11 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
         if (entry.way === 'appear') return { at };
         const { fish, depth } = member;
         const middle = water(fish, depth).at(entry.height);
-        // Its name under it too, if it is the visitor's
+        // Its name under it too, if it swims with one
         if (entry.way === 'side')
             return {
                 at: world.t,
-                from: fromSide(entry.side, middle, member.own ? nameOverhang(fish, depth) : 0, plunge + entry.after)
+                from: fromSide(entry.side, middle, nameOverhang(member, lang), plunge + entry.after)
             };
         const { facing, across, took, nose } = entry;
         if (entry.way === 'rise') return { at, from: { way: 'rise', middle, facing, across, took, nose } };
@@ -176,7 +179,10 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
     // another engine
     const ways: Ways = {
         coming: (member, first) => entryFor(member, planEntry(world.random, first), 0),
-        leaving: (swimmer) => planExit(world.random, sideTime(world.tank, swimmer, OUT_BEYOND), OUT_BEYOND)
+        leaving: (swimmer, member) => {
+            const beyond = OUT_BEYOND + nameOverhang(member, lang);
+            return planExit(world.random, sideTime(world.tank, swimmer, beyond), beyond);
+        }
     };
     return { launch, entrance, ways };
 }
