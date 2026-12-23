@@ -56,8 +56,8 @@ export function removeFish(world: World, id: string): void {
 }
 
 /** The tank changed size (a resized window, a turned phone): every fish keeps its place relative to the walls. Where
- * only its top moved (a phone's words, one line more or less), every fish keeps the line it swims on, but those the
- * new top pushes down. */
+ * only its top moved (a phone's words, one row more or less), every fish keeps the line it swims on; one now over the
+ * top goes as far down as it was in the tank before, so those pushed down do not end on one line. */
 export function resize(world: World, tank: Tank): void {
     const before = world.tank;
     world.tank = tank;
@@ -83,12 +83,16 @@ export function resize(world: World, tank: Tank): void {
     for (const crumb of world.crumbs) if (crumb.rested !== undefined) crumb.y = restAt(tank, crumb.x);
 }
 
-/** Every lane this fish swims in, comes from or goes to, on the line it had in the tank before. */
+/** Every lane this fish swims in or goes to, on the line it had in the tank before, if still in it. */
 function keepLines(fish: Swimmer, before: Tank, tank: Tank): void {
-    const kept = (lane: number) => laneAt(tank, lineOf(before, lane, fish.bob), fish.bob);
+    const kept = (lane: number) => {
+        const line = lineOf(before, lane, fish.bob);
+        return line < tank.top + fish.bob ? lane : laneAt(tank, line, fish.bob);
+    };
     fish.lane = kept(fish.lane);
+    // On its way to another line, it goes on from where it is, in the time it had left
     const { now } = fish.roam;
-    if (now) fish.roam.now = { ...now, from: kept(now.from), to: kept(now.to) };
+    if (now) fish.roam.now = { from: fish.lane, to: kept(now.to), time: 0, took: Math.max(now.took - now.time, 1) };
     if (fish.eating.home !== undefined) fish.eating.home = kept(fish.eating.home);
 }
 

@@ -29,12 +29,12 @@ const LEAST_WATER = 160;
 
 /** Where the fish swim and where bubbles pop, in a tank this big: below the surface and the bar, above the floor. A
  * short tank (a phone on its side) keeps them in less room, so they still have some to swim in; a bar that larger
- * text makes taller, or puts on two rows, pushes them down. `words` is the foot of the words where they take the whole
+ * text makes taller, or puts on two rows, pushes them down. `foot` is where the words end if they take the whole
  * width, on a phone: the fish swim under them, not hidden behind them. */
-export function bounds(width: number, height: number, bar?: Tank['bar'], words?: number): Tank {
-    const band = words === undefined ? FLOOR_BAND : PHONE_FLOOR_BAND;
+export function bounds(width: number, height: number, bar?: Tank['bar'], foot?: number): Tank {
+    const band = foot === undefined ? FLOOR_BAND : PHONE_FLOOR_BAND;
     const bottom = height - Math.min(band.most, height * band.share);
-    const under = words === undefined ? 0 : Math.min(words + UNDER_WORDS, bottom - LEAST_WATER);
+    const under = foot === undefined ? 0 : Math.min(foot + UNDER_WORDS, bottom - LEAST_WATER);
     const surface = Math.min(SURFACE_BAND.most, height * SURFACE_BAND.share);
     return {
         left: SIDE_MARGIN,

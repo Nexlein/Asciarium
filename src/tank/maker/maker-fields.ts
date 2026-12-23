@@ -52,7 +52,6 @@ export function makerParts(words: HTMLElement) {
         linksIcon: ['.maker-links .maker-icon', HTMLElement],
         fields: ['.maker-fields', HTMLElement],
         trap: ['.maker-trap input', HTMLInputElement],
-        foot: ['.maker-foot', HTMLElement],
         said: ['.maker-said', HTMLElement],
         send: ['.maker-send', HTMLButtonElement],
         cancel: ['.maker-cancel', HTMLButtonElement]

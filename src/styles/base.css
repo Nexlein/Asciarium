@@ -13,6 +13,11 @@
     display: none !important;
 }
 
+/* An iPhone turned on its side enlarges some text by itself, and not the rest */
+html {
+    text-size-adjust: 100%;
+}
+
 body {
     display: grid;
     grid-template-rows: auto 1fr auto;

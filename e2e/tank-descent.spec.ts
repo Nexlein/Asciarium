@@ -9,7 +9,7 @@ import { DESCENT, ENTRY } from '../src/tank/world/descent.ts';
 import { latest } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { castSize, seedRandom, simWait } from './tank.ts';
+import { castSize, pauseFirst, seedRandom, simWait } from './tank.ts';
 
 /** Holds the camera above the water, however slow the machine: its animations never start. */
 const holdCamera = (page: Page) =>
@@ -228,7 +228,7 @@ test.describe('held still', () => {
     });
 
     test("with the visitor's pause on, nothing plays either", async ({ page }) => {
-        await page.addInitScript(() => localStorage.setItem('motion-paused', '1'));
+        await pauseFirst(page);
         await page.goto('/', { waitUntil: 'domcontentloaded' });
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
         expect(await wordsTranslate(page)).toBe('none');

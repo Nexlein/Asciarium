@@ -50,8 +50,8 @@ test('the sand comes up to the rocks: no strip of water under them', async ({ pa
         return [...document.querySelectorAll('.seabed-rock')].map((rock) => {
             const { left, right, bottom } = rock.getBoundingClientRect();
             const under = outline.filter(({ x }) => x > left && x < right).map(({ y }) => y);
-            // Level under a rock, but for its last column on either side
-            return Math.max(...under) - bottom;
+            // Level under a rock, but for its last column on either side; no outline read is no answer
+            return under.length ? Math.max(...under) - bottom : Number.NaN;
         });
     });
     expect(gaps.length).toBeGreaterThan(0);

@@ -54,15 +54,18 @@ export function runWhileShown(
 }
 
 /** Lays the tank out again once it stops changing, not on every event: resizing the light's canvas clears it. The
- * tank changes with the window, and with the words it grows to hold (larger text, wider spacing); a font come in
- * changes the words, the name under the visitor's fish (render.ts measures it) and the card: laid out again too. */
-export function relayoutOn(tank: HTMLElement, layout: () => void): void {
+ * tank changes with the window, and with the words it grows to hold (larger text, wider spacing). The words also
+ * change alone, as a button comes in late (own.ts), and on a phone the fish swim under them. A font come in changes
+ * the words, the name under the visitor's fish (render.ts measures it) and the card: laid out again too. */
+export function relayoutOn(tank: HTMLElement, words: HTMLElement, layout: () => void): void {
     let resizing = 0;
     const relayout = () => {
         clearTimeout(resizing);
         resizing = window.setTimeout(layout, RELAYOUT_WAIT);
     };
-    new ResizeObserver(relayout).observe(tank);
+    const watched = new ResizeObserver(relayout);
+    watched.observe(tank);
+    watched.observe(words);
     document.fonts.addEventListener('loadingdone', relayout);
     // The window moved to a screen of another pixel ratio, maybe at the same size: the light's canvas takes that
     // screen's pixels (light.ts). The query names the ratio of its time, so a new one waits for the next change

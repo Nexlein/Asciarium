@@ -170,9 +170,8 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
     // Reading a size makes the browser apply the styles so far: the card counts as hidden once, between two fish
     const flushStyles = () => card.offsetWidth;
     const place = (fish: Box, water: Water, clear?: Box, words?: Box) => {
-        const found = words
-            ? (cardSpot(fish, size, water, clear, true) ?? cardSpot(fish, size, water, words, true))
-            : cardSpot(fish, size, water, clear);
+        const found =
+            cardSpot(fish, size, water, clear, !!words) ?? (words && cardSpot(fish, size, water, words, true));
         // Hidden by its visibility, not `hidden`: it would come in again each time it shows
         card.classList.toggle('card-away', !found);
         if (!found) return;

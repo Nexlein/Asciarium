@@ -90,7 +90,7 @@ export function createAttention(from: AttentionFrom): Attention {
     let dismissed: Member | undefined;
 
     // The held fish's card follows it as its plane drifts, clear of the words, and of the pane under them while one is
-    // open, or of the hint; gone with the fish, if it swam out of the cast
+    // open, or of the hint while it can; gone with the fish, if it swam out of the cast
     const place = () => {
         if (!held) return;
         const { depth, fish } = held;
