@@ -435,8 +435,10 @@ test.describe('making a fish', () => {
     test.describe('refused', () => {
         test.use({ allowedErrors: [statusOf(400, 429, 500)] });
 
-        test('a name the server refuses is said under the field, which takes the focus', async ({ page }) => {
-            const { pane, name } = await openWith(page, {
+        test('a name the server refuses is said under the field, which takes the focus, as long as it stays', async ({
+            page
+        }) => {
+            const { pane, name, sent } = await openWith(page, {
                 status: 400,
                 json: { error: 'bad-name', reason: 'refused' }
             } satisfies Refusal);
@@ -449,11 +451,35 @@ test.describe('making a fish', () => {
             await expect(name).toHaveAccessibleDescription(`5/${NAME_MAX} ${en.maker.refused}`);
             await expect(pane.locator('.maker-error')).toHaveAttribute('aria-live', 'polite');
             await expect(pane).toBeVisible();
-            // Left as it is, it stays refused: the page's rules, which take it, do not wipe the server's word
+            // Left as it is, it stays refused, though the page's rules take it, and is not sent again
             await name.blur();
-            await expect(name).toHaveAttribute('aria-invalid', 'true');
             await expect(name).toHaveAccessibleDescription(`5/${NAME_MAX} ${en.maker.refused}`);
+            await pane.getByRole('button', { name: en.maker.send }).click();
+            await expect(name).toBeFocused();
+            await expect(name).toHaveAttribute('aria-invalid', 'true');
             await name.fill('Bulles');
+            await expect(name).not.toHaveAttribute('aria-invalid');
+            await name.fill('Bulle');
+            await expect(name).toHaveAccessibleDescription(`5/${NAME_MAX} ${en.maker.refused}`);
+            expect(sent).toHaveLength(1);
+        });
+
+        test('a name changed while the refused one was on its way: told, then the new one is free of it', async ({
+            page
+        }) => {
+            const held = Promise.withResolvers<void>();
+            const { pane, name, sent } = await openWith(page, {
+                status: 400,
+                json: { error: 'bad-name', reason: 'refused' },
+                after: held.promise
+            });
+            await name.fill('Bulle');
+            await pane.getByRole('button', { name: en.maker.send }).click();
+            await expect.poll(() => sent.length).toBe(1);
+            await name.fill('Bulle bleue');
+            held.resolve();
+            await expect(name).toHaveAttribute('aria-invalid', 'true');
+            await name.blur();
             await expect(name).not.toHaveAttribute('aria-invalid');
         });
 

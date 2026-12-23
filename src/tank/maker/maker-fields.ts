@@ -146,11 +146,10 @@ function choices<T extends string | number>(
 /** The name's place under the fish: the field, its count and its error, and the pane's checks of the name. */
 interface NameField extends Pick<MakerFields, 'refuse'> {
     input: HTMLInputElement;
-    /** Whether the rules refuse the name: nothing is said. */
+    /** Whether the name is refused, by the rules or by the server before: nothing is said. */
     fails(): boolean;
-    /** The name the server will keep, or undefined when the rules refuse it: the field takes the focus, then the error
-     * is said under it. */
-    check(): string | undefined;
+    /** Whether the name may go: refused, its field takes the focus, then the error is said under it. */
+    check(): boolean;
 }
 
 /** The name, typed under the fish as it shows under the swimming one, a pencil beside it, and counted. Its error
@@ -202,10 +201,8 @@ function nameField(naming: HTMLElement, lang: Lang): NameField {
         input,
         fails: () => error.fails(),
         check: () => {
-            const result = checkName(input.value);
-            if (!result.ok) input.focus();
-            error.check();
-            return result.ok ? result.name : undefined;
+            if (error.fails()) input.focus();
+            return error.check();
         },
         refuse: (why) => error.refuse(why)
     };
@@ -215,7 +212,7 @@ function nameField(naming: HTMLElement, lang: Lang): NameField {
 export interface MakerFields {
     /** The fish as chosen, and the name and links as typed: the server reads them again. */
     chosen(): FishParts & { name: string; links: SentLinks };
-    /** Whether the rules take the name and every link typed: if not, the name refused, else the first link refused,
+    /** Whether the name and every link typed may go: if not, the name refused, else the first link refused,
      * takes the focus, the links' tab shown for a link, before each error is said under its field. */
     check(): boolean;
     /** The server refused the name: why, said under the field. */
@@ -399,7 +396,7 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         // first when one of them takes the focus: a hidden field takes none
         check() {
             if (!name.fails() && links.fails()) tabs.show('links');
-            const named = name.check() !== undefined;
+            const named = name.check();
             return links.check(named) && named;
         },
         refuse: (why) => name.refuse(why),

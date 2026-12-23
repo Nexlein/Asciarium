@@ -73,7 +73,7 @@ export interface Store {
     report(input: ReportInput): Promise<ReportOutcome>;
     /** A report from a fish under a day old: the fish, if it swims and the owner never restored it, joins his list, and
      * no report counts ([ADR 0054](../../docs/adr/0054-a-young-fish-s-report-reaches-the-owner.md)). The one `spared`,
-     * his own, joins it even restored: every report on it reaches him. Nothing of the reporter is kept. */
+     * his own, joins it even restored. Nothing of the reporter is kept. */
     flag(target: string, spared: number): Promise<'flagged' | 'gone'>;
     /** True while a hidden or reported fish waits for the owner. Also proves the store answers. */
     needsOwner(): Promise<boolean>;

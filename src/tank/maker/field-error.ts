@@ -6,12 +6,12 @@
 export interface FieldError {
     /** The error's line, for the field's row: its id is the field's description. */
     line: HTMLElement;
-    /** Whether the rules refuse the field's words now: nothing is said. */
+    /** Whether the field's words are refused now, by the rules or by the server before: nothing is said. */
     fails(): boolean;
-    /** Checks the field now, and as it is typed from now on. True when the rules take it. */
+    /** Checks the field as its form is sent, and as it is typed from now on. True when its words may go. */
     check(): boolean;
-    /** Says this, and follows the typing from now on: the server refused what the rules took. Left as it is, the field
-     * keeps saying so. */
+    /** Says this, and follows the typing from now on: the server refused the words last sent, which the rules took.
+     * They are refused here too, until others are, whatever the field holds meanwhile. */
     refuse(why: string): void;
     /** Says nothing, and waits again for the field to be left. */
     clear(): void;
@@ -41,8 +41,9 @@ export function fieldError(input: HTMLInputElement, id: string, why: () => strin
     line.id = id;
     line.setAttribute('aria-live', 'polite');
     let checking = false;
-    /** The words the server refused: the rules take them, and would wipe what it said. */
-    let refused: string | undefined;
+    let sent = '';
+    let refused: { words: string; why: string } | undefined;
+    const reason = () => (input.value === refused?.words ? refused.why : why());
     const show = (message: string) => {
         if (line.textContent !== message) line.textContent = message;
         if (message) input.setAttribute('aria-invalid', 'true');
@@ -50,7 +51,7 @@ export function fieldError(input: HTMLInputElement, id: string, why: () => strin
     };
     const check = () => {
         checking = true;
-        const message = why();
+        const message = reason();
         show(message);
         return message === '';
     };
@@ -59,15 +60,18 @@ export function fieldError(input: HTMLInputElement, id: string, why: () => strin
     });
     input.addEventListener('blur', () => {
         void press.then(() => {
-            if (input.value.trim() && input.value !== refused) check();
+            if (checking || input.value.trim()) check();
         });
     });
     return {
         line,
-        fails: () => why() !== '',
-        check,
+        fails: () => reason() !== '',
+        check() {
+            sent = input.value;
+            return check();
+        },
         refuse(message) {
-            refused = input.value;
+            refused = { words: sent, why: message };
             checking = true;
             show(message);
         },

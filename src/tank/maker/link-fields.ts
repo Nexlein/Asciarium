@@ -19,11 +19,11 @@ export interface LinkFields {
     group: HTMLFieldSetElement;
     /** Each link as typed, the empty ones left out: the server reads them again. */
     sent(): SentLinks;
-    /** Whether the rules refuse a link typed: nothing is said. */
+    /** Whether a link typed is refused, by the rules or by the server before: nothing is said. */
     fails(): boolean;
     /** The first kind whose error shows, if any. */
     refused(): LinkKind | undefined;
-    /** Whether every link typed reads with the rules: if not, the first refused takes the focus (unless `focus` is
+    /** Whether every link typed may go: if not, the first refused takes the focus (unless `focus` is
      * false: the name took it), then each says why under its field, so the focused one is heard once. */
     check(focus?: boolean): boolean;
     /** The server refused this link: why, said under its field. */

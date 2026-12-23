@@ -39,5 +39,6 @@ Not chosen:
 
 - Every drawing of a fish goes through one line (`lineOf` in `src/tank/draw/line.ts`): the tank, the card, the list, the maker and the picture draw the skeleton without knowing whose it is. Another style for it is added there.
 - Its bones and crown are drawn twice, in the page (`src/styles/tank/king.css`) and on the picture's canvas (`src/tank/card/king-picture.ts`), from the measures of `king.ts` and `crown.ts`; `src/tank/css-values.test.ts` keeps the style sheet to them.
+- A young troll can put #0 back in the owner's list after each restore, so the alert can come back, as it cannot for any other fish ([ADR 0054](0054-a-young-fish-s-report-reaches-the-owner.md)): the report limits bound it, and he judges each time.
 - Tests that need ordinary fish leave #0 out or start their numbers above it.
 - If the owner ever removes #0, nothing replaces it: its number is not given again.
