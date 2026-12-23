@@ -94,6 +94,16 @@
        it reads at AA down to the lowest a fish swims (tests/tokens.test.ts) */
     --signal-on-water: light-dark(color-mix(in oklab, var(--signal) 70%, var(--ink)), var(--signal));
 
+    /* The owner's fish (ADR 0068): its gold, the dark ink that reads on it, and gold as a text on the water or on its
+       card, darker in a light theme (tests/tokens.test.ts) */
+    --gold: #f3ba25;
+    --gold-ink: #1b1405;
+    --gold-text: light-dark(#6b3f00, #f7c747);
+
+    /* Its card's glass, warm at the top, the water's at the foot */
+    --gold-glass: light-dark(rgb(253 245 223 / 92%), rgb(29 20 6 / 88%));
+    --gold-glass-foot: light-dark(rgb(227 241 251 / 88%), rgb(9 15 26 / 88%));
+
     /* The water (tank/water.css), top, middle and deep: light-dark() takes the theme's colour scheme, so a dark
        theme gets deep water lit in --cold, through the page's colour; a light one clear blue water, --sky-water mixed
        with white, the surface all light and bluer as it goes down, with white rays and white light on it. The six
@@ -142,7 +152,7 @@
        edge catching the light */
     --glass: color-mix(in oklab, var(--surface) 60%, transparent);
     --glass-edge: light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 28%));
-    --sheen: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 10%));
+    --sheen: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 6%));
     --glass-shadow:
         0 30px 60px -18px light-dark(rgb(30 41 59 / 30%), rgb(0 0 0 / 70%)),
         0 10px 20px -10px light-dark(rgb(30 41 59 / 20%), rgb(0 0 0 / 50%));

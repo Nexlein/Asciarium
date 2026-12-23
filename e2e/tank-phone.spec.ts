@@ -5,7 +5,7 @@ import { setTimeout } from 'node:timers/promises';
 import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer, answerMaking } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
 import { openMaker, pauseFirst, reachedMiddle, seedSequence } from './tank.ts';
@@ -71,7 +71,7 @@ for (const { path, own, size } of [
         await pauseFirst(page);
         // A fish of this seed swims as high as the water goes
         await seedSequence(page, 2);
-        const fish = latest(24);
+        const fish = ordinary(24);
         await answer(page, { fish }, own ? fish[2] : undefined);
         await page.route('**/api/fish', async (route) => {
             await setTimeout(1000);
@@ -95,8 +95,8 @@ test("a button that comes in late, the visitor's fish asked again, takes its row
     // Narrower than a row holds, so the button brings one more
     await page.setViewportSize({ width: 340, height: 664 });
     await pauseFirst(page);
-    await seedSequence(page, 4);
-    await answer(page, { fish: latest(24) });
+    await seedSequence(page, 7);
+    await answer(page, { fish: ordinary(24) });
     const known = Promise.withResolvers<void>();
     await page.route('**/api/me', async (route) => {
         await known.promise;
@@ -116,7 +116,7 @@ test("a button that comes in late, the visitor's fish asked again, takes its row
 
 test('with the text twice as large, the count keeps off the name', async ({ page, mobileOnly }) => {
     mobileOnly('a phone');
-    await answer(page, { fish: latest(24) });
+    await answer(page, { fish: ordinary(24) });
     await page.goto('/fr/');
     const beside = async () => {
         const name = await page.locator('.intro-title').evaluate(textBox);
@@ -143,7 +143,7 @@ for (const { what, size } of [
         await page.setViewportSize(size);
         await pauseFirst(page);
         await seedSequence(page, 7);
-        await answer(page, { fish: latest(24) });
+        await answer(page, { fish: ordinary(24) });
         await page.goto('/fr/');
         await expect(page.locator('.tank .fish').first()).toBeVisible();
         const foot = await page.locator('.intro').evaluate((words) => words.getBoundingClientRect().bottom);
@@ -157,7 +157,7 @@ test('a press on the button under a link refused counts, though the field left s
     mobileOnly
 }) => {
     mobileOnly('a finger, on a pane with room to grow');
-    await answer(page, { fish: latest(3) });
+    await answer(page, { fish: ordinary(3) });
     await page.goto('/');
     const { pane, name } = await openMaker(page);
     await pane.getByRole('tab', { name: en.links.tab }).tap();
@@ -170,7 +170,7 @@ test('a press on the button under a link refused counts, though the field left s
 
 test("a press on Save under a link refused counts too, in the visitor's own links", async ({ page, mobileOnly }) => {
     mobileOnly('a finger, on a pane with room to grow');
-    const fish = latest(3);
+    const fish = ordinary(3);
     await answer(page, { fish }, fish[2]);
     await page.goto('/');
     await page.getByRole('button', { name: en.links.edit }).tap();
@@ -188,7 +188,7 @@ test('a press on a colour counts under a name refused, though the field left sho
     mobileOnly
 }) => {
     mobileOnly('a finger');
-    await answer(page, { fish: latest(3) });
+    await answer(page, { fish: ordinary(3) });
     await page.goto('/fr/');
     const { pane, name } = await openMaker(page, fr);
     await name.fill('Bulle !');
@@ -203,7 +203,7 @@ test.describe('a link the server refuses', () => {
 
     test('a press on Cancel counts, though the field left takes its error back', async ({ page, mobileOnly }) => {
         mobileOnly('a finger, on a pane with room to grow');
-        await answer(page, { fish: latest(3) });
+        await answer(page, { fish: ordinary(3) });
         await answerMaking(page, {
             status: 400,
             json: { error: 'bad-link', kind: 'site', reason: 'refused' }
@@ -238,7 +238,7 @@ test.describe('a first visit', () => {
             // Held still, each fish waits where it swims, and the hint stays: feeding, off for now, is left to do
             await pauseFirst(page);
             await seedSequence(page, 7);
-            await answer(page, { fish: latest(24).map((fish) => Object.assign(fish, links && { links })) });
+            await answer(page, { fish: ordinary(24).map((fish) => Object.assign(fish, links && { links })) });
             await page.goto('/');
             const hint = page.locator('.hint');
             await expect(hint).toBeVisible();

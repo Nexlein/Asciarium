@@ -157,7 +157,7 @@ export function createOwn(from: OwnFrom): Own {
         if (!mine) return;
         // Another fish than the one swimming here (another tab made one since): it comes in as theirs
         if (mine.fish.id !== fish.id) return join({ status: 'swimming', fish });
-        mine.fish = fish;
+        mine.fish = { ...fish, dress: mine.fish.dress };
         list.refresh();
         if (attention.held() === mine) attention.reshow();
     };

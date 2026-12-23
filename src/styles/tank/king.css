@@ -1,0 +1,222 @@
+/* The owner's fish (docs/adr/0068-the-owner-s-fish.md): the bones its characters carry, its crown, its name in gold
+   with the owner's tag, and its card */
+
+/* A rib above the spine and one under it, each a character that sweeps back from its foot in the spine, away from the
+   head, as long as its size says (--rib, 0 to 1). Drawn on a picture from the same measures: RIB in
+   src/tank/draw/king.ts */
+.fish-glyph[data-bone] {
+    position: relative;
+}
+
+/* A drawing hidden from assistive tech: a visitor's own text spacing (WCAG 1.4.12) would pull the crown off the skull
+   and open the spine, as in the seabed (../seabed.css) */
+.fish-glyph[data-bone],
+.fish-glyph[data-bone] * {
+    line-height: 1 !important;
+    letter-spacing: 0 !important;
+}
+
+[data-bone='rib']::before,
+[data-bone='rib']::after {
+    position: absolute;
+    left: -0.02em;
+    font-size: 0.95em;
+    transform: scale(calc(0.75 + 0.35 * var(--rib)), calc(0.7 * var(--rib)));
+}
+
+[data-bone='rib']::before {
+    content: '\\';
+    bottom: 0.469em;
+    transform-origin: 100% 101.6%;
+}
+
+[data-bone='rib']::after {
+    content: '/';
+    top: 0.491em;
+    transform-origin: 100% 10.9%;
+}
+
+/* Swimming left, its mirror */
+[data-bone='rib'][data-facing='left']::before,
+[data-bone='rib'][data-facing='left']::after {
+    right: -0.02em;
+    left: auto;
+}
+
+[data-bone='rib'][data-facing='left']::before {
+    content: '/';
+    transform-origin: 0 101.6%;
+}
+
+[data-bone='rib'][data-facing='left']::after {
+    content: '\\';
+    transform-origin: 0 10.9%;
+}
+
+/* The eye glows in its own colour, on the water too, where a fish's line casts a shadow */
+[data-bone='eye'] {
+    text-shadow: 0 0 0.5em currentColor;
+}
+
+/* The crown on the skull, drawn anew at each visit (src/tank/draw/crown.ts): a point, the middle of its foot, which its
+   pieces stand on, leaning back; the measures are CROWN's there. Swimming left, it leans the other way */
+.crown {
+    position: absolute;
+    top: 0.07em;
+    left: 0.69em;
+    width: 0;
+    height: 0;
+    rotate: calc(-1 * var(--back));
+}
+
+[data-facing='left'] > .crown {
+    left: calc(100% - 0.69em);
+    rotate: var(--back);
+}
+
+/* In pixels, as wide as its columns */
+.crown-pixels,
+.crown-glint {
+    position: absolute;
+    height: auto;
+    overflow: visible;
+    shape-rendering: crispEdges;
+}
+
+.crown-pixels {
+    bottom: 0;
+    left: 0;
+    width: calc(var(--columns) * 0.096em);
+    translate: -50% 0;
+}
+
+/* In characters, bolder than the font has them: each stands on its baseline, 0.125 em over the foot of its line */
+.crown-mark {
+    position: absolute;
+    bottom: calc(var(--y) - 0.0725em);
+    left: var(--x);
+    translate: -50% 0;
+}
+
+/* The gold of its characters, in the hue drawn for its pixels too (--gold-hue, src/tank/draw/crown.ts): a drawing,
+   brighter than a text may be */
+.crown-gold {
+    --tone: light-dark(oklch(57% 0.118 calc(var(--gold-hue) - 12)), oklch(84% 0.154 var(--gold-hue)));
+
+    color: var(--tone);
+}
+
+.crown-mark::before {
+    display: block;
+    font-size: 0.58em;
+    line-height: 1;
+    -webkit-text-stroke: 0.05em;
+    content: attr(data-character);
+}
+
+/* Light glints on its tips now and then, at times of their own */
+.crown-glint {
+    bottom: var(--y);
+    left: var(--x);
+    width: 0.42em;
+    opacity: 0;
+    translate: -50% 50%;
+    filter: drop-shadow(0 0 0.08em var(--gold));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.still) .crown-glint {
+        animation: crown-glint var(--every) calc(-1 * var(--since)) infinite;
+    }
+}
+
+@keyframes crown-glint {
+    0%,
+    86%,
+    100% {
+        opacity: 0;
+        scale: 0.3;
+    }
+
+    93% {
+        opacity: 1;
+        scale: 1;
+    }
+}
+
+/* Going back in a half-turn, it sinks into the water as its character does (.fish-hazed) */
+.fish-hazed > .crown {
+    filter: opacity(calc(100% - var(--haze)));
+}
+
+/* Its name, for everyone, and the owner's tag after it, a gold pill; under the ribs. Measured by
+   src/tank/draw/render.ts (TAG) */
+.fish-owner {
+    top: 162%;
+    color: var(--gold-text);
+}
+
+.fish-owner > span {
+    margin-left: 0.4em;
+    padding: 0.15em 0.5em;
+    border-radius: 99px;
+    background: var(--gold);
+    color: var(--gold-ink);
+}
+
+/* Held, and on its card, it glows gold */
+.fish-held.glow-gold {
+    filter: drop-shadow(0 0 10px color-mix(in oklab, var(--gold) 70%, transparent));
+}
+
+.card-specimen.glow-gold {
+    --glow: color-mix(in oklab, var(--gold) 34%, transparent);
+}
+
+.mark-owner {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: var(--gold-ink);
+}
+
+/* Its card: warm glass, a gold edge that catches the light, and gold light around. Forced colours keep the glass's own
+   edge and window colour (.glass in src/styles/base.css) */
+@media (forced-colors: none) {
+    .card-owner > .card-pane {
+        background: linear-gradient(var(--gold-glass), var(--gold-glass-foot));
+        box-shadow:
+            var(--glass-shadow),
+            0 0 28px color-mix(in oklab, var(--gold) 22%, transparent);
+    }
+
+    .card-owner > .card-pane::before {
+        padding: 1.5px;
+        background: linear-gradient(135deg, #fde89a, #d49824 35%, #fadc7d 55%, #ad721c);
+    }
+
+    .card-owner .card-number {
+        color: var(--gold-text);
+    }
+}
+
+@media (forced-colors: active) {
+    /* No plate of the window's colour behind its bones: each would cover its neighbours, the spine first */
+    .fish-glyph[data-bone] {
+        color: CanvasText;
+        text-shadow: none;
+        forced-color-adjust: none;
+    }
+
+    /* The crown in the text's colour, as a motif's character would be; the tag outlined, its fill gone */
+    .crown path {
+        fill: CanvasText;
+    }
+
+    .crown > .crown-mark {
+        color: CanvasText;
+    }
+
+    .fish-owner > span {
+        outline: 1px solid CanvasText;
+    }
+}

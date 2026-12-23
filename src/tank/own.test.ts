@@ -103,6 +103,16 @@ describe("the visitor's own fish hidden, as the links' pane hears", () => {
     });
 });
 
+describe('links of their own saved', () => {
+    it("shows the fish as the API now keeps it, the owner's in the crown it wears", () => {
+        const { mine, own } = start();
+        mine.fish.dress = 7;
+        const links = { github: 'nemo' };
+        own.saved({ ...numbered(1), links });
+        expect(mine.fish).toEqual({ ...numbered(1), links, dress: 7 });
+    });
+});
+
 describe('another fish of their own, made in another tab since', () => {
     it('takes the place of the one held, whose card goes at once, held still too', () => {
         const { card, attention, own } = start();

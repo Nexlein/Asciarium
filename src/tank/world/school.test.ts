@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Me } from '../../../shared/api.ts';
-import { latest, numbered } from '../../../tests/fixtures.ts';
-import { FADE, OUT_MOST, startSchool } from './school.ts';
+import { OWNERS, latest, numbered, ordinary } from '../../../tests/fixtures.ts';
+import { FADE, OUT_MOST, startSchool, VISITS } from './school.ts';
 import type { FishDrawer, Ways } from './school.ts';
-import { advance, createWorld, isOut, settleWorld } from './sim.ts';
+import { advance, createWorld, isOut, settleWorld, STEP } from './sim.ts';
 import type { Exit, Tank } from './sim.ts';
 
 const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 };
 
 const pool = latest(60);
+/** The same without the owner's fish, #0, which comes and goes at times of its own. */
+const others = ordinary(59);
 /** A fade's shortest and longest times, in seconds: each fade draws its own between. */
 const [SHORTEST, LONGEST] = FADE;
 /** A fade's time at the middle of its range, as every draw a half gives it. */
@@ -47,11 +49,12 @@ function run(
     school: ReturnType<typeof startSchool>,
     seconds: number,
     swapping = true,
-    each?: () => void
+    each?: () => void,
+    frame = 1 / 60
 ): number {
     let swaps = 0;
-    for (let i = 0; i < seconds * 60; i++) {
-        advance(world, 1 / 60);
+    for (let i = 0; i < seconds / frame; i++) {
+        advance(world, frame);
         if (school.frame(swapping)) swaps++;
         each?.();
     }
@@ -131,7 +134,7 @@ describe('the fish on the page', () => {
 
     it('swaps none while the list of fish is open, and swaps again once it closes', () => {
         const world = createWorld(1, TANK);
-        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+        const school = startSchool(world, fakeDrawer().drawer, others, NONE, 24);
         const cast = school.cast.map((member) => member.fish.id);
         expect(run(world, school, 120, false)).toBe(0);
         expect(school.cast.map((member) => member.fish.id)).toEqual(cast);
@@ -141,9 +144,9 @@ describe('the fish on the page', () => {
     });
 
     it('keeps a swap that is later than the shortest wait where the list was open for a moment only', () => {
-        // Seed 42 swaps first at 18.1 s, later than the 15 s the wait lasts once a list closes
-        const world = createWorld(42, TANK);
-        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+        // Seed 44 swaps first at 18.1 s, later than the 15 s the wait lasts once a list closes
+        const world = createWorld(44, TANK);
+        const school = startSchool(world, fakeDrawer().drawer, others, NONE, 24);
         run(world, school, 1 / 60, false);
         expect(run(world, school, 17)).toBe(0);
         expect(run(world, school, 2)).toBe(1);
@@ -681,7 +684,7 @@ describe('a fish found by its link', () => {
         const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24, {
             ways: {
                 coming: (member, first) => (firsts.push(first), ways.coming(member)),
-                leaving: (swimmer) => ways.leaving(swimmer)
+                leaving: (swimmer, leaver) => ways.leaving(swimmer, leaver)
             }
         });
         const found = numbered(500);
@@ -726,5 +729,138 @@ describe('a fish found by its link', () => {
         run(world, school, 1.1);
         expect(world.fish.filter(({ id }) => id === leaving)).toHaveLength(1);
         expect(school.cast[0]?.fish.id).toBe(leaving);
+    });
+});
+
+/** A school from this list, the owner's fish coming `ownersFrom` seconds from now at the soonest, and a clock of
+ * its visits: when it came into the cast and when it left, in seconds, over a run. */
+function visited(seed: number, list = pool, { me = NONE, ownersFrom = 0, still = false } = {}) {
+    const world = createWorld(seed, TANK);
+    const { ways, asked } = waysOf(world, { way: 'fade' });
+    const firsts: (string | undefined)[] = [];
+    const school = startSchool(world, fakeDrawer().drawer, list, me, 24, {
+        ways: {
+            ...ways,
+            coming(member, first) {
+                if (member.fish.id === OWNERS.id) firsts.push(first);
+                return ways.coming(member, first);
+            }
+        },
+        ownersFrom: still ? undefined : ownersFrom
+    });
+    const swimsNow = () => school.cast.some(({ fish }) => fish.id === OWNERS.id);
+    const watch = (seconds: number, swapping = true) => {
+        const came: number[] = [];
+        const left: number[] = [];
+        let before = swimsNow();
+        const each = () => {
+            const now = swimsNow();
+            if (now !== before) (now ? came : left).push(world.t);
+            before = now;
+        };
+        // At the world's own step: visits last minutes
+        run(world, school, seconds, swapping, each, STEP);
+        return { came, left };
+    };
+    return { world, school, swimsNow, watch, asked, firsts };
+}
+
+describe("the owner's fish, #0, coming and going at times of its own", () => {
+    it('comes 5 to 25 seconds after the start, never at the same time twice, in the place of another', () => {
+        const times = Array.from({ length: 12 }, (_, seed) => {
+            const { school, swimsNow, watch, firsts } = visited(seed);
+            expect(swimsNow()).toBe(false);
+            const [came = Number.NaN] = watch(VISITS.first[1] + 0.1).came;
+            expect(came).toBeGreaterThanOrEqual(5);
+            expect(came).toBeLessThan(25.1);
+            expect(school.cast).toHaveLength(24);
+            expect(school.cast.find(({ fish }) => fish.id === OWNERS.id)).toMatchObject({ depth: 1, own: false });
+            // In sight soon, as a fish that comes in alone
+            expect(firsts).toEqual(['own']);
+            return came;
+        });
+        expect(new Set(times).size).toBe(times.length);
+        expect(Math.max(...times) - Math.min(...times)).toBeGreaterThan(8);
+    });
+
+    it('waits for the page to arrive first', () => {
+        const [came = 0] = visited(1, pool, { ownersFrom: 6 }).watch(31.1).came;
+        expect(came - visited(1).watch(31.1).came[0]!).toBeCloseTo(6, 1);
+    });
+
+    it('stays a minute or two, leaves for a fish that waits, and comes back, over and over', () => {
+        const { school, watch } = visited(3);
+        const { came, left } = watch(1500);
+        expect(came.length).toBeGreaterThanOrEqual(4);
+        for (const [visit, at] of left.entries()) {
+            const stay = at - came[visit]!;
+            expect(stay).toBeGreaterThanOrEqual(60);
+            expect(stay).toBeLessThan(120.1);
+            const back = came[visit + 1];
+            if (back === undefined) continue;
+            expect(back - at).toBeGreaterThanOrEqual(90);
+            expect(back - at).toBeLessThan(240.1);
+        }
+        expect(school.cast).toHaveLength(24);
+    });
+
+    it('joins a tank with room, and stays while no other fish waits for its place', () => {
+        const { school, watch, swimsNow } = visited(1, latest(8));
+        expect(school.cast).toHaveLength(7);
+        const { came, left } = watch(700);
+        expect(came).toHaveLength(1);
+        expect(left).toEqual([]);
+        expect(school.cast).toHaveLength(8);
+        expect(swimsNow()).toBe(true);
+    });
+
+    it('is there from the start where no other swims, and in a tank held still', () => {
+        expect(visited(1, [OWNERS]).swimsNow()).toBe(true);
+        expect(visited(1, pool, { still: true }).swimsNow()).toBe(true);
+    });
+
+    it("swims from the start and for good as the visitor's own", () => {
+        const { school, watch } = visited(1, pool, { me: { status: 'swimming', fish: OWNERS } });
+        expect(school.cast[0]).toMatchObject({ own: true, fish: { number: 0 } });
+        expect(watch(700)).toEqual({ came: [], left: [] });
+    });
+
+    it.each(['held', 'kept'])('never leaves while the visitor looks at it: %s', (how) => {
+        const { world, school, watch } = visited(1);
+        watch(26);
+        if (how === 'held') world.held = OWNERS.id;
+        else school.keep(OWNERS.id);
+        expect(watch(700).left).toEqual([]);
+        // Let go, it leaves at the end of a stay, not at once
+        world.held = undefined;
+        school.keep(undefined);
+        expect(watch(121).left).toHaveLength(1);
+    });
+
+    it('neither comes nor goes while the list of fish is open, nor the moment it closes', () => {
+        const { watch } = visited(1);
+        expect(watch(60, false)).toEqual({ came: [], left: [] });
+        expect(watch(4.9)).toEqual({ came: [], left: [] });
+        expect(watch(0.2).came).toHaveLength(1);
+        expect(watch(300, false).left).toEqual([]);
+        expect(watch(4.9).left).toEqual([]);
+        expect(watch(0.2).left).toHaveLength(1);
+    });
+
+    it('found by the visitor while it is away, stays as long as on a visit of its own', () => {
+        const { world, school, watch } = visited(1);
+        school.bring(OWNERS);
+        const since = world.t;
+        const [left = 0] = watch(121).left;
+        expect(left - since).toBeGreaterThanOrEqual(60);
+    });
+
+    it('reported by the visitor, leaves at the end of its stay and never comes back', () => {
+        const { school, watch } = visited(1);
+        watch(26);
+        school.keepOut(OWNERS.id);
+        const { came, left } = watch(1500);
+        expect(left).toHaveLength(1);
+        expect(came).toEqual([]);
     });
 });

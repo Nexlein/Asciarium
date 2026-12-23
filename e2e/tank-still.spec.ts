@@ -2,7 +2,7 @@
 // the start or turned on mid-visit, the fish swimming again once it goes; under the pause, a turned phone cuts no fish
 // and a list that comes late shows every fish; without JavaScript the decor still shows.
 import { en } from '../src/i18n/en.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
 import { QUIET, animations, bootPaused, castSize, countFrames, light, nextFrames, simWait, transform } from './tank.ts';
@@ -14,7 +14,7 @@ test.describe('with reduced motion', () => {
         page
     }) => {
         const frames = await countFrames(page);
-        await answer(page, { fish: latest(5) });
+        await answer(page, { fish: ordinary(5) });
         await page.goto('/');
         await expect(page.locator('.tank .fish')).toHaveCount(5);
         await expect(page.locator('.tank .fish').first()).toHaveCSS('transform', /matrix/);
@@ -27,7 +27,7 @@ test.describe('with reduced motion', () => {
 
     test('a fish still shows its card, at once and without turning', async ({ page, desktopOnly }) => {
         desktopOnly('a mouse');
-        await answer(page, { fish: latest(2) });
+        await answer(page, { fish: ordinary(2) });
         await page.goto('/');
         // Through its row in the list, which a mouse always reaches: drawn once where a random seed puts it, a still
         // fish behind the words would stay out of reach. The list shows the newest's card; the mouse turns to the other
@@ -36,7 +36,7 @@ test.describe('with reduced motion', () => {
         await row.hover();
         // A step inside the row, clear of its rounded corners: a move that would turn the card if motion were allowed
         await row.hover({ position: { x: 40, y: 30 } });
-        await expect(page.locator('.card .card-name')).toHaveText('Fish 0');
+        await expect(page.locator('.card .card-name')).toHaveText('Fish 1');
         const pane = page.locator('.card-pane');
         await expect(pane).toBeVisible();
         await expect(pane).toHaveCSS('transition-duration', '0s');
@@ -44,7 +44,7 @@ test.describe('with reduced motion', () => {
     });
 
     test('the list of fish opens at once', async ({ page }) => {
-        await answer(page, { fish: latest(3) });
+        await answer(page, { fish: ordinary(3) });
         await page.goto('/');
         await page.getByRole('button', { name: en.tank.list }).click();
         await expect(page.locator('.fish-list')).toBeVisible();
@@ -64,7 +64,7 @@ test('reduced motion turned on mid-visit stops the decor and takes the bubbles a
 });
 
 test('the fish stop as reduced motion comes on mid-visit, and swim again once it goes', async ({ page }) => {
-    await answer(page, { fish: latest(3) });
+    await answer(page, { fish: ordinary(3) });
     await page.goto('/');
     const fish = page.locator('.tank .fish').first();
     await expect(fish).toHaveCSS('transform', /matrix/);
@@ -87,7 +87,7 @@ test('the fish stop as reduced motion comes on mid-visit, and swim again once it
 
 test('a card the mouse turned stands straight once reduced motion comes on', async ({ page, desktopOnly }) => {
     desktopOnly('a mouse');
-    await answer(page, { fish: latest(2) });
+    await answer(page, { fish: ordinary(2) });
     await page.goto('/');
     // Through its row in the list, as in the test with reduced motion from the start; the mouse in it turns the card
     await page.getByRole('button', { name: en.tank.list }).click();
@@ -105,7 +105,7 @@ test('a phone turned under the pause cuts no fish at its edges', async ({ page, 
     // 8 seconds into this seed, a fish near the right wall faces the other way: larger on the turned phone, it grew
     // past the wall. Should the world draw its random numbers otherwise, look for another seed
     await bootPaused(page, 6);
-    await answer(page, { fish: latest(30) });
+    await answer(page, { fish: ordinary(30) });
     await page.goto('/');
     const fish = page.locator('.tank .fish-line');
     await expect(fish).toHaveCount(await castSize(page));
@@ -141,7 +141,7 @@ test.describe('a list that comes late, once the page has arrived', () => {
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
         await page.getByRole('button', { name: en.controls.pause }).click();
         // Asked again 10 seconds after it failed (src/tank/keep-loading.ts)
-        await answer(page, { fish: latest(30) });
+        await answer(page, { fish: ordinary(30) });
         await page.clock.runFor(10_000);
         const size = await castSize(page);
         await expect(page.locator('.intro-count')).toHaveText(`${size} fish`);

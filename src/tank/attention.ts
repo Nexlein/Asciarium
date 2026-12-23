@@ -53,7 +53,8 @@ export interface Attention {
     awaitLinked(member: Member | undefined): void;
     /** This fish is held, its card shown; none: the one held swims on, and the card goes. */
     pick(member: Member | undefined): void;
-    /** The card follows its fish as its plane drifts: once a frame, and once the fish may have gone. */
+    /** The card follows its fish as its plane drifts: once a frame, once the fish may have gone, and as a pane it keeps
+     * clear of opens, closes or changes size. */
     place(): void;
     /** When the tank is laid out: the name under the held fish measured again, as a font come in changes it, then the
      * card placed. */

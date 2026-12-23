@@ -1,21 +1,26 @@
 // The values a script and the stylesheets both hold, each written twice: a drift between them would misplace things
 // with no error, so each pair is read here from its TypeScript and from the CSS source, as tests/tank-css.test.ts
 // reads the styles. The surface's height, how far a plane overhangs the tank, the fish's weight and the name under
-// your fish as src/tank/draw/render.ts measures them, where the rays stand without JavaScript, and the water and the
-// bubbles as a fish's picture draws them (src/tank/card/download.ts).
+// your fish as src/tank/draw/render.ts measures them, the bones of the owner's fish as its picture draws them
+// (src/tank/draw/king.ts), where the rays stand without JavaScript, and the water and the bubbles as a fish's picture
+// draws them (src/tank/card/download.ts).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OVERHANG, SURFACE } from './bounds.ts';
 import { BUBBLE_INK, WATER } from './card/download.ts';
+import { MONO_BASELINE } from './card/king-picture.ts';
 import { DRAWN } from './draw/decor.ts';
-import { FISH_WEIGHT, NAME } from './draw/render.ts';
+import { CROWN } from './draw/crown.ts';
+import { RIB } from './draw/king.ts';
+import { FISH_WEIGHT, NAME, TAG } from './draw/render.ts';
 import { HANDHELD } from './world/screen-kind.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const read = (path: string) => readFileSync(resolve(ROOT, path), 'utf8');
 const water = read('src/styles/tank/water.css');
 const creatures = read('src/styles/tank/creatures.css');
+const king = read('src/styles/tank/king.css');
 const last = read('src/styles/tank/motion-and-phone.css');
 const tokens = read('src/styles/tokens.css');
 
@@ -79,6 +84,56 @@ describe('the values written in TypeScript and in CSS', () => {
             selectors.split(', ').includes('.fish-own')
         );
         expect(phone.map(([, declarations]) => declarations['font-size'])).toEqual([`${NAME.size.phone}px`]);
+    });
+
+    it("space the owner's tag from his name as TAG measures it", () => {
+        const tag = rule(king, '.fish-owner > span');
+        // The name's own size: never under it, nor under the floor of docs/adr/0010-accessibility-and-motion.md
+        expect(tag['font-size']).toBeUndefined();
+        expect(tag['margin-left']).toBe(`${TAG.gap}em`);
+        expect(tag.padding).toBe(`0.15em ${TAG.padding}em`);
+    });
+
+    it("draw the ribs of the owner's fish in the page as RIB draws them on his picture, and their mirror", () => {
+        const { font, wide, tall, foot, from } = RIB;
+        const both = rule(king, "[data-bone='rib']::before, [data-bone='rib']::after");
+        expect(both['font-size']).toBe(`${font}em`);
+        expect(both.transform).toBe(
+            `scale(calc(${wide.least} + ${wide.more} * var(--rib)), calc(${tall} * var(--rib)))`
+        );
+        const above = rule(king, "[data-bone='rib']::before");
+        const below = rule(king, "[data-bone='rib']::after");
+        expect(above).toMatchObject({ content: `'\\${RIB.above}'`, 'transform-origin': `100% ${foot.above * 100}%` });
+        expect(below).toMatchObject({ content: `'${RIB.below}'`, 'transform-origin': `100% ${foot.below * 100}%` });
+        // Where the foot of each is, from the middle of its character on the spine, in em of the line: the rib's box is
+        // 0.6 em of its own wide, a character of the mono font
+        const left = Number.parseFloat(both.left ?? '') * font;
+        expect(left + 0.6 * font - 0.3).toBeCloseTo(from.along, 2);
+        expect(0.5 - (Number.parseFloat(above.bottom ?? '') + 1 - foot.above) * font).toBeCloseTo(from.down, 2);
+        expect((Number.parseFloat(below.top ?? '') + foot.below) * font - 0.5).toBeCloseTo(from.down, 2);
+        const flipped = "[data-bone='rib'][data-facing='left']";
+        expect(rule(king, `${flipped}::before, ${flipped}::after`)).toEqual({ right: both.left, left: 'auto' });
+        expect(rule(king, `${flipped}::before`)).toEqual({
+            content: below.content,
+            'transform-origin': `0 ${foot.above * 100}%`
+        });
+        expect(rule(king, `${flipped}::after`)).toEqual({
+            content: above.content,
+            'transform-origin': `0 ${foot.below * 100}%`
+        });
+    });
+
+    it("set the crown of the owner's fish in the page as CROWN sets it on his picture, and its mirror", () => {
+        expect(rule(king, '.crown')).toMatchObject({ top: `${CROWN.down}em`, left: `${CROWN.along}em` });
+        expect(rule(king, "[data-facing='left'] > .crown").left).toBe(`calc(100% - ${CROWN.along}em)`);
+        expect(rule(king, '.crown-pixels').width).toBe(`calc(var(--columns) * ${CROWN.pixel}em)`);
+        expect(rule(king, '.crown-mark::before')).toMatchObject({
+            'font-size': `${CROWN.font}em`,
+            'line-height': '1',
+            '-webkit-text-stroke': `${CROWN.stroke}em`
+        });
+        // A line an em high holds the mono font's baseline this far under its middle
+        expect(rule(king, '.crown-mark').bottom).toBe(`calc(var(--y) - ${(0.5 - MONO_BASELINE) * CROWN.font}em)`);
     });
 
     it('draw the fish at the weight render.ts measures', () => {

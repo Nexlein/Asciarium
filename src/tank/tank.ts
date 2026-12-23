@@ -118,6 +118,7 @@ export function startTank(): void {
     const world = createWorld(seed(), bounds(tank.clientWidth, tank.clientHeight));
     const drawBubbles = bubbleDrawer(near, mix.pixel);
     const drawCrumbs = crumbDrawer(near, mix.pixel);
+    const lang = langOf(document.documentElement.lang);
     const drawer = fishDrawer([far, mid, near]);
     // The tank's size, and where the water shows under the bar, as last laid out
     const size = { width: tank.clientWidth, height: tank.clientHeight, top: 0 };
@@ -142,10 +143,9 @@ export function startTank(): void {
     // How the fish come into the water and leave it: the visitor's own from the maker, the first cast as the page
     // arrives, and those swapped in and out
     const arrivals = createArrivals({ world, words, parallax, descent });
-    const lang = langOf(document.documentElement.lang);
     const card = createCard(tank, lang);
     // The panes under the words, one open at a time: the list, the maker and the visitor's own links
-    const panes = createPanes();
+    const panes = createPanes(() => attention.place());
     // The words, as last laid out, and with the hint under them while it shows: the card keeps clear of them, so it
     // never takes their buttons' presses; it goes over the hint only where nowhere else is clear
     let wordsBox: Box | undefined;
@@ -430,7 +430,9 @@ export function startTank(): void {
             school = startSchool(world, drawer, pool, mine, castSize, {
                 entrance: arrivals.entrance(me, bringing, castSize),
                 linked: bringing,
-                ways: arrivals.ways
+                ways: arrivals.ways,
+                // Its first wait starts once the page has arrived
+                ownersFrom: holdStill() ? undefined : (descent?.plungeIn() ?? 0)
             });
             attention.awaitLinked(bringing && school.cast.find((member) => member.fish.id === bringing.id));
             sayCast(school);

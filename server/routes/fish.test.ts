@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ApiError, Created } from '../../shared/api.ts';
+import type { ApiError, Created, FishList } from '../../shared/api.ts';
 import { MAKE_STORE_CALLS, TOKEN_MAX_AGE_MS, TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
 import { HUE_MAX } from '../../shared/fish.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
-import { LIST_SIZE } from '../rules.ts';
+import { LIST_SIZE, OWNERS_KEPT_MS } from '../rules.ts';
 import { StoreUnavailable } from '../store/store.ts';
 import { createFish, findFish, listFish } from './fish.ts';
 import { cookieFor, FailedCreateStore, ISSUED, newFishBody, NOW, RemovedStore, request, watched } from './fixtures.ts';
@@ -20,7 +20,7 @@ describe('GET /api/fish', () => {
         const { settings, store } = watched();
         const first = await store.inner.create(newFish('Nemo'));
         const second = await store.inner.create(newFish('Dory'));
-        const response = await listFish(request('/api/fish'), settings);
+        const response = await listFish()(request('/api/fish'), settings, NOW);
         expect(response.status).toBe(200);
         expect(response.headers.get('Cache-Control')).toBe(
             's-maxage=15, stale-while-revalidate=45, stale-if-error=86400'
@@ -29,9 +29,33 @@ describe('GET /api/fish', () => {
         expect(await response.json()).toEqual({ fish: [second, first] });
     });
 
+    it("lists the owner's fish, #0, after the latest once newer fish fill the list, asked of the store now and then", async () => {
+        const { settings, store } = watched();
+        const list = listFish();
+        const numbers = async (now: number) => {
+            const { fish } = (await (await list(request('/api/fish'), settings, now)).json()) as FishList;
+            return fish.map(({ number }) => number);
+        };
+        const owners = await store.inner.create(newFish('Owner'));
+        for (let made = 1; made < LIST_SIZE; made++) await store.inner.create(newFish());
+        const latest = Array.from({ length: LIST_SIZE }, (_, at) => LIST_SIZE - 1 - at);
+        expect(await numbers(NOW)).toEqual(latest);
+        expect(store.calls).toEqual(['list']);
+        await store.inner.create(newFish());
+        const full = [LIST_SIZE, ...latest];
+        expect(await numbers(NOW)).toEqual(full);
+        expect(await numbers(NOW + OWNERS_KEPT_MS - 1)).toEqual(full);
+        expect(store.calls).toEqual(['list', 'list', 'numbered', 'list']);
+        // Hidden by the owner himself: gone from the list once it is asked again
+        await store.inner.hide(owners.id);
+        expect(await numbers(NOW + OWNERS_KEPT_MS)).toEqual(full.slice(0, -1));
+        expect(await numbers(NOW + 2 * OWNERS_KEPT_MS - 1)).toEqual(full.slice(0, -1));
+        expect(store.calls.filter((call) => call === 'numbered')).toHaveLength(2);
+    });
+
     it('refuses a query string, which would get past the edge cache, without a store call', async () => {
         const { settings, store } = watched();
-        const response = await listFish(request('/api/fish?page=2'), settings);
+        const response = await listFish()(request('/api/fish?page=2'), settings, NOW);
         expect(response.status).toBe(400);
         expect(store.calls).toEqual([]);
     });
@@ -104,7 +128,7 @@ describe('POST /api/fish', () => {
                 `^__Host-fish=v1\\.${fish.id}\\.[\\w-]{43}; Max-Age=34560000; Path=/; HttpOnly; SameSite=Strict; Secure$`
             )
         );
-        expect(await (await listFish(request('/api/fish'), settings)).json()).toEqual({ fish: [fish] });
+        expect(await (await listFish()(request('/api/fish'), settings, NOW)).json()).toEqual({ fish: [fish] });
     });
 
     it('keeps nothing from the body but the name and the parts', async () => {
@@ -125,7 +149,7 @@ describe('POST /api/fish', () => {
         expect(response.status).toBe(201);
         const { fish } = (await response.json()) as Created;
         expect(fish.links).toEqual({ linkedin: 'nielsen-cb', site: 'https://nexlein.dev' });
-        expect(await (await listFish(request('/api/fish'), settings)).json()).toEqual({ fish: [fish] });
+        expect(await (await listFish()(request('/api/fish'), settings, NOW)).json()).toEqual({ fish: [fish] });
     });
 
     const refusals: [string, (settings: Settings) => Parameters<typeof request>[1], number, ApiError][] = [

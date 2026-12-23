@@ -1,7 +1,7 @@
 // Fish coming and going during a visit (src/tank/world/school.ts, src/tank/world/exits.ts), as the production build
 // serves it: now and then one leaves its way, past a wall or fading, and another comes in, about as many swimming.
 import type { Page } from '@playwright/test';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { bootPaused } from './tank.ts';
@@ -25,13 +25,13 @@ interface Watch {
  * src/tank/arrivals.ts). */
 const SEED = 12;
 /** When, on that seed, a fish swims out past a wall where the mouse can reach it alone (leaving), in the tank's time:
- * found once by looking every LOOK_STEP, in the middle of the stretch it stays so (42.8 to 43.8 s). A change to what
+ * found once by looking every LOOK_STEP, in the middle of the stretch it stays so (30.6 to 33.8 s). A change to what
  * the world draws (`world.random`) or to the tank's layout (its size, the bar, the words, a fish's width) moves it on
  * every engine at once. To find it again: in the second test, in place of its first runFor, run LOOK_STEP at a time
  * from 0 to 60 s and note each time `leaving` gives a spot; take the middle of a stretch of several steps, check that
  * the first test still sees a fish gone past a wall and one faded in its minute (or try the next seed), then remove the
  * loop. */
-const OUT_PAST_A_WALL = 43_300;
+const OUT_PAST_A_WALL = 32_200;
 /** How long before it the test looks first, to tell which way each fish heads. */
 const LOOK_STEP = 200;
 
@@ -81,7 +81,7 @@ test.describe('fish coming and going', () => {
         // The swaps and their ways drawn from one seed, and the clock paused before the page loads: only the time run
         // below counts, so every run plays the same swaps, not all one way
         await bootPaused(page, SEED);
-        await answer(page, { fish: latest(60) });
+        await answer(page, { fish: ordinary(60) });
         await page.goto('/');
         await expect(page.locator('.tank .fish')).toHaveCount(24);
         // Every face in before the clock runs: one landing during a run would lay the tank out at another frame

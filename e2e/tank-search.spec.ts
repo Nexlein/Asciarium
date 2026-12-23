@@ -7,7 +7,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { latest, numbered } from '../tests/fixtures.ts';
+import { ordinary, numbered } from '../tests/fixtures.ts';
 import { answer, answerSearch, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
 import { castSize, QUIET, simWait } from './tank.ts';
@@ -39,7 +39,7 @@ test.describe('a search by link', () => {
     test('brings a fish found in as another leaves, held for the visitor, its card open, the list closed', async ({
         page
     }) => {
-        const cast = latest(60);
+        const cast = ordinary(60);
         await answer(page, { fish: cast });
         const asked = await answerSearch(page, [...cast, wanda()]);
         await page.goto('/');
@@ -85,14 +85,14 @@ test.describe('a search by link', () => {
         await expect(page.locator('.fish-search-said')).toBeEmpty();
         await search(page, 'ada-l', fr.tank, false);
         await choose(page, page.locator('.fish-found'));
-        await expect(page.locator('.intro-linked')).toHaveText('Voici Ada, n° 2.', COMES);
+        await expect(page.locator('.intro-linked')).toHaveText('Voici Ada, n° 3.', COMES);
         await expect(page.locator('.card .card-name')).toHaveText('Ada');
         await expect(page.locator('.tank .fish')).toHaveCount(4);
     });
 
     test('held still, brings the fish found at once', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        const cast = latest(60);
+        const cast = ordinary(60);
         await answer(page, { fish: cast });
         await answerSearch(page, [...cast, wanda()]);
         await page.goto('/');

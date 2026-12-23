@@ -62,9 +62,12 @@ const resized = (part: Part) =>
 
 /** The panes of each test: one open at a time. */
 let panes: Panes;
+/** Told each time one opens, closes or changes size. */
+const moved = vi.fn();
 
 beforeEach(() => {
-    panes = createPanes();
+    moved.mockReset();
+    panes = createPanes(moved);
     focused = undefined;
     Watcher.all = [];
     vi.stubGlobal('ResizeObserver', Watcher);
@@ -126,6 +129,19 @@ describe('a pane under the words', () => {
         expect(told.at(-1)).toBe('closed');
         expect(panes.shown()).toBeUndefined();
         expect(under.attributes.has('data-pane-open')).toBe(false);
+    });
+
+    it('says when it opens, grows and closes, its box measured, for a card to step aside though no frame runs', () => {
+        const { button, pane, shown } = start();
+        const words = Object.assign(new Part(), { offsetParent: new Part() });
+        Object.assign(pane, { offsetParent: words, offsetTop: 80, offsetHeight: 200 });
+        const heights: (number | undefined)[] = [];
+        moved.mockImplementation(() => heights.push(shown.area()?.height));
+        click(button);
+        pane.offsetHeight = 230;
+        resized(pane);
+        click(button);
+        expect(heights).toEqual([280, 310, undefined]);
     });
 
     it('closes the one open when another opens, the focus left where it is', () => {

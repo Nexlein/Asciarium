@@ -127,6 +127,10 @@ export class MemoryStore implements OwnerStore {
         if (!reports.blocks.has(input.block) && !reports.blocks.has(input.blockYesterday)) {
             reports.blocks.set(input.block, input.now);
         }
+        if (state.fish.number === input.spared) {
+            this.#moderation.add(input.target);
+            return Promise.resolve('waiting');
+        }
         const counted = Math.max(since, this.#restored.get(input.target) ?? since);
         const blocks = [...reports.blocks.values()].filter((at) => at > counted).length;
         if (blocks < input.toHide) return Promise.resolve('counted');
@@ -137,10 +141,11 @@ export class MemoryStore implements OwnerStore {
         return Promise.resolve('hidden');
     }
 
-    flag(target: string): Promise<'flagged' | 'gone'> {
-        if (this.#fish.get(target)?.status !== 'swimming') return Promise.resolve('gone');
-        // A fish the owner kept takes counted reports to wait for him again
-        if (!this.#restored.has(target)) this.#moderation.add(target);
+    flag(target: string, spared: number): Promise<'flagged' | 'gone'> {
+        const state = this.#fish.get(target);
+        if (state?.status !== 'swimming') return Promise.resolve('gone');
+        // A fish the owner kept takes counted reports to wait for him again, but his own
+        if (!this.#restored.has(target) || state.fish.number === spared) this.#moderation.add(target);
         return Promise.resolve('flagged');
     }
 

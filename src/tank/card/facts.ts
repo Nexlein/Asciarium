@@ -1,6 +1,7 @@
 // A fish's facts, as its card (card.ts) and its row in the list of fish or a search's results (list.ts, search.ts) show
 // them: its line of characters, its name and number, the day it was made, its days in the tank, and its marks and
 // states. Built with textContent; each lays the pieces out its own way, and words them its own way (Form).
+import { ownersTag } from '../../../shared/owner.ts';
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
 import { paint } from '../draw/render.ts';
@@ -31,7 +32,8 @@ export interface Facts {
     number: HTMLElement;
     date: HTMLElement;
     days: HTMLElement;
-    /** Its marks as pills, then its states as quieter ones (words.ts: marksText, statesText). */
+    /** The owner's tag, its marks as pills, then its states as quieter ones (words.ts: marksText,
+     * statesText). */
     marks: HTMLElement[];
 }
 
@@ -50,6 +52,7 @@ export function facts(member: Member, now: number, lang: Lang, prefix: string, f
         date: piece(`${prefix}-date`, long ? longDateText(fish.createdAt, lang) : dateText(fish.createdAt)),
         days: piece(`${prefix}-days`, (long ? longDaysText : daysText)(fish.createdAt, now, lang)),
         marks: [
+            ...ownersTag(fish).map((tag) => piece('mark mark-owner', tag)),
             ...marksText(member, lang).map((mark) => piece('mark', mark)),
             ...statesText(member, lang).map((state) => piece('mark mark-quiet', state))
         ]

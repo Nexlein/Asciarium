@@ -86,7 +86,8 @@ const TURNED: Readonly<Record<string, string>> = {
     ']': '['
 };
 
-function turn(text: string): string {
+/** These characters turned round, as they are drawn when their fish swims the other way. */
+export function turned(text: string): string {
     return Array.from(text)
         .toReversed()
         .map((char) => TURNED[char] ?? char)
@@ -102,7 +103,7 @@ export function fishSegments(parts: FishParts, facing: 'right' | 'left' = 'right
         { text: MOUTH, colour: parts.colours.body }
     ];
     if (facing === 'right') return right;
-    return right.toReversed().map(({ text, colour }) => ({ text: turn(text), colour }));
+    return right.toReversed().map(({ text, colour }) => ({ text: turned(text), colour }));
 }
 
 /** The fish as one line of text. */

@@ -5,6 +5,7 @@
 // is its own size, when it shows and when the tank is laid out again (a font come in). Hidden from screen readers, its
 // links and its buttons out of the Tab order: the list of fish (list.ts) gives them the same words, links and buttons
 // (docs/adr/0010-accessibility-and-motion.md).
+import { isOwners } from '../../../shared/owner.ts';
 import type { Lang } from '../../core/lang.ts';
 import { WORDS } from '../../i18n/dictionaries.ts';
 import { holdStill, prefersReducedMotion } from '../../ui/motion.ts';
@@ -188,6 +189,8 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             const specimen = piece('card-specimen');
             specimen.append(copyButton(member, lang), line, downloadButton(member, lang));
             glowLike(specimen, member.fish);
+            // The owner's is a card of gold (src/styles/tank/king.css)
+            card.classList.toggle('card-owner', isOwners(member.fish));
             const title = piece('card-row');
             title.append(name, number);
             const meta = piece('card-row card-meta');

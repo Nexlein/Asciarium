@@ -1,6 +1,7 @@
 // The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, as an
 // anemone takes it and as a fish does (src/tank/draw/chroma.ts), also on a fish's card of glass over the water and on
-// the row chosen in the list of fish, the bar, the words and your fish's name read on the water, and the no-JavaScript
+// the row chosen in the list of fish, on the owner's card of gold, the bar, the words and your fish's name read on the
+// water, the owner's in gold too, and the no-JavaScript
 // fallback for a light system preference repeats Daylight's values exactly; a seabed shrimp's legs stand out from the
 // water behind them. The canvas draws in the page's monospace, and the ease out is a cubic-bezier.
 import { readFileSync } from 'node:fs';
@@ -13,7 +14,7 @@ import { MONO } from '../src/tank/world/glyphs.ts';
 import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { THEMES } from '../src/ui/themes.ts';
 import { shrimp } from '../src/tank/seabed/figures.ts';
-import { STRAY } from '../src/tank/seabed/pixels.ts';
+import { STRAY } from '../src/tank/pixel-art/dyes.ts';
 import { seeded } from '../src/tank/world/chance.ts';
 
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles/tokens.css'), 'utf8');
@@ -21,6 +22,7 @@ const waterCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/w
 const cardCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/card.css'), 'utf8');
 const wordsCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/words.css'), 'utf8');
 const creaturesCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/creatures.css'), 'utf8');
+const kingCss = readFileSync(resolve(import.meta.dirname, '../src/styles/tank/king.css'), 'utf8');
 const seabedCss = readFileSync(resolve(import.meta.dirname, '../src/styles/seabed.css'), 'utf8');
 
 /** The custom properties and colour scheme declared in the first block that follows `selector`. */
@@ -196,8 +198,26 @@ function rayAt(depth: number, tokens: Record<string, string>): [Rgb, number] {
     return [ray, Math.max(0, full * (1 - (above + 100 * depth) / height / (fadesBy / 100)))];
 }
 
+/** The water `depth` down the tank, 0 at the top to 1 at the floor, as its gradient mixes it (water.css). */
+function waterAt(depth: number, tokens: Record<string, string>): Rgb {
+    const [, stop] = /var\(--water-mid\) (\d+)%/.exec(waterCss) ?? [];
+    const middle = Number(stop) / 100;
+    const [from, to, share] =
+        depth < middle
+            ? ['--water-top', '--water-mid', depth / middle]
+            : ['--water-mid', '--water-deep', (depth - middle) / (1 - middle)];
+    return evaluate(`color-mix(in oklab, var(${to}) ${Math.round(100 * share)}%, var(${from}))`, tokens);
+}
+
 /** The derived block: surfaces, text tones, the water, the glass. */
 const derived = block('[data-theme] {');
+
+/** What the words of a card may lie on, over this glass: the glass itself, or the sheen that crosses it under them
+ * (card.css). */
+function sheened(glass: Rgb, tokens: Record<string, string>): Rgb[] {
+    const [sheen, alpha] = seeThrough(forScheme(derived['--sheen'] ?? '', tokens), tokens);
+    return [glass, over(sheen, alpha, glass)];
+}
 
 /** A fish's mark, "Your fish" or "Newest", against its own pill over what is behind it: the pill tints it. */
 function markContrast(under: Rgb, tokens: Record<string, string>): number {
@@ -284,16 +304,22 @@ describe('themes', () => {
     });
 
     it.each(all)(
-        "%s: on a fish's card, glass over the water top to bottom, every hue, the text, muted and the marks read at AA",
+        "%s: on a fish's card, glass and its sheen over the water, a ray at its top, every hue, the text, muted and the marks read at AA",
         (_, tokens) => {
             // The glass is the surface, see-through: drawn over the water as the screen blends it
             const glass = /--glass: color-mix\(in oklab, var\(--surface\) (\d+)%, transparent\);/.exec(css);
             expect(glass, '--glass').not.toBeNull();
             const opacity = Number(glass?.[1]) / 100;
             const surface = fromHex(tokens['--surface']);
-            const unders = ['var(--water-top)', 'var(--water-mid)', 'var(--water-deep)'].map((water) =>
-                over(surface, opacity, evaluate(water, tokens))
-            );
+            const top = evaluate('var(--water-top)', tokens);
+            const [ray, alpha] = rayAt(0, tokens);
+            const waters = [
+                top,
+                over(ray, alpha, top),
+                evaluate('var(--water-mid)', tokens),
+                evaluate('var(--water-deep)', tokens)
+            ];
+            const unders = waters.flatMap((water) => sheened(over(surface, opacity, water), tokens));
             const texts: [string, Rgb][] = [
                 ['ink', fromHex(tokens['--ink'])],
                 ['muted', evaluate(derived['--muted'] ?? '', tokens)]
@@ -394,27 +420,47 @@ describe('themes', () => {
     );
 
     it.each(all)(
-        "%s: the name under the visitor's own fish reads at AA on the water, down to the lowest a fish swims",
+        "%s: the name under the visitor's own fish, and under the owner's, reads at AA on the water, down to the lowest",
         (_, tokens) => {
             // The lowest line a fish swims (src/tank/bounds.ts), its name about 30 px under it, on the tallest window
             // counted. Under no ray: over dark text in a light theme a ray only helps, and it has faded this far down
             const tallest = 2160;
             const lowest = (bounds(3840, tallest).bottom + 30) / tallest;
-            const [, stop] = /var\(--water-mid\) (\d+)%/.exec(waterCss) ?? [];
-            const middle = Number(stop) / 100;
             expect(creaturesCss).toMatch(/\.fish-own \{[^}]*color: var\(--signal-on-water\);/);
-            const name = evaluate(derived['--signal-on-water'] ?? '', tokens);
+            expect(kingCss).toMatch(/\.fish-owner \{[^}]*color: var\(--gold-text\);/);
             const failing: string[] = [];
-            for (let depth = 0; depth <= lowest; depth += 0.01) {
-                const [from, to, share] =
-                    depth < middle
-                        ? ['--water-top', '--water-mid', depth / middle]
-                        : ['--water-mid', '--water-deep', (depth - middle) / (1 - middle)];
-                const percent = Math.round(100 * share);
-                const water = evaluate(`color-mix(in oklab, var(${to}) ${percent}%, var(${from}))`, tokens);
-                const ratio = contrast(name, water);
-                if (ratio < 4.5) failing.push(`${Math.round(depth * 100)}% down: ${ratio.toFixed(2)}:1`);
-            }
+            for (const token of ['--signal-on-water', '--gold-text'])
+                for (let depth = 0; depth <= lowest; depth += 0.01) {
+                    const ratio = contrast(evaluate(`var(${token})`, tokens), waterAt(depth, tokens));
+                    if (ratio < 4.5) failing.push(`${token}, ${Math.round(depth * 100)}% down: ${ratio.toFixed(2)}:1`);
+                }
+            expect(failing).toEqual([]);
+        }
+    );
+
+    it.each(all)(
+        "%s: the owner's tag reads at AA on its gold, and his card of gold, top to foot, over any water",
+        (_, tokens) => {
+            expect(contrast(evaluate('var(--gold-ink)', tokens), evaluate('var(--gold)', tokens))).toBeGreaterThan(4.5);
+            const texts: [string, Rgb][] = [
+                ['ink', fromHex(tokens['--ink'])],
+                ...['--muted', '--gold-text', '--signal'].map((token): [string, Rgb] => [
+                    token,
+                    evaluate(`var(${token})`, tokens)
+                ]),
+                // His fish's own hue, its tail's and its eye's
+                ...vivid(tokens).filter(([name]) => name === 'hue 63')
+            ];
+            const failing: string[] = [];
+            for (const glass of ['--gold-glass', '--gold-glass-foot'])
+                for (const depth of [0, 0.5, 1]) {
+                    const [colour, alpha] = seeThrough(forScheme(derived[glass] ?? '', tokens), tokens);
+                    for (const under of sheened(over(colour, alpha, waterAt(depth, tokens)), tokens))
+                        for (const [name, text] of texts) {
+                            const ratio = contrast(text, under);
+                            if (ratio < 4.5) failing.push(`${name} on ${glass}: ${ratio.toFixed(2)}:1`);
+                        }
+                }
             expect(failing).toEqual([]);
         }
     );
@@ -444,7 +490,7 @@ describe('themes', () => {
         "%s: a seabed shrimp's legs, in every hue and stray a floor draws, stand out from the deep water and the far dunes",
         (_, tokens) => {
             // Its legs' tone as its dye gives it (src/tank/seabed/figures.ts), at each end of a floor's stray
-            // (src/tank/seabed/pixels.ts); behind them the water at the floor and the far dunes, see-through over it
+            // (src/tank/pixel-art/dyes.ts); behind them the water at the floor and the far dunes, see-through over it
             // (src/styles/seabed.css)
             const [{ hues, tones }] = shrimp(seeded(1)).dyes;
             const leg: { l: number; c: number; turn?: number } | undefined = tones.g;

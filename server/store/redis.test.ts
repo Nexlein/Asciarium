@@ -75,7 +75,8 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
         it('keeps the day count of automatic hides at most two days', async () => {
             const store = await fresh();
             const { id } = await store.create(newFish());
-            const base = { target: id, now: Date.UTC(2026, 11, 5, 12), ...REPORTS };
+            // The first fish made here is one like any other: none is spared
+            const base = { target: id, now: Date.UTC(2026, 11, 5, 12), ...REPORTS, spared: -1 };
             await store.report({ ...base, reporter: 'r1', block: 'n1', blockYesterday: 'n0', toHide: 1 });
             const [ttl = 0] = (await store.run([['TTL', 'auto-hidden:2026-12-05']])) as number[];
             expect(ttl).toBeGreaterThan(0);

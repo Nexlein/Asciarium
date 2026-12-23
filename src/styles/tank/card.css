@@ -35,6 +35,7 @@
 
 .card-pane {
     position: relative;
+    isolation: isolate;
     padding: 0 18px 16px;
     transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(0);
     transition:
@@ -53,12 +54,12 @@
     }
 }
 
-/* The sheen lies over the card: the pointer passes through it to the links */
+/* The sheen lies on the glass, under the fish and the words: over them, it would wash them out in a light theme */
 .card-pane::after {
     content: '';
     position: absolute;
     inset: 0;
-    pointer-events: none;
+    z-index: -1;
     border-radius: inherit;
     background: linear-gradient(115deg, transparent 35%, var(--sheen) 48%, transparent 60%) var(--sheen-at, 50%) 0 /
         250% 100%;

@@ -24,11 +24,10 @@ function drawing(rows: Rows, cls: string, paint: (path: SVGPathElement, letter: 
     return svg;
 }
 
-/** A figure's pose in its palette: a letter not in it takes the colour around it. */
-export function pixelArt({ rows, palette }: Pixels): SVGSVGElement {
-    return drawing(rows, 'seabed-pixels', (path, letter) =>
-        path.setAttribute('fill', palette[letter] ?? 'currentColor')
-    );
+/** A drawing in its palette, of these classes, a figure of the seabed's unless told otherwise: a letter not in the
+ * palette takes the colour around it. */
+export function pixelArt({ rows, palette }: Pixels, cls = 'seabed-pixels'): SVGSVGElement {
+    return drawing(rows, cls, (path, letter) => path.setAttribute('fill', palette[letter] ?? 'currentColor'));
 }
 
 /** A motif in the colour around it, its tones lighter or darker by their classes. */

@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { ApiError, FishList, Me, Report } from '../shared/api.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import type { Refusal } from './answers.ts';
 import { answer, meOf, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
@@ -156,7 +156,7 @@ test.describe('reporting a fish', () => {
         expect(ids).toEqual([fish[0]?.id]);
         await expect(options.nth(1)).toBeFocused();
         await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
-        await expect(options.nth(1)).toHaveAccessibleName(/^Nemo, #3, .*, Newest, Reported$/);
+        await expect(options.nth(1)).toHaveAccessibleName(/^Nemo, #4, .*, Newest, Reported$/);
         await expect(options.nth(1).locator('.mark-quiet')).toHaveText(en.tank.reported);
         await expect(page.locator('.card .mark-quiet')).toHaveText(en.tank.reported);
         await expect(report).toBeDisabled();
@@ -286,7 +286,7 @@ test.describe('reporting a fish', () => {
     });
 
     test("the visitor's fish removed is said so, in French, and swims no more", async ({ page }) => {
-        await answer(page, { fish: latest(3) }, undefined, 'removed');
+        await answer(page, { fish: ordinary(3) }, undefined, 'removed');
         await page.goto('/fr/');
         await expect(page.locator('.intro-own')).toHaveText(fr.tank.ownRemoved);
         await expect(page.locator('.tank .fish')).toHaveCount(3);
@@ -400,7 +400,7 @@ test.describe('reporting a fish', () => {
             page
         }) => {
             await page.setViewportSize({ width, height });
-            const fish = latest(24);
+            const fish = ordinary(24);
             await answer(page, { fish }, fish[5]);
             await page.goto('/');
             await page.getByRole('button', { name: en.tank.list }).click();

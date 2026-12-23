@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Me, OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
-import { arrival, bringing, firstCast, nextSwap } from './cast.ts';
+import { arrival, bringing, firstCast, nextSwap, relief } from './cast.ts';
 import { seeded } from './chance.ts';
-import { latest, numbered } from '../../../tests/fixtures.ts';
+import { latest, member as memberOf, numbered } from '../../../tests/fixtures.ts';
 
 const numbers = (cast: { fish: Fish }[]) => cast.map((member) => member.fish.number);
 
@@ -109,6 +109,51 @@ describe('the first cast of a link to a fish', () => {
     });
 });
 
+describe("the owner's fish, #0", () => {
+    const owners = numbered(0);
+
+    it('swims in the first cast whenever the pool holds it, on the middle plane, once', () => {
+        for (const seed of [1, 2, 3]) {
+            const cast = firstCast(latest(60), NONE, 24, seeded(seed));
+            expect(numbers(cast).slice(0, 2)).toEqual([59, 0]);
+            expect(numbers(cast).filter((number) => number === 0)).toHaveLength(1);
+            expect(cast[1]).toMatchObject({ depth: 1, own: false, newest: false });
+        }
+        expect(numbers(firstCast(latest(60), mine(0), 24, seeded(1))).filter((number) => number === 0)).toHaveLength(1);
+        expect(numbers(firstCast(latest(60, 60), NONE, 24, seeded(1)))).not.toContain(0);
+    });
+
+    it('is dressed anew each time it comes, by a number of its own; no other fish is', () => {
+        const casts = [1, 2, 3].map((seed) => firstCast(latest(60), NONE, 24, seeded(seed)));
+        const found = [4, 5].map((seed) => bringing([], owners, 24, [], seeded(seed)).coming);
+        const made = arrival([], { status: 'swimming', fish: owners }, 24, [], seeded(6)).coming;
+        const members = [...casts.flat(), ...found, made];
+        const dresses = members.filter(({ fish }) => fish.number === 0).map(({ fish }) => fish.dress);
+        expect(new Set(dresses).size).toBe(6);
+        for (const dress of dresses) expect(dress).toBeGreaterThanOrEqual(0);
+        // Brought from a search's row, which dressed it to show it, it comes in the dress seen there
+        const [shown] = found;
+        expect(bringing([], shown!.fish, 24, [], seeded(7)).coming.fish).toEqual(shown!.fish);
+        expect(members.filter(({ fish }) => fish.number !== 0 && 'dress' in fish)).toEqual([]);
+    });
+
+    it('is never what a swap takes out or brings in, nor what makes room for an arrival', () => {
+        const cast = [memberOf(numbered(9), { newest: true }), memberOf(owners)];
+        expect(nextSwap(cast, latest(9), [], seeded(1))).toBeUndefined();
+        expect(nextSwap([memberOf(numbered(5))], [owners], [], seeded(1))).toBeUndefined();
+        expect(arrival(cast, { status: 'swimming', fish: numbered(4) }, 2, [], seeded(1)).leaving).toBeUndefined();
+        expect(bringing(cast, numbered(4), 2, [], seeded(1)).leaving).toBeUndefined();
+    });
+
+    it('is relieved by a fish that waits, on a plane drawn as any other; by none when none waits', () => {
+        const cast = [memberOf(owners), memberOf(numbered(2))];
+        // The fish first, then its plane
+        expect(relief(cast, latest(4), rolls(0.9, 0.1))).toEqual(memberOf(numbered(1), { depth: 0 }));
+        expect(relief(cast, latest(4), rolls(0, 0.9))).toEqual(memberOf(numbered(3), { depth: 2 }));
+        expect(relief(cast, [owners, numbered(2)], seeded(1))).toBeUndefined();
+    });
+});
+
 describe('the plane of a drawn fish', () => {
     // Two fish: the newest takes the middle plane, the other is drawn (first roll) then given a plane (second roll)
     it.each([
@@ -118,7 +163,7 @@ describe('the plane of a drawn fish', () => {
         [0.75, 2],
         [0.99, 2]
     ])('is plane %s -> %s: far below a quarter, near from three quarters', (roll, depth) => {
-        const cast = firstCast(latest(2), NONE, 2, rolls(0, roll));
+        const cast = firstCast(latest(2, 2), NONE, 2, rolls(0, roll));
         expect(cast.map((member) => member.depth)).toEqual([1, depth]);
     });
 });

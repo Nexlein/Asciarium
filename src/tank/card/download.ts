@@ -3,12 +3,16 @@
 // fish's colours as the page shows them, in the page's mono font, then saved as a PNG through a link to it. Made in
 // the browser: nothing is sent.
 import type { FishParts } from '../../../shared/fish.ts';
-import { fishSegments } from '../../../shared/fish.ts';
+import { isOwners, ownersTag } from '../../../shared/owner.ts';
 import { SITE } from '../../../shared/site.ts';
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
 import { tint } from '../draw/hues.ts';
-import { bubbles, fileName, LAYOUT, POSTCARD } from './postcard.ts';
+import { bonesOf, lineOf, textOf } from '../draw/line.ts';
+import type { Look, Run } from '../draw/line.ts';
+import { charactersOf, MONO_BASELINE, paintBone } from './king-picture.ts';
+import type { CrownInks } from './king-picture.ts';
+import { bubbles, fileName, LAYOUT, POSTCARD, TAG } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
 import { numberText, sinceText } from '../words.ts';
 
@@ -47,27 +51,32 @@ interface Palette {
     bubbleGlow: string;
     fishGlow: string;
     /** The fish's runs of one colour, from its tail. */
-    fish: { text: string; colour: string }[];
+    fish: { glyphs: Run['glyphs']; colour: string }[];
+    /** The characters of the crown of the owner's fish. */
+    crown: CrownInks | undefined;
+    /** The owner's tag: its gold, and the ink on it. */
+    gold: string;
+    goldInk: string;
 }
 
 /** The page's colours and font for this fish, as the browser works them out on an element out of sight: tokens, mixes,
  * and the fish's parts with their hues (.fish-part). Forced colours would turn every colour into the system's: the
  * element keeps the theme's. */
-function readPalette(parts: FishParts): Palette {
+function readPalette(fish: Look): Palette {
     const probe = document.createElement('span');
     probe.hidden = true;
     probe.style.setProperty('forced-color-adjust', 'none');
     probe.style.fontFamily = 'var(--font-mono)';
     document.body.append(probe);
     try {
-        return readFrom(probe, parts);
+        return readFrom(probe, fish);
     } finally {
         probe.remove();
     }
 }
 
 /** The palette, read on this element out of sight. */
-function readFrom(probe: HTMLElement, parts: FishParts): Palette {
+function readFrom(probe: HTMLElement, fish: Look): Palette {
     const read = (css: string) => {
         probe.style.color = css;
         return getComputedStyle(probe).color;
@@ -77,6 +86,12 @@ function readFrom(probe: HTMLElement, parts: FishParts): Palette {
         if (colour === 'ink') delete probe.dataset.hue;
         else tint(probe, colour);
         return read(`color-mix(in oklab, var(--tone) ${share}%, transparent)`);
+    };
+    // The gold of a crown's characters (src/styles/tank/king.css)
+    const gold = (hue: number) => {
+        probe.className = 'crown-gold';
+        probe.style.setProperty('--gold-hue', hue.toFixed(1));
+        return read('var(--tone)');
     };
     // Each stretch from one end to the other: where two meet, the same colour twice
     const water = WATER.slice(1).flatMap((to, at) => {
@@ -89,6 +104,8 @@ function readFrom(probe: HTMLElement, parts: FishParts): Palette {
             };
         });
     });
+    const line = lineOf(fish, 'right');
+    const skull = bonesOf(line).find((bone) => bone.kind === 'skull');
     return {
         mono: getComputedStyle(probe).fontFamily,
         water,
@@ -96,8 +113,16 @@ function readFrom(probe: HTMLElement, parts: FishParts): Palette {
         onWater: read('var(--on-water)'),
         bubble: read(`color-mix(in oklab, var(--ink) ${BUBBLE_INK}%, transparent)`),
         bubbleGlow: read(`color-mix(in oklab, var(--cold) ${GLOW.bubble.share}%, transparent)`),
-        fishGlow: part(parts.colours.body, GLOW.fish.share),
-        fish: fishSegments(parts, 'right').map(({ text, colour }) => ({ text, colour: part(colour) }))
+        fishGlow: isOwners(fish)
+            ? read(`color-mix(in oklab, var(--gold) ${GLOW.fish.share}%, transparent)`)
+            : part(fish.colours.body, GLOW.fish.share),
+        fish: line.map(({ glyphs, colour }) => ({ glyphs, colour: part(colour) })),
+        crown: skull && {
+            gold: gold(skull.crown.gold),
+            jewel: part(skull.crown.jewel)
+        },
+        gold: read('var(--gold)'),
+        goldInk: read('var(--gold-ink)')
     };
 }
 
@@ -127,29 +152,63 @@ function drawBubbles(context: CanvasRenderingContext2D, palette: Palette, drawn:
     }
 }
 
-/** The fish, its runs side by side from its tail, the whole line in the middle, on its glow. */
-function drawFish(context: CanvasRenderingContext2D, palette: Palette): void {
+/** The fish, its runs side by side from its tail, the whole line in the middle. */
+function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
     context.font = fontOf(palette.mono, WEIGHT.medium, LAYOUT.fish.size);
     context.textAlign = 'left';
-    context.textBaseline = 'middle';
-    glow(context, palette.fishGlow, GLOW.fish.blur);
-    const line = palette.fish.map(({ text }) => text).join('');
-    let x = (POSTCARD.width - context.measureText(line).width) / 2;
-    for (const { text, colour } of palette.fish) {
-        context.fillStyle = colour;
-        context.fillText(text, x, LAYOUT.fish.middle);
-        x += context.measureText(text).width;
+    const { width } = context.measureText(palette.fish.map(({ glyphs }) => textOf(glyphs)).join(''));
+    let x = (POSTCARD.width - width) / 2;
+    const { middle, size } = LAYOUT.fish;
+    for (const run of palette.fish) {
+        const text = textOf(run.glyphs);
+        const wide = context.measureText(text).width;
+        context.fillStyle = run.colour;
+        context.fillText(text, x, middle + MONO_BASELINE * size);
+        // A character with a bone is a run of its own (line.ts)
+        const bone = run.glyphs[0]?.bone;
+        if (bone) {
+            const font = (tall: number) => fontOf(palette.mono, WEIGHT.medium, tall);
+            paintBone(context, bone, { x, wide, middle, size }, font, palette.crown);
+        }
+        x += wide;
     }
+}
+
+/** The fish on its glow, then once more without: the glow of a character would tint the one before it. */
+function drawFish(context: CanvasRenderingContext2D, palette: Palette): void {
+    glow(context, palette.fishGlow, GLOW.fish.blur);
+    drawLine(context, palette);
     glow(context, 'transparent', 0);
+    drawLine(context, palette);
+}
+
+/** The owner's tag, a gold pill `wide` pixels wide from `left`, beside the name. */
+function drawTag(
+    context: CanvasRenderingContext2D,
+    { mono, gold, goldInk }: Palette,
+    tag: string,
+    left: number,
+    wide: number
+): void {
+    const middle = LAYOUT.name.baseline - TAG.up;
+    context.fillStyle = gold;
+    context.beginPath();
+    context.roundRect(left, middle - TAG.height / 2, wide, TAG.height, TAG.height / 2);
+    context.fill();
+    context.font = fontOf(mono, WEIGHT.medium, TAG.size);
+    context.fillStyle = goldInk;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(tag, left + wide / 2, middle);
     context.textBaseline = 'alphabetic';
 }
 
-/** Its name in ink and its number dim, as on its card, together in the middle; then the day it came, and the site's
- * address in the corner. */
+/** Its name in ink and its number dim, as on its card, and the owner's tag, together in the middle; then the day it
+ * came, and the site's address in the corner. */
 function drawWords(
     context: CanvasRenderingContext2D,
     palette: Palette,
-    words: { name: string; number: string; since: string; site: string }
+    words: { name: string; number: string; tag: string; since: string; site: string }
 ): void {
     const { mono } = palette;
     const named = `${words.name} `;
@@ -157,7 +216,12 @@ function drawWords(
     context.font = nameFont;
     const nameWidth = context.measureText(named).width;
     context.font = fontOf(mono, WEIGHT.regular, LAYOUT.name.size);
-    const left = (POSTCARD.width - nameWidth - context.measureText(words.number).width) / 2;
+    const numberWidth = context.measureText(words.number).width;
+    context.font = fontOf(mono, WEIGHT.medium, TAG.size);
+    const tagWidth = words.tag ? context.measureText(words.tag).width + 2 * TAG.padding : 0;
+    const left = (POSTCARD.width - nameWidth - numberWidth - (tagWidth && TAG.gap + tagWidth)) / 2;
+    if (words.tag) drawTag(context, palette, words.tag, left + nameWidth + numberWidth + TAG.gap, tagWidth);
+    context.font = fontOf(mono, WEIGHT.regular, LAYOUT.name.size);
     context.textAlign = 'left';
     context.fillStyle = palette.onWater;
     context.fillText(words.number, left + nameWidth, LAYOUT.name.baseline);
@@ -179,15 +243,18 @@ function drawWords(
  * face of the font that cannot come (offline, a letter of a subset never fetched) leaves its fallback. */
 async function paint({ fish }: Member, lang: Lang): Promise<HTMLCanvasElement | undefined> {
     const palette = readPalette(fish);
+    const [tag = ''] = ownersTag(fish);
     const drawn = bubbles(Math.random);
     const words = {
         name: fish.name,
         number: numberText(fish.number, lang),
+        tag,
         since: sinceText(fish.createdAt, lang),
         site: new URL(SITE).host
     };
     const text = [
-        ...palette.fish.map(({ text: run }) => run),
+        ...palette.fish.map(({ glyphs }) => textOf(glyphs)),
+        ...bonesOf(palette.fish).flatMap(charactersOf),
         ...drawn.map(({ glyph }) => glyph),
         ...Object.values(words)
     ];

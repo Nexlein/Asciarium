@@ -13,7 +13,7 @@
 - **Every pixel figure is a generator** (`src/tank/seabed/figures.ts`): a function of the floor's random, its rules fixed (a crab is a body, two claws, eyes on stalks, legs either side), its sizes drawn within the named ranges of `SHAPES` (a crab's body, claws, legs and stalks; an urchin's spines and their length; a shell's ribs or coil). No list of shapes, no fixed drawing.
 - **A figure keeps what [ADR 0029](0029-small-creatures-are-pixel-art.md) gave it**: its letters and tones, its hue ranges, the way it faces, how deep it may sink (now a share of its height), and about its hand-drawn size, so it fits the room the floor gives it.
 - **Poses from one drawing**: a creature that moves draws all its poses from the same sizes, in one box (the crab's walk and stop, the clam shut and open, the hermit crab out and in, the shrimp's steps), so it stays itself as it moves.
-- **Each degree of a hue as likely**: a dye draws its range weighted by its width, then a hue in it (`colour` in `src/tank/seabed/pixels.ts`).
+- **Each degree of a hue as likely**: a dye draws its range weighted by its width, then a hue in it (`colour` in `src/tank/pixel-art/dyes.ts`).
 - **Checked over many seeds** (`figures.test.ts`): sizes within bounds, the outline closed round what it fills, the silhouette's own marks (a crab and a shell the same mirrored, an urchin's spines over its foot, a seahorse's snout out past its eye), many shapes from forty seeds, one shape from one seed.
 
 This supersedes the fixed drawings of [ADR 0029](0029-small-creatures-are-pixel-art.md), and in [ADR 0030](0030-the-decor-is-generated-from-rules.md) which figures are generators and how a hue is drawn.

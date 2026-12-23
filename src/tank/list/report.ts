@@ -78,7 +78,7 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
         const member = toReport();
         if (!member) return;
         said.textContent = '';
-        question.textContent = askText(member.fish.name, lang);
+        question.textContent = askText(member.fish, lang);
         asking(true);
         yes.focus();
     });

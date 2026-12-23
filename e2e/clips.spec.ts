@@ -11,7 +11,7 @@ import { TOKEN_MIN_AGE_MS } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
 import { SWAP_WAIT } from '../src/tank/world/school.ts';
-import { latest } from '../tests/fixtures.ts';
+import { OWNERS, latest } from '../tests/fixtures.ts';
 import type { Clip } from '../scripts/clips.ts';
 import { CLIPS, POSTCARD_FILE } from '../scripts/clips.ts';
 import { answer, answerMaking } from './answers.ts';
@@ -21,7 +21,7 @@ import { WAY, castSize, openMaker, seedSequence, settled, simWait, useFixedDay }
 
 /** The fish of every clip, of random parts and colours, more than a wide screen's cast, so swaps have some to bring
  * in; the newest named, for the postcard. */
-const FISH = varied(36);
+const FISH = [...varied(36).slice(0, -1), OWNERS];
 Object.assign(FISH[0]!, { name: 'Nemo' });
 
 /** The visitor's fish, made in the maker's clips: the next number, its parts as chosen. */

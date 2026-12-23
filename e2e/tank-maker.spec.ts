@@ -8,7 +8,7 @@ import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { LAUNCH } from '../src/tank/world/launch.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import type { Refusal } from './answers.ts';
 import { answer, answerMaking, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
@@ -25,9 +25,9 @@ import {
     simWait
 } from './tank.ts';
 
-/** The fish the API makes in these tests: number 4, after named()'s four. */
+/** The fish the API makes in these tests: number 5, after named()'s four. */
 const BULLE: Fish = {
-    ...latest(5)[0]!,
+    ...ordinary(5)[0]!,
     name: 'Bulle',
     tail: '}<',
     body: '(',
@@ -276,7 +276,7 @@ test.describe('making a fish', () => {
         const list = page.getByRole('button', { name: en.tank.list });
         await expect(list).toBeFocused();
         await page.keyboard.press('Enter');
-        await expect(page.getByRole('option').first()).toHaveAccessibleName(/^Bulle, #4, .*, Your fish, Newest$/);
+        await expect(page.getByRole('option').first()).toHaveAccessibleName(/^Bulle, #5, .*, Your fish, Newest$/);
     });
 
     test('a mouse picks the shapes and draws another fish; the name is checked before anything goes', async ({
@@ -329,7 +329,7 @@ test.describe('making a fish', () => {
             desktopOnly
         }) => {
             desktopOnly('a mouse');
-            await answer(page, { fish: latest(1) });
+            await answer(page, { fish: ordinary(1) });
             await page.goto('/');
             const { pane, name } = await openMaker(page);
             await name.fill('Bulle!');
@@ -449,6 +449,30 @@ test.describe('making a fish', () => {
             await expect(name).toHaveAccessibleDescription(`5/${NAME_MAX} ${en.maker.refused}`);
             await expect(pane.locator('.maker-error')).toHaveAttribute('aria-live', 'polite');
             await expect(pane).toBeVisible();
+            // Left as it is, it stays refused: the page's rules, which take it, do not wipe the server's word
+            await name.blur();
+            await expect(name).toHaveAttribute('aria-invalid', 'true');
+            await expect(name).toHaveAccessibleDescription(`5/${NAME_MAX} ${en.maker.refused}`);
+            await name.fill('Bulles');
+            await expect(name).not.toHaveAttribute('aria-invalid');
+        });
+
+        test('a name refused in the same instant as it is sent keeps its error', async ({ page }) => {
+            // The answer before the press on the button is over for the name it left, as on a slow device
+            await page.clock.install();
+            const { pane, name } = await openWith(page);
+            await page.clock.runFor(TOKEN_MIN_AGE_MS);
+            await page.evaluate(
+                (refusal) => {
+                    window.fetch = () => Promise.resolve(Response.json(refusal, { status: 400 }));
+                },
+                { error: 'bad-name', reason: 'refused' } satisfies Refusal['json']
+            );
+            await name.fill('Bulle');
+            await pane.getByRole('button', { name: en.maker.send }).click();
+            await expect(name).toHaveAttribute('aria-invalid', 'true');
+            await page.clock.runFor(1000);
+            await expect(name).toHaveAttribute('aria-invalid', 'true');
         });
 
         test('a name refused once the visitor went elsewhere: said under the field, the focus left where they put it', async ({
@@ -712,7 +736,7 @@ test.describe('making a fish', () => {
         const chosen = (await rows.first().getAttribute('aria-label'))?.replace(/, Newest$/, '');
         held.resolve();
         await expect(rows).toHaveCount(5);
-        await expect(rows.first()).toHaveAccessibleName(/^Bulle, #4, .*, Your fish, Newest$/);
+        await expect(rows.first()).toHaveAccessibleName(/^Bulle, #5, .*, Your fish, Newest$/);
         await expect(page.getByRole('option', { name: /Newest$/ })).toHaveCount(1);
         await expect(rows.nth(1)).toHaveAccessibleName(chosen ?? '');
         await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');

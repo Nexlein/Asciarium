@@ -32,6 +32,8 @@ export interface ReportInput {
     windowMs: number;
     toHide: number;
     autoHidePerDay: number;
+    /** The number of the one fish that no report hides: each puts it in the owner's list. */
+    spared: number;
 }
 
 /**
@@ -40,7 +42,8 @@ export interface ReportInput {
  * - already: this reporter had reported it within the window;
  * - counted: taken, not enough blocks yet (or a block already counted);
  * - hidden: enough blocks: the fish hides and waits for the owner;
- * - waiting: enough blocks, but the day's automatic hides are spent: it swims on and waits for the owner.
+ * - waiting: enough blocks, but the day's automatic hides are spent, or the fish is the one spared: it swims on and
+ *   waits for the owner.
  */
 export type ReportOutcome = 'gone' | 'already' | 'counted' | 'hidden' | 'waiting';
 
@@ -69,9 +72,9 @@ export interface Store {
     take(counters: readonly Counter[], now: number): Promise<number>;
     report(input: ReportInput): Promise<ReportOutcome>;
     /** A report from a fish under a day old: the fish, if it swims and the owner never restored it, joins his list, and
-     * no report counts ([ADR 0054](../../docs/adr/0054-a-young-fish-s-report-reaches-the-owner.md)). Nothing of the
-     * reporter is kept. */
-    flag(target: string): Promise<'flagged' | 'gone'>;
+     * no report counts ([ADR 0054](../../docs/adr/0054-a-young-fish-s-report-reaches-the-owner.md)). The one `spared`,
+     * his own, joins it even restored: every report on it reaches him. Nothing of the reporter is kept. */
+    flag(target: string, spared: number): Promise<'flagged' | 'gone'>;
     /** True while a hidden or reported fish waits for the owner. Also proves the store answers. */
     needsOwner(): Promise<boolean>;
     /** True when this instance saw the store refuse a write for the plan's data size within `WRITES_REFUSED_SHOWN_MS`

@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { MAX_CRUMBS } from '../src/tank/world/sim.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { QUIET, simWait } from './tank.ts';
@@ -28,7 +28,7 @@ const fed = ({ tank }: typeof en) =>
     );
 
 test.beforeEach(async ({ page }) => {
-    await answer(page, { fish: latest(6) });
+    await answer(page, { fish: ordinary(6) });
 });
 
 test('a mouse turns it on: each press on the water drops crumbs, until the button turns it off', async ({

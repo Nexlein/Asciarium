@@ -1,6 +1,6 @@
 # ADR 0054: A young fish's report reaches the owner
 
-- Status: Accepted
+- Status: Superseded by [ADR 0068](0068-the-owner-s-fish.md), partly: his own fish waits for him again even once he has restored it
 - Date: 2026-12-18
 - Links: supersedes [ADR 0004](0004-moderation.md), partly; [ADR 0021](0021-reports-per-block.md)
 

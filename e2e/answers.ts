@@ -5,11 +5,11 @@ import type { Page } from '@playwright/test';
 import type { ApiError, Created, FishList, FormToken, FoundFish, Me, NewFish } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
 import { finds, readSearchPath } from '../shared/search.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 
-/** Four fish, the highest number first: Nemo #3, Ada #2, Bubbles #1, Dory #0. */
+/** Four fish, the highest number first: Nemo #4, Ada #3, Bubbles #2, Dory #1. */
 export const named = (): Fish[] =>
-    latest(4).map((fish, at) => Object.assign(fish, { name: ['Nemo', 'Ada', 'Bubbles', 'Dory'][at] ?? '' }));
+    ordinary(4).map((fish, at) => Object.assign(fish, { name: ['Nemo', 'Ada', 'Bubbles', 'Dory'][at] ?? '' }));
 
 /** A request refused as the API answers it (shared/api.ts): a renamed error code fails typecheck. */
 export interface Refusal {

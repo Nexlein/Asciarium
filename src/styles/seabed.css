@@ -280,11 +280,15 @@
 /* Forced colours: the seabed takes the grey of quiet text, as the rest of the decor (tank/creatures.css), so the fish
    stand out from it; the pixel creatures too, as silhouettes */
 @media (forced-colors: active) {
+    /* With no plate of the page's ground behind each line of text, which a browser would lay over the fish that swim
+       behind the floor */
     .seabed *,
+    .seabed > .sb-kelp,
     .seabed-back *,
     .seabed-sediment,
     .seabed-sediment * {
         color: GrayText;
+        forced-color-adjust: none;
     }
 
     .seabed-pixels path {
@@ -295,6 +299,7 @@
     :root:not(.js) .plane-floor,
     .seabed-ground,
     .seabed-rock,
+    .sb-cave,
     .seabed-dunes,
     .foot {
         background: Canvas;

@@ -8,7 +8,7 @@ import { CURSOR_DIR, cursorFile, cursorFiles } from '../src/tank/pixel-art/curso
 import type { CursorMode } from '../src/tank/pixel-art/cursors.ts';
 import { THEMES } from '../src/ui/themes.ts';
 import type { Theme } from '../src/ui/themes.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { reach } from './tank.ts';
@@ -45,7 +45,7 @@ const drawn = (mode: CursorMode, theme: Theme) =>
 
 test.beforeEach(async ({ page, desktopOnly }) => {
     desktopOnly('a mouse');
-    await answer(page, { fish: latest(6) });
+    await answer(page, { fish: ordinary(6) });
 });
 
 for (const theme of THEMES) {

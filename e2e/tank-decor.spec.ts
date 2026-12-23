@@ -7,7 +7,7 @@ import { FONT } from '../src/tank/draw/light.ts';
 import { DRIFT, PARALLAX } from '../src/tank/draw/parallax.ts';
 import { NAME } from '../src/tank/draw/render.ts';
 import { PHONE } from '../src/tank/world/screen-kind.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import {
@@ -130,7 +130,7 @@ test('the planes drift against a mouse, the near ones most', async ({ page, desk
 test("the styles hold what the code draws with: the planes and their overhang, a phone, the name under your fish, the surface, the light's font", async ({
     page
 }) => {
-    const fish = latest(3);
+    const fish = ordinary(3);
     await answer(page, { fish }, fish[1]);
     await page.setViewportSize({ width: 641, height: 800 });
     await page.goto('/');
@@ -212,7 +212,7 @@ test('the first frame after the pause moves nothing: the time it was held does n
                 w.shots.push({ skewed: w.skew > 0, fish: fish.join() });
             });
     });
-    await answer(page, { fish: latest(5) });
+    await answer(page, { fish: ordinary(5) });
     await page.goto('/');
     await expect(page.locator('.tank .fish')).toHaveCount(5);
     const pause = page.getByRole('button', { name: en.controls.pause });

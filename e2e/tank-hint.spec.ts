@@ -9,7 +9,7 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { HINT_KEY } from '../src/tank/panes/hint.ts';
 import type { HintStep } from '../src/tank/panes/hint.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer, answerFound, answerMaking, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { cardCoversList, openMaker, reach, seedRandom } from './tank.ts';
@@ -117,8 +117,8 @@ test('waits while a link’s fish is held for the visitor, and shows once it is 
     const fish = named();
     await answer(page, { fish });
     await answerFound(page, fish);
-    await page.goto('/?fish=2');
-    await expect(page.locator('.intro-linked')).toHaveText('Here is Ada, #2.');
+    await page.goto('/?fish=3');
+    await expect(page.locator('.intro-linked')).toHaveText('Here is Ada, #3.');
     await expect(page.locator('.tank')).toHaveClass(/arrived/);
     await expect(hint(page)).toBeHidden();
     await page.keyboard.press('Escape');
@@ -138,7 +138,7 @@ test('an empty tank has none, until the visitor’s own fish swims there', async
     desktopOnly('a mouse');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await answer(page, { fish: [] });
-    await answerMaking(page, { fish: { ...latest(1)[0]!, name: 'Bulle' } });
+    await answerMaking(page, { fish: { ...ordinary(5)[0]!, name: 'Bulle' } });
     await page.goto('/');
     await expect(page.locator('.tank')).toHaveClass(/arrived/);
     await expect(page.locator('.intro-count')).toHaveText(en.tank.empty);
@@ -155,11 +155,11 @@ test('a fish’s card keeps clear of it', async ({ page, desktopOnly }) => {
     // Held still, the fish stay where they are found
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await seedRandom(page);
-    await answer(page, { fish: latest(24) });
+    await answer(page, { fish: ordinary(24) });
     await page.goto('/');
     await expect(hint(page)).toBeVisible();
     // A card's size, from any fish's
-    const any = await reach(page.locator('.tank .fish').first());
+    const any = await reach(page.locator('.tank .fish'));
     await page.mouse.move(any.x, any.y);
     const card = (await page.locator('.card').boundingBox())!;
     // A fish a pointer reaches whose card, beside it, would fall on the hint: else the test proves nothing

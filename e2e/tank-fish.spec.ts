@@ -7,7 +7,7 @@ import { fr } from '../src/i18n/fr.ts';
 import { vividChroma } from '../src/tank/draw/chroma.ts';
 import { CAST_SIZE } from '../src/tank/world/school.ts';
 import { PHONE } from '../src/tank/world/screen-kind.ts';
-import { latest } from '../tests/fixtures.ts';
+import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
 import {
@@ -29,21 +29,21 @@ test.describe('the fish', () => {
     test("swim from the API's list, the visitor's with its name, and the tank says how many and who", async ({
         page
     }) => {
-        const fish = latest(30);
+        const fish = ordinary(30);
         await answer(page, { fish }, fish[20]);
         await page.goto('/');
         const size = await castSize(page);
         await expect(page.locator('.tank .fish')).toHaveCount(size);
-        await expect(page.locator('.fish-own')).toHaveText('Fish 9');
+        await expect(page.locator('.fish-own')).toHaveText('Fish 10');
         await expect(page.locator('.intro-count')).toHaveText(`${size} fish`);
         await expect(page.locator('.intro-described')).toHaveText(
-            new RegExp(`^${size} fish swim in the tank, including Fish 9, Fish 29 and Fish \\d+\\.$`)
+            new RegExp(`^${size} fish swim in the tank, including Fish 10, Fish 30 and Fish \\d+\\.$`)
         );
     });
 
     test("the visitor's longest name stays in the tank on a narrow phone, moved along by a side", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 568 });
-        const fish = latest(5);
+        const fish = ordinary(5);
         await answer(page, { fish }, { ...fish[2]!, name: 'W'.repeat(NAME_MAX) });
         await page.goto('/');
         await expect(page.locator('.fish-own')).toHaveText('W'.repeat(NAME_MAX));
@@ -68,7 +68,7 @@ test.describe('the fish', () => {
 
     test('keep clear of the bar, however tall larger text makes it', async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 812 });
-        await answer(page, { fish: latest(CAST_SIZE.phone) });
+        await answer(page, { fish: ordinary(CAST_SIZE.phone) });
         await page.goto('/');
         await expect(page.locator('.tank .fish')).toHaveCount(CAST_SIZE.phone);
         // A visitor's larger text: twice the root size, the bar on two rows, then a resize, which lays the tank out
@@ -98,7 +98,7 @@ test.describe('the fish', () => {
         mobileOnly('a finger, as on a phone');
         const portrait = page.viewportSize()!;
         await page.setViewportSize({ width: portrait.height, height: portrait.width });
-        await answer(page, { fish: latest(30) });
+        await answer(page, { fish: ordinary(30) });
         await page.goto('/');
         await expect(page.locator('.tank .fish')).toHaveCount(CAST_SIZE.phone);
         // Wide to the styles, on a sharp screen: the light could have drawn at 2 pixels per CSS pixel
@@ -119,17 +119,17 @@ test.describe('the fish', () => {
     });
 
     test('in French, the words are French', async ({ page }) => {
-        await answer(page, { fish: latest(2) });
+        await answer(page, { fish: ordinary(2) });
         await page.goto('/fr/');
         await expect(page.locator('.intro-count')).toHaveText('2 poissons');
         await expect(page.locator('.intro-described')).toHaveText(
-            "2 poissons nagent dans l'aquarium\u00a0: Fish 1 et Fish 0."
+            "2 poissons nagent dans l'aquarium\u00a0: Fish 2 et Fish 1."
         );
     });
 
     test('move while the tank runs, and stand still under the pause', async ({ page }) => {
         const frames = await countFrames(page);
-        await answer(page, { fish: latest(5) });
+        await answer(page, { fish: ordinary(5) });
         await page.goto('/');
         const first = page.locator('.tank .fish').first();
         const before = await transform(first);
@@ -150,7 +150,7 @@ test.describe('the fish', () => {
             await new Promise((done) => setTimeout(done, 600));
             await route.continue();
         });
-        await answer(page, { fish: latest(5) });
+        await answer(page, { fish: ordinary(5) });
         await page.goto('/');
         await expect(page.locator('.tank .fish')).toHaveCount(5);
         const height = page.viewportSize()?.height ?? 0;
@@ -169,7 +169,7 @@ test.describe('the fish', () => {
     });
 
     test('take each hue as vivid as sRGB holds it, in the theme shown, and again once it changes', async ({ page }) => {
-        const fish = latest(30);
+        const fish = ordinary(30);
         await answer(page, { fish });
         await page.emulateMedia({ colorScheme: 'dark' });
         await page.goto('/');
@@ -211,7 +211,7 @@ test.describe('the fish', () => {
         desktopOnly('a mouse holds a far fish');
         // Booted the same on every run, and held still below at the same moment: the far fish where nothing covers them
         await bootPaused(page, FAR_IN_SIGHT);
-        await answer(page, { fish: latest(30) });
+        await answer(page, { fish: ordinary(30) });
         await page.goto('/');
         await expect(page.locator('.plane-far .fish')).not.toHaveCount(0);
         await page.clock.runFor(3000);
@@ -261,7 +261,7 @@ test.describe('the fish', () => {
     test('swim with a wave through the body, far ones whole; straight under the pause and reduced motion', async ({
         page
     }) => {
-        await answer(page, { fish: latest(30) });
+        await answer(page, { fish: ordinary(30) });
         await page.goto('/');
         // A phone's few fish may leave a plane empty: the far ones are checked if any swim, the one followed is near
         // or in the middle
@@ -328,7 +328,7 @@ test.describe('the fish', () => {
             });
             seen.observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
         });
-        await answer(page, { fish: latest(30) });
+        await answer(page, { fish: ordinary(30) });
         await page.goto('/');
         // Thirty fish: one soon turns, at a wall or of its own accord, and its characters move each on its own
         const often = { ...simWait(5), intervals: [50] };
@@ -343,7 +343,7 @@ test.describe('the fish', () => {
     });
 
     test("swim in the maker's preview too, while it is open", async ({ page }) => {
-        await answer(page, { fish: latest(3) });
+        await answer(page, { fish: ordinary(3) });
         await page.goto('/');
         await openMaker(page);
         const bends = () =>
@@ -367,7 +367,7 @@ test.describe('the fish', () => {
     test("swims without waiting for a slow /api/me, the visitor's own fish joining once it answers", async ({
         page
     }) => {
-        const fish = latest(3);
+        const fish = ordinary(3);
         let answerMe: (() => void) | undefined;
         const slow = new Promise<void>((done) => (answerMe = done));
         await answer(page, { fish });
@@ -406,7 +406,7 @@ test.describe('the fish', () => {
             await page.route('**/api/fish', (route) => {
                 asked += 1;
                 return up
-                    ? route.fulfill({ json: { fish: latest(3) } })
+                    ? route.fulfill({ json: { fish: ordinary(3) } })
                     : route.fulfill({ status: 503, json: { error: 'unavailable' } });
             });
             await page.route('**/api/me', (route) => route.fulfill({ json: { status: 'none' } satisfies Me }));
@@ -442,7 +442,7 @@ test.describe('the fish', () => {
             const late = new Promise<void>((done) => (fail = done));
             await page.route('**/api/fish', async (route) => {
                 asked += 1;
-                if (asked > 1) return route.fulfill({ json: { fish: latest(3) } satisfies FishList });
+                if (asked > 1) return route.fulfill({ json: { fish: ordinary(3) } satisfies FishList });
                 await late;
                 return route.fulfill({ status: 503, json: { error: 'unavailable' } satisfies ApiError });
             });
