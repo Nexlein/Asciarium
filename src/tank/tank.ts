@@ -368,7 +368,10 @@ export function startTank(): void {
             card.tilt(x, y);
         },
         hover: (member) => attention.hover(member),
-        press: (member) => attention.turnTo(member === attention.held() ? undefined : member),
+        press: (member) => {
+            attention.turnTo(member === attention.held() ? undefined : member);
+            if (member) card.reveal();
+        },
         feeding: () => feeder.feeding(),
         // Above the point on the near plane, where the crumbs are drawn, as it drifts
         feed: (x) => feeder.drop(x - parallax.shift(NEAR).x)

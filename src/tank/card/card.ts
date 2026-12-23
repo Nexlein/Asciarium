@@ -7,7 +7,7 @@
 // (docs/adr/0010-accessibility-and-motion.md).
 import type { Lang } from '../../core/lang.ts';
 import { WORDS } from '../../i18n/dictionaries.ts';
-import { prefersReducedMotion } from '../../ui/motion.ts';
+import { holdStill, prefersReducedMotion } from '../../ui/motion.ts';
 import type { Member } from '../world/cast.ts';
 import { downloadFish } from './download.ts';
 import { facts, piece } from './facts.ts';
@@ -102,6 +102,9 @@ export interface Card {
      * `words` alone, given while no pane is open: whenever the fish or the planes move. Out of sight while no place is
      * clear, as under an open pane on a phone. */
     place(fish: Box, tank: Water, clear?: Box, words?: Box): void;
+    /** Scrolls the window just enough to show the card whole, where the tank is taller than it: a short phone, or any
+     * on its side. On a finger's touch alone: a mouse passing over a fish moves no page. */
+    reveal(): void;
     /** Turns the pane toward a mouse at this point of the tank. */
     tilt(x: number, y: number): void;
     /** Whether this element is in the card: a mouse on it keeps its fish held. */
@@ -212,6 +215,10 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             if (!card.hidden) measure();
         },
         place,
+        reveal() {
+            if (card.hidden || card.classList.contains('card-away')) return;
+            card.scrollIntoView({ block: 'nearest', behavior: holdStill() ? 'instant' : 'smooth' });
+        },
         tilt(x, y) {
             if (card.hidden || prefersReducedMotion()) return;
             const sideways = turn(x - spot.x - size.width / 2);
