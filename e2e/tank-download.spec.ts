@@ -33,7 +33,7 @@ async function picture(page: Page, download: Download): Promise<Picture> {
     const rows = {
         fish: LAYOUT.fish.middle * POSTCARD.scale,
         name: (LAYOUT.name.baseline - LAYOUT.name.size / 4) * POSTCARD.scale,
-        crown: (LAYOUT.fish.middle - LAYOUT.fish.size * 0.7) * POSTCARD.scale,
+        crown: (LAYOUT.fish.middle - LAYOUT.fish.size * 0.6) * POSTCARD.scale,
         tag: (LAYOUT.name.baseline - TAG.up) * POSTCARD.scale
     };
     return page.evaluate(

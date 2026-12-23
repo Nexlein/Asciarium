@@ -42,7 +42,9 @@ const NEWER: readonly { api: string; pattern: RegExp; since: string }[] = [
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/escape
     { api: 'RegExp.escape', pattern: /\bRegExp\.escape\b/, since: 'Chrome 136, Firefox 134, Safari 18.2' },
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/isWellFormed
-    { api: 'String#isWellFormed', pattern: /\.(?:isWellFormed|toWellFormed)\(/, since: 'Firefox 119' }
+    { api: 'String#isWellFormed', pattern: /\.(?:isWellFormed|toWellFormed)\(/, since: 'Firefox 119' },
+    // https://developer.mozilla.org/en-US/docs/Web/API/TextMetrics/fontBoundingBoxAscent
+    { api: 'TextMetrics#fontBoundingBox*', pattern: /\bfontBoundingBox(?:Ascent|Descent)\b/, since: 'Firefox 116' }
 ];
 
 // Comments may name an API (this very file does): only the code counts

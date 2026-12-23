@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OVERHANG, SURFACE } from './bounds.ts';
 import { BUBBLE_INK, WATER } from './card/download.ts';
+import { MONO_BASELINE } from './card/king-picture.ts';
 import { DRAWN } from './draw/decor.ts';
 import { CROWN } from './draw/crown.ts';
 import { RIB } from './draw/king.ts';
@@ -131,8 +132,8 @@ describe('the values written in TypeScript and in CSS', () => {
             'line-height': '1',
             '-webkit-text-stroke': `${CROWN.stroke}em`
         });
-        // A line an em high holds the mono font's baseline 0.875 em down it: 1.025 em over it, 0.275 em under it
-        expect(rule(king, '.crown-mark').bottom).toBe(`calc(var(--y) - ${0.125 * CROWN.font}em)`);
+        // A line an em high holds the mono font's baseline this far under its middle
+        expect(rule(king, '.crown-mark').bottom).toBe(`calc(var(--y) - ${(0.5 - MONO_BASELINE) * CROWN.font}em)`);
     });
 
     it('draw the fish at the weight render.ts measures', () => {

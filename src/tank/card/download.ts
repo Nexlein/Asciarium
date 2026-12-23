@@ -8,9 +8,9 @@ import { SITE } from '../../../shared/site.ts';
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
 import { tint } from '../draw/hues.ts';
-import { lineOf, textOf } from '../draw/line.ts';
+import { bonesOf, lineOf, textOf } from '../draw/line.ts';
 import type { Look, Run } from '../draw/line.ts';
-import { charactersOf, paintBone } from './king-picture.ts';
+import { charactersOf, MONO_BASELINE, paintBone } from './king-picture.ts';
 import type { CrownInks } from './king-picture.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD, TAG } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
@@ -58,10 +58,6 @@ interface Palette {
     gold: string;
     goldInk: string;
 }
-
-/** The bones a line's characters carry, from its tail: the owner's fish's; none on another's. */
-const bonesOf = (line: readonly Pick<Run, 'glyphs'>[]) =>
-    line.flatMap(({ glyphs }) => glyphs).flatMap(({ bone }) => bone ?? []);
 
 /** The page's colours and font for this fish, as the browser works them out on an element out of sight: tokens, mixes,
  * and the fish's parts with their hues (.fish-part). Forced colours would turn every colour into the system's: the
@@ -160,25 +156,22 @@ function drawBubbles(context: CanvasRenderingContext2D, palette: Palette, drawn:
 function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
     context.font = fontOf(palette.mono, WEIGHT.medium, LAYOUT.fish.size);
     context.textAlign = 'left';
-    context.textBaseline = 'middle';
-    const line = context.measureText(palette.fish.map(({ glyphs }) => textOf(glyphs)).join(''));
-    let x = (POSTCARD.width - line.width) / 2;
-    // Bones stand from the middle of a character's box, as in the page: a little above the canvas's middle
-    const middle = LAYOUT.fish.middle + (line.fontBoundingBoxDescent - line.fontBoundingBoxAscent) / 2;
+    const { width } = context.measureText(palette.fish.map(({ glyphs }) => textOf(glyphs)).join(''));
+    let x = (POSTCARD.width - width) / 2;
+    const { middle, size } = LAYOUT.fish;
     for (const run of palette.fish) {
         const text = textOf(run.glyphs);
         const wide = context.measureText(text).width;
         context.fillStyle = run.colour;
-        context.fillText(text, x, LAYOUT.fish.middle);
+        context.fillText(text, x, middle + MONO_BASELINE * size);
         // A character with a bone is a run of its own (line.ts)
         const bone = run.glyphs[0]?.bone;
         if (bone) {
-            const spot = { x, wide, middle, size: LAYOUT.fish.size };
-            paintBone(context, bone, spot, (size) => fontOf(palette.mono, WEIGHT.medium, size), palette.crown);
+            const font = (tall: number) => fontOf(palette.mono, WEIGHT.medium, tall);
+            paintBone(context, bone, { x, wide, middle, size }, font, palette.crown);
         }
         x += wide;
     }
-    context.textBaseline = 'alphabetic';
 }
 
 /** The fish on its glow, then once more without: the glow of a character would tint the one before it. */

@@ -12,7 +12,7 @@ export const POSTCARD = { width: 1200, height: 630, scale: 2 } as const;
 
 /** Where the words sit, from the top, in CSS pixels, and their sizes: the fish's middle, then the baselines. */
 export const LAYOUT = {
-    fish: { middle: 270, size: 140 },
+    fish: { middle: 258, size: 140 },
     name: { baseline: 432, size: 48 },
     since: { baseline: 482, size: 24 },
     site: { inset: 28, size: 20 }

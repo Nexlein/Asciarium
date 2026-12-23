@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { drawFish } from '../../../shared/fish.ts';
 import { NEMO, OWNERS, numbered } from '../../../tests/fixtures.ts';
-import { lengthOf, lineOf, textOf } from './line.ts';
+import { bonesOf, lengthOf, lineOf, textOf } from './line.ts';
 import type { Run } from './line.ts';
 
 const written = (runs: readonly Run[]) => runs.map(({ glyphs }) => textOf(glyphs)).join('');
-const bonesOf = (runs: readonly Run[]) => runs.flatMap(({ glyphs }) => glyphs.flatMap(({ bone }) => bone ?? []));
 /** The bones of the owner's fish dressed by this number, from left to right, without the way they face. */
 const dressed = (dress: number, way: 'right' | 'left' = 'right') =>
     bonesOf(lineOf({ ...OWNERS, dress }, way)).map(({ facing: _facing, ...bone }) => bone);

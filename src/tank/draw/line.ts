@@ -45,6 +45,10 @@ export function lineOf(fish: Look, facing: 'right' | 'left'): Run[] {
 /** These characters as text. */
 export const textOf = (glyphs: readonly Glyph[]): string => glyphs.map(({ character }) => character).join('');
 
+/** The bones these characters carry, from left to right: the owner's fish's; none on another's. */
+export const bonesOf = (line: readonly Pick<Run, 'glyphs'>[]) =>
+    line.flatMap(({ glyphs }) => glyphs).flatMap(({ bone }) => bone ?? []);
+
 /** How many characters the fish's line has. */
 export function lengthOf(fish: Look): number {
     return lineOf(fish, 'right').reduce((sum, { glyphs }) => sum + glyphs.length, 0);
