@@ -67,8 +67,8 @@ flowchart LR
 
 10. Open the release PR, `dev` into `main`, and wait for every required check. Not on a Monday: Renovate merges its updates into `dev` that day, and each one starts the checks again.
 11. Merge it with a merge commit, then wait until Vercel shows the production deployment as Ready.
-12. At once, make your fish on asciarium.nexlein.dev: the first one made is #0 (setup 10).
-13. Run `npm run moderate -- find 0`: it shows your fish. If it shows a visitor's, swap the two (setup 10).
+12. At once, make your fish on asciarium.nexlein.dev, under any free name: the first one made is #0 (setup 10), and the site refuses "Nexlein" to all.
+13. Run `npm run moderate -- find 0`: it shows your fish. If it shows a visitor's, swap the two (setup 10). Then give it your name: `npm run moderate -- rename 0 Nexlein` ([ADR 0067](adr/0067-the-owner-names-his-fish.md)), and reload the page; the others see it within a minute or so.
 14. Run the uptime check by hand (Actions → Uptime check → Run workflow): both jobs pass. If one fails: [incidents](#incidents-and-keys).
 15. Export the fish, your first backup (setup 12).
 16. Check the headers as in step 7, on asciarium.nexlein.dev.

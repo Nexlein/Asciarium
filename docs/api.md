@@ -128,7 +128,7 @@ A fish's maker may leave a LinkedIn profile, a GitHub account and a site, one of
 | 5    | the cookie's signature                                                                                                              | 403 `no-fish`                                        |
 | 6    | Redis: the visitor's fish swims, and the owner did not take its links off                                                           | 403 `no-fish`; 403 `links-locked`                    |
 | 7    | the changes of the day of the fish, of the address and of its block (`LIMITS` in `server/rules.ts`)                                 | 429 `too-many`                                       |
-| 8    | the store, in one step: it still swims, with the number it was read with, and its links not taken off meanwhile                     | 403 `no-fish`; 503 `unavailable`; 403 `links-locked` |
+| 8    | the store, in one step: it still swims, with the number and the name it was read with, and its links not taken off meanwhile        | 403 `no-fish`; 503 `unavailable`; 403 `links-locked` |
 
 - The links sent take the place of the fish's own: an empty text takes its link off, and nothing else of the fish changes, its name included. Nothing else of the body is read.
 - No form token: the cookie names one fish, which made the guards of a new fish already; the limits per fish, address and block guard the commands.
@@ -227,7 +227,7 @@ Upstash bills a script as one command plus one for each command it runs, and eac
 | Your links, `PATCH /api/me`                          | without a fish's cookie, refused links                                                                                                                              | 0                              |
 | Your links, `PATCH /api/me`                          | the fish not swimming, or its links taken off by the owner                                                                                                          | 1                              |
 | Your links, `PATCH /api/me`                          | refused by a limit the instance holds full / the first time                                                                                                         | 1 / 3                          |
-| Your links, `PATCH /api/me`                          | changed / renumbered by the owner meanwhile                                                                                                                         | 15 to 18 / 9 to 12             |
+| Your links, `PATCH /api/me`                          | changed / renumbered or renamed by the owner meanwhile                                                                                                              | 15 to 18 / 10 to 13            |
 | A report, `POST /api/report`                         | without a fish's cookie, on the reporter's own fish, a bad id                                                                                                       | 0                              |
 | A report, `POST /api/report`                         | the reporter's fish not swimming                                                                                                                                    | 1                              |
 | A report, `POST /api/report`                         | from a fish under a day old, past the limits: the fish gone / kept by the owner / now waiting for him                                                               | 7 to 9 / 8 to 10 / 9 to 11     |

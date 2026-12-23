@@ -472,6 +472,29 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.list(60)).toEqual([{ ...other, number: 0 }]);
         });
 
+        it('gives a fish the name the owner types, in the tank too, and leaves it as it is otherwise', async () => {
+            const store = await fresh();
+            const fish = (await store.setLinks(await store.create(newFish('Nielsen')), LINKED)) as Fish;
+            const other = await store.create(newFish('Other'));
+            expect(await store.rename(fish.id, 'Nexlein')).toBe('done');
+            const renamed = { ...fish, name: 'Nexlein' };
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: renamed });
+            expect(await store.list(60)).toEqual([other, renamed]);
+            expect(await store.search({ kind: 'github', name: 'nexlein' }, 10)).toEqual([renamed]);
+        });
+
+        it('renames a hidden fish, which stays out of the tank, and keeps its links locked', async () => {
+            const store = await fresh();
+            const fish = await hidden(store);
+            await store.unlink(fish.id);
+            expect(await store.rename(fish.id, 'Nexlein')).toBe('done');
+            const renamed = { ...fish, name: 'Nexlein' };
+            expect(await store.find(fish.id)).toEqual({ status: 'hidden', fish: renamed, unlinked: true });
+            expect(await store.list(60)).toEqual([]);
+            expect(await store.restore(fish.id, noon)).toBe('done');
+            expect(await store.list(60)).toEqual([renamed]);
+        });
+
         it('changes nothing for an unknown or deleted fish', async () => {
             const store = await fresh();
             const unknown = randomUUID();
@@ -480,10 +503,12 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             expect(await store.remove(unknown)).toBe('unknown');
             expect(await store.restore(unknown, noon)).toBe('unknown');
             expect(await store.swap(fish.id, unknown)).toBe('unknown');
+            expect(await store.rename(unknown, 'Nexlein')).toBe('unknown');
             await store.remove(fish.id);
             const other = await store.create(newFish('Other'));
             expect(await store.hide(fish.id)).toBe('removed');
             expect(await store.swap(fish.id, other.id)).toBe('removed');
+            expect(await store.rename(fish.id, 'Nexlein')).toBe('removed');
             expect(await store.find(other.id)).toEqual({ status: 'swimming', fish: other });
         });
     });
@@ -502,7 +527,8 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
 
         it('changes a swimming fish’s links in the tank too, and takes them all off', async () => {
             const store = await fresh();
-            const fish = await store.create(newFish());
+            // A hyphen means something else in a Lua pattern: the script looks for the name as it is
+            const fish = await store.create(newFish("L'été Jean-Luc"));
             const other = await store.create(newFish('Other'));
             const changed = await store.setLinks(fish, LINKED);
             expect(changed).toEqual({ ...fish, links: LINKED });
@@ -526,6 +552,16 @@ export function storeContract(name: string, fresh: () => Promise<OwnerStore>): v
             await store.swap(fish.id, other.id);
             expect(await store.setLinks(fish, LINKED)).toBe('changed');
             expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: { ...fish, number: other.number } });
+        });
+
+        it('changes no links of a fish renamed since it was read: its new name stays', async () => {
+            const store = await fresh();
+            const fish = await store.create(newFish('Nielsen'));
+            await store.rename(fish.id, 'Nexlein');
+            expect(await store.setLinks(fish, LINKED)).toBe('changed');
+            const renamed = { ...fish, name: 'Nexlein' };
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: renamed });
+            expect(await store.setLinks(renamed, LINKED)).toEqual({ ...renamed, links: LINKED });
         });
 
         it('swaps two fish with links, as the owner may', async () => {

@@ -9,6 +9,8 @@
 //   npm run moderate -- restore <id>...     puts them back in the tank; hiding one again takes new reporters
 //   npm run moderate -- unlink <id>...      takes their links off for good, and leaves them as they are (ADR 0033)
 //   npm run moderate -- swap <id> <id>      gives two fish each other's number (your fish takes #0, ADR 0012)
+//   npm run moderate -- rename <id> <name>  gives a fish another name, by its number too: yours, which the site
+//                                           refuses to all (ADR 0067)
 //   npm run moderate -- export <file>       writes every fish to the file, replacing it: the backup (ADR 0017)
 //   npm run moderate -- import <file>       loads that file into an empty database, after asking
 //
@@ -23,6 +25,7 @@ import type { Fish } from '../shared/fish.ts';
 import { drawFish, isFishId } from '../shared/fish.ts';
 import { fieldsOf } from '../shared/json.ts';
 import { LINK_KINDS, LINKS } from '../shared/links.ts';
+import { checkName } from '../shared/name.ts';
 import { REPORTS } from '../server/rules.ts';
 import { oddNames, readBackup, summary } from '../server/store/backup.ts';
 import { RedisStore } from '../server/store/redis.ts';
@@ -31,7 +34,7 @@ import { idAndNumber } from '../server/store/store.ts';
 
 const USAGE =
     'Usage: npm run moderate -- list | find <number>... | hide <id or number>... | delete <id or number>... | ' +
-    'restore <id>... | unlink <id>... | swap <id> <id> | export <file> | import <file>';
+    'restore <id>... | unlink <id>... | swap <id> <id> | rename <id or number> <name> | export <file> | import <file>';
 
 /** The most numbers one range takes: a typo such as `140-2390` cannot hide or delete the whole tank. */
 const RANGE_MOST = 100;
@@ -101,6 +104,14 @@ const CHANGES = new Map<string, Change>([
         }
     ]
 ]);
+
+/** One fish given another name. */
+const renaming = (name: string): Change => ({
+    question: (what) => `Rename ${what} ${JSON.stringify(name)}?`,
+    ids: 1,
+    byNumber: true,
+    run: each((store, id) => store.rename(id, name))
+});
 
 /** What the script reads and writes: the terminal and the files, or a test. */
 export interface Io {
@@ -346,12 +357,24 @@ export async function moderate(args: readonly string[], store: OwnerStore, io: I
         }
         return fileCommand(store, file, io);
     }
-    return changeFish(command, ids, store, io);
+    if (command === 'rename' && ids.length === 2) {
+        const [fish = '', typed = ''] = ids;
+        // The rules of any name, but not the reserved ones or the word list: this name is the owner's choice
+        const checked = checkName(typed);
+        if (checked.ok) return changeFish(renaming(checked.name), [fish], store, io);
+        io.print(`${JSON.stringify(typed)} cannot be a name: ${checked.error}.`);
+        return 1;
+    }
+    return changeFish(CHANGES.get(command), ids, store, io);
 }
 
-/** Hides, shows, removes or swaps the fish named, after showing them and asking. */
-async function changeFish(command: string, args: readonly string[], store: OwnerStore, io: Io): Promise<number> {
-    const change = CHANGES.get(command);
+/** Makes a change to the fish named, after showing them and asking; the usage for no change. */
+async function changeFish(
+    change: Change | undefined,
+    args: readonly string[],
+    store: OwnerStore,
+    io: Io
+): Promise<number> {
     const distinct = new Set(args).size === args.length;
     const valid = change !== undefined && (change.ids === undefined ? args.length > 0 : args.length === change.ids);
     if (!valid || !distinct) {
@@ -360,6 +383,11 @@ async function changeFish(command: string, args: readonly string[], store: Owner
     }
     const named = readNamed(args, { ids: true, numbers: change.byNumber === true }, io);
     if (!named) return 1;
+    // A range is one argument, and names several fish
+    if (change.ids !== undefined && named.flat().length !== change.ids) {
+        io.print(USAGE);
+        return 1;
+    }
     const ids = await idsOf(store, named, io);
     if (ids.length === 0) {
         io.print('Nothing done.');

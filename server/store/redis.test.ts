@@ -130,6 +130,21 @@ describe.skipIf(!(url && token))('redis behind SRH', () => {
             expect(await store.list(60)).toEqual([first]);
         });
 
+        it('renames nothing when the fish changed between reading it and the rename: its new links stay', async () => {
+            const store = await fresh();
+            const fish = await store.create(newFish('Nielsen'));
+            // Its visitor saves links just before the rename runs
+            const meddled = new RedisStore(url, token, async (input, init) => {
+                if (typeof init?.body === 'string' && init.body.includes('EVAL'))
+                    await store.setLinks(fish, { github: 'Nexlein' });
+                return fetch(input, init);
+            });
+            expect(await meddled.rename(fish.id, 'Nexlein')).toBe('changed');
+            const linked = { ...fish, links: { github: 'Nexlein' } };
+            expect(await store.find(fish.id)).toEqual({ status: 'swimming', fish: linked });
+            expect(await store.list(60)).toEqual([linked]);
+        });
+
         it('swaps a fish whose stored JSON holds a link no longer kept, and keeps it without that link', async () => {
             const store = await fresh();
             const first = await store.create(newFish('First'));

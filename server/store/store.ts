@@ -51,8 +51,8 @@ export interface Store {
     /** Takes the next number (the first fish is #0) and puts the fish in the tank, in one step. */
     create(fish: Omit<Fish, 'number'>): Promise<Fish>;
     /** Gives a swimming fish, as it was read, these links in place of its own (none takes them all off): the fish as it
-     * now is; `gone` when it swims no more; `changed` when its number changed since it was read (the owner's swap);
-     * `locked` once the owner took its links off (`unlink`). */
+     * now is; `gone` when it swims no more; `changed` when its number or its name changed since it was read (the
+     * owner's swap, or rename); `locked` once the owner took its links off (`unlink`). */
     setLinks(fish: Fish, links: Links): Promise<Fish | 'gone' | 'changed' | 'locked'>;
     /** The swimming fish with that public number, or undefined: a hidden or removed fish is not found either. A page's
      * address names a fish by it (`GET /api/fish/{number}`), and so does a notice to the owner, the list showing the
@@ -128,6 +128,10 @@ export interface OwnerStore extends Store {
     unlink(id: string): Promise<OwnerOutcome>;
     /** Swaps the numbers of two fish (the owner's fish takes #0, [ADR 0012](../../docs/adr/0012-fish-numbers.md)). */
     swap(first: string, second: string): Promise<OwnerOutcome>;
+    /** Gives a swimming or hidden fish another name, already checked (`checkName`), and leaves it as it is otherwise:
+     * how the owner's fish takes his own name, which the site refuses to all
+     * ([ADR 0067](../../docs/adr/0067-the-owner-names-his-fish.md)). */
+    rename(id: string, name: string): Promise<OwnerOutcome>;
     /** Every fish and what waits for the owner, for `npm run moderate -- export`. */
     backup(): Promise<Backup>;
     /** Puts a backup into an empty store, in one step. */

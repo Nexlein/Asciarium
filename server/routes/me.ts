@@ -38,7 +38,7 @@ export async function changeLinks(request: Request, settings: Settings, now: num
     const fish = await store.setLinks(state.fish, links);
     if (fish === 'gone') return fail({ error: 'no-fish' });
     if (fish === 'locked') return fail({ error: 'links-locked' });
-    // Renumbered by the owner since it was read, a moment ago: a new try reads it again
+    // Renumbered or renamed by the owner since it was read, a moment ago: a new try reads it again
     if (fish === 'changed') return fail({ error: 'unavailable' });
     return json({ status: 'swimming', fish } satisfies Me, 200, PRIVATE);
 }

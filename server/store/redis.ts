@@ -130,21 +130,24 @@ redis.call('SREM', KEYS[3], ARGV[1])
 return 'done'`;
 
 // A fish's links changed (docs/adr/0033-links-on-a-fish.md). KEYS: the fish, the tank, `unlinked`; ARGV: its number as
-// read, its JSON as it becomes, and "owner" when the owner takes them off, which a hidden fish allows too, and which
-// marks the fish `unlinked`: its visitor's changes are refused from then on. The set `unlinked` names it for the export
-// (ADR 0062). Only the links and the number ever change in a fish's JSON: the same number means the rest is as read
+// read, its JSON as it becomes, "owner" when the owner takes them off, which a hidden fish allows too, and which marks
+// the fish `unlinked`: its visitor's changes are refused from then on, and its name as read, as its JSON writes it. The
+// set `unlinked` names it for the export (ADR 0062). Only the links, the number and the name (RENAME) ever change in a
+// fish's JSON: the same number and name mean the rest is as read
 const SET_LINKS = `
 local status = redis.call('HGET', KEYS[1], 'status')
 local owner = ARGV[3] == 'owner'
 if status ~= 'swimming' and (not owner or status ~= 'hidden') then return 'gone' end
-if redis.call('HGET', KEYS[1], 'number') ~= ARGV[1] then return 'changed' end
+local before = redis.call('HGET', KEYS[1], 'json')
+if redis.call('HGET', KEYS[1], 'number') ~= ARGV[1] or not string.find(before, ARGV[4], 1, true) then
+    return 'changed'
+end
 if owner then
     redis.call('HSET', KEYS[1], 'unlinked', 1)
     redis.call('SADD', KEYS[3], string.sub(KEYS[1], 6))
 elseif redis.call('HEXISTS', KEYS[1], 'unlinked') == 1 then return 'locked'
 -- New links are not what the owner kept: his restore stops counting (REPORT, FLAG)
 else redis.call('HDEL', KEYS[1], 'restored') end
-local before = redis.call('HGET', KEYS[1], 'json')
 redis.call('HSET', KEYS[1], 'json', ARGV[2])
 if status == 'swimming' then
     redis.call('ZREM', KEYS[2], before)
@@ -184,6 +187,17 @@ for i = 1, 2 do
     redis.call('ZREM', KEYS[3], ARGV[i])
     redis.call('HSET', KEYS[i], 'json', ARGV[i + 2], 'number', ARGV[i + 4])
     if swimming then redis.call('ZADD', KEYS[3], ARGV[i + 4], ARGV[i + 2]) end
+end
+return 'done'`;
+
+// KEYS: the fish, the tank; ARGV: its JSON as read, then as it becomes, its number. A fish changed since it was read is
+// left alone; one hidden meanwhile is fine: its status is read here
+const RENAME = `
+if redis.call('HGET', KEYS[1], 'json') ~= ARGV[1] then return 'changed' end
+redis.call('HSET', KEYS[1], 'json', ARGV[2])
+if redis.call('HGET', KEYS[1], 'status') == 'swimming' then
+    redis.call('ZREM', KEYS[2], ARGV[1])
+    redis.call('ZADD', KEYS[2], ARGV[3], ARGV[2])
 end
 return 'done'`;
 
@@ -359,7 +373,7 @@ export class RedisStore implements OwnerStore {
     /** Writes a fish's JSON with its new links, as SET_LINKS checks it: only a visitor's change is ever `locked`. */
     async #setLinks(fish: Fish, by: 'visitor' | 'owner'): Promise<'done' | 'gone' | 'changed' | 'locked'> {
         const keys = [`fish:${fish.id}`, 'tank', 'unlinked'];
-        const args = [fish.number, JSON.stringify(fish), by];
+        const args = [fish.number, JSON.stringify(fish), by, `"name":${JSON.stringify(fish.name)}`];
         return (await this.#one(evalCommand(SET_LINKS, keys, args))) as 'done' | 'gone' | 'changed' | 'locked';
     }
 
@@ -496,6 +510,17 @@ export class RedisStore implements OwnerStore {
         const keys = [`fish:${first}`, `fish:${second}`, 'tank'];
         const args = [...before, ...after, b.fish.number, a.fish.number];
         return (await this.#one(evalCommand(SWAP, keys, args))) as OwnerOutcome;
+    }
+
+    async rename(id: string, name: string): Promise<OwnerOutcome> {
+        const read = (await this.#one(['HMGET', `fish:${id}`, 'status', 'json', 'number'])) as (string | null)[];
+        const state = stateOf(id, read);
+        if (!state) return 'unknown';
+        if (state.status === 'removed') return 'removed';
+        const { number } = state.fish;
+        const renamed = JSON.stringify(cleanFish({ ...state.fish, name }, number));
+        const args = [read[1] as string, renamed, number];
+        return (await this.#one(evalCommand(RENAME, [`fish:${id}`, 'tank'], args))) as OwnerOutcome;
     }
 
     async backup(): Promise<Backup> {
