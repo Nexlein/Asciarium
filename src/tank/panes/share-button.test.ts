@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 /** A part of the page, hidden and empty. */
-const part = () => Object.assign(new EventTarget(), { hidden: true, textContent: '' });
+const part = () => Object.assign(new EventTarget(), { hidden: true, textContent: '', ariaLabel: '' });
 
 /** The button in the page, not offered yet: its parts, a press on it, and what the status line says. */
 function start() {
@@ -51,7 +51,7 @@ describe('the fish just made', () => {
     it("goes to the device's share menu, under a finger", async () => {
         const { button, icon, word, said, offer, press } = start();
         offer(BULLE);
-        expect([button.hidden, word.textContent]).toEqual([false, 'Share']);
+        expect([button.hidden, word.textContent, button.ariaLabel]).toEqual([false, 'Share', 'Share (Bulle)']);
         expect(showIcon).toHaveBeenLastCalledWith(icon, SHARE);
         await press();
         expect(share.mock.calls).toEqual([

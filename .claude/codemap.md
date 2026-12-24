@@ -481,7 +481,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: bracket, showIcon, pillIcon
   - → tank/pixel-art/rows, tank/pixel-art/svg
   - ← tank/card/card, tank/card/fish-link, tank/list/list, tank/maker/maker-fields, tank/maker/maker-stage, tank/panes/feed-button
-- **share-button.ts** (63) — Showing the fish just made to someone (docs/design.md, "Making a fish"; docs/adr/0073-share-the-fish-just-made.md): the button beside the...
+- **share-button.ts** (66) — Showing the fish just made to someone (docs/design.md, "Making a fish"; docs/adr/0073-share-the-fish-just-made.md): the button beside the...
   - exports: shareParts, Share, createShare
   - → shared/fish, core/lang, ui/parts, tank/card/fish-link, tank/pixel-art/icons, tank/words
   - ← tank/own, tank/tank

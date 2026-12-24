@@ -259,7 +259,7 @@ test.describe('the fish just made', () => {
             };
         });
         const button = await make(page);
-        await expect(button).toHaveAccessibleName(isMobile ? en.maker.share : en.tank.copyLink);
+        await expect(button).toHaveAccessibleName(`${isMobile ? en.maker.share : en.tank.copyLink} (Bulle)`);
         await (isMobile ? button.tap() : button.click());
         const url = new URL('/?fish=5', page.url()).href;
         const shared = await page.evaluate(() => document.documentElement.dataset['shared']);

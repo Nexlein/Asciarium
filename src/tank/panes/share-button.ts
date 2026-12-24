@@ -55,7 +55,10 @@ export function createShare({ button, icon, word, said }: ShareParts, lang: Lang
             const { name, number } = fish;
             const data = { title: 'Asciarium', text: shareText(name, lang), url: fishLink(number, location) };
             const menu = takesShare(data);
-            word.textContent = shareButtonText(menu, lang);
+            const says = shareButtonText(menu, lang);
+            word.textContent = says;
+            // Named after its fish: the list's foot has its own "Copy link", for the fish chosen there
+            button.ariaLabel = `${says} (${name})`;
             const copy = copier(icon, lang, say, menu ? SHARE : COPY);
             act = menu ? () => openMenu(data, () => copy(number)) : () => copy(number);
         }

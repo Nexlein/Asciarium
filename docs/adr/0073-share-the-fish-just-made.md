@@ -21,5 +21,6 @@ A visitor wants to show their fish the moment it swims. Its link was already the
 ## Consequences
 
 - The focus still goes to the list's button once the fish is made. On that visit, Tab goes from it to this button, then into the list if it is open.
+- With the list open, two buttons read "Copy link": this one is named after its fish, "Copy link (Bulle)".
 - The link shows the site's picture, not the fish's, as [ADR 0039](0039-a-link-to-a-fish.md) says.
 - Tests: `src/tank/panes/share-button.test.ts` (the menu, the copy, a menu closed or failed), `src/tank/own.test.ts` (when it is offered), `e2e/tank-fish-link.spec.ts`.
