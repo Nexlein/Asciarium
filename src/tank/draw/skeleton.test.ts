@@ -25,6 +25,10 @@ const ways = ([from, to]: [number, number], [top, end]: [number, number], seen: 
                 .join('/')
         )
     ).size;
+/** The column of a row's gill, the first gap past the back of its skull. */
+const gillOf = (row: string) => /^\.*[^.]+/.exec(row)![0].length;
+/** Whether its gill leans toward the tail away from the spine (-1), toward the snout (1), or neither, in these rows. */
+const leaning = (rows: readonly string[]) => Math.sign(gillOf(rows[SPINE - 3]!) - gillOf(rows[SPINE - 1]!));
 /** A row's eye alone, its colours. */
 const ember = (row: string) => row.replaceAll(/[^efg]/g, '');
 
@@ -74,15 +78,48 @@ describe("the skeleton of the owner's fish in pixels", () => {
         }
     });
 
-    it('stands its crown on the top of its skull, a pixel into the bone', () => {
+    it('stands its crown on the top of its skull, a pixel and a half into the bone', () => {
         for (const skeleton of skeletons) {
             const { foot } = skeleton;
             const skull = whole(skeleton).map((row) => row.slice(36));
             const top = skull.findIndex((row) => /[^.]/.test(row));
             // In em of the line, from its top: a pixel is a tenth of it, the drawing's middle its own
-            expect(foot.down).toBeCloseTo(0.5 + (top + 1 - HIGH / 2) / 10);
-            expect(skull[top]![Math.floor(foot.along * 10)]).not.toBe('.');
+            expect(foot.down).toBeCloseTo(0.5 + (top + 1.5 - HIGH / 2) / 10);
+            expect(skull[top + 1]![Math.floor(foot.along * 10)]).not.toBe('.');
         }
+    });
+
+    it('has a pointed skull, in one piece: it only narrows to its snout, two pixels high there at most', () => {
+        for (const skeleton of skeletons) {
+            const skull = whole(skeleton).map((row) => row.slice(36));
+            const column = (x: number) => skull.map((row) => row[x]!);
+            const high = (x: number) =>
+                column(x).findLastIndex((at) => at !== '.') - column(x).findIndex((at) => at !== '.');
+            for (let x = 7; x < 16; x++) expect(high(x + 1)).toBeLessThanOrEqual(high(x));
+            expect(high(7)).toBeGreaterThan(8);
+            expect(high(17)).toBeLessThan(2);
+            // A wedge, not a ball: half way to its snout, it has lost a quarter of its height or more
+            expect(high(12) / high(7)).toBeLessThan(0.75);
+            // From the spine, side by side, every pixel of it is reached
+            const bone = new Set(
+                skull.flatMap((row, y) => Array.from(row, (at, x) => (at === '.' ? [] : [`${x} ${y}`])).flat())
+            );
+            const next = [[0, SPINE]];
+            for (const [x, y] of next)
+                if (bone.delete(`${x} ${y}`)) next.push([x! - 1, y!], [x! + 1, y!], [x!, y! - 1], [x!, y! + 1]);
+            expect([...bone]).toEqual([]);
+        }
+    });
+
+    it('bows its back out or in, as often, its gill as its back', () => {
+        const backs = skeletons.map((each) => whole(each).map((row) => row.slice(36, 44)));
+        // In, its corners reach back past the middle of its back
+        const inward = backs.filter((rows) => rows[SPINE - 7]![0] !== '.' && rows[SPINE - 1]![0] === '.');
+        expect(inward.length / backs.length).toBeGreaterThan(0.4);
+        expect(inward.length / backs.length).toBeLessThan(0.6);
+        // Its gill as its back
+        expect(inward.map(leaning)).not.toContain(1);
+        expect(new Set(backs.filter((rows) => !inward.includes(rows)).map(leaning))).toEqual(new Set([1]));
     });
 
     it('drops its jaw as it eats: the bone under its mouth, whole, and no other', () => {
@@ -114,6 +151,12 @@ describe("the skeleton of the owner's fish in pixels", () => {
                 }
             });
         }
+    });
+
+    it('has teeth in most of its mouths, none in the others', () => {
+        const toothed = skeletons.filter((each) => whole(each)[SPINE + 1]!.slice(44).includes('l'));
+        expect(toothed.length / skeletons.length).toBeGreaterThan(0.5);
+        expect(toothed.length / skeletons.length).toBeLessThan(0.9);
     });
 
     it('draws each of its features many ways, none from a list: its tail, its gill, its eye, its mouth', () => {
