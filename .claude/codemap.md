@@ -822,7 +822,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cast.test.ts, chance.test.ts, descent.test.ts, exits.test.ts, glyphs.test.ts, launch.test.ts, mix.test.ts, personality.test.ts, school.test.ts, sky.test.ts, turns.test.ts
 
 ## src/tank/world/sim
-- **bubbles.ts** (189) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface.
+- **bubbles.ts** (185) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface.
   - exports: FANFARE, bubbleWait, bubbleMouth, bubbleLooks, blow, setVents, surfaceAt, breathe, blowVents, riseBubbles
   - → tank/world/chance, tank/world/glyphs, tank/world/sim/place, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/meals, tank/world/sim/swim, tank/world/sim/world
