@@ -27,23 +27,36 @@ export interface Pixelled {
 /** The least half width of a line, in pixels, for it to hold together. */
 const THIN = 0.55;
 
+/** How far a hull's surface leans away at its edge, 1 for side on. */
+const ROUND = 0.92;
+
 /** A place in pixels. */
 const small = ([x, y]: readonly [number, number, ...unknown[]]): Place => [x / PIXEL, y / PIXEL];
 
-/** Where a point falls beside a limb: how far from its line, as a share of its half width there, and which way. */
-function besideLimb(line: readonly Place[], widths: readonly number[], x: number, y: number) {
-    let best = { far: Infinity, across: [0, 0] as Place };
+/** The pixels whose middle is on a limb: of each, where it falls beside the limb's line, across and down, as shares of
+ * its half width there. A stretch of the line at a time, only the pixels round it are looked at: a thread is long and
+ * thin. */
+function besideLimb(line: readonly Place[], widths: readonly number[]): { x: number; y: number; lean: Place }[] {
+    const nearest = new Map<string, { x: number; y: number; far: number; lean: Place }>();
     for (let at = 1; at < line.length; at++) {
-        const [ax, ay] = line[at - 1]!;
-        const [bx, by] = line[at]!;
+        const [[ax, ay], [bx, by]] = [line[at - 1]!, line[at]!];
+        const [from, to] = [widths[at - 1]!, widths[at]!];
         const long = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
-        const along = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long));
-        const [offX, offY] = [x - ax - (bx - ax) * along, y - ay - (by - ay) * along];
-        const half = Math.max(THIN, widths[at - 1]! + (widths[at]! - widths[at - 1]!) * along);
-        const far = Math.hypot(offX, offY) / half;
-        if (far < best.far) best = { far, across: [offX / half, offY / half] };
+        const more = Math.max(THIN, from, to);
+        const [right, foot] = [Math.ceil(Math.max(ax, bx) + more), Math.ceil(Math.max(ay, by) + more)];
+        for (let y = Math.floor(Math.min(ay, by) - more); y < foot; y++)
+            for (let x = Math.floor(Math.min(ax, bx) - more); x < right; x++) {
+                const [offX, offY] = [x + 0.5 - ax, y + 0.5 - ay];
+                const along = Math.min(1, Math.max(0, (offX * (bx - ax) + offY * (by - ay)) / long));
+                const half = Math.max(THIN, from + (to - from) * along);
+                const [leanX, leanY] = [(offX - (bx - ax) * along) / half, (offY - (by - ay) * along) / half];
+                const far = leanX * leanX + leanY * leanY;
+                const key = `${x} ${y}`;
+                if (far <= 1 && far < (nearest.get(key)?.far ?? Infinity))
+                    nearest.set(key, { x, y, far, lean: [leanX, leanY] });
+            }
     }
-    return best;
+    return [...nearest.values()];
 }
 
 /** These parts in pixels, in this light, in colours whose tone may be held. */
@@ -68,41 +81,33 @@ export function pixelsOf(
     const put = (x: number, y: number, tint: Tint, step: Step) => {
         if (x >= 0 && y >= 0 && x < wide && y < high) dots[y * wide + x] = { tint, step };
     };
-    // Each pixel of a box round these places whose middle is on the part: `on` gives the way its surface looks there
-    const fill = (
-        places: readonly Place[],
-        more: number,
-        tint: Tint,
-        on: (x: number, y: number) => Place | undefined
-    ) => {
+    // A pixel of a part, its surface looking this way there, out toward the viewer where it does not lean
+    const lit = (x: number, y: number, tint: Tint, [leanX, leanY]: Place) => {
         const { flat, calm } = paints[tint];
-        const [across, down] = [places.map(([x]) => x), places.map(([, y]) => y)];
-        const [fromX, toX] = [Math.floor(Math.min(...across) - more), Math.ceil(Math.max(...across) + more)];
-        const [fromY, toY] = [Math.floor(Math.min(...down) - more), Math.ceil(Math.max(...down) + more)];
-        for (let y = fromY; y < toY; y++)
-            for (let x = fromX; x < toX; x++) {
-                const lean = on(x + 0.5, y + 0.5);
-                if (!lean) continue;
-                const [leanX, leanY] = lean;
-                const out = Math.sqrt(Math.max(0.04, 1 - leanX ** 2 - leanY ** 2));
-                put(x - left, y - top, tint, flat ?? stepAt([leanX, leanY, out], light, calm));
-            }
+        const out = Math.sqrt(Math.max(0.04, 1 - leanX ** 2 - leanY ** 2));
+        put(x - left, y - top, tint, flat ?? stepAt([leanX, leanY, out], light, calm));
     };
     for (const part of parts) {
         if (part.kind === 'hull') {
             const outline = part.outline.map(small);
             const [across, down] = [outline.map(([x]) => x), outline.map(([, y]) => y)];
-            const [midX, midY] = [across, down].map((all) => (Math.min(...all) + Math.max(...all)) / 2);
-            const [halfX, halfY] = [across, down].map((all) => (Math.max(...all) - Math.min(...all)) / 2 || 1);
-            fill(outline, 0, part.tint, (x, y) =>
-                isInside(outline, x, y) ? [((x - midX!) / halfX!) * 0.92, ((y - midY!) / halfY!) * 0.92] : undefined
-            );
+            const [fromX, toX, fromY, toY] = [across, down].flatMap((all) => [Math.min(...all), Math.max(...all)]) as [
+                number,
+                number,
+                number,
+                number
+            ];
+            const [halfX, halfY] = [(toX - fromX) / 2 || 1, (toY - fromY) / 2 || 1];
+            for (let y = Math.floor(fromY); y < toY; y++)
+                for (let x = Math.floor(fromX); x < toX; x++)
+                    if (isInside(outline, x + 0.5, y + 0.5))
+                        lit(x, y, part.tint, [
+                            ((x + 0.5 - fromX) / halfX - 1) * ROUND,
+                            ((y + 0.5 - fromY) / halfY - 1) * ROUND
+                        ]);
         } else if (part.kind === 'limb') {
-            const [line, widths] = [part.line.map(small), part.widths.map((width) => width / PIXEL)];
-            fill(line, Math.max(THIN, ...widths), part.tint, (x, y) => {
-                const { far, across } = besideLimb(line, widths, x, y);
-                return far <= 1 ? across : undefined;
-            });
+            const widths = part.widths.map((width) => width / PIXEL);
+            for (const { x, y, lean } of besideLimb(part.line.map(small), widths)) lit(x, y, part.tint, lean);
         } else if (part.kind === 'mark') {
             const [x, y] = small(part.at).map(Math.floor);
             const size = Math.max(1, Math.round((part.size * 1.4) / PIXEL));

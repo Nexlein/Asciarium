@@ -1,6 +1,6 @@
 // The tank's world, apart from the page (docs/adr/0018-tank-engine.md): its one entry. The modules are in sim/, from
 // what the world is made of (types.ts) up to its steps (world.ts).
-export { setVents } from './sim/bubbles.ts';
+export { blow, setVents } from './sim/bubbles.ts';
 export { addFish, cruiseOf } from './sim/entering.ts';
 export type { Launch } from './sim/entering.ts';
 export { isOut, leaveBy, sideTime } from './sim/leaving.ts';

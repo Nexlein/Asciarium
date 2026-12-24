@@ -5,8 +5,8 @@
 // held for them (attention.ts, docs/adr/0039-a-link-to-a-fish.md); the list of fish and its search by link (list.ts,
 // search.ts); the maker and the visitor's own fish (own.ts), the pane for their links, the button that shows
 // their fish to someone (share-button.ts); food for the fish (feed-button.ts); the hint a first visit finds (hint.ts).
-// Fish come and go their ways (arrivals.ts), those made meanwhile too (news.ts), in the room the tank leaves them
-// (bounds.ts), as the page measures it (measure.ts).
+// Fish come and go their ways (arrivals.ts), those made meanwhile too (news.ts), and other creatures pass by
+// (passers/), in the room the tank leaves them (bounds.ts), as the page measures it (measure.ts).
 import { fishOf } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { langOf } from '../core/lang.ts';
@@ -39,6 +39,7 @@ import { makerParts } from './maker/maker-fields.ts';
 import { createMyLinks, myLinksParts } from './panes/my-links.ts';
 import { createPanes } from './panes/pane.ts';
 import { createOwn } from './own.ts';
+import type { Passers } from './passers/passers.ts';
 import { createParallax } from './draw/parallax.ts';
 import { followPointer } from './pointer.ts';
 import { bubbleDrawer, crumbDrawer } from './draw/bubbles-and-crumbs.ts';
@@ -331,6 +332,26 @@ export function startTank(): void {
         lang
     });
 
+    // The creatures that pass by now and then, drawn from the floor's seed as the mix is, so they move no other draw.
+    // Their script comes with the first frame after the page has arrived: none passes for a while yet, nor ever in a
+    // tank held still. If it cannot be had, none passes
+    let passers: Passers | undefined;
+    let areAsked = false;
+    const loadPassers = async () => {
+        areAsked = true;
+        const script = await import('./passers/passers.ts').catch(() => undefined);
+        passers = script?.startPassers(floorSeed, {
+            tank,
+            planes: [far, mid, near],
+            world,
+            size,
+            words: () => panes.shown()?.area() ?? wordsArea,
+            parallax,
+            mix,
+            lang
+        });
+    };
+
     const news = createNews(loadNews);
     let lightDue = 0;
     const wake = runWhileShown(
@@ -359,6 +380,8 @@ export function startTank(): void {
             // The planes ease toward the pointer, the near ones furthest
             parallax.ease(seconds);
             attention.place();
+            if (arrived && !areAsked) void loadPassers();
+            passers?.frame(seconds);
             if (now >= lightDue) {
                 light?.draw(world);
                 lightDue = now + LIGHT_EVERY;
@@ -381,10 +404,11 @@ export function startTank(): void {
             drawer.land();
             attention.meet();
         }
-        // Reduced motion turned on: no bubbles or crumbs, and the light shows its still picture
+        // Reduced motion turned on: no bubbles, crumbs or creatures passing by, and the light shows its still picture
         if (!prefersReducedMotion()) return;
         drawBubbles([]);
         drawCrumbs([]);
+        passers?.clear();
         light?.draw(world);
     });
     window.addEventListener(THEME_EVENT, () => {
@@ -409,6 +433,7 @@ export function startTank(): void {
             attention.tap(member);
             if (member) card.reveal();
         },
+        touch: (target, x, y) => passers?.touch(target, x, y) ?? false,
         feeding: () => feeder.feeding(),
         // Above the point on the near plane, where the crumbs are drawn, as it drifts
         feed: (x) => feeder.drop(x - parallax.shift(NEAR).x)

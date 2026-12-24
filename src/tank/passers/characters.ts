@@ -93,12 +93,12 @@ function outlined(hull: Hull, count: number): Glyph[] {
 }
 
 /** A hull in one character, at its middle. */
-function faced({ outline, face, tint, size = OUTLINE }: Hull): Glyph {
+function faced({ outline, face, tint, size = OUTLINE, turn = 0 }: Hull): Glyph {
     const [x, y] = [0, 1].map((axis) => {
         const all = outline.map((at) => at[axis]!);
         return (Math.min(...all) + Math.max(...all)) / 2;
     });
-    return { text: face!, x: x!, y: y!, turn: 0, size, tint };
+    return { text: face!, x: x!, y: y!, turn, size, tint };
 }
 
 /** A limb's row of characters along this line, or across it, where it bends one way or the other. */

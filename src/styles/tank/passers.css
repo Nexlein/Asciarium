@@ -1,0 +1,148 @@
+/* The creatures that pass by (src/tank/passers/, docs/adr/0077-passers-by.md): each on an element of no size, on its
+   middle, moved by its transform as a fish is; its drawing hangs over it all round */
+.passer,
+.passer-ink {
+    position: absolute;
+    left: 0;
+    top: 0;
+    will-change: transform;
+}
+
+.passer-ink {
+    pointer-events: none;
+}
+
+.passer-drawing {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: visible;
+}
+
+/* The water shows through the ink */
+.passer-ink .passer-drawing {
+    opacity: 0.8;
+}
+
+/* A shape's colour in each theme, as a facet's (tank/low-poly.css), or the page's own: an eye in characters */
+.passer-drawing path,
+.passer-drawing text {
+    color: light-dark(var(--day, var(--ink)), var(--night, var(--ink)));
+    fill: currentColor;
+}
+
+/* A line of its own colour closes each face on its neighbours: no water shows between two */
+.passer-facets path {
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-width: 0.4;
+}
+
+.passer-pixel {
+    shape-rendering: crispEdges;
+}
+
+.passer-ascii {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    text-anchor: middle;
+}
+
+/* Far off, the water shows through it, as through the fish there */
+.plane-far .passer-drawing {
+    opacity: 0.62;
+}
+
+/* What the pointer takes it by, larger than the gaps between its arms or its characters */
+.passer .passer-drawing {
+    pointer-events: auto;
+    cursor: var(--cursor-fish, auto);
+}
+
+.still .passer .passer-drawing {
+    cursor: auto;
+}
+
+/* Its own light, when it has some (--glow) */
+.passer::before {
+    --halo: light-dark(var(--halo-day), var(--halo-night));
+
+    content: '';
+    position: absolute;
+    left: calc(var(--reach) * -1.5);
+    top: calc(var(--reach) * -1.5);
+    width: calc(var(--reach) * 3);
+    height: calc(var(--reach) * 3);
+    border-radius: 50%;
+    background: radial-gradient(
+        closest-side,
+        color-mix(in oklab, var(--halo) 46%, transparent),
+        color-mix(in oklab, var(--halo) 17%, transparent) 42%,
+        color-mix(in oklab, var(--halo) 5%, transparent) 72%,
+        transparent
+    );
+    opacity: var(--glow, 0);
+    pointer-events: none;
+}
+
+/* What it says: a small pane of glass over it or under it, its point toward it (--along). Over every plane, under the
+   words and the panes; no press lands on it */
+.passer-line {
+    position: absolute;
+    left: 0;
+    top: 0;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(17rem, calc(100% - 20px));
+    margin: 0;
+    padding: 7px 13px 8px;
+    border-radius: 14px;
+    color: var(--ink);
+    font: 500 0.875rem/1.35 var(--font-sans);
+    pointer-events: none;
+    transition: opacity 0.3s var(--ease-out);
+}
+
+.passer-line::after {
+    content: '';
+    position: absolute;
+    left: clamp(14px, var(--along, 50%), calc(100% - 14px));
+    top: 100%;
+    width: 10px;
+    height: 6px;
+    margin-left: -5px;
+    background: var(--glass-edge);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.passer-line-under::after {
+    top: auto;
+    bottom: 100%;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.passer-line-away {
+    opacity: 0;
+}
+
+@starting-style {
+    .passer-line {
+        opacity: 0;
+    }
+}
+
+/* Its shades in steps of the text's colour, a hole in the window's; no halo: it would be a grey disc */
+@media (forced-colors: active) {
+    .plane .passer-drawing path,
+    .plane .passer-drawing text {
+        color: color-mix(in oklab, CanvasText var(--text-share, 100%), Canvas);
+    }
+
+    .passer::before {
+        content: none;
+    }
+
+    .passer-line::after {
+        background: CanvasText;
+    }
+}

@@ -49,10 +49,11 @@ export function shrimp(random: Random): Creature {
         drawOne(random, ['(', '[', '{', '|', ')'] as const),
         drawOne(random, ['°', 'o', '*', '@'] as const)
     ];
-    return ({ stroke, sway, tuck }) => {
-        const bend = bent + Math.sin(TURN * sway) * NOD + (CURL - bent * 0.4) * tuck;
-        // From its head back, down as it bends
-        const from = Math.PI - bend * 0.36 * (1 - tuck * 0.6);
+    return ({ stroke, sway, tuck, spread, lean }) => {
+        // Stretched out, or hunched
+        const bend = bent * (1 - 0.6 * spread) + Math.sin(TURN * sway) * NOD + (CURL - bent * 0.4) * tuck;
+        // From its head back, down as it bends, its tail higher or lower
+        const from = Math.PI - bend * 0.36 * (1 - tuck * 0.6) + lean * 0.4;
         const spine = chain([long * 0.32, 0], long * 0.78, count, (far) => from - bend * far ** 1.3 + bend * 0.1);
         const widths = spine.map((_, at) => thick * (at ? 1.06 - 0.6 * (at / count) ** 1.2 : 0.9));
         const angle = from - bend + bend * 0.1;
@@ -152,7 +153,7 @@ export function shrimp(random: Random): Creature {
             ...feelers.map(({ long: reach, rise, sweep, late }): Part => {
                 const line = chain([headX + 9, headY - thick * 0.3], reach, 7, (far) => {
                     const wave = Math.sin(TURN * (sway + late * 0.3 - far * 0.4)) * 0.22 * far;
-                    return -rise - far * sweep * (1 - tuck * 0.5) + wave;
+                    return -rise - far * sweep * (1 - tuck * 0.5) * (1 - 0.4 * spread) + wave;
                 });
                 return { kind: 'limb', tint: 'tip', line, widths: tapered(7, 0.95, 0.4), text: '~' };
             }),

@@ -8,7 +8,7 @@ import { INK, glyphsOfCreature } from './characters.ts';
 import { facesOfCreature } from './facets.ts';
 import { jellyfish } from './jellyfish.ts';
 import { octopus } from './octopus.ts';
-import { isInside } from './parts.ts';
+import { MIDWAY, isInside } from './parts.ts';
 import type { Moment, Part } from './parts.ts';
 import { pixelsOf, runsOf } from './pixels.ts';
 import { shrimp } from './shrimp.ts';
@@ -17,7 +17,7 @@ import { turtle } from './turtle.ts';
 const CREATURES = Object.entries({ octopus, shrimp, jellyfish, turtle });
 const PAINTS = tintsOf(seeded(1));
 const LIGHT = lightOf(1);
-const MOMENT: Moment = { stroke: 0.3, sway: 0.6, tuck: 0 };
+const MOMENT: Moment = { ...MIDWAY, stroke: 0.3, sway: 0.6 };
 const SQUARE = [
     [-10, -10, 0],
     [10, -10, 0],
@@ -33,11 +33,14 @@ const hull = (more: Partial<Extract<Part, { kind: 'hull' }>> = {}): Part => ({
     ...more
 });
 
-/** Moments all through a swim, drawn in or not. */
+/** Moments all through a swim, in one posture after another. */
 const MOMENTS = Array.from({ length: 24 }, (_, at): Moment => ({
+    ...MIDWAY,
     stroke: (at / 12) % 1,
     sway: at / 24,
-    tuck: at % 3 ? 0 : at / 23
+    tuck: at % 3 ? 0 : at / 23,
+    spread: Math.sin(at * 1.7),
+    lean: Math.cos(at * 2.3)
 }));
 /** Twice a shape's area, more than nothing for one that turns one way. */
 const areaOf = (points: readonly (readonly [number, number, ...unknown[]])[]) =>

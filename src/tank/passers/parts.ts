@@ -8,8 +8,8 @@ import type { Tint } from '../seabed/low-poly/tints.ts';
 
 /** A part of a creature, and what it is written in, in characters (characters.ts), nothing where only its drawings show
  * it. A hull is an outline, the first of its two characters along its top, the second along its foot, or one alone
- * (`face`), as large as told. A limb is a row of them, along it or `across` it; of two, each stands where the line
- * bends its way, or, on a wide one, on its side; the last may be another (`tip`). */
+ * (`face`), as large and as far turned, in radians, as told. A limb is a row of them, along it or `across` it; of two,
+ * each stands where the line bends its way, or, on a wide one, on its side; the last may be another (`tip`). */
 export type Part =
     /** Something round: its outline, and the points inside it that come out toward the viewer. */
     | {
@@ -20,6 +20,7 @@ export type Part =
           text?: string;
           face?: string;
           size?: number;
+          turn?: number;
       }
     /** An arm, a thread, a flipper: a line, half as wide at each of its points as told. */
     | {
@@ -37,19 +38,33 @@ export type Part =
     /** A spot, a knob. */
     | { kind: 'mark'; tint: Tint; at: Place; size: number; text?: string };
 
+/** How a creature holds itself: how far it has drawn itself in, from 0 to 1; its arms, its threads or its flippers wide
+ * open, up to 1, or held close, down to -1; its head, or what trails after it, swung one way, up to 1, or the other,
+ * down to -1; and how far the whole of it is turned, in radians, clockwise. */
+export interface Posture {
+    tuck: number;
+    spread: number;
+    lean: number;
+    tilt: number;
+}
+
 /** A moment of a creature's swim: how far into its stroke it is, and into the slower sway of what trails, each from 0
- * to 1 and round again; and how far it has drawn itself in, from 0 to 1. */
-export interface Moment {
+ * to 1 and round again; how it holds itself; and the way it looks, 1 as drawn, to its right, -1 to its left, seen more
+ * end on between the two. */
+export interface Moment extends Posture {
     stroke: number;
     sway: number;
-    tuck: number;
+    facing: number;
 }
 
 /** A creature: its parts at any moment, always the same ones in the same order. */
 export type Creature = (moment: Moment) => readonly Part[];
 
+/** Level, as it is drawn. */
+export const LEVEL: Posture = { tuck: 0, spread: 0, lean: 0, tilt: 0 };
+
 /** Midway through all a creature does: what is counted or cut once, for every moment, is at this one. */
-export const MIDWAY: Moment = { stroke: 0.5, sway: 0, tuck: 0 };
+export const MIDWAY: Moment = { stroke: 0.5, sway: 0, facing: 1, ...LEVEL };
 
 /** A whole turn. */
 export const TURN = 2 * Math.PI;

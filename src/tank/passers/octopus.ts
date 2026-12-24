@@ -68,17 +68,25 @@ export function octopus(random: Random): Creature {
         drawOne(random, ['.', "'", '*', '°', '+'] as const),
         drawOne(random, ['o', 'O', '°', '@', '0'] as const)
     ];
-    return ({ stroke, sway, tuck }) => {
+    return ({ stroke, sway, tuck, spread, lean: swung }) => {
         const push = Math.max(pushAt(stroke), tuck);
+        // Its arms open round it, or hang under it
+        const opened = 1 + spread * (spread > 0 ? 1 : 0.85);
+        const leant = lean + swung * 0.34;
         const [wide, tall] = [half * (1 - 0.12 * push), high * (1 + 0.1 * push)];
         // Its head leans, more toward its top
-        const on = ([x, y]: Place): Place => [x * wide - lean * y * tall * 0.6, y * tall];
+        const on = ([x, y]: Place): Place => [x * wide - leant * y * tall * 0.6, y * tall];
         const out = ([x, y, z]: Point): Point => [...on([x, y]), z * half];
         const arm = ({ side, long, open, curl, late }: (typeof arms)[number], back: boolean): Part[] => {
             const line = chain([side * wide * kind.waist * 0.86, -3], long * (1 + 0.12 * push), 6, (far) => {
                 const wave = Math.sin(TURN * (sway + late * 0.35 - far * 0.55)) * 0.3 * far;
-                const spread = side * open * (1 - 0.92 * push) * (1 - 0.35 * far);
-                return Math.PI / 2 - spread + (wave - Math.sign(side) * curl * far ** 2) * (1 - 0.75 * push);
+                const wayOut = side * open * opened * (1 - 0.92 * push) * (1 - 0.35 * far);
+                return (
+                    Math.PI / 2 -
+                    wayOut +
+                    swung * 0.5 * far +
+                    (wave - Math.sign(side) * curl * far ** 2) * (1 - 0.75 * push)
+                );
             });
             const widths = tapered(6, thick * (back ? 0.9 : 1), 0.7, 0.9);
             const tint = back ? 'under' : 'body';

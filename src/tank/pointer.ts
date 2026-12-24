@@ -3,8 +3,8 @@
 // a moment more to cross from one to the other (WCAG 1.4.13); a finger or a pen holds the fish nearest it with a tap,
 // and lets go with another tap; a swipe takes nothing (WCAG 2.5.2). A mouse pressed on the water lets go too, of a
 // fish held for the visitor (a link's, attention.ts). Held still (the pause, reduced motion), the water takes no ring
-// or press: they would wait, and play out once it goes again. Feeding, a press drops a pinch of food instead
-// (feed-button.ts).
+// or press: they would wait, and play out once it goes again. A creature passing by takes a press on itself first
+// (src/tank/passers/passers.ts). Feeding, a press drops a pinch of food instead (feed-button.ts).
 import { holdStill } from '../ui/motion.ts';
 import type { Member } from './world/cast.ts';
 import { ripple, tap } from './world/sim.ts';
@@ -36,6 +36,9 @@ export interface PointerHandlers {
     hover(member: Member | undefined): void;
     /** A finger or a pen tapped this fish, or the water (undefined); a mouse pressed the water. */
     press(member: Member | undefined): void;
+    /** A press on this element, at this point of the tank: whether a creature passing by takes it
+     * (src/tank/passers/passers.ts). */
+    touch(target: Element, x: number, y: number): boolean;
     /** Whether a press on the water drops a pinch of food (feed-button.ts). */
     feeding(): boolean;
     /** A pinch of food falls in above this point across, in the tank's pixels. */
@@ -68,6 +71,9 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
             if (!target.closest('.intro')) to.feed(local(event).x);
             return;
         }
+        // A creature passing by takes a press on itself
+        const { x, y } = local(event);
+        if (to.touch(target, x, y)) return;
         const mouse = event.pointerType === 'mouse';
         // The words hide the fish behind them: a press there takes none
         const member = mouse
@@ -80,7 +86,6 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
             tookFish = member !== undefined;
         } else if (!member && !target.closest('.intro')) to.press(undefined);
         if (member || holdStill()) return;
-        const { x, y } = local(event);
         tap(world, x, y);
     };
     let down: { id: number; x: number; y: number } | undefined;

@@ -19,7 +19,7 @@ const TURTLE = {
     steer: { long: [17, 24], thick: [4.8, 6.6] },
     neck: [6, 12],
     head: [10.5, 13.5],
-    held: [-9, 0],
+    up: [-9, 0],
     eye: [2.8, 3.9],
     row: { middle: [2, 2.35], by: [0.62, 0.95] },
     marks: { chance: 0.6, size: [1.8, 3.2] }
@@ -57,24 +57,26 @@ export function turtle(random: Random): Creature {
     const flipper = { long: within(random, TURTLE.flipper.long), thick: within(random, TURTLE.flipper.thick) };
     const steer = { long: within(random, TURTLE.steer.long), thick: within(random, TURTLE.steer.thick) };
     const row = { middle: within(random, TURTLE.row.middle), by: within(random, TURTLE.row.by) };
-    const [neck, size, held] = [within(random, TURTLE.neck), within(random, TURTLE.head), within(random, TURTLE.held)];
+    const [neck, size, up] = [within(random, TURTLE.neck), within(random, TURTLE.head), within(random, TURTLE.up)];
     const eye = within(random, TURTLE.eye);
     const [roof, plate, seen] = [
         drawOne(random, ['--', '~-', '^-', '=-', '"-'] as const),
         drawOne(random, ['#', 'o', '*', '%', '+', '^'] as const),
         drawOne(random, ['°', 'o', '-', '@'] as const)
     ];
-    return ({ stroke, sway, tuck }) => {
+    return ({ stroke, sway, tuck, spread, lean }) => {
         const out = 1 - tuck;
         const beat = Math.sin(TURN * stroke);
+        // Its flippers held out ahead, or swept back along its shell, where they beat less
+        const held = { middle: row.middle - 0.8 * spread, by: row.by * (1 - 0.45 * Math.abs(spread)) };
         // A flipper bends the other way from its beat, its tip after it; seen end on as it passes its shoulder
         const rowing = (from: Place, long: number, shift: number): Place[] => {
             const now = Math.sin(TURN * (stroke + shift));
             const after = Math.cos(TURN * (stroke + shift));
             const shown = long * (0.8 + 0.2 * Math.abs(now)) * (0.25 + 0.75 * out);
-            return chain(from, shown, 4, (far) => row.middle - now * row.by - after * 0.45 * far + 0.25 * far);
+            return chain(from, shown, 4, (far) => held.middle - now * held.by - after * 0.45 * far + 0.25 * far);
         };
-        const nod = held + Math.sin(TURN * sway) * 1.2;
+        const nod = up + Math.sin(TURN * sway) * 1.2 + lean * size * 0.9;
         const reach = half + (neck + size * 0.4) * out - size * 0.6 * tuck;
         const head: Place = [reach, -high * 0.22 + nod * out];
         const steering = (from: Place, shift: number): Part => ({

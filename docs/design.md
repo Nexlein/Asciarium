@@ -256,6 +256,35 @@ Fish #0 is the owner's ([ADR 0068](adr/0068-the-owner-s-fish.md)), one of a kind
 
 `src/tank/draw/line.ts` turns any fish into the characters to draw, with the bone each carries, so whatever draws a fish need not ask whose it is. The name, the tag, the gold and the visits do (`isOwners` in `shared/owner.ts`).
 
+## Creatures that pass by
+
+Now and then a large creature that is nobody's fish swims through ([ADR 0077](adr/0077-passers-by.md)): an octopus, a shrimp, a jellyfish or a turtle. Nothing about it is fixed; each part of it is drawn from its ranges (`src/tank/passers/`).
+
+<p align="center">
+    <img src="media/passing.gif" width="440" alt="Close on the water in Midnight: a pink octopus in low poly says “Lovely place. A bit damp.” in a small pane of glass over it, then, touched, darts off and leaves a cloud of violet ink that spreads and thins">
+</p>
+
+| What          | Drawn                                                                                                                                                                      | Where         |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| When          | fifteen seconds at least, then any time: at once for some visits, not in ten minutes for others                                                                            | `visits.ts`   |
+| Who           | the kind, some readier than others on a given visit; alone, in twos or threes; its plane; seldom a little one, more seldom a giant                                         | `visits.ts`   |
+| Shape         | its parts: how long, how wide, how many arms, legs, threads or plates, its marks, its eyes, its characters                                                                 | one file each |
+| Style, colour | characters, pixels or low poly by the visit's mix; the hues of the seabed's small creatures; how many poses a second                                                       | `passers.ts`  |
+| Posture       | drawn in, spread, leaning, tilted, some upside down: one as it swims, another as it rests, a new one at most stops                                                         | `habits.ts`   |
+| Way           | straight through, from place to place, in and back out, in a hurry, at home for a minute or two, a look in from the edge; its speed, its bob, how fast it turns; its edges | `crossing.ts` |
+| Line          | none, one or two, for all or its kind's own; over it or under it, clear of the words                                                                                       | `talk.ts`     |
+
+Touched, it does one of its own things, never the same twice running, and answers at times:
+
+| Kind      | What it may do                                                                       |
+| --------- | ------------------------------------------------------------------------------------ |
+| Octopus   | leaves a cloud of ink and darts off, takes other colours, waves its arms, rolls over |
+| Shrimp    | darts off backward, curls up and sinks, somersaults, hurries upward                  |
+| Jellyfish | lights up, draws in and sinks, pulses upward                                         |
+| Turtle    | draws into its shell, rolls over, blows bubbles, hurries off                         |
+
+What they say, in both languages: `src/i18n/phrases.ts`.
+
 ## Ways in and out
 
 How a fish comes into the water and leaves it: the first cast as the page arrives ([ADR 0036](adr/0036-the-page-arrives-from-above-the-water.md)), a fish swapped in or out ([ADR 0042](adr/0042-fish-come-and-go-their-ways.md)), the visitor's fish made ([ADR 0035](adr/0035-three-ways-into-the-water.md)). Each way, its timings and its place are drawn at random: in by `ENTRY.ways` (`src/tank/world/descent.ts`), out by `EXIT.ways` (`src/tank/world/exits.ts`), made by `planLaunch` (`src/tank/world/launch.ts`), each way as likely. Held still, every way ends at once. A new way: [Recipes](recipes.md#add-a-way-in-or-out).

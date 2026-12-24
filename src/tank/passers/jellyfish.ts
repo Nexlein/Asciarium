@@ -66,9 +66,13 @@ export function jellyfish(random: Random): Creature {
         drawOne(random, ['o', '*', '°', '+', "'"] as const),
         drawOne(random, ['o', '°', '.', '^'] as const)
     ];
-    return ({ stroke, sway, tuck }) => {
+    return ({ stroke, sway, tuck, spread, lean }) => {
         const push = Math.max(pushAt(stroke, 0.32), tuck);
-        const [wide, tall] = [half * (1 - 0.24 * push), high * (1 + 0.2 * push)];
+        // Flat and wide, or narrow and tall
+        const [wide, tall] = [
+            half * (1 - 0.24 * push) * (1 + 0.12 * spread),
+            high * (1 + 0.2 * push) * (1 - 0.16 * spread)
+        ];
         const out = ([x, y, z]: Point): Point => [x * wide, y * tall, z * half];
         // Its rim hangs in points or in scallops, drawn in as it closes
         const rim = Array.from({ length: scallops + 1 }, (_, at): Point => {
@@ -76,18 +80,22 @@ export function jellyfish(random: Random): Creature {
             const hang = at % 2 ? kind.rim : 0;
             return [across * wide * (0.96 - 0.1 * push), hang + (1 - across ** 2) * 3 * (1 - push), 0];
         });
-        const trail = (late: number, far: number, by: number) =>
-            Math.PI / 2 + Math.sin(TURN * (sway + late - far * 0.8)) * by * (0.35 + far) * (1 - 0.45 * push);
+        // What trails sways, streams to one side, and fans out from its middle or gathers under it
+        const trail = (late: number, far: number, by: number, across: number) =>
+            Math.PI / 2 +
+            Math.sin(TURN * (sway + late - far * 0.8)) * by * (0.35 + far) * (1 - 0.45 * push) +
+            lean * 0.8 * (0.3 + far) -
+            across * spread * 0.55;
         return [
             ...threads.map(({ across, long, thick, late }): Part => {
                 const line = chain([across * wide * 0.92, -1], long * (0.9 + 0.2 * push), 7, (far) =>
-                    trail(late * 0.4 + across * 0.2, far, 0.42)
+                    trail(late * 0.4 + across * 0.2, far, 0.42, across)
                 );
                 return { kind: 'limb', tint: 'under', line, widths: tapered(7, thick, 0.5), text: '()' };
             }),
             ...arms.map(({ across, long, thick, late }): Part => {
                 const line = chain([across * wide, -2], long * (0.92 + 0.16 * push), 6, (far) =>
-                    trail(late * 0.3, far, 0.5)
+                    trail(late * 0.3, far, 0.5, across)
                 );
                 const widths = line.map((_, at) => thick * (at % 2 ? 1 : 0.62) * (1 - 0.7 * (at / 6)));
                 return { kind: 'limb', tint: 'tip', line, widths, text: '{}' };
