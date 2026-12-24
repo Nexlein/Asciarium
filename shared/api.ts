@@ -7,6 +7,10 @@ import type { LinkError, LinkKind } from './links.ts';
 import type { NameError } from './name.ts';
 import { MINUTE_MS } from './time.ts';
 
+/** How many fish the list holds, the owner's aside: the latest, or every fish that swims while they are fewer
+ * ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */
+export const LIST_SIZE = 60;
+
 /** `GET /api/fish`: the latest fish, the highest number first. */
 export interface FishList {
     fish: Fish[];

@@ -320,8 +320,17 @@ export function startTank(): void {
             // No swap, and no newer list, while the list is open: it shows every fish swimming
             const open = list.isOpen();
             const latest = school && !open ? news.frame(now) : undefined;
+            const shown = attention.held()?.fish;
+            const empty = school?.cast.length === 0;
             const heard = latest && school?.hear(latest);
-            if (school && (school.frame(!open) || heard)) sayCast(school);
+            // Its links changed: its card again
+            if (attention.held()?.fish !== shown) attention.reshow();
+            if (school && (school.frame(!open) || heard)) {
+                // The first fish of an empty tank: the list has one to show, and the hint
+                if (empty) list.enable(false);
+                sayCast(school);
+                if (empty) attention.offerHint();
+            }
             attention.meet();
             drawBubbles(world.bubbles);
             drawCrumbs(world.crumbs);

@@ -1,5 +1,5 @@
 // Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the
-// latest fish the API sends (LIST_SIZE, server/rules.ts), and now and then one swapped for another. Plain data, no DOM.
+// latest fish the API sends (LIST_SIZE, shared/api.ts), and now and then one swapped for another. Plain data, no DOM.
 import { fishOf } from '../../../shared/api.ts';
 import type { Me, OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';

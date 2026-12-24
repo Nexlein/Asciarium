@@ -7,21 +7,23 @@ import { en } from '../src/i18n/en.ts';
 import { NEWS_WAIT } from '../src/tank/news.ts';
 import { MADE } from '../src/tank/world/school.ts';
 import { ordinary } from '../tests/fixtures.ts';
-import { answer } from './answers.ts';
+import { answer, answerFound } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { bootPaused, simWait } from './tank.ts';
 
 /** A small tank, its clock paused, and what its list answers from now on; how many times it was asked. */
-async function open(page: Page) {
+async function open(page: Page, fish = ordinary(8), path = '/') {
     await bootPaused(page, 1);
-    const list = { fish: ordinary(8) };
+    const list = { fish };
     await answer(page, list);
+    await answerFound(page, fish);
     const asked = { times: 0 };
     page.on('request', (request) => {
         if (new URL(request.url()).pathname === '/api/fish') asked.times++;
     });
-    await page.goto('/');
-    await expect(page.locator('.tank .fish')).toHaveCount(8);
+    await page.goto(path);
+    if (fish.length > 0) await expect(page.locator('.tank .fish')).toHaveCount(fish.length);
+    else await expect(page.locator('.intro-count')).toHaveText(en.tank.empty);
     await page.clock.runFor(100);
     expect(asked.times).toBe(1);
     return { list, asked };
@@ -71,6 +73,51 @@ test('a fish made elsewhere comes in by itself, its name under it for a while; o
     await page.getByRole('button', { name: en.tank.list }).click();
     await expect(page.getByRole('option', { name: 'Bulle' })).toBeVisible();
     await expect(page.getByRole('option', { name: 'Fish 5' })).toHaveCount(0);
+});
+
+test('a link taken off leaves the card that is open, which stays', async ({ page }) => {
+    const plain = ordinary(8);
+    const withLink = plain.map((fish) => (fish.number === 3 ? { ...fish, links: { github: 'nemo' } } : fish));
+    const { list, asked } = await open(page, withLink, '/?fish=3');
+    const link = page.locator('.card .fish-link');
+    await expect
+        .poll(async () => (await page.clock.runFor(1000), link.count()), { ...simWait(15), intervals: [0] })
+        .toBe(1);
+    list.fish = plain;
+    await later(page);
+    await expect.poll(() => asked.times).toBe(2);
+    await expect.poll(async () => (await page.clock.runFor(100), link.count())).toBe(0);
+    await expect(page.locator('.card .card-name')).toHaveText('Fish 3');
+});
+
+test('the first fish of an empty tank brings the button of the list with it', async ({ page }) => {
+    const { list } = await open(page, []);
+    const button = page.getByRole('button', { name: en.tank.list });
+    await expect(button).toBeHidden();
+    list.fish = ordinary(1);
+    await later(page);
+    await expect
+        .poll(async () => (await page.clock.runFor(1000), page.locator('.intro-count').textContent()), {
+            ...simWait(MADE.wait[1]),
+            intervals: [0]
+        })
+        .toBe('1 fish');
+    await expect(button).toBeVisible();
+});
+
+test('the pause puts the name of a fish just in away', async ({ page }) => {
+    const { list } = await open(page);
+    list.fish = ordinary(9);
+    await later(page);
+    const name = page.locator('.tank .fish-new');
+    await expect
+        .poll(async () => (await page.clock.runFor(1000), name.count()), {
+            ...simWait(MADE.wait[1]),
+            intervals: [0]
+        })
+        .toBe(1);
+    await page.getByRole('button', { name: en.controls.pause }).click();
+    await expect(name).toHaveCount(0);
 });
 
 test('nothing is asked while the list is open, nor while the tank is held still; then at once', async ({ page }) => {

@@ -1,6 +1,7 @@
 // The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one
 // swapped now and then, the leaving one going its way out as the new one comes its way in (Ways). No DOM here: a
 // FishDrawer draws.
+import { LIST_SIZE } from '../../../shared/api.ts';
 import type { Me, OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
 import { isOwners } from '../../../shared/owner.ts';
@@ -124,11 +125,11 @@ export interface SchoolOptions {
     ownersFrom?: number | undefined;
 }
 
-/** The numbers a list goes from and to, the owner's fish aside, which the server adds to any list; a fish between them
- * that the list leaves out swims no more, one older or newer (the edge keeps a list a while) may. */
+/** A list's first number and its last, the owner's fish aside, which the server adds to any list. A list that is not
+ * full holds every fish that swims: it goes from 0. */
 function span(list: readonly Fish[]): { from: number; to: number } {
     const numbers = list.filter((fish) => !isOwners(fish)).map(({ number }) => number);
-    return { from: Math.min(...numbers), to: Math.max(...numbers) };
+    return { from: numbers.length < LIST_SIZE ? 0 : Math.min(...numbers), to: Math.max(...numbers, 0) };
 }
 
 /** Whether a fish let in this way comes whole: past a wall, from a point or from the sky, it is seen coming; out of
@@ -218,6 +219,8 @@ export function startSchool(
     };
     let swapAt = world.t + within(world.random, SWAP_WAIT);
     let kept: string | undefined;
+    // The fish the visitor looks at, which neither a swap nor a newer list takes out
+    const watched = () => [world.held, kept];
     const owners = () => cast.find((member) => isOwners(member.fish));
     // When the owner's fish comes next, or leaves once it swims
     let ownersAt =
@@ -274,7 +277,7 @@ export function startSchool(
     const ownersVisit = (): boolean => {
         const swimming = owners();
         if (swimming) {
-            const stays = swimming.own || [world.held, kept].includes(swimming.fish.id);
+            const stays = swimming.own || watched().includes(swimming.fish.id);
             const next = stays ? undefined : relief(cast, waiting(), world.random);
             ownersAt = world.t + within(world.random, next ? VISITS.away : VISITS.stay);
             if (next) swapFor(swimming, next);
@@ -283,7 +286,7 @@ export function startSchool(
         ownersAt = world.t + within(world.random, VISITS.stay);
         const fish = waiting().find(isOwners);
         if (!fish) return false;
-        const { coming, leaving } = bringing(cast, fish, size, [world.held, kept], world.random);
+        const { coming, leaving } = bringing(cast, fish, size, watched(), world.random);
         makeRoom(leaving);
         cast.push(coming);
         enter(coming, 'own');
@@ -300,27 +303,53 @@ export function startSchool(
         const swimmer = world.fish.find((fish) => fish.id === id);
         return !!swimmer && !fades.has(id) && swims(id) && inSight(world, swimmer);
     };
-    // Whoever was the newest until now is marked so no more
-    const unmark = (former: Member | undefined) => {
-        if (!former) return;
-        former.newest = false;
-        const swimmer = world.fish.find(({ id }) => id === former.fish.id);
-        if (swimmer) swimmer.marked = false;
+    // This member marked as the newest, in the world too, or no more
+    const mark = (member: Member | undefined, newest: boolean) => {
+        if (!member) return;
+        member.newest = newest;
+        const swimmer = world.fish.find(({ id }) => id === member.fish.id);
+        if (swimmer) swimmer.marked = newest;
+    };
+    // A fish swimming that the list has first is the newest, unless one newer than the list already is
+    const markFirst = (id: string | undefined) => {
+        const first = cast.find(({ fish }) => fish.id === id);
+        const before = cast.find(({ newest }) => newest);
+        if (!first || (before && before.fish.number >= first.fish.number)) return;
+        mark(before, false);
+        mark(first, true);
     };
     // A fish made meanwhile in, as its time comes, on the middle plane, where it is seen best. True when it came
     const welcome = (): boolean => {
         madeAt = world.t + within(world.random, MADE.wait);
         const fish = made.shift();
-        if (!fish || swims(fish.id)) return false;
-        const stay = [world.held, kept, ...lately];
+        // Swimming already, or still on its way out: found by its link meanwhile, then swapped out
+        if (!fish || swims(fish.id) || fades.get(fish.id)?.leaving) return false;
+        const stay = [...watched(), ...lately];
         const { coming, leaving, former } = joining(cast, stranger(fish, world.random), size, stay, world.random);
-        unmark(former);
+        mark(former, false);
         makeRoom(leaving);
-        cast.push(coming);
+        const after = cast.findIndex((member) => !member.own && member.fish.id !== kept);
+        cast.splice(after < 0 ? cast.length : after, 0, coming);
         enter(coming);
+        // Not swapped out before its name has shown
+        swapAt = Math.max(swapAt, world.t + SWAP_WAIT[0]);
         lately = [...lately, fish.id].slice(-MADE.most);
         unnamed.add(fish.id);
         return true;
+    };
+
+    // One fish out for another, or one more where the tank has room: a fish made or shown again since the page came.
+    // True when the cast changed
+    const swap = (): boolean => {
+        const more = cast.length < size ? relief(cast, waiting(), world.random) : undefined;
+        if (more) {
+            cast.push(more);
+            enter(more);
+            return true;
+        }
+        const drawn = nextSwap(cast, waiting(), watched(), world.random);
+        if (drawn) swapFor(drawn.leaving, drawn.coming);
+        return drawn !== undefined;
     };
 
     return {
@@ -332,21 +361,33 @@ export function startSchool(
             // Its links may have changed; the visitor's own fish is theirs to change here (own.ts)
             for (const member of cast) {
                 const fish = member.own ? undefined : listed.get(member.fish.id);
-                if (fish) member.fish = { ...fish, dress: member.fish.dress };
+                if (fish && JSON.stringify(fish.links) !== JSON.stringify(member.fish.links))
+                    member.fish = { ...fish, dress: member.fish.dress };
             }
+            // Neither older than this list goes nor newer than the ones before it, which it may miss: it swims no more
             const gone = cast.filter(
-                ({ own, fish: { id, number } }) =>
-                    !own && number >= from && number <= to && !listed.has(id) && ![world.held, kept].includes(id)
+                ({ own, fish }) =>
+                    !own &&
+                    !isOwners(fish) &&
+                    fish.number >= from &&
+                    fish.number <= highest &&
+                    !listed.has(fish.id) &&
+                    !watched().includes(fish.id)
             );
             const since = pool.filter((fish) => fish.number > highest && !swims(fish.id)).toReversed();
             if (made.length === 0 && since.length > 0) madeAt = world.t + within(world.random, MADE.wait);
             made = [...made.filter(({ id }) => listed.has(id)), ...since].slice(-MADE.most);
             highest = Math.max(highest, to);
+            // The newest gone, the one that now is takes its place, if it does not swim yet
+            const first = list.find((fish) => !isOwners(fish))?.id;
             for (const member of gone) {
-                const next = relief(cast, waiting(), world.random);
+                const heir = member.newest && waiting().find(({ id }) => id === first && !swims(id));
+                const next = heir ? stranger(heir, world.random) : relief(cast, waiting(), world.random);
+                mark(member, false);
                 if (next) swapFor(member, next);
                 else makeRoom(member);
             }
+            markFirst(first);
             return gone.length > 0;
         },
         frame(swapping) {
@@ -368,9 +409,7 @@ export function startSchool(
             else if (made.length > 0 && world.t >= madeAt) changed = welcome();
             else if (world.t >= swapAt) {
                 swapAt = world.t + within(world.random, SWAP_WAIT);
-                const swap = nextSwap(cast, waiting(), [world.held, kept], world.random);
-                if (swap) swapFor(swap.leaving, swap.coming);
-                changed = swap !== undefined;
+                changed = swap();
             }
             draw();
             for (const id of unnamed) {
@@ -394,8 +433,8 @@ export function startSchool(
         arrive(mine, from) {
             for (const member of cast.filter(({ own }) => own)) leave(member.fish.id);
             leave(mine.fish.id);
-            const { coming, leaving, former } = arrival(cast, mine, size, [world.held, kept], world.random);
-            unmark(former);
+            const { coming, leaving, former } = arrival(cast, mine, size, watched(), world.random);
+            mark(former, false);
             makeRoom(leaving);
             cast.unshift(coming);
             comeIn(coming, from);
@@ -407,7 +446,7 @@ export function startSchool(
                 fades.delete(fish.id);
                 drop(fish.id);
             }
-            const { coming, leaving } = bringing(cast, fish, size, [world.held, kept], world.random);
+            const { coming, leaving } = bringing(cast, fish, size, watched(), world.random);
             coming.reported = reportedIds.has(fish.id);
             makeRoom(leaving);
             cast.unshift(coming);

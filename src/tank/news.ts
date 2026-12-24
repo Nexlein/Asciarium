@@ -6,8 +6,9 @@ import type { Fish } from '../../shared/fish.ts';
 import { within } from './world/chance.ts';
 
 /** Seconds between an answer and the next request, drawn between these; twice as long after each failure in a row, up
- * to `FAILURES_MOST` of them. The edge keeps the list 15 seconds (LIST_CACHE, server/rules.ts). */
-export const NEWS_WAIT = [60, 120] as const;
+ * to `FAILURES_MOST` of them. Longer than the edge keeps a list (LIST_CACHE, server/rules.ts), so an answer is never
+ * older than the one before it, and a fish missing from it swims no more (School.hear). */
+export const NEWS_WAIT = [90, 180] as const;
 const FAILURES_MOST = 4;
 /** Seconds without a move, a press or a key after which nothing is asked, until the visitor is back. */
 export const ALONE_AFTER = 600;
@@ -22,8 +23,8 @@ export interface News {
 }
 
 export function createNews(ask: () => Promise<Fish[]>, random: () => number = Math.random): News {
+    // When the next request goes: drawn by the frame after an answer, never while one is on its way
     let due: number | undefined;
-    let asking = false;
     let failures = 0;
     let answer: Fish[] | undefined;
     // Dated by the next frame, on its clock: no frame runs while the page is hidden
@@ -38,14 +39,13 @@ export function createNews(ask: () => Promise<Fish[]>, random: () => number = Ma
             { passive: true }
         );
     const load = async () => {
-        asking = true;
+        due = Infinity;
         try {
             answer = await ask();
             failures = 0;
         } catch {
             failures = Math.min(failures + 1, FAILURES_MOST);
         }
-        asking = false;
         due = undefined;
     };
     return {
@@ -55,7 +55,7 @@ export function createNews(ask: () => Promise<Fish[]>, random: () => number = Ma
                 stirredAt = now;
             }
             due ??= now + within(random, NEWS_WAIT) * 1000 * 2 ** failures;
-            if (!asking && now >= due && now - stirredAt < ALONE_AFTER * 1000) void load();
+            if (now >= due && now - stirredAt < ALONE_AFTER * 1000) void load();
             const heard = answer;
             answer = undefined;
             return heard;

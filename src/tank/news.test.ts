@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LIST_CACHE } from '../../server/rules.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { ordinary } from '../../tests/fixtures.ts';
 import { ALONE_AFTER, createNews, NEWS_WAIT } from './news.ts';
@@ -44,6 +45,12 @@ describe('the list asked again', () => {
         expect(ask).toHaveBeenCalledTimes(1);
         await frame(answered + wait);
         expect(ask).toHaveBeenCalledTimes(2);
+    });
+
+    it('waits longer than the edge keeps a list, so none is older than the one before it (School.hear)', () => {
+        const kept = [...LIST_CACHE.matchAll(/(?:s-maxage|stale-while-revalidate)=(\d+)/g)].map(([, s]) => Number(s));
+        expect(kept).toHaveLength(2);
+        expect(SHORTEST).toBeGreaterThan(kept[0]! + kept[1]!);
     });
 
     it('is asked for once at a time, however slow the answer', async () => {

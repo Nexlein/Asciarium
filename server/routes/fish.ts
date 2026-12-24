@@ -3,7 +3,7 @@
 // [ADR 0007](../../docs/adr/0007-no-captcha.md): a refused fish costs no command.
 import { randomUUID } from 'node:crypto';
 import type { Created, FishList, FoundFish } from '../../shared/api.ts';
-import { FOUND_PATH, TOKEN_MAX_AGE_MS } from '../../shared/api.ts';
+import { FOUND_PATH, LIST_SIZE, TOKEN_MAX_AGE_MS } from '../../shared/api.ts';
 import { readFishNumber, readParts } from '../../shared/fish.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { checkName } from '../../shared/name.ts';
@@ -14,7 +14,7 @@ import { fail, json, readWrite, refuseUncached } from '../http.ts';
 import { limitFish } from '../limits.ts';
 import { ownersLink, sentLinks } from '../links.ts';
 import { clientNetworks } from '../network.ts';
-import { LIST_CACHE, LIST_SIZE, MISSING_CACHE, OWNERS_KEPT_MS, OWNERS_RETRY_MS } from '../rules.ts';
+import { LIST_CACHE, MISSING_CACHE, OWNERS_KEPT_MS, OWNERS_RETRY_MS } from '../rules.ts';
 import type { Route } from '../serve.ts';
 import type { Settings } from '../settings.ts';
 import { StoreUnavailable } from '../store/store.ts';
