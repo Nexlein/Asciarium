@@ -335,7 +335,7 @@ export function cockle(random: Random): Figure {
                 }
             }
         ],
-        faces: 'front',
+        facing: 'front',
         sinks: Math.floor(rows.length * SINKS.cockle)
     };
 }
@@ -360,7 +360,7 @@ export function spiral(random: Random): Figure {
                 tones: { o: { l: 0.35, c: 0.066 }, l: { l: 0.92, c: 0.061, turn: 4 }, s: { l: 0.72, c: 0.111 } }
             }
         ],
-        faces: 'left',
+        facing: 'left',
         sinks: Math.floor(rows.length * SINKS.spiral)
     };
 }
@@ -399,7 +399,7 @@ export function scallop(random: Random): Figure {
                 tones: { o: { l: 0.38, c: 0.101 }, l: { l: 0.89, c: 0.087, turn: 7 }, s: { l: 0.73, c: 0.151 } }
             }
         ],
-        faces: 'front',
+        facing: 'front',
         sinks: Math.floor(rows.length * SINKS.scallop)
     };
 }
@@ -458,7 +458,7 @@ export function clam(random: Random): Figure {
             }
         ],
         fixed: { d: '#3a2018', w: '#fffaf0' },
-        faces: 'front'
+        facing: 'front'
     };
 }
 
@@ -504,7 +504,7 @@ export function urchin(random: Random): Figure {
                 }
             }
         ],
-        faces: 'front'
+        facing: 'front'
     };
 }
 
@@ -549,7 +549,7 @@ export function anchor(random: Random): Figure {
                 tones: { o: { l: 0.29, c: 0.026 }, m: { l: 0.54, c: 0.049 }, l: { l: 0.71, c: 0.049 } }
             }
         ],
-        faces: 'front',
+        facing: 'front',
         sinks: Math.floor(rows.length * SINKS.anchor)
     };
 }
@@ -595,7 +595,7 @@ export function snail(random: Random): Figure {
             },
             { hues: [[60, 117]], tones: { b: { l: 0.8, c: 0.029 } } }
         ],
-        faces: 'left'
+        facing: 'left'
     };
 }
 
@@ -649,7 +649,7 @@ export function hermit(random: Random): Figure {
             { hues: [[9, 88]], tones: { r: { l: 0.69, c: 0.177 } } }
         ],
         fixed: { w: '#ffffff', k: '#111111' },
-        faces: 'left'
+        facing: 'left'
     };
 }
 
@@ -751,7 +751,7 @@ export function crab(random: Random): Figure {
             }
         ],
         fixed: { w: '#ffffff', k: '#111111' },
-        faces: 'front'
+        facing: 'front'
     };
 }
 
@@ -817,7 +817,7 @@ export function seahorse(random: Random): Figure {
                 }
             }
         ],
-        faces: 'right'
+        facing: 'right'
     };
 }
 
@@ -1045,7 +1045,7 @@ export function shrimp(random: Random): Figure {
                 }
             }
         ],
-        faces: 'left'
+        facing: 'left'
     };
 }
 
@@ -1130,7 +1130,7 @@ export function bottle(random: Random): Figure {
             ...(corked ? { c: '#c08a4a', C: '#7a4e22' } : {}),
             ...(message ? { p: '#f6ecd2', P: '#d8c69c' } : {})
         },
-        faces: 'front',
+        facing: 'front',
         // Up to a third of it under the sand
         sinks: Math.floor(rows.length * SINKS.bottle)
     };
@@ -1176,7 +1176,7 @@ export function chest(random: Random): Figure {
             { hues: [[18, 42]], tones: { o: { l: 0.25, c: 0.05 }, w: { l: 0.5, c: 0.09 }, W: { l: 0.38, c: 0.07 } } }
         ],
         fixed: GOLD,
-        faces: 'front',
+        facing: 'front',
         // Up to half its box under the sand
         sinks: Math.floor(body / 2)
     };
@@ -1214,7 +1214,7 @@ export function pebbles(random: Random): Figure {
                 tones: { o: { l: 0.34, c: 0.02 }, l: { l: 0.85, c: 0.03 }, s: { l: 0.65, c: 0.04 } }
             }
         ],
-        faces: 'front',
+        facing: 'front',
         // The shortest one's lit middle always shows
         sinks: Math.floor((Math.min(...ovals.map((oval) => oval.length)) - 1) / 2)
     };

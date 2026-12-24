@@ -1,6 +1,6 @@
 # ADR 0032: ASCII and pixel art, mixed
 
-- Status: Accepted
+- Status: Superseded by [ADR 0076](0076-low-poly-on-the-seabed.md), partly: how the mix is drawn, and which things come in which style
 - Date: 2026-12-12
 - Links: [ADR 0029](0029-small-creatures-are-pixel-art.md), [ADR 0030](0030-the-decor-is-generated-from-rules.md), [ADR 0028](0028-the-seabed-is-drawn-at-random.md), [ADR 0010](0010-accessibility-and-motion.md)
 

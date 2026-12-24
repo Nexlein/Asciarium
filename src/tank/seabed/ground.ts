@@ -22,6 +22,9 @@ export interface Ground {
      * behind, but for the sand line under its water; a cell under the sand line stays sand, unless `buried` lets it
      * through. */
     stamp(sprite: Sprite, col: number, row: number, buried?: boolean): void;
+    /** Something drawn apart from the grid stands over `width` columns from `col`, its top in this row: what comes
+     * after keeps clear of it as of what is stamped. */
+    cover(col: number, width: number, row: number): void;
     /** Levels the sand under `width` columns from `col` to their mean height, the sand either side easing back to the
      * dunes; a piece then stands there. Leaves what already stands, and the sand under it, as it is. */
     settle(col: number, width: number): void;
@@ -166,6 +169,9 @@ export function createGround(cols: number, rows: number, random: Random, grains:
                     if (line[j]!.ch !== ' ') top[x] = Math.max(top[x]!, y);
                 }
             });
+        },
+        cover(col, width, row) {
+            for (const x of span(col, width)) if (x >= 0 && x < cols) top[x] = Math.max(top[x]!, row);
         },
         settle(col, width) {
             const patch = span(col, width).filter(free);

@@ -7,6 +7,10 @@ import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { QUIET, TEXT_SPACING, addRules, seedRandom } from './tank.ts';
 
+/** A fixed draw whose floor holds something of every style on a wide screen, whatever its font's width: things and
+ * motifs in pixels and in low poly. */
+const EVERY_STYLE = 0.49;
+
 /** The seabed's characters, as text; how many columns its rows hold, how wide they are drawn, and how wide the floor's
  * plane is. */
 const floor = (page: Page) =>
@@ -187,7 +191,7 @@ test('the seabed is hidden from assistive tech, and a footer link’s ring is in
     await page.goto('/');
     await expect(page.locator('.seabed-grid')).toBeAttached();
     const hidden = await page.evaluate(() =>
-        [...document.querySelectorAll('.seabed, .seabed-back, .seabed-sediment, .seabed-pixels')].every((part) =>
+        [...document.querySelectorAll('.seabed, .seabed-back, .seabed-sediment, .seabed svg')].every((part) =>
             part.closest('[aria-hidden="true"]')
         )
     );
@@ -224,36 +228,43 @@ test('in forced colours, the sand and the footer lie on the page’s own ground'
     expect(grounds[0]).toMatch(/^none rgb\(/);
 });
 
-test('a motif in pixels draws its tones lighter and darker, and in forced colours all in its character’s one colour', async ({
+test('a motif draws its tones lighter and darker, and in forced colours all in its character’s one colour', async ({
     page
 }) => {
-    // The floor of one seed on a wide screen, which draws it with motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md);
-    // a phone's narrower floor may hold none
-    await seedRandom(page);
+    // The floor of one seed on a wide screen, which draws it with motifs in pixels and in low poly
+    // (docs/adr/0032-ascii-and-pixel-art-mixed.md, docs/adr/0076-low-poly-on-the-seabed.md); a phone's narrower floor
+    // may hold none
+    await seedRandom(page, EVERY_STYLE);
     await page.setViewportSize({ width: 1440, height: 900 });
     const fills = () =>
         page.evaluate(() =>
-            [...document.querySelectorAll<SVGSVGElement>('.seabed svg.motif')].map((motif) => ({
-                colour: getComputedStyle(motif).color,
-                fills: [...new Set([...motif.querySelectorAll('path')].map((path) => getComputedStyle(path).fill))]
-            }))
+            [...document.querySelectorAll<SVGSVGElement>('.seabed svg.motif, .seabed-sediment svg.motif')].map(
+                (motif) => ({
+                    isCut: motif.classList.contains('motif-facets'),
+                    colour: getComputedStyle(motif).color,
+                    fills: [...new Set([...motif.querySelectorAll('path')].map((path) => getComputedStyle(path).fill))]
+                })
+            )
         );
     await page.goto('/');
     await expect(page.locator('.seabed svg.motif').first()).toBeAttached();
-    expect((await fills()).some(({ fills: tones }) => tones.length > 1)).toBe(true);
+    for (const style of [false, true])
+        expect((await fills()).some(({ isCut, fills: tones }) => isCut === style && tones.length > 1)).toBe(true);
     await page.emulateMedia({ forcedColors: 'active' });
-    for (const { colour, fills: tones } of await fills()) expect(tones).toEqual([colour]);
+    await expect
+        .poll(async () => (await fills()).filter(({ colour, fills: tones }) => tones.join() !== colour))
+        .toEqual([]);
 });
 
 test('pixel art is drawn as square pixels, a path per letter, sized from its rows (src/tank/pixel-art/svg.ts)', async ({
     page
 }) => {
-    await seedRandom(page);
+    await seedRandom(page, EVERY_STYLE);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
     await expect(page.locator('.seabed svg.motif').first()).toBeAttached();
     const drawings = await page.evaluate(() =>
-        [...document.querySelectorAll<SVGSVGElement>('svg.motif, svg.seabed-pixels')].map((svg) => {
+        [...document.querySelectorAll<SVGSVGElement>('svg.motif:not(.motif-facets), svg.seabed-pixels')].map((svg) => {
             const [, , across, down] = svg.getAttribute('viewBox')!.split(' ').map(Number);
             const paths = [...svg.querySelectorAll('path')];
             return {
@@ -278,6 +289,65 @@ test('pixel art is drawn as square pixels, a path per letter, sized from its row
         expect(new Set(letters).size).toBe(letters.length);
         for (const letter of letters) expect(letter).toMatch(/^(motif-(light|dark|tip))?\|currentColor$/);
     }
+});
+
+test('low poly is drawn as flat faces, a pixel a unit, closed by lines of their own colour, in its tones by theme and in shades of grey in forced colours (src/tank/low-poly/svg.ts)', async ({
+    page
+}) => {
+    await seedRandom(page, EVERY_STYLE);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/');
+    await expect(page.locator('.seabed .facet').first()).toBeAttached();
+    const drawings = () =>
+        page.evaluate(() =>
+            [...document.querySelectorAll<SVGSVGElement>('.seabed svg:has(> .facet)')].map((svg) => {
+                const [, , across, down] = svg.getAttribute('viewBox')!.split(' ').map(Number);
+                const paths = [...svg.querySelectorAll<SVGPathElement>('.facet')];
+                const styles = paths.map((path) => getComputedStyle(path));
+                return {
+                    scale: [Number(svg.getAttribute('width')) / across!, Number(svg.getAttribute('height')) / down!],
+                    hidden: svg.getAttribute('aria-hidden'),
+                    rendering: getComputedStyle(svg).shapeRendering,
+                    shapes: paths.every((path) => /^(M[\d. -]+(L[\d. -]+){2,}z)+$/.test(path.getAttribute('d')!)),
+                    closed: styles.every(({ fill, stroke }) => fill === stroke),
+                    fills: styles.map(({ fill }) => fill),
+                    inks: styles.map((style) => ({
+                        share: style.getPropertyValue('--text-share'),
+                        fill: style.fill
+                    }))
+                };
+            })
+        );
+    const night = await drawings();
+    // Creatures, a reef's or a garden's pieces, an anemone's tentacles, eyes: several of them
+    expect(night.length).toBeGreaterThan(5);
+    for (const { scale, hidden, rendering, shapes, closed, fills } of night) {
+        expect(scale).toEqual([1, 1]);
+        expect(hidden).toBe('true');
+        expect(rendering).toBe('auto');
+        expect(shapes).toBe(true);
+        expect(closed).toBe(true);
+        expect(new Set(fills).size).toBeGreaterThan(1);
+    }
+    // A media change reaches the page a moment later: each reading waits for its own
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect
+        .poll(async () => (await drawings()).filter(({ fills }, at) => fills.join() === night[at]?.fills.join()))
+        .toEqual([]);
+    const day = await drawings();
+    expect(day.map(({ fills }) => fills.length)).toEqual(night.map(({ fills }) => fills.length));
+    await page.emulateMedia({ forcedColors: 'active' });
+    // One shade for each share of the text's colour, whatever the thing
+    const shades = async () => {
+        const inks = Map.groupBy(
+            (await drawings()).flatMap((drawing) => drawing.inks),
+            ({ share }) => share
+        );
+        return [...inks.values()].map((same) => new Set(same.map(({ fill }) => fill)).size);
+    };
+    await expect.poll(async () => new Set(await shades())).toEqual(new Set([1]));
+    expect((await shades()).length).toBeGreaterThan(3);
 });
 
 test('the seabed keeps its own spacing under the visitor’s text spacing, its characters on their columns', async ({
@@ -324,7 +394,7 @@ test.describe('with reduced motion', () => {
                 const width = document.documentElement.clientWidth;
                 return [
                     ...document.querySelectorAll(
-                        '.seabed > .seabed-pixels:not(.seabed-seahorse), .seabed-shrimp > :first-child, .seabed-chest > :first-child'
+                        '.seabed > svg:not(.seabed-seahorse), .seabed-shrimp > :first-child, .seabed-chest > :first-child'
                     )
                 ]
                     .map((element) => element.getBoundingClientRect())

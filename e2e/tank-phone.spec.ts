@@ -70,7 +70,7 @@ for (const { path, own, size } of [
         // Under the pause no descent lays the tank out again once the fish are in: they must take the words as they are
         await pauseFirst(page);
         // A fish of this seed swims as high as the water goes
-        await seedSequence(page, 2);
+        await seedSequence(page, 11);
         const fish = ordinary(24);
         await answer(page, { fish }, own ? fish[2] : undefined);
         await page.route('**/api/fish', async (route) => {
@@ -95,7 +95,7 @@ test("a button that comes in late, the visitor's fish asked again, takes its row
     // Narrower than a row holds, so the button brings one more
     await page.setViewportSize({ width: 340, height: 664 });
     await pauseFirst(page);
-    await seedSequence(page, 7);
+    await seedSequence(page, 11);
     await answer(page, { fish: ordinary(24) });
     const known = Promise.withResolvers<void>();
     await page.route('**/api/me', async (route) => {

@@ -83,4 +83,19 @@ describe('createGround', () => {
         expect(ground.highest(55, 6)).toBe(line);
         expect(ground.highest(55, 8)).toBe(line + 2);
     });
+
+    it('counts what is drawn apart from the grid as the highest thing over its span, and leaves the grid as it is', () => {
+        const ground = createGround(COLS, 24, seeded(3), GRAINS);
+        const before = ground.grid.map((line) => [...line]);
+        const line = ground.surface(60);
+        ground.cover(60, 3, line + 5);
+        expect(ground.highest(60, 1)).toBe(line + 5);
+        expect(ground.highest(62, 1)).toBe(line + 5);
+        expect(ground.highest(63, 1)).toBeLessThan(line + 5);
+        // Lower than what is there, or past the floor's side: nothing changes
+        ground.cover(60, 3, line);
+        ground.cover(COLS - 1, 4, line + 5);
+        expect(ground.highest(61, 1)).toBe(line + 5);
+        expect(ground.grid).toEqual(before);
+    });
 });

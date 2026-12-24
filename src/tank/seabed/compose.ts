@@ -12,20 +12,21 @@ import { drawCount, drawNear, drawOne, drawUpTo, drawWeighted, seeded, shuffled,
 import type { Range } from '../world/chance.ts';
 import { styler } from '../world/mix.ts';
 import type { Mix } from '../world/mix.ts';
+import * as facetMotifs from './low-poly/motifs.ts';
 import * as motifs from './motifs.ts';
 import { BUDGET } from './budget.ts';
 import type { Budget } from './budget.ts';
 import { GRID, blank } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { createGround, farDunes } from './ground.ts';
-import { crab, hermit } from './figures.ts';
-import { dress } from './pixels.ts';
+import { dress } from './looks.ts';
 import { trinket } from './pieces.ts';
 import {
     ANEMONE,
     anemoneBed,
     creature,
     garden,
+    made,
     meadow,
     posy,
     reef,
@@ -53,16 +54,17 @@ const SMALL = { star, posy, trinket: trinketPart } as const;
 /** Sets the twins' sequence apart from the hues', seeded the same. */
 const TWIN_SALT = 0x51ed_270b;
 
-/** The floor of a tank `cols` characters wide, on this screen, drawn with `random`, its columns `cell` pixels wide,
- * what may be drawn in characters or pixels drawn by the visit's `mix`. */
+/** The floor of a tank `cols` characters wide, on this screen, drawn with `random`, its columns `cell` pixels wide;
+ * `mix` says how readily each thing comes in each of its styles. */
 export function composeSeabed(cols: number, screen: Screen, random: () => number, cell: number, mix: Mix): Seabed {
     const budget = BUDGET[screen];
     // Drawn first, so the shapes after it are the same whatever the hues draw
     const seed = Math.floor(random() * 2 ** 31);
     const paint = seeded(seed);
-    // Each piece's style, from the twins' sequence: in characters once the floor holds the most it may otherwise
+    // Each piece's style, from the twins' sequence: in characters, if it has any, once the floor holds the most it may
+    // otherwise
     const twin = seeded(seed ^ TWIN_SALT);
-    const styles = styler(mix, twin, budget.pixels);
+    const styles = styler(mix, twin, budget.drawn);
     const { style } = styles;
     // A part measured, and the room its styles spent, given back if it is never laid
     const measured = (make: () => Part) => {
@@ -171,7 +173,7 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     };
     // Now and then a shrimp, walking or curled up still, and a hermit crab, each somewhere it fits
     if (random() < budget.chance.shrimp) layOpen(measured(() => shrimpPart(lay)));
-    if (random() < budget.chance.hermit) layOpen(measured(() => creature(lay, hermit(random), seabed.hermits)));
+    if (random() < budget.chance.hermit) layOpen(measured(() => creature(lay, made(lay, 'hermit'), seabed.hermits)));
     // Small things: a starfish, a few flowers, pebbles or a shell, each by its share, in one draw
     const { per100, shares } = budget.trinkets;
     const small = keysOf(SMALL).map((kind) => ({ weight: shares[kind], kind }));
@@ -181,7 +183,7 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     }
 
     if (random() < budget.chance.crab)
-        seabed.crab = { tempo: random(), leftward: random() < 0.5, look: dress(crab(random), paint) };
+        seabed.crab = { tempo: random(), leftward: random() < 0.5, look: dress(made(lay, 'crab'), paint) };
     seabed.sediment = sediment(cols, lay);
     chooseMoving(seabed, budget, seen, random);
     return seabed;
@@ -203,7 +205,7 @@ function spread(scenes: Part[], cols: number, edge: number, random: () => number
 }
 
 /** The footer's sand: grains thickening downwards, and a few shells buried in it, in characters or a motif in
- * pixels; one that would lie on another is left out, before its style is drawn. */
+ * pixels or in low poly; one that would lie on another is left out, before its style is drawn. */
 function sediment(cols: number, { random, twin, style, budget }: Lay): Sprite {
     const sprite = blank(SEDIMENT.rows, cols);
     const { from, deeper } = budget.grains.sediment;
@@ -219,8 +221,11 @@ function sediment(cols: number, { random, twin, style, budget }: Lay): Sprite {
         const line = sprite[1 + drawUpTo(random, SEDIMENT.rows - 2)]!;
         const col = drawUpTo(random, cols - cells.length);
         if (line.slice(col, col + cells.length).some(({ cls }) => cls === 'fossil')) continue;
-        if (style(['ascii', 'pixel']) === 'pixel') {
-            const motif = cells[0]!.cls === 'shell' ? motifs.shell(twin) : motifs.bead(twin);
+        const drawnAs = style(['ascii', 'pixel', 'facets']);
+        if (drawnAs !== 'ascii') {
+            const [shell, bead] =
+                drawnAs === 'pixel' ? [motifs.shell, motifs.bead] : [facetMotifs.shell, facetMotifs.pebble];
+            const motif = (cells[0]!.cls === 'shell' ? shell : bead)(twin);
             line[col] = { ch: cells[0]!.ch, cls: 'fossil', motif };
         } else cells.forEach(({ ch }, j) => (line[col + j] = { ch, cls: 'fossil' }));
     }

@@ -51,6 +51,19 @@ export const near = (random: Random, [x, y, z]: Point, by: number): Point => [
     z + (random() - 0.5) * by
 ];
 
+/** A point `far` from another, at this angle, `out` toward the viewer. */
+export const roundAt = ([x, y]: readonly [number, number], angle: number, far: number, out = 0): Point => [
+    x + Math.cos(angle) * far,
+    y + Math.sin(angle) * far,
+    out
+];
+
+/** Faces, each of their points moved. */
+export const moved = <Colour extends string>(
+    faces: readonly Face<Colour>[],
+    to: (point: Point) => Point
+): Face<Colour>[] => faces.map((face) => ({ ...face, points: face.points.map(to) }));
+
 /** Four points in order round them, which need not lie flat: two triangles. */
 export const quad = (a: Point, b: Point, c: Point, d: Point): Point[][] => [
     [a, b, c],
@@ -103,18 +116,22 @@ export function overlap(a: readonly Point[], b: readonly Point[]): boolean {
 
 type Triangle = readonly [Point, Point, Point];
 
-/** Whether a point lies in a triangle whose points go round clockwise, its sides included. */
-const isIn = (point: Point, [a, b, c]: Triangle): boolean =>
-    [turning([a, b, point]), turning([b, c, point]), turning([c, a, point])].every((way) => way >= 0);
+/** What rounding may put a point off a side it is on by, as the size of the triangle they make. */
+const HAIR = 1e-9;
 
-/** Whether a point lies in the circle through a triangle's, which go round clockwise. */
+/** Whether a point lies in a triangle whose points go round clockwise, its sides included, or off one by `hair`. */
+const isIn = (point: Point, [a, b, c]: Triangle, hair = 0): boolean =>
+    [turning([a, b, point]), turning([b, c, point]), turning([c, a, point])].every((way) => way >= -hair);
+
+/** Whether a point lies in the circle through a triangle's, which go round clockwise: by more than rounding, which
+ * grows with their size, or two triangles on one circle would be turned for ever. */
 function isWithin([x, y]: Point, [a, b, c]: Triangle): boolean {
     const [p, q, r] = [a, b, c].map(([px, py]) => ({ x: px - x, y: py - y, far: (px - x) ** 2 + (py - y) ** 2 }));
     return (
         p!.far * (q!.x * r!.y - r!.x * q!.y) -
             q!.far * (p!.x * r!.y - r!.x * p!.y) +
             r!.far * (p!.x * q!.y - q!.x * p!.y) >
-        1e-7
+        1e-12 * (p!.far + q!.far + r!.far) ** 2
     );
 }
 
@@ -137,8 +154,7 @@ function ears(outline: readonly Point[]): Triangle[] {
 }
 
 /** The two triangles either side of a side they share, cut the other way across, if one's circle holds the other's
- * point: always, where one is a line, a point on the other's side. None where they make a hollow shape, nor along the
- * outline, which one alone holds. */
+ * point. None where they make a hollow shape, nor along the outline, which one alone holds. */
 function turned(one: Triangle, other: Triangle): [Triangle, Triangle] | undefined {
     for (const at of [0, 1, 2]) {
         const [a, b, c] = [one[at]!, one[(at + 1) % 3]!, one[(at + 2) % 3]!];
@@ -158,13 +174,21 @@ function turned(one: Triangle, other: Triangle): [Triangle, Triangle] | undefine
 /** An outline cut in triangles between its corners and the points inside it, as far from long and thin as they can be
  * (Delaunay's, held to the outline): they cover it all, once, whatever its hollows. A point outside it is left out. */
 export function mesh(outline: readonly Point[], inside: readonly Point[]): Triangle[] {
-    const cut = ears(outline);
-    for (const point of inside) {
-        const at = cut.findIndex((shape) => isIn(point, shape));
-        if (at < 0) continue;
-        const [a, b, c] = cut[at]!;
-        cut.splice(at, 1, [a, b, point], [b, c, point], [c, a, point]);
-    }
+    // Each point cuts the triangle it is in, or both it is on the side of
+    const cut = inside.reduce(
+        (shapes, point) =>
+            shapes.flatMap((shape) => {
+                if (!isIn(point, shape, HAIR)) return [shape];
+                const [a, b, c] = shape;
+                const pieces: Triangle[] = [
+                    [a, b, point],
+                    [b, c, point],
+                    [c, a, point]
+                ];
+                return pieces.filter((piece) => turning(piece) > HAIR);
+            }),
+        ears(outline)
+    );
     // Turned two by two till none is better the other way
     for (let one = 0; one < cut.length; one++)
         for (let other = 0; other < one; other++) {

@@ -1,13 +1,15 @@
 // The seabed's drawings: characters on a grid, each with the classes that colour it (src/styles/seabed.css) and, for a
-// living thing, a hue of its own (docs/adr/0028-the-seabed-is-drawn-at-random.md); now and then a pixel motif in a
-// character's place (docs/adr/0032-ascii-and-pixel-art-mixed.md). Pure: no page, no randomness.
+// living thing, a hue of its own (docs/adr/0028-the-seabed-is-drawn-at-random.md); now and then a motif in a
+// character's place, in pixels (docs/adr/0032-ascii-and-pixel-art-mixed.md) or in low poly
+// (docs/adr/0076-low-poly-on-the-seabed.md). Pure: no page, no randomness.
+import type { Motif } from '../low-poly/motifs.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 
 /** The grid's type: 12 px characters on 12 px rows, so box lines join, its foot this far over its plane's. A column
  * is the mono font's advance wide, 7.2 px by its metrics, which some systems round down to 7 px: the page measures it
- * (src/tank/seabed/seabed.ts). The composer sizes the pixel creatures against the narrower of that and `narrowest`,
- * so none runs past the columns it takes, whatever font draws them (src/tank/seabed/pixels.ts). */
+ * (src/tank/seabed/seabed.ts). The composer sizes what is drawn against the narrower of that and `narrowest`,
+ * so none runs past the columns it takes, whatever font draws them (src/tank/seabed/looks.ts). */
 export const GRID = { line: 12, base: 20, narrowest: 7 } as const;
 
 /** How many whole pixels a character's place holds: across the narrowest column, and up a row. */
@@ -17,15 +19,18 @@ export const FITS = { across: Math.floor(GRID.narrowest / PIXEL), up: GRID.line 
  * columns' edges. */
 export const COLUMN = GRID.narrowest / PIXEL;
 
+/** A drawing that stands in a character's place: rows of pixels, or a low poly motif. */
+export type CellMotif = Rows | Motif;
+
 /** One character of a drawing. `cls` names its classes, without their `sb-` prefix, space-separated; `hue`, when set,
  * colours it at the fish's lightness and chroma; a cell marked `tint` takes its piece's hue (tinted() below). A cell
- * with a `motif` draws it in its character's place and colour (src/tank/seabed/motifs.ts): the character still says
- * how many columns it takes. */
+ * with a `motif` draws it in its character's place and colour (src/tank/seabed/motifs.ts, low-poly/motifs.ts): the
+ * character still says how many columns it takes. */
 export interface Cell {
     ch: string;
     cls: string;
     hue?: number;
-    motif?: Rows;
+    motif?: CellMotif;
 }
 
 /** A drawing: rows top first, each the same length. */

@@ -1,0 +1,68 @@
+// The seabed's small creatures and things as one floor shows them, in either style they are drawn in: a figure in
+// pixels (pixels.ts) or a model in low poly (low-poly/model.ts), in colours drawn for it
+// (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if it faces a way, either way. src/tank/seabed/draw.ts puts
+// it in the page. Pure: no page.
+import { drawUpTo } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
+import type { Solid } from '../low-poly/solids.ts';
+import type { Paint } from '../low-poly/tones.ts';
+import { colour } from '../pixel-art/dyes.ts';
+import type { Palette, Pixels } from '../pixel-art/rows.ts';
+import { GRID } from './grid.ts';
+import { solidOf } from './low-poly/model.ts';
+import type { Model } from './low-poly/model.ts';
+import { tintsOf } from './low-poly/tints.ts';
+import type { Tint } from './low-poly/tints.ts';
+import { figureSize, rowsOf } from './pixels.ts';
+import type { Figure } from './pixels.ts';
+
+/** A thing drawn in one style or the other. */
+export type Thing = Figure | Model;
+
+/** The colours of a model, by the names its faces give them. */
+type Paints = Readonly<Record<Tint, Paint>>;
+
+/** A thing as one floor draws it: its colours, whether it is turned to face the other way, and how much of its foot is
+ * under the sand, in rows of pixels or in a model's own units. */
+export type Look = { turned: boolean; sunk: number } & (
+    { thing: Figure; palette: Palette } | { thing: Model; paints: Paints }
+);
+
+/** How far a creature that roams, a snail or a shrimp, goes the way it faces and back, in columns: the sand is
+ * levelled under it that far. */
+export const ROAM = 2;
+
+/** A look for this thing: its colours, either way if it faces one, and sunk in the sand by up to as much as it may
+ * be. */
+export function dress(thing: Thing, random: Random): Look {
+    const isTurned = () => thing.facing !== 'front' && random() < 0.5;
+    const { sinks = 0 } = thing;
+    if ('dyes' in thing)
+        return {
+            thing,
+            palette: colour(thing, random),
+            turned: isTurned(),
+            sunk: sinks ? drawUpTo(random, sinks) : 0
+        };
+    return { thing, paints: tintsOf(random, thing.hue), turned: isTurned(), sunk: sinks * random() };
+}
+
+/** Whether a look faces left: a creature that moves goes the way it faces. */
+export function facesLeft({ thing, turned }: Look): boolean {
+    return (thing.facing === 'left') !== turned;
+}
+
+/** A pose of a look, turned if it is, without what of it is under the sand, on whose line it stands as cut: in pixels,
+ * or a solid and its paints. */
+export function pose(look: Look, index = 0): Pixels | { solid: Solid<Tint>; paints: Paints } {
+    const { turned, sunk } = look;
+    return 'palette' in look
+        ? { rows: rowsOf(look.thing, index, turned, sunk), palette: look.palette }
+        : { solid: solidOf(look.thing, index, turned, sunk), paints: look.paints };
+}
+
+/** How many grid columns and rows a thing takes, rounded up, over columns `column` pixels wide. */
+export function cellsOf(thing: Thing, column: number): { cols: number; rows: number } {
+    const { wide, high } = 'dyes' in thing ? figureSize(thing) : thing.poses[0];
+    return { cols: Math.ceil(wide / column), rows: Math.ceil(high / GRID.line) };
+}

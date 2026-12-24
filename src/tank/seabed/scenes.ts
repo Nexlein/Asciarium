@@ -1,8 +1,8 @@
 // The seabed's scenes (docs/adr/0028-the-seabed-is-drawn-at-random.md): a reef, a coral garden, a wreck and a meadow,
 // each a group of pieces that belong together. A scene is measured first, then placed where the composer spreads it
-// (compose.ts); placing it lays its still pieces on the ground and lists its living things. A piece that may be drawn
-// in characters or in pixels draws its style from the visit's mix (docs/adr/0032-ascii-and-pixel-art-mixed.md).
-// Pure: no page.
+// (compose.ts); placing it lays its still pieces on the ground and lists its living things. A piece draws its style,
+// characters, pixels or low poly, from the visit's mix, among those it may take
+// (docs/adr/0032-ascii-and-pixel-art-mixed.md, docs/adr/0076-low-poly-on-the-seabed.md). Pure: no page.
 import { clamp } from '../world/sim.ts';
 import { drawCount, drawOne, drawUpTo, seeded, shuffled, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
@@ -13,7 +13,10 @@ import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
 import { GLYPHS, glyph } from '../world/glyphs.ts';
 import { partsOf, pixelParts } from '../world/mix.ts';
-import type { Styler } from '../world/mix.ts';
+import type { Style, Styler } from '../world/mix.ts';
+import * as models from './low-poly/garden.ts';
+import type { Model } from './low-poly/model.ts';
+import * as facetMotifs from './low-poly/motifs.ts';
 import * as motifs from './motifs.ts';
 import {
     anemoneShape,
@@ -30,22 +33,11 @@ import {
     turns
 } from './pieces.ts';
 import type { Flowers } from './pieces.ts';
-import {
-    anchor,
-    bottle,
-    chest,
-    clam,
-    cockle,
-    pebbles,
-    scallop,
-    seahorse,
-    shrimp,
-    snail,
-    spiral,
-    urchin
-} from './figures.ts';
-import { ROAM, cellsOf, dress } from './pixels.ts';
+import { ROAM, cellsOf, dress } from './looks.ts';
+import type { Thing } from './looks.ts';
 import type { Figure } from './pixels.ts';
+import { drawThing } from './things.ts';
+import type { Kind } from './things.ts';
 import { anemoneDrawing, countOf, mixedWith, starFigure, starShape, tubeFigure, withMotifs } from './twins.ts';
 
 /** What a scene lays its pieces with: the ground, the floor's random, the hues' own and the twins' own, the budget,
@@ -71,17 +63,22 @@ export interface Part {
     put(col: number): void;
 }
 
-/** A kind of coral: its characters, and how else it may come: some of its polyps in pixels, or wholly in pixels, a
- * figure from the shape and hue its characters would take. */
+/** A kind of coral: its characters, its model in low poly, and how else it may come: some of its polyps in pixels, or
+ * wholly in pixels, a figure from the shape and hue its characters would take. */
 interface Coral {
     make: (random: Random, size: number) => Sprite;
+    model: (random: Random, size: number) => Model;
     mixes?: boolean;
     figure?: (random: Random, size: number, hue: number) => Figure;
 }
 
-const BUSH: Coral = { make: bush, mixes: true };
-const FAN: Coral = { make: fan };
-const TUBES: Coral = { make: tubes, figure: (random, size, shade) => tubeFigure(tubeShape(random, size), shade) };
+const BUSH: Coral = { make: bush, model: models.coral, mixes: true };
+const FAN: Coral = { make: fan, model: models.seaFan };
+const TUBES: Coral = {
+    make: tubes,
+    model: models.tubes,
+    figure: (random, size, shade) => tubeFigure(tubeShape(random, size), shade)
+};
 
 /** The corals a garden draws from, each at most once; a new one joins the list here. */
 const CORALS = [BUSH, FAN, TUBES] as const;
@@ -110,39 +107,71 @@ function alive(lay: Lay, col: number, row: number) {
     return { col, row, moves: false, tempo: lay.random() };
 }
 
-/** Worms on whatever is under them: a tube each, two columns apart, its plume a living thing of its own. */
+/** A sequence of a thing's own, from one draw of the floor's: what comes after it is the same however it is drawn. */
+function own({ random }: Lay): Random {
+    return seeded(drawUpTo(random, 2 ** 31));
+}
+
+/** A thing of this kind, in pixels or in low poly. */
+export function made(lay: Lay, kind: Kind, style: 'pixel' | 'facets' = lay.style(['pixel', 'facets'])): Thing {
+    return drawThing(kind, style, own(lay));
+}
+
+/** Worms on whatever is under them, two columns apart: in low poly, or a tube each in characters under a plume, a
+ * living thing of its own, in characters, in pixels, or some of each. */
 function worms(lay: Lay, col: number, count: number): void {
-    const { ground, random } = lay;
+    const { ground, random, seabed } = lay;
     const shade = hue(lay);
     const apart = drawCount(lay.paint, WORM.hues);
-    // Their plumes in characters, in pixels, or some of each
-    const style = lay.style(['ascii', 'pixel', 'mixed']);
+    const style = lay.style(['ascii', 'pixel', 'mixed', 'facets']);
     const parts = partsOf(style, lay.twin, count);
-    const plume = style === 'ascii' ? undefined : motifs.plume(lay.twin);
+    const plume = parts.includes(true) ? motifs.plume(lay.twin) : undefined;
     for (let i = 0; i < count; i++) {
         const x = col + 2 * i;
         const foot = ground.highest(x, 1);
         const tall = drawCount(random, WORM.tube);
-        ground.stamp(
-            Array.from({ length: tall }, () => [{ ch: '│', cls: 'worm' }]),
-            x,
-            foot,
-            true
-        );
-        lay.seabed.plumes.push({
-            ...alive(lay, x, foot + tall),
-            ch: glyph(random, GLYPHS.plume),
-            hue: (shade + (i - 1) * apart + 360) % 360,
-            ...(parts[i] && plume ? { motifs: plume } : {})
-        });
+        const tone = (shade + (i - 1) * apart + 360) % 360;
+        const ch = glyph(random, GLYPHS.plume);
+        if (style === 'facets') wormOn(lay, x, foot, { ...models.worm(lay.twin, tall), hue: tone });
+        else {
+            ground.stamp(
+                Array.from({ length: tall }, () => [{ ch: '│', cls: 'worm' }]),
+                x,
+                foot,
+                true
+            );
+            seabed.plumes.push({
+                ...alive(lay, x, foot + tall),
+                ch,
+                hue: tone,
+                ...(parts[i] && plume ? { motifs: plume } : {})
+            });
+        }
     }
 }
 
-/** A coral in characters, in a hue of its own: one that mixes, now and then some of its polyps in pixels, a round
- * head's or a star's, as its characters are. */
-function coral(lay: Lay, { make, mixes }: Coral, size: number): Sprite {
-    const sprite = tinted(make(lay.random, size), hue(lay), lay.paint, POLYP_SPREAD);
-    if (!mixes || lay.style(['ascii', 'mixed']) === 'ascii') return sprite;
+/** A worm in low poly, tube and plume, its middle over this column's. */
+function wormOn(lay: Lay, col: number, foot: number, worm: Model): void {
+    const { ground, seabed } = lay;
+    const wide = worm.poses[0].wide / seabed.column;
+    const at = col + (1 - wide) / 2;
+    // Its plume reaches over the columns beside it
+    const first = Math.floor(at);
+    ground.cover(first, Math.ceil(at + wide) - first, foot + cellsOf(worm, seabed.column).rows);
+    seabed.plumes.push({ ...alive(lay, at, foot), look: dress(worm, lay.paint) });
+}
+
+/** A coral in a hue of its own: in characters, one that mixes now and then with some of its polyps in pixels, a round
+ * head's or a star's, as its characters are; in low poly; or, one with a figure, in pixels. */
+function coral(lay: Lay, { make, model, mixes, figure }: Coral, size: number): Sprite | Thing {
+    const random = own(lay);
+    const shade = hue(lay);
+    const styles: Style[] = ['ascii', 'facets'];
+    const style = lay.style(styles.concat(mixes ? 'mixed' : [], figure ? 'pixel' : []));
+    if (style === 'facets') return { ...model(random, size), hue: shade };
+    if (style === 'pixel' && figure) return figure(random, size, shade);
+    const sprite = tinted(make(random, size), shade, lay.paint, POLYP_SPREAD);
+    if (style !== 'mixed') return sprite;
     const tip = sprite.flat().find((cell) => hasClass(cell, 'polyp'))!.ch;
     return mixedWith(
         sprite,
@@ -152,9 +181,13 @@ function coral(lay: Lay, { make, mixes }: Coral, size: number): Sprite {
     );
 }
 
-/** Sea flowers as drawn, or now and then some of their flowers in pixels, open and shut alike. */
-function mixedFlowers(lay: Lay, { open, shut }: Flowers): Flowers {
-    if (lay.style(['ascii', 'mixed']) === 'ascii') return { open, shut };
+/** Sea flowers: in characters, now and then some of them in pixels, open and shut alike; or in low poly. */
+function seaFlowers(lay: Lay, size: number): Flowers | Thing {
+    const random = own(lay);
+    const style = lay.style(['ascii', 'mixed', 'facets']);
+    if (style === 'facets') return models.seaFlowers(random, size);
+    const { open, shut } = flowers(random, size);
+    if (style === 'ascii') return { open, shut };
     const parts = pixelParts(lay.twin, countOf(open, 'bloom'));
     return {
         open: withMotifs(open, 'bloom', motifs.flower(lay.twin), parts),
@@ -198,12 +231,10 @@ function sideBySide(lay: Lay, parts: readonly Part[], gap: number, margin: numbe
 }
 
 /** A bed at a scene's edge or in a meadow: a tuft of grass, or sea flowers. */
-function bed(lay: Lay, piece: Sprite | Flowers): Part {
-    if ('open' in piece) {
-        const drawn = mixedFlowers(lay, piece);
-        return { width: widthOf(drawn.open), put: (col) => bloom(lay, col, drawn) };
-    }
-    return { width: widthOf(piece), put: (col) => tuft(lay, col, piece) };
+function bed(lay: Lay, piece: Sprite | Flowers | Thing): Part {
+    if (Array.isArray(piece)) return { width: widthOf(piece), put: (col) => tuft(lay, col, piece) };
+    if ('open' in piece) return { width: widthOf(piece.open), put: (col) => bloom(lay, col, piece) };
+    return creature(lay, piece, lay.seabed.blooms);
 }
 
 /** Something stamped on the sand, levelled under it: a starfish, a few flowers. */
@@ -218,48 +249,51 @@ function stamped(lay: Lay, sprite: Sprite): Part {
     };
 }
 
-/** A starfish, in a hue of its own: a character, or its arms in pixels. */
+/** A starfish, in a hue of its own: a character, or its arms in pixels or in low poly. */
 export function star(lay: Lay): Part {
     const shade = hue(lay);
-    if (lay.style(['ascii', 'pixel']) === 'pixel') return prop(lay, starFigure(starShape(lay.twin), shade));
+    const style = lay.style(['ascii', 'pixel', 'facets']);
+    if (style === 'pixel') return prop(lay, starFigure(starShape(lay.twin), shade));
+    if (style === 'facets') return prop(lay, { ...models.starfish(lay.twin), hue: shade });
     return stamped(lay, tinted(starfish(lay.random), shade, lay.paint));
 }
 
-/** A few sea flowers stamped on the sand, open, in hues of their own. */
+/** A few sea flowers that stand still on the sand, open, in hues of their own. */
 export function posy(lay: Lay): Part {
-    const { open } = mixedFlowers(lay, flowers(lay.random, within(lay.random, lay.budget.trinkets.posySize)));
-    return stamped(lay, tinted(open, hue(lay), lay.paint, FLOWER_SPREAD));
+    const piece = seaFlowers(lay, within(lay.random, lay.budget.trinkets.posySize));
+    if (!('open' in piece)) return prop(lay, piece);
+    return stamped(lay, tinted(piece.open, hue(lay), lay.paint, FLOWER_SPREAD));
 }
 
-/** A shell or pebbles on the sand: in characters, or in pixels. */
+/** A shell or pebbles on the sand: in characters, in pixels or in low poly. */
 export function trinketPart(lay: Lay): Part {
     const { random } = lay;
-    const style = lay.style(['ascii', 'pixel']);
+    const style = lay.style(['ascii', 'pixel', 'facets']);
     const shell = random() < lay.budget.chance.shell;
     if (style === 'ascii') return stamped(lay, trinket(random, shell));
-    return prop(lay, (shell ? drawOne(random, [cockle, spiral] as const) : pebbles)(random));
+    return prop(lay, made(lay, shell ? drawOne(random, ['cockle', 'spiral'] as const) : 'pebbles', style));
 }
 
-/** A pixel thing that stands still, on sand levelled under it. */
-function prop(lay: Lay, figure: Figure): Part {
-    const { cols } = cellsOf(figure, lay.seabed.column);
+/** A drawn thing that stands still, on sand levelled under it. */
+function prop(lay: Lay, thing: Thing): Part {
+    const { cols } = cellsOf(thing, lay.seabed.column);
     return {
         width: cols,
         put(col) {
             lay.ground.settle(col, cols);
-            lay.seabed.props.push({ col, row: lay.ground.surface(col), look: dress(figure, lay.paint) });
+            lay.seabed.props.push({ col, row: lay.ground.surface(col), look: dress(thing, lay.paint) });
         }
     };
 }
 
-/** A pixel creature on sand levelled under it, with room to roam `roam` columns either way: a living thing. */
-export function creature(lay: Lay, figure: Figure, list: Creature[], roam = 0): Part {
-    const width = cellsOf(figure, lay.seabed.column).cols + 2 * roam;
+/** A creature drawn on sand levelled under it, with room to roam `roam` columns either way: a living thing. */
+export function creature(lay: Lay, thing: Thing, list: { push: (creature: Creature) => unknown }, roam = 0): Part {
+    const width = cellsOf(thing, lay.seabed.column).cols + 2 * roam;
     return {
         width,
         put(col) {
             lay.ground.settle(col, width);
-            list.push({ ...alive(lay, col + roam, lay.ground.surface(col)), look: dress(figure, lay.paint) });
+            list.push({ ...alive(lay, col + roam, lay.ground.surface(col)), look: dress(thing, lay.paint) });
         }
     };
 }
@@ -267,30 +301,49 @@ export function creature(lay: Lay, figure: Figure, list: Creature[], roam = 0): 
 /** A shrimp on the open sand: one that walks, with room to scuttle either way, a living thing; one curled up, still
  * where it rests. */
 export function shrimpPart(lay: Lay): Part {
-    const figure = shrimp(lay.random);
-    return figure.poses.length > 1 ? creature(lay, figure, lay.seabed.shrimps, ROAM) : prop(lay, figure);
+    const thing = made(lay, 'shrimp');
+    return thing.poses.length > 1 ? creature(lay, thing, lay.seabed.shrimps, ROAM) : prop(lay, thing);
 }
 
-/** An anemone's foot, in columns either side of its core, and how far its tentacles reach either side. */
+/** An anemone's foot, in columns either side of its core, and the room its tentacles have either side: the longest
+ * reach a little further, over what stands beside it. */
 export const ANEMONE = { foot: 1, reach: 4 } as const;
 
 /** An anemone on the sand at this column, in hues of its own: bubbles rise from it (src/tank/measure.ts). In
- * characters, in pixels, or its tentacles in characters with some of their beads in pixels. */
+ * characters, in pixels, in low poly, or its tentacles in characters with some of their beads in pixels. */
 function anemone(lay: Lay, col: number): void {
     lay.ground.settle(col - ANEMONE.foot, 2 * ANEMONE.foot + 1);
     const shape = anemoneShape(lay.random);
+    const [shade, tip] = [hue(lay), hue(lay)];
+    const style = lay.style(['ascii', 'pixel', 'mixed', 'facets']);
     lay.seabed.anemones.push({
         ...alive(lay, col, lay.ground.surface(col)),
-        hue: hue(lay),
-        tip: hue(lay),
+        hue: shade,
+        tip,
         shape,
-        drawing: anemoneDrawing(lay.style(['ascii', 'pixel', 'mixed']), shape, lay.twin)
+        drawing: anemoneDrawing(style, shape, shade, lay.twin)
     });
 }
 
 /** An anemone on open sand, room for its tentacles either side: a floor without a reef takes one, for the bubbles. */
 export function anemoneBed(lay: Lay): Part {
     return { width: 2 * ANEMONE.reach + 1, put: (col) => anemone(lay, col + ANEMONE.reach) };
+}
+
+/** A small coral on a rock, its foot at this column, the rock's peak: what is drawn stands a little in the rock, so its
+ * foot shows no water under it. */
+function perch({ ground, seabed, paint }: Lay, piece: Sprite | Thing, peak: number): void {
+    if (Array.isArray(piece)) {
+        const width = widthOf(piece);
+        const at = peak - Math.floor(width / 2);
+        ground.stamp(piece, at, ground.highest(at + 1, width - 2), true);
+        return;
+    }
+    const { cols, rows } = cellsOf(piece, seabed.column);
+    const col = peak - Math.floor(cols / 2);
+    const row = Math.min(...[-1, 0, 1].map((beside) => ground.highest(peak + beside, 1)));
+    ground.cover(col, cols, row + rows);
+    seabed.props.push({ col, row, look: dress(piece, paint) });
 }
 
 /** A reef: a rock, now and then a smaller one against it, kelp behind it, worms or a small coral on its top, an
@@ -307,7 +360,7 @@ export function reef(lay: Lay): Part {
     const sideWidth = side ? widthOf(side.sprite) - SIDE_ROCK_IN : 0;
     const rocks = rockWidth + sideWidth;
     const tufts = grass(random, within(random, budget.reefGrass));
-    const crawler = random() < budget.chance.snail ? creature(lay, snail(random), seabed.snails, ROAM) : undefined;
+    const crawler = random() < budget.chance.snail ? creature(lay, made(lay, 'snail'), seabed.snails, ROAM) : undefined;
     const drawnLeft = random() < 0.5;
     // The anemone's side, and the other: grass against the rock, the snail beyond it
     const grassRoom = widthOf(tufts) + 2 + (crawler?.width ?? 0);
@@ -334,12 +387,15 @@ export function reef(lay: Lay): Part {
                 });
             ground.stamp(main.sprite, left, foot);
             seabed.rocks.push({ col: left, row: foot, profile: main.profile });
-            if (main.cave && random() < budget.chance.eyes)
+            if (main.cave && random() < budget.chance.eyes) {
+                const style = lay.style(['ascii', 'pixel', 'facets']);
+                const twins = { ascii: undefined, pixel: motifs.eyes, facets: facetMotifs.eyes }[style];
                 seabed.eyes.push({
                     ...alive(lay, left + main.cave.col + Math.floor((main.cave.width - 2) / 2), foot + 1),
                     ...eyes(random),
-                    ...(lay.style(['ascii', 'pixel']) === 'pixel' ? { motifs: motifs.eyes(lay.twin) } : {})
+                    ...(twins ? { motifs: twins(lay.twin) } : {})
                 });
+            }
             if (side) {
                 const at = sideLeft ? start : left + rockWidth - SIDE_ROCK_IN;
                 ground.stamp(side.sprite, at, foot);
@@ -352,10 +408,7 @@ export function reef(lay: Lay): Part {
                 const from = peak - count + drawCount(random, WORM.stray);
                 worms(lay, clamp(from, left + 1, left + rockWidth - 2 - 2 * (count - 1)), count);
             } else {
-                const small = coral(lay, drawOne(random, [BUSH, FAN] as const), 0);
-                const smallWidth = widthOf(small);
-                const at = peak - Math.floor(smallWidth / 2);
-                ground.stamp(small, at, ground.highest(at + 1, smallWidth - 2), true);
+                perch(lay, coral(lay, drawOne(random, [BUSH, FAN] as const), 0), peak);
             }
             // At its feet
             anemone(lay, anemoneLeft ? col + 2 : end + 2);
@@ -365,34 +418,26 @@ export function reef(lay: Lay): Part {
             // In the last stalk, clear of the rock and what stands on it, under the stalk's top
             const stalk = seabed.kelp.at(-1);
             if (stalk && random() < budget.chance.seahorse) {
-                const figure = seahorse(random);
-                const horse = cellsOf(figure, seabed.column);
+                const thing = made(lay, 'seahorse');
+                const horse = cellsOf(thing, seabed.column);
                 const row = Math.max(
                     stalk.row + drawCount(random, HOLD),
                     ground.highest(stalk.col + 1, horse.cols) + 1
                 );
                 if (row + horse.rows <= stalk.row + stalk.height)
-                    seabed.seahorses.push({ ...alive(lay, stalk.col + 1, row), look: dress(figure, lay.paint) });
+                    seabed.seahorses.push({ ...alive(lay, stalk.col + 1, row), look: dress(thing, lay.paint) });
             }
         }
     };
 }
 
-/** A garden's coral, a living thing, and how many rows it stands: one with a figure now and then in pixels, else in
- * characters. */
+/** A garden's coral, a living thing, and how many rows it stands. */
 function grown(lay: Lay, kind: Coral, size: number): { rows: number; part: Part } {
-    const at = (col: number) => alive(lay, col, lay.ground.surface(col));
-    if (kind.figure && lay.style(['ascii', 'pixel']) === 'pixel') {
-        const figure = kind.figure(lay.random, size, hue(lay));
-        const { cols, rows } = cellsOf(figure, lay.seabed.column);
-        const put = (col: number) => lay.seabed.corals.push({ ...at(col), look: dress(figure, lay.paint) });
-        return { rows, part: { width: cols, put } };
-    }
-    const sprite = coral(lay, kind, size);
-    return {
-        rows: sprite.length,
-        part: { width: widthOf(sprite), put: (col) => lay.seabed.corals.push({ ...at(col), sprite }) }
-    };
+    const { corals, column } = lay.seabed;
+    const piece = coral(lay, kind, size);
+    if (!Array.isArray(piece)) return { rows: cellsOf(piece, column).rows, part: creature(lay, piece, corals) };
+    const put = (col: number) => corals.push({ ...alive(lay, col, lay.ground.surface(col)), sprite: piece });
+    return { rows: piece.length, part: { width: widthOf(piece), put } };
 }
 
 /** A coral garden: a few corals of different kinds side by side, the tallest in the middle, grass at its edges. */
@@ -410,11 +455,11 @@ export function garden(lay: Lay): Part {
     const left = random() < budget.chance.grass ? grass(random, within(random, budget.garden.edge)) : undefined;
     const right =
         random() < budget.chance.flowers
-            ? flowers(random, within(random, budget.garden.edge))
+            ? seaFlowers(lay, within(random, budget.garden.edge))
             : random() < budget.chance.grass
               ? grass(random, 0)
               : undefined;
-    const corner = (piece: Sprite | Flowers | undefined) => (piece ? [bed(lay, piece)] : []);
+    const corner = (piece: Sprite | Flowers | Thing | undefined) => (piece ? [bed(lay, piece)] : []);
     return sideBySide(lay, [...corner(left), ...ordered, ...corner(right)], 1, 1);
 }
 
@@ -422,7 +467,7 @@ export function garden(lay: Lay): Part {
  * treasure chest, which opens now and then. */
 export function wreck(lay: Lay): Part {
     const { random, budget, seabed } = lay;
-    const thing = (random() < budget.chance.bottle ? bottle : anchor)(random);
+    const thing = made(lay, random() < budget.chance.bottle ? 'bottle' : 'anchor');
     const shell = random() < budget.chance.clam ? 'clam' : random() < budget.chance.scallop ? 'scallop' : undefined;
     const starred = random() < budget.chance.starfish;
     const spiny = random() < budget.chance.urchin;
@@ -430,9 +475,9 @@ export function wreck(lay: Lay): Part {
     const parts: (Part | undefined)[] = [
         starred ? star(lay) : undefined,
         prop(lay, thing),
-        treasure ? creature(lay, chest(random), seabed.chests) : undefined,
-        shell === 'clam' ? creature(lay, clam(random), seabed.clams) : shell && prop(lay, scallop(random)),
-        spiny ? prop(lay, urchin(random)) : undefined
+        treasure ? creature(lay, made(lay, 'chest'), seabed.chests) : undefined,
+        shell === 'clam' ? creature(lay, made(lay, 'clam'), seabed.clams) : shell && prop(lay, made(lay, 'scallop')),
+        spiny ? prop(lay, made(lay, 'urchin')) : undefined
     ];
     // Laid either way
     const laid = parts.filter((part) => part !== undefined);
@@ -449,11 +494,11 @@ export function meadow(lay: Lay): Part {
     const bedAt = (i: number) =>
         bed(
             lay,
-            i % 2 === start ? flowers(random, within(random, bloomSize)) : grass(random, within(random, grassSize))
+            i % 2 === start ? seaFlowers(lay, within(random, bloomSize)) : grass(random, within(random, grassSize))
         );
     // The first bed, then the others: a meadow has two at least (the budget's `beds`)
     const first = bedAt(0);
     const others = Array.from({ length: count - 1 }, (_, i) => bedAt(i + 1));
     const spiny = random() < budget.chance.urchin;
-    return sideBySide(lay, [first, ...(spiny ? [prop(lay, urchin(random))] : []), ...others], 1, 1);
+    return sideBySide(lay, [first, ...(spiny ? [prop(lay, made(lay, 'urchin'))] : []), ...others], 1, 1);
 }
