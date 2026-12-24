@@ -3,9 +3,10 @@
 // the world (sim.ts) runs from the frames (loop.ts) and is drawn: the fish, the bubbles, the crumbs, the light, the
 // planes' parallax, the seabed and the decor. The card of the fish the visitor looks at, and the fish a link names,
 // held for them (attention.ts, docs/adr/0039-a-link-to-a-fish.md); the list of fish and its search by link (list.ts,
-// search.ts); the maker and the visitor's own fish (own.ts), the pane for their links; food for the fish
-// (feed-button.ts); the hint a first visit finds (hint.ts). Fish come and go their ways (arrivals.ts), in the room the
-// tank leaves them (bounds.ts), as the page measures it (measure.ts).
+// search.ts); the maker and the visitor's own fish (own.ts), the pane for their links, the button that shows
+// their fish to someone (share-button.ts); food for the fish (feed-button.ts); the hint a first visit finds (hint.ts).
+// Fish come and go their ways (arrivals.ts), those made meanwhile too (news.ts), in the room the tank leaves them
+// (bounds.ts), as the page measures it (measure.ts).
 import { fishOf } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { langOf } from '../core/lang.ts';
@@ -197,11 +198,11 @@ export function startTank(): void {
         decor.resize(width, height);
     };
 
+    const share = createShare(shareUi, lang);
     // The line under the count: where the visitor's own fish stands, only when reports hide it or it was removed; or
     // what stopped the fish sent once the maker was closed, until it opens again. The line stays in the page, empty, so
     // screen readers hear it when it speaks. The words grow with it: laid out again, so the card and the light keep
     // clear of them
-    const share = createShare(shareUi, lang);
     // Said of a fish just made, `made`, a button beside it shows that fish to someone; it goes with the words, and the
     // focus it held goes to the line
     const sayOwn = (text: string, made?: Fish) => {

@@ -1,11 +1,10 @@
 // The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one
 // swapped now and then, the leaving one going its way out as the new one comes its way in (Ways). No DOM here: a
 // FishDrawer draws.
-import { LIST_SIZE } from '../../../shared/api.ts';
 import type { Me, OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
 import { isOwners } from '../../../shared/owner.ts';
-import { arrival, bringing, firstCast, joining, nextSwap, relief, stranger } from './cast.ts';
+import { arrival, bringing, firstCast, joining, newsOf, nextSwap, relief, span, stranger } from './cast.ts';
 import type { Member } from './cast.ts';
 import type { First } from './descent.ts';
 import { addFish, inSight, isOut, leaveBy, removeFish } from './sim.ts';
@@ -61,7 +60,7 @@ export interface School {
      * other (MADE), each with its name for a while; those it holds no more, hidden or removed since, go their way out,
      * another in their place, but for one the visitor looks at; the others take their name and links as they are now.
      * The list's first is the newest, and comes in too if it does not swim. Swaps draw from it from now on. True when
-     * the cast changed. */
+     * the cast changed, or a name in it. */
     hear(latest: readonly Fish[]): boolean;
     /** The visitor's own fish as the API now sees it, asked again during the visit: hidden by reports, it swims on,
      * marked so; removed, it leaves. True when the cast changed. */
@@ -111,7 +110,7 @@ export type Entrance = (member: Member, index: number) => Coming | undefined;
  * and none keeps clear of the words. */
 export interface Ways {
     /** How high the middle of this fish's line may be to start clear of the words, in pixels down the tank. */
-    open(member: Member): number;
+    highest(member: Member): number;
     coming(member: Member, first?: First): Coming;
     leaving(swimmer: Swimmer, member: Member): Exit;
 }
@@ -129,13 +128,6 @@ export interface SchoolOptions {
     linked?: Fish;
     ways?: Ways;
     ownersFrom?: number | undefined;
-}
-
-/** A list's first number and its last, the owner's fish aside, which the server adds to any list. A list that is not
- * full holds every fish that swims: it goes from 0. */
-function span(list: readonly Fish[]): { from: number; to: number } {
-    const numbers = list.filter((fish) => !isOwners(fish)).map(({ number }) => number);
-    return { from: numbers.length < LIST_SIZE ? 0 : Math.min(...numbers), to: Math.max(...numbers, 0) };
 }
 
 /** Whether a fish let in this way comes whole: past a wall, from a point or from the sky, it is seen coming; out of
@@ -156,13 +148,15 @@ export function startSchool(
     let pool = [...latest];
     const barred = new Set<string>();
     // The highest number a list has held, and the fish made since, the oldest first: they wait to come in (welcome)
-    let highest = span(latest).to;
+    let heardTo = span(latest).to;
     let made: Fish[] = [];
     // The owner's fish comes later, on its own, but where no other swims
     const others = ownersFrom === undefined ? [] : pool.filter((fish) => !isOwners(fish));
     const cast = firstCast(others.length > 0 ? others : pool, me, size, world.random, linked);
+    const swimmerOf = (id: string) => world.fish.find((fish) => fish.id === id);
     // Fish coming in or leaving, by their ids
     const fades = new Map<string, Fade>();
+    const isLeaving = (id: string) => fades.get(id)?.leaving === true;
     const fading = (leaving: boolean, took = within(world.random, FADE)): Fade => ({
         kind: 'fade',
         since: world.t,
@@ -175,8 +169,8 @@ export function startSchool(
     const join = (member: Member, from?: Launch) => {
         const { id, dress } = member.fish;
         const sought = member.own || isOwners(member.fish) || asked.has(id);
-        const below = sought && !from ? ways?.open(member) : undefined;
-        addFish(world, { id, dress, below, ...drawer.add(member), depth: member.depth, marked: member.newest }, from);
+        const highest = sought && !from ? ways?.highest(member) : undefined;
+        addFish(world, { id, dress, highest, ...drawer.add(member), depth: member.depth, marked: member.newest }, from);
     };
     // A fish fading in joins the world at once; one fading out leaves it once faded (frame, settle)
     const fadeIn = (member: Member, from?: Launch) => {
@@ -213,7 +207,7 @@ export function startSchool(
     // gone
     const goOut = (member: Member) => {
         const { id } = member.fish;
-        const swimmer = world.fish.find((fish) => fish.id === id);
+        const swimmer = swimmerOf(id);
         const exit: Exit = swimmer && ways ? ways.leaving(swimmer, member) : { way: 'fade' };
         if (swimmer) leaveBy(world, swimmer, exit);
         if (exit.way === 'side') fades.set(id, { kind: 'out', since: world.t, leaving: true });
@@ -236,8 +230,10 @@ export function startSchool(
     const watched = () => [world.held, kept];
     // The fish just let in (welcome), until when its name shows: Infinity until it is in sight
     const fresh = new Map<string, number>();
+    // Those still fading in: sent out now, they would flash whole first
+    const fadingIn = () => [...fades.keys()].filter((id) => !isLeaving(id));
     // Those that make room for no other
-    const spared = () => [...watched(), ...fresh.keys()];
+    const spared = () => [...watched(), ...fresh.keys(), ...fadingIn()];
     const owners = () => cast.find((member) => isOwners(member.fish));
     // When the owner's fish comes next, or leaves once it swims
     let ownersAt =
@@ -252,13 +248,18 @@ export function startSchool(
     };
     // Whether a fish leaving past a wall is out of sight: past it, or no longer in the world
     const outOfSight = (id: string) => {
-        const swimmer = world.fish.find((fish) => fish.id === id);
+        const swimmer = swimmerOf(id);
         return !swimmer || isOut(world, swimmer);
     };
     // Whether a fish is done coming in or leaving: its fade over, or out of sight past a wall
     const over = (id: string, fade: Fade) =>
         fade.kind === 'fade' ? world.t - fade.since >= fade.took : outOfSight(id);
     const draw = () => drawer.draw(world.fish, opacity);
+    // This fish measured again, the name under it written again
+    const refit = (id: string) => {
+        const swimmer = swimmerOf(id);
+        if (swimmer) Object.assign(swimmer, drawer.refit(id));
+    };
     // Out of the fish a swap may bring in, for good
     const bar = (id: string) => {
         barred.add(id);
@@ -272,7 +273,7 @@ export function startSchool(
         bar(id);
         const index = cast.findIndex((member) => member.fish.id === id);
         // Swapped out, it swims on while it fades, out of the cast already: it goes at once all the same
-        if (index < 0 && !fades.get(id)?.leaving) return false;
+        if (index < 0 && !isLeaving(id)) return false;
         if (index >= 0) cast.splice(index, 1);
         fades.delete(id);
         drop(id);
@@ -281,7 +282,7 @@ export function startSchool(
 
     // The fish that may come in: one fading out swims still, and may come back once it is gone, not before; one just
     // made comes in its own time (welcome)
-    const waiting = () => pool.filter(({ id }) => !fades.get(id)?.leaving && !made.some((fish) => fish.id === id));
+    const waiting = () => pool.filter(({ id }) => !isLeaving(id) && !made.some((fish) => fish.id === id));
     // One fish out for another, which swims from now on or once its way in ends
     const swapFor = (leaving: Member, coming: Member) => {
         cast[cast.indexOf(leaving)] = coming;
@@ -302,7 +303,8 @@ export function startSchool(
         }
         ownersAt = world.t + within(world.random, VISITS.stay);
         const fish = waiting().find(isOwners);
-        if (!fish) return false;
+        // Swimming already, under the number it had before this one
+        if (!fish || swims(fish.id)) return false;
         const { coming, leaving } = bringing(cast, fish, size, spared(), world.random);
         makeRoom(leaving);
         cast.push(coming);
@@ -314,14 +316,14 @@ export function startSchool(
     let madeAt = 0;
     const swims = (id: string) => cast.some(({ fish }) => fish.id === id);
     const sees = (id: string) => {
-        const swimmer = world.fish.find((fish) => fish.id === id);
+        const swimmer = swimmerOf(id);
         return !!swimmer && !fades.has(id) && swims(id) && inSight(world, swimmer);
     };
     // This member marked as the newest, in the world too, or no more
     const mark = (member: Member | undefined, newest: boolean) => {
         if (!member) return;
         member.newest = newest;
-        const swimmer = world.fish.find(({ id }) => id === member.fish.id);
+        const swimmer = swimmerOf(member.fish.id);
         if (swimmer) swimmer.marked = newest;
     };
     // The newest's place in the cast: after the fish the page's link names and the visitor's own
@@ -334,7 +336,7 @@ export function startSchool(
         madeAt = world.t + within(world.random, MADE.wait);
         const fish = made.shift();
         // Swimming already, or still on its way out: found by its link meanwhile, then swapped out
-        if (!fish || swims(fish.id) || fades.get(fish.id)?.leaving) return false;
+        if (!fish || swims(fish.id) || isLeaving(fish.id)) return false;
         const { coming, leaving, former } = joining(cast, stranger(fish, world.random), size, spared(), world.random);
         mark(former, false);
         makeRoom(leaving);
@@ -361,50 +363,40 @@ export function startSchool(
     return {
         cast,
         hear(list) {
-            const { from, to } = span(list);
             const listed = new Map(list.map((fish) => [fish.id, fish]));
             pool = list.filter(({ id }) => !barred.has(id));
-            // Its links or its name may have changed; the visitor's own fish is theirs to change here (own.ts)
+            // Its links or its name may have changed; the visitor's own fish is theirs to change here (own.ts). One
+            // that took the owner's number, or gave it up, stays as it is until it comes again: it is drawn another way
+            let renamed = false;
             for (const member of cast) {
                 const { dress, ...before } = member.fish;
                 const fish = member.own ? undefined : listed.get(before.id);
-                if (fish && JSON.stringify(fish) !== JSON.stringify(before)) member.fish = { ...fish, dress };
+                if (!fish || isOwners(fish) !== isOwners(before) || JSON.stringify(fish) === JSON.stringify(before))
+                    continue;
+                member.fish = { ...fish, dress };
+                if (fish.name === before.name) continue;
+                renamed = true;
+                refit(before.id);
             }
-            // Neither older than this list goes nor newer than the ones before it, which it may miss: it swims no more
-            const gone = cast.filter(
-                ({ own, fish }) =>
-                    !own &&
-                    !isOwners(fish) &&
-                    fish.number >= from &&
-                    fish.number <= highest &&
-                    !listed.has(fish.id) &&
-                    !watched().includes(fish.id)
-            );
-            // The newest from now on: the list's first, unless one newer than the list swims. Swimming, it is marked;
-            // else it comes in as the fish made since do
-            const before = cast.find((member) => member.newest && !gone.includes(member));
-            const first = list.find((fish) => !isOwners(fish) && (swims(fish.id) || !barred.has(fish.id)));
-            const newest = first && first.number > (before?.fish.number ?? -1) ? first : undefined;
-            const comes = ({ id, number }: Fish) => !swims(id) && (number > highest || id === newest?.id);
-            const waited = made.length > 0;
-            made = pool.filter((fish) => comes(fish) || made.some(({ id }) => id === fish.id)).slice(0, MADE.most);
-            made.reverse();
-            if (!waited) madeAt = world.t + within(world.random, MADE.wait);
-            highest = Math.max(highest, to);
-            for (const member of gone) {
+            const known = { heardTo, made, barred, staying: [...watched(), ...fadingIn()] };
+            const news = newsOf(cast, list, known, MADE.most);
+            if (made.length === 0) madeAt = world.t + within(world.random, MADE.wait);
+            made = news.made;
+            heardTo = Math.max(heardTo, span(list).to);
+            for (const member of news.gone) {
                 mark(member, false);
                 const next = relief(cast, waiting(), world.random);
                 if (next) swapFor(member, next);
                 else makeRoom(member);
             }
-            const risen = cast.find(({ fish }) => fish.id === newest?.id);
+            const risen = cast.find(({ fish }) => fish.id === news.newest?.id);
             if (risen) {
-                mark(before, false);
+                mark(news.former, false);
                 mark(risen, true);
                 cast.splice(cast.indexOf(risen), 1);
                 putNewest(risen);
             }
-            return gone.length > 0 || risen !== undefined;
+            return renamed || news.gone.length > 0 || risen !== undefined;
         },
         frame(swapping) {
             comeDue(false);
@@ -440,12 +432,15 @@ export function startSchool(
         },
         draw,
         refit() {
-            for (const fish of world.fish) Object.assign(fish, drawer.refit(fish.id));
+            for (const { id } of world.fish) refit(id);
         },
         ownStands(status) {
             const member = cast.find((swimming) => swimming.own);
             if (!member) return false;
-            if (status === 'hidden') member.hidden = true;
+            if (status === 'hidden') {
+                member.hidden = true;
+                mark(member, false);
+            }
             return status === 'removed' && leave(member.fish.id);
         },
         leave,
@@ -461,7 +456,7 @@ export function startSchool(
         bring(fish) {
             const swimming = cast.find((member) => member.fish.id === fish.id);
             if (swimming) return swimming;
-            if (fades.get(fish.id)?.leaving) {
+            if (isLeaving(fish.id)) {
                 fades.delete(fish.id);
                 drop(fish.id);
             }

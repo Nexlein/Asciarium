@@ -70,7 +70,7 @@ function diveFrom(tank: Tank, height: number, level: number, from: Launch): Swim
 export function addFish(
     world: World,
     {
-        below = -Infinity,
+        highest = -Infinity,
         ...fish
     }: {
         id: string;
@@ -84,7 +84,7 @@ export function addFish(
         /** The owner's fish: the number it is dressed by (cast.ts). */
         dress?: number | undefined;
         /** How high the middle of its line may be at most, in pixels down the tank: clear of the words above. */
-        below?: number | undefined;
+        highest?: number | undefined;
     },
     from?: Launch
 ): Swimmer {
@@ -96,8 +96,8 @@ export function addFish(
     const { swim: ways } = personality;
     const bob = ways.path.reach;
     const speed = cruiseOf(personality, fish.depth);
-    const highest = laneAt(tank, below - fish.height / 2, bob);
-    const drawnLane = from ? 0 : emptiestLane(world, ways.path.height, highest);
+    const highestLane = laneAt(tank, highest - fish.height / 2, bob);
+    const drawnLane = from ? 0 : emptiestLane(world, ways.path.height, highestLane);
     const phase = between(random, 0, 2 * Math.PI);
     const going = from?.way === 'at' ? clamp(from.speed / speed, 0, 1) : 1;
     // Let in, its line where its bob puts its top half its height above the middle asked for, at this time

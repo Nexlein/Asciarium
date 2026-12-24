@@ -44,14 +44,14 @@ describe('a fish', () => {
         const world = createWorld(3, TANK);
         const middle = (TANK.top + TANK.bottom) / 2;
         const size = { width: 80, height: 18, count: 8, depth: 1 } as const;
-        for (let i = 0; i < 12; i++) addFish(world, { id: `f${i}`, below: middle, ...size });
+        for (let i = 0; i < 12; i++) addFish(world, { id: `f${i}`, highest: middle, ...size });
         for (const fish of world.fish) expect(fish.line + fish.height / 2).toBeGreaterThanOrEqual(middle - 1e-6);
         expect(new Set(world.fish.map(({ line }) => Math.round(line))).size).toBe(12);
-        const deep = addFish(world, { id: 'deep', below: TANK.bottom + 500, ...size });
+        const deep = addFish(world, { id: 'deep', highest: TANK.bottom + 500, ...size });
         expect(deep.lane).toBe(1);
         // Let in somewhere, it goes where its way says
         const way = { way: 'at', middle: TANK.top + 30, facing: 'right', nose: 300, speed: 0 } as const;
-        expect(addFish(world, { id: 'in', below: middle, ...size }, way).line).toBeLessThan(middle);
+        expect(addFish(world, { id: 'in', highest: middle, ...size }, way).line).toBeLessThan(middle);
     });
 
     it('starts whole between the walls, even where fish crowd a narrow tank', () => {

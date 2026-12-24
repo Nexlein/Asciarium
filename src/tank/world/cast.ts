@@ -1,6 +1,6 @@
 // Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the
 // latest fish the API sends (LIST_SIZE, shared/api.ts), and now and then one swapped for another. Plain data, no DOM.
-import { fishOf } from '../../../shared/api.ts';
+import { LIST_SIZE, fishOf } from '../../../shared/api.ts';
 import type { Me, OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
 import { isOwners } from '../../../shared/owner.ts';
@@ -25,8 +25,9 @@ export interface Member {
     reported: boolean;
 }
 
-/** The visitor's own fish's plane: the middle one, where it is seen best. */
-export const OWN_DEPTH: Depth = 1;
+/** The middle plane, where a fish is seen best: the visitor's own swims there, the owner's, the newest, one found by
+ * its link and one made meanwhile. */
+export const MIDDLE: Depth = 1;
 
 /** How likely a drawn fish is on each plane, far to near: the middle one half the time, the far and the near one a
  * quarter each. */
@@ -48,9 +49,10 @@ function drawn(fish: Dressed, depth: Depth, random: () => number): Member {
     return { fish: dressed, depth, own: false, newest: false, hidden: false, reported: false };
 }
 
-/** A fish found by its link, as it comes: on the middle plane, where a visitor's own swims, nobody's own, unmarked. */
+/** A fish that is not the visitor's, as it comes in on the middle plane: found by its link, the owner's on its visit,
+ * or made meanwhile. Unmarked: only the list says which is the newest. */
 export function stranger(fish: Dressed, random: () => number): Member {
-    return drawn(fish, OWN_DEPTH, random);
+    return drawn(fish, MIDDLE, random);
 }
 
 /** The members a swap or an arrival may take out: not the visitor's own fish, nor the owner's, which goes at times of
@@ -61,6 +63,11 @@ function free(cast: readonly Member[], kept: readonly (string | undefined)[], ne
         (member) =>
             !member.own && !isOwners(member.fish) && (newest || !member.newest) && !kept.includes(member.fish.id)
     );
+}
+
+/** Whether this fish is newer than that one, or that one is none. */
+function isNewer(fish: Fish, than: Fish | undefined): boolean {
+    return fish.number > (than?.number ?? -1);
 }
 
 /** The fish that swim first. `pool` is the API's list, the highest number first; `me` the visitor's own fish as the
@@ -76,17 +83,17 @@ export function firstCast(pool: readonly Fish[], me: Me, size: number, random: (
     // visitor's own fish brings it as theirs, as ever
     const other = linked?.id === mine?.id ? undefined : linked;
     const newest = [pool.at(0), other, hidden ? undefined : mine].reduce<Fish | undefined>(
-        (best, fish) => (fish && fish.number > (best?.number ?? -1) ? fish : best),
+        (best, fish) => (fish && isNewer(fish, best) ? fish : best),
         undefined
     );
     const cast: Member[] = [];
-    if (other) cast.push({ ...drawn(other, 1, random), newest: other.id === newest?.id });
-    if (mine) cast.push({ ...drawn(mine, OWN_DEPTH, random), own: true, newest: mine.id === newest?.id, hidden });
+    if (other) cast.push({ ...drawn(other, MIDDLE, random), newest: other.id === newest?.id });
+    if (mine) cast.push({ ...drawn(mine, MIDDLE, random), own: true, newest: mine.id === newest?.id, hidden });
     if (newest && newest.id !== mine?.id && newest.id !== linked?.id)
-        cast.push({ ...drawn(newest, 1, random), newest: true });
+        cast.push({ ...drawn(newest, MIDDLE, random), newest: true });
     const inCast = ({ id }: Fish) => cast.some((member) => member.fish.id === id);
     const owners = pool.find(isOwners);
-    if (owners && !inCast(owners)) cast.push(drawn(owners, OWN_DEPTH, random));
+    if (owners && !inCast(owners)) cast.push(drawn(owners, MIDDLE, random));
     // The rest drawn one by one, each taken out of `rest`, until the cast is full or nobody is left
     const rest = pool.filter((fish) => !inCast(fish));
     while (cast.length < size) {
@@ -106,7 +113,7 @@ export function arrival(
     kept: readonly (string | undefined)[],
     random: () => number
 ): Joining {
-    const mine = { ...drawn(me.fish, OWN_DEPTH, random), own: true, hidden: me.status === 'hidden' };
+    const mine = { ...drawn(me.fish, MIDDLE, random), own: true, hidden: me.status === 'hidden' };
     return joining(cast, mine, size, kept, random);
 }
 
@@ -128,7 +135,7 @@ export function joining(
     random: () => number
 ): Joining {
     const before = cast.find(({ newest }) => newest);
-    const newest = !member.hidden && member.fish.number > (before?.fish.number ?? -1);
+    const newest = !member.hidden && isNewer(member.fish, before?.fish);
     const coming = { ...member, newest };
     const former = newest ? before : undefined;
     if (cast.length < size) return { coming, leaving: undefined, former };
@@ -165,8 +172,8 @@ export function nextSwap(
     return { leaving, coming: drawn(fish, leaving.depth, random) };
 }
 
-/** The fish that takes the place of the owner's as that one goes, on a plane of its own: the owner's swam in the
- * middle, whichever plane it had taken a fish from. Undefined when nobody waits. */
+/** A fish of the pool that does not swim yet, on a plane of its own: in the place of the owner's as that one goes,
+ * which swam in the middle, or of one that swims no more, or where the tank has room. Undefined when nobody waits. */
 export function relief(cast: readonly Member[], pool: readonly Fish[], random: () => number): Member | undefined {
     const fish = drawWaiting(cast, pool, random);
     return fish && drawn(fish, drawDepth(random), random);
@@ -179,4 +186,61 @@ function drawWaiting(cast: readonly Member[], pool: readonly Fish[], random: () 
         random,
         pool.filter((fish) => !swimming.has(fish.id) && !isOwners(fish))
     );
+}
+
+/** A list's first number and its last, the owner's fish aside, which the server adds to any list. A list that is not
+ * full holds every fish that swims: it goes from 0. */
+export function span(list: readonly Fish[]): { from: number; to: number } {
+    const numbers = list.filter((fish) => !isOwners(fish)).map(({ number }) => number);
+    return { from: numbers.length < LIST_SIZE ? 0 : Math.min(...numbers), to: Math.max(...numbers, 0) };
+}
+
+/** What the page knows as a newer list comes: the highest number a list has held (`heardTo`), the fish made since that
+ * wait to come in (`made`), those that must not (`barred`), and those that stay for now (`staying`): the visitor looks
+ * at them, or they are still coming in. */
+interface Known {
+    heardTo: number;
+    made: readonly Fish[];
+    barred: ReadonlySet<string>;
+    staying: readonly (string | undefined)[];
+}
+
+/** What a newer list changes (docs/adr/0074-new-fish-come-in-as-they-are-made.md): the members that swim no more, the
+ * newest until now and from now on, if it changes, and the fish to let in one by one, the oldest first, `most` of them
+ * at most. */
+export function newsOf(
+    cast: readonly Member[],
+    list: readonly Fish[],
+    { heardTo, made, barred, staying }: Known,
+    most: number
+): { gone: Member[]; former: Member | undefined; newest: Fish | undefined; made: Fish[] } {
+    const { from } = span(list);
+    const listed = new Set(list.map(({ id }) => id));
+    const swims = (id: string) => cast.some(({ fish }) => fish.id === id);
+    // Neither older than this list goes nor newer than the ones before it, which it may miss: it swims no more. The
+    // visitor's own fish is theirs to take out (own.ts)
+    const gone = cast.filter(
+        ({ own, fish }) =>
+            !own &&
+            !isOwners(fish) &&
+            fish.number >= from &&
+            fish.number <= heardTo &&
+            !listed.has(fish.id) &&
+            !staying.includes(fish.id)
+    );
+    // The newest from now on: the list's first, unless one newer than the list swims; never the visitor's own that
+    // reports hide, which an older list may still hold. Swimming, it is marked; else it comes in as the fish made
+    // since do
+    const former = cast.find((member) => member.newest && !gone.includes(member));
+    const hidden = cast.find((member) => member.hidden)?.fish.id;
+    const first = list.find(
+        (fish) => !isOwners(fish) && fish.id !== hidden && (swims(fish.id) || !barred.has(fish.id))
+    );
+    const newest = first && isNewer(first, former?.fish) ? first : undefined;
+    const comes = ({ id, number }: Fish) => !swims(id) && (number > heardTo || id === newest?.id);
+    const waiting = list
+        .filter((fish) => !barred.has(fish.id) && (comes(fish) || made.some(({ id }) => id === fish.id)))
+        .slice(0, most)
+        .toReversed();
+    return { gone, former, newest, made: waiting };
 }

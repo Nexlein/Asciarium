@@ -5,9 +5,12 @@ import { beatPlace, bendOf, leanOf, swingOf, waveOf } from './line-element.ts';
 /** The waves of the nine characters of a fish whose head is `head` of them. */
 const wavesOf = (facing: 'right' | 'left', head: number) =>
     Array.from({ length: 9 }, (_, at) => waveOf(at, 9, facing, PLAIN_SWIM.body, head));
+/** The wave of a character of a fish of the plain body, its head one character. */
+const plainWave = (at: number, count: number, facing: 'right' | 'left', body = PLAIN_SWIM.body) =>
+    waveOf(at, count, facing, body, 1);
 /** Each character's place in the wave of a swimming fish of `count` characters. */
 const along = (count: number, facing: 'right' | 'left') =>
-    Array.from({ length: count }, (_, at) => waveOf(at, count, facing));
+    Array.from({ length: count }, (_, at) => plainWave(at, count, facing));
 
 describe("a swimming fish's wave", () => {
     it('starts at the head and grows to the tail: the head barely moves, the tail most', () => {
@@ -25,19 +28,19 @@ describe("a swimming fish's wave", () => {
     });
 
     it('reaches the tail a tenth of a beat later at each character', () => {
-        expect(waveOf(0, 5, 'left').lag).toBe(0);
-        expect(waveOf(3, 5, 'left').lag).toBeCloseTo((3 * 2 * Math.PI) / 10, 9);
+        expect(plainWave(0, 5, 'left').lag).toBe(0);
+        expect(plainWave(3, 5, 'left').lag).toBeCloseTo((3 * 2 * Math.PI) / 10, 9);
     });
 
     it('moves a fish of one character as a head', () => {
-        expect(waveOf(0, 1, 'right')).toEqual({ reach: 0.15, lag: 0 });
+        expect(plainWave(0, 1, 'right')).toEqual({ reach: 0.15, lag: 0 });
     });
 
     it("follows the fish's own body: its head's share, and a wave every `span` characters", () => {
         const eel = { head: 0.5, growth: 1, span: 4, sway: 0.15 };
-        expect(waveOf(7, 8, 'right', eel)).toEqual({ reach: 0.5, lag: 0 });
-        expect(waveOf(0, 8, 'right', eel).reach).toBeCloseTo(1, 9);
-        expect(waveOf(5, 8, 'right', eel).lag).toBeCloseTo(Math.PI, 9);
+        expect(plainWave(7, 8, 'right', eel)).toEqual({ reach: 0.5, lag: 0 });
+        expect(plainWave(0, 8, 'right', eel).reach).toBeCloseTo(1, 9);
+        expect(plainWave(5, 8, 'right', eel).lag).toBeCloseTo(Math.PI, 9);
     });
 
     it('moves a head of several characters in one piece, as the last of them, both ways', () => {

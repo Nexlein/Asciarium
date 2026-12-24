@@ -1,7 +1,9 @@
 // The owner's fish, #0 (docs/adr/0068-the-owner-s-fish.md), as the production build serves it: it comes seconds after
 // the others, crowned, its name and its tag under it, then leaves; its card in gold, its tag in the list.
+import type { Page } from '@playwright/test';
 import { OWNER_TAG } from '../shared/owner.ts';
 import { en } from '../src/i18n/en.ts';
+import { VISITS } from '../src/tank/world/school.ts';
 import { OWNERS, ordinary } from '../tests/fixtures.ts';
 import { answer, answerFound, answerSearch } from './answers.ts';
 import { expect, test } from './fixtures.ts';
@@ -12,12 +14,22 @@ import {
     bootPaused,
     cardCoversList,
     castSize,
+    playUntil,
     seedRandom,
     seedSequence
 } from './tank.ts';
 
 /** The owner's fish and `count` others, the highest number first. */
 const withOwners = (count: number) => [...ordinary(count), OWNERS];
+
+/** The page a link to the owner's fish opens, held still, three others in the tank: its card open, in this style. */
+async function openOnOwners(page: Page, style: keyof typeof KING = 'characters') {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seedRandom(page, KING[style].draw);
+    await answer(page, { fish: withOwners(3) });
+    await answerFound(page, withOwners(3));
+    await page.goto('/?fish=0');
+}
 
 test.describe("the owner's fish", () => {
     test('comes seconds after the others in gold bubbles, crowned, its name and tag under it, and leaves for a fish that waits', async ({
@@ -36,12 +48,10 @@ test.describe("the owner's fish", () => {
         const gold = page.locator('.tank .bubble-gold');
         await expect(gold).toHaveCount(0);
         // Past VISITS.first (src/tank/world/school.ts) and the page's arrival
-        for (let waited = 0; waited < 40 && (await owners.count()) === 0; waited += 2) await page.clock.runFor(2000);
-        await expect(owners).toHaveCount(1);
+        await playUntil(page, () => owners.count(), 1, 40, 2);
         await expect(owners.locator('.fish-owner')).toHaveText(`${OWNERS.name}${OWNER_TAG}`);
         // Its trail rises once it shows in the water (FANFARE, src/tank/world/sim/bubbles.ts)
-        for (let waited = 0; waited < 20 && (await gold.count()) < 3; waited++) await page.clock.runFor(1000);
-        expect(await gold.count()).toBeGreaterThanOrEqual(3);
+        await playUntil(page, async () => (await gold.count()) >= 3, true, 20);
         // Over the others of its plane, which would swim across its name
         await expect(owners).toHaveCSS('z-index', '1');
         await expect(owners.locator('[data-bone]').first()).toBeAttached();
@@ -52,8 +62,7 @@ test.describe("the owner's fish", () => {
         await expect(glint).toHaveCSS('animation-name', 'none');
         await page.getByRole('button', { name: en.controls.pause }).click();
         // Past VISITS.stay
-        for (let waited = 0; waited < 150 && (await owners.count()) > 0; waited += 5) await page.clock.runFor(5000);
-        await expect(owners).toHaveCount(0);
+        await playUntil(page, () => owners.count(), 0, VISITS.stay[1] + 30, 5);
     });
 
     test("held still, starts clear of the words, which would hide it, as the visitor's own does", async ({ page }) => {
@@ -66,7 +75,7 @@ test.describe("the owner's fish", () => {
             await castSize(page);
             // The buttons, the words' last line on a phone, whose fish swim under them
             const words = await page.locator('.intro-fish').boundingBox();
-            for (const name of ['.fish-own.fish-owner', '.fish-own:not(.fish-owner)']) {
+            for (const name of ['.fish-owner', '.fish-own']) {
                 const swims = page.locator('.tank .fish', { has: page.locator(name) }).locator('.fish-line');
                 const line = await swims.boundingBox();
                 expect(line!.y + line!.height / 2, `seed ${seed}, ${name}`).toBeGreaterThan(words!.y + words!.height);
@@ -75,10 +84,7 @@ test.describe("the owner's fish", () => {
     });
 
     test('has its card in gold, its tag there and in the list, said with its name', async ({ page }) => {
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await answer(page, { fish: withOwners(3) });
-        await answerFound(page, withOwners(3));
-        await page.goto('/?fish=0');
+        await openOnOwners(page);
         const card = page.locator('.card');
         await expect(card.locator('.card-name')).toHaveText(OWNERS.name);
         await expect(card).toHaveClass(/card-owner/);
@@ -101,14 +107,10 @@ test.describe("the owner's fish", () => {
         await expect(rows.first().locator('.mark-owner')).toHaveCount(0);
     });
 
-    for (const [style, { draw, shows }] of Object.entries(KING))
+    for (const style of ['characters', 'pixels'] as const)
         test(`keeps its crown on its skull under a visitor's own text spacing, in ${style}`, async ({ page }) => {
-            await page.emulateMedia({ reducedMotion: 'reduce' });
-            await seedRandom(page, draw);
-            await answer(page, { fish: withOwners(3) });
-            await answerFound(page, withOwners(3));
-            await page.goto('/?fish=0');
-            await expect(page.locator(`.card ${shows}`).first()).toBeVisible();
+            await openOnOwners(page, style);
+            await expect(page.locator(`.card ${KING[style].shows}`).first()).toBeVisible();
             const skull = page.locator('.card [data-bone]', { has: page.locator('.crown') });
             // The skull's width, and where its crown stands from its left and its top
             const measure = () =>
@@ -132,7 +134,7 @@ test.describe("the owner's fish", () => {
         await seedRandom(page, KING.pixels.draw);
         await page.goto('/');
         const king = page.locator('.tank .fish');
-        for (let waited = 0; waited < 40 && (await king.count()) === 0; waited += 2) await page.clock.runFor(2000);
+        await playUntil(page, () => king.count(), 1, 40, 2);
         await expect(king.locator('.bone-drawing')).toHaveCount(9);
         // As it swims, its tail, its spine and its ribs bend with its wave, its skull in one piece
         const straight = await king.locator('.bone-drawing').evaluateAll((parts) => {
@@ -163,11 +165,7 @@ test.describe("the owner's fish", () => {
     });
 
     test('in pixels, is one drawing with no gap, over characters that keep their room unseen', async ({ page }) => {
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await seedRandom(page, KING.pixels.draw);
-        await answer(page, { fish: withOwners(3) });
-        await answerFound(page, withOwners(3));
-        await page.goto('/?fish=0');
+        await openOnOwners(page, 'pixels');
         const parts = page.locator('.card .bone-drawing');
         await expect(parts).toHaveCount(9);
         const boxes = await parts.evaluateAll((all) =>
@@ -204,11 +202,7 @@ test.describe("the owner's fish", () => {
         mobileOnly
     }) => {
         mobileOnly('a list in the place of the card');
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await seedRandom(page, KING.pixels.draw);
-        await answer(page, { fish: withOwners(3) });
-        await answerFound(page, withOwners(3));
-        await page.goto('/?fish=0');
+        await openOnOwners(page, 'pixels');
         const part = page.locator('.card .bone-drawing').first();
         await expect(part).toBeVisible();
         await page.getByRole('button', { name: en.tank.list }).click();
@@ -220,11 +214,8 @@ test.describe("the owner's fish", () => {
     test("in forced colours, its skeleton in pixels takes the text's one, its eye alone in its socket", async ({
         page
     }) => {
-        await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
-        await seedRandom(page, KING.pixels.draw);
-        await answer(page, { fish: withOwners(3) });
-        await answerFound(page, withOwners(3));
-        await page.goto('/?fish=0');
+        await page.emulateMedia({ forcedColors: 'active' });
+        await openOnOwners(page, 'pixels');
         const paths = page.locator('.card .bone-drawing > path');
         await expect(paths.first()).toBeAttached();
         const looks = await paths.evaluateAll((all) =>

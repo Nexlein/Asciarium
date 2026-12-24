@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nameShift } from './render.ts';
+import { nameShift } from './fish-sizes.ts';
 
 describe("the name under the visitor's own fish", () => {
     const room = 390;

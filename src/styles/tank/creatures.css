@@ -119,21 +119,21 @@
     z-index: 1;
 }
 
-/* The visitor's own fish carries its name under it (the owner's too, for everyone: king.css), moved along by a wall to
-   stay in the tank (--name-shift, set by src/tank/draw/render.ts, which measures the name in this font: NAME) */
-.fish-own {
+/* The name under a fish: the visitor's own, the owner's for everyone (king.css), and one just made elsewhere for a
+   while. Moved along by a wall to stay in the tank (--name-shift, set by src/tank/draw/render.ts); measured in this
+   font by src/tank/draw/fish-sizes.ts (NAME) */
+.fish-name {
     position: absolute;
     left: 50%;
     top: calc(100% + 7px);
     transform: translateX(calc(-50% + var(--name-shift, 0px)));
-    color: var(--signal-on-water);
+    color: var(--ink);
     font: 600 12px/1 var(--font-sans);
     letter-spacing: 0.01em;
 }
 
-/* Someone's fish just made elsewhere, named for a while (introduce, src/tank/draw/render.ts): not the visitor's own */
-.fish-new {
-    color: var(--ink);
+.fish-own {
+    color: var(--signal-on-water);
 }
 
 .bubble,
@@ -270,7 +270,7 @@
 
     .plane .fish-part,
     .plane .fish-part *,
-    .plane .fish-own {
+    .plane .fish-name {
         color: CanvasText;
     }
 

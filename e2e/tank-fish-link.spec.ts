@@ -9,7 +9,7 @@ import { fr } from '../src/i18n/fr.ts';
 import { numbered } from '../tests/fixtures.ts';
 import { answer, answerFound, answerMaking, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { bootPaused, openMaker, reachedMiddle, simWait } from './tank.ts';
+import { bootPaused, reachedMiddle, sendBulle, simWait } from './tank.ts';
 
 /** The seed that boots the tank with another fish than the linked one in open water. */
 const SEED = 3;
@@ -238,9 +238,7 @@ async function make(page: Page) {
     await answer(page, { fish: named() });
     await answerMaking(page, { asSent: numbered(5) });
     await page.goto('/');
-    const { pane, name } = await openMaker(page);
-    await name.fill('Bulle');
-    await pane.getByRole('button', { name: en.maker.send }).click();
+    await sendBulle(page);
     await expect(page.locator('.intro-own')).toHaveText('Your fish Bulle swims in the tank.');
     return page.locator('.intro-share');
 }

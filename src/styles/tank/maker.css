@@ -177,7 +177,7 @@
     scale: 1;
 }
 
-/* The name, typed under the fish as it shows under the swimming one (.fish-own): no box, but a dotted line under it
+/* The name, typed under the fish as it shows under the swimming one (.fish-name): no box, but a dotted line under it
    and a pencil beside it, so it reads as a field. Its count shows beside it while it is typed, or once past the
    longest; its error under it */
 .maker-naming {

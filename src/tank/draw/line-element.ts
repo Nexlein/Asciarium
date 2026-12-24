@@ -43,8 +43,8 @@ export function waveOf(
     at: number,
     count: number,
     facing: 'right' | 'left',
-    body: Body = PLAIN_SWIM.body,
-    head = 1
+    body: Body,
+    head: number
 ): { reach: number; lag: number } {
     const fromHead = Math.max(placeFromHead(at, count, facing), head - 1);
     const share = count > 1 ? fromHead / (count - 1) : 0;

@@ -53,9 +53,10 @@ const LINE: readonly KingCharacter[] = [
     { character: '°', part: 'eye' },
     { character: '>', part: 'body' }
 ];
-/** Where its skull starts on its line, and how many characters it is. */
+/** Where its skull starts on its line, and how many characters the line and the skull are. */
 const SKULL_AT = 2 + RIBS.length;
-export const SKULL_LENGTH = LINE.length - SKULL_AT;
+export const KING_LENGTH = LINE.length;
+export const SKULL_LENGTH = KING_LENGTH - SKULL_AT;
 
 /** The bones its characters carry, one for each of its line's, with ribs this long. */
 type Style = (ribs: readonly number[], random: Random) => readonly (Bone | undefined)[];

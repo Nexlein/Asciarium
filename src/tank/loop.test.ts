@@ -76,6 +76,22 @@ describe('the tank in sight', () => {
         expect(ran).toEqual([0, 0.5]);
     });
 
+    it('goes on after a frame that fails: one error does not freeze the tank until a reload', () => {
+        const ran: number[] = [];
+        runWhileShown(
+            {} as HTMLElement,
+            (seconds) => {
+                ran.push(seconds);
+                if (ran.length === 1) throw new Error('one frame');
+            },
+            () => {}
+        );
+        observers[0]?.([{ isIntersecting: true }]);
+        expect(() => runFrames(1000)).toThrow('one frame');
+        runFrames(1500);
+        expect(ran).toEqual([0, 0.5]);
+    });
+
     it('rests with the page hidden, the seabed told, and starts again once it shows', () => {
         const { wake, ran, shown } = start();
         wake();

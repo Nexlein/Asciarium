@@ -28,8 +28,9 @@ export function runWhileShown(
         }
         const seconds = last ? (now - last) / 1000 : 0;
         last = now;
-        frame(seconds, now);
+        // Asked for before this one is drawn: an error in one frame stops no other
         requestAnimationFrame(tick);
+        frame(seconds, now);
     };
     const wake = () => {
         still = holdStill();

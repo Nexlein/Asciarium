@@ -12,7 +12,7 @@ import type { GlyphLook } from './turning-line.ts';
 describe('a fish turning round, as drawn', () => {
     const fish: FishParts = { tail: '}<', body: '{', eye: 'o', size: 4, colours: { tail: 200, body: 'ink', eye: 60 } };
     const advance = 10;
-    const shape = { count: 8, advance, size: 18 };
+    const shape = { count: 8, advance, size: 18, head: 1 };
     /** The characters as they read across the screen, with their colours: each at its place plus its move. */
     const read = (looks: readonly GlyphLook[]) =>
         looks

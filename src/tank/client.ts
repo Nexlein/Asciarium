@@ -127,20 +127,22 @@ async function loadNumbered(number: number): Promise<Fish | 'missing' | undefine
     }
 }
 
-/** The latest fish, the highest number first. Rejects when the list cannot be had. */
-async function loadList(): Promise<Fish[]> {
-    const pool = readFishList(await getJson('/api/fish'));
-    if (!pool) throw new Error('/api/fish: not a list');
-    return pool;
+/** The latest fish, the highest number first, and how many the API sent. Rejects when the list cannot be had. */
+async function readLatest(): Promise<{ pool: Fish[]; sent: number }> {
+    const answer = await getJson('/api/fish');
+    const pool = readFishList(answer);
+    const sent = fieldsOf(answer)?.fish;
+    if (!pool || !Array.isArray(sent)) throw new Error('/api/fish: not a list');
+    return { pool, sent: sent.length };
 }
+
+const loadList = async () => (await readLatest()).pool;
 
 /** The list asked again during the visit (news.ts). Rejects too when it holds a fish this page cannot read: made on a
  * site newer than the page, whose fish then swim on as they are, since that list would seem to miss some. */
 export async function loadNews(): Promise<Fish[]> {
-    const answer = await getJson('/api/fish');
-    const pool = readFishList(answer);
-    const sent = fieldsOf(answer)?.fish;
-    if (!pool || !Array.isArray(sent) || pool.length < sent.length) throw new Error('/api/fish: not a list read whole');
+    const { pool, sent } = await readLatest();
+    if (pool.length < sent) throw new Error('/api/fish: not a list read whole');
     return pool;
 }
 

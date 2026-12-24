@@ -94,10 +94,6 @@
         --maker-least: 22rem;
     }
 
-    .maker-fish {
-        font-size: 34px;
-    }
-
     /* A part's shapes in one row on a phone 360 px wide */
     .maker-choices {
         gap: 3px;
@@ -244,9 +240,9 @@
     }
 
     /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as
-       src/tank/draw/render.ts measures .fish-own (device()); in the panes and the card in rem, as the rest of their
-       text */
-    .fish-own,
+       src/tank/draw/fish-sizes.ts measures .fish-name (device()); in the panes and the card in rem, as the rest of
+       their text */
+    .fish-name,
     .intro-count {
         font-size: 14px;
     }

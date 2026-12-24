@@ -6,7 +6,7 @@ import { fishOf } from '../../shared/api.ts';
 import type { Me } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { OUT_BEYOND } from './bounds.ts';
-import { OWN_DEPTH } from './world/cast.ts';
+import { MIDDLE } from './world/cast.ts';
 import type { Dressed, Member } from './world/cast.ts';
 import { planEntries, planEntry } from './world/descent.ts';
 import type { Entry, First } from './world/descent.ts';
@@ -17,7 +17,7 @@ import type { Flight } from './world/launch.ts';
 import type { LetGo } from './maker/maker.ts';
 import type { Parallax } from './draw/parallax.ts';
 import { personalityOf } from './world/personality.ts';
-import { fishSize, lineWidth, nameOverhang } from './draw/render.ts';
+import { fishSize, lineWidth, nameOverhang } from './draw/fish-sizes.ts';
 import type { Coming, Entrance, Ways } from './world/school.ts';
 import { clamp, cruiseOf, sideTime } from './world/sim.ts';
 import type { Launch, Swimmer, World } from './world/sim.ts';
@@ -85,12 +85,12 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
         // (tank-maker.spec.ts), the clips with their hold
         const plan = planLaunch(Math.random);
         const { left, right } = world.tank;
-        const tall = fishSize(OWN_DEPTH);
+        const tall = fishSize(MIDDLE);
         const personality = personalityOf(fish);
-        const { high, low, at } = water(fish, OWN_DEPTH);
+        const { high, low, at } = water(fish, MIDDLE);
         if (plan.way === 'in') {
             void letGo.fade();
-            const extra = nameOverhang({ fish, depth: OWN_DEPTH, own: true });
+            const extra = nameOverhang({ fish, depth: MIDDLE, own: true });
             return Promise.resolve(fromSide(plan.side, at(plan.height), extra, plan.after));
         }
         if (plan.way === 'dive') return letGo.fade().then(() => fromDive(plan, at(plan.height)));
@@ -99,21 +99,21 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
         // preview where it shows, the fish's plane drifted with the pointer
         const { box, facing } = letGo;
         const way = facing === 'right' ? 1 : -1;
-        const drifted = parallax.shift(OWN_DEPTH);
+        const drifted = parallax.shift(MIDDLE);
         const nose = facing === 'right' ? box.right : box.left;
         const middle = box.y + box.height / 2;
         const inWorld = { nose: nose - drifted.x, middle: middle - drifted.y };
         const room = Math.max(facing === 'right' ? right - inWorld.nose : inWorld.nose - left, 0);
         const flight: Flight = {
-            along: Math.min((cruiseOf(personality, OWN_DEPTH) * plan.took) / 2, room),
+            along: Math.min((cruiseOf(personality, MIDDLE) * plan.took) / 2, room),
             drop: clamp(inWorld.middle + plan.drift * tall, high, low) - inWorld.middle,
-            scale: lineWidth(fish, OWN_DEPTH) / letGo.width,
+            scale: lineWidth(fish, MIDDLE) / letGo.width,
             took: plan.took,
             tilt: personality.swim.tilt
         };
         // Where the preview is by then, coasting on as fast as it ended
         return letGo.swimOff(swimFrames(flight, facing), plan.took, plan.took * plan.wait).then((coasted) => {
-            const moved = parallax.shift(OWN_DEPTH);
+            const moved = parallax.shift(MIDDLE);
             return {
                 way: 'at',
                 middle: middle + flight.drop - moved.y,
@@ -176,7 +176,7 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
     // floor and the decor draw from as often as the engine lays them out, the same seed would play another tank on
     // another engine
     const ways: Ways = {
-        open: ({ fish, depth }) => water(fish, depth).high,
+        highest: ({ fish, depth }) => water(fish, depth).high,
         coming: (member, first) => entryFor(member, planEntry(world.random, first), 0),
         leaving: (swimmer, member) => {
             const beyond = OUT_BEYOND + nameOverhang(member);

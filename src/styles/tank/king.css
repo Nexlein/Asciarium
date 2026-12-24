@@ -210,7 +210,7 @@
 }
 
 /* Its name, for everyone, and the owner's tag after it, a gold pill; under the ribs. Measured by
-   src/tank/draw/render.ts (TAG) */
+   src/tank/draw/fish-sizes.ts (TAG) */
 .fish-owner {
     top: 162%;
     color: var(--gold-text);

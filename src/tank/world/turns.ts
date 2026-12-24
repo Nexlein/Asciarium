@@ -12,13 +12,13 @@ export type TurnStyle = (typeof TURN_STYLES)[number];
 
 /** What a turn is drawn for: how many characters the fish has, each one's width and the font's size, in pixels; how
  * far a U may rise or sink before it leaves the water, in pixels, as far as it likes if not said; how many characters
- * its head is, which turns in one piece, one if not said. */
+ * its head is, which turns in one piece. */
 export interface TurnShape {
     count: number;
     advance: number;
     size: number;
     room?: { up: number; down: number };
-    head?: number;
+    head: number;
 }
 
 /** Every range a turn draws from: sizes in em (times the font's size), times in seconds, shares from 0 to 1. Each is
@@ -176,7 +176,7 @@ const sideOf = (random: () => number): 1 | -1 => (random() < 0.5 ? 1 : -1);
 
 /** Draws a turn of `style` for a fish of `shape`: its chances, within RANGES. */
 export function drawTurn(style: TurnStyle, random: () => number, shape: TurnShape): Turn {
-    const { count, advance, size, head = 1 } = shape;
+    const { count, advance, size, head } = shape;
     const characters = Array.from({ length: count });
     const span = (count - 1) * advance;
     const base = { count, advance, size, head };
@@ -255,7 +255,7 @@ export function drawTurn(style: TurnStyle, random: () => number, shape: TurnShap
  * head; none for the others, which turn backward. A fish turns at a wall this far before it. */
 export function aheadOf(style: TurnStyle, shape: TurnShape): number {
     const span = (shape.count - 1) * shape.advance;
-    const head = ((shape.head ?? 1) - 1) * shape.advance;
+    const head = (shape.head - 1) * shape.advance;
     switch (style) {
         case 'u':
         case 'stack':

@@ -38,8 +38,8 @@ export const LIMITS = {
 
 /** Requests that one network sends to one function instance in a UTC day, before any Redis call, and how many
  * networks an instance keeps count of in a day ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)). A visit
- * takes a few, and one more every two minutes or so it watches, those the edge answers aside
- * ([ADR 0074](../docs/adr/0074-new-fish-come-in-as-they-are-made.md)). */
+ * takes a few, and one more for each list asked again as it watches (NEWS_WAIT, src/tank/news.ts), those the edge
+ * answers aside ([ADR 0074](../docs/adr/0074-new-fish-come-in-as-they-are-made.md)). */
 export const INSTANCE_LIMITS = {
     /** An IPv4 address (a whole NAT: an office, a mobile carrier), an IPv6 /64. */
     perAddressDay: 300,

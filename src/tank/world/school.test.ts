@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LIST_SIZE } from '../../../shared/api.ts';
 import type { Me } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
+import { isOwners } from '../../../shared/owner.ts';
 import { OWNERS, latest, numbered, ordinary } from '../../../tests/fixtures.ts';
 import { FADE, MADE, OUT_MOST, startSchool, SWAP_WAIT, VISITS } from './school.ts';
 import type { FishDrawer, Ways } from './school.ts';
@@ -586,7 +587,7 @@ describe('a tank held still', () => {
 function waysOf(world: ReturnType<typeof createWorld>, exit: Exit) {
     const asked = { coming: [] as string[], leaving: [] as string[] };
     const ways: Ways = {
-        open: () => 0,
+        highest: () => 0,
         coming(member) {
             asked.coming.push(member.fish.id);
             return { at: world.t + 1 };
@@ -718,7 +719,7 @@ describe('a fish found by its link', () => {
             const { ways } = waysOf(world, { way: 'fade' });
             const [linked, found, mine] = [numbered(500), numbered(501), numbered(502)];
             const school = startSchool(world, fakeDrawer().drawer, pool, { status: 'swimming', fish: mine }, SIZE, {
-                ways: { ...ways, open: () => middle },
+                ways: { ...ways, highest: () => middle },
                 linked
             });
             // The linked fish makes room for no other, as on the page
@@ -964,6 +965,9 @@ function heard(seed: number, me = NONE, list = others, size = 24) {
     return { world, school, introduced, named, ids, watch, newest };
 }
 
+/** A list of every fish that swims in a tank of SIZE but two: a swap would soon bring back one that may come. */
+const few = ordinary(SIZE + 2);
+
 /** This list without these numbers. */
 const less = (numbers: number[], list = others) => list.filter(({ number }) => !numbers.includes(number));
 
@@ -1086,19 +1090,53 @@ describe('the list asked again: the fish made since', () => {
         expect(ids()).not.toContain(numbered(60).id);
         expect(watch(MADE.wait[1] + 1).filter(({ number }) => number > 59)).toEqual([]);
     });
+
+    it('nor when a list kept from before their fish was removed still holds it', () => {
+        const { school, watch } = heard(4);
+        school.arrive({ status: 'swimming', fish: numbered(60) });
+        school.ownStands('removed');
+        school.hear(ordinary(60));
+        expect(watch(MADE.wait[1] + 1).filter(({ number }) => number > 59)).toEqual([]);
+    });
 });
 
 /** This fish with a link. */
 const linked = (fish: Fish) => ({ ...fish, links: { github: 'nemo' } });
 
+describe('a fish still fading in', () => {
+    it('is sent out by none, nor by a newer list: no fish jumps from half there to whole', () => {
+        for (let seed = 1; seed <= 12; seed++) {
+            const world = createWorld(seed, TANK);
+            const { drawer, opacity } = fakeDrawer();
+            const school = startSchool(world, drawer, few, NONE, 5);
+            let before = new Map<string, number>();
+            let most = 0;
+            const watch = (seconds: number) =>
+                run(world, school, seconds, true, () => {
+                    for (const [id, seen] of opacity) most = Math.max(most, Math.abs(seen - (before.get(id) ?? 0)));
+                    before = new Map(opacity);
+                });
+            before = new Map(world.fish.map(({ id }) => [id, 1]));
+            for (let last = SIZE + 3; last < SIZE + 24; last += 3) {
+                school.hear(ordinary(last));
+                watch(MADE.wait[1] + 0.3);
+                const coming = [...opacity].find(([, seen]) => seen > 0 && seen < 0.5)?.[0];
+                school.hear(ordinary(last).filter(({ id }) => id !== coming));
+                watch(1);
+            }
+            expect(most, `seed ${seed}`).toBeLessThan(0.1);
+        }
+    });
+});
+
 describe('the list asked again: a fish it holds no more', () => {
     it('goes, another in its place, and no swap brings it back', () => {
-        const { school, ids, watch } = heard(1);
+        const { school, ids, watch } = heard(1, NONE, few, SIZE);
         const { fish } = school.cast.find(({ fish: { number }, newest }) => number > 1 && !newest)!;
-        expect(school.hear(less([fish.number]))).toBe(true);
+        expect(school.hear(less([fish.number], few))).toBe(true);
         expect(ids()).not.toContain(fish.id);
-        expect(school.cast).toHaveLength(24);
-        expect(watch(600).some(({ number }) => number === fish.number)).toBe(false);
+        expect(school.cast).toHaveLength(SIZE);
+        expect(watch(300).some(({ number }) => number === fish.number)).toBe(false);
     });
 
     it('leaves its place empty when none waits', () => {
@@ -1183,6 +1221,18 @@ describe('the list asked again: a fish it holds no more', () => {
         expect(newest()).toEqual([60]);
     });
 
+    it("leaves the mark to the first of the list when it is the visitor's own, hidden by reports meanwhile", () => {
+        const me: Me = { status: 'swimming', fish: numbered(60) };
+        const { world, school, newest } = heard(1, me, ordinary(60), 60);
+        expect(newest()).toEqual([60]);
+        school.ownStands('hidden');
+        expect(newest()).toEqual([]);
+        // A list the edge kept from before holds it still, first
+        school.hear(ordinary(60));
+        expect(newest()).toEqual([59]);
+        expect(world.fish.filter(({ marked }) => marked).map(({ id }) => id)).toEqual([numbered(59).id]);
+    });
+
     it('found by the visitor before the list held it, is marked the newest once the list does', () => {
         const { school, newest } = heard(1);
         school.bring(numbered(60));
@@ -1196,8 +1246,39 @@ describe('the list asked again: a fish it holds no more', () => {
 
     it('or under another name: it swims on with it', () => {
         const { school } = heard(1, NONE, ordinary(5));
-        school.hear([...ordinary(5).slice(0, 3), { ...numbered(2), name: 'Bulle' }, numbered(1)]);
+        const renamed = [...ordinary(5).slice(0, 3), { ...numbered(2), name: 'Bulle' }, numbered(1)];
+        expect(school.hear(renamed)).toBe(true);
         expect(school.cast.find(({ fish }) => fish.number === 2)?.fish.name).toBe('Bulle');
+        expect(school.hear(renamed)).toBe(false);
+    });
+
+    it("has the name under it written again: the owner's shows for everyone", () => {
+        const world = createWorld(1, TANK);
+        const { drawer } = fakeDrawer();
+        const refit = vi.spyOn(drawer, 'refit');
+        const school = startSchool(world, drawer, [...ordinary(5), OWNERS], NONE, SIZE);
+        school.hear([...ordinary(5), { ...OWNERS, name: 'Bulle' }]);
+        expect(refit.mock.calls).toEqual([[OWNERS.id]]);
+    });
+
+    it("whose number was swapped with the owner's, swims on as it is drawn, once only, until it comes again", () => {
+        const swapped = [...less([5], ordinary(9)), { ...OWNERS, number: 5 }, { ...numbered(5), number: 0 }];
+        for (let seed = 1; seed <= 4; seed++) {
+            const { world, school } = heard(seed, NONE, [...ordinary(9), OWNERS], SIZE);
+            const drawnAs = new Map(school.cast.map(({ fish }) => [fish.id, fish.number]));
+            school.hear(swapped);
+            for (const { fish } of school.cast) expect(fish.number).toBe(drawnAs.get(fish.id) ?? NaN);
+            const owners = { most: 0, came: false };
+            const watch = () => {
+                expect(new Set(world.fish.map(({ id }) => id)).size).toBe(world.fish.length);
+                const kings = school.cast.filter(({ fish }) => isOwners(fish));
+                owners.most = Math.max(owners.most, kings.length);
+                owners.came ||= kings.some(({ fish }) => fish.id === numbered(5).id);
+            };
+            // Once swapped out, if it swam, at the owner's next visit
+            for (let visits = 0; visits < 12 && !owners.came; visits++) run(world, school, VISITS.stay[1], true, watch);
+            expect(owners).toEqual({ most: 1, came: true });
+        }
     });
 
     it("or with other links: it swims on with them, the owner's in its dress, the visitor's own as it is", () => {
@@ -1216,10 +1297,10 @@ describe('the list asked again: a fish it holds no more', () => {
     });
 
     it('never comes back when the visitor reported it, though the list still holds it', () => {
-        const { school, watch } = heard(1);
-        const out = others.find(({ id }) => !school.cast.some(({ fish }) => fish.id === id))!;
+        const { school, watch } = heard(1, NONE, few, SIZE);
+        const out = few.find(({ id }) => !school.cast.some(({ fish }) => fish.id === id))!;
         school.keepOut(out.id);
-        school.hear(others);
-        expect(watch(900).some(({ number }) => number === out.number)).toBe(false);
+        school.hear(few);
+        expect(watch(300).some(({ number }) => number === out.number)).toBe(false);
     });
 });

@@ -5,8 +5,8 @@ import { TURN_STYLES, aheadOf, drawTurn, poseOf } from './turns.ts';
 import type { Turn, TurnShape, TurnStyle } from './turns.ts';
 
 /** A short fish and a long one, as the closed lists draw them: 6 and 8 characters, on the near plane. */
-const SHORT: TurnShape = { count: 6, advance: 13.8, size: 23 };
-const LONG: TurnShape = { count: 8, advance: 13.8, size: 23 };
+const SHORT: TurnShape = { count: 6, advance: 13.8, size: 23, head: 1 };
+const LONG: TurnShape = { count: 8, advance: 13.8, size: 23, head: 1 };
 /** The owner's, its head in one piece. */
 const KING: TurnShape = { count: 9, advance: 13.8, size: 23, head: 3 };
 
@@ -293,7 +293,7 @@ describe('each half-turn', () => {
             for (let seed = 0; seed < 20; seed++) {
                 const turn = drawTurn(style, seeded(seed), KING);
                 const apart = frames(turn).map((poses) => {
-                    const [neck, next] = [poses[KING.head! - 1]!, poses[KING.head!]!];
+                    const [neck, next] = [poses[KING.head - 1]!, poses[KING.head]!];
                     return Math.hypot(neck.dx - next.dx + turn.advance, neck.dy - next.dy);
                 });
                 expect(Math.max(...apart), style).toBeLessThanOrEqual(turn.advance + 1e-6);

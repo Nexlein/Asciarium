@@ -5,7 +5,7 @@ import { en } from '../src/i18n/en.ts';
 import { OVERHANG, SURFACE } from '../src/tank/bounds.ts';
 import { FONT } from '../src/tank/draw/light.ts';
 import { DRIFT, PARALLAX } from '../src/tank/draw/parallax.ts';
-import { NAME } from '../src/tank/draw/render.ts';
+import { NAME } from '../src/tank/draw/fish-sizes.ts';
 import { PHONE } from '../src/tank/world/screen-kind.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';

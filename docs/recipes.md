@@ -136,8 +136,8 @@ His fish draws one of `STYLES` each time it comes ([ADR 0069](adr/0069-the-owner
 
 1. `src/tank/draw/skeleton.ts`, or a file beside it: what draws it, from `random` and the ribs' lengths: a `Drawing` for each character, and the crown's foot.
     - Its shapes are flat, each an SVG path in the colour of a part, plain, lighter, darker or thin.
-    - A character is 6 units wide and 19 high, decimals allowed. The spine crosses the middle of the height at both sides, so it runs on from one character to the next.
-    - A shape of the lower jaw says `jaw`: it drops one unit as he eats. Without one, a meal does not show.
+    - A character is `CELL` units wide and `HIGH` high (`src/tank/draw/skeleton.ts`), decimals allowed. The spine crosses the middle of the height at both sides, so it runs on from one character to the next.
+    - A shape of the lower jaw says `jaw`: it drops one unit as it eats. Without one, a meal does not show.
 2. Its name in `Drawing['style']`, which gives its shapes a class of their own: `src/styles/tank/king.css` says there what sets it apart, as `shape-rendering` does for the pixels.
 3. `src/tank/draw/king.ts`: its entry in `STYLES`.
 4. `e2e/tank.ts`: its draw in `KING`, and what only it shows. A style more moves the others' draws too: find each again.

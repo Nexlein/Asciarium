@@ -5,7 +5,7 @@ import { fishSegments, turned } from '../../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../../shared/fish.ts';
 import { isOwners } from '../../../shared/owner.ts';
 import type { Bone } from './king.ts';
-import { SKULL_LENGTH, kingOf } from './king.ts';
+import { KING_LENGTH, SKULL_LENGTH, kingOf } from './king.ts';
 
 /** A fish to draw: its parts, its number if it has one yet (one being made has none), and the number the owner's is
  * dressed by (Dressed, src/tank/world/cast.ts). */
@@ -51,6 +51,7 @@ export const bonesOf = (line: readonly Pick<Run, 'glyphs'>[]) =>
 
 /** How many characters the fish's line has. */
 export function lengthOf(fish: Look): number {
+    if (isOwners(fish)) return KING_LENGTH;
     return lineOf(fish, 'right').reduce((sum, { glyphs }) => sum + glyphs.length, 0);
 }
 

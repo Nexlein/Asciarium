@@ -14,8 +14,13 @@ function landing(fish: Swimmer, turn: Turn): number {
 
 /** Sets the style of a fish's next turn: its personality's, or for the owner's fish one drawn from them all; and how
  * far ahead of its head that turn may reach. */
-export function nextStyle({ tank, random }: World, fish: Swimmer): void {
-    fish.style = fish.personality.turn ?? drawOne(random, TURN_STYLES);
+export function nextStyle(world: World, fish: Swimmer): void {
+    fish.style = fish.personality.turn ?? drawOne(world.random, TURN_STYLES);
+    measureReach(world, fish);
+}
+
+/** How far ahead of its head this fish's next turn may reach, in this tank. */
+export function measureReach({ tank }: World, fish: Swimmer): void {
     fish.reach = aheadOf(fish.style, shapeOf(tank, fish));
 }
 

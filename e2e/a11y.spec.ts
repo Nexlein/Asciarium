@@ -19,7 +19,7 @@ import { numbered, OWNERS, ordinary } from '../tests/fixtures.ts';
 import { PAGES } from '../vite-plugins/pages.ts';
 import { answer, answerMaking, answerSearch, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { openMaker, reachedMiddle } from './tank.ts';
+import { openMaker, reachedMiddle, sendBulle } from './tank.ts';
 
 /** The page's window, axe put in it. */
 type AxeWindow = typeof window & { axe: typeof axe };
@@ -164,9 +164,7 @@ for (const lang of LANGS) {
             await page.addInitScript(chooseTheme, theme);
             await page.goto(path);
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-            const { pane, name } = await openMaker(page, words);
-            await name.fill('Bulle');
-            await pane.getByRole('button', { name: words.maker.send }).click();
+            const pane = await sendBulle(page, words);
             await expect(page.locator('.intro-share')).toBeVisible();
             await expect(pane).toBeHidden();
             await page.evaluate(axe.source);

@@ -1,7 +1,7 @@
 // The values a script and the stylesheets both hold, each written twice: a drift between them would misplace things
 // with no error, so each pair is read here from its TypeScript and from the CSS source, as tests/tank-css.test.ts
 // reads the styles. The surface's height, how far a plane overhangs the tank, the fish's weight and the name under
-// your fish as src/tank/draw/render.ts measures them, the bones of the owner's fish as its picture draws them
+// your fish as src/tank/draw/fish-sizes.ts measures them, the bones of the owner's fish as its picture draws them
 // (src/tank/draw/king.ts), where the rays stand without JavaScript, and the water and the bubbles as a fish's picture
 // draws them (src/tank/card/download.ts).
 import { readFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { MONO_BASELINE } from './card/king-picture.ts';
 import { DRAWN } from './draw/decor.ts';
 import { CROWN } from './draw/crown.ts';
 import { RIB } from './draw/king.ts';
-import { FISH_WEIGHT, NAME, TAG } from './draw/render.ts';
+import { FISH_WEIGHT, NAME, TAG } from './draw/fish-sizes.ts';
 import { HANDHELD } from './world/screen-kind.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -76,12 +76,12 @@ describe('the values written in TypeScript and in CSS', () => {
     });
 
     it('write the name under your fish in the font NAME measures, on a wide screen and on a phone', () => {
-        const own = rule(creatures, '.fish-own');
-        expect(own.font).toBe(`${NAME.weight} ${NAME.size.wide}px/1 var(--font-sans)`);
-        expect(own['letter-spacing']).toBe(`${NAME.spacing}em`);
+        const name = rule(creatures, '.fish-name');
+        expect(name.font).toBe(`${NAME.weight} ${NAME.size.wide}px/1 var(--font-sans)`);
+        expect(name['letter-spacing']).toBe(`${NAME.spacing}em`);
         expect(rule(tokens, ':root')['--font-sans']?.replaceAll("'", '"')).toBe(NAME.family);
         const phone = [...rules(blocks(last, `@media ${HANDHELD}`))].filter(([selectors]) =>
-            selectors.split(', ').includes('.fish-own')
+            selectors.split(', ').includes('.fish-name')
         );
         expect(phone.map(([, declarations]) => declarations['font-size'])).toEqual([`${NAME.size.phone}px`]);
     });
