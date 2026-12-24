@@ -67,7 +67,6 @@ const moved = vi.fn();
 
 beforeEach(() => {
     moved.mockReset();
-    panes = createPanes(moved);
     focused = undefined;
     Watcher.all = [];
     vi.stubGlobal('ResizeObserver', Watcher);
@@ -78,6 +77,7 @@ beforeEach(() => {
         }
     });
     vi.stubGlobal('HTMLElement', Part);
+    panes = createPanes(moved);
 });
 afterEach(() => {
     panes.shown()?.close();
@@ -104,6 +104,12 @@ function start() {
 }
 
 const click = (part: Part) => part.dispatchEvent(new Event('click'));
+/** Enter pressed, or repeated as it is held: whether the page keeps it from pressing what has the focus. */
+const enter = (repeat: boolean) => {
+    const event = Object.assign(new Event('keydown', { cancelable: true }), { key: 'Enter', repeat });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+};
 /** Escape pressed: taken already, or ending a composition (in Safari, only by its key code 229), if asked. */
 const escape = ({ taken = false, isComposing = false, keyCode = 27 } = {}) => {
     const event = Object.assign(new Event('keydown', { cancelable: true }), {
@@ -189,6 +195,11 @@ describe('a pane under the words', () => {
         const { button } = start();
         click(button);
         expect(escape().defaultPrevented).toBe(true);
+    });
+
+    it('lets Enter press once, however long it is held: the focus it moved would take the next press', () => {
+        start();
+        expect([enter(false), enter(true), enter(true)]).toEqual([false, true, true]);
     });
 
     it('has no area once closed', () => {

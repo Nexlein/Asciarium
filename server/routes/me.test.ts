@@ -78,8 +78,8 @@ describe('GET /api/me', () => {
 });
 
 describe('PATCH /api/me', () => {
-    const LINKS = { linkedin: 'in/nielsen-cb', github: '@Nexlein', site: 'nexlein.dev' };
-    const KEPT = { linkedin: 'nielsen-cb', github: 'Nexlein', site: 'https://nexlein.dev' };
+    const LINKS = { linkedin: 'in/ada-lovelace', github: '@ada', site: 'ada.dev' };
+    const KEPT = { linkedin: 'ada-lovelace', github: 'ada', site: 'https://ada.dev' };
     const change = (settings: Settings, id: string | undefined, body: unknown = { links: LINKS }, from?: string) =>
         changeLinks(
             request('/api/me', {
@@ -106,6 +106,22 @@ describe('PATCH /api/me', () => {
         // The page waits for this many (src/tank/client.ts): one more, and it could give up on a change still made
         expect(store.calls).toEqual(['find', 'take', 'setLinks']);
         expect(store.calls).toHaveLength(LINKS_STORE_CALLS);
+    });
+
+    it('takes the owner’s own links on his fish, #0, and refuses them on any other, before the day’s count', async () => {
+        const { settings, store } = watched();
+        const links = { github: '@Nexlein', site: 'nexlein.dev' };
+        const owners = await store.inner.create(newFish());
+        const taken = await change(settings, owners.id, { links });
+        expect(await taken.json()).toMatchObject({
+            fish: { links: { github: 'Nexlein', site: 'https://nexlein.dev' } }
+        });
+        store.calls.length = 0;
+        const other = await store.inner.create(newFish());
+        const response = await change(settings, other.id, { links });
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({ error: 'bad-link', kind: 'github', reason: 'refused' });
+        expect(store.calls).toEqual(['find']);
     });
 
     it('takes every link off with empty texts, and changes nothing but the links', async () => {

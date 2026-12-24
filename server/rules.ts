@@ -73,6 +73,10 @@ export const LIST_CACHE = 's-maxage=15, stale-while-revalidate=45, stale-if-erro
 /** How long an instance keeps the owner's fish for the list once newer fish fill it: a command then, not one for each
  * list ([ADR 0068](../docs/adr/0068-the-owner-s-fish.md)). */
 export const OWNERS_KEPT_MS = 5 * MINUTE_MS;
+/** How long an instance waits to ask for the owner's fish again once the store failed to give it. Else every list would
+ * wait for it too, and two slow calls in a row (`STORE_WAIT_MS` each) can pass the page's own wait: the visitor would
+ * lose a list the server has. */
+export const OWNERS_RETRY_MS = MINUTE_MS;
 /** A fish asked for by its number is kept as the list is (`LIST_CACHE`); none swimming with it, as long, never past a
  * failure: a fish made meanwhile shows within a minute, and a number asked again and again costs the store once a
  * quarter of a minute ([ADR 0039](../docs/adr/0039-a-link-to-a-fish.md)). A search is kept so too, found or not: a

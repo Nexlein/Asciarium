@@ -12,9 +12,9 @@ import { readCookie, setCookie } from '../cookie.ts';
 import { checkToken } from '../form-token.ts';
 import { fail, json, readWrite, refuseUncached } from '../http.ts';
 import { limitFish } from '../limits.ts';
-import { sentLinks } from '../links.ts';
+import { ownersLink, sentLinks } from '../links.ts';
 import { clientNetworks } from '../network.ts';
-import { LIST_CACHE, LIST_SIZE, MISSING_CACHE, OWNERS_KEPT_MS } from '../rules.ts';
+import { LIST_CACHE, LIST_SIZE, MISSING_CACHE, OWNERS_KEPT_MS, OWNERS_RETRY_MS } from '../rules.ts';
 import type { Route } from '../serve.ts';
 import type { Settings } from '../settings.ts';
 import { StoreUnavailable } from '../store/store.ts';
@@ -36,11 +36,14 @@ export function listFish(): Route {
                     owners = await settings.store.numbered(OWNER_NUMBER);
                     keptUntil = now + OWNERS_KEPT_MS;
                 } catch (error) {
-                    // The list is in: it goes out with that fish as last read, and the next one asks again
+                    // The list is in: it goes out with that fish as last read, and the lists of the next minute too,
+                    // without a second wait on the store
+                    keptUntil = now + OWNERS_RETRY_MS;
                     if (!(error instanceof StoreUnavailable)) throw error;
                 }
             }
-            if (owners) fish.push(owners);
+            // Kept as #0, it may swim in the list under another number since the owner swapped it
+            if (owners && !fish.some(({ id }) => id === owners?.id)) fish.push(owners);
         }
         return json({ fish } satisfies FishList, 200, { 'Cache-Control': LIST_CACHE });
     };
@@ -73,6 +76,9 @@ export async function createFish(request: Request, settings: Settings, now: numb
     if (!parts) return fail({ error: 'bad-request' });
     const links = body.links === undefined ? {} : sentLinks(body.links);
     if (links instanceof Response) return links;
+    // His fish is made already; made again after a lost database, it takes his links once it swims (me.ts)
+    const his = ownersLink(links);
+    if (his) return fail({ error: 'bad-link', kind: his, reason: 'refused' });
 
     // Redis from here on. A cookie whose fish the store no longer holds makes no difference: a new fish replaces it
     const { store } = settings;

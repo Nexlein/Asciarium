@@ -2,18 +2,40 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiError, Created, FishList } from '../../shared/api.ts';
 import { MAKE_STORE_CALLS, TOKEN_MAX_AGE_MS, TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
 import { HUE_MAX } from '../../shared/fish.ts';
+import type { Fish } from '../../shared/fish.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
-import { LIST_SIZE, OWNERS_KEPT_MS } from '../rules.ts';
+import { LIST_SIZE, OWNERS_KEPT_MS, OWNERS_RETRY_MS } from '../rules.ts';
 import { StoreUnavailable } from '../store/store.ts';
 import { createFish, findFish, listFish } from './fish.ts';
 import { cookieFor, FailedCreateStore, ISSUED, newFishBody, NOW, RemovedStore, request, watched } from './fixtures.ts';
+import type { WatchedStore } from './fixtures.ts';
 import { NEMO, newFish } from '../../tests/fixtures.ts';
 
 const make = (settings: Settings, more: Parameters<typeof request>[1] = {}) =>
     createFish(request('/api/fish', { body: newFishBody(settings), ...more }), settings, NOW);
 /** The cookie an answer gave, as the browser sends it back. */
 const cookieOf = (response: Response) => response.headers.get('Set-Cookie')?.split(';')[0] ?? '';
+/** One instance's list, asked for at a time: its fish. */
+function lister(settings: Settings): (now: number) => Promise<Fish[]> {
+    const list = listFish();
+    return async (now) => {
+        const response = await list(request('/api/fish'), settings, now);
+        expect(response.status).toBe(200);
+        return ((await response.json()) as FishList).fish;
+    };
+}
+/** The same, their numbers alone. */
+function numbersOf(settings: Settings): (now: number) => Promise<number[]> {
+    const list = lister(settings);
+    return async (now) => (await list(now)).map(({ number }) => number);
+}
+/** The owner's fish, then enough newer ones to fill the list without it. */
+async function ownersAndFullList(store: WatchedStore): Promise<Fish> {
+    const owners = await store.inner.create(newFish('Owner'));
+    for (let made = 0; made < LIST_SIZE; made++) await store.inner.create(newFish());
+    return owners;
+}
 
 describe('GET /api/fish', () => {
     it('lists the latest fish first, and the edge keeps the list 15 seconds', async () => {
@@ -31,11 +53,7 @@ describe('GET /api/fish', () => {
 
     it("lists the owner's fish, #0, after the latest once newer fish fill the list, asked of the store now and then", async () => {
         const { settings, store } = watched();
-        const list = listFish();
-        const numbers = async (now: number) => {
-            const { fish } = (await (await list(request('/api/fish'), settings, now)).json()) as FishList;
-            return fish.map(({ number }) => number);
-        };
+        const numbers = numbersOf(settings);
         const owners = await store.inner.create(newFish('Owner'));
         for (let made = 1; made < LIST_SIZE; made++) await store.inner.create(newFish());
         const latest = Array.from({ length: LIST_SIZE }, (_, at) => LIST_SIZE - 1 - at);
@@ -51,6 +69,48 @@ describe('GET /api/fish', () => {
         expect(await numbers(NOW + OWNERS_KEPT_MS)).toEqual(full.slice(0, -1));
         expect(await numbers(NOW + 2 * OWNERS_KEPT_MS - 1)).toEqual(full.slice(0, -1));
         expect(store.calls.filter((call) => call === 'numbered')).toHaveLength(2);
+    });
+
+    it("goes out without the owner's fish when the store fails to give it, asked again a minute later", async () => {
+        const { settings, store } = watched();
+        await ownersAndFullList(store);
+        const asked = vi.spyOn(store, 'numbered').mockRejectedValueOnce(new StoreUnavailable('Upstash did not answer'));
+        const numbers = numbersOf(settings);
+        const latest = Array.from({ length: LIST_SIZE }, (_, at) => LIST_SIZE - at);
+        expect(await numbers(NOW)).toEqual(latest);
+        expect(await numbers(NOW + OWNERS_RETRY_MS - 1)).toEqual(latest);
+        expect(asked).toHaveBeenCalledTimes(1);
+        expect(await numbers(NOW + OWNERS_RETRY_MS)).toEqual([...latest, 0]);
+        expect(asked).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps the owner's fish as last read while the store fails to give it, asked once a minute", async () => {
+        const { settings, store } = watched();
+        await ownersAndFullList(store);
+        const numbers = numbersOf(settings);
+        const full = await numbers(NOW);
+        expect(full.at(-1)).toBe(0);
+        const asked = vi.spyOn(store, 'numbered').mockRejectedValue(new StoreUnavailable('Upstash did not answer'));
+        const failed = NOW + OWNERS_KEPT_MS;
+        expect(await numbers(failed)).toEqual(full);
+        expect(await numbers(failed + OWNERS_RETRY_MS - 1)).toEqual(full);
+        expect(asked).toHaveBeenCalledTimes(1);
+        expect(await numbers(failed + OWNERS_RETRY_MS)).toEqual(full);
+        expect(asked).toHaveBeenCalledTimes(2);
+    });
+
+    it('lists a fish once when the owner has just swapped #0 for a newer number', async () => {
+        const { settings, store } = watched();
+        const owners = await ownersAndFullList(store);
+        const list = lister(settings);
+        const [newest] = await list(NOW);
+        if (!newest) throw new Error('expected a full list');
+        await store.inner.swap(owners.id, newest.id);
+        const swapped = await list(NOW + 1);
+        expect(swapped.filter(({ id }) => id === owners.id).map(({ number }) => number)).toEqual([LIST_SIZE]);
+        expect(swapped).toHaveLength(LIST_SIZE);
+        // The new #0 comes in once it is asked for
+        expect((await list(NOW + OWNERS_KEPT_MS)).at(-1)).toMatchObject({ id: newest.id, number: 0 });
     });
 
     it('refuses a query string, which would get past the edge cache, without a store call', async () => {
@@ -142,13 +202,13 @@ describe('POST /api/fish', () => {
         expect(fish.createdAt).toBe('2026-12-05T12:30:00.000Z');
     });
 
-    it('makes a fish with its links as kept, the empty ones left out; a reserved name may stand in a link', async () => {
+    it('makes a fish with its links as kept, the empty ones left out; an account may hold what a name may not', async () => {
         const { settings } = watched();
-        const links = { linkedin: 'linkedin.com/in/Nielsen-CB', github: '', site: 'https://nexlein.dev/' };
+        const links = { linkedin: 'linkedin.com/in/Nielsen-CB', github: '', site: 'https://staff.example.edu/' };
         const response = await make(settings, { body: newFishBody(settings, { links }) });
         expect(response.status).toBe(201);
         const { fish } = (await response.json()) as Created;
-        expect(fish.links).toEqual({ linkedin: 'nielsen-cb', site: 'https://nexlein.dev' });
+        expect(fish.links).toEqual({ linkedin: 'nielsen-cb', site: 'https://staff.example.edu' });
         expect(await (await listFish()(request('/api/fish'), settings, NOW)).json()).toEqual({ fish: [fish] });
     });
 
@@ -249,6 +309,12 @@ describe('POST /api/fish', () => {
             (s) => ({ body: newFishBody(s, { links: { site: 'https://bit.ly/abc' } }) }),
             400,
             { error: 'bad-link', kind: 'site', reason: 'refused' }
+        ],
+        [
+            'a link of the owner’s own, which only his fish may hold',
+            (s) => ({ body: newFishBody(s, { links: { github: 'Nexlein' } }) }),
+            400,
+            { error: 'bad-link', kind: 'github', reason: 'refused' }
         ],
         [
             'a listed word in a link',
