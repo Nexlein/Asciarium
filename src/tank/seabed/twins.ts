@@ -8,13 +8,12 @@ import { pixelParts } from '../world/mix.ts';
 import type { Style } from '../world/mix.ts';
 import { clear, drawn } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';
-import type { Paint } from '../low-poly/tones.ts';
 import { COLUMN, FITS, hasClass } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { anemone } from './low-poly/garden.ts';
 import type { FacetedAnemone } from './low-poly/garden.ts';
 import { tintsOf } from './low-poly/tints.ts';
-import type { Tint } from './low-poly/tints.ts';
+import type { Paints } from './looks.ts';
 import * as motifs from './motifs.ts';
 import { anglesOf } from './pieces.ts';
 import type { AnemoneShape, TubeShape } from './pieces.ts';
@@ -195,7 +194,7 @@ export function core(random: Random): Rows {
 export type AnemoneDrawing =
     | { style: 'ascii' }
     | { style: 'pixel'; tentacles: Rows[]; core: Rows }
-    | ({ style: 'facets'; paints: Readonly<Record<Tint, Paint>> } & FacetedAnemone)
+    | ({ style: 'facets'; paints: Paints } & FacetedAnemone)
     | { style: 'mixed'; beads: boolean[]; bead: Rows };
 
 /** An anemone of this shape and hue, drawn in this style, what is not characters with `random`. */

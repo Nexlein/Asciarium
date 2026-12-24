@@ -11,7 +11,13 @@ const paint = (h: number, more: Partial<Paint> = {}): Paint => ({
     day: { l: 0.5, c: 0.1, h },
     ...more
 });
-const PAINTS = { red: paint(20), green: paint(140), hole: paint(270, { flat: 2, hollow: true }) };
+const PAINTS = {
+    red: paint(20),
+    green: paint(140),
+    hole: paint(270, { flat: 2, hollow: true }),
+    still: paint(20, { calm: 0 }),
+    sharp: paint(20, { deep: 2 })
+};
 type Colour = keyof typeof PAINTS;
 /** A square of ten at this column, seen from the front. */
 const tile = (x: number, colour: Colour): Face<Colour> => ({
@@ -24,6 +30,19 @@ const tile = (x: number, colour: Colour): Face<Colour> => ({
     colour
 });
 const drawn = (...faces: Face<Colour>[]) => facetsOf(faces, PAINTS, LIGHT);
+
+/** One that leans down, out at its top. */
+const down = (colour: Colour): Face<Colour> => ({
+    points: [
+        [0, 0, 10],
+        [10, 0, 10],
+        [10, 10, 0],
+        [0, 10, 0]
+    ],
+    colour
+});
+/** How light a face is drawn at night. */
+const light = (face: Face<Colour>) => Number(/^oklch\((\S+)/.exec(drawn(face)[0]!.night)![1]);
 
 describe('the facets of a low poly thing', () => {
     it('hold in one path what is of one tone, side by side', () => {
@@ -69,6 +88,13 @@ describe('the facets of a low poly thing', () => {
         expect(lit[0]!.night).not.toBe(flat[0]!.night);
         expect(drawn({ points: up, colour: 'hole' })[0]!.night).toBe(drawn(tile(0, 'hole'))[0]!.night);
         expect(drawn(tile(0, 'red'), { ...tile(10, 'red'), jaw: true }).map(({ jaw }) => jaw)).toEqual([false, true]);
+    });
+
+    it('take a calm colour’s tones nearer one another, a deep one’s further apart', () => {
+        // Held at one tone, whichever way it leans
+        expect(light(down('still'))).toBe(light(tile(0, 'still')));
+        expect(light(down('red'))).toBeLessThan(0.8);
+        expect(0.8 - light(down('sharp'))).toBeCloseTo(2 * (0.8 - light(down('red'))), 2);
     });
 
     it('have a colour for each theme, and a share of the text in forced colours, none for a hole', () => {

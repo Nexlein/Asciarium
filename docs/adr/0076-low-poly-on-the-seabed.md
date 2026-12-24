@@ -24,7 +24,8 @@ The owner's fish is drawn in low poly ([ADR 0075](0075-low-poly.md)). He then as
     | snow                                                                                       | yes        | yes    | no    | no       |
 
 - **A model for each kind** (`src/tank/seabed/low-poly/`), drawn from ranges as a pixel figure is: its size, its parts, its pose. `things.ts` lists each creature and thing once with both its makers; `looks.ts` dresses either, turns it and sinks it in the sand, so what lays it, draws it and moves it knows no style. What also comes in characters draws its style where it is laid (`scenes.ts`).
-- **Its colours** (`tints.ts`): a hue of its own, any, or its piece's; tips in a hue near it or across from it; shell, stone, wood, iron and gold a little off what they are in nature. The light gives the rest.
+- **Its colours** (`tints.ts`): a hue of its own, any, or its piece's; tips in a hue near it or across from it; wood, gold, rock and leaves near what they are in nature, each a little its own; shell, iron, glass, pebbles and what a bottle holds in hues drawn from ranges far apart. Each thing is a little lighter or darker as a whole, more or less vivid. The light gives the rest.
+- **It leans** a little, what lies still on the sand: a bottle, an anchor, a chest, a shell. What of its foot the sand covers is cut flat.
 - **A motif** (`src/tank/low-poly/motifs.ts`, the seabed's beside its models) stands in a character's place and takes the colour around it, each face so much of that colour on its way to the water's blue or to the light. A gold bubble, a visitor's own bubbles and a shell in the sediment need no colour of their own.
 - **A bubble keeps its own cut** as it grows, and breaks in shards.
 - **The landscape is as large as its characters are** (`low-poly/landscape.ts`). A rock is cut from the rock in characters: corners picked along its outline, straight from one to the next, and its height at each column then follows what is drawn, so the crab that climbs it, a crumb, a worm or a coral on top stands on the facets. On the grid it takes its room, blank. The rocks of one reef share their style and their stone. A stalk of kelp and a tuft of grass each draw their own style.
@@ -40,5 +41,5 @@ Not chosen:
 ## Consequences
 
 - The three styles stand side by side on one floor: they share the grid, the sand line and the hues, not the way they are drawn.
-- A fourth style would be one more weight in the mix, one more maker for each kind in `things.ts`, and one more way for each thing that also comes in characters (`scenes.ts`, `twins.ts`, `bubbles-and-crumbs.ts`, `decor.ts`).
+- A fourth style would be one more weight in the mix, one more maker for each kind in `things.ts`, and one more way for each thing that also comes in characters (`scenes.ts`, `compose.ts`, `twins.ts`, `bubbles-and-crumbs.ts`, `decor.ts`).
 - Each kind has two shapes to keep: `figures.test.ts` and `low-poly/models.test.ts` hold each to its bounds and to its poses.

@@ -67,8 +67,9 @@ export function toned(colour: Lch, step: Step, warm: number, deep = 1): string {
     const l = Math.min(MOST, colour.l + light * deep * (dark ? Math.min(1, colour.l + 1 - WHOLE_FROM) : 1));
     if (step !== ITSELF && colour.c < GREY.under) {
         const c = dark ? colour.c + GREY.more * (ITSELF - step) : colour.c * GREY.kept;
-        return written({ ...colour, l, c, h: dark ? BLUE.hue : GREY.sun });
+        const h = dark ? BLUE.hue : GREY.sun;
+        return written({ ...colour, l, c: vividChroma(l, c, h), h });
     }
-    const h = (turned(colour.h % 360, dark ? turn : turn * warm) + 360) % 360;
+    const h = (turned((colour.h + 360) % 360, dark ? turn : turn * warm) + 360) % 360;
     return written({ ...colour, l, c: vividChroma(l, colour.c * vivid, h), h });
 }

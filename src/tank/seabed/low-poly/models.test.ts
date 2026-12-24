@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { spanOf } from '../../../../tests/shapes.ts';
 import { keysOf } from '../../../../shared/json.ts';
+import { areaOf } from '../../low-poly/solids.ts';
 import type { Random } from '../../world/chance.ts';
 import { seeded } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
@@ -9,8 +10,8 @@ import { THINGS } from '../things.ts';
 import type { Kind } from '../things.ts';
 import * as garden from './garden.ts';
 import { grass, kelp } from './landscape.ts';
-import { eye } from './model.ts';
-import type { Model } from './model.ts';
+import { eye, framed } from './model.ts';
+import type { Faces, Model } from './model.ts';
 import { spire } from './shells.ts';
 import { tintsOf } from './tints.ts';
 import type { Tint } from './tints.ts';
@@ -35,7 +36,7 @@ const BOUNDS: Record<Kind, Bounds> = {
     spiral: [25, 15],
     urchin: [32, 18],
     pebbles: [44, 11],
-    bottle: [15, 42],
+    bottle: [18, 42],
     anchor: [30, 37],
     chest: [36, 29]
 };
@@ -76,6 +77,51 @@ const holds = (tint: Tint) => of('bottle').filter((model) => tintsIn(model, 0).i
 /** How high a piece of this size stands, on average. */
 const tall = (make: (random: Random, size: number) => Model, size: number) =>
     SEEDS.reduce((sum, seed) => sum + make(seeded(seed), size).poses[0].high, 0) / SEEDS.length;
+
+/** The middle of what these faces reach across. */
+const middle = (faces: Faces) => {
+    const across = faces.flatMap(({ points }) => points.map(([x]) => x));
+    return (Math.min(...across) + Math.max(...across)) / 2;
+};
+/** How wide a claw is over its last three pixels, its fingers' ends. */
+const openAt = (claw: Faces) => {
+    const points = claw.flatMap((face) => face.points);
+    const top = Math.min(...points.map(([, y]) => y));
+    const across = points.filter(([, y]) => y < top + 3).map(([x]) => x);
+    return Math.max(...across) - Math.min(...across);
+};
+/** How much lower a model's right end is than its left, over its width: the highest point of each. */
+const slope = ({ poses: [{ wide, faces }] }: Model) => {
+    const points = faces.flatMap((face) => face.points);
+    const [left, right] = [Math.min, Math.max].map((most) => {
+        const end = most(...points.map(([x]) => x));
+        return Math.min(...points.flatMap(([x, y]) => (Math.abs(x - end) < 1e-6 ? [y] : [])));
+    });
+    return (right! - left!) / wide;
+};
+/** The way a fan leans: the middle of the angles of its ribs round the point they all share. */
+const fanned = ({ poses: [{ faces }] }: Model) => {
+    const ribs = faces.slice(2).map(({ points }) => points);
+    const [x, y] = ribs[0]![0]!;
+    const angles = ribs.flatMap((points) => points.slice(1).map((point) => Math.atan2(point[0] - x, y - point[1])));
+    return (Math.min(...angles) + Math.max(...angles)) / 2;
+};
+/** The claws of a crab, left and right, drawn before its eyes: how high they reach, and how large they are. */
+const claws = (model: Model, pose: number) => {
+    const { wide, faces } = model.poses[pose]!;
+    const eyes = faces.findIndex(({ colour }) => colour === 'white');
+    const arms = faces.slice(0, eyes).filter(({ colour }) => colour === 'body');
+    return [-1, 1].map((side) => {
+        const own = arms.filter(({ points }) => side * (points[0]![0] - wide / 2) > 0);
+        return {
+            top: Math.min(...own.flatMap(({ points }) => points.map(([, y]) => y))),
+            area: own.reduce((sum, { points }) => sum + areaOf(points), 0),
+            open: openAt(own)
+        };
+    });
+};
+/** How many faces in this tint the models of a kind have. */
+const seen = (name: string, tint: Tint) => new Set(of(name).map((model) => partOf(model, 0, tint).length));
 
 describe('the seabed’s low poly models', () => {
     it('stand on the sand, every pose whole in the one box round all of them', () => {
@@ -207,6 +253,99 @@ describe('the seabed’s low poly models', () => {
             }
     });
 
+    it('face the way they say: their eyes, or a snail’s foot, ahead of what they carry', () => {
+        for (const [name, facing, ahead, behind] of [
+            ['hermit', 'right', 'white', 'shell'],
+            ['snail', 'right', 'under', 'body'],
+            ['seahorse', 'right', 'white', 'under'],
+            ['shrimp', 'left', 'white', 'body']
+        ] as const)
+            for (const [at, model] of of(name).entries()) {
+                expect(model.facing, name).toBe(facing);
+                const off = middle(partOf(model, 0, ahead)) - middle(partOf(model, 0, behind));
+                expect(facing === 'right' ? off : -off, `${name}, ${at}`).toBeGreaterThan(1);
+            }
+    });
+
+    it('hold a crab’s claws higher as it stops, each its own way, one larger than the other or neither', () => {
+        const larger = of('crab').map((model, at) => {
+            const [walking, stopped] = [claws(model, 0), claws(model, 2)];
+            for (const side of [0, 1]) expect(stopped[side]!.top, `${at}`).toBeLessThan(walking[side]!.top);
+            expect(stopped[0]!.top, `${at}`).not.toBeCloseTo(stopped[1]!.top, 2);
+            const side = Math.round(4 * Math.log2(walking[0]!.area / walking[1]!.area));
+            // Of one size, they would open as wide if they opened alike
+            if (!side) expect(walking[0]!.open, `${at}`).not.toBeCloseTo(walking[1]!.open, 2);
+            return side;
+        });
+        expect(new Set(larger.map(Math.sign))).toEqual(new Set([-1, 0, 1]));
+    });
+
+    it('come in each of their variants: a shell coiled or a spire, a star of five arms or six, a leaf or none', () => {
+        for (const [name, tint] of [
+            ['hermit', 'shell'],
+            ['snail', 'body']
+        ] as const) {
+            // A coil is closed on one point by eight faces round it
+            const coiled = of(name).filter((model) => {
+                const [, , top] = partOf(model, 0, tint)[0]!.points;
+                const round = partOf(model, 0, tint).slice(0, 8);
+                return round.every(({ points }) => String(points[2]) === String(top));
+            });
+            expect(coiled.length, name).toBeGreaterThan(5);
+            expect(coiled.length, name).toBeLessThan(SEEDS.length - 3);
+        }
+        expect(seen('starfish', 'body')).toEqual(new Set([10, 12]));
+        expect(seen('coral', 'tip').size).toBeGreaterThan(3);
+        const leaves = SEEDS.map((seed) => partOf(garden.seaFlowers(seeded(seed), 0), 0, 'leaf').length);
+        expect(new Set(leaves).size).toBe(2);
+    });
+
+    it('lean as far as told, cut flat on the sand, each pose the same', () => {
+        const corners = [
+            [-5, 0, 0],
+            [-5, -10, 0],
+            [5, -10, 0],
+            [5, 0, 0]
+        ] as const;
+        const box: Faces = [{ points: corners, colour: 'wood' }];
+        const { poses } = framed([box, box], 'front', { lean: 0.2 });
+        expect(poses[1]).toEqual(poses[0]);
+        const [{ wide, high, faces }] = poses;
+        // The foot's right corner under the sand, the left one on it, the furthest left of all
+        expect(high).toBeCloseTo(10 * Math.cos(0.2) + 0.25, 6);
+        expect(wide).toBeGreaterThan(10 * Math.cos(0.2) + 10 * Math.sin(0.2));
+        const { points } = faces[0]!;
+        const foot = points.filter(([, y]) => Math.abs(y - high) < 1e-9).map(([x]) => x);
+        expect(Math.max(...foot) - Math.min(...foot)).toBeGreaterThan(9.9);
+        expect(Math.min(...foot)).toBeCloseTo(Math.min(...points.map(([x]) => x)), 6);
+        expect(framed([box], 'front').poses[0].high).toBeCloseTo(10.25, 6);
+    });
+
+    it('lean, what lies still, one way or the other', () => {
+        const leans = {
+            // Each side the same but for how it leans: how much lower its right end is than its left
+            ...Object.fromEntries(['bottle', 'anchor', 'chest', 'clam'].map((name) => [name, of(name).map(slope)])),
+            // Its ribs open as far either side of the way it leans, whatever their lengths
+            ...Object.fromEntries(['scallop', 'cockle'].map((name) => [name, of(name).map(fanned)]))
+        };
+        for (const [name, all] of Object.entries(leans)) {
+            expect(all.filter((lean) => lean > 0.01).length, name).toBeGreaterThan(SEEDS.length / 5);
+            expect(all.filter((lean) => lean < -0.01).length, name).toBeGreaterThan(SEEDS.length / 5);
+        }
+    });
+
+    it('stand an urchin’s spines each a little out of its place', () => {
+        for (const [at, model] of of('urchin').entries()) {
+            const angles = partOf(model, 0, 'under').map(({ points: [, foot, tip] }) =>
+                Math.atan2(tip![1] - foot![1], tip![0] - foot![0])
+            );
+            const turns = [...new Set(angles.map((angle) => angle.toFixed(6)))].map(Number);
+            const gaps = turns.slice(1).map((angle, index) => angle - turns[index]!);
+            expect(Math.min(...gaps), `${at}`).toBeGreaterThan(0);
+            expect(Math.max(...gaps) / Math.min(...gaps), `${at}`).toBeGreaterThan(1.3);
+        }
+    });
+
     it('leave some of a bottle’s chances to chance: corked or open, a drink, a message or nothing in it', () => {
         for (const tint of ['cork', 'drink', 'paper'] as const) {
             expect(holds(tint), tint).toBeGreaterThan(2);
@@ -290,24 +429,69 @@ describe('the seabed’s low poly models', () => {
     });
 });
 
+/** How far round from one hue to another, whichever way is shorter. */
+const apart = (one: number, other: number) => Math.abs(((one - other + 900) % 360) - 180);
+
 describe('the tints of the seabed’s low poly models', () => {
+    const COLOURED = SEEDS.map((seed) => tintsOf(seeded(seed)));
+
     it('give a thing the hue told, its tips one near it or across from it, else any', () => {
-        const hues = SEEDS.map((seed) => tintsOf(seeded(seed)).body.night.h);
-        expect(new Set(hues).size).toBeGreaterThan(30);
+        expect(new Set(COLOURED.map(({ body }) => body.night.h)).size).toBeGreaterThan(30);
         const tips = SEEDS.map((seed) => {
             const { body, tip } = tintsOf(seeded(seed), 200);
             expect([body.night.h, body.day.h]).toEqual([200, 200]);
-            return (tip.night.h - 200 + 360) % 360;
+            return apart(tip.night.h, 200);
         });
-        expect(new Set(tips).size).toBe(4);
+        for (const far of tips) expect((far > 17 && far < 43) || far > 139, String(far)).toBe(true);
+        expect(Math.min(...tips)).toBeLessThan(43);
+        expect(Math.max(...tips)).toBeGreaterThan(139);
+        expect(new Set(tips).size).toBe(SEEDS.length);
     });
 
     it('keep what has a colour in nature near it, each a little its own', () => {
-        const wood = SEEDS.map((seed) => tintsOf(seeded(seed)).wood.night);
+        const wood = COLOURED.map((tints) => tints.wood.night);
         expect(new Set(wood.map(({ h }) => h)).size).toBe(SEEDS.length);
         for (const { h, l } of wood) {
-            expect(Math.abs(h - 48)).toBeLessThanOrEqual(14);
+            expect(apart(h, 48)).toBeLessThanOrEqual(16);
             expect(Math.abs(l - 0.5)).toBeLessThanOrEqual(0.035 + 1e-9);
+        }
+    });
+
+    it('give a shell, iron, glass and what is in it hues far apart from one thing to the next', () => {
+        for (const name of ['shell', 'iron', 'stone', 'ribbon', 'glass', 'drink'] as const) {
+            const hues = COLOURED.map((tints) => tints[name].night.h);
+            expect(new Set(hues).size, name).toBe(SEEDS.length);
+            for (const third of [0, 120, 240])
+                expect(
+                    hues.some((hue) => apart(hue, third + 60) <= 60),
+                    `${name}, ${third}`
+                ).toBe(true);
+        }
+        // A thing's own, whatever the theme; the lip of a shell near it
+        for (const { shell, lip, glass, shine } of COLOURED) {
+            expect(shell.day.h).toBe(shell.night.h);
+            expect(apart(lip.night.h, shell.night.h)).toBeLessThan(20);
+            expect(shine.night.h).toBe(glass.night.h);
+        }
+    });
+
+    it('keep a thing’s hue in its shades: never so grey that they turn blue, but for a pearl or a rock at night', () => {
+        const names = ['shell', 'iron', 'stone', 'glass', 'drink', 'paper', 'cork', 'wood', 'leaf', 'farLeaf'] as const;
+        for (const tints of COLOURED)
+            for (const { night, day } of [
+                ...names.map((name) => tints[name]),
+                { ...tints.rock, night: tints.rock.day }
+            ])
+                expect(Math.min(night.c, day.c)).toBeGreaterThanOrEqual(0.05);
+    });
+
+    it('make a thing lighter or darker as a whole, and more or less vivid', () => {
+        const lights = COLOURED.map(({ body }) => body.night.l);
+        expect(Math.max(...lights) - Math.min(...lights)).toBeGreaterThan(0.05);
+        for (const { body, wood } of COLOURED) expect(body.night.l - 0.72).toBeCloseTo(wood.night.l - 0.5, 9);
+        for (const name of ['leaf', 'glass'] as const) {
+            const vivid = COLOURED.map((tints) => tints[name].night.c);
+            expect(Math.max(...vivid) / Math.min(...vivid), name).toBeGreaterThan(1.3);
         }
     });
 });

@@ -39,8 +39,8 @@ const VERTEBRA = { high: [1.2, 1.5], out: 1 } as const;
  * are. */
 const RIBS = { long: 8, back: [3.2, 5.2], bend: 0.38, thick: [1, 1.35] } as const;
 /** Its skull, a wedge pointed at its snout: how high over the spine and how deep under it; how far its top runs flat,
- * and its throat; how its top slopes, straight at 1 and fuller over it; how high its snout still is. Its back, bowed
- * out or in, by how much. */
+ * and its throat; how its top slopes, straight at 1 and fuller over it; how high its snout still is; how far off a
+ * point inside it may be. Its back, bowed out or in, by how much. */
 const SKULL = {
     high: [6.8, 7.9],
     deep: [5.8, 7.8],
@@ -49,6 +49,7 @@ const SKULL = {
     slope: [1, 1.35],
     snout: [0.5, 1.3],
     tip: 54,
+    stray: 0.3,
     backs: [
         { way: 'out', bow: [2, 4] },
         { way: 'in', bow: [1.8, 2.8] }
@@ -199,10 +200,10 @@ function skull(random: Random, from: number): Skull {
             corner
         ],
         [
-            near(random, [back(0.5) + 3.4, SPINE - high * 0.62, 3], 0.6),
-            near(random, [crest + 2.6, SPINE - high * 0.55, 3.6], 0.6),
-            near(random, [back(0) + 5, SPINE - 0.9, 2.8], 0.6),
-            near(random, [50, SPINE - 1.3, 2], 0.6)
+            near(random, [back(0.5) + 3.4, SPINE - high * 0.62, 3], SKULL.stray),
+            near(random, [crest + 2.6, SPINE - high * 0.55, 3.6], SKULL.stray),
+            near(random, [back(0) + 5, SPINE - 0.9, 2.8], SKULL.stray),
+            near(random, [50, SPINE - 1.3, 2], SKULL.stray)
         ]
     );
     const chin: Point = [within(random, MOUTH.chin.x), SPINE + within(random, MOUTH.chin.y), 0];
@@ -218,7 +219,7 @@ function skull(random: Random, from: number): Skull {
     const below: Point = [corner[0], before[1] + (after[1] - before[1]) * share, 0];
     const cheek = mesh(
         [heart, corner, below, ...under.slice(past), [back(1), SPINE + deep, 0], [back(0.55), SPINE + deep * 0.55, 0]],
-        [near(random, [back(0.4) + 3.6, SPINE + deep * 0.5, 1.8], 0.6)]
+        [near(random, [back(0.4) + 3.6, SPINE + deep * 0.5, 1.8], SKULL.stray)]
     );
     const jaw = mesh([corner, [corner[0] + 0.9, corner[1] + 0.9, 0], chin, ...under.slice(0, past), below], []);
 

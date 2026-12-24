@@ -1,27 +1,61 @@
 // The colours of the seabed's low poly things (docs/adr/0076-low-poly-on-the-seabed.md), drawn as the pixel ones' are
-// (docs/adr/0030-the-decor-is-generated-from-rules.md): each thing has a hue of its own and what goes with it, and what
-// has a colour in nature, a shell, a leaf, iron, strays a little from it. For both themes: the light gives each its
-// tones (src/tank/low-poly/tones.ts). Pure: no page.
-import { between, drawOne, drawUpTo, within } from '../../world/chance.ts';
+// (docs/adr/0030-the-decor-is-generated-from-rules.md): each thing has a hue of its own and what goes with it; what
+// comes in several, a shell, iron, glass, one of those; what has one in nature, a leaf, wood, a rock, strays from it.
+// For both themes: the light gives each its tones (src/tank/low-poly/tones.ts). Pure: no page.
+import { between, drawUpTo, within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
 import type { Lch, Paint } from '../../low-poly/tones.ts';
+import { drawHue } from '../../pixel-art/dyes.ts';
+import type { Hues } from '../../pixel-art/dyes.ts';
 
-/** What takes a colour in nature, in each theme. */
+type Theme = 'night' | 'day';
+
+/** What has one colour in nature, in each theme, and how far its hue strays from it, in degrees. A rock at night is
+ * now and then a grey, blue in shade and warm in the light (`GREY` in `tones.ts`), else all of its hue. */
 const NATURE = {
-    shell: { night: { l: 0.788, c: 0.042, h: 78 }, day: { l: 0.701, c: 0.061, h: 76 } },
-    lip: { night: { l: 0.9, c: 0.052, h: 66 }, day: { l: 0.885, c: 0.054, h: 67 } },
-    stone: { night: { l: 0.56, c: 0.03, h: 269 }, day: { l: 0.632, c: 0.03, h: 70 } },
-    rock: { night: { l: 0.45, c: 0.045, h: 268 }, day: { l: 0.66, c: 0.054, h: 74 } },
-    leaf: { night: { l: 0.626, c: 0.12, h: 162 }, day: { l: 0.54, c: 0.111, h: 160 } },
-    farLeaf: { night: { l: 0.42, c: 0.07, h: 172 }, day: { l: 0.69, c: 0.066, h: 196 } },
-    iron: { night: { l: 0.659, c: 0.035, h: 264 }, day: { l: 0.526, c: 0.039, h: 263 } },
-    cork: { night: { l: 0.667, c: 0.09, h: 69 }, day: { l: 0.586, c: 0.092, h: 68 } },
-    paper: { night: { l: 0.896, c: 0.05, h: 91 }, day: { l: 0.914, c: 0.051, h: 91 } },
-    ribbon: { night: { l: 0.598, c: 0.186, h: 26 }, day: { l: 0.552, c: 0.187, h: 27 } },
-    pearl: { night: { l: 0.95, c: 0.014, h: 308 }, day: { l: 0.981, c: 0.011, h: 308 } },
-    wood: { night: { l: 0.5, c: 0.09, h: 48 }, day: { l: 0.46, c: 0.09, h: 48 } },
-    gold: { night: { l: 0.8, c: 0.15, h: 84 }, day: { l: 0.75, c: 0.145, h: 84 } }
-} as const satisfies Record<string, Record<Theme, Lch>>;
+    rock: { stray: 40, night: { l: 0.45, c: 0.045, h: 268 }, day: { l: 0.66, c: 0.066, h: 74 } },
+    leaf: { stray: 26, night: { l: 0.626, c: 0.12, h: 162 }, day: { l: 0.54, c: 0.111, h: 160 } },
+    farLeaf: { stray: 26, night: { l: 0.42, c: 0.07, h: 172 }, day: { l: 0.69, c: 0.066, h: 196 } },
+    cork: { stray: 14, night: { l: 0.667, c: 0.09, h: 69 }, day: { l: 0.586, c: 0.092, h: 68 } },
+    paper: { stray: 14, night: { l: 0.896, c: 0.064, h: 91 }, day: { l: 0.914, c: 0.064, h: 91 } },
+    pearl: { stray: 60, night: { l: 0.95, c: 0.014, h: 308 }, day: { l: 0.981, c: 0.011, h: 308 } },
+    wood: { stray: 16, night: { l: 0.5, c: 0.09, h: 48 }, day: { l: 0.46, c: 0.09, h: 48 } },
+    gold: { stray: 8, night: { l: 0.8, c: 0.15, h: 84 }, day: { l: 0.75, c: 0.145, h: 84 } }
+} as const satisfies Record<string, Record<Theme, Lch> & { stray: number }>;
+/** What comes in several hues, the same in both themes: sand, sea green or mauve for a shell; rust, verdigris or steel;
+ * amber, green or blue glass; any for a pebble, a ribbon and what is left in a bottle. */
+const DYED = {
+    shell: {
+        hues: [
+            [24, 113],
+            [153, 203],
+            [276, 362]
+        ],
+        night: { l: 0.788, c: 0.066 },
+        day: { l: 0.701, c: 0.076 }
+    },
+    iron: {
+        hues: [
+            [26, 76],
+            [143, 193],
+            [219, 269]
+        ],
+        night: { l: 0.659, c: 0.064 },
+        day: { l: 0.526, c: 0.064 }
+    },
+    stone: { hues: [[0, 360]], night: { l: 0.56, c: 0.066 }, day: { l: 0.632, c: 0.066 } },
+    ribbon: { hues: [[0, 360]], night: { l: 0.598, c: 0.186 }, day: { l: 0.552, c: 0.187 } },
+    glass: {
+        hues: [
+            [60, 95],
+            [131, 181],
+            [226, 276]
+        ],
+        night: { l: 0.61, c: 0.105 },
+        day: { l: 0.555, c: 0.105 }
+    },
+    drink: { hues: [[0, 360]], night: { l: 0.68, c: 0.12 }, day: { l: 0.68, c: 0.12 } }
+} as const satisfies Record<string, Record<Theme, Omit<Lch, 'h'>> & { hues: Hues }>;
 /** What never changes: the white of an eye, its heart, the dark inside a shell, or in a cave. */
 const FIXED = {
     white: { night: { l: 0.974, c: 0.026, h: 90 }, day: { l: 1, c: 0, h: 90 }, flat: 3 },
@@ -30,61 +64,93 @@ const FIXED = {
     deep: { night: { l: 0.215, c: 0.054, h: 291 }, day: { l: 0.273, c: 0.067, h: 295 }, flat: 3, hollow: true }
 } as const satisfies Record<string, Paint>;
 
-type Theme = 'night' | 'day';
-
 /** A face's colour: what is the thing's own, its body, a part of it in shade and the line between two of its plates,
- * its tips, a rim; the glass of a bottle, its shine and what is left in it; and what every thing shares. */
+ * its tips, a rim; the lip of a shell, the shine of glass; and what every thing shares. */
 export type Tint =
-    'body' | 'under' | 'seam' | 'tip' | 'rim' | 'glass' | 'shine' | 'drink' | keyof typeof NATURE | keyof typeof FIXED;
+    | 'body'
+    | 'under'
+    | 'seam'
+    | 'tip'
+    | 'rim'
+    | 'lip'
+    | 'shine'
+    | keyof typeof NATURE
+    | keyof typeof DYED
+    | keyof typeof FIXED;
 
-/** How light a thing's own colour is in each theme, and how vivid; how much darker what lies under it is, and how its
- * hue turns; its rim, lighter; its tips, lighter still, in a hue near its own or across from it. */
-const OWN = {
-    light: { night: 0.72, day: 0.55 },
-    vivid: [0.12, 0.165],
+/** How light a thing's own colour is in each theme, and how vivid. */
+const OWN = { light: { night: 0.72, day: 0.55 }, vivid: [0.12, 0.165] } as const;
+/** What goes with a colour: how much lighter, how vivid beside it and how far its hue turns. What lies under a thing
+ * and its rim, beside its own; the lip of a shell, beside the shell. */
+const BESIDE = {
     under: { light: -0.1, vivid: 0.95, turn: -14 },
     rim: { light: 0.12, vivid: 0.7, turn: 8 },
-    tip: { light: { night: 0.86, day: 0.66 }, vivid: 0.12, turns: [-28, 28, 150, 180] }
+    lip: { light: 0.14, vivid: 1, turn: -12 }
 } as const;
-/** The hues a bottle's glass and what is left in it come in: amber, green or blue; honey, wine or water. */
-const GLASS = { light: { night: 0.61, day: 0.555 }, vivid: 0.105, hues: [66, 155, 247], shine: 0.88 } as const;
-const DRINK = { light: { night: 0.68, day: 0.68 }, vivid: 0.12, hues: [80, 5, 219] } as const;
-/** How far what has a colour in nature strays from it: its hue in degrees, its lightness. */
-const STRAY = { hue: 14, light: 0.035 } as const;
+/** A thing's tips, light, in a hue near its own or across from it, this many degrees round. */
+const TIP = {
+    light: { night: 0.86, day: 0.66 },
+    vivid: 0.12,
+    turns: [
+        [-42, -18],
+        [18, 42],
+        [140, 200]
+    ]
+} as const;
+/** The shine of glass: how light, and how vivid beside it. */
+const SHINE = { light: 0.88, vivid: 0.5 } as const;
+/** How much lighter or darker a thing's colours are, the whole of them, and how vivid what is not its own. */
+const STRAY = { light: 0.035, vivid: [0.8, 1.25] } as const;
 
 /** A colour in both themes, from what each gives. */
 const both = (of: (theme: Theme) => Lch): Record<Theme, Lch> => ({ night: of('night'), day: of('day') });
 
+/** What goes with this colour. */
+const beside = (colour: Record<Theme, Lch>, { light, vivid, turn }: (typeof BESIDE)[keyof typeof BESIDE]) =>
+    both((theme) => {
+        const { l, c, h } = colour[theme];
+        return { l: Math.min(1, l + light), c: c * vivid, h: h + turn };
+    });
+
 /** A thing's colours: its own in `hue`, or in any. */
 export function tintsOf(random: Random, hue: number = drawUpTo(random, 359)): Record<Tint, Paint> {
-    const vivid = within(random, OWN.vivid);
-    const { light, under, rim, tip } = OWN;
-    const own = (theme: Theme): Lch => ({ l: light[theme], c: vivid, h: hue });
-    const near = ({ light: more, vivid: share, turn }: { light: number; vivid: number; turn: number }) =>
-        both((theme) => ({ l: light[theme] + more, c: vivid * share, h: hue + turn + 360 }));
-    const [far, glass, drink] = [drawOne(random, tip.turns), drawOne(random, GLASS.hues), drawOne(random, DRINK.hues)];
-    const [turn, more] = [between(random, -STRAY.hue, STRAY.hue), between(random, -STRAY.light, STRAY.light)];
+    const own = within(random, OWN.vivid);
+    const more = between(random, -STRAY.light, STRAY.light);
+    const vivid = within(random, STRAY.vivid);
+    const strayed = between(random, -1, 1);
+    const across = drawHue(random, TIP.turns);
     const natural = Object.fromEntries(
-        Object.entries(NATURE).map(([name, colours]) => [
+        Object.entries(NATURE).map(([name, { stray, ...colours }]) => [
             name,
             both((theme) => {
                 const { l, c, h } = colours[theme];
-                return { l: Math.min(1, l + more), c, h: h + turn };
+                return { l: Math.min(1, l + more), c: c * vivid, h: h + strayed * stray };
             })
         ])
     ) as Record<keyof typeof NATURE, Paint>;
+    const dyed = Object.fromEntries(
+        Object.entries(DYED).map(([name, { hues, ...colours }]) => {
+            const h = drawHue(random, hues);
+            return [name, both((theme) => ({ l: colours[theme].l + more, c: colours[theme].c * vivid, h }))];
+        })
+    ) as Record<keyof typeof DYED, Paint>;
+    const body = both((theme) => ({ l: OWN.light[theme] + more, c: own, h: hue }));
+    const under = beside(body, BESIDE.under);
     return {
         ...natural,
+        ...dyed,
         ...FIXED,
-        stone: { ...natural.stone, calm: 0.75 },
+        stone: { ...dyed.stone, calm: 0.75 },
         rock: { ...natural.rock, calm: 0.55 },
-        body: both(own),
-        under: near(under),
-        seam: { ...near(under), flat: 1 },
-        rim: { ...near(rim), flat: 3 },
-        tip: both((theme) => ({ l: tip.light[theme], c: tip.vivid, h: hue + far + 360 })),
-        glass: both((theme) => ({ l: GLASS.light[theme], c: GLASS.vivid, h: glass })),
-        shine: { ...both(() => ({ l: GLASS.shine, c: GLASS.vivid / 2, h: glass })), flat: 3 },
-        drink: both((theme) => ({ l: DRINK.light[theme], c: DRINK.vivid, h: drink }))
+        body,
+        under,
+        seam: { ...under, flat: 1 },
+        rim: { ...beside(body, BESIDE.rim), flat: 3 },
+        lip: beside(dyed.shell, BESIDE.lip),
+        tip: both((theme) => ({ l: TIP.light[theme] + more, c: TIP.vivid, h: hue + across })),
+        shine: {
+            ...both((theme) => ({ ...dyed.glass[theme], l: SHINE.light, c: dyed.glass[theme].c * SHINE.vivid })),
+            flat: 3
+        }
     };
 }
