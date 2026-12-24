@@ -19,7 +19,7 @@ export function pebble(random: Random): Motif {
 
 /** A buried shell: how far its fan reaches from its hinge, how far it opens either side, in radians, its ribs, and how
  * far out they come. */
-const SHELL = { reach: [4.2, 4.9], spread: [0.55, 0.8], ribs: [2, 4], rise: 1.2 } as const;
+const SHELL = { reach: [4.2, 4.85], spread: [0.55, 0.8], ribs: [2, 4], rise: 1.2 } as const;
 
 /** A shell in the sediment: a fan of ribs over its hinge, each folded. */
 export function shell(random: Random): Motif {

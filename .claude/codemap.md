@@ -376,7 +376,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: card.test.ts, fish-link.test.ts, postcard.test.ts
 
 ## src/tank/draw
-- **bubbles-and-crumbs.ts** (123) — The world's bubbles and crumbs drawn into the page: one <span> each, in characters, in pixel art (docs/adr/0032-ascii-and-pixel-art-mixed...
+- **bubbles-and-crumbs.ts** (125) — The world's bubbles and crumbs drawn into the page: one <span> each, in characters, in pixel art (docs/adr/0032-ascii-and-pixel-art-mixed...
   - exports: bubbleDrawer, crumbDrawer
   - → tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim, tank/draw/move
   - ← tank/tank
@@ -482,10 +482,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Motif, glint, bubble, pop, crumb, stone
   - → tank/world/chance, tank/low-poly/solids
   - ← tank/draw/bubbles-and-crumbs, tank/low-poly/svg, tank/seabed/grid, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs
-- **solids.ts** (249) — Low poly (docs/adr/0075-low-poly.md): a thing as flat faces in space, few and large, and the few solids things are made of, a limb, a cap...
-  - exports: Point, Face, Solid, clockwise, facesOf, near, roundAt, moved, quad, ring, cap, overlap, mesh, limb, slice
+- **solids.ts** (257) — Low poly (docs/adr/0075-low-poly.md): a thing as flat faces in space, few and large, and the few solids things are made of, a limb, a cap...
+  - exports: Point, Face, Solid, clockwise, facesOf, near, Place, placeAt, upFrom, roundAt, moved, quad, ring, cap, overlap, mesh, limb, slice
   - → tank/world/chance
-  - ← tank/draw/crown, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/svg, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck
+  - ← tank/draw/crown, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/svg, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tests/shapes
 - **svg.ts** (51) — A low poly thing in the page (docs/adr/0075-low-poly.md): an SVG, a path per tone, its colour in each theme for the styles to take one (....
   - exports: facetArt, motifFacets
   - → tank/pixel-art/svg, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/solids, tank/low-poly/tones
@@ -646,23 +646,23 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: compose.test.ts, figures.test.ts, grid.test.ts, ground.test.ts, life.test.ts, looks.test.ts, motifs.test.ts, pieces.test.ts, twins.test.ts
 
 ## src/tank/seabed/low-poly
-- **animals.ts** (466) — The seabed's animals in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a crab, a hermit crab, a shrimp, a snail, a seahorse, each dr...
+- **animals.ts** (461) — The seabed's animals in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a crab, a hermit crab, a shrimp, a snail, a seahorse, each dr...
   - exports: crab, hermit, shrimp, snail, seahorse
   - → tank/low-poly/solids, tank/world/chance, tank/seabed/low-poly/model, tank/seabed/low-poly/tints, tank/seabed/low-poly/shells
   - ← tank/seabed/things
-- **garden.ts** (400) — What grows on the seabed, in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a starfish, corals that branch, sea fans, sponge tubes, ...
+- **garden.ts** (392) — What grows on the seabed, in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a starfish, corals that branch, sea fans, sponge tubes, ...
   - exports: starfish, coral, seaFan, tubes, seaFlowers, worm, FacetedAnemone, anemone
   - → tank/low-poly/solids, tank/world/chance, tank/seabed/grid, tank/seabed/pieces, tank/seabed/low-poly/model, tank/seabed/low-poly/tints
   - ← tank/seabed/scenes, tank/seabed/twins
-- **model.ts** (69) — A thing of the seabed in low poly (docs/adr/0076-low-poly-on-the-seabed.md): its poses as flat faces in space, in its tints (tints.ts), a...
-  - exports: Faces, Model, framed, solidOf, strip, eye
+- **model.ts** (79) — A thing of the seabed in low poly (docs/adr/0076-low-poly-on-the-seabed.md): its poses as flat faces in space, in its tints (tints.ts), a...
+  - exports: Faces, Model, framed, rooted, solidOf, strip, eye
   - → tank/low-poly/motifs, tank/low-poly/solids, tank/world/chance, tank/seabed/low-poly/tints
   - ← tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tank/seabed/scenes, tank/seabed/things
 - **motifs.ts** (63) — The seabed's low poly motifs (docs/adr/0076-low-poly-on-the-seabed.md): the twins of a few single characters, as the pixel ones are (src/...
   - exports: pebble, shell, eyes
   - → tank/world/chance, tank/low-poly/motifs, tank/low-poly/solids, tank/seabed/low-poly/shells
   - ← tank/seabed/compose, tank/seabed/scenes
-- **shells.ts** (316) — The seabed's shells in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a coil and a spire, on a back or on the sand, a clam, a scallo...
+- **shells.ts** (317) — The seabed's shells in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a coil and a spire, on a back or on the sand, a clam, a scallo...
   - exports: coil, spire, spiral, fan, scallop, cockle, clam, urchin, pebbles
   - → tank/low-poly/solids, tank/world/chance, tank/seabed/low-poly/model, tank/seabed/low-poly/tints
   - ← tank/seabed/low-poly/animals, tank/seabed/low-poly/motifs, tank/seabed/things
@@ -804,6 +804,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: NEMO, newFish, numbered, OWNERS, latest, ordinary, member, isDrawing
   - → shared/fish, tank/world/cast
   - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract, tank/attention-fixture, vite-plugins/api
+- **shapes.ts** (25) — What the low poly tests measure of a drawn shape: its span along a line through it.
+  - exports: spanAt, spanOf
+  - → tank/low-poly/solids
 - tests: api.test.ts, browser-floor.test.ts, comments.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, tank-css.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins

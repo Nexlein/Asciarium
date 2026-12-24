@@ -3,7 +3,7 @@
 // unit is a CSS pixel. Pure: no page.
 import { glint } from '../../low-poly/motifs.ts';
 import { facesOf, limb, moved, ring } from '../../low-poly/solids.ts';
-import type { Face, Solid } from '../../low-poly/solids.ts';
+import type { Face, Place, Solid } from '../../low-poly/solids.ts';
 import type { Random } from '../../world/chance.ts';
 import type { Tint } from './tints.ts';
 
@@ -42,6 +42,16 @@ export function framed(
     return { poses: [solid(first), ...others.map(solid)], facing, sinks: sinks * high };
 }
 
+/** These faces, drawn round 0, 0, in a box whose foot has it in its middle: what the page turns or leans
+ * them round. */
+export function rooted(faces: Faces): Solid<Tint> {
+    const points = faces.flatMap((face) => face.points);
+    const reach = Math.max(...points.map(([x]) => Math.abs(x))) + MARGIN;
+    const top = Math.min(...points.map(([, y]) => y)) - MARGIN;
+    const high = Math.max(...points.map(([, y]) => y)) - top;
+    return { wide: 2 * reach, high, faces: moved(faces, ([x, y, z]) => [x + reach, y - top, z]) };
+}
+
 /** A pose of a model, turned to face the other way or not, without `sunk` of its foot: its box ends there. */
 export function solidOf({ poses }: Model, index: number, turned: boolean, sunk: number): Solid<Tint> {
     const { wide, high, faces } = poses[index] ?? poses[0];
@@ -49,7 +59,7 @@ export function solidOf({ poses }: Model, index: number, turned: boolean, sunk: 
 }
 
 /** A line as a thin flat strip: what parts two plates, a feeler. */
-export const strip = (tint: Tint, line: readonly (readonly [number, number])[], wide: number): Faces =>
+export const strip = (tint: Tint, line: readonly Place[], wide: number): Faces =>
     facesOf(
         tint,
         limb(
@@ -60,7 +70,7 @@ export const strip = (tint: Tint, line: readonly (readonly [number, number])[], 
     );
 
 /** An eye: dark with a glint, or pale with a dark heart, turned a little `aside`. */
-export function eye(random: Random, [x, y]: readonly [number, number], size: number, kind: 'dark' | 'pale'): Faces {
+export function eye(random: Random, [x, y]: Place, size: number, kind: 'dark' | 'pale'): Faces {
     const round = (across: number, sides: number, aside = 0) =>
         ring(random, [x + aside, y, 0], { across, sides, turn: random() * Math.PI });
     if (kind === 'pale')

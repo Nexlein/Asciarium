@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { spanOf } from '../../../../tests/shapes.ts';
 import { keysOf } from '../../../../shared/json.ts';
 import type { Random } from '../../world/chance.ts';
 import { seeded } from '../../world/chance.ts';
@@ -9,6 +10,7 @@ import type { Kind } from '../things.ts';
 import * as garden from './garden.ts';
 import { eye } from './model.ts';
 import type { Model } from './model.ts';
+import { spire } from './shells.ts';
 import { tintsOf } from './tints.ts';
 import type { Tint } from './tints.ts';
 
@@ -59,6 +61,9 @@ const outlineOf = ({ poses: [{ wide, high, faces }] }: Model) =>
     );
 const of = (name: string) => DRAWN.find(([each]) => each === name)![1];
 const tintsIn = (model: Model, pose: number) => model.poses[pose]!.faces.map(({ colour }) => colour);
+/** Those of a pose's faces in this tint. */
+const partOf = (model: Model, pose: number, tint: Tint) =>
+    model.poses[pose]!.faces.filter(({ colour }) => colour === tint);
 /** How many of a pose's faces are gold; how many bottles hold something of this tint. */
 const gold = (model: Model, pose: number) => tintsIn(model, pose).filter((tint) => tint === 'gold').length;
 const holds = (tint: Tint) => of('bottle').filter((model) => tintsIn(model, 0).includes(tint)).length;
@@ -84,7 +89,7 @@ describe('the seabed’s low poly models', () => {
             }
     });
 
-    it('are drawn the same from one seed, and seldom alike from another, their size apart', () => {
+    it('are drawn the same from one seed, and seldom the same again from another, their size apart', () => {
         for (const [name, models] of DRAWN) {
             expect(MODELS[name]!.make(seeded(7)), name).toEqual(models[6]);
             expect(new Set(models.map(outlineOf)).size, name).toBeGreaterThan(0.7 * SEEDS.length);
@@ -129,12 +134,14 @@ describe('the seabed’s low poly models', () => {
         for (const model of of('hermit')) expect(tintsIn(model, 1)).not.toContain('white');
     });
 
-    it('look out of the middle of a pale eye, a little aside', () => {
+    it('look out of the middle of a pale eye, a little ahead', () => {
         // The white is cut in six: its flats lie this near its middle
         const flat = 3 * Math.cos(Math.PI / 6);
         for (const seed of SEEDS) {
             const dark = eye(seeded(seed), [10, 20], 3, 'pale').find(({ colour }) => colour === 'dark')!;
             for (const [x, y] of dark.points) expect(Math.hypot(x - 10, y - 20), `${seed}`).toBeLessThan(flat);
+            const ahead = dark.points.reduce((sum, [x]) => sum + x - 10, 0) / dark.points.length;
+            expect(ahead, `${seed}`).toBeGreaterThan(0.3);
         }
     });
 
@@ -152,6 +159,46 @@ describe('the seabed’s low poly models', () => {
             expect(tintsIn(model, 1)).toContain('pearl');
         }
         for (const model of of('chest')) expect(gold(model, 1)).toBeGreaterThan(gold(model, 0));
+    });
+
+    it('keep a clam’s dark inside between its shells, its corners in the lower one', () => {
+        for (const [at, model] of of('clam').entries()) {
+            const inside = partOf(model, 1, 'deep');
+            const foot = Math.max(...inside.flatMap(({ points }) => points.map(([, y]) => y)));
+            const [left, right] = spanOf(inside, 1, foot - 1e-6)!;
+            const [from, to] = spanOf(partOf(model, 1, 'body'), 1, foot - 1e-6)!;
+            expect(left, `${at}`).toBeGreaterThanOrEqual(from);
+            expect(right, `${at}`).toBeLessThanOrEqual(to);
+        }
+    });
+
+    it('wind a spire in whorls that bulge, each narrower than the one before', () => {
+        for (const seed of SEEDS) {
+            // Lying level: one side of it, from its mouth to its tip
+            const faces = spire(seeded(seed), [0, 0], { long: 15, wide: 6, tilt: 0 });
+            const side = new Map(faces.flat().flatMap(([x, y, out]) => (out === 0 && y > 0 ? [[x, y]] : [])));
+            const line = [...side].toSorted(([one], [other]) => one - other).map(([, y]) => y);
+            const bulges = line.filter((y, at) => y > (line[at - 1] ?? y) && y > (line[at + 1] ?? y));
+            expect([4, 5], `${seed}`).toContain(bulges.length);
+            expect(bulges).toEqual(bulges.toSorted((one, other) => other - one));
+        }
+    });
+
+    it('carry a snail’s shell on its foot, and root a seahorse’s fins in its back', () => {
+        for (const [at, model] of of('snail').entries()) {
+            const lowest = partOf(model, 0, 'body')
+                .flatMap(({ points }) => points)
+                .reduce((low, point) => (point[1] > low[1] ? point : low));
+            const [top] = spanOf(partOf(model, 0, 'under'), 0, lowest[0])!;
+            expect(lowest[1], `${at}`).toBeGreaterThanOrEqual(top);
+        }
+        // Its fins lie under the rest: drawn first
+        for (const [at, model] of of('seahorse').entries())
+            for (const { points } of partOf(model, 0, 'under').slice(0, 2)) {
+                const root = points.reduce((most, point) => (point[0] > most[0] ? point : most));
+                const [back] = spanOf(partOf(model, 0, 'body'), 1, root[1])!;
+                expect(root[0], `${at}`).toBeGreaterThanOrEqual(back);
+            }
     });
 
     it('leave some of a bottle’s chances to chance: corked or open, a drink, a message or nothing in it', () => {

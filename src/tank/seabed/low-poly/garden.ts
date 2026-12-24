@@ -2,14 +2,14 @@
 // fans, sponge tubes, sea flowers, a worm and its plume, an anemone, each drawn from rules and ranges
 // (docs/adr/0030-the-decor-is-generated-from-rules.md), about as large as its characters are
 // (src/tank/seabed/pieces.ts). Pure: no page.
-import { cap, facesOf, limb, mesh, moved, near, quad, ring, roundAt } from '../../low-poly/solids.ts';
-import type { Point, Solid } from '../../low-poly/solids.ts';
+import { cap, facesOf, limb, mesh, near, quad, ring, roundAt, upFrom } from '../../low-poly/solids.ts';
+import type { Place, Point, Solid } from '../../low-poly/solids.ts';
 import { drawCount, drawOne, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
 import { anglesOf } from '../pieces.ts';
 import type { AnemoneShape } from '../pieces.ts';
-import { framed } from './model.ts';
+import { framed, rooted } from './model.ts';
 import type { Faces, Model } from './model.ts';
 import type { Tint } from './tints.ts';
 
@@ -19,7 +19,7 @@ const bySize = (random: Random, [least, most]: Range, size: number) =>
 const STRAY = [0.88, 1.12] as const;
 
 /** A knob at a tip: a stone cut in five. */
-const knob = (random: Random, [x, y]: readonly [number, number], across: number): Faces =>
+const knob = (random: Random, [x, y]: Place, across: number): Faces =>
     facesOf(
         'tip',
         cap(ring(random, [x, y, 0], { across, sides: 5, turn: random() * Math.PI }), [
@@ -34,7 +34,7 @@ const knob = (random: Random, [x, y]: readonly [number, number], across: number)
  * toward the viewer. */
 function rays(
     random: Random,
-    middle: readonly [number, number],
+    middle: Place,
     {
         count,
         reach,
@@ -89,10 +89,10 @@ const CORAL = {
 
 /** A coral that branches, a knob at each tip. */
 export function coral(random: Random, size: number): Model {
-    const tips: (readonly [number, number])[] = [];
+    const tips: Place[] = [];
     const branches: Point[][] = [];
-    const grow = (from: readonly [number, number], angle: number, long: number, wide: number, forks: number): void => {
-        const to = [from[0] + Math.sin(angle) * long, from[1] - Math.cos(angle) * long] as const;
+    const grow = (from: Place, angle: number, long: number, wide: number, forks: number): void => {
+        const to = upFrom(from, angle, long);
         // What it bears first, so it lies over their feet
         const ways = forks === 0 ? [] : random() < CORAL.three ? [-1, 0, 1] : [-1, 1];
         for (const way of ways)
@@ -264,7 +264,7 @@ export function seaFlowers(random: Random, size: number): Model {
 }
 
 /** An open flower: petals folded along their middles, round a cut heart. */
-function petals(random: Random, head: readonly [number, number]): Faces {
+function petals(random: Random, head: Place): Faces {
     const reach = within(random, FLOWERS.petals.reach);
     const open = rays(random, head, {
         count: drawCount(random, FLOWERS.petals.count),
@@ -276,7 +276,7 @@ function petals(random: Random, head: readonly [number, number]): Faces {
 }
 
 /** The same flower shut: a bud on its stem, its tip showing. */
-function bud(random: Random, [x, y]: readonly [number, number]): Faces {
+function bud(random: Random, [x, y]: Place): Faces {
     const [half, high] = [within(random, FLOWERS.bud.half), within(random, FLOWERS.bud.high)];
     const outline: Point[] = [
         [x, y + 1.4, 0],
@@ -375,8 +375,8 @@ export function anemone(random: Random, shape: AnemoneShape): FacetedAnemone {
         const angle = (degrees * Math.PI) / 180;
         const long = (shape.length + 1) * ANEMONE.row * within(random, ANEMONE.long);
         const past = angle * (1 + within(random, ANEMONE.bend));
-        const bend = [Math.sin(angle) * long * 0.55, -Math.cos(angle) * long * 0.55] as const;
-        const tip = [bend[0] + Math.sin(past) * long * 0.45, bend[1] - Math.cos(past) * long * 0.45] as const;
+        const bend = upFrom([0, 0], angle, long * 0.55);
+        const tip = upFrom(bend, past, long * 0.45);
         const faces = [
             ...facesOf<Tint>(which % 2 ? 'under' : 'body', limb([[0, 0], bend, tip], ANEMONE.thick)),
             ...knob(random, tip, across)
@@ -389,12 +389,4 @@ export function anemone(random: Random, shape: AnemoneShape): FacetedAnemone {
         [near(random, at(-0.36, 0.5, 5), 2), near(random, at(0.36, 0.46, 5), 2)]
     );
     return { tentacles, body: { wide: 2 * half, high, faces: facesOf('body', body) } };
-}
-
-/** These faces, drawn round 0, 0, in a box whose foot has it in its middle: what the page turns them round. */
-function rooted(faces: Faces): Solid<Tint> {
-    const points = faces.flatMap((face) => face.points);
-    const reach = Math.max(...points.map(([x]) => Math.abs(x)));
-    const high = -Math.min(...points.map(([, y]) => y));
-    return { wide: 2 * reach, high, faces: moved(faces, ([x, y, z]) => [x + reach, y + high, z]) };
 }
