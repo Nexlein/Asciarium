@@ -7,7 +7,8 @@ import { within } from './world/chance.ts';
 
 /** Seconds between an answer and the next request, drawn between these; twice as long after each failure in a row, up
  * to `FAILURES_MOST` of them. Longer than the edge keeps a list (LIST_CACHE, server/rules.ts), so an answer is never
- * older than the one before it, and a fish missing from it swims no more (School.hear). */
+ * older than the one before it, and a fish missing from it swims no more (School.hear). The owner's fish alone may be
+ * so, a few minutes after he swaps its number (OWNERS_KEPT_MS): it may come and go once or twice more. */
 export const NEWS_WAIT = [90, 180] as const;
 const FAILURES_MOST = 4;
 /** Seconds without a move, a press or a key after which nothing is asked, until the visitor is back. */

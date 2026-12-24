@@ -162,8 +162,8 @@ export function startTank(): void {
     // never takes their buttons' presses; it goes over the hint only where nowhere else is clear
     let wordsBox: Box | undefined;
     let wordsArea: Box | undefined;
-    // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop but as the
-    // linked fish comes in sight or leaves the tank (attention.ts): once a visit
+    // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop but once in a
+    // while: as the linked fish comes in sight or leaves the tank, or a newer list renames the held one (attention.ts)
     const layout = () => {
         // The bar floats on the water, taller with larger text or on two rows: the words and the card keep under it,
         // and the tank, which grows with the words, is measured after them
@@ -340,14 +340,14 @@ export function startTank(): void {
             const shown = attention.held()?.fish;
             const empty = school?.cast.length === 0;
             const heard = latest && school?.hear(latest);
-            // Its links or its name changed: its card again
-            if (attention.held()?.fish !== shown) attention.reshow();
             if (school && (school.frame(!open) || heard)) {
                 // The first fish of an empty tank: the list has one to show, and the hint
                 if (empty) list.enable(false);
                 sayCast(school);
                 if (empty) attention.offerHint();
             }
+            // Its links or its name changed: its card again, its fish drawn with them
+            if (attention.held()?.fish !== shown) attention.reshow();
             attention.meet();
             drawBubbles(world.bubbles);
             drawCrumbs(world.crumbs);

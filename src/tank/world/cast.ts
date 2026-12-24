@@ -126,7 +126,8 @@ interface Joining {
 
 /** A fish made during the visit, the visitor's own (arrival) or someone else's, joins a cast it is not in. It is the
  * newest when it is newer than the newest swimming and no report hides it: that one, `former`, is then the newest no
- * more. A full cast makes room: a member who may leave does (free); when nobody may, the cast holds one more. */
+ * more. The owner's, the first number, is so only while alone. A full cast makes room: a member who may leave does
+ * (free); when nobody may, the cast holds one more. */
 export function joining(
     cast: readonly Member[],
     member: Member,
@@ -135,7 +136,8 @@ export function joining(
     random: () => number
 ): Joining {
     const before = cast.find(({ newest }) => newest);
-    const newest = !member.hidden && isNewer(member.fish, before?.fish);
+    const mayBe = !member.hidden && (cast.length === 0 || !isOwners(member.fish));
+    const newest = mayBe && isNewer(member.fish, before?.fish);
     const coming = { ...member, newest };
     const former = newest ? before : undefined;
     if (cast.length < size) return { coming, leaving: undefined, former };
@@ -215,12 +217,15 @@ export function newsOf(
     most: number
 ): { gone: Member[]; former: Member | undefined; newest: Fish | undefined; made: Fish[] } {
     const { from } = span(list);
-    const listed = new Set(list.map(({ id }) => id));
+    const listed = new Map(list.map((fish) => [fish.id, fish]));
     const swims = (id: string) => cast.some(({ fish }) => fish.id === id);
     // Its number swapped with the owner's (`moderate -- swap`), it is drawn another way from now on: it goes, and
-    // comes back as it is now
-    const owners = list.find(isOwners);
-    const swapped = (fish: Fish) => owners !== undefined && isOwners(fish) !== (fish.id === owners.id);
+    // comes back as it is now. One the list lacks gave that number up if the list holds another under it
+    const taken = list.some(isOwners);
+    const swapped = (fish: Fish) => {
+        const now = listed.get(fish.id);
+        return now ? isOwners(now) !== isOwners(fish) : taken && isOwners(fish);
+    };
     // Neither older than this list goes nor newer than the ones before it, which it may miss: it swims no more. The
     // visitor's own fish is theirs to take out (own.ts)
     const missing = ({ id, number }: Fish) => number >= from && number <= heardTo && !listed.has(id);

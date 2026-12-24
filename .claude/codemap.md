@@ -314,7 +314,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: barOver, ventsIn, boxOf
   - → tank/bounds, tank/world/sim
   - ← tank/tank
-- **news.ts** (64) — The list of fish asked again while someone watches (docs/adr/0074-new-fish-come-in-as-they-are-made.md): a fish made elsewhere comes in w...
+- **news.ts** (65) — The list of fish asked again while someone watches (docs/adr/0074-new-fish-come-in-as-they-are-made.md): a fish made elsewhere comes in w...
   - exports: NEWS_WAIT, ALONE_AFTER, News, createNews
   - → shared/fish, tank/world/chance
   - ← tank/tank
@@ -430,7 +430,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DRIFT, PARALLAX, Parallax, createParallax
   - → tank/world/sim
   - ← tank/arrivals, tank/attention, tank/tank
-- **render.ts** (288) — The fish of the world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per fish, built once with textContent, moved by its ...
+- **render.ts** (289) — The fish of the world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per fish, built once with textContent, moved by its ...
   - exports: NameBox, ShownFish, fishDrawer
   - → shared/fish, shared/owner, tank/world/cast, tank/world/launch, tank/world/school, tank/world/sim, tank/world/turns, tank/draw/fish-sizes, tank/draw/line, tank/draw/line-element, tank/draw/move, tank/draw/turning-line
   - ← tank/attention-fixture, tank/attention, tank/card/card, tank/own, tank/tank
@@ -601,7 +601,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: compose.test.ts, figures.test.ts, grid.test.ts, ground.test.ts, life.test.ts, motifs.test.ts, pieces.test.ts, pixels.test.ts, twins.test.ts
 
 ## src/tank/world
-- **cast.ts** (245) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
+- **cast.ts** (250) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Dressed, Member, MIDDLE, stranger, firstCast, arrival, joining, bringing, nextSwap, relief, span, newsOf
   - → shared/api, shared/fish, shared/owner, tank/world/chance, tank/world/sim
   - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/draw/fish-sizes, tank/draw/render, tank/list/list, tank/list/report, tank/list/search, tank/own, tank/pointer, tank/tank, tank/words, tank/world/school, tests/fixtures
@@ -632,7 +632,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Body, GAITS, Gait, PATHS, MOVES, Move, Swim, Appetite, Personality, PLAIN_SWIM, personalityOf
   - → tank/world/chance, tank/world/turns
   - ← tank/arrivals, tank/draw/line-element, tank/maker/maker-stage, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/swim, tank/world/sim/types
-- **school.ts** (491) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
+- **school.ts** (492) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, SWAP_WAIT, VISITS, MADE, FADE, OUT_MOST, FishDrawer, School, Coming, Entrance, Ways, SchoolOptions, startSchool
   - → shared/api, shared/fish, shared/owner, tank/world/cast, tank/world/descent, tank/world/sim, tank/world/chance
   - ← e2e/tank, tank/arrivals, tank/attention-fixture, tank/attention, tank/draw/render, tank/own, tank/tank

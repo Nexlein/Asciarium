@@ -90,7 +90,7 @@ export function createAttention(from: AttentionFrom): Attention {
     let linked: Member | undefined;
     // The fish a tap took, held until the visitor turns elsewhere
     let tapped: Member | undefined;
-    // The name under the held fish, if it is the visitor's: the card keeps clear of it
+    // The name under the held fish, if it swims with one: the card keeps clear of it
     let heldName: NameBox | undefined;
     // The fish under the mouse, and the one it was on as Escape put a card away, while it stays on it
     let hovered: Member | undefined;

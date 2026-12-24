@@ -1,7 +1,8 @@
 // The fish of the world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per fish, built once with
 // textContent, moved by its transform; its line is written again only as it turns round or ends a turn
 // (line-element.ts, turning-line.ts), and the name under it, on the visitor's own and the owner's, stays in the tank.
-// Sizes come from fish-sizes.ts: the page's layout is read only on a visitor's action (nameBox, nearest).
+// Sizes come from fish-sizes.ts: the page's layout is read only on a visitor's action (nameBox, nearest), or as a newer
+// list renames the held fish.
 import { turned } from '../../../shared/fish.ts';
 import type { Fish } from '../../../shared/fish.ts';
 import { ownersTag } from '../../../shared/owner.ts';
@@ -59,7 +60,7 @@ export interface ShownFish extends FishDrawer {
     /** Lights the held fish up, and no other (none for undefined). */
     highlight(id: string | undefined): void;
     /** Where the name under this fish sits, if it swims with one, moved along by a wall, read from the page: on a
-     * visitor's action only. */
+     * visitor's action, or as a newer list renames the held fish. */
     nameBox(id: string): NameBox | undefined;
     /** The tank's width, as laid out: the name under a fish stays inside it. */
     resize(width: number): void;

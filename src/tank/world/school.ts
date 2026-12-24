@@ -59,9 +59,9 @@ export interface School {
     /** The list of fish asked again during the visit, the highest number first. Those made since come in one after the
      * other (MADE), each with its name for a while; those it holds no more, hidden or removed since, go their way out,
      * another in their place, and those whose number was swapped with the owner's, to come back as they are now, but
-     * for one the visitor looks at or still coming in; the others take their name and links as they are now.
-     * The list's first is the newest, and comes in too if it does not swim. Swaps draw from it from now on. True when
-     * the cast changed, or a name in it. */
+     * for one the visitor looks at or still coming in, and the visitor's own (own.ts); the others take their name and
+     * links as they are now. The list's first is the newest, and comes in too if it does not swim. Swaps draw from it
+     * from now on. True when the cast changed, or a name in it. */
     hear(latest: readonly Fish[]): boolean;
     /** The visitor's own fish as the API now sees it, asked again during the visit: hidden by reports, it swims on,
      * marked so; removed, it leaves. True when the cast changed. */
@@ -304,7 +304,8 @@ export function startSchool(
         }
         ownersAt = world.t + within(world.random, VISITS.stay);
         const fish = waiting().find(isOwners);
-        // Swimming still under the number it had before this one: the visitor looks at it (hear)
+        // Swimming still under the number it had before (hear): the visitor's own, or one that stays until the next
+        // list
         if (!fish || swims(fish.id)) return false;
         const { coming, leaving } = bringing(cast, fish, size, spared(), world.random);
         makeRoom(leaving);

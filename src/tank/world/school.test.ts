@@ -1311,6 +1311,27 @@ describe('the list asked again: a fish it holds no more', () => {
         expect(of(OWNERS.id)).toBeUndefined();
     });
 
+    it("goes too when the list holds no owner's fish meanwhile, the server keeping it as it was", () => {
+        const { school } = heard(1, NONE, [...ordinary(9), OWNERS]);
+        const owners = () => school.cast.some(({ fish }) => isOwners(fish));
+        // Hidden by him, no other in its place: it swims on till the end of its stay
+        school.hear(ordinary(9));
+        expect(owners()).toBe(true);
+        school.hear([...less([5], ordinary(9)), { ...OWNERS, number: 5 }]);
+        expect(owners()).toBe(false);
+    });
+
+    it("or, the visitor's own, comes in anew, the newest no more once it is the owner's", () => {
+        const { school, newest, watch } = heard(1, { status: 'swimming', fish: numbered(9) }, ordinary(9));
+        expect(newest()).toEqual([9]);
+        school.arrive({ status: 'swimming', fish: { ...numbered(9), number: 0 } });
+        expect(newest()).toEqual([]);
+        school.hear([{ ...OWNERS, number: 9 }, ...less([9], ordinary(9)), { ...numbered(9), number: 0 }]);
+        watch(MADE.wait[1] + LONGEST);
+        expect(newest()).toEqual([9]);
+        expect(school.cast.find(({ newest: first }) => first)?.fish.id).toBe(OWNERS.id);
+    });
+
     it("or with other links: it swims on with them, the owner's in its dress, the visitor's own as it is", () => {
         const me: Me = { status: 'swimming', fish: linked(numbered(8)) };
         const { school } = heard(1, me, [linked(numbered(9)), numbered(8), numbered(7), OWNERS]);
