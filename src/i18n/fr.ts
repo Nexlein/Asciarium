@@ -133,8 +133,8 @@ export const frTank: TankWords = {
         },
         notA: {
             linkedin:
-                "Ce n'est pas un profil LinkedIn\u00a0: collez son adresse, ou seulement l'identifiant qu'elle contient.",
-            github: "Ce n'est pas un compte GitHub\u00a0: collez son adresse, ou seulement l'identifiant qu'elle contient.",
+                "Ce n'est pas un profil LinkedIn\u00a0: collez son adresse, ou seulement le pseudo qu'elle contient.",
+            github: "Ce n'est pas un compte GitHub\u00a0: collez son adresse, ou seulement le pseudo qu'elle contient.",
             site: "Ce n'est pas une adresse web."
         },
         legend: 'Liens, si vous le souhaitez',
@@ -227,7 +227,7 @@ export const fr: Dictionary = {
                 item: 'Un cookie',
                 meta: 'votre navigateur · 400\u00a0jours',
                 what: "contient l'identifiant signé de votre poisson, posé quand vous en créez un.",
-                why: 'Il reconnaît votre poisson à votre retour, en refuse un second, et vous permet de signaler et de modifier vos liens.',
+                why: 'Il reconnaît votre poisson à votre retour, en refuse un second, et vous permet de signaler des poissons et de modifier vos liens.',
                 age: 'Il dure 400\u00a0jours et se renouvelle à chaque visite, même après la suppression de votre poisson. Strictement nécessaire à un service que vous avez demandé, il est exempté de consentement.'
             },
             network: {
@@ -241,13 +241,13 @@ export const fr: Dictionary = {
                 item: 'Vos signalements',
                 meta: "l'éditeur · 24\u00a0heures",
                 what: "Le poisson signalé, l'identifiant de votre poisson, l'empreinte de votre plage et l'heure, effacés au bout de 24\u00a0heures. D'ici là, l'éditeur peut voir quel poisson a fait chaque signalement, pour écarter les signalements de mauvaise foi.",
-                hide: "Des signalements venus de 3\u00a0plages de réseau en 24\u00a0heures masquent un poisson jusqu'à ce que l'éditeur le vérifie\u00a0; 5\u00a0poissons au plus sont masqués ainsi chaque jour. Le poisson de l'éditeur n'est jamais masqué ainsi\u00a0: l'éditeur lit lui-même ses signalements. Les vôtres comptent pour le masquer une fois que votre poisson nage depuis un jour\u00a0; avant, un signalement ne masque rien et ne garde rien de votre poisson, mais peut porter le poisson signalé à l'attention de l'éditeur. Tout signalement d'un autre poisson est décompté de la limite quotidienne de votre réseau.",
+                hide: "Des signalements venus de 3\u00a0plages de réseau en 24\u00a0heures masquent un poisson jusqu'à ce que l'éditeur le vérifie\u00a0; 5\u00a0poissons au plus sont masqués ainsi chaque jour. Le poisson de l'éditeur, étiqueté Owner, n'est jamais masqué ainsi\u00a0: l'éditeur lit lui-même les signalements qui le visent. Vos signalements comptent pour masquer un poisson une fois que votre poisson nage depuis un jour\u00a0; avant, un signalement ne masque rien et ne garde rien de votre poisson, mais peut porter le poisson signalé à l'attention de l'éditeur. Tout signalement d'un autre poisson est décompté de la limite quotidienne de votre réseau.",
                 decision: "Aucune décision produisant un effet juridique n'est automatisée."
             },
             searches: {
                 item: 'Vos recherches',
                 meta: 'non conservées',
-                what: "Ce que vous cherchez, un identifiant LinkedIn ou GitHub, passe dans l'adresse de la requête que la page envoie. Asciarium n'en garde rien.",
+                what: "Ce que vous cherchez, un pseudo LinkedIn ou GitHub, passe dans l'adresse de la requête que la page envoie. Asciarium n'en garde rien.",
                 vercel: "Les journaux de requêtes de Vercel enregistrent cette adresse comme toutes les autres, et l'éditeur peut les consulter pendant l'heure qui suit chaque requête\u00a0; le réseau de Vercel garde la réponse une minute environ."
             },
             choices: {

@@ -23,6 +23,9 @@ export type SettingsResult = { ok: true; settings: Settings } | { ok: false; pro
 
 /** A key from `openssl rand -base64 32`: base64, 32 bytes at least. */
 const KEY_BYTES = 32;
+/** What a bearer token is written with (RFC 6750). Anything else came with the paste: a line break inside makes `fetch`
+ * throw an error that holds the whole token, which serve.ts would log and the moderation script print. */
+export const BEARER_TOKEN = /^[\w.~+/=-]+$/;
 /** The owner's keys: set on Vercel for Production only, never on a preview, a local run or a test. */
 const KEYS = ['ASCIARIUM_COOKIE_KEY', 'ASCIARIUM_FORM_KEY', 'ASCIARIUM_IP_KEY'];
 
@@ -53,7 +56,7 @@ function productionSettings(env: Record<string, string | undefined>): SettingsRe
     const url = env.KV_REST_API_URL?.trim() ?? '';
     if (!/^https:\/\/[^\s/]+\/?$/.test(url)) problems.push('KV_REST_API_URL: missing, or not an https address');
     const token = env.KV_REST_API_TOKEN?.trim() ?? '';
-    if (token === '') problems.push('KV_REST_API_TOKEN: missing');
+    if (!BEARER_TOKEN.test(token)) problems.push('KV_REST_API_TOKEN: missing, or badly pasted (a space, a quote)');
     const keys = Object.fromEntries(
         KEYS.map((name) => {
             const key = readKey(env[name]);

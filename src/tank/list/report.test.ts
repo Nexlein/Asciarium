@@ -42,7 +42,8 @@ const nemo = (own = false, reported = false) => member({ ...numbered(1), name: '
 
 /** The list open on `chosen`, or closed by the time a report comes back, each report answered `outcome`: the foot,
  * and what the list was asked. */
-function start(chosen: Member, outcome: ReportResult = 'reported', open = true) {
+function start(first: Member, outcome: ReportResult = 'reported', open = true) {
+    let chosen = first;
     const parts = {
         pane: new Part('pane'),
         foot: new Part('foot'),
@@ -63,12 +64,21 @@ function start(chosen: Member, outcome: ReportResult = 'reported', open = true) 
             if (outcome === 'no-fish') reporting.enable(false);
             return outcome;
         },
-        refresh: () => open
+        refresh() {
+            // As the list does: the rows built again, the choice kept
+            if (open) reporting.follow();
+            return open;
+        }
     });
+    /** Another fish chosen in the list. */
+    const choose = (next: Member) => {
+        chosen = next;
+        reporting.follow();
+    };
     reporting.enable(true);
     reporting.open();
     reporting.follow();
-    return { ...parts, reporting, asked };
+    return { ...parts, reporting, asked, choose };
 }
 
 const click = (part: Part) => part.dispatchEvent(new Event('click'));
@@ -150,6 +160,30 @@ describe('reporting a fish', () => {
         click(foot.yes);
         await answered();
         expect(foot.said.textContent).toBe('');
+    });
+
+    it("keeps another fish's question, asked while the report was out; a new choice drops it", async () => {
+        const ada = member({ ...numbered(2), name: 'Ada' });
+        const foot = start(nemo());
+        click(foot.report);
+        click(foot.yes);
+        foot.choose(ada);
+        expect(foot.ask.hidden).toBe(true);
+        click(foot.report);
+        await answered();
+        expect(foot.said.textContent).toBe('Thank you. Nemo has been reported.');
+        expect([foot.ask.hidden, foot.reporting.asks()]).toEqual([false, true]);
+        expect(foot.question.textContent).toMatch(/^Report Ada\?/);
+        foot.choose(nemo());
+        expect([foot.ask.hidden, foot.reporting.asks()]).toEqual([true, false]);
+    });
+
+    it('asks nothing when the list opens again', () => {
+        const foot = start(nemo());
+        click(foot.report);
+        foot.reporting.open();
+        foot.reporting.follow();
+        expect([foot.ask.hidden, foot.report.hidden]).toEqual([true, false]);
     });
 
     it('marks the pane while it asks, so the search gives the question its room, also when Report goes', () => {

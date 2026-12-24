@@ -353,6 +353,8 @@ describe('making a fish', () => {
         expect(new Headers(init?.headers).get('content-type')).toBe('application/json');
         expect(sent(init)).toEqual({ ...draft, token: 'token-1' });
         expect(init?.signal).toBeInstanceOf(AbortSignal);
+        // The page left meanwhile, it goes on, or the fish made would be no one's
+        expect(init?.keepalive).toBe(true);
     });
 
     it('asks one token for the pane and the send together, sends at once with one old enough, keeps it TOKEN_KEEP_MS, then asks again', async () => {

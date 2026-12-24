@@ -2,10 +2,11 @@
 // ([API](../../docs/api.md#coming-back)). Each visit renews the cookie, signed with the current key. PATCH /api/me
 // changes its links ([API](../../docs/api.md#changing-your-links)).
 import type { Me } from '../../shared/api.ts';
+import { isOwners } from '../../shared/owner.ts';
 import { readCookie, setCookie } from '../cookie.ts';
 import { fail, json, PRIVATE, readWrite } from '../http.ts';
 import { limitLinks } from '../limits.ts';
-import { sentLinks } from '../links.ts';
+import { ownersLink, sentLinks } from '../links.ts';
 import { clientNetworks } from '../network.ts';
 import type { Settings } from '../settings.ts';
 
@@ -31,6 +32,8 @@ export async function changeLinks(request: Request, settings: Settings, now: num
     const { store } = settings;
     const state = await store.find(mine.id);
     if (state?.status !== 'swimming') return fail({ error: 'no-fish' });
+    const his = isOwners(state.fish) ? undefined : ownersLink(links);
+    if (his) return fail({ error: 'bad-link', kind: his, reason: 'refused' });
     // Locked by the owner: refused before the day's count, which a change refused anyway would spend
     if (state.unlinked) return fail({ error: 'links-locked' });
     const limited = await limitLinks(store, settings.ipKey, clientNetworks(request), mine.id, now);
