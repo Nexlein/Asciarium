@@ -48,6 +48,16 @@ async function serve(route: Route): Promise<void> {
     });
 }
 
+/** Holds the list back until the visitor's own fish is in. The page waits EXTRA_WAIT for that answer
+ * (src/tank/client.ts), then casts the fish without it: on a machine that slow, another picture. */
+async function listAfterOwn(page: Page): Promise<void> {
+    const own = page.waitForResponse('**/api/me').then((response) => response.finished());
+    await page.route('**/api/fish', async (route) => {
+        await own;
+        await route.fallback();
+    });
+}
+
 /** The list open, the second fish chosen, and the question asked to report it: the visitor's own fish comes first,
  * and is not one to report. The chosen fish's card shows where the list leaves it room: not on a phone. */
 async function askReport(page: Page, lang: Lang): Promise<void> {
@@ -143,6 +153,7 @@ for (const size of ['wide', 'phone'] as const) {
                     test(`${name} ${lang} ${theme}`, async ({ page }) => {
                         await page.addInitScript(settle, theme);
                         await answer(page, { fish: FISH }, own);
+                        await listAfterOwn(page);
                         await page.goto(localizedPath('/', lang));
                         await untilDrawn(page, CAST_SIZE[size]);
                         await act?.(page, lang);

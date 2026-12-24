@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { setCookie } from '../cookie.ts';
 import { cookieFor, NOW, RemovedStore, request, watched } from './fixtures.ts';
 import type { Settings } from '../settings.ts';
@@ -187,6 +187,18 @@ describe('PATCH /api/me', () => {
         const removed = watched(new RemovedStore());
         expect(await (await change(removed.settings, crypto.randomUUID())).json()).toEqual({ error: 'no-fish' });
         expect(await store.inner.find(hidden.id)).toEqual({ status: 'hidden', fish: hidden });
+    });
+
+    it.each([
+        ['gone', 403, 'no-fish'],
+        ['locked', 403, 'links-locked'],
+        ['changed', 503, 'unavailable']
+    ] as const)('says so when the store finds the fish %s since it was read', async (outcome, status, error) => {
+        const { settings, store } = watched();
+        const fish = await store.inner.create(newFish());
+        vi.spyOn(store, 'setLinks').mockResolvedValue(outcome);
+        const response = await change(settings, fish.id);
+        expect([response.status, await response.json()]).toEqual([status, { error }]);
     });
 
     it('takes no change once the owner took the links off', async () => {
