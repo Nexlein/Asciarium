@@ -168,7 +168,7 @@ describe('a mouse that passes over the water', () => {
         on(shown, 'pointerover');
         on(shown, 'pointerout', passer);
         on(passer, 'pointerover');
-        return { tank, passer, hover, on };
+        return { tank, shown, passer, hover, on };
     };
 
     it('keeps the fish it holds as a creature passes between the two, until it leaves for the water', () => {
@@ -181,12 +181,28 @@ describe('a mouse that passes over the water', () => {
         expect(hover.mock.calls).toEqual([[fish], [undefined]]);
     });
 
+    it('keeps it as the mouse moves along it, once the creature has passed', () => {
+        const { shown, hover, on } = crossed();
+        on(shown, 'pointerover');
+        on(shown, 'pointermove', undefined, 60);
+        vi.advanceTimersByTime(LEAVE_WAIT * 10);
+        expect(hover.mock.calls).toEqual([[fish], [fish]]);
+    });
+
     it('lets go of it once it moves on over that creature, not for a hand that shakes', () => {
         const { passer, hover, on } = crossed();
         on(passer, 'pointermove', undefined, 5);
         vi.advanceTimersByTime(LEAVE_WAIT * 10);
         expect(hover.mock.calls).toEqual([[fish]]);
-        on(passer, 'pointermove', undefined, 60);
+        // It is made of many shapes: the mouse goes from one to the next
+        on(passer, 'pointerout', passer, 20);
+        on(passer, 'pointerover', passer, 20);
+        on(passer, 'pointermove', undefined, 20);
+        vi.advanceTimersByTime(LEAVE_WAIT * 10);
+        expect(hover.mock.calls).toEqual([[fish]]);
+        on(passer, 'pointerout', passer, 40);
+        on(passer, 'pointerover', passer, 40);
+        on(passer, 'pointermove', undefined, 40);
         vi.advanceTimersByTime(LEAVE_WAIT);
         expect(hover.mock.calls).toEqual([[fish], [undefined]]);
     });

@@ -127,7 +127,7 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     // A mouse over a fish: over and out bubble up from it, so one listener sees every fish. Off every fish and card,
     // the fish swims on a moment later, counted from leaving them, unless the mouse comes to one before. Over the water
     // too: a card hidden under the mouse (Escape) sends no out. A creature that passes between the two is no leaving,
-    // as long as the mouse stays where it was
+    // as long as the mouse stays where it was as it came
     let crossed: { x: number; y: number } | undefined;
     const leave = () => {
         leaving ??= window.setTimeout(() => {
@@ -136,7 +136,13 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         }, LEAVE_WAIT);
     };
     tank.addEventListener('pointerover', (event) => {
-        if (event.pointerType !== 'mouse' || isPasser(event.target)) return;
+        if (event.pointerType !== 'mouse') return;
+        // Kept from one of the shapes it is made of to the next
+        if (isPasser(event.target)) {
+            crossed ??= { x: event.clientX, y: event.clientY };
+            return;
+        }
+        crossed = undefined;
         const member = to.find(event.target);
         if (!member) return leave();
         clearTimeout(leaving);
@@ -145,12 +151,10 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     });
     tank.addEventListener('pointerout', (event) => {
         const { pointerType, relatedTarget: next } = event;
-        if (pointerType !== 'mouse') return;
-        if (isPasser(next)) crossed = { x: event.clientX, y: event.clientY };
-        else if (!to.find(next)) leave();
+        if (pointerType === 'mouse' && !isPasser(next) && !to.find(next)) leave();
     });
     tank.addEventListener('pointermove', (event) => {
-        if (event.pointerType !== 'mouse' || !crossed || !isPasser(event.target)) return;
+        if (event.pointerType !== 'mouse' || !crossed) return;
         if (Math.hypot(event.clientX - crossed.x, event.clientY - crossed.y) > SHAKE) leave();
     });
 }
