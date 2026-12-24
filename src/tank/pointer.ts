@@ -3,8 +3,8 @@
 // a moment more to cross from one to the other (WCAG 1.4.13); a finger or a pen holds the fish nearest it with a tap,
 // and lets go with another tap; a swipe takes nothing (WCAG 2.5.2). A mouse pressed on the water lets go too, of a
 // fish held for the visitor (a link's, attention.ts). Held still (the pause, reduced motion), the water takes no ring
-// or press: they would wait, and play out once it goes again. Feeding, a press drops a pinch of food instead
-// (feed-button.ts).
+// or press: they would wait, and play out once it goes again. A creature passing by takes a press on itself first
+// (src/tank/passers/passers.ts). Feeding, a press drops a pinch of food instead (feed-button.ts).
 import { holdStill } from '../ui/motion.ts';
 import type { Member } from './world/cast.ts';
 import { ripple, tap } from './world/sim.ts';
@@ -19,9 +19,15 @@ const FINGER_REACH = 24;
 export const TAP_SLOP = 16;
 /** How long a mouse that left a fish has to reach its card, or another fish, before the fish swims on: milliseconds. */
 export const LEAVE_WAIT = 300;
+/** How far a mouse may move over a creature that came between it and its fish, in pixels, and still hold the fish: a
+ * hand shakes a little, past it the mouse has moved on. */
+const SHAKE = 24;
 /** The page's controls in the tank, the list of fish, the maker, the hint and a fish's card among them: they take their
  * own presses. */
 const CONTROLS = 'a, button, .fish-list, .fish-maker, .links-pane, .hint, .card';
+
+/** Whether this is a creature passing by. */
+const isPasser = (target: EventTarget | null) => target instanceof Element && target.closest('.passer') !== null;
 
 /** What the page does with the pointer. A mouse's points are in the tank's pixels, from its top left corner; the
  * nearest fish is looked for from a point of the window. */
@@ -36,6 +42,9 @@ export interface PointerHandlers {
     hover(member: Member | undefined): void;
     /** A finger or a pen tapped this fish, or the water (undefined); a mouse pressed the water. */
     press(member: Member | undefined): void;
+    /** A press on this element, at this point of the tank: whether a creature passing by takes it
+     * (src/tank/passers/passers.ts). */
+    touch(target: Element, x: number, y: number): boolean;
     /** Whether a press on the water drops a pinch of food (feed-button.ts). */
     feeding(): boolean;
     /** A pinch of food falls in above this point across, in the tank's pixels. */
@@ -68,6 +77,9 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
             if (!target.closest('.intro')) to.feed(local(event).x);
             return;
         }
+        // A creature passing by takes a press on itself
+        const { x, y } = local(event);
+        if (to.touch(target, x, y)) return;
         const mouse = event.pointerType === 'mouse';
         // The words hide the fish behind them: a press there takes none
         const member = mouse
@@ -80,7 +92,6 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
             tookFish = member !== undefined;
         } else if (!member && !target.closest('.intro')) to.press(undefined);
         if (member || holdStill()) return;
-        const { x, y } = local(event);
         tap(world, x, y);
     };
     let down: { id: number; x: number; y: number } | undefined;
@@ -115,7 +126,9 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     });
     // A mouse over a fish: over and out bubble up from it, so one listener sees every fish. Off every fish and card,
     // the fish swims on a moment later, counted from leaving them, unless the mouse comes to one before. Over the water
-    // too: a card hidden under the mouse (Escape) sends no out
+    // too: a card hidden under the mouse (Escape) sends no out. A creature that passes between the two is no leaving,
+    // as long as the mouse stays where it was as it came
+    let crossed: { x: number; y: number } | undefined;
     const leave = () => {
         leaving ??= window.setTimeout(() => {
             leaving = undefined;
@@ -124,6 +137,12 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     };
     tank.addEventListener('pointerover', (event) => {
         if (event.pointerType !== 'mouse') return;
+        // Kept from one of the shapes it is made of to the next
+        if (isPasser(event.target)) {
+            crossed ??= { x: event.clientX, y: event.clientY };
+            return;
+        }
+        crossed = undefined;
         const member = to.find(event.target);
         if (!member) return leave();
         clearTimeout(leaving);
@@ -131,6 +150,11 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         to.hover(member);
     });
     tank.addEventListener('pointerout', (event) => {
-        if (event.pointerType === 'mouse' && !to.find(event.relatedTarget)) leave();
+        const { pointerType, relatedTarget: next } = event;
+        if (pointerType === 'mouse' && !isPasser(next) && !to.find(next)) leave();
+    });
+    tank.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse' || !crossed) return;
+        if (Math.hypot(event.clientX - crossed.x, event.clientY - crossed.y) > SHAKE) leave();
     });
 }

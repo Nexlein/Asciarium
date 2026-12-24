@@ -1,6 +1,6 @@
 // The tank's world, apart from the page (docs/adr/0018-tank-engine.md): its one entry. The modules are in sim/, from
 // what the world is made of (types.ts) up to its steps (world.ts).
-export { setVents } from './sim/bubbles.ts';
+export { blow, setVents } from './sim/bubbles.ts';
 export { addFish, cruiseOf } from './sim/entering.ts';
 export type { Launch } from './sim/entering.ts';
 export { isOut, leaveBy, sideTime } from './sim/leaving.ts';
@@ -13,4 +13,4 @@ export { RIPPLE_LIFE, ripple } from './sim/ripples.ts';
 export { hold, release, tap } from './sim/swim.ts';
 export { lineBox } from './sim/turning.ts';
 export type { Box, Bubble, Depth, Swimmer, Tank, World } from './sim/types.ts';
-export { advance, createWorld, removeFish, resize, settleWorld } from './sim/world.ts';
+export { MAX_GAP, advance, createWorld, removeFish, resize, settleWorld } from './sim/world.ts';

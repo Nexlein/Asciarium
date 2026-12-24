@@ -10,7 +10,7 @@ import { dropTurn, endTurn, measureReach } from './turning.ts';
 import type { Swimmer, Tank, World } from './types.ts';
 
 /** The longest gap between two frames the world plays, in seconds. */
-const MAX_GAP = 0.25;
+export const MAX_GAP = 0.25;
 
 /** Sets the vents' sequence apart from the world's. */
 const VENT_SALT = 0x5e_a7_e5_75;

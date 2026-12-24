@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LANG, LANGS } from '../core/lang.ts';
+import type { Lang } from '../core/lang.ts';
 import { DICTIONARIES, WORDS, lookup } from './dictionaries.ts';
+import { PHRASES } from './phrases.ts';
 
 /** Every dotted key to a text, and the text. */
 function texts(node: object, prefix = ''): [string, unknown][] {
@@ -11,6 +13,12 @@ function texts(node: object, prefix = ''): [string, unknown][] {
         value && typeof value === 'object' ? texts(value, `${prefix}${key}.`) : [[`${prefix}${key}`, value]]
     );
 }
+
+/** Every text in this language: the dictionary's, and what the creatures that pass by say (phrases.ts). */
+const written = (lang: Lang) => [
+    ...texts(DICTIONARIES[lang]),
+    ...texts(PHRASES).filter(([key]) => key.endsWith(`.${lang}`))
+];
 
 /** A text's placeholders, "{count}", "{name}", in order of name. */
 function placeholders(text: unknown): string[] {
@@ -20,19 +28,19 @@ function placeholders(text: unknown): string[] {
 describe('the dictionaries', () => {
     // Same keys, strings only: `fr: Dictionary` (typeof en) makes tsc check that
     it.each(LANGS)('%s: every text has words, no stray space', (lang) => {
-        for (const [key, text] of texts(DICTIONARIES[lang])) {
+        for (const [key, text] of written(lang)) {
             expect(String(text).trim(), key).toBe(text);
             expect(String(text).length, key).toBeGreaterThan(0);
         }
     });
 
     it('French puts a no-break space before : ? ! and ;, English no space at all', () => {
-        for (const [key, text] of texts(DICTIONARIES.fr)) expect(String(text), key).not.toMatch(/(?<!\u00a0)[:?!;]/);
-        for (const [key, text] of texts(DICTIONARIES.en)) expect(String(text), key).not.toMatch(/\s[:?!;]/);
+        for (const [key, text] of written('fr')) expect(String(text), key).not.toMatch(/(?<!\u00a0)[:?!;]/);
+        for (const [key, text] of written('en')) expect(String(text), key).not.toMatch(/\s[:?!;]/);
     });
 
     it('French holds its quotes to the words inside them with a no-break space: "«\u00a0Vos liens\u00a0»"', () => {
-        for (const [key, text] of texts(DICTIONARIES.fr)) {
+        for (const [key, text] of written('fr')) {
             expect(String(text), key).not.toMatch(/«(?!\u00a0)/);
             expect(String(text), key).not.toMatch(/(?<!\u00a0)»/);
         }
@@ -49,13 +57,16 @@ describe('the dictionaries', () => {
     );
 
     // A bare U+00A0 looks like a space: a search for the visible text misses it, and a review cannot see it
-    it.each(['en.ts', 'fr.ts'])('%s writes each no-break space as \\u00a0, never the bare character', (file) => {
-        const source = readFileSync(resolve(import.meta.dirname, file), 'utf8');
-        expect(source.split('\n').filter((line) => /[\u00a0\u202f]/.test(line))).toEqual([]);
-    });
+    it.each(['en.ts', 'fr.ts', 'phrases.ts'])(
+        '%s writes each no-break space as \\u00a0, never the bare character',
+        (file) => {
+            const source = readFileSync(resolve(import.meta.dirname, file), 'utf8');
+            expect(source.split('\n').filter((line) => /[\u00a0\u202f]/.test(line))).toEqual([]);
+        }
+    );
 
     it('French holds a number to the word after it with a no-break space: "24\u00a0poissons", "{max}\u00a0caractères"', () => {
-        for (const [key, text] of texts(DICTIONARIES.fr))
+        for (const [key, text] of written('fr'))
             expect(String(text), key).not.toMatch(/(\d|\{(count|max|number|hue)\}) \p{L}/u);
     });
 

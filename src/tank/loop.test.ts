@@ -98,6 +98,7 @@ describe('the tank in sight', () => {
         runFrames(1000);
         page.hidden = true;
         page.dispatchEvent(new Event('visibilitychange'));
+        // A frame a browser still ran would stop there; most run none, as below
         runFrames(1500);
         expect([shown, ran, frames.length]).toEqual([[false], [0], 0]);
         page.hidden = false;
@@ -107,6 +108,19 @@ describe('the tank in sight', () => {
             [false, true],
             [0, 0]
         ]);
+    });
+
+    it('counts none of the time away in a browser that runs no frame while the page is hidden', () => {
+        const { wake, ran } = start();
+        wake();
+        runFrames(1000);
+        page.hidden = true;
+        page.dispatchEvent(new Event('visibilitychange'));
+        page.hidden = false;
+        page.dispatchEvent(new Event('visibilitychange'));
+        runFrames(301_000);
+        runFrames(301_500);
+        expect(ran).toEqual([0, 0, 0.5]);
     });
 
     it('reads the pause as it changes, never each frame, and stops once paused', () => {

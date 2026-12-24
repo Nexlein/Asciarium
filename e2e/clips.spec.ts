@@ -1,9 +1,10 @@
 // The docs' clips and the download's postcard, for the eye, not a test (npm run media:clips, scripts/clips.ts): the
 // tank swimming as a swap comes, each way a made fish goes into the water, the page arriving, a swap on a phone, a
-// pinch eaten, a half-turn. Each one is the production build in Chromium, recorded by Playwright (`video`), the API
-// answered (answers.ts), the day fixed and the page's random seeded, so a run draws much the same; motion on, as a
-// visitor's. Each clip's moment is marked as it comes, in seconds of its recording; scripts/clips.ts cuts that much
-// into a GIF in docs/media/. The postcard is the download itself, saved beside the videos for the script to size.
+// pinch eaten, a half-turn, a creature passing by. Each one is the production build in Chromium, recorded by
+// Playwright (`video`), the API answered (answers.ts), the day fixed and the page's random seeded, so a run draws much
+// the same; motion on, as a visitor's. Each clip's moment is marked as it comes, in seconds of its recording;
+// scripts/clips.ts cuts that much into a GIF in docs/media/. The postcard is the download itself, saved beside the
+// videos for the script to size.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -27,8 +28,10 @@ Object.assign(FISH[0]!, { name: 'Nemo' });
 /** The visitor's fish, made in the maker's clips: the next number, its parts as chosen. */
 const MADE: Fish = { ...latest(FISH.length + 1)[0]!, name: 'Bulle' };
 
-/** The seed of the page's random in every clip. */
+/** The seed of the page's random in every clip; in the creature's, a visit on which an octopus comes soon after the
+ * page, says a line, and leaves its ink when touched. */
 const SEED = 7;
+const OCTOPUS_SEED = 5743;
 /** Seconds a clip shows after its moment, unless it says otherwise: time for a fish to come in or turn round, short
  * enough for the GIF's weight. */
 const LENGTH = 4;
@@ -73,11 +76,11 @@ async function keep(page: Page, seconds: () => number, clip: Omit<Clip, 'video'>
     writeFileSync(resolve(CLIPS, `${clip.name}.json`), JSON.stringify({ ...clip, video }));
 }
 
-/** Before the page loads: Midnight, the fixed day, its random drawn from SEED, the API answering `FISH`, and making
+/** Before the page loads: Midnight, the fixed day, its random drawn from `seed`, the API answering `FISH`, and making
  * `made` as sent. `hold(value)` in the page makes every draw give `value` until `hold()`. */
-async function prepare(page: Page, made?: Fish): Promise<void> {
+async function prepare(page: Page, made?: Fish, seed = SEED): Promise<void> {
     await useFixedDay(page);
-    await seedSequence(page, SEED);
+    await seedSequence(page, seed);
     await page.addInitScript(() => {
         localStorage.setItem('theme', 'midnight');
         const seeded = Math.random;
@@ -231,6 +234,30 @@ test('a half-turn', async ({ page }) => {
         from: at - LEAD,
         length: LEAD + LENGTH,
         crop: around(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, { width: 480, height: 270 })
+    });
+});
+
+test('an octopus passing by, touched', async ({ page }) => {
+    // Its wait, the longest before it speaks (visits.ts, talk.ts) and the clip after it
+    test.setTimeout(90_000);
+    const seconds = stopwatch();
+    await prepare(page, undefined, OCTOPUS_SEED);
+    await page.goto('/');
+    await page.locator('.passer-line').waitFor({ timeout: 60_000 });
+    const said = seconds();
+    // Its line read, then the press, the ink seen as it spreads
+    const [reads, spreads] = [1.2, 2.5];
+    await page.waitForTimeout(reads * 1000);
+    const { x, y } = await page.locator('.passer').evaluate((passer) => {
+        const { x: left, y: top } = passer.getBoundingClientRect();
+        return { x: left, y: top };
+    });
+    await page.mouse.click(x, y);
+    await keep(page, seconds, {
+        name: 'passing',
+        from: said - LEAD,
+        length: LEAD + reads + spreads,
+        crop: around(page, { x, y }, { width: 440, height: 330 })
     });
 });
 
