@@ -1,0 +1,225 @@
+// Low poly (docs/adr/0075-low-poly.md): a thing as flat faces in space, few and large, and the few solids things are
+// made of, a limb, a cap, a mesh. A face's points say how far it leans, which is all its light needs
+// (src/tank/low-poly/light.ts); facets.ts makes flat shapes of it. Pure: no page.
+import { within } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
+
+/** A point: across, down, and toward the viewer. */
+export type Point = readonly [x: number, y: number, z: number];
+
+/** A flat face, its points in order round it, never hollow, in a colour its thing names; `jaw`, a piece of the jaw of
+ * the owner's fish, which opens as it eats. */
+export interface Face<Colour extends string = string> {
+    points: readonly Point[];
+    colour: Colour;
+    jaw?: boolean;
+}
+
+/** A thing: its size, and its faces in the order they are painted. */
+export interface Solid<Colour extends string = string> {
+    wide: number;
+    high: number;
+    faces: readonly Face<Colour>[];
+}
+
+/** Under this area, a face is a line: left out. */
+const LEAST = 0.01;
+
+/** Twice the area these points go round, seen from the front: above 0 clockwise. */
+function turning(points: readonly Point[]): number {
+    return points.reduce((sum, [x, y], at) => {
+        const [nextX, nextY] = points[(at + 1) % points.length]!;
+        return sum + x * nextY - nextX * y;
+    }, 0);
+}
+
+/** How much of the drawing these points cover. */
+const areaOf = (points: readonly Point[]): number => Math.abs(turning(points)) / 2;
+
+/** The same points, clockwise seen from the front. */
+export const clockwise = (points: readonly Point[]): readonly Point[] =>
+    turning(points) < 0 ? points.toReversed() : points;
+
+/** These flat shapes as faces of this colour, without those seen edge on. */
+export const facesOf = <Colour extends string>(colour: Colour, shapes: readonly (readonly Point[])[]): Face<Colour>[] =>
+    shapes.filter((points) => areaOf(points) > LEAST).map((points) => ({ points, colour }));
+
+/** A point up to half of `by` off this one, any way. */
+export const near = (random: Random, [x, y, z]: Point, by: number): Point => [
+    x + (random() - 0.5) * by,
+    y + (random() - 0.5) * by,
+    z + (random() - 0.5) * by
+];
+
+/** Four points in order round them, which need not lie flat: two triangles. */
+export const quad = (a: Point, b: Point, c: Point, d: Point): Point[][] => [
+    [a, b, c],
+    [a, c, d]
+];
+
+/** Points round a middle, `sides` of them, from `turn` radians on, each off the round by up to `stray` of its radius
+ * either way. */
+export function ring(
+    random: Random,
+    [x, y, z]: Point,
+    { across, down = across, sides, turn = 0, stray = 0 }: Ring
+): Point[] {
+    return Array.from({ length: sides }, (_, at) => {
+        const angle = turn + (at * 2 * Math.PI) / sides;
+        const far = within(random, [1 - stray, 1 + stray]);
+        return [x + Math.cos(angle) * across * far, y + Math.sin(angle) * down * far, z];
+    });
+}
+
+interface Ring {
+    across: number;
+    down?: number;
+    sides: number;
+    turn?: number;
+    stray?: number;
+}
+
+/** A triangle from each side of a ring to one point over it: a cut stone, a cone seen from its tip. */
+export const cap = (round: readonly Point[], top: Point): Point[][] =>
+    round.map((from, at) => [from, round[(at + 1) % round.length]!, top]);
+
+/** How deep two shapes may lie one over the other and still be side by side: what rounding takes. */
+const TOUCH = 0.02;
+
+/** Whether two shapes, neither hollow, lie one over the other: along no side of either do they part. */
+export function overlap(a: readonly Point[], b: readonly Point[]): boolean {
+    for (const shape of [a, b])
+        for (const [at, [x, y]] of shape.entries()) {
+            const [nextX, nextY] = shape[(at + 1) % shape.length]!;
+            const long = Math.hypot(nextX - x, nextY - y);
+            if (long === 0) continue;
+            const across = ([px, py]: Point) => (px * (y - nextY) + py * (nextX - x)) / long;
+            const [one, other] = [a.map(across), b.map(across)];
+            if (Math.max(...one) < Math.min(...other) + TOUCH) return false;
+            if (Math.max(...other) < Math.min(...one) + TOUCH) return false;
+        }
+    return true;
+}
+
+type Triangle = readonly [Point, Point, Point];
+
+/** Whether a point lies in a triangle whose points go round clockwise, its sides included. */
+const isIn = (point: Point, [a, b, c]: Triangle): boolean =>
+    [turning([a, b, point]), turning([b, c, point]), turning([c, a, point])].every((way) => way >= 0);
+
+/** Whether a point lies in the circle through a triangle's, which go round clockwise. */
+function isWithin([x, y]: Point, [a, b, c]: Triangle): boolean {
+    const [p, q, r] = [a, b, c].map(([px, py]) => ({ x: px - x, y: py - y, far: (px - x) ** 2 + (py - y) ** 2 }));
+    return (
+        p!.far * (q!.x * r!.y - r!.x * q!.y) -
+            q!.far * (p!.x * r!.y - r!.x * p!.y) +
+            r!.far * (p!.x * q!.y - q!.x * p!.y) >
+        1e-7
+    );
+}
+
+/** An outline cut in triangles between its corners, hollow or not: an ear at a time, a corner that sticks out over no
+ * other point. */
+function ears(outline: readonly Point[]): Triangle[] {
+    const left = [...clockwise(outline)];
+    const cut: Triangle[] = [];
+    const earAt = (at: number): Triangle => [left.at(at - 1)!, left[at]!, left[(at + 1) % left.length]!];
+    while (left.length > 2) {
+        const at = left.findIndex((_, corner) => {
+            const ear = earAt(corner);
+            return turning(ear) >= 0 && !left.some((point) => !ear.includes(point) && isIn(point, ear));
+        });
+        // Every outline that does not cross itself has one
+        cut.push(earAt(Math.max(0, at)));
+        left.splice(Math.max(0, at), 1);
+    }
+    return cut;
+}
+
+/** The two triangles either side of a side they share, cut the other way across, if one's circle holds the other's
+ * point: always, where one is a line, a point on the other's side. None where they make a hollow shape, nor along the
+ * outline, which one alone holds. */
+function turned(one: Triangle, other: Triangle): [Triangle, Triangle] | undefined {
+    for (const at of [0, 1, 2]) {
+        const [a, b, c] = [one[at]!, one[(at + 1) % 3]!, one[(at + 2) % 3]!];
+        const back = other.indexOf(b);
+        if (back < 0 || other[(back + 1) % 3] !== a) continue;
+        const d = other[(back + 2) % 3]!;
+        const cut: [Triangle, Triangle] = [
+            [a, d, c],
+            [d, b, c]
+        ];
+        if (cut.some((shape) => turning(shape) < 2 * LEAST)) return undefined;
+        return isWithin(d, [a, b, c]) ? cut : undefined;
+    }
+    return undefined;
+}
+
+/** An outline cut in triangles between its corners and the points inside it, as far from long and thin as they can be
+ * (Delaunay's, held to the outline): they cover it all, once, whatever its hollows. A point outside it is left out. */
+export function mesh(outline: readonly Point[], inside: readonly Point[]): Triangle[] {
+    const cut = ears(outline);
+    for (const point of inside) {
+        const at = cut.findIndex((shape) => isIn(point, shape));
+        if (at < 0) continue;
+        const [a, b, c] = cut[at]!;
+        cut.splice(at, 1, [a, b, point], [b, c, point], [c, a, point]);
+    }
+    // Turned two by two till none is better the other way
+    for (let one = 0; one < cut.length; one++)
+        for (let other = 0; other < one; other++) {
+            const better = turned(cut[one]!, cut[other]!);
+            if (!better) continue;
+            [cut[one], cut[other]] = better;
+            one = -1;
+            break;
+        }
+    return cut;
+}
+
+/** A limb along a line, half as wide at each of its points as told, a ridge down its middle that comes out `rise` times
+ * as far: a stretch from one point to the next is two triangles either side. */
+export function limb(line: readonly (readonly [number, number])[], widths: readonly number[], rise = 0.9): Point[][] {
+    const cuts = line.map(([x, y], at) => {
+        const [fromX, fromY] = line[Math.max(0, at - 1)]!;
+        const [toX, toY] = line[Math.min(line.length - 1, at + 1)]!;
+        const long = Math.hypot(toX - fromX, toY - fromY) || 1;
+        const wide = widths[at]!;
+        const [acrossX, acrossY] = [(-(toY - fromY) / long) * wide, ((toX - fromX) / long) * wide];
+        return {
+            left: [x + acrossX, y + acrossY, 0],
+            ridge: [x, y, wide * rise],
+            right: [x - acrossX, y - acrossY, 0]
+        } as const satisfies Record<string, Point>;
+    });
+    return cuts.slice(1).flatMap((to, at) => {
+        const from = cuts[at]!;
+        return quad(from.left, to.left, to.ridge, from.ridge).concat(quad(from.ridge, to.ridge, to.right, from.right));
+    });
+}
+
+/** These points without what lies past a side: left of `at` where `keep` is 1, right of it where it is -1. */
+function clipped(points: readonly Point[], at: number, keep: 1 | -1): Point[] {
+    return points.flatMap((to, index) => {
+        const from = points.at(index - 1)!;
+        const [before, after] = [(from[0] - at) * keep, (to[0] - at) * keep];
+        const kept = after >= 0 ? [to] : [];
+        if (before >= 0 === after >= 0) return kept;
+        const share = before / (before - after);
+        const crossing = [at, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * share] as const;
+        return [crossing, ...kept];
+    });
+}
+
+/** What stands between two columns of a drawing, cut at each, as a drawing of its own from the first. */
+export const slice = <Colour extends string>(
+    faces: readonly Face<Colour>[],
+    from: number,
+    to: number
+): Face<Colour>[] =>
+    faces
+        .map((face) => ({
+            ...face,
+            points: clipped(clipped(face.points, from, 1), to, -1).map(([x, y, z]): Point => [x - from, y, z])
+        }))
+        .filter(({ points }) => areaOf(points) > LEAST);

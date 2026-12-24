@@ -1,6 +1,6 @@
 # ADR 0069: The owner's fish in several styles
 
-- Status: Accepted
+- Status: Superseded by [ADR 0075](0075-low-poly.md), partly: a third style, low poly, for his fish and for its crown
 - Date: 2026-12-24
 - Links: supersedes [ADR 0010](0010-accessibility-and-motion.md), [ADR 0066](0066-on-a-phone-the-water-comes-first.md) and [ADR 0068](0068-the-owner-s-fish.md), partly; [ADR 0030](0030-the-decor-is-generated-from-rules.md), [ADR 0032](0032-ascii-and-pixel-art-mixed.md), [ADR 0027](0027-a-fish-turns-round-in-its-own-way.md)
 

@@ -10,11 +10,18 @@ const written = (runs: readonly Run[]) => runs.map(({ glyphs }) => textOf(glyphs
 const dressed = (dress: number, way: 'right' | 'left' = 'right') =>
     bonesOf(lineOf({ ...OWNERS, dress }, way)).map(({ facing: _facing, ...bone }) => bone);
 
-/** The owner's fish dressed by this many numbers, in characters and in pixels. */
-const kings = Array.from({ length: 400 }, (_, dress) => ({ ...OWNERS, dress }));
-const inPixels = (fish: Look) => bonesOf(lineOf(fish, 'right')).some(({ kind }) => kind === 'drawing');
+/** The owner's fish dressed by this many numbers, in every style. */
+const kings = Array.from({ length: 600 }, (_, dress) => ({ ...OWNERS, dress }));
+/** What a fish is drawn in: the style of its drawing, or its characters. */
+const styleOf = (fish: Look) =>
+    bonesOf(lineOf(fish, 'right')).flatMap((bone) => (bone.kind === 'drawing' ? [bone.drawing.style] : []))[0] ??
+    'characters';
+const inStyle = (style: ReturnType<typeof styleOf>) => kings.filter((fish) => styleOf(fish) === style);
+/** The places its crown stands on in a style. */
+const feetIn = (style: 'pixels' | 'facets') =>
+    new Set(inStyle(style).map((fish) => JSON.stringify(crownOf(bonesOf(lineOf(fish, 'right')).find(crownOf)!)!.foot)));
 /** One in characters, whatever else changes in what a number draws. */
-const inCharacters = kings.find((fish) => !inPixels(fish))!;
+const inCharacters = inStyle('characters')[0]!;
 
 describe("a fish's line as drawn", () => {
     it("is the line its parts make, both ways, without a bone: any fish's but the owner's, one being made too", () => {
@@ -59,18 +66,18 @@ describe("a fish's line as drawn", () => {
         expect(looks.size).toBe(20);
     });
 
-    it('draws it in characters or in pixels, about as often, on the same line', () => {
-        const pixels = kings.filter(inPixels);
-        expect(pixels.length / kings.length).toBeCloseTo(0.5, 1);
-        for (const fish of pixels) {
+    it('draws it in characters, in pixels or in low poly, about as often, on the same line', () => {
+        for (const style of ['characters', 'pixels', 'facets'] as const)
+            expect(inStyle(style).length / kings.length, style).toBeCloseTo(1 / 3, 1);
+        for (const fish of [...inStyle('pixels'), ...inStyle('facets')]) {
             const line = lineOf(fish, 'right');
             expect(written(line)).toBe('><────(°>');
             expect(line.map(({ colour }) => colour)).toEqual(lineOf(inCharacters, 'right').map(({ colour }) => colour));
         }
     });
 
-    it('in pixels, carries a part of the drawing on each character, and one crown, on its skull', () => {
-        for (const fish of kings.filter(inPixels))
+    it('drawn, carries a part of the drawing on each character, and one crown, on its skull', () => {
+        for (const fish of [...inStyle('pixels'), ...inStyle('facets')])
             for (const [facing, skull] of [
                 ['right', 6],
                 ['left', 2]
@@ -80,14 +87,12 @@ describe("a fish's line as drawn", () => {
                 expect(bones.flatMap((bone, at) => (crownOf(bone) ? [at] : []))).toEqual([skull]);
             }
         // On the top of its own skull, higher or lower, farther back or nearer the eye
-        const feet = kings.filter(inPixels).map((fish) => bonesOf(lineOf(fish, 'right')).find(crownOf)!);
-        expect(new Set(feet.map((bone) => JSON.stringify(crownOf(bone)!.foot))).size).toBe(8);
+        expect(feetIn('pixels').size).toBe(8);
+        expect(feetIn('facets').size).toBeGreaterThan(100);
     });
 
     it('in characters, stands its crown over its skull, not its eye', () => {
-        const feet = kings
-            .filter((fish) => !inPixels(fish))
-            .map((fish) => crownOf(bonesOf(lineOf(fish, 'right')).find(crownOf)!)!.foot);
+        const feet = inStyle('characters').map((fish) => crownOf(bonesOf(lineOf(fish, 'right')).find(crownOf)!)!.foot);
         expect(feet.length).toBeGreaterThan(0);
         // In em of the line: the top of ( is from 0.4 to 0.51 along, 0.115 down; the eye's top is 0.165 down, and its
         // character from 0.6 along

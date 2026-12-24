@@ -1,26 +1,28 @@
 // The look of the owner's fish (docs/adr/0068-the-owner-s-fish.md): a skeleton with a crown, in his own colours. Its
 // line is characters as any fish's, so it waves and turns as they do. It is drawn in a style of its own each time it
 // comes (docs/adr/0069-the-owner-s-fish-in-several-styles.md): in characters, some of which carry a bone, ribs above
-// and below the spine, the skull its crown (crown.ts), the eye its light; or in pixel art, a part of the drawing
-// (skeleton.ts) in each character's place. Its bones and its crown are drawn anew each time too.
-// Pure: no page. line.ts writes the line, glyph-element.ts puts its bones in the page (src/styles/tank/king.css),
-// src/tank/card/king-picture.ts draws them on the downloaded picture.
+// and below the spine, the skull its crown (crown.ts), the eye its light; or in pixel art or low poly, a part of the
+// drawing (skeleton.ts, faceted-skeleton.ts) in each character's place. Its bones and its crown are drawn anew each
+// time too. Pure: no page. line.ts writes the line, glyph-element.ts puts its bones in the page
+// (src/styles/tank/king.css), src/tank/card/king-picture.ts draws them on the downloaded picture.
 import type { ColouredPart } from '../../../shared/fish.ts';
 import { drawOne, seeded, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { drawCrown } from './crown.ts';
 import type { Crown } from './crown.ts';
+import { drawFacetedSkeleton } from './faceted-skeleton.ts';
+import type { FacetDrawing } from './faceted-skeleton.ts';
 import { drawSkeleton, drawingOf } from './skeleton.ts';
 import type { Drawing } from './skeleton.ts';
 
 /** What a character carries. In characters: ribs, as long as `size` says, from 0 to 1; the crown on the skull; the
- * eye's light. In a style that is drawn, as pixel art: its own part of the drawing, shown in its place, and the crown
- * on the skull's first. */
+ * eye's light. In a style that is drawn, pixel art or low poly: its own part of the drawing, shown in its place, and
+ * the crown on the skull's first. */
 export type Bone =
     | { kind: 'rib'; size: number }
     | { kind: 'skull'; crown: Crown }
     | { kind: 'eye' }
-    | { kind: 'drawing'; drawing: Drawing; crown?: Crown };
+    | { kind: 'drawing'; drawing: Drawing | FacetDrawing; crown?: Crown };
 
 /** The crown this bone wears, if it does. */
 export const crownOf = (bone: Bone): Crown | undefined => ('crown' in bone ? bone.crown : undefined);
@@ -70,20 +72,33 @@ const inCharacters: Style = (ribs, random) => [
     undefined
 ];
 
+/** The bones of a style that is drawn: a part of the drawing for each character, and a crown on the skull. */
+const drawn = (cells: readonly (Drawing | FacetDrawing)[], crown: Crown): Bone[] =>
+    cells.map((drawing, at) => (at === SKULL_AT ? { kind: 'drawing', drawing, crown } : { kind: 'drawing', drawing }));
+
 const inPixels: Style = (ribs, random) => {
     const { cells, foot } = drawSkeleton(ribs, random);
-    const crown = drawCrown(random, foot);
-    return cells.map((rows, at) => {
-        const drawing = drawingOf(rows);
-        return at === SKULL_AT ? { kind: 'drawing', drawing, crown } : { kind: 'drawing', drawing };
-    });
+    return drawn(cells.map(drawingOf), drawCrown(random, foot));
+};
+
+const inFacets: Style = (ribs, random) => {
+    const { cells, foot } = drawFacetedSkeleton(ribs, random);
+    return drawn(cells, drawCrown(random, foot));
 };
 
 /** Each style it is drawn in, as likely. */
-const STYLES = [inCharacters, inPixels] as const;
+const STYLES = [inCharacters, inPixels, inFacets] as const;
 
-/** The king's line, dressed by this number: the same one, the same style, the same bones and crown. */
-export function kingOf(dress: number): KingCharacter[] {
+let last: { dress: number; line: readonly KingCharacter[] } | undefined;
+
+/** The king's line, dressed by this number: the same one, the same style, the same bones and crown. The last is kept:
+ * a turn asks for it three times in a frame, and he swims alone. */
+export function kingOf(dress: number): readonly KingCharacter[] {
+    if (last?.dress !== dress) last = { dress, line: dressed(dress) };
+    return last.line;
+}
+
+function dressed(dress: number): readonly KingCharacter[] {
     const random = seeded(dress);
     const style = drawOne(random, STYLES);
     const bones = style(
