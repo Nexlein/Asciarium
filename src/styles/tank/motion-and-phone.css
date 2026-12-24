@@ -9,6 +9,10 @@
         rotate: none;
     }
 
+    .bone-drawing {
+        transform: none;
+    }
+
     .card-pane {
         transform: none;
         transition: none;
@@ -88,10 +92,6 @@
     /* The pane under the words, at its least: a little taller than on a wide window */
     .intro {
         --maker-least: 22rem;
-    }
-
-    .maker-fish {
-        font-size: 34px;
     }
 
     /* A part's shapes in one row on a phone 360 px wide */
@@ -191,8 +191,9 @@
         margin-top: 2px;
     }
 
-    /* The buttons in one row down to 360 px wide, in French too, whose words are longer */
-    .intro-fish .pill {
+    /* The buttons in one row down to 360 px wide, in French too, whose words are longer; the one under them alike */
+    .intro-fish .pill,
+    .intro-share {
         gap: 0.3ch;
         padding-inline: 0;
     }
@@ -238,10 +239,17 @@
         margin-bottom: 8px;
     }
 
-    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as
-       src/tank/draw/render.ts measures .fish-own (device()); in the panes and the card in rem, as the rest of their
-       text */
-    .fish-own,
+    /* The owner's fish a little lower, as on a wide screen (king.css), on a card no taller for it */
+    .card-specimen.glow-gold {
+        height: 82px;
+        margin-bottom: 2px;
+        padding-top: 20px;
+    }
+
+    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md), the owner's tag aside
+       (docs/adr/0069-the-owner-s-fish-in-several-styles.md): on the water in pixels, as src/tank/draw/fish-sizes.ts
+       measures .fish-name (device()); in the panes and the card in rem, as the rest of their text */
+    .fish-name,
     .intro-count {
         font-size: 14px;
     }

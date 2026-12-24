@@ -1,19 +1,19 @@
 // The values a script and the stylesheets both hold, each written twice: a drift between them would misplace things
 // with no error, so each pair is read here from its TypeScript and from the CSS source, as tests/tank-css.test.ts
 // reads the styles. The surface's height, how far a plane overhangs the tank, the fish's weight and the name under
-// your fish as src/tank/draw/render.ts measures them, the bones of the owner's fish as its picture draws them
+// your fish as src/tank/draw/fish-sizes.ts measures them, the bones of the owner's fish as its picture draws them
 // (src/tank/draw/king.ts), where the rays stand without JavaScript, and the water and the bubbles as a fish's picture
 // draws them (src/tank/card/download.ts).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OVERHANG, SURFACE } from './bounds.ts';
-import { BUBBLE_INK, WATER } from './card/download.ts';
+import { BUBBLE_INK, TONED, WATER } from './card/download.ts';
 import { MONO_BASELINE } from './card/king-picture.ts';
 import { DRAWN } from './draw/decor.ts';
 import { CROWN } from './draw/crown.ts';
-import { RIB } from './draw/king.ts';
-import { FISH_WEIGHT, NAME, TAG } from './draw/render.ts';
+import { RIB, crownOf, kingOf } from './draw/king.ts';
+import { FISH_WEIGHT, NAME, TAG } from './draw/fish-sizes.ts';
 import { HANDHELD } from './world/screen-kind.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -22,6 +22,7 @@ const water = read('src/styles/tank/water.css');
 const creatures = read('src/styles/tank/creatures.css');
 const king = read('src/styles/tank/king.css');
 const last = read('src/styles/tank/motion-and-phone.css');
+const card = read('src/styles/tank/card.css');
 const tokens = read('src/styles/tokens.css');
 
 /** Each rule of `css` that holds only declarations, nested or not, by its selectors (comments dropped, one space after
@@ -76,22 +77,21 @@ describe('the values written in TypeScript and in CSS', () => {
     });
 
     it('write the name under your fish in the font NAME measures, on a wide screen and on a phone', () => {
-        const own = rule(creatures, '.fish-own');
-        expect(own.font).toBe(`${NAME.weight} ${NAME.size.wide}px/1 var(--font-sans)`);
-        expect(own['letter-spacing']).toBe(`${NAME.spacing}em`);
+        const name = rule(creatures, '.fish-name');
+        expect(name.font).toBe(`${NAME.weight} ${NAME.size.wide}px/1 var(--font-sans)`);
+        expect(name['letter-spacing']).toBe(`${NAME.spacing}em`);
         expect(rule(tokens, ':root')['--font-sans']?.replaceAll("'", '"')).toBe(NAME.family);
         const phone = [...rules(blocks(last, `@media ${HANDHELD}`))].filter(([selectors]) =>
-            selectors.split(', ').includes('.fish-own')
+            selectors.split(', ').includes('.fish-name')
         );
         expect(phone.map(([, declarations]) => declarations['font-size'])).toEqual([`${NAME.size.phone}px`]);
     });
 
-    it("space the owner's tag from his name as TAG measures it", () => {
+    it("size the owner's tag, and space it from his name, as TAG measures it", () => {
         const tag = rule(king, '.fish-owner > span');
-        // The name's own size: never under it, nor under the floor of docs/adr/0010-accessibility-and-motion.md
-        expect(tag['font-size']).toBeUndefined();
+        expect(tag['font-size']).toBe(`${TAG.size}em`);
         expect(tag['margin-left']).toBe(`${TAG.gap}em`);
-        expect(tag.padding).toBe(`0.15em ${TAG.padding}em`);
+        expect(tag.padding).toBe(`0.05em ${TAG.padding}em`);
     });
 
     it("draw the ribs of the owner's fish in the page as RIB draws them on his picture, and their mirror", () => {
@@ -123,9 +123,7 @@ describe('the values written in TypeScript and in CSS', () => {
         });
     });
 
-    it("set the crown of the owner's fish in the page as CROWN sets it on his picture, and its mirror", () => {
-        expect(rule(king, '.crown')).toMatchObject({ top: `${CROWN.down}em`, left: `${CROWN.along}em` });
-        expect(rule(king, "[data-facing='left'] > .crown").left).toBe(`calc(100% - ${CROWN.along}em)`);
+    it("set the crown of the owner's fish in the page as CROWN sets it on his picture", () => {
         expect(rule(king, '.crown-pixels').width).toBe(`calc(var(--columns) * ${CROWN.pixel}em)`);
         expect(rule(king, '.crown-mark::before')).toMatchObject({
             'font-size': `${CROWN.font}em`,
@@ -136,7 +134,68 @@ describe('the values written in TypeScript and in CSS', () => {
         expect(rule(king, '.crown-mark').bottom).toBe(`calc(var(--y) - ${(0.5 - MONO_BASELINE) * CROWN.font}em)`);
     });
 
-    it('draw the fish at the weight render.ts measures', () => {
+    it("stand the crown of the owner's fish on its foot, and mirror it and its bones swimming left", () => {
+        const [along, back] = ['var(--along)', 'var(--back)'];
+        expect(rule(king, '.crown')).toMatchObject({ top: 'var(--down)', left: along, rotate: `calc(-1 * ${back})` });
+        const left = "[data-facing='left']";
+        expect(rule(king, `${left} > .crown`)).toEqual({ left: `calc(100% - ${along})`, rotate: back });
+        expect(rule(king, `${left} > .bone-drawing`)).toEqual({ scale: '-1 1' });
+        // Over the rest of the skull, whichever way it faces: on the character, whose own layer would hold a crown's
+        expect(rule(king, '.fish-crowned')).toEqual({ 'z-index': '1' });
+    });
+
+    it("leave room on his card, on a wide screen and on a phone, for the tallest crown of the owner's fish", () => {
+        // How high a crown's ink stands over the middle of the line, in em of it: a character's 0.8 em of its own over
+        // its baseline and 0.3 either side of its middle, leaning back, its front up
+        const heights = Array.from({ length: 4000 }, (_, dress) => {
+            const { foot, lean, pixels, marks } = kingOf(dress).flatMap(
+                ({ bone }) => (bone && crownOf(bone)) ?? []
+            )[0]!;
+            const back = (lean * Math.PI) / 180;
+            const fronts = marks.map(({ x, y }) => ({ x: x + 0.3 * CROWN.font, y: y + 0.8 * CROWN.font }));
+            const [row = ''] = pixels?.rows ?? [];
+            if (pixels) fronts.push({ x: (row.length / 2) * CROWN.pixel, y: pixels.rows.length * CROWN.pixel });
+            return 0.5 - foot.down + Math.max(...fronts.map(({ x, y }) => y * Math.cos(back) + x * Math.sin(back)));
+        });
+        // Each rule over the one before it, as in the cascade
+        const [any, his] = ['.card-specimen', '.card-specimen.glow-gold'];
+        const handheld = blocks(last, `@media ${HANDHELD}`);
+        const wide = { ...rule(card, any), ...rule(king, his) };
+        const phone = { ...rule(card, any), ...rule(handheld, any), ...rule(king, his), ...rule(handheld, his) };
+        for (const { height, 'padding-top': over, 'font-size': em } of [wide, phone]) {
+            const [tall, down, size] = [height, over, em].map((value = '') => Number.parseFloat(value));
+            expect((down! + tall!) / 2 - Math.max(...heights) * size!).toBeGreaterThan(4);
+        }
+        // His card on a phone is no taller than another's
+        const [others, own] = [rule(handheld, any), rule(handheld, his)].map(
+            (size) => Number.parseFloat(size.height ?? '') + Number.parseFloat(size['margin-bottom'] ?? '')
+        );
+        expect(own).toBe(others);
+    });
+
+    it("bend the skeleton of the owner's fish in pixels with the wave that moves its characters, and not held still", () => {
+        const swing = 'var(--swing, 1)';
+        const wave = 'var(--beat) - var(--lag)';
+        expect(rule(creatures, '.fish-glyph').translate).toBe(
+            `0 calc(var(--sway) * ${swing} * var(--reach) * sin(${wave}))`
+        );
+        expect(rule(king, '.bone-drawing').transform).toBe(`skewY(atan(calc(var(--slope) * ${swing} * cos(${wave}))))`);
+        // Straight with its characters: under the pause, and under reduced motion
+        expect(rule(creatures, '.still .fish-glyph')).toEqual({ translate: 'none', rotate: 'none' });
+        expect(rule(king, '.still .bone-drawing')).toEqual({ transform: 'none' });
+        const reduced = blocks(last, '@media (prefers-reduced-motion: reduce)');
+        expect(rule(reduced, '.fish-glyph')).toEqual({ translate: 'none', rotate: 'none' });
+        expect(rule(reduced, '.bone-drawing')).toEqual({ transform: 'none' });
+    });
+
+    it("tone the skeleton of the owner's fish in pixels as TONED does on his picture", () => {
+        for (const tone of ['light', 'dark', 'glow'] as const)
+            expect(rule(creatures, `.motif-${tone}`).fill).toBe(
+                `color-mix(in oklab, currentColor ${TONED[tone].share}%, ${TONED[tone].mixed})`
+            );
+    });
+
+    it('draw the fish at the weight fish-sizes.ts measures', () => {
         expect(rule(creatures, '.fish')['font-weight']).toBe(`${FISH_WEIGHT}`);
     });
 

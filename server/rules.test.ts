@@ -4,7 +4,6 @@ import {
     COOKIE_MAX_AGE_S,
     INSTANCE_LIMITS,
     LIMITS,
-    LIST_SIZE,
     OWNERS_KEPT_MS,
     OWNERS_RETRY_MS,
     REPORTER_MIN_AGE_MS,
@@ -42,8 +41,7 @@ describe("the server's rules", () => {
         expect(REPORTER_MIN_AGE_MS).toBe(86_400_000);
     });
 
-    it('lists 60 fish, remembers a browser 400 days, and keeps what the store said (ADR 0002, 0003, 0053, 0068)', () => {
-        expect(LIST_SIZE).toBe(60);
+    it('remembers a browser 400 days, and keeps what the store said (ADR 0003, 0053, 0068)', () => {
         expect(COOKIE_MAX_AGE_S).toBe(34_560_000);
         expect([OWNERS_KEPT_MS, OWNERS_RETRY_MS, WRITES_REFUSED_SHOWN_MS]).toEqual([300_000, 60_000, 86_400_000]);
     });

@@ -1,6 +1,6 @@
 # ADR 0068: The owner's fish, one of a kind
 
-- Status: Accepted
+- Status: Superseded by [ADR 0069](0069-the-owner-s-fish-in-several-styles.md), partly: it is drawn in characters or in pixel art, its skull turns in one piece, and its tag is smaller than its name
 - Date: 2026-12-23
 - Links: supersedes [ADR 0004](0004-moderation.md) and [ADR 0054](0054-a-young-fish-s-report-reaches-the-owner.md), partly; [#175](https://github.com/Nexlein/Asciarium/pull/175), [ADR 0012](0012-fish-numbers.md), [ADR 0021](0021-reports-per-block.md), [ADR 0042](0042-fish-come-and-go-their-ways.md), [ADR 0067](0067-the-owner-names-his-fish.md)
 

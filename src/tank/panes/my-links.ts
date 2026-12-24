@@ -13,7 +13,7 @@ import { linkFields } from '../maker/link-fields.ts';
 import type { LinkFields } from '../maker/link-fields.ts';
 import { busyWhile, focusFree } from './pane.ts';
 import type { Panes } from './pane.ts';
-import { paint } from '../draw/render.ts';
+import { paint } from '../draw/line-element.ts';
 import { linkErrorText, linksText } from '../words.ts';
 
 /** The pane's parts under the words (index.html), or undefined when one is missing: the button beside the count, and

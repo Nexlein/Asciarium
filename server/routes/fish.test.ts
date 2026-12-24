@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiError, Created, FishList } from '../../shared/api.ts';
-import { MAKE_STORE_CALLS, TOKEN_MAX_AGE_MS, TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
+import { LIST_SIZE, MAKE_STORE_CALLS, TOKEN_MAX_AGE_MS, TOKEN_MIN_AGE_MS } from '../../shared/api.ts';
 import { HUE_MAX } from '../../shared/fish.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { issueToken } from '../form-token.ts';
 import type { Settings } from '../settings.ts';
-import { LIST_SIZE, OWNERS_KEPT_MS, OWNERS_RETRY_MS } from '../rules.ts';
+import { OWNERS_KEPT_MS, OWNERS_RETRY_MS } from '../rules.ts';
 import { StoreUnavailable } from '../store/store.ts';
 import { createFish, findFish, listFish } from './fish.ts';
 import { cookieFor, FailedCreateStore, ISSUED, newFishBody, NOW, RemovedStore, request, watched } from './fixtures.ts';

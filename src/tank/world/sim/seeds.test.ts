@@ -210,7 +210,7 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
           [
             {
               "fish": 14,
-              "hashes": "e7711f8be6147",
+              "hashes": "1b8231607f3e6d",
               "news": [
                 0,
                 3,
@@ -219,7 +219,7 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
             },
             {
               "fish": 14,
-              "hashes": "76ed3b01adcd4",
+              "hashes": "1f5593cdf118e5",
               "news": [
                 4,
                 1,
@@ -228,7 +228,7 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
             },
             {
               "fish": 14,
-              "hashes": "14261e9b8d72e7",
+              "hashes": "1e52cb8456f1f9",
               "news": [
                 3,
                 2,
@@ -237,7 +237,7 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
             },
             {
               "fish": 14,
-              "hashes": "11f1b9e7ace86a",
+              "hashes": "79d03839a064d",
               "news": [
                 2,
                 3,
@@ -246,7 +246,7 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
             },
             {
               "fish": 14,
-              "hashes": "1a52d200c461fc",
+              "hashes": "e972a6b5db3f0",
               "news": [
                 4,
                 4,
@@ -286,7 +286,7 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
                 false,
               ],
               "fish": 13,
-              "hashes": "f2f62bbe8182f",
+              "hashes": "b848275cf2c1d",
               "news": [
                 4,
                 1,
@@ -319,7 +319,7 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
                 false,
               ],
               "fish": 13,
-              "hashes": "182ce102d87ec2",
+              "hashes": "1130515d8974ad",
               "news": [
                 4,
                 0,
@@ -350,7 +350,7 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
                 false,
               ],
               "fish": 13,
-              "hashes": "192046b1fc0d0c",
+              "hashes": "15d73c9e8381e5",
               "news": [
                 0,
                 3,

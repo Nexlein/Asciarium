@@ -1,12 +1,16 @@
 // A character of a fish's line in the page, with the bone it carries (king.ts): its ribs and the eye's light are drawn
 // by the styles (src/styles/tank/king.css), so its text stays the line's; the crown stands on the skull, its pixels an
-// SVG and its characters written by the styles too (crown.ts).
-import { pixelArt } from '../pixel-art/svg.ts';
+// SVG and its characters written by the styles too (crown.ts). In a style that is drawn, the character is there but not
+// seen, its part of the drawing an SVG in its place (skeleton.ts).
+import { drawing, pixelArt } from '../pixel-art/svg.ts';
+import type { FishParts } from '../../../shared/fish.ts';
 import type { Pixels } from '../pixel-art/rows.ts';
 import { elapsed } from './crown.ts';
 import type { Crown } from './crown.ts';
-import { tint } from './hues.ts';
+import { inColour } from './hues.ts';
+import { crownOf } from './king.ts';
 import type { Glyph } from './line.ts';
+import type { Drawing } from './skeleton.ts';
 
 /** The light that glints on the crown's tips: a spark with four points, finer than the crown's pixels. */
 const SPARK: Pixels = {
@@ -36,18 +40,28 @@ function set<Piece extends HTMLElement | SVGSVGElement>(piece: Piece, { x, y }: 
     return piece;
 }
 
-function crownElement({ lean, gold, jewel, pixels, marks, glints }: Crown): HTMLElement {
+/** A character's part of the skeleton as it is drawn, each shape in the colour of the fish's part it names. */
+function boneDrawing(part: Drawing, colours: FishParts['colours']): SVGSVGElement {
+    return drawing(part, `bone-drawing bone-${part.style}`, (path, { part: of, tone, jaw }) => {
+        path.setAttribute('fill', 'currentColor');
+        inColour(path, colours[of]);
+        if (tone) path.classList.add(`motif-${tone}`);
+        if (jaw) path.classList.add('bone-jaw');
+    });
+}
+
+function crownElement({ foot, lean, gold, jewel, pixels, marks, glints }: Crown): HTMLElement {
     const crown = document.createElement('span');
     crown.className = 'crown';
+    crown.style.setProperty('--along', `${foot.along.toFixed(3)}em`);
+    crown.style.setProperty('--down', `${foot.down.toFixed(3)}em`);
     crown.style.setProperty('--back', `${lean}deg`);
     crown.style.setProperty('--gold-hue', gold.toFixed(1));
     if (pixels) crown.append(crownPixels(pixels));
     for (const mark of marks) {
         const element = set(crownCharacter(mark.character), mark);
-        if (mark.jewel) {
-            element.classList.add('fish-part');
-            tint(element, jewel);
-        } else element.classList.add('crown-gold');
+        if (mark.jewel) inColour(element, jewel);
+        else element.classList.add('crown-gold');
         crown.append(element);
     }
     const seconds = performance.now() / 1000;
@@ -63,6 +77,8 @@ function crownElement({ lean, gold, jewel, pixels, marks, glints }: Crown): HTML
 /** Writes this character in its element, and its bone in place of the one it carried. */
 export function writeGlyph(element: HTMLElement, { character, bone }: Glyph): void {
     element.textContent = character;
+    const crown = bone && crownOf(bone);
+    element.classList.toggle('fish-crowned', crown !== undefined);
     if (!bone) {
         delete element.dataset.bone;
         return;
@@ -70,7 +86,8 @@ export function writeGlyph(element: HTMLElement, { character, bone }: Glyph): vo
     element.dataset.bone = bone.kind;
     element.dataset.facing = bone.facing;
     if (bone.kind === 'rib') element.style.setProperty('--rib', String(bone.size));
-    if (bone.kind === 'skull') element.append(crownElement(bone.crown));
+    if (bone.kind === 'drawing') element.append(boneDrawing(bone.drawing, bone.colours));
+    if (crown) element.append(crownElement(crown));
 }
 
 /** An element for this character, moved by its body's wave and as its fish turns (.fish-glyph in

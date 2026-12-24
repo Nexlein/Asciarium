@@ -58,19 +58,79 @@
     text-shadow: 0 0 0.5em currentColor;
 }
 
+/* In pixel art (src/tank/draw/skeleton.ts), a part of the drawing in each character's place, as wide as it, its middle
+   on the line's: the character keeps its room, its ink clear (not its visibility: the drawing, made visible in it,
+   would show through a card hidden behind the list). It never leans as it swims, its columns would part: it bends
+   (.bone-drawing). Swimming left, its mirror */
+.fish-glyph[data-bone='drawing'] {
+    text-shadow: none;
+    rotate: none;
+    -webkit-text-fill-color: transparent;
+}
+
+.fish-glyph[data-bone='drawing'] > * {
+    -webkit-text-fill-color: currentColor;
+}
+
+/* Each part bends with the slope of its body's wave at its place (--slope, bendOf in src/tank/draw/line-element.ts), so
+   the spine runs on from one to the next; the skull, in one piece, does not */
+.bone-drawing {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    translate: 0 -50%;
+    transform: skewY(atan(calc(var(--slope) * var(--swing, 1) * cos(var(--beat) - var(--lag)))));
+}
+
+.bone-pixels {
+    shape-rendering: crispEdges;
+}
+
+.still .bone-drawing {
+    transform: none;
+}
+
+/* Its jaw drops a pixel, a unit of its drawing, as it takes a crumb (mouthOpen, src/tank/world/sim/crumbs.ts) */
+.fish-gulping .bone-jaw {
+    translate: 0 1px;
+}
+
+[data-facing='left'] > .bone-drawing {
+    scale: -1 1;
+}
+
+/* Each character of a turning fish is a layer of its own, its sides between two pixels of the screen: a hair wider, no
+   water shows between two of them */
+.fish-turning .bone-drawing {
+    left: -0.3px;
+    width: calc(100% + 0.6px);
+}
+
+.fish-hazed > .bone-drawing > path {
+    color: color-mix(in oklab, var(--tone) calc(100% - var(--haze)), var(--water-deep));
+}
+
 /* The crown on the skull, drawn anew at each visit (src/tank/draw/crown.ts): a point, the middle of its foot, which its
-   pieces stand on, leaning back; the measures are CROWN's there. Swimming left, it leans the other way */
+   pieces stand on, leaning back. Swimming left, it leans the other way. Its character stands over the rest of the
+   skull: each is a layer of its own as it swims, and as it turns (GlyphLook.layer in src/tank/draw/turning-line.ts) */
+.fish-crowned {
+    z-index: 1;
+}
+
 .crown {
     position: absolute;
-    top: 0.07em;
-    left: 0.69em;
+    top: var(--down);
+    left: var(--along);
     width: 0;
     height: 0;
     rotate: calc(-1 * var(--back));
 }
 
 [data-facing='left'] > .crown {
-    left: calc(100% - 0.69em);
+    left: calc(100% - var(--along));
     rotate: var(--back);
 }
 
@@ -149,19 +209,22 @@
     filter: opacity(calc(100% - var(--haze)));
 }
 
-/* Its name, for everyone, and the owner's tag after it, a gold pill; under the ribs. Measured by
-   src/tank/draw/render.ts (TAG) */
+/* Its name, for everyone, and the owner's tag after it, a gold pill, smaller, level with its middle; under the ribs.
+   Measured by src/tank/draw/fish-sizes.ts (TAG) */
 .fish-owner {
     top: 162%;
     color: var(--gold-text);
 }
 
 .fish-owner > span {
-    margin-left: 0.4em;
-    padding: 0.15em 0.5em;
+    position: relative;
+    top: -0.1em;
+    margin-left: 0.5em;
+    padding: 0.05em 0.45em;
     border-radius: 99px;
     background: var(--gold);
     color: var(--gold-ink);
+    font-size: 0.8em;
 }
 
 /* Held, and on its card, it glows gold */
@@ -169,8 +232,11 @@
     filter: drop-shadow(0 0 10px color-mix(in oklab, var(--gold) 70%, transparent));
 }
 
+/* On its card, a little lower: the tallest crown, leaning, clears the card's edge */
 .card-specimen.glow-gold {
     --glow: color-mix(in oklab, var(--gold) 34%, transparent);
+
+    padding-top: 16px;
 }
 
 .mark-owner {
@@ -207,15 +273,30 @@
         forced-color-adjust: none;
     }
 
-    /* The crown in the text's colour, as a motif's character would be; the tag outlined, its fill gone */
+    /* The crown in the text's colour, as a motif's character would be */
     .crown path {
         fill: CanvasText;
+    }
+
+    .bone-drawing > path,
+    .fish-hazed > .bone-drawing > path {
+        color: CanvasText;
+    }
+
+    /* Its lights a step from the crown, which would melt into the skull; its eye alone in its socket */
+    .bone-drawing > .motif-light {
+        fill: color-mix(in oklab, CanvasText 60%, Canvas);
+    }
+
+    .bone-drawing > .motif-glow {
+        fill: none;
     }
 
     .crown > .crown-mark {
         color: CanvasText;
     }
 
+    /* The tag outlined, its fill gone */
     .fish-owner > span {
         outline: 1px solid CanvasText;
     }

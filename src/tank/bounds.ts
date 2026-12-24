@@ -13,7 +13,8 @@ export const SURFACE = 26;
 
 /** How far the fish keep from the tank's sides, in pixels. */
 const SIDE_MARGIN = 16;
-/** How far past a wall a fish swims before nothing of it shows: the margin, and its glow (render.ts). */
+/** How far past a wall a fish swims before nothing of it shows: the margin, and its glow (`glowLike` in
+ * draw/line-element.ts). */
 export const OUT_BEYOND = SIDE_MARGIN + OVERHANG;
 /** How far the fish keep above the tank's floor, in pixels: `most`, or a `share` of its height in a short tank; closer
  * under a phone's words, which take the water above. */

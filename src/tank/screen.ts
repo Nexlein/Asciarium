@@ -1,6 +1,6 @@
 // Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank/motion-and-phone.css hides
 // part of the decor at the same width. On a phone either way up, fewer fish swim, the light draws fewer pixels, the
-// text is 14 px at least, and the name under your fish is measured at that size.
+// text is 14 px at least (the owner's tag aside), and the name under your fish is measured at that size.
 import type { Screen } from './world/screen-kind.ts';
 import { HANDHELD, PHONE } from './world/screen-kind.ts';
 

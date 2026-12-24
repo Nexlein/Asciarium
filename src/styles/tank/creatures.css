@@ -28,7 +28,7 @@
     pointer-events: none;
 }
 
-/* The fish the visitor looks at glows in its body's colour (src/tank/draw/render.ts: glowLike) */
+/* The fish the visitor looks at glows in its body's colour (glowLike in src/tank/draw/line-element.ts) */
 .fish-held {
     filter: drop-shadow(0 0 10px oklch(var(--fish-l) var(--chroma) var(--hue) / 70%));
 }
@@ -51,15 +51,17 @@
     color: color-mix(in oklab, var(--tone) 55%, var(--water-mid));
 }
 
-/* A box, so it can swim off: the visitor's fish let go from the maker (src/tank/draw/render.ts, launch) */
+/* A box as high as its characters, not as their font's own: what the pointer's reach is measured from (nearest in
+   src/tank/draw/render.ts) */
 .fish-line {
     display: inline-block;
 }
 
-/* The swim (src/tank/draw/render.ts, swimmingSegments): each character of a near or middle fish, and of the maker's
-   preview, rises and falls with its body's wave and leans with its slope, as far as its body sways (--sway, --lean, per
-   fish: src/tank/world/personality.ts) and as it swims now (--swing: less as it glides or rests). --beat is where the
-   wave is, written as it reaches its next place: before the first, and under the pause, the line stays straight */
+/* The swim (swimmingSegments in src/tank/draw/line-element.ts): each character of a near or middle fish, and of the
+   maker's preview, rises and falls with its body's wave and leans with its slope, as far as its body sways (--sway,
+   --lean, per fish: src/tank/world/personality.ts) and as it swims now (--swing: less as it glides or rests). --beat is
+   where the wave is, written as it reaches its next place: before the first, and under the pause, the line stays
+   straight */
 .fish-glyph {
     display: inline-block;
     translate: 0 calc(var(--sway) * var(--swing, 1) * var(--reach) * sin(var(--beat) - var(--lag)));
@@ -71,10 +73,10 @@
     rotate: none;
 }
 
-/* A half-turn (src/tank/draw/render.ts, turnAt): each character of a turning fish is a part of its own, moved, scaled
-   and stacked as its turn says (src/tank/world/turns.ts); the side going back is hazed into the water (--haze), and a
-   scrambled character glows as it settles. Each is a layer of its own while it turns, so a move does not paint its
-   fish again (docs/adr/0027-a-fish-turns-round-in-its-own-way.md). Under the pause and reduced motion, a turn ends
+/* A half-turn (turnAt in src/tank/draw/turning-line.ts): each character of a turning fish is a part of its own, moved,
+   scaled and stacked as its turn says (src/tank/world/turns.ts); the side going back is hazed into the water (--haze),
+   and a scrambled character glows as it settles. Each is a layer of its own while it turns, so a move does not paint
+   its fish again (docs/adr/0027-a-fish-turns-round-in-its-own-way.md). Under the pause and reduced motion, a turn ends
    at once (settleWorld in src/tank/world/sim/world.ts) */
 .fish-turning .fish-glyph {
     position: relative;
@@ -117,16 +119,21 @@
     z-index: 1;
 }
 
-/* The visitor's own fish carries its name under it (the owner's too, for everyone: king.css), moved along by a wall to
-   stay in the tank (--name-shift, set by src/tank/draw/render.ts, which measures the name in this font: NAME) */
-.fish-own {
+/* The name under a fish: the visitor's own, the owner's for everyone (king.css), and one just made elsewhere for a
+   while. Moved along by a wall to stay in the tank (--name-shift, set by src/tank/draw/render.ts); measured in this
+   font by src/tank/draw/fish-sizes.ts (NAME) */
+.fish-name {
     position: absolute;
     left: 50%;
     top: calc(100% + 7px);
     transform: translateX(calc(-50% + var(--name-shift, 0px)));
-    color: var(--signal-on-water);
+    color: var(--ink);
     font: 600 12px/1 var(--font-sans);
     letter-spacing: 0.01em;
+}
+
+.fish-own {
+    color: var(--signal-on-water);
 }
 
 .bubble,
@@ -138,17 +145,27 @@
     will-change: transform;
 }
 
-/* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/draw/render.ts) */
+/* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/draw/bubbles-and-crumbs.ts) */
 .bubble {
     --halo: calc(3px + var(--glow, 0.5) * 6px);
+    --light: color-mix(in oklab, var(--cold) 60%, transparent);
 
     color: color-mix(in oklab, var(--ink) 60%, transparent);
-    text-shadow: 0 0 var(--halo) color-mix(in oklab, var(--cold) 60%, transparent);
+    text-shadow: 0 0 var(--halo) var(--light);
 }
 
+/* The newest fish's */
 .bubble-marked {
+    --light: color-mix(in oklab, var(--signal) 50%, transparent);
+
     color: var(--signal);
-    text-shadow: 0 0 var(--halo) color-mix(in oklab, var(--signal) 50%, transparent);
+}
+
+/* The owner's fish's, the newest or not: gold as its crown, where the gold of a text is brown in Daylight */
+.bubble-gold {
+    --light: color-mix(in oklab, var(--gold) 70%, transparent);
+
+    color: color-mix(in oklab, var(--gold) 65%, var(--gold-text));
 }
 
 .snow {
@@ -162,8 +179,8 @@
     text-shadow: 0 0 5px var(--snow);
 }
 
-/* A crumb of food (src/tank/draw/render.ts, docs/adr/0038-feeding-the-fish.md): its middle on its point, in characters
-   as big as the crumb (--size, from its kind's sizes), in the food's warm colour */
+/* A crumb of food (src/tank/draw/bubbles-and-crumbs.ts, docs/adr/0038-feeding-the-fish.md): its middle on its point, in
+   characters as big as the crumb (--size, from its kind's sizes), in the food's warm colour */
 .crumb {
     position: absolute;
     left: 0;
@@ -191,7 +208,8 @@
 
 /* Pixel motifs (src/tank/pixel-art/motifs.ts, src/tank/seabed/motifs.ts), in a character's place: square pixels,
    kept sharp, in the colour the character would take, lighter or darker, or an anemone's tip colour
-   (docs/adr/0032-ascii-and-pixel-art-mixed.md) */
+   (docs/adr/0032-ascii-and-pixel-art-mixed.md). The bones of the owner's fish take the same tones, and a thin one for
+   the light in its eye's socket (src/tank/draw/skeleton.ts), as on its picture (TONED in src/tank/card/download.ts) */
 .motif {
     overflow: visible;
     shape-rendering: crispEdges;
@@ -203,6 +221,10 @@
 
 .motif-dark {
     fill: color-mix(in oklab, currentColor 60%, #000);
+}
+
+.motif-glow {
+    fill: color-mix(in oklab, currentColor 28%, transparent);
 }
 
 .motif-tip {
@@ -222,11 +244,7 @@
 }
 
 .bubble > .motif {
-    filter: drop-shadow(0 0 calc(var(--halo) / 2) color-mix(in oklab, var(--cold) 60%, transparent));
-}
-
-.bubble-marked > .motif {
-    filter: drop-shadow(0 0 calc(var(--halo) / 2) color-mix(in oklab, var(--signal) 50%, transparent));
+    filter: drop-shadow(0 0 calc(var(--halo) / 2) var(--light));
 }
 
 .tentacle-tip > .motif {
@@ -252,7 +270,7 @@
 
     .plane .fish-part,
     .plane .fish-part *,
-    .plane .fish-own {
+    .plane .fish-name {
         color: CanvasText;
     }
 

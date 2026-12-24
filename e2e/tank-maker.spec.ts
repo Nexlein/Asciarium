@@ -775,7 +775,11 @@ test.describe('making a fish', () => {
             where: 'a search being typed',
             at: (page: Page) => page.getByRole('searchbox', { name: en.tank.searchLabel })
         },
-        { where: 'Copy link', at: (page: Page) => page.getByRole('button', { name: en.tank.copyLink }) }
+        {
+            // The list's: the line above has its own, named after the fish just made
+            where: 'Copy link',
+            at: (page: Page) => page.getByRole('button', { name: en.tank.copyLink, exact: true })
+        }
     ])
         test(`the new fish come into the open list leaves the focus on ${where}`, async ({ page }) => {
             const held = Promise.withResolvers<void>();

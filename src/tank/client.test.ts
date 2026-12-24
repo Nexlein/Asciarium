@@ -13,6 +13,7 @@ import {
     createFishSender,
     loadFish,
     loadMe,
+    loadNews,
     saveLinks,
     searchLink,
     sendReport
@@ -101,6 +102,21 @@ function slowAnswers({ listWait = 0, readyWait = 0, linked = false, listed = [nu
 
 /** An answer of the API, as JSON. */
 const json = (body: unknown) => new Response(JSON.stringify(body));
+
+describe('the list asked again during the visit', () => {
+    it('is the latest fish', async () => {
+        serve({ '/api/fish': [200, { fish: [numbered(2), numbered(1)] }] });
+        expect(await loadNews()).toEqual([numbered(2), numbered(1)]);
+    });
+
+    it.each([
+        ['holds a fish this page cannot read', { fish: [{ ...numbered(2), tail: 'made of tomorrow' }, numbered(1)] }],
+        ['is not a list', { fish: 'none' }]
+    ])('is refused when it %s: it would seem to miss fish that swim', async (_label, body) => {
+        serve({ '/api/fish': [200, body] });
+        await expect(loadNews()).rejects.toThrow('/api/fish');
+    });
+});
 
 describe('loading the fish', () => {
     it("brings the latest fish and the visitor's own, each asked with a time limit", async () => {

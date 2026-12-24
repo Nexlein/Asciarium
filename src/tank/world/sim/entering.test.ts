@@ -21,7 +21,7 @@ describe('a fish', () => {
     });
 
     it('starts clear of the others where the tank has room: no two texts cross, on any plane', () => {
-        // Font sizes of a wide screen, far to near: a fish's height (FISH_SIZE in render.ts)
+        // Font sizes of a wide screen, far to near: a fish's height (FISH_SIZE in fish-sizes.ts)
         const heights = [14, 18, 23] as const;
         for (const seed of [1, 2, 3, 4, 5]) {
             const world = createWorld(seed, TANK);
@@ -38,6 +38,20 @@ describe('a fish', () => {
                 }
             expect(crossing).toEqual([]);
         }
+    });
+
+    it('starts under the height asked for, spread out there, or at the lowest where no water is left', () => {
+        const world = createWorld(3, TANK);
+        const middle = (TANK.top + TANK.bottom) / 2;
+        const size = { width: 80, height: 18, count: 8, depth: 1 } as const;
+        for (let i = 0; i < 12; i++) addFish(world, { id: `f${i}`, highest: middle, ...size });
+        for (const fish of world.fish) expect(fish.line + fish.height / 2).toBeGreaterThanOrEqual(middle - 1e-6);
+        expect(new Set(world.fish.map(({ line }) => Math.round(line))).size).toBe(12);
+        const deep = addFish(world, { id: 'deep', highest: TANK.bottom + 500, ...size });
+        expect(deep.lane).toBe(1);
+        // Let in somewhere, it goes where its way says
+        const way = { way: 'at', middle: TANK.top + 30, facing: 'right', nose: 300, speed: 0 } as const;
+        expect(addFish(world, { id: 'in', highest: middle, ...size }, way).line).toBeLessThan(middle);
     });
 
     it('starts whole between the walls, even where fish crowd a narrow tank', () => {

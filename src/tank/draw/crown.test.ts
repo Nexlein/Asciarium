@@ -5,7 +5,8 @@ import { GLYPHS } from '../world/glyphs.ts';
 import { CROWN, drawCrown, elapsed } from './crown.ts';
 import type { Crown } from './crown.ts';
 
-const crowns = Array.from({ length: 1200 }, (_, seed) => drawCrown(seeded(seed)));
+const FOOT = { along: 0.7, down: 0.1 };
+const crowns = Array.from({ length: 1200 }, (_, seed) => drawCrown(seeded(seed), FOOT));
 /** What a crown is drawn in: pixels alone, characters alone, or both. */
 const styleOf = ({ pixels, marks }: Crown) => (!pixels ? 'ascii' : marks.length > 0 ? 'mixed' : 'pixel');
 const inStyle = (style: ReturnType<typeof styleOf>) => crowns.filter((crown) => styleOf(crown) === style);
@@ -22,7 +23,7 @@ const shoulder = (rows: readonly string[]) => rows.at(-2)![1] === 'l' || rows.at
 
 describe("the crown of the owner's fish", () => {
     it('is the same from the same numbers, and seldom twice the same from others', () => {
-        expect(drawCrown(seeded(7))).toEqual(drawCrown(seeded(7)));
+        expect(drawCrown(seeded(7), FOOT)).toEqual(drawCrown(seeded(7), FOOT));
         for (const [style, least] of [
             ['pixel', 120],
             ['mixed', 90],

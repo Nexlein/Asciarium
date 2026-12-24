@@ -10,7 +10,7 @@ import { LAYOUT, POSTCARD, TAG } from '../src/tank/card/postcard.ts';
 import { OWNERS, ordinary } from '../tests/fixtures.ts';
 import { answer, answerFound, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { reachedMiddle, seedRandom, seedSequence, useFixedDay } from './tank.ts';
+import { KING, reachedMiddle, seedRandom, useFixedDay } from './tank.ts';
 
 interface Picture {
     width: number;
@@ -27,14 +27,15 @@ interface Picture {
     tag: number;
 }
 
-/** A downloaded picture, read back in the page: a PNG, its size, and what a few of its rows hold. */
-async function picture(page: Page, download: Download): Promise<Picture> {
+/** A downloaded picture, read back in the page: a PNG, its size, and what a few of its rows hold, the crown's this far
+ * over the fish's middle, in em of it. */
+async function picture(page: Page, download: Download, crownUp = 0.6): Promise<Picture> {
     const bytes = await readFile(await download.path());
     expect(bytes.subarray(1, 4).toString('latin1')).toBe('PNG');
     const rows = {
         fish: LAYOUT.fish.middle * POSTCARD.scale,
         name: (LAYOUT.name.baseline - LAYOUT.name.size / 4) * POSTCARD.scale,
-        crown: (LAYOUT.fish.middle - LAYOUT.fish.size * 0.6) * POSTCARD.scale,
+        crown: (LAYOUT.fish.middle - LAYOUT.fish.size * crownUp) * POSTCARD.scale,
         tag: (LAYOUT.name.baseline - TAG.up) * POSTCARD.scale
     };
     return page.evaluate(
@@ -164,30 +165,38 @@ test.describe("a fish's picture", () => {
         expect(baseline).toBeCloseTo(MONO_BASELINE, 2);
     });
 
-    test("the owner's fish is downloaded with its crown and its tag, in gold; another's holds none", async ({
-        page
-    }) => {
-        const fish = [...named(), OWNERS];
-        // One crown, the same on every run
-        await seedSequence(page, 7);
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await answer(page, { fish });
-        await answerFound(page, fish);
-        const saved = async (number: number) => {
-            await page.goto(`/?fish=${number}`);
-            const [file] = await Promise.all([
-                page.waitForEvent('download'),
-                page.locator('.card .card-download').click()
-            ]);
-            return file;
-        };
-        const owners = await saved(0);
-        expect(owners.suggestedFilename()).toBe('asciarium-nexlein-0.png');
-        const drawn = await picture(page, owners);
-        expect(drawn.inked).toBeGreaterThan(20);
-        expect(drawn.crown).toBeGreaterThan(20);
-        expect(drawn.tag).toBeGreaterThan(80);
-        const plain = await picture(page, await saved(3));
-        expect([plain.crown, plain.tag]).toEqual([0, 0]);
-    });
+    // The row of its crown, over the middle of the line, in each style: a skull in pixels is taller
+    const crownsUp = { characters: 0.6, pixels: 0.95 } as const;
+    for (const style of ['characters', 'pixels'] as const)
+        test(`the owner's fish is downloaded with its crown and its tag, in gold, in ${style}; another's holds none`, async ({
+            page
+        }) => {
+            const fish = [...named(), OWNERS];
+            await seedRandom(page, KING[style].draw);
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await answer(page, { fish });
+            await answerFound(page, fish);
+            const saved = async (number: number) => {
+                await page.goto(`/?fish=${number}`);
+                const [file] = await Promise.all([
+                    page.waitForEvent('download'),
+                    page.locator('.card .card-download').click()
+                ]);
+                return file;
+            };
+            const owners = await saved(0);
+            await expect(page.locator(`.card ${KING[style].shows}`).first()).toBeVisible();
+            expect(owners.suggestedFilename()).toBe('asciarium-nexlein-0.png');
+            const drawn = await picture(page, owners, crownsUp[style]);
+            // Its spine and its tail, in his colours, across the middle
+            expect(drawn.coloured).toBeGreaterThan(100);
+            expect(drawn.inked).toBeGreaterThan(20);
+            expect(drawn.crown).toBeGreaterThan(20);
+            expect(drawn.tag).toBeGreaterThan(80);
+            const plain = await saved(3);
+            for (const up of Object.values(crownsUp)) {
+                const { crown, tag } = await picture(page, plain, up);
+                expect([crown, tag]).toEqual([0, 0]);
+            }
+        });
 });

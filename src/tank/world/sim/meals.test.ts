@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { PLAIN_APPETITE, PLAIN_SWIM } from '../personality.ts';
+import { PLAIN_SWIM } from '../personality.ts';
 import type { Appetite } from '../personality.ts';
+import { bubbleMouth } from './bubbles.ts';
 import { addFish } from './entering.ts';
 import { GULP_TIME, MAX_CRUMBS, PINCH, mouthOpen } from './crumbs.ts';
-import { TANK, strokes } from './fixture.ts';
+import { PLAIN_APPETITE, TANK, strokes } from './fixture.ts';
 import { full, pinchNews, scatter } from './meals.ts';
 import { STEP } from './place.ts';
 import { hold } from './swim.ts';
@@ -97,6 +98,22 @@ describe('feeding the fish', () => {
         while (!full(world)) scatter(world, 300 + world.pinchId * 60);
         runUntil(world, 40, () => !full(world));
         expect(full(world)).toBe(false);
+    });
+
+    it.each([
+        ['right', 760],
+        ['left', 420]
+    ] as const)("lets a bubble out of the fish's mouth as it takes a crumb, facing %s", (facing, crumbs) => {
+        const world = createWorld(2, TANK);
+        const fish = fishIn(world, { facing });
+        scatter(world, crumbs);
+        expect(runUntil(world, 40, () => fish.eating.gulp > 0)).toBe(true);
+        expect(fish.facing).toBe(facing);
+        const mouth = bubbleMouth(fish, facing === 'right');
+        const bubble = world.bubbles.at(-1)!;
+        // It has swayed and risen for a step at most
+        expect(Math.abs(bubble.x - mouth.x)).toBeLessThan(2);
+        expect(Math.abs(bubble.y - mouth.y)).toBeLessThan(2);
     });
 
     it('a hungry fish goes for a crumb it sees, takes it at its mouth, gulps, and is less hungry', () => {

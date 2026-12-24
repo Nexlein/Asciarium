@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { drawFish } from '../../../shared/fish.ts';
 import { NEMO, OWNERS, numbered } from '../../../tests/fixtures.ts';
-import { bonesOf, lengthOf, lineOf, textOf } from './line.ts';
-import type { Run } from './line.ts';
+import { crownOf } from './king.ts';
+import { bonesOf, headOf, lengthOf, lineOf, textOf } from './line.ts';
+import type { Look, Run } from './line.ts';
 
 const written = (runs: readonly Run[]) => runs.map(({ glyphs }) => textOf(glyphs)).join('');
 /** The bones of the owner's fish dressed by this number, from left to right, without the way they face. */
 const dressed = (dress: number, way: 'right' | 'left' = 'right') =>
     bonesOf(lineOf({ ...OWNERS, dress }, way)).map(({ facing: _facing, ...bone }) => bone);
+
+/** The owner's fish dressed by this many numbers, in characters and in pixels. */
+const kings = Array.from({ length: 400 }, (_, dress) => ({ ...OWNERS, dress }));
+const inPixels = (fish: Look) => bonesOf(lineOf(fish, 'right')).some(({ kind }) => kind === 'drawing');
+/** One in characters, whatever else changes in what a number draws. */
+const inCharacters = kings.find((fish) => !inPixels(fish))!;
 
 describe("a fish's line as drawn", () => {
     it("is the line its parts make, both ways, without a bone: any fish's but the owner's, one being made too", () => {
@@ -20,7 +27,7 @@ describe("a fish's line as drawn", () => {
     });
 
     it("is a skeleton for the owner's, #0, in his fish's own colours, whatever it was made with", () => {
-        const line = lineOf(OWNERS, 'right');
+        const line = lineOf(inCharacters, 'right');
         expect(written(line)).toBe('><────(°>');
         expect(lengthOf(OWNERS)).toBe(9);
         expect(line.map(({ colour }) => colour)).toEqual([63, 63, 'ink', 'ink', 'ink', 'ink', 'ink', 63, 'ink']);
@@ -29,15 +36,15 @@ describe("a fish's line as drawn", () => {
     });
 
     it("turns the owner's round as any: its mirror, each bone facing the other way", () => {
-        const left = lineOf(OWNERS, 'left');
+        const left = lineOf(inCharacters, 'left');
         expect(written(left)).toBe('<°)────><');
         expect(left.map(({ colour }) => colour)).toEqual(
-            lineOf(OWNERS, 'right')
+            lineOf(inCharacters, 'right')
                 .map(({ colour }) => colour)
                 .toReversed()
         );
         expect(bonesOf(left).every(({ facing }) => facing === 'left')).toBe(true);
-        expect(bonesOf(lineOf(OWNERS, 'right')).every(({ facing }) => facing === 'right')).toBe(true);
+        expect(bonesOf(lineOf(inCharacters, 'right')).every(({ facing }) => facing === 'right')).toBe(true);
         // The ribs still grow from the tail to the head
         const sizes = bonesOf(left).flatMap((bone) => (bone.kind === 'rib' ? [bone.size] : []));
         expect(sizes).toHaveLength(4);
@@ -50,5 +57,49 @@ describe("a fish's line as drawn", () => {
         expect(dressed(5, 'left')).toEqual(dressed(5).toReversed());
         const looks = new Set(Array.from({ length: 20 }, (_, dress) => JSON.stringify(dressed(dress))));
         expect(looks.size).toBe(20);
+    });
+
+    it('draws it in characters or in pixels, about as often, on the same line', () => {
+        const pixels = kings.filter(inPixels);
+        expect(pixels.length / kings.length).toBeCloseTo(0.5, 1);
+        for (const fish of pixels) {
+            const line = lineOf(fish, 'right');
+            expect(written(line)).toBe('><────(°>');
+            expect(line.map(({ colour }) => colour)).toEqual(lineOf(inCharacters, 'right').map(({ colour }) => colour));
+        }
+    });
+
+    it('in pixels, carries a part of the drawing on each character, and one crown, on its skull', () => {
+        for (const fish of kings.filter(inPixels))
+            for (const [facing, skull] of [
+                ['right', 6],
+                ['left', 2]
+            ] as const) {
+                const bones = bonesOf(lineOf(fish, facing));
+                expect(bones.map(({ kind }) => kind)).toEqual(Array.from({ length: 9 }, () => 'drawing'));
+                expect(bones.flatMap((bone, at) => (crownOf(bone) ? [at] : []))).toEqual([skull]);
+            }
+        // On the top of its own skull, higher or lower, farther back or nearer the eye
+        const feet = kings.filter(inPixels).map((fish) => bonesOf(lineOf(fish, 'right')).find(crownOf)!);
+        expect(new Set(feet.map((bone) => JSON.stringify(crownOf(bone)!.foot))).size).toBe(8);
+    });
+
+    it('in characters, stands its crown over its skull, not its eye', () => {
+        const feet = kings
+            .filter((fish) => !inPixels(fish))
+            .map((fish) => crownOf(bonesOf(lineOf(fish, 'right')).find(crownOf)!)!.foot);
+        expect(feet.length).toBeGreaterThan(0);
+        // In em of the line: the top of ( is from 0.4 to 0.51 along, 0.115 down; the eye's top is 0.165 down, and its
+        // character from 0.6 along
+        for (const { along, down } of feet) {
+            expect(along).toBeGreaterThan(0.4);
+            expect(along).toBeLessThan(0.6);
+            expect(down).toBeGreaterThan(0.1);
+            expect(down).toBeLessThan(0.165);
+        }
+    });
+
+    it("turns round the owner's skull in one piece, any other's characters one by one", () => {
+        expect([headOf(OWNERS), headOf(NEMO), headOf(numbered(1))]).toEqual([3, 1, 1]);
     });
 });

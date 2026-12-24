@@ -1,11 +1,11 @@
 // What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the
 // device shows, reading the page's animations, the light's canvas and a fish's transform, where a pointer reaches a
-// fish and waiting till it can, waits in the tank's own time, a quiet time for what must not happen, counting
-// animation frames and waiting for the next ones, a tank booted the same on every run, whether a card covers the
-// words, text spaced out, a page loaded under the visitor's pause, an Escape that ends a composition, a pane slid in,
-// opening the maker, and the draw that sends a made fish one way. Each of those tests answers the API itself where it
-// draws fish (answers.ts), as the preview's store is shared by every test, and fails on a console error or a CSP
-// violation (fixtures.ts).
+// fish and waiting till it can, waits in the tank's own time and playing it, a quiet time for what must not happen,
+// counting animation frames and waiting for the next ones, a tank booted the same on every run, whether a card covers
+// the words, text spaced out, a page loaded under the visitor's pause, an Escape that ends a composition, a pane slid
+// in, opening the maker and sending a fish, the draw that sends a made fish one way, and the one that dresses the
+// owner's in each style. Each of those tests answers the API itself where it draws fish (answers.ts), as the preview's
+// store is shared by every test, and fails on a console error or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
@@ -36,6 +36,13 @@ const SLOWEST_WORLD = 3;
 /** An expect `timeout` for what the tank's world takes this many of its own seconds to do (a fish coming in, a
  * launch, a bubble): expect's usual five seconds, and those seconds at the slowest engine's speed on top. */
 export const simWait = (seconds: number) => ({ timeout: Math.ceil(5000 + seconds * SLOWEST_WORLD * 1000) });
+
+/** Plays the paused clock (bootPaused) until this reads `value`, `step` seconds at a time: for what the tank's world
+ * does within `seconds` of its own. */
+export const playUntil = <T>(page: Page, read: () => Promise<T>, value: T, seconds: number, step = 1) =>
+    expect
+        .poll(async () => (await page.clock.runFor(step * 1000), read()), { ...simWait(seconds), intervals: [0] })
+        .toBe(value);
 
 /** How long a test watches for what must not happen (a frame, a crumb, a card, a click): a frame already asked for, a
  * timer due at once and an event on its way all come within it. Such a wait can miss a bug, never fail falsely. */
@@ -170,6 +177,14 @@ export async function bootPaused(page: Page, seed: number): Promise<void> {
  * left, over one half). */
 export const WAY = { in: 0.2, swim: 0.5, dive: 0.8 } as const;
 
+/** Each style the owner's fish is drawn in (src/tank/draw/king.ts): the draw at random (seedRandom) that dresses the
+ * one a link names in it, and what only that style shows, which a test looks for first: a change in what the tank
+ * draws, or in what order, may ask for another draw. */
+export const KING = {
+    characters: { draw: 0.5, shows: '[data-bone="rib"]' },
+    pixels: { draw: 0.4, shows: '.bone-pixels' }
+} as const;
+
 /** WCAG 1.4.12's text spacing, as a visitor's own style sheet sets it. */
 export const TEXT_SPACING =
     '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important } ' +
@@ -204,4 +219,12 @@ export async function openMaker(page: Page, words: Dictionary = en) {
     const pane = page.getByRole('form', { name: words.maker.title });
     await expect(pane).toBeVisible();
     return { button, pane, name: pane.getByRole('textbox', { name: words.maker.name }) };
+}
+
+/** Makes a fish called Bulle in the maker, in these words, and sends it: the pane, on its way out once it swims. */
+export async function sendBulle(page: Page, words: Dictionary = en): Promise<Locator> {
+    const { pane, name } = await openMaker(page, words);
+    await name.fill('Bulle');
+    await pane.getByRole('button', { name: words.maker.send }).click();
+    return pane;
 }

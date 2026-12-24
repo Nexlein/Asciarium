@@ -1,15 +1,29 @@
 // The look of the owner's fish (docs/adr/0068-the-owner-s-fish.md): a skeleton with a crown, in his own colours. Its
-// line is characters as any fish's, so it waves and turns as they do; some carry a bone: ribs above and below the
-// spine, the skull its crown (crown.ts), the eye its light. Its ribs and its crown are drawn anew each time it comes.
+// line is characters as any fish's, so it waves and turns as they do. It is drawn in a style of its own each time it
+// comes (docs/adr/0069-the-owner-s-fish-in-several-styles.md): in characters, some of which carry a bone, ribs above
+// and below the spine, the skull its crown (crown.ts), the eye its light; or in pixel art, a part of the drawing
+// (skeleton.ts) in each character's place. Its bones and its crown are drawn anew each time too.
 // Pure: no page. line.ts writes the line, glyph-element.ts puts its bones in the page (src/styles/tank/king.css),
 // src/tank/card/king-picture.ts draws them on the downloaded picture.
 import type { ColouredPart } from '../../../shared/fish.ts';
-import { seeded, within } from '../world/chance.ts';
+import { drawOne, seeded, within } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import { drawCrown } from './crown.ts';
 import type { Crown } from './crown.ts';
+import { drawSkeleton, drawingOf } from './skeleton.ts';
+import type { Drawing } from './skeleton.ts';
 
-/** What a character carries: ribs, as long as `size` says, from 0 to 1; the crown on the skull; the eye's light. */
-export type Bone = { kind: 'rib'; size: number } | { kind: 'skull'; crown: Crown } | { kind: 'eye' };
+/** What a character carries. In characters: ribs, as long as `size` says, from 0 to 1; the crown on the skull; the
+ * eye's light. In a style that is drawn, as pixel art: its own part of the drawing, shown in its place, and the crown
+ * on the skull's first. */
+export type Bone =
+    | { kind: 'rib'; size: number }
+    | { kind: 'skull'; crown: Crown }
+    | { kind: 'eye' }
+    | { kind: 'drawing'; drawing: Drawing; crown?: Crown };
+
+/** The crown this bone wears, if it does. */
+export const crownOf = (bone: Bone): Crown | undefined => ('crown' in bone ? bone.crown : undefined);
 
 /** A character of the king's line, in the colour of one of its fish's parts. */
 interface KingCharacter {
@@ -27,20 +41,59 @@ const RIBS = [
     [0.9, 1],
     [0.8, 1]
 ] as const;
+/** Where the crown stands on the skull's character: on its top, a little back, so the eye stays clear. */
+const FOOT = { along: 0.5, down: 0.11 } as const;
 
-/** The king's line, from its tail to its mouth, facing right, dressed by this number: the same one, the same ribs and
- * crown. */
+/** Its line, from its tail to its mouth, facing right: as many characters in every style. */
+const LINE: readonly KingCharacter[] = [
+    { character: '>', part: 'tail' },
+    { character: '<', part: 'tail' },
+    ...RIBS.map((): KingCharacter => ({ character: SPINE, part: 'body' })),
+    { character: '(', part: 'body' },
+    { character: '°', part: 'eye' },
+    { character: '>', part: 'body' }
+];
+/** Where its skull starts on its line, and how many characters the line and the skull are. */
+const SKULL_AT = 2 + RIBS.length;
+export const KING_LENGTH = LINE.length;
+export const SKULL_LENGTH = KING_LENGTH - SKULL_AT;
+
+/** The bones its characters carry, one for each of its line's, with ribs this long. */
+type Style = (ribs: readonly number[], random: Random) => readonly (Bone | undefined)[];
+
+const inCharacters: Style = (ribs, random) => [
+    undefined,
+    undefined,
+    ...ribs.map((size): Bone => ({ kind: 'rib', size })),
+    { kind: 'skull', crown: drawCrown(random, FOOT) },
+    { kind: 'eye' },
+    undefined
+];
+
+const inPixels: Style = (ribs, random) => {
+    const { cells, foot } = drawSkeleton(ribs, random);
+    const crown = drawCrown(random, foot);
+    return cells.map((rows, at) => {
+        const drawing = drawingOf(rows);
+        return at === SKULL_AT ? { kind: 'drawing', drawing, crown } : { kind: 'drawing', drawing };
+    });
+};
+
+/** Each style it is drawn in, as likely. */
+const STYLES = [inCharacters, inPixels] as const;
+
+/** The king's line, dressed by this number: the same one, the same style, the same bones and crown. */
 export function kingOf(dress: number): KingCharacter[] {
     const random = seeded(dress);
-    const ribs = RIBS.map((range) => within(random, range));
-    return [
-        { character: '>', part: 'tail' },
-        { character: '<', part: 'tail' },
-        ...ribs.map((size): KingCharacter => ({ character: SPINE, part: 'body', bone: { kind: 'rib', size } })),
-        { character: '(', part: 'body', bone: { kind: 'skull', crown: drawCrown(random) } },
-        { character: '°', part: 'eye', bone: { kind: 'eye' } },
-        { character: '>', part: 'body' }
-    ];
+    const style = drawOne(random, STYLES);
+    const bones = style(
+        RIBS.map((range) => within(random, range)),
+        random
+    );
+    return LINE.map((each, at) => {
+        const bone = bones[at];
+        return bone ? { character: each.character, part: each.part, bone } : each;
+    });
 }
 
 /** A rib above the spine and its mirror under it, each a character that sweeps back from its foot, in the thick of the

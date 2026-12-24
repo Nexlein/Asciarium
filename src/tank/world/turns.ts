@@ -11,12 +11,14 @@ export const TURN_STYLES = ['u', 'stack', 'depth', 'ribbon', 'pivot', 'snap', 's
 export type TurnStyle = (typeof TURN_STYLES)[number];
 
 /** What a turn is drawn for: how many characters the fish has, each one's width and the font's size, in pixels; how
- * far a U may rise or sink before it leaves the water, in pixels, as far as it likes if not said. */
+ * far a U may rise or sink before it leaves the water, in pixels, as far as it likes if not said; how many characters
+ * its head is, which turns in one piece. */
 export interface TurnShape {
     count: number;
     advance: number;
     size: number;
     room?: { up: number; down: number };
+    head: number;
 }
 
 /** Every range a turn draws from: sizes in em (times the font's size), times in seconds, shares from 0 to 1. Each is
@@ -91,6 +93,7 @@ interface TurnBase {
     count: number;
     advance: number;
     size: number;
+    head: number;
     /** How long it takes. */
     seconds: number;
     /** Where the turned fish's head ends, from where its head started (dx along the way it swam, dy down). */
@@ -173,10 +176,10 @@ const sideOf = (random: () => number): 1 | -1 => (random() < 0.5 ? 1 : -1);
 
 /** Draws a turn of `style` for a fish of `shape`: its chances, within RANGES. */
 export function drawTurn(style: TurnStyle, random: () => number, shape: TurnShape): Turn {
-    const { count, advance, size } = shape;
+    const { count, advance, size, head } = shape;
     const characters = Array.from({ length: count });
     const span = (count - 1) * advance;
-    const base = { count, advance, size };
+    const base = { count, advance, size, head };
     if (style === 'u' || style === 'stack' || style === 'depth') {
         const radius = within(random, RANGES.curve[style]) * size;
         let side = sideOf(random);
@@ -248,15 +251,17 @@ export function drawTurn(style: TurnStyle, random: () => number, shape: TurnShap
 }
 
 /** How far ahead of where its head was a turn of `style` may draw a character, in pixels, on a fish of `shape`: a
- * train's widest curve; the tail of a ribbon or a pivot, swung round a point near the head; none for the others, which
- * turn backward. A fish turns at a wall this far before it. */
+ * train's widest curve, the rest of its head past it; the tail of a ribbon or a pivot, swung round a point near the
+ * head; none for the others, which turn backward. A fish turns at a wall this far before it. */
 export function aheadOf(style: TurnStyle, shape: TurnShape): number {
     const span = (shape.count - 1) * shape.advance;
+    const head = (shape.head - 1) * shape.advance;
     switch (style) {
         case 'u':
         case 'stack':
+            return Math.hypot(RANGES.curve[style][1] * shape.size, head);
         case 'depth':
-            return RANGES.curve[style][1] * shape.size;
+            return Math.hypot(RANGES.curve.depth[1] * shape.size, head * RANGES.near[1]);
         case 'ribbon':
             return Math.max(1 - 2 * RANGES.ribbonAxis[0], 0) * span;
         case 'pivot':
@@ -286,10 +291,28 @@ const straight = (shown: number, turned: boolean): Pose => ({
 });
 
 /** Where the character `fromHead` (counted from the head) is drawn, `seconds` into the turn: as it was at 0, as the
- * turned fish's at the end (moved to `turn.end`), exactly. */
+ * turned fish's at the end (moved to `turn.end`), exactly. A head of several characters turns in one piece, except in a
+ * scramble, where they settle one by one, each in its place. */
 export function poseOf(turn: Turn, fromHead: number, seconds: number): Pose {
     if (seconds <= 0) return straight(fromHead, false);
     if (seconds >= turn.seconds) return ended(turn, fromHead);
+    if (fromHead < turn.head && turn.style !== 'scramble') return headPose(turn, fromHead, seconds);
+    return posed(turn, fromHead, seconds);
+}
+
+/** Where a character of a head in one piece is drawn: the head goes where its last one does, the one that holds to the
+ * body, so its neck never parts from it, and narrows about it as it comes round. */
+function headPose(turn: Turn, fromHead: number, seconds: number): Pose {
+    const neck = turn.head - 1;
+    const pose = posed(turn, neck, seconds);
+    const from = (neck - fromHead) * turn.advance;
+    pose.dx += from * ((pose.turned ? -1 : 1) * pose.scaleX - 1);
+    pose.shown = fromHead;
+    return pose;
+}
+
+/** Where a character on its own is drawn, partway through the turn. */
+function posed(turn: Turn, fromHead: number, seconds: number): Pose {
     const share = seconds / turn.seconds;
     switch (turn.style) {
         case 'u':
@@ -307,6 +330,9 @@ export function poseOf(turn: Turn, fromHead: number, seconds: number): Pose {
             return leapPose(turn, fromHead, seconds);
     }
 }
+
+/** Whether this character is of a head several characters long: it narrows as it turns, where one alone flips. */
+const inHead = ({ head }: Turn, fromHead: number): boolean => head > 1 && fromHead < head;
 
 function trainPose(turn: TrainTurn, fromHead: number, share: number): Pose {
     const { advance } = turn;
@@ -329,6 +355,7 @@ function trainPose(turn: TrainTurn, fromHead: number, share: number): Pose {
     pose.dx = along + fromHead * advance;
     // Stacked or in depth, the side gone round comes back onto the fish's line, or its plane, as the tail comes round
     const back = round * (1 - smooth(into(share, POSE.back)));
+    if (inHead(turn, fromHead)) pose.scaleX = edge;
     if (turn.style === 'u') pose.dy = -turn.side * 2 * turn.radius * round;
     else if (turn.style === 'stack') pose.dy = -turn.side * 2 * turn.radius * back;
     else {
@@ -399,7 +426,8 @@ function leapPose(turn: LeapTurn, fromHead: number, seconds: number): Pose {
     const pose = straight(fromHead, flight > 0.5);
     pose.dx = -distance * flight;
     pose.dy = -arc * Math.sin(Math.PI * flight);
-    pose.scaleX = 1 + turn.land * land;
+    pose.scaleX = inHead(turn, fromHead) ? Math.max(Math.abs(Math.cos(Math.PI * flight)), EDGE) : 1;
+    pose.scaleX += turn.land * land;
     pose.scaleY = 1 - turn.land * land;
     pose.depth = Math.sin(Math.PI * flight);
     return pose;

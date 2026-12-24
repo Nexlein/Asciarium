@@ -5,10 +5,10 @@ import { setTimeout } from 'node:timers/promises';
 import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { ordinary } from '../tests/fixtures.ts';
-import { answer } from './answers.ts';
+import { numbered, ordinary } from '../tests/fixtures.ts';
+import { answer, answerMaking } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { openMaker, pauseFirst, reachedMiddle, seedSequence } from './tank.ts';
+import { openMaker, pauseFirst, reachedMiddle, seedSequence, sendBulle } from './tank.ts';
 
 /** The box its words take, not its line: to run in the page. */
 const textBox = (element: Element) => {
@@ -114,6 +114,30 @@ test("a button that comes in late, the visitor's fish asked again, takes its row
     await expect.poll(() => underWords(page)).toBeGreaterThan(20);
 });
 
+test('the button that shows the fish just made to someone takes its row from the fish too', async ({
+    page,
+    mobileOnly
+}) => {
+    mobileOnly('a phone');
+    // Narrower than the line and the button hold, so the button comes under it
+    await page.setViewportSize(SHORT);
+    await pauseFirst(page);
+    await seedSequence(page, 7);
+    await answer(page, { fish: ordinary(24) });
+    await answerMaking(page, { asSent: numbered(25) });
+    await page.goto('/fr/');
+    await expect(page.locator('.tank .fish').first()).toBeVisible();
+    await sendBulle(page, fr);
+    const button = page.locator('.intro-share');
+    await expect(button).toBeVisible();
+    const under = await button.evaluate((shown) => {
+        const line = document.querySelector('.intro-own')!.getBoundingClientRect();
+        return shown.getBoundingClientRect().top - line.bottom;
+    });
+    expect(under).toBeGreaterThanOrEqual(0);
+    await expect.poll(() => underWords(page)).toBeGreaterThan(20);
+});
+
 test('with the text twice as large, the count keeps off the name', async ({ page, mobileOnly }) => {
     mobileOnly('a phone');
     await answer(page, { fish: ordinary(24) });
@@ -196,6 +220,26 @@ test('a press on a colour counts under a name refused, though the field left sho
     await pane.locator('.maker-choice', { has: pink }).tap({ timeout: 5000 });
     await expect(pink).toBeChecked();
     await expect(name).toHaveAttribute('aria-invalid', 'true');
+});
+
+test("the words over the parts of the shortest fish stand apart, at a phone's sizes", async ({ page, mobileOnly }) => {
+    mobileOnly('a phone');
+    await answer(page, { fish: ordinary(3) });
+    await page.goto('/fr/');
+    const { pane } = await openMaker(page, fr);
+    await pane.getByRole('tab', { name: fr.maker.body }).tap();
+    await pane.locator('.maker-choice', { hasText: fr.maker.sizes[2] }).tap();
+    const gaps = () =>
+        pane.locator('.maker-tag').evaluateAll((words) => {
+            const boxes = words.map((word) => {
+                const text = document.createRange();
+                text.selectNodeContents(word);
+                return text.getBoundingClientRect();
+            });
+            return boxes.slice(1).map(({ left }, at) => left - boxes[at]!.right);
+        });
+    // More than half a space, once the part shown has grown
+    await expect.poll(async () => Math.min(...(await gaps()))).toBeGreaterThan(4);
 });
 
 test.describe('a first visit', () => {

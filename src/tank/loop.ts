@@ -28,8 +28,9 @@ export function runWhileShown(
         }
         const seconds = last ? (now - last) / 1000 : 0;
         last = now;
-        frame(seconds, now);
+        // Asked for before this one is drawn: an error in one frame stops no other
         requestAnimationFrame(tick);
+        frame(seconds, now);
     };
     const wake = () => {
         still = holdStill();
@@ -56,8 +57,8 @@ export function runWhileShown(
 /** Lays the tank out again once it stops changing, not on every event: resizing the light's canvas clears it. The
  * tank changes with the window, and with the words it grows to hold (larger text, wider spacing). The words also
  * change alone, as a button comes in late (own.ts), and on a phone the fish swim under them. A font come in changes
- * the words, the name under the visitor's fish (render.ts measures it) and the card: laid out again too. Returns what
- * lays it out so, for a change it does not see. */
+ * the words, the name under the visitor's fish (fish-sizes.ts measures it) and the card: laid out again too. Returns
+ * what lays it out so, for a change it does not see. */
 export function relayoutOn(tank: HTMLElement, words: HTMLElement, layout: () => void): () => void {
     let resizing = 0;
     const relayout = () => {

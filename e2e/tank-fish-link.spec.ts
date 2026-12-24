@@ -1,14 +1,15 @@
 // A link to a fish (src/tank/card/fish-link.ts, docs/adr/0039-a-link-to-a-fish.md), as the production build serves it:
 // the fish it names comes in first, held for the visitor, its card open and its name said under the count, from the
 // list when its own answer fails; one no longer in the tank is said so; a fish's link is copied from its card or from
-// the list's foot.
+// the list's foot, and the fish just made is shown to someone from the line that says it swims.
 import type { Page } from '@playwright/test';
 import type { ApiError } from '../shared/api.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { answer, answerFound, named } from './answers.ts';
+import { numbered } from '../tests/fixtures.ts';
+import { answer, answerFound, answerMaking, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { bootPaused, reachedMiddle, simWait } from './tank.ts';
+import { bootPaused, reachedMiddle, sendBulle, simWait } from './tank.ts';
 
 /** The seed that boots the tank with another fish than the linked one in open water. */
 const SEED = 3;
@@ -229,5 +230,78 @@ test.describe('a link to a fish, as the page arrives', () => {
         // The camera's way down, then the fish's way in, both in the world's seconds
         await expect(page.locator('.card .card-name')).toHaveText('Dory', simWait(6));
         await expect(page.locator('.intro-linked')).toHaveText('Here is Dory, #1.');
+    });
+});
+
+/** Makes Bulle, number 5, the API answering so; the button that then shows it to someone. */
+async function make(page: Page) {
+    await answer(page, { fish: named() });
+    await answerMaking(page, { asSent: numbered(5) });
+    await page.goto('/');
+    await sendBulle(page);
+    await expect(page.locator('.intro-own')).toHaveText('Your fish Bulle swims in the tank.');
+    return page.locator('.intro-share');
+}
+
+test.describe('the fish just made', () => {
+    test("is shown to someone from the line that says it swims: a finger's share menu, a mouse's copy of its link", async ({
+        page,
+        isMobile
+    }) => {
+        await stubClipboard(page);
+        await page.addInitScript(() => {
+            navigator.canShare = () => true;
+            navigator.share = (data) => {
+                document.documentElement.dataset['shared'] = JSON.stringify(data);
+                return Promise.resolve();
+            };
+        });
+        const button = await make(page);
+        await expect(button).toHaveAccessibleName(`${isMobile ? en.maker.share : en.tank.copyLink} (Bulle)`);
+        await (isMobile ? button.tap() : button.click());
+        const url = new URL('/?fish=5', page.url()).href;
+        const shared = await page.evaluate(() => document.documentElement.dataset['shared']);
+        if (isMobile)
+            expect(JSON.parse(shared ?? '{}')).toEqual({
+                title: 'Asciarium',
+                text: 'My fish Bulle swims in Asciarium.',
+                url
+            });
+        else {
+            expect([shared, await copied(page)]).toEqual([undefined, url]);
+            await expect(page.locator('.intro-shared')).toHaveText(en.tank.linkCopied);
+        }
+    });
+
+    test('has its button until its line says something else, a link that could not be saved: the focus it had goes to that line', async ({
+        page,
+        allowedErrors
+    }) => {
+        allowedErrors.push(statusOf(429));
+        const button = await make(page);
+        const saving = Promise.withResolvers<void>();
+        await page.route('**/api/me', async (route) => {
+            if (route.request().method() !== 'PATCH') return route.fallback();
+            await saving.promise;
+            return route.fulfill({ status: 429, json: { error: 'too-many' } satisfies ApiError });
+        });
+        await page.getByRole('button', { name: en.links.edit }).click();
+        const pane = page.getByRole('form', { name: en.links.edit });
+        await pane.getByRole('button', { name: en.links.save }).click();
+        await page.keyboard.press('Escape');
+        await expect(pane).toBeHidden();
+        await button.focus();
+        saving.resolve();
+        await expect(page.locator('.intro-own')).toHaveText(en.links.tooMany);
+        await expect(button).toBeHidden();
+        await expect(page.locator('.intro-own')).toBeFocused();
+    });
+
+    test('of an earlier visit has no such button: its card has its link', async ({ page }) => {
+        const fish = named();
+        await answer(page, { fish }, fish[2]);
+        await page.goto('/');
+        await expect(page.locator('.intro-links')).toBeVisible();
+        await expect(page.locator('.intro-share')).toBeHidden();
     });
 });

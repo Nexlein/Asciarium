@@ -1,9 +1,11 @@
 // The visitor's own fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands
-// as the API says, and what the page shows for it: the line under the count, the list's reports, the links' button
-// and the maker. One made here, or found once another tab made it, comes in as theirs; one let go from the maker's
-// open pane goes into the water its way (arrivals.ts). The reports it sends and the links it saves come back here.
+// as the API says, and what the page shows for it: the line under the count, with a button to share a fish just made,
+// the list's reports, the links' button and the maker. One made here, or found once another tab made it, comes in as
+// theirs; one let go from the maker's open pane goes into the water its way (arrivals.ts). The reports it sends and
+// the links it saves come back here.
 import type { Me, OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
+import { isOwners } from '../../shared/owner.ts';
 import type { Lang } from '../core/lang.ts';
 import { holdStill } from '../ui/motion.ts';
 import type { Arrivals } from './arrivals.ts';
@@ -39,8 +41,9 @@ interface OwnFrom {
         listButton: HTMLElement;
         ownLine: HTMLElement;
     };
-    /** Says this on the line under the count for the visitor's own fish ('' for nothing). */
-    sayOwn: (text: string) => void;
+    /** Says this on the line under the count for the visitor's own fish ('' for nothing); `made`, the fish it says was
+     * just made, a button beside it to show it to someone. */
+    sayOwn: (text: string, made?: Fish) => void;
     /** Says this under the count for the linked fish. */
     sayLinked: (text: string) => void;
     /** Says how many fish swim, and their names. */
@@ -56,12 +59,12 @@ export interface Own {
     /** This browser has a fish now, made here (let go from the maker's preview, `letGo`) or in another tab, or
      * removed. */
     found(me: Exclude<Me, { status: 'none' }>, letGo?: LetGo): void;
-    /** Shows where the visitor's own fish stands; undefined: not known yet. `line` in place of the line it says. */
-    show(me: Me | undefined, line?: string): void;
+    /** Shows where the visitor's own fish stands; undefined: not known yet. */
+    show(me: Me | undefined): void;
     /** An answer said the visitor's own fish swims no more: whether it was hidden or removed meanwhile, shown so. */
     gone(): Promise<boolean>;
     /** The visitor's own fish, known during the visit: it comes in as theirs if it swims or is hidden. */
-    join(me: Me, line?: string, letGo?: LetGo): void;
+    join(me: Me): void;
     /** The visitor's own fish in the cast, while it swims. */
     member(): Member | undefined;
     /** Its links saved: the fish as the API now keeps it. */
@@ -82,16 +85,20 @@ export function createOwn(from: OwnFrom): Own {
     const found = (me: Exclude<Me, { status: 'none' }>, letGo?: LetGo) => {
         const ours = focusFree(focus.maker.pane, focus.maker.button);
         maker.end();
-        // A fish made or found swimming says so; any other status, where it stands (join's default)
-        join(me, me.status === 'swimming' ? madeText(me.fish.name, lang) : undefined, letGo);
+        join(me, true, letGo);
         if (ours) (focus.listButton.hidden ? focus.ownLine : focus.listButton).focus();
     };
+    // The line under the count: a fish just made or found (`made`) swims, and can be shown to someone; any other,
+    // where it stands
+    const sayStands = (me: Me, made: boolean) => {
+        if (made && me.status === 'swimming') sayOwn(madeText(me.fish.name, lang), me.fish);
+        else sayOwn(ownText(me.status, lang));
+    };
     // What the page shows for the visitor's own fish, from where it stands as the API says; undefined: not known yet,
-    // so it swims as anyone's and nothing is said. The line under the count (`line`, else where the fish stands), the
-    // list's reports and the links' button, which take a fish of one's own that swims, and the maker, for a browser
-    // without one, in an empty tank too
-    const show = (me: Me | undefined, line = me && ownText(me.status, lang)) => {
-        if (line !== undefined) sayOwn(line);
+    // so it swims as anyone's and nothing is said. The line under the count, the list's reports and the links' button,
+    // which take a fish of one's own that swims, and the maker, for a browser without one, in an empty tank too
+    const show = (me: Me | undefined, made = false) => {
+        if (me) sayStands(me, made);
         enableOwn(me?.status === 'swimming');
         if (me?.status === 'none') maker.enable();
     };
@@ -121,15 +128,14 @@ export function createOwn(from: OwnFrom): Own {
     // so it shows at once; the list takes it before the words are laid out again, its rows too if open. One let go from
     // the maker's open pane goes into the water its way, the line under the count said first, so the words are as they
     // will be. Any other, or one known before the fish are in: shown where it stands
-    const join = (me: Me, line?: string, letGo?: LetGo) => {
+    const join = (me: Me, made = false, letGo?: LetGo) => {
         const swimming = school();
-        if ((me.status !== 'swimming' && me.status !== 'hidden') || !swimming) return show(me, line);
-        const said = line ?? ownText(me.status, lang);
-        if (!letGo) return comeIn(swimming, me, said);
-        sayOwn(said);
-        void from.arrivals.launch(me.fish, letGo).then((launched) => comeIn(swimming, me, said, launched));
+        if ((me.status !== 'swimming' && me.status !== 'hidden') || !swimming) return show(me, made);
+        if (!letGo) return comeIn(swimming, me, made);
+        sayStands(me, made);
+        void from.arrivals.launch(me.fish, letGo).then((launched) => comeIn(swimming, me, made, launched));
     };
-    const comeIn = (into: School, me: OwnFish, said: string, launched?: Launch) => {
+    const comeIn = (into: School, me: OwnFish, made: boolean, launched?: Launch) => {
         if (attention.linked()?.fish.id === me.fish.id) attention.unlink();
         // A link to a number not made yet: the visitor's own fish just took it, no longer missing
         else if (me.fish.number === from.asked) from.sayLinked('');
@@ -143,7 +149,7 @@ export function createOwn(from: OwnFrom): Own {
         attention.offerHint();
         enableOwn(me.status === 'swimming');
         list.refresh();
-        if (!launched) return sayOwn(said);
+        if (!launched) return sayStands(me, made);
         // Said already: the words are laid out again all the same, the count and the list's button changed since; the
         // name under a fish swum off from the preview shows once the preview has
         from.layout();
@@ -155,8 +161,10 @@ export function createOwn(from: OwnFrom): Own {
     const saved = (fish: Fish) => {
         const mine = member();
         if (!mine) return;
-        // Another fish than the one swimming here (another tab made one since): it comes in as theirs
-        if (mine.fish.id !== fish.id) return join({ status: 'swimming', fish });
+        // Another fish than the one swimming here (another tab made one since), or its number swapped with the owner's,
+        // which draws it another way: it comes in as theirs
+        if (mine.fish.id !== fish.id || isOwners(mine.fish) !== isOwners(fish))
+            return join({ status: 'swimming', fish });
         mine.fish = { ...fish, dress: mine.fish.dress };
         list.refresh();
         if (attention.held() === mine) attention.reshow();

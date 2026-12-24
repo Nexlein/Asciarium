@@ -1,8 +1,9 @@
 // A fish's personality: the ways of its own it keeps all its life, read from its id, so it is the same on every
 // screen and after every visit (docs/adr/0027-a-fish-turns-round-in-its-own-way.md,
-// docs/adr/0031-a-fish-swims-in-its-own-way.md). How it turns round (turns.ts) and how it swims: a style from a few
-// for each, its settings drawn within that style's ranges, so no two fish swim quite alike. How long each stroke,
-// rest or move lasts, which move comes next and where its mood's cycles start, the world draws as they come
+// docs/adr/0031-a-fish-swims-in-its-own-way.md); the owner's fish alone draws other ways each time it comes
+// (docs/adr/0070-the-owner-s-fish-never-swims-the-same.md). How it turns round (turns.ts) and how it swims: a style
+// from a few for each, its settings drawn within that style's ranges, so no two fish swim quite alike. How long each
+// stroke, rest or move lasts, which move comes next and where its mood's cycles start, the world draws as they come
 // (sim/swim.ts). How it eats: how hungry it starts, how hungry it must be to go for a crumb, how quick it is to see one
 // and get there, and how soon it is full and hungry again (sim/meals.ts; docs/adr/0038-feeding-the-fish.md).
 import { drawCount, drawOne, seeded, shuffled, within } from './chance.ts';
@@ -12,7 +13,7 @@ import type { TurnStyle } from './turns.ts';
 
 /** How its body waves (.fish-glyph in src/styles/tank/creatures.css): the head's share of the tail's sway, how fast the
  * share grows toward the tail (a power), how many characters one wave spans, and the tail's sway, in em. Each character
- * leans with the wave's slope (`leanOf`, render.ts). */
+ * leans with the wave's slope (`leanOf`, line-element.ts). */
 export interface Body {
     head: number;
     growth: number;
@@ -88,7 +89,8 @@ export interface Appetite {
 }
 
 export interface Personality {
-    turn: TurnStyle;
+    /** The style it turns round in; none for the owner's fish, which draws one for each turn. */
+    turn: TurnStyle | undefined;
     swim: Swim;
     appetite: Appetite;
 }
@@ -134,6 +136,10 @@ const DRAWN = {
     strides: { burst: [1.15, 1.5], glide: [0.15, 0.45], ease: [1, 2.5] }
 } as const;
 
+/** How often the owner's fish turns round of its own accord, on average, in seconds: a few times in a visit of a minute
+ * or two (VISITS, school.ts), so its styles show. */
+const OWNERS_WANDER = [12, 35] as const;
+
 /** The swim the maker's preview shows before its fish has an id, and the tests' fish swim: the tank's first, the same
  * for every fish. */
 export const PLAIN_SWIM: Swim = {
@@ -161,17 +167,6 @@ const APPETITE = {
     bites: [2, 3],
     regrow: [70, 160]
 } as const;
-
-/** The appetite of the tests' fish: hungry, quick to see a crumb, full after two. */
-export const PLAIN_APPETITE: Appetite = {
-    start: 1,
-    want: 0.5,
-    notice: 0,
-    sight: 400,
-    rush: 1.5,
-    bites: 2,
-    regrow: 100
-};
 
 /** A whole number from a text, spread evenly (32-bit FNV-1a). */
 function hashOf(text: string): number {
@@ -247,10 +242,16 @@ function drawAppetite(random: Random): Appetite {
     };
 }
 
-export function personalityOf(id: string): Personality {
-    const random = seeded(hashOf(id));
+/** A fish's personality, from its id. The owner's fish, dressed anew each time it comes (cast.ts), has other ways each
+ * time too, from its id and its dress, turns round more often, and in a style drawn for each turn
+ * (docs/adr/0070-the-owner-s-fish-never-swims-the-same.md). */
+export function personalityOf({ id, dress }: { id: string; dress?: number | undefined }): Personality {
+    const random = seeded(hashOf(id) ^ (dress ?? 0));
     const turn = drawOne(random, TURN_STYLES);
     const swim = drawSwim(random);
     // Drawn last, so the ways drawn before keep each fish as it was
-    return { turn, swim, appetite: drawAppetite(random) };
+    const appetite = drawAppetite(random);
+    if (dress === undefined) return { turn, swim, appetite };
+    const habits = { ...swim.habits, wander: within(random, OWNERS_WANDER) };
+    return { turn: undefined, swim: { ...swim, habits }, appetite };
 }

@@ -14,7 +14,6 @@ import { chromium } from '@playwright/test';
 import { answer } from '../e2e/answers.ts';
 import { settle, untilDrawn, varied } from '../e2e/picture.ts';
 import { LANGS, localizedPath } from '../src/core/lang.ts';
-import type { Theme } from '../src/ui/themes.ts';
 import { THEME_COLORS } from '../src/ui/themes.ts';
 import { OG_SIZE, ogImage } from '../vite-plugins/pages.ts';
 
@@ -34,7 +33,7 @@ try {
     for (const lang of LANGS) {
         // The CSP set aside, for the one style that hides the count's row and the hint
         const context = await browser.newContext({ viewport: OG_SIZE, reducedMotion: 'reduce', bypassCSP: true });
-        await context.addInitScript<Theme>(settle, 'midnight');
+        await context.addInitScript(settle, { theme: 'midnight' as const });
         const page = await context.newPage();
         await answer(page, { fish: FISH });
         await page.goto(`http://localhost:${PORT}${localizedPath('/', lang)}`);

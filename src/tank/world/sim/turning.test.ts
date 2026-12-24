@@ -64,6 +64,29 @@ describe('a half-turn', () => {
         expect(drawn[1]).not.toEqual(drawn[0]);
     });
 
+    it("is of a style drawn anew each time for the owner's fish, and stays in the tank whichever comes", () => {
+        const world = createWorld(5, TANK);
+        const size = { width: 108, height: 18, count: 9, head: 3, depth: 2 } as const;
+        const fish = addFish(world, { ...size, id: 'owner', personality: { ...plain(), turn: undefined } });
+        // Each turn at the right wall, or at the left one; a snap may stand in for one with no room
+        const styles: string[] = [];
+        for (let k = 0; k < 60; k++) {
+            fish.x = fish.facing === 'right' ? TANK.right - fish.width - 150 : TANK.left + 150;
+            const next = fish.style;
+            let turned: string | undefined;
+            untilTurned(world, fish, () => {
+                turned ??= fish.turn?.style;
+                const { left, width } = lineBox(fish);
+                // As it comes round nearer, a character is wider by a pixel or so
+                expect(left).toBeGreaterThan(TANK.left - 2);
+                expect(left + width).toBeLessThan(TANK.right + 2);
+            });
+            expect([next, 'snap']).toContain(turned);
+            styles.push(turned!);
+        }
+        expect(new Set(styles)).toEqual(new Set(TURN_STYLES));
+    });
+
     // Either wall; darting off from a tap, so it coasts on further; or caught by the wall already (a launch there)
     const ways = {
         right: () => {},
@@ -99,6 +122,18 @@ describe('a half-turn', () => {
                 before = places;
             });
         }
+    });
+
+    it('turns the head of a fish in one piece, as many characters as it is said to be', () => {
+        const world = createWorld(1, TANK);
+        const size = { width: 90, height: 18, count: 9, depth: 2 } as const;
+        const fish = addFish(world, { id: 'a', personality: plain('u'), ...size, head: 3 });
+        fish.x = TANK.right - fish.width - 150;
+        fish.facing = 'right';
+        intoTurn(world, fish, 0.2);
+        expect(fish.turn!.head).toBe(3);
+        const [nose, eye, neck] = [0, 1, 2].map((fromHead) => poseOf(fish.turn!, fromHead, fish.turning));
+        expect([nose!.dy, eye!.dy, nose!.scaleX]).toEqual([neck!.dy, neck!.dy, neck!.scaleX]);
     });
 
     it('takes a U the way there is room for, and the fish keeps the line it ends on', () => {

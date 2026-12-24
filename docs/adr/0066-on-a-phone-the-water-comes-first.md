@@ -1,6 +1,6 @@
 # ADR 0066: On a phone, the water comes first
 
-- Status: Accepted
+- Status: Superseded by [ADR 0069](0069-the-owner-s-fish-in-several-styles.md), partly: the owner's tag after his name may be under 14 px
 - Date: 2026-12-23
 - Links: supersedes [ADR 0040](0040-a-hint-for-a-first-visit.md), partly; [ADR 0010](0010-accessibility-and-motion.md), [ADR 0018](0018-tank-engine.md); [#167](https://github.com/Nexlein/Asciarium/pull/167)
 

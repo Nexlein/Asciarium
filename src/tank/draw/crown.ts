@@ -42,7 +42,15 @@ interface Shape {
     tips: readonly Place[];
 }
 
+/** Where the middle of the crown's foot stands on the skull: from the left of the skull and down from the top of the
+ * line, in em of it. */
+export interface Foot {
+    along: number;
+    down: number;
+}
+
 export interface Crown {
+    foot: Foot;
     /** How far it leans back on the skull, in degrees. */
     lean: number;
     /** Its gold's hue, its pixels' and its characters', and its jewels', in degrees. */
@@ -54,10 +62,9 @@ export interface Crown {
     glints: readonly Glint[];
 }
 
-/** Where the middle of the crown's foot sits: from the left of the skull's character and down from its top, a little
- * back so the eye stays clear; a pixel's side; its characters' font size, and how far apart they stand; in em of the
- * line. The stroke that thickens its characters, in em of their own size. As in src/styles/tank/king.css. */
-export const CROWN = { along: 0.69, down: 0.07, pixel: 0.096, font: 0.58, step: 0.34, stroke: 0.05 } as const;
+/** A pixel's side; its characters' font size, and how far apart they stand; in em of the line. The stroke that thickens
+ * its characters, in em of their own size. As in src/styles/tank/king.css. */
+export const CROWN = { pixel: 0.096, font: 0.58, step: 0.34, stroke: 0.05 } as const;
 
 const LEAN = [5, 14] as const;
 /** The jewels' hues, past 360 round again: any but the gold's own. */
@@ -192,8 +199,8 @@ function inBoth(random: Random): Shape {
 /** Each style, as likely. */
 const STYLES = [inPixels, inCharacters, inBoth] as const;
 
-/** A crown, from these numbers: the same ones, the same crown. */
-export function drawCrown(random: Random): Crown {
+/** A crown that stands on `foot`, from these numbers: the same ones, the same crown. */
+export function drawCrown(random: Random, foot: Foot): Crown {
     const { rows, marks, tips } = drawOne(random, STYLES)(random);
     const gold = within(random, GOLD);
     const jewel = drawCount(random, JEWELS) % 360;
@@ -207,5 +214,5 @@ export function drawCrown(random: Random): Crown {
             const every = within(random, GLINT.every);
             return { x, y, every, since: random() * every };
         });
-    return { lean: drawCount(random, LEAN), gold, jewel, pixels: rows && { rows, palette }, marks, glints };
+    return { foot, lean: drawCount(random, LEAN), gold, jewel, pixels: rows && { rows, palette }, marks, glints };
 }

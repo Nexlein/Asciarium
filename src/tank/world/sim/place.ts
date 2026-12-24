@@ -85,6 +85,7 @@ export function shapeOf(tank: Tank, fish: Swimmer): TurnShape {
         count: fish.count,
         advance: fish.width / fish.count,
         size: fish.height,
+        head: fish.head,
         room: { up: fish.line - fish.bob - fish.lift - tank.top, down: tank.bottom - fish.line - fish.bob }
     };
 }

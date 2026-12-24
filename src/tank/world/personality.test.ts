@@ -4,7 +4,7 @@ import { TURN_STYLES } from './turns.ts';
 
 /** The personalities of many fish, each from an id of its own. */
 const MANY = Array.from({ length: 6000 }, (_, at) =>
-    personalityOf(`fish-${at.toString(36)}-${(at * 7919).toString(16)}`)
+    personalityOf({ id: `fish-${at.toString(36)}-${(at * 7919).toString(16)}` })
 );
 
 /** How many of MANY have each value `of` gives. */
@@ -22,14 +22,27 @@ function expectFair(count: Map<string, number>, styles: readonly string[]): void
 
 describe("a fish's personality", () => {
     it('is the same for the same fish, every time and on every screen', () => {
-        expect(personalityOf('8f14e45f-ceea-467a-9575-8d1b6c1f2a3b')).toEqual(
-            personalityOf('8f14e45f-ceea-467a-9575-8d1b6c1f2a3b')
+        const id = '8f14e45f-ceea-467a-9575-8d1b6c1f2a3b';
+        expect(personalityOf({ id })).toEqual(personalityOf({ id }));
+    });
+
+    it("is the owner's fish's own each time it comes, dressed anew: its turns drawn one by one, and more often", () => {
+        const dressed = Array.from({ length: 200 }, (_, dress) => personalityOf({ id: 'owner', dress }));
+        expect(personalityOf({ id: 'owner', dress: 7 })).toEqual(dressed[7]);
+        expect(new Set(dressed.map(({ swim }) => swim.speed)).size).toBe(200);
+        expect(new Set(dressed.map(({ swim }) => `${swim.gait} ${swim.path.style}`)).size).toBe(
+            GAITS.length * PATHS.length
         );
+        for (const { turn, swim } of dressed) {
+            expect(turn).toBeUndefined();
+            expect(swim.habits.wander).toBeGreaterThanOrEqual(12);
+            expect(swim.habits.wander).toBeLessThanOrEqual(35);
+        }
     });
 
     it('gives each turn, gait and path to a fair share of fish', () => {
         expectFair(
-            shares(({ turn }) => turn),
+            shares(({ turn }) => turn ?? 'drawn each time'),
             TURN_STYLES
         );
         expectFair(

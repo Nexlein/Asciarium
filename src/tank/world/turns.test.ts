@@ -5,8 +5,10 @@ import { TURN_STYLES, aheadOf, drawTurn, poseOf } from './turns.ts';
 import type { Turn, TurnShape, TurnStyle } from './turns.ts';
 
 /** A short fish and a long one, as the closed lists draw them: 6 and 8 characters, on the near plane. */
-const SHORT: TurnShape = { count: 6, advance: 13.8, size: 23 };
-const LONG: TurnShape = { count: 8, advance: 13.8, size: 23 };
+const SHORT: TurnShape = { count: 6, advance: 13.8, size: 23, head: 1 };
+const LONG: TurnShape = { count: 8, advance: 13.8, size: 23, head: 1 };
+/** The owner's, its head in one piece. */
+const KING: TurnShape = { count: 9, advance: 13.8, size: 23, head: 3 };
 
 /** Draws at their lowest and their highest, and one in between. */
 const LOWEST = () => 0;
@@ -18,7 +20,8 @@ function turns(): { label: string; turn: Turn }[] {
     for (const style of TURN_STYLES)
         for (const [name, shape] of [
             ['short', SHORT],
-            ['long', LONG]
+            ['long', LONG],
+            ['king', KING]
         ] as const)
             for (const [draw, random] of [
                 ['lowest', LOWEST],
@@ -168,6 +171,9 @@ describe('each half-turn', () => {
         const away = drawTurn('depth', HIGHEST, LONG);
         expect(headAt(toward).depth).toBeGreaterThan(0);
         expect(headAt(toward).scaleY).toBeGreaterThan(1);
+        // Seen from a little above: the nearer side lower, the farther higher
+        expect(headAt(toward).dy).toBeGreaterThan(0);
+        expect(headAt(away).dy).toBeLessThan(0);
         expect(headAt(away).depth).toBeLessThan(0);
         expect(headAt(away).scaleY).toBeLessThan(1);
         expect(headAt(away).haze).toBeGreaterThan(0);
@@ -261,6 +267,37 @@ describe('each half-turn', () => {
                 .join('')
         );
         expect([...noise].filter((character) => alphabet.has(character)).length).toBeGreaterThan(3);
+    });
+
+    it('turns a head of several characters in one piece: side by side all along, narrower as it comes round', () => {
+        for (const style of TURN_STYLES.filter((each) => each !== 'scramble')) {
+            const turn = drawTurn(style, seeded(3), KING);
+            let narrowest = 1;
+            for (const poses of frames(turn)) {
+                const [first, second, third] = poses;
+                const apart = turn.advance * second!.scaleX * (second!.turned ? -1 : 1);
+                // Each from where it started, one width behind the one before it
+                expect(first!.dx - second!.dx + turn.advance, style).toBeCloseTo(apart);
+                expect(second!.dx - third!.dx + turn.advance, style).toBeCloseTo(apart);
+                expect([first!.dy, third!.dy], style).toEqual([second!.dy, second!.dy]);
+                expect([first!.turned, third!.turned], style).toEqual([second!.turned, second!.turned]);
+                narrowest = Math.min(narrowest, second!.scaleX);
+            }
+            // A snap flips at the top of its hop, as any fish's
+            if (style !== 'snap') expect(narrowest, style).toBeLessThan(0.3);
+        }
+    });
+
+    it('keeps the neck on the body as a head of several characters goes round, but in a ribbon or a leap, which open', () => {
+        for (const style of ['u', 'stack', 'depth', 'pivot', 'snap'] as const)
+            for (let seed = 0; seed < 20; seed++) {
+                const turn = drawTurn(style, seeded(seed), KING);
+                const apart = frames(turn).map((poses) => {
+                    const [neck, next] = [poses[KING.head - 1]!, poses[KING.head]!];
+                    return Math.hypot(neck.dx - next.dx + turn.advance, neck.dy - next.dy);
+                });
+                expect(Math.max(...apart), style).toBeLessThanOrEqual(turn.advance + 1e-6);
+            }
     });
 
     it('leapfrog: the head jumps first over the others, each lands ahead the other way, turned in the air', () => {

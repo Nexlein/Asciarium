@@ -1,6 +1,7 @@
 // A fish's half-turn in the world (docs/adr/0027-a-fish-turns-round-in-its-own-way.md): started in its style or as
 // a snap, given up, ended where it puts the fish; and the box its characters take meanwhile. turns.ts draws it.
-import { drawTurn, poseOf } from '../turns.ts';
+import { drawOne } from '../chance.ts';
+import { TURN_STYLES, aheadOf, drawTurn, poseOf } from '../turns.ts';
 import type { Turn, TurnStyle } from '../turns.ts';
 import { bobbed, clamp, laneAt, lineOf, room, shapeOf } from './place.ts';
 import type { Box, Swimmer, World } from './types.ts';
@@ -9,6 +10,18 @@ import type { Box, Swimmer, World } from './types.ts';
 function landing(fish: Swimmer, turn: Turn): number {
     const head = fish.width - turn.advance + turn.end.dx;
     return fish.facing === 'right' ? fish.x + head : fish.x - head;
+}
+
+/** Sets the style of a fish's next turn: its personality's, or for the owner's fish one drawn from them all; and how
+ * far ahead of its head that turn may reach. */
+export function nextStyle(world: World, fish: Swimmer): void {
+    fish.style = fish.personality.turn ?? drawOne(world.random, TURN_STYLES);
+    measureReach(world, fish);
+}
+
+/** How far ahead of its head this fish's next turn may reach, in this tank. */
+export function measureReach({ tank }: World, fish: Swimmer): void {
+    fish.reach = aheadOf(fish.style, shapeOf(tank, fish));
 }
 
 /** Draws a turn in the fish's style and starts it, `free` pixels left before the wall ahead. A turn of its own accord
@@ -22,7 +35,7 @@ export function startTurn(world: World, fish: Swimmer, anywhere: boolean, free: 
         const x = landing(fish, turn);
         return x >= tank.left && x <= tank.left + room(tank, fish.width);
     };
-    let turn = draw(fish.reach > free ? 'snap' : fish.personality.turn);
+    let turn = draw(fish.reach > free ? 'snap' : fish.style);
     if (!inTank(turn)) {
         if (!anywhere) return;
         turn = draw('snap');
@@ -48,6 +61,7 @@ export function endTurn(world: World, fish: Swimmer): void {
     fish.roam.now = undefined;
     fish.facing = fish.facing === 'right' ? 'left' : 'right';
     dropTurn(fish);
+    nextStyle(world, fish);
     fish.going = 0;
     fish.y = bobbed(fish, world.t);
 }

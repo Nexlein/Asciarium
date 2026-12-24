@@ -4,25 +4,26 @@ import { between, drawCount, within } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import { GLYPHS, glyph } from '../glyphs.ts';
 import { STEP } from './place.ts';
-import type { Bubble, Tank, World } from './types.ts';
+import type { Bubble, Swimmer, Tank, World } from './types.ts';
 
-/** Bubbles at once, at most; the ordinary ones stop short, so the newest fish's stream always finds room. */
-const MAX_BUBBLES = 30;
+/** Bubbles at once, at most; the ordinary ones stop short, so the newest fish's stream and the owner's gold always find
+ * room, both at their longest. */
+const MAX_BUBBLES = 50;
 const ORDINARY_BUBBLES = 20;
 /** How long a popped bubble's star shows, in seconds. */
 const POP_TIME = 0.18;
 
 /** A bubble, each drawn as it is let out: how fast it rises, in pixels a second, and how much faster for each second
  * it has risen (a share of its rise); how quickly it sways, in radians a second, and how fast across at most, in pixels
- * a second. The seconds between a fish's bubbles: the newest fish's stream, the others' now and then. Its looks, as
- * places in the round family (GLYPHS.round): the first, and each step up to the next; how much later than STAGES it
- * shows each next one, a share of its way up, so a stream of bubbles never grows in step. */
+ * a second. The seconds between a fish's bubbles: the newest fish's stream, the others' now and then, the owner's as it
+ * comes in. Its looks, as places in the round family (GLYPHS.round): the first, and each step up to the next; how much
+ * later than STAGES it shows each next one, a share of its way up, so a stream of bubbles never grows in step. */
 const BUBBLE = {
     rise: [34, 52],
     speedUp: [0.05, 0.11],
     swayRate: [2, 4],
     swayAcross: [18, 30],
-    wait: { stream: [0.6, 1.4], now: [6, 18] },
+    wait: { stream: [0.6, 1.4], now: [6, 18], fanfare: [0.04, 0.16] },
     looks: { first: [0, 2], step: [1, 2] },
     late: [-0.08, 0.08]
 } as const;
@@ -47,9 +48,13 @@ const VENTS = {
  * (a bubble's x is its left edge), `up` above its top. */
 const MOUTH = { behind: 8, up: 2 } as const;
 
-/** Seconds to a fish's next bubble: the newest blows a stream, the others one now and then. */
-export function bubbleWait(marked: boolean, random: () => number): number {
-    return within(random, marked ? BUBBLE.wait.stream : BUBBLE.wait.now);
+/** How many gold bubbles rise as the owner's fish comes in, one after another, from anywhere along its back. */
+export const FANFARE = [10, 20] as const;
+
+/** Seconds to a fish's next bubble: the newest blows a stream, the others one now and then, the owner's one right after
+ * another as it comes in. */
+export function bubbleWait({ marked, fanfare }: Pick<Swimmer, 'marked' | 'fanfare'>, random: () => number): number {
+    return within(random, BUBBLE.wait[fanfare > 0 ? 'fanfare' : marked ? 'stream' : 'now']);
 }
 
 /** Where a fish blows a bubble from, heading right or left. */
@@ -70,9 +75,12 @@ export function bubbleLooks(random: Random): string {
     return sizes.map((size) => round[size]).join('') + glyph(random, GLYPHS.star);
 }
 
+/** Whose a bubble is: the newest fish's, the owner's, both or neither. */
+type Blower = Pick<Bubble, 'marked' | 'gold'>;
+
 /** Lets out a bubble, unless the tank holds enough already, its looks drawn from `random`: the fish's or the vents'.
  * Drawn either way, so how many bubbles the vents have out never changes what the fish draw next. */
-export function blow(world: World, x: number, y: number, marked: boolean, random: Random): void {
+export function blow(world: World, x: number, y: number, { marked, gold }: Blower, random: Random): void {
     const looks = bubbleLooks(random);
     const glow = random();
     const rise = within(random, BUBBLE.rise);
@@ -81,7 +89,7 @@ export function blow(world: World, x: number, y: number, marked: boolean, random
     const swayRate = within(random, BUBBLE.swayRate);
     const swayAcross = within(random, BUBBLE.swayAcross);
     const late = within(random, BUBBLE.late);
-    if (world.bubbles.length >= (marked ? MAX_BUBBLES : ORDINARY_BUBBLES)) return;
+    if (world.bubbles.length >= (marked || gold ? MAX_BUBBLES : ORDINARY_BUBBLES)) return;
     world.bubbles.push({
         id: world.bubbleId++,
         x,
@@ -90,6 +98,7 @@ export function blow(world: World, x: number, y: number, marked: boolean, random
         looks,
         glow,
         marked,
+        gold,
         from: y,
         life: 0,
         rise,
@@ -123,6 +132,24 @@ export function surfaceAt({ surface, bar }: Tank, x: number): number {
     return bar && x >= bar.left && x <= bar.right ? Math.max(surface, bar.bottom) : surface;
 }
 
+/** A step of a fish's wait for its next bubble, blown from its mouth, `right` the way it heads; or, of a fanfare, from
+ * anywhere along its back, once half of it shows in the water. Far fish blow none: their bubbles would cross the planes
+ * in front of them. */
+export function breathe(world: World, fish: Swimmer, right: boolean): void {
+    const { tank, random } = world;
+    const fanfare = fish.fanfare > 0;
+    const from = Math.max(fish.x, tank.left);
+    const to = Math.min(fish.x + fish.width, tank.right);
+    if (fish.depth === 0 || (fanfare && (fish.dive?.fall || to - from < fish.width / 2))) return;
+    fish.nextBubble -= STEP;
+    if (fish.nextBubble > 0) return;
+    const mouth = bubbleMouth(fish, right);
+    const x = fanfare ? between(random, from, to) : mouth.x;
+    fish.fanfare = Math.max(fish.fanfare - 1, 0);
+    fish.nextBubble = bubbleWait(fish, random);
+    blow(world, x, mouth.y, fish, random);
+}
+
 /** Moves a bubble up, swaying; false once it has popped and gone. */
 function moveBubble(world: World, bubble: Bubble): boolean {
     if (bubble.popping !== undefined) {
@@ -149,7 +176,7 @@ export function blowVents(world: World): void {
         vent.next = vent.every * within(random, VENTS.next);
         const burst = drawCount(random, VENTS.burst);
         for (let k = 0, y = vent.y; k < burst; k++, y -= within(random, VENTS.apart))
-            blow(world, vent.x + within(random, VENTS.stray), y, false, random);
+            blow(world, vent.x + within(random, VENTS.stray), y, { marked: false, gold: false }, random);
     }
 }
 
