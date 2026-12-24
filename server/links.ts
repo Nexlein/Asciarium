@@ -42,16 +42,24 @@ function decoded(text: string): string {
 
 const OWNER_HOST = new URL(OWNER_SITE).hostname;
 
-/** Whether a link holds the site's or its owner's name, dressed up or not, without being his: a site's host
- * (nexle1n-dev.com), or an account's name (GitHub asciarium-staff). His are his site and its subdomains, and his GitHub
- * account: a LinkedIn profile with that name is someone else's. */
-function passesForTheSite(kind: LinkKind, value: string): boolean {
-    if (kind !== 'site') {
-        const his = kind === 'github' && value.toLowerCase() === OWNER_GITHUB.toLowerCase();
-        return !his && holdsSiteName(value);
-    }
+/** Whether a link is the owner's own: his site and its subdomains, or his GitHub account. A LinkedIn profile with that
+ * name is someone else's. */
+function isOwnersOwn(kind: LinkKind, value: string): boolean {
+    if (kind === 'github') return value.toLowerCase() === OWNER_GITHUB.toLowerCase();
+    if (kind !== 'site') return false;
     const host = new URL(value).hostname;
-    return host !== OWNER_HOST && !host.endsWith(`.${OWNER_HOST}`) && holdsSiteName(host);
+    return host === OWNER_HOST || host.endsWith(`.${OWNER_HOST}`);
+}
+
+/** The kind of the first of these links that is the owner's own, if any: only his fish (shared/owner.ts) may hold one,
+ * or anyone's would pass for him, and be found before his by a search. */
+export const ownersLink = (links: Links): LinkKind | undefined =>
+    LINK_KINDS.find((kind) => links[kind] !== undefined && isOwnersOwn(kind, links[kind]));
+
+/** Whether a link holds the site's or its owner's name, dressed up or not, without being his: a site's host
+ * (nexle1n-dev.com), or an account's name (GitHub asciarium-staff). */
+function passesForTheSite(kind: LinkKind, value: string): boolean {
+    return !isOwnersOwn(kind, value) && holdsSiteName(kind === 'site' ? new URL(value).hostname : value);
 }
 
 /** Whether a link the kind keeps is still refused: a shortener's address, a link that passes for the site, or a

@@ -202,13 +202,13 @@ describe('POST /api/fish', () => {
         expect(fish.createdAt).toBe('2026-12-05T12:30:00.000Z');
     });
 
-    it('makes a fish with its links as kept, the empty ones left out; a reserved name may stand in a link', async () => {
+    it('makes a fish with its links as kept, the empty ones left out; an account may hold what a name may not', async () => {
         const { settings } = watched();
-        const links = { linkedin: 'linkedin.com/in/Nielsen-CB', github: '', site: 'https://nexlein.dev/' };
+        const links = { linkedin: 'linkedin.com/in/Nielsen-CB', github: '', site: 'https://staff.example.edu/' };
         const response = await make(settings, { body: newFishBody(settings, { links }) });
         expect(response.status).toBe(201);
         const { fish } = (await response.json()) as Created;
-        expect(fish.links).toEqual({ linkedin: 'nielsen-cb', site: 'https://nexlein.dev' });
+        expect(fish.links).toEqual({ linkedin: 'nielsen-cb', site: 'https://staff.example.edu' });
         expect(await (await listFish()(request('/api/fish'), settings, NOW)).json()).toEqual({ fish: [fish] });
     });
 
@@ -309,6 +309,12 @@ describe('POST /api/fish', () => {
             (s) => ({ body: newFishBody(s, { links: { site: 'https://bit.ly/abc' } }) }),
             400,
             { error: 'bad-link', kind: 'site', reason: 'refused' }
+        ],
+        [
+            'a link of the owner’s own, which only his fish may hold',
+            (s) => ({ body: newFishBody(s, { links: { github: 'Nexlein' } }) }),
+            400,
+            { error: 'bad-link', kind: 'github', reason: 'refused' }
         ],
         [
             'a listed word in a link',

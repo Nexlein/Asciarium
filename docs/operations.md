@@ -87,7 +87,6 @@ flowchart LR
 26. A week after the launch post, merge one PR into `dev`:
     - `README.md`, the [status](../README.md#status): row 4 "done, in production", once step 25 is done;
     - `.github/workflows/uptime.yml`: `schedule` back to every 6 hours (`'23 */6 * * *'`);
-    - `.github/workflows/uptime.yml`: the check also wants at least one fish in `/api/fish`, so a database connected by mistake, or emptied, fails it; its opening comment, the one above `cron` and its row in [docs/checks.md](checks.md#ci) say so too;
     - this page: the State of setup 10, 12, 14 and 15, the words of setup 11 and 15 on the order with the Portfolio, this section made a short record, and step 2 of [a bad deploy](#a-bad-deploy), on the placeholder, gone.
 27. Release that PR: scheduled workflows run from `main`.
 
