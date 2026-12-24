@@ -35,7 +35,7 @@ import {
     turns
 } from './pieces.ts';
 import type { Flowers, Rock } from './pieces.ts';
-import { ROAM, cellsOf, dress } from './looks.ts';
+import { ROAM, cellsOf, dress, sizeOf } from './looks.ts';
 import type { Painted, Paints, Thing } from './looks.ts';
 import type { Figure } from './pixels.ts';
 import { drawThing } from './things.ts';
@@ -92,6 +92,8 @@ const FLOWER_SPREAD = 40;
 /** A worm's tube, in rows; how far worms stray from the rock's peak, in columns either way; how far apart their plumes
  * lie in hue, one to the next, in degrees. */
 const WORM = { tube: [1, 2], stray: [-2, 2], hues: [12, 28] } as const;
+/** The size of a coral on a rock, a small one. */
+const PERCHED = [0, 0.3] as const;
 /** How far in from a rock's sides a stalk of kelp behind it stands, in columns. */
 const KELP_IN = 3;
 /** How many columns a reef's side rock leans into its main one. */
@@ -153,14 +155,14 @@ function worms(lay: Lay, col: number, count: number): void {
     }
 }
 
-/** Where a model stands for its middle to be over this column's, over columns `column` pixels wide. */
-const centred = ({ poses }: Model, col: number, column: number) => col + (1 - poses[0].wide / column) / 2;
+/** Where a drawing stands for its middle to be over this column's, as the page draws it. */
+const centred = (thing: Thing, col: number, { cell }: Seabed) => col + (1 - sizeOf(thing).wide / cell) / 2;
 
 /** A worm in low poly, tube and plume, its middle over this column's. */
 function wormOn(lay: Lay, col: number, foot: number, worm: Model): void {
     const { ground, seabed } = lay;
-    const wide = worm.poses[0].wide / seabed.column;
-    const at = centred(worm, col, seabed.column);
+    const wide = sizeOf(worm).wide / seabed.cell;
+    const at = centred(worm, col, seabed);
     // Its plume reaches over the columns beside it
     const first = Math.floor(at);
     ground.cover(first, Math.ceil(at + wide) - first, foot + cellsOf(worm, seabed.column).rows);
@@ -356,7 +358,7 @@ function perch({ ground, seabed, paint }: Lay, piece: Sprite | Thing, peak: numb
         return;
     }
     const { cols, rows } = cellsOf(piece, seabed.column);
-    const col = peak - Math.floor(cols / 2);
+    const col = Math.round(centred(piece, peak, seabed));
     const row = Math.min(...[-1, 0, 1].map((beside) => ground.highest(peak + beside, 1)));
     ground.cover(col, cols, row + rows);
     seabed.props.push({ col, row, look: dress(piece, paint) });
@@ -398,7 +400,7 @@ function growKelp(lay: Lay, col: number, row: number, height: number): void {
         return;
     }
     const model = landscape.kelp(lay.twin, height * GRID.line, far);
-    seabed.kelp.push({ ...alive(lay, centred(model, col, seabed.column), row), look: dress(model, lay.paint) });
+    seabed.kelp.push({ ...alive(lay, centred(model, col, seabed), row), look: dress(model, lay.paint) });
 }
 
 /** A reef: a rock, now and then a smaller one against it, kelp behind it, worms or a small coral on its top, an
@@ -461,7 +463,7 @@ export function reef(lay: Lay): Part {
                 const from = peak - count + drawCount(random, WORM.stray);
                 worms(lay, clamp(from, left + 1, left + rockWidth - 2 - 2 * (count - 1)), count);
             } else {
-                perch(lay, coral(lay, drawOne(random, [BUSH, FAN] as const), 0), peak);
+                perch(lay, coral(lay, drawOne(random, [BUSH, FAN] as const), within(random, PERCHED)), peak);
             }
             // At its feet
             anemone(lay, anemoneLeft ? col + 2 : end + 2);
@@ -507,7 +509,7 @@ export function garden(lay: Lay): Part {
         random() < budget.chance.flowers
             ? flowerBed(lay, within(random, budget.garden.edge))
             : random() < budget.chance.grass
-              ? tuft(lay, 0)
+              ? tuft(lay, within(random, budget.garden.edge))
               : undefined;
     return sideBySide(
         lay,

@@ -64,10 +64,12 @@ const FIXED = {
     deep: { night: { l: 0.215, c: 0.054, h: 291 }, day: { l: 0.273, c: 0.067, h: 295 }, flat: 3, hollow: true }
 } as const satisfies Record<string, Paint>;
 
-/** A face's colour: what is the thing's own, its body, a part of it in shade and the line between two of its plates,
- * its tips, a rim; the lip of a shell, the shine of glass; and what every thing shares. */
+/** A face's colour: what is the thing's own, its body, the petals of some of its flowers, a part of it in shade and the
+ * line between two of its plates, its tips, a rim; the lip of a shell, the shine of glass; and what every thing
+ * shares. */
 export type Tint =
     | 'body'
+    | 'petal'
     | 'under'
     | 'seam'
     | 'tip'
@@ -78,8 +80,9 @@ export type Tint =
     | keyof typeof DYED
     | keyof typeof FIXED;
 
-/** How light a thing's own colour is in each theme, and how vivid. */
-const OWN = { light: { night: 0.72, day: 0.55 }, vivid: [0.12, 0.165] } as const;
+/** How light a thing's own colour is in each theme, and how far off that it may be, its tips with it; how vivid; how
+ * far round its hue the petals of some of a bed's flowers may be, in degrees. */
+const OWN = { light: { night: 0.72, day: 0.55 }, stray: 0.08, vivid: [0.12, 0.165], petal: 40 } as const;
 /** What goes with a colour: how much lighter, how vivid beside it and how far its hue turns. What lies under a thing
  * and its rim, beside its own; the lip of a shell, beside the shell. */
 const BESIDE = {
@@ -99,7 +102,7 @@ const TIP = {
 } as const;
 /** The shine of glass: how light, and how vivid beside it. */
 const SHINE = { light: 0.88, vivid: 0.5 } as const;
-/** How much lighter or darker a thing's colours are, the whole of them, and how vivid what is not its own. */
+/** How much lighter or darker what is not a thing's own colour is, all of it alike, and how vivid. */
 const STRAY = { light: 0.035, vivid: [0.8, 1.25] } as const;
 
 /** A colour in both themes, from what each gives. */
@@ -134,7 +137,9 @@ export function tintsOf(random: Random, hue: number = drawUpTo(random, 359)): Re
             return [name, both((theme) => ({ l: colours[theme].l + more, c: colours[theme].c * vivid, h }))];
         })
     ) as Record<keyof typeof DYED, Paint>;
-    const body = both((theme) => ({ l: OWN.light[theme] + more, c: own, h: hue }));
+    const lighter = between(random, -OWN.stray, OWN.stray);
+    const body = both((theme) => ({ l: OWN.light[theme] + lighter, c: own, h: hue }));
+    const turn = between(random, -OWN.petal, OWN.petal);
     const under = beside(body, BESIDE.under);
     return {
         ...natural,
@@ -143,11 +148,12 @@ export function tintsOf(random: Random, hue: number = drawUpTo(random, 359)): Re
         stone: { ...dyed.stone, calm: 0.75 },
         rock: { ...natural.rock, calm: 0.55 },
         body,
+        petal: both((theme) => ({ ...body[theme], h: hue + turn })),
         under,
         seam: { ...under, flat: 1 },
         rim: { ...beside(body, BESIDE.rim), flat: 3 },
         lip: beside(dyed.shell, BESIDE.lip),
-        tip: both((theme) => ({ l: TIP.light[theme] + more, c: TIP.vivid, h: hue + across })),
+        tip: both((theme) => ({ l: TIP.light[theme] + lighter, c: TIP.vivid, h: hue + across })),
         shine: {
             ...both((theme) => ({ ...dyed.glass[theme], l: SHINE.light, c: dyed.glass[theme].c * SHINE.vivid })),
             flat: 3

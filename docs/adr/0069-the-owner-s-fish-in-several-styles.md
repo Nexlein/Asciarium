@@ -38,5 +38,5 @@ Not chosen:
 
 - A drawn style is a bone of flat shapes for each character (`Drawing` in `src/tank/draw/skeleton.ts`): the page and the picture draw any, so a new one is what draws it and an entry of `STYLES` ([recipe](../recipes.md#add-a-style-to-the-owners-fish)).
 - The character under a drawing is hidden by its ink, not by `visibility`: the drawing would then ask to be visible itself, and still show when the list hides the card.
-- The tones are written twice, in `src/styles/tank/creatures.css` and as `TONED` in `src/tank/card/download.ts`; `src/tank/css-values.test.ts` keeps them the same.
+- The tones are written twice, in `src/styles/tank/creatures.css` and as `TONED` in `src/tank/card/king-picture.ts`; `src/tank/css-values.test.ts` keeps them the same.
 - A browser test that needs one style asks for its draw (`KING` in `e2e/tank.ts`).

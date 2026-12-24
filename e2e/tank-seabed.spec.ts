@@ -2,6 +2,7 @@
 // visit's seed, across the window and again when its width changes, its sand running on under the footer, and still
 // under reduced motion.
 import type { Page } from '@playwright/test';
+import { GRID } from '../src/tank/seabed/grid.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
@@ -9,7 +10,7 @@ import { QUIET, TEXT_SPACING, addRules, seedRandom } from './tank.ts';
 
 /** A fixed draw whose floor holds something of every style on a wide screen, whatever its font's width: things and
  * motifs in pixels and in low poly. */
-const EVERY_STYLE = 0.35;
+const EVERY_STYLE = 0.74;
 /** A rock in low poly, the one drawing stretched to its columns' width on the page. */
 const CUT_ROCK = '.seabed > svg[preserveAspectRatio="none"]';
 
@@ -311,17 +312,26 @@ test('low poly is drawn as flat faces, a pixel a unit, closed by lines of their 
     await expect(page.locator('.seabed .facet').first()).toBeAttached();
     const drawings = () =>
         page.evaluate(
-            (rock) =>
-                [...document.querySelectorAll<SVGSVGElement>('.seabed svg:has(> .facet)')].map((svg) => {
+            ({ rock, narrowest }) => {
+                // A column as the page draws it: a character's advance
+                const probe = document.createElement('pre');
+                probe.className = 'seabed-measure';
+                probe.textContent = 'x'.repeat(100);
+                document.querySelector('.seabed')!.append(probe);
+                const cell = probe.getBoundingClientRect().width / 100;
+                probe.remove();
+                return [...document.querySelectorAll<SVGSVGElement>('.seabed svg:has(> .facet)')].map((svg) => {
                     const [, , across, down] = svg.getAttribute('viewBox')!.split(' ').map(Number);
                     const paths = [...svg.querySelectorAll<SVGPathElement>('.facet')];
                     const styles = paths.map((path) => getComputedStyle(path));
                     const isRock = svg.matches(rock);
                     return {
                         isRock,
-                        // A rock's width follows its columns'; the rest of it is as drawn
+                        // A rock is as wide as its columns, drawn over the narrowest; the rest of it is as drawn
                         scale: [
-                            isRock ? 1 : Number(svg.getAttribute('width')) / across!,
+                            isRock
+                                ? Number(((Number(svg.getAttribute('width')) * narrowest) / across! / cell).toFixed(2))
+                                : Number(svg.getAttribute('width')) / across!,
                             Number(svg.getAttribute('height')) / down!
                         ],
                         hidden: svg.getAttribute('aria-hidden'),
@@ -334,8 +344,9 @@ test('low poly is drawn as flat faces, a pixel a unit, closed by lines of their 
                             fill: style.fill
                         }))
                     };
-                }),
-            CUT_ROCK
+                });
+            },
+            { rock: CUT_ROCK, narrowest: GRID.narrowest }
         );
     const night = await drawings();
     // Creatures, a reef's or a garden's pieces, an anemone's tentacles, eyes: several of them; a rock too

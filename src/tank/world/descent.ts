@@ -7,6 +7,8 @@ import { between, drawCount, drawOne, drawWeighted, within } from './chance.ts';
 import type { Random } from './chance.ts';
 import { GLYPHS } from './glyphs.ts';
 import { LAUNCH, SIDES } from './launch.ts';
+import { MOTIF_STYLES, styleOf } from './mix.ts';
+import type { Mix, MotifStyle } from './mix.ts';
 import type { Screen } from './screen-kind.ts';
 
 /** The camera's way down and the rush of bubbles, as ranges. */
@@ -36,10 +38,11 @@ export const DESCENT = {
     }
 } as const;
 
-/** One bubble of the rush: its character, where it starts (`across` and `from`, shares of the screen), its size in
- * pixels, how far it rises (a share of the screen's height), its sway in pixels, its seconds, and when it shows,
- * seconds after the plunge. */
+/** One bubble of the rush: its style and its character, where it starts (`across` and `from`, shares of the screen),
+ * its size in pixels, how far it rises (a share of the screen's height), its sway in pixels, its seconds, and when it
+ * shows, seconds after the plunge. */
 interface RushBubble {
+    style: MotifStyle;
     glyph: string;
     across: number;
     from: number;
@@ -119,8 +122,9 @@ export function unsetCamera(plan: DescentPlan): DescentPlan {
     return { ...plan, above, start, sink, plunge: start + sink * DESCENT.plunge };
 }
 
-/** The camera's way down and its rush of bubbles, for this screen, drawn with `random`. */
-export function planDescent(random: Random, screen: Screen): DescentPlan {
+/** The camera's way down and its rush of bubbles, for this screen, drawn with `random`; each bubble's style from the
+ * visit's mix, as the tank's own. */
+export function planDescent(random: Random, screen: Screen, mix: Mix): DescentPlan {
     const start = within(random, DESCENT.start);
     const sink = within(random, DESCENT.sink);
     const { rush } = DESCENT;
@@ -131,6 +135,7 @@ export function planDescent(random: Random, screen: Screen): DescentPlan {
         sink,
         plunge: start + sink * DESCENT.plunge,
         rush: Array.from({ length: drawCount(random, rush.count[screen]) }, () => ({
+            style: styleOf(mix, random, MOTIF_STYLES),
             glyph: drawOne(random, glyphs) ?? 'o',
             across: random(),
             from: within(random, rush.from),

@@ -67,8 +67,12 @@ export function pose(look: Look, index = 0): Pixels | Painted {
         : { solid: solidOf(look.thing, index, turned, sunk), paints: look.paints };
 }
 
+/** How wide and how high a thing is, in pixels. */
+export const sizeOf = (thing: Thing): { wide: number; high: number } =>
+    'dyes' in thing ? figureSize(thing) : thing.poses[0];
+
 /** How many grid columns and rows a thing takes, rounded up, over columns `column` pixels wide. */
 export function cellsOf(thing: Thing, column: number): { cols: number; rows: number } {
-    const { wide, high } = 'dyes' in thing ? figureSize(thing) : thing.poses[0];
+    const { wide, high } = sizeOf(thing);
     return { cols: Math.ceil(wide / column), rows: Math.ceil(high / GRID.line) };
 }

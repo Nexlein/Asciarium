@@ -4,7 +4,7 @@
 // (src/tank/seabed/pieces.ts). Pure: no page.
 import { facesOf, limb, mesh, near, roundAt, upFrom } from '../../low-poly/solids.ts';
 import type { Place, Point, Solid } from '../../low-poly/solids.ts';
-import { drawCount, drawOne, within } from '../../world/chance.ts';
+import { drawCount, drawNear, drawOne, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
 import { anglesOf, scaled } from '../pieces.ts';
@@ -109,8 +109,15 @@ export function coral(random: Random, size: number): Model {
 }
 
 /** A sea fan: how far it reaches, by size; how far it opens either side, in radians; its ribs; how uneven its edge is;
- * its foot. */
-const FAN = { reach: [30, 52], spread: [0.8, 1], ribs: [5, 7], uneven: [0.86, 1], foot: 9 } as const;
+ * its foot; how far it leans, in radians. */
+const FAN = {
+    reach: [30, 52],
+    spread: [0.6, 1],
+    ribs: [4, 8],
+    uneven: [0.72, 1],
+    foot: 9,
+    lean: [-0.2, 0.2]
+} as const;
 
 /** A sea fan on its foot, folded along each rib. */
 export function seaFan(random: Random, size: number): Model {
@@ -143,7 +150,7 @@ export function seaFan(random: Random, size: number): Model {
         ],
         [2, 1.6]
     );
-    return framed([facesOf('body', [...foot, ...folds])], 'front');
+    return framed([facesOf('body', [...foot, ...folds])], 'front', { lean: within(random, FAN.lean) });
 }
 
 /** Sponge tubes: how many; how wide each is, and how high, by size, and how much of that a short one has; how far it
@@ -200,7 +207,7 @@ export function tubes(random: Random, size: number): Model {
  * has; how far each leans and how far apart they stand; how far its petals reach, how many, how full, the share of
  * their reach they are widest at; its bud, half as wide and as high as this; how often it has a leaf. */
 const FLOWERS = {
-    more: [0, 3],
+    more: { least: [0, 1], most: [1, 3] },
     high: [24, 40],
     short: [0.6, 1],
     lean: [-4, 4],
@@ -210,11 +217,15 @@ const FLOWERS = {
     leaf: 0.7
 } as const;
 
+/** What a flower's petals come in: the bed's own colour, or one beside it. */
+const PETALS = ['body', 'petal'] as const;
+
 /** Sea flowers side by side, open, then shut: the same stems, their petals folded in a bud. */
 export function seaFlowers(random: Random, size: number): Model {
     const tallest = bySize(random, FLOWERS.high, size);
     let x = 0;
-    const count = 1 + Math.round(within(random, FLOWERS.more) * size);
+    const { least, most } = FLOWERS.more;
+    const count = 1 + drawNear(random, [scaled(least, size), scaled(most, size)]);
     const grown = Array.from({ length: count }, () => {
         const high = tallest * within(random, FLOWERS.short);
         const lean = within(random, FLOWERS.lean);
@@ -238,7 +249,8 @@ export function seaFlowers(random: Random, size: number): Model {
                   ]
                 : [];
         const stem = facesOf<Tint>('leaf', [...limb([foot, middle, head], [1, 0.9, 0.7]), ...leaf]);
-        return { stem, open: petals(random, head), shut: bud(random, head) };
+        const tint = drawOne(random, PETALS);
+        return { stem, open: petals(random, head, tint), shut: bud(random, head, tint) };
     });
     return framed(
         [grown.flatMap(({ stem, open }) => stem.concat(open)), grown.flatMap(({ stem, shut }) => stem.concat(shut))],
@@ -246,8 +258,8 @@ export function seaFlowers(random: Random, size: number): Model {
     );
 }
 
-/** An open flower: petals folded along their middles, round a cut heart. */
-function petals(random: Random, head: Place): Faces {
+/** An open flower, its petals in this tint, folded along their middles, round a cut heart. */
+function petals(random: Random, head: Place, tint: Tint): Faces {
     const reach = within(random, FLOWERS.petals.reach);
     const open = rays(random, head, {
         count: drawCount(random, FLOWERS.petals.count),
@@ -255,11 +267,11 @@ function petals(random: Random, head: Place): Faces {
         side: { round: 0.46, far: reach * within(random, FLOWERS.petals.full) },
         out: 2.8
     });
-    return [...facesOf('body', open), ...knob(random, head, 2)];
+    return [...facesOf(tint, open), ...knob(random, head, 2)];
 }
 
 /** The same flower shut: a bud on its stem, its tip showing. */
-function bud(random: Random, [x, y]: Place): Faces {
+function bud(random: Random, [x, y]: Place, tint: Tint): Faces {
     const [half, high] = [within(random, FLOWERS.bud.half), within(random, FLOWERS.bud.high)];
     const outline: Point[] = [
         [x, y + 1.4, 0],
@@ -270,7 +282,7 @@ function bud(random: Random, [x, y]: Place): Faces {
     ];
     return [
         ...knob(random, [x, y - high * 0.9], 1.5),
-        ...facesOf('body', mesh(outline, [near(random, [x, y - high * 0.4, 2.4], FLOWERS.bud.stray)]))
+        ...facesOf(tint, mesh(outline, [near(random, [x, y - high * 0.4, 2.4], FLOWERS.bud.stray)]))
     ];
 }
 
@@ -339,21 +351,24 @@ export interface FacetedAnemone {
 
 /** An anemone: how long a tentacle is for each row of its characters', and how much of that it has; how far its end
  * bends on, a share of its angle; how thick it is at its foot, its bend and its tip; its knobs; its body, half as wide
- * and as high as this, its foot narrower, how far off its two tops may be. */
+ * and as high as this, its foot narrower, how high its shoulders are, a share of that, how far off its two tops may
+ * be. */
 const ANEMONE = {
     row: 9.5,
     long: [0.78, 1.05],
     bend: [0.2, 0.7],
     thick: [2.5, 1.9, 1.2],
     knob: [1.7, 2.4],
-    body: { half: [9.5, 11.5], high: 12, foot: 0.72, stray: 1 }
+    body: { half: [9.5, 11.5], high: [9.5, 15], foot: [0.6, 0.95], shoulder: [0.52, 0.72], stray: 1 }
 } as const;
 
 /** An anemone of this shape: as many tentacles as its characters would have, spread as far. */
 export function anemone(random: Random, shape: AnemoneShape): FacetedAnemone {
     const across = within(random, ANEMONE.knob);
     const half = within(random, ANEMONE.body.half);
-    const { high, foot, stray } = ANEMONE.body;
+    const [high, foot] = [within(random, ANEMONE.body.high), within(random, ANEMONE.body.foot)];
+    const shoulders = [within(random, ANEMONE.body.shoulder), within(random, ANEMONE.body.shoulder)] as const;
+    const { stray } = ANEMONE.body;
     const tentacles = anglesOf(shape).map((degrees, which) => {
         const angle = (degrees * Math.PI) / 180;
         const long = (shape.length + 1) * ANEMONE.row * within(random, ANEMONE.long);
@@ -368,7 +383,15 @@ export function anemone(random: Random, shape: AnemoneShape): FacetedAnemone {
     });
     const at = (x: number, y: number, out = 0): Point => [half + x * half, high - y * high, out];
     const body = mesh(
-        [at(-1, 0.62), at(-0.55, 0.92), at(0, 1), at(0.55, 0.92), at(1, 0.62), at(foot, 0), at(-foot, 0)],
+        [
+            at(-1, shoulders[0]),
+            at(-0.55, 0.92),
+            at(0, 1),
+            at(0.55, 0.92),
+            at(1, shoulders[1]),
+            at(foot, 0),
+            at(-foot, 0)
+        ],
         [near(random, at(-0.36, 0.5, 5), stray), near(random, at(0.36, 0.46, 5), stray)]
     );
     return { tentacles, body: { wide: 2 * half, high, faces: facesOf('body', body) } };

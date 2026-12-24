@@ -27,7 +27,7 @@ const CRAB = {
     stalk: [2, 3],
     step: 1.2,
     stray: 0.375,
-    size: [1, 1.25]
+    size: [0.8, 1.25]
 } as const;
 
 /** A crab, from the front: its legs one way, then the other, and its claws up and open when it stops. */
@@ -114,15 +114,15 @@ export function crab(random: Random): Model {
 }
 
 /** A hermit crab: how often its shell is a spire, else a coil; how wide it is, where its coil begins; how far ahead its
- * feet stand; how its claw is turned; how high its eyes stand; how large it is, beside all this. */
+ * feet stand, each a little off; how its claw is turned; how high its eyes stand; how large it is, beside all this. */
 const HERMIT = {
     spired: 0.5,
     coil: { across: [6.6, 8], from: [0.1, 0.5] },
     spire: { long: [13, 16], wide: [5.4, 6.4], tilt: [0.25, 0.6] },
-    feet: [2.6, 5.4, 8],
-    claw: [0.15, 0.5],
-    eyes: [0, 1.2],
-    size: [0.95, 1.15]
+    feet: { ahead: [2.6, 5.4, 8], stray: [-0.8, 0.8] },
+    claw: [-0.3, 0.9],
+    eyes: [-0.8, 1.6],
+    size: [0.75, 1.15]
 } as const;
 
 /** A point of a hermit crab's claw, `long` from its elbow at this angle. */
@@ -141,16 +141,17 @@ export function hermit(random: Random): Model {
           })
         : coil(random, [-4.5, -7.4], { across: size, from: within(random, HERMIT.coil.from), way: -1 });
     const tilt = -within(random, HERMIT.claw);
-    const legs = HERMIT.feet.flatMap((ahead, leg) =>
-        limb(
+    const legs = HERMIT.feet.ahead.flatMap((usual, leg) => {
+        const ahead = usual + within(random, HERMIT.feet.stray);
+        return limb(
             [
                 [1, -5],
                 [2.6 + ahead * 0.72, -5.8 + (leg % 2)],
                 [2.4 + ahead, 0]
             ],
             [1.1, 0.95, 0.25]
-        )
-    );
+        );
+    });
     const head = limb(
         [
             [0.6, -5.2],
@@ -310,7 +311,7 @@ const SNAIL = {
     tail: [2, 4.5],
     neck: [5, 7.5],
     feelers: [2.6, 4.2],
-    size: [0.95, 1.15]
+    size: [0.75, 1.15]
 } as const;
 
 /** A snail, its feelers up, facing right: its foot along the sand, its shell on its back. */
@@ -370,7 +371,7 @@ const SEAHORSE = {
     snout: [5, 7.2],
     crown: { count: [2, 4], high: [2, 4] },
     fin: [3.4, 5.4],
-    size: [0.9, 1.15]
+    size: [0.75, 1.15]
 } as const;
 /** Where a seahorse's neck holds its head, which nods round it. */
 const NECK = [0.8, -25] as const;

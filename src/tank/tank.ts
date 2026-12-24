@@ -154,7 +154,7 @@ export function startTank(): void {
     const settleIfStill = () => {
         if (holdStill()) settleAll();
     };
-    const descent = startDescent(tank, planDescent(Math.random, screen()), sky, screen(), settleAll);
+    const descent = startDescent(tank, planDescent(Math.random, screen(), mix), sky, screen(), settleAll);
     // How the fish come into the water and leave it: the visitor's own from the maker, the first cast as the page
     // arrives, and those swapped in and out
     const arrivals = createArrivals({ world, words, parallax, descent });

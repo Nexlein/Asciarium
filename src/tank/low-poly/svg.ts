@@ -39,13 +39,21 @@ const SHADES = [
 /** Its colours that no light changes. */
 const HELD = { own: {}, light: { flat: 3 }, dark: { flat: 3 }, glow: { flat: 3 } } as const;
 
+/** A motif's shapes in the visit's light: each a shade of the colour around it, or one of its tones, which no light
+ * changes. */
+export const motifShapes = ({ faces }: Motif) =>
+    layersOf(faces, HELD, visitLight()).map(({ d, colour, step }) =>
+        colour === 'own' ? { d, shade: SHADES[step] } : { d, tone: colour }
+    );
+
 /** A motif in the visit's light, in the colour around it (.motif in src/styles/tank/creatures.css). */
-export function motifFacets({ wide, high, faces }: Motif): SVGSVGElement {
-    const shapes = layersOf(faces, HELD, visitLight());
-    return drawing({ wide, high, shapes, unit: 1 }, 'motif motif-facets', (path, { colour, step }) => {
-        path.setAttribute('class', colour === 'own' ? 'facet' : `motif-${colour}`);
-        if (colour !== 'own') return;
-        path.style.setProperty('--own', `${SHADES[step].own}%`);
-        path.style.setProperty('--toward', SHADES[step].toward);
+export function motifFacets(motif: Motif): SVGSVGElement {
+    const { wide, high } = motif;
+    const shapes = motifShapes(motif);
+    return drawing({ wide, high, shapes, unit: 1 }, 'motif motif-facets', (path, { shade, tone }) => {
+        path.setAttribute('class', shade ? 'facet' : `motif-${tone}`);
+        if (!shade) return;
+        path.style.setProperty('--own', `${shade.own}%`);
+        path.style.setProperty('--toward', shade.toward);
     });
 }

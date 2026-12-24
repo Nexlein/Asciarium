@@ -76,6 +76,7 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     const seabed: Seabed = {
         cols,
         column: Math.min(cell, GRID.narrowest),
+        cell,
         grid: ground.grid,
         level: ground.level,
         back: farDunes(cols, random),

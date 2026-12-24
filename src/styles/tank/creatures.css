@@ -210,7 +210,7 @@
    colour: in pixels, square and kept sharp (docs/adr/0032-ascii-and-pixel-art-mixed.md, src/tank/pixel-art/motifs.ts,
    src/tank/seabed/motifs.ts), or in low poly (docs/adr/0076-low-poly-on-the-seabed.md,
    src/tank/low-poly/motifs.ts). The bones of the owner's fish take the same tones, and a thin one for the light in its
-   eye's socket (src/tank/draw/skeleton.ts), as on its picture (TONED in src/tank/card/download.ts) */
+   eye's socket (src/tank/draw/skeleton.ts), as on its picture (TONED in src/tank/card/king-picture.ts) */
 .motif {
     overflow: visible;
     shape-rendering: crispEdges;

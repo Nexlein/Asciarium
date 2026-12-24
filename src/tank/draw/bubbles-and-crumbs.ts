@@ -2,18 +2,18 @@
 // (docs/adr/0032-ascii-and-pixel-art-mixed.md) or in low poly (docs/adr/0076-low-poly-on-the-seabed.md), written only
 // when its look changes.
 import * as facetMotifs from '../low-poly/motifs.ts';
+import type { Motif } from '../low-poly/motifs.ts';
 import { motifFacets } from '../low-poly/svg.ts';
 import * as motifs from '../pixel-art/motifs.ts';
+import type { Rows } from '../pixel-art/rows.ts';
 import { motifArt } from '../pixel-art/svg.ts';
 import { seeded } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
-import { styleOf } from '../world/mix.ts';
-import type { Mix } from '../world/mix.ts';
+import { MOTIF_STYLES, styleOf } from '../world/mix.ts';
+import type { Mix, MotifStyle } from '../world/mix.ts';
 import type { Bubble, Crumb } from '../world/sim.ts';
 import { moveTo } from './move.ts';
-
-/** What a bubble and a crumb may come in. */
-const STYLES = ['ascii', 'pixel', 'facets'] as const;
 
 /** A low poly bubble's radius, in pixels: at its smallest, and how much more at each size (GLYPHS.round), about its
  * character's. */
@@ -26,25 +26,30 @@ const inCharacters: BubbleDrawing = (element, glyph) => {
     element.textContent = glyph;
 };
 
-/** In pixels: a rim, two sizes a pixel more, up to a most (src/tank/pixel-art/motifs.ts), or sparks once it pops. */
-const inPixels: BubbleDrawing = (element, glyph) => {
+/** A bubble in pixels: a rim, two sizes a pixel more, up to a most (src/tank/pixel-art/motifs.ts), or sparks once it
+ * pops. */
+export function pixelBubble(glyph: string): Rows {
     const size = GLYPHS.round.indexOf(glyph);
-    element.replaceChildren(motifArt(size < 0 ? motifs.pop(Math.random) : motifs.bubble(Math.floor(size / 2))));
-};
+    return size < 0 ? motifs.pop(Math.random) : motifs.bubble(Math.floor(size / 2));
+}
+
+/** A bubble in low poly: a cut stone, larger at each size, or shards once it pops. */
+export function facetBubble(random: Random, glyph: string): Motif {
+    const size = GLYPHS.round.indexOf(glyph);
+    return size < 0 ? facetMotifs.pop(random) : facetMotifs.bubble(random, RADIUS.least + RADIUS.more * size);
+}
+
+const inPixels: BubbleDrawing = (element, glyph) => element.replaceChildren(motifArt(pixelBubble(glyph)));
 
 /** In low poly: the same cut stone as it grows, or shards once it pops. */
 function inFacets(): BubbleDrawing {
     const seed = Math.floor(Math.random() * 2 ** 31);
-    return (element, glyph) => {
-        const size = GLYPHS.round.indexOf(glyph);
-        const random = seeded(seed);
-        element.replaceChildren(
-            motifFacets(
-                size < 0 ? facetMotifs.pop(random) : facetMotifs.bubble(random, RADIUS.least + RADIUS.more * size)
-            )
-        );
-    };
+    return (element, glyph) => element.replaceChildren(motifFacets(facetBubble(seeded(seed), glyph)));
 }
+
+/** A new bubble's drawing in this style. */
+export const bubbleIn = (style: MotifStyle): BubbleDrawing =>
+    ({ ascii: () => inCharacters, pixel: () => inPixels, facets: inFacets })[style]();
 
 /** Draws things of the world that come and go into `plane`, by id: a span for each new one (`make`), brought up to
  * date (`update`) and moved to its point each frame, gone with its thing. */
@@ -86,9 +91,7 @@ export function bubbleDrawer(plane: HTMLElement, mix: Mix): (bubbles: readonly B
             element.classList.toggle('bubble-marked', bubble.marked);
             element.classList.toggle('bubble-gold', bubble.gold);
             element.style.setProperty('--glow', bubble.glow.toFixed(2));
-            const style = styleOf(mix, Math.random, STYLES);
-            const draw = { ascii: () => inCharacters, pixel: () => inPixels, facets: inFacets }[style]();
-            return { element, glyph: '', draw };
+            return { element, glyph: '', draw: bubbleIn(styleOf(mix, Math.random, MOTIF_STYLES)) };
         },
         (drawn, bubble) => {
             if (drawn.glyph === bubble.glyph) return;
@@ -107,7 +110,7 @@ export function crumbDrawer(plane: HTMLElement, mix: Mix): (crumbs: readonly Cru
         (crumb) => {
             const element = document.createElement('span');
             element.className = 'crumb';
-            const style = styleOf(mix, Math.random, STYLES);
+            const style = styleOf(mix, Math.random, MOTIF_STYLES);
             if (style === 'pixel') element.append(motifArt(motifs.crumb(Math.random)));
             else if (style === 'facets') element.append(motifFacets(facetMotifs.crumb(Math.random)));
             else {

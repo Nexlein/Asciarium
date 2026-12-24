@@ -30,6 +30,8 @@ export interface Seabed {
     cols: number;
     /** How wide a column is taken to be, in pixels, for sizing what is drawn: the page's, or narrower. */
     column: number;
+    /** How wide the page draws one, in pixels: where a drawing's middle comes. */
+    cell: number;
     /** The still characters, top row first; living things are drawn apart, from the lists below. */
     grid: Sprite;
     /** The sand's height at each column, in rows: the solid sand under the characters. */

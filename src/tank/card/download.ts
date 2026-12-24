@@ -7,6 +7,8 @@ import { isOwners, ownersTag } from '../../../shared/owner.ts';
 import { SITE } from '../../../shared/site.ts';
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
+import { drawUpTo } from '../world/chance.ts';
+import { mixOf } from '../world/mix.ts';
 import type { Crown } from '../draw/crown.ts';
 import { crownPaints } from '../draw/faceted-crown.ts';
 import { bonePaints } from '../draw/faceted-skeleton.ts';
@@ -19,7 +21,9 @@ import { facetsOf } from '../low-poly/facets.ts';
 import type { Facet } from '../low-poly/facets.ts';
 import { visitLight } from '../low-poly/light.ts';
 import { pathsOf } from '../pixel-art/rows.ts';
-import { charactersOf, MONO_BASELINE, paintBone, paintCrown, silhouette } from './king-picture.ts';
+import { BUBBLE_INK, paintBubbles, paintedBubble } from './bubble-picture.ts';
+import type { PaintedBubble } from './bubble-picture.ts';
+import { charactersOf, MONO_BASELINE, paintBone, paintCrown, silhouette, TONED } from './king-picture.ts';
 import type { CrownInks, Shape, Spot } from './king-picture.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD, TAG } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
@@ -33,17 +37,6 @@ const WEIGHT = { regular: 400, medium: 500 } as const;
  * blur in CSS pixels and how much of the colour they take, a fish's more than the card's gradient as a blur spreads
  * it thinner. */
 const GLOW = { fish: { blur: 36, share: 35 }, bubble: { blur: 8, share: 60 } } as const;
-
-/** The tones of a drawn skeleton: how much of the colour each takes, and what it is mixed with, as on the tank
- * (.motif-light, .motif-dark and .motif-glow in src/styles/tank/creatures.css). */
-export const TONED = {
-    light: { share: 50, mixed: '#fff' },
-    dark: { share: 60, mixed: '#000' },
-    glow: { share: 28, mixed: 'transparent' }
-} as const;
-
-/** How much of the ink a bubble takes, as on the tank (.bubble in src/styles/tank/creatures.css). */
-export const BUBBLE_INK = 60;
 
 /** The water's colours from the top down, and where each sits, as on the tank (.tank in src/styles/tank/water.css). The
  * page mixes them in oklab, a canvas in sRGB: each stretch between two is cut in this many steps, mixed by the page. */
@@ -67,6 +60,7 @@ interface Palette {
     onWater: string;
     bubble: string;
     bubbleGlow: string;
+    bubbles: PaintedBubble[];
     fishGlow: string;
     /** The fish's runs of one colour, from its tail, each with the shapes drawn in its place, if it is the owner's. */
     fish: { glyphs: Run['glyphs']; colour: string; shapes: Shape[] }[];
@@ -80,21 +74,21 @@ interface Palette {
 /** The page's colours and font for this fish, as the browser works them out on an element out of sight: tokens, mixes,
  * and the fish's parts with their hues (.fish-part). Forced colours would turn every colour into the system's: the
  * element keeps the theme's. */
-function readPalette(fish: Look): Palette {
+function readPalette(fish: Look, drawn: readonly Bubble[]): Palette {
     const probe = document.createElement('span');
     probe.hidden = true;
     probe.style.setProperty('forced-color-adjust', 'none');
     probe.style.fontFamily = 'var(--font-mono)';
     document.body.append(probe);
     try {
-        return readFrom(probe, fish);
+        return readFrom(probe, fish, drawn);
     } finally {
         probe.remove();
     }
 }
 
 /** The palette, read on this element out of sight. */
-function readFrom(probe: HTMLElement, fish: Look): Palette {
+function readFrom(probe: HTMLElement, fish: Look, drawn: readonly Bubble[]): Palette {
     const read = (css: string) => {
         probe.style.color = css;
         return getComputedStyle(probe).color;
@@ -145,6 +139,7 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
             ? Array.from(pathsOf(pixels.rows), ([letter, d]) => ({ d, colour: pixels.palette[letter]! }))
             : [];
     };
+    const bubble = read(`color-mix(in oklab, var(--ink) ${BUBBLE_INK}%, transparent)`);
     const line = lineOf(fish, 'right');
     const [crown] = bonesOf(line).flatMap((bone) => crownOf(bone) ?? []);
     return {
@@ -152,7 +147,10 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
         water,
         ink: read('var(--ink)'),
         onWater: read('var(--on-water)'),
-        bubble: read(`color-mix(in oklab, var(--ink) ${BUBBLE_INK}%, transparent)`),
+        bubble,
+        bubbles: drawn.map((each) =>
+            paintedBubble(each, (share, other) => read(`color-mix(in oklab, ${bubble} ${share}%, ${other})`))
+        ),
         bubbleGlow: read(`color-mix(in oklab, var(--cold) ${GLOW.bubble.share}%, transparent)`),
         fishGlow: isOwners(fish)
             ? read(`color-mix(in oklab, var(--gold) ${GLOW.fish.share}%, transparent)`)
@@ -179,16 +177,6 @@ function drawWater(context: CanvasRenderingContext2D, { water }: Palette): void 
     for (const { at, colour } of water) gradient.addColorStop(at, colour);
     context.fillStyle = gradient;
     context.fillRect(0, 0, POSTCARD.width, POSTCARD.height);
-}
-
-function drawBubbles(context: CanvasRenderingContext2D, palette: Palette, drawn: Bubble[]): void {
-    context.textAlign = 'center';
-    context.fillStyle = palette.bubble;
-    glow(context, palette.bubbleGlow, GLOW.bubble.blur);
-    for (const { x, y, size, glyph } of drawn) {
-        context.font = fontOf(palette.mono, WEIGHT.regular, size);
-        context.fillText(glyph, x, y);
-    }
 }
 
 /** The fish, its runs side by side from its tail, the whole line in the middle. */
@@ -294,9 +282,9 @@ function drawWords(
  * face of the font that cannot come (offline, a letter of a subset never fetched), or not in time, leaves its
  * fallback. */
 async function paint({ fish }: Member, lang: Lang): Promise<HTMLCanvasElement | undefined> {
-    const palette = readPalette(fish);
+    const drawn = bubbles(Math.random, mixOf(drawUpTo(Math.random, 2 ** 31)));
+    const palette = readPalette(fish, drawn);
     const [tag = ''] = ownersTag(fish);
-    const drawn = bubbles(Math.random);
     const words = {
         name: fish.name,
         number: numberText(fish.number, lang),
@@ -320,7 +308,8 @@ async function paint({ fish }: Member, lang: Lang): Promise<HTMLCanvasElement | 
     if (!context) return undefined;
     context.scale(POSTCARD.scale, POSTCARD.scale);
     drawWater(context, palette);
-    drawBubbles(context, palette, drawn);
+    glow(context, palette.bubbleGlow, GLOW.bubble.blur);
+    paintBubbles(context, palette.bubbles, palette.bubble, (size) => fontOf(palette.mono, WEIGHT.regular, size));
     drawFish(context, palette);
     drawWords(context, palette, words);
     return canvas;

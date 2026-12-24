@@ -5,11 +5,12 @@
 import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { HINT_KEY } from '../src/tank/panes/hint.ts';
+import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { DESCENT, ENTRY } from '../src/tank/world/descent.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { castSize, pauseFirst, seedRandom, simWait } from './tank.ts';
+import { castSize, pauseFirst, seedRandom, seedSequence, simWait } from './tank.ts';
 
 /** Holds the camera above the water, however slow the machine: its animations never start. */
 const holdCamera = (page: Page) =>
@@ -48,6 +49,31 @@ test.describe('as the page arrives', () => {
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
         expect(await wordsTranslate(page)).toBe('none');
         await expect(page.locator('.descent-sky > *, .descent-sea > *, .descent-rush > *')).toHaveCount(0);
+    });
+
+    test('bubbles rush past in characters, in pixels and in low poly, each as large as it was drawn', async ({
+        page
+    }) => {
+        await seedSequence(page, 3);
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        const rush = page.locator('.rush-bubble');
+        await expect(rush.first()).toBeAttached({ timeout: 12_000 });
+        const drawn = await rush.evaluateAll((all) =>
+            all.map((bubble) => {
+                const svg = bubble.querySelector('svg');
+                return {
+                    style: svg ? (svg.matches('.motif-facets') ? 'facets' : 'pixels') : 'characters',
+                    size: Number.parseFloat(getComputedStyle(bubble).fontSize),
+                    scale: svg ? Number(getComputedStyle(svg).scale) : undefined,
+                    text: bubble.textContent
+                };
+            })
+        );
+        expect(new Set(drawn.map(({ style }) => style))).toEqual(new Set(['characters', 'pixels', 'facets']));
+        for (const { style, size, scale, text } of drawn) {
+            expect(text).toHaveLength(style === 'characters' ? 1 : 0);
+            if (scale !== undefined) expect(scale).toBeCloseTo(size / BUBBLE_LINE, 2);
+        }
     });
 
     test('the bar comes in under the water, not over the sky', async ({ page }) => {
