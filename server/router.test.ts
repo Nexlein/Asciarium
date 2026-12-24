@@ -111,6 +111,10 @@ describe('the router', () => {
         expect(store.forgotten).toEqual([Date.UTC(2027, 0, 6, 10, 0)]);
     });
 
+    it('still answers an address no route has when production lacks a setting', async () => {
+        expect((await answer(new Request(`${SITE}/api/no-such`), broken)).status).toBe(404);
+    });
+
     it('answers health in its own shape when production lacks a setting, and logs its name only', async () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const response = await answer(new Request(`${SITE}/api/health`), broken);
