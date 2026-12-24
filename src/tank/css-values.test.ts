@@ -165,7 +165,8 @@ describe('the values written in TypeScript and in CSS', () => {
         const phone = { ...rule(card, any), ...rule(handheld, any), ...rule(king, his), ...rule(handheld, his) };
         for (const { height, 'padding-top': over, 'font-size': em } of [wide, phone]) {
             const [tall, down, size] = [height, over, em].map((value = '') => Number.parseFloat(value));
-            expect((down! + tall!) / 2 - Math.max(...heights) * size!).toBeGreaterThan(4);
+            // 4 pixels, and one for a crown taller than any drawn here
+            expect((down! + tall!) / 2 - Math.max(...heights) * size!).toBeGreaterThan(5);
         }
         // His card on a phone is no taller than another's
         const [others, own] = [rule(handheld, any), rule(handheld, his)].map(
