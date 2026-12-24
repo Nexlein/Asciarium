@@ -42,7 +42,7 @@ const RIBS = [
     [0.8, 1]
 ] as const;
 /** Where the crown stands on the skull's character: a little back, so the eye stays clear. */
-const FOOT = { along: 0.69, down: 0.07 } as const;
+const FOOT = { along: 0.5, down: 0.08 } as const;
 
 /** Its line, from its tail to its mouth, facing right: as many characters in every style. */
 const LINE: readonly KingCharacter[] = [

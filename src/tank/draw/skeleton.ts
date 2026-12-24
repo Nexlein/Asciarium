@@ -92,8 +92,9 @@ const EYE = { from: [8, 9, 10], over: [1, 2, 3], slit: 0.35, cut: 0.5, dark: 0.4
 /** Its mouth, a line just under the spine: how deep it is cut from the snout, how likely it has teeth and how far apart
  * they are, and how likely its corner droops, where the bone is thick enough. */
 const MOUTH = { long: [4, 7], toothed: 0.7, teeth: [2, 3], droop: 0.5 } as const;
-/** The first column the middle of its crown stands on: the bone is under most of its foot. */
-const CROWNED = 4;
+/** The column the middle of its crown stands on: this far behind its crest, a little back, and from this one on, so the
+ * bone is under most of its foot. */
+const CROWNED = { behind: 2, from: 3 } as const;
 
 type Grid = string[][];
 type Back = (typeof BACKS)[number];
@@ -265,7 +266,7 @@ export function drawSkeleton(ribs: readonly number[], random: Random): { cells: 
     drawGill(grid, skull, back, eye, random);
     drawMouth(grid, skull, throat, eye, random);
     drawEye(grid, skull, eye, random);
-    const crowned = Math.max(CROWNED, top.crest);
+    const crowned = Math.max(CROWNED.from, top.crest - CROWNED.behind);
     return {
         cells: Array.from({ length: grid[0]!.length / CELL }, (_, at) =>
             grid.map((row) => row.slice(at * CELL, (at + 1) * CELL).join(''))

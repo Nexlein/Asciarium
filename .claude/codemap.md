@@ -434,7 +434,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: NameBox, ShownFish, fishDrawer
   - → shared/fish, shared/owner, tank/world/cast, tank/world/launch, tank/world/school, tank/world/sim, tank/world/turns, tank/draw/fish-sizes, tank/draw/line, tank/draw/line-element, tank/draw/move, tank/draw/turning-line
   - ← tank/attention-fixture, tank/attention, tank/card/card, tank/own, tank/tank
-- **skeleton.ts** (275) — The owner's fish in pixel art (docs/adr/0069-the-owner-s-fish-in-several-styles.md): the pixel twin of the skeleton its characters make (...
+- **skeleton.ts** (276) — The owner's fish in pixel art (docs/adr/0069-the-owner-s-fish-in-several-styles.md): the pixel twin of the skeleton its characters make (...
   - exports: Paint, Drawing, LETTERS, drawingOf, CELL, HIGH, drawSkeleton
   - → shared/fish, tank/pixel-art/rows, tank/world/chance, tank/draw/crown
   - ← tank/card/king-picture, tank/draw/glyph-element, tank/draw/king

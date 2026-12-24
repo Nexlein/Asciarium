@@ -78,14 +78,18 @@ describe("the skeleton of the owner's fish in pixels", () => {
         }
     });
 
-    it('stands its crown on the top of its skull, a pixel and a half into the bone', () => {
+    it('stands its crown on the top of its skull, a little back, a pixel and a half into the bone', () => {
         for (const skeleton of skeletons) {
             const { foot } = skeleton;
             const skull = whole(skeleton).map((row) => row.slice(36));
             const top = skull.findIndex((row) => /[^.]/.test(row));
             // In em of the line, from its top: a pixel is a tenth of it, the drawing's middle its own
             expect(foot.down).toBeCloseTo(0.5 + (top + 1.5 - HIGH / 2) / 10);
-            expect(skull[top + 1]![Math.floor(foot.along * 10)]).not.toBe('.');
+            const column = Math.floor(foot.along * 10);
+            expect(skull[top + 1]![column]).not.toBe('.');
+            // Behind its eye, and its middle in the back third of the skull
+            expect(column).toBeGreaterThan(2);
+            expect(column).toBeLessThan(6);
         }
     });
 
