@@ -25,6 +25,9 @@ describe('a LinkedIn link', () => {
         ['https://linkedin.com.evil.com/in/nielsen-cb', 'not-a-link'],
         ['niels%C3%A9n', 'not-a-link'],
         ['nielsen cb', 'not-a-link'],
+        ['https://user@linkedin.com/in/nielsen-cb', 'not-a-link'],
+        ['https://:pass@linkedin.com/in/nielsen-cb', 'not-a-link'],
+        ['https://linkedin.com:8443/in/nielsen-cb', 'not-a-link'],
         ['javascript:alert(1)', 'not-a-link']
     ])('refuses %j', (input, error) => expect(kept('linkedin', input)).toBe(`refused: ${error}`));
 
@@ -69,7 +72,8 @@ describe('a site link', () => {
         ['https://nexlein.dev/projects?utm_source=x#top', 'https://nexlein.dev/projects'],
         ['https://my-site.co.uk/a/b', 'https://my-site.co.uk/a/b'],
         // https's own port, typed with no scheme: not taken for one
-        ['nexlein.dev:443/projects', 'https://nexlein.dev/projects']
+        ['nexlein.dev:443/projects', 'https://nexlein.dev/projects'],
+        [`https://nexlein.dev/${'a'.repeat(80)}`, `https://nexlein.dev/${'a'.repeat(80)}`]
     ])('keeps %j as %j', (input, address) => expect(kept('site', input)).toBe(address));
 
     it.each([
@@ -78,6 +82,8 @@ describe('a site link', () => {
         ['javascript:alert(1)', 'not-a-link'],
         ['data:text/html,hi', 'not-a-link'],
         ['https://user:pass@nexlein.dev', 'not-a-link'],
+        ['https://user@nexlein.dev', 'not-a-link'],
+        ['https://:pass@nexlein.dev', 'not-a-link'],
         ['https://nexlein.dev:8443', 'not-a-link'],
         ['nexlein.dev:8443', 'not-a-link'],
         ['https://192.168.0.1', 'not-a-link'],
@@ -88,7 +94,7 @@ describe('a site link', () => {
         ['https://-bad.dev', 'not-a-link'],
         ['https://nexlein.d3v', 'not-a-link'],
         ['nexlein', 'not-a-link'],
-        [`https://nexlein.dev/${'a'.repeat(90)}`, 'too-long'],
+        [`https://nexlein.dev/${'a'.repeat(81)}`, 'too-long'],
         ['', 'not-a-link']
     ])('refuses %j', (input, error) => expect(kept('site', input)).toBe(`refused: ${error}`));
 
