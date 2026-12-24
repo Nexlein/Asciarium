@@ -296,8 +296,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: OVERHANG, SURFACE, OUT_BEYOND, bounds
   - → tank/world/sim
   - ← tank/arrivals, tank/draw/decor, tank/draw/light, tank/draw/render, tank/measure, tank/seabed/compose, tank/seabed/seabed, tank/tank
-- **client.ts** (343) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish`, the visitor's own from `GET /api/me` and the fish a ...
-  - exports: EXTRA_WAIT, Catch, ReportResult, loadMe, loadList, loadFish, Found, searchLink, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender, LinksOutcome, saveLinks
+- **client.ts** (353) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish`, the visitor's own from `GET /api/me` and the fish a ...
+  - exports: EXTRA_WAIT, Catch, ReportResult, loadMe, loadNews, loadFish, Found, searchLink, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender, LinksOutcome, saveLinks
   - → shared/api, shared/fish, shared/json, shared/links, shared/search, shared/name, shared/time
   - ← tank/list/list, tank/list/report, tank/list/search, tank/maker/maker, tank/own, tank/panes/my-links, tank/tank, tank/words
 - **font.ts** (33) — The page's font, waited for, though not for ever (docs/adr/0072-the-page-waits-for-nothing-for-ever.md): on a weak network one file may h...
@@ -604,7 +604,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Body, GAITS, Gait, PATHS, MOVES, Move, Swim, Appetite, Personality, PLAIN_SWIM, PLAIN_APPETITE, personalityOf
   - → tank/world/chance, tank/world/turns
   - ← tank/arrivals, tank/draw/render, tank/maker/maker-stage, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/swim, tank/world/sim/types
-- **school.ts** (474) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
+- **school.ts** (481) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, SWAP_WAIT, VISITS, MADE, FADE, OUT_MOST, FishDrawer, School, Coming, Entrance, Ways, SchoolOptions, startSchool
   - → shared/api, shared/fish, shared/owner, tank/world/cast, tank/world/descent, tank/world/sim, tank/world/chance
   - ← e2e/tank, tank/arrivals, tank/attention-fixture, tank/attention, tank/draw/render, tank/own, tank/tank

@@ -90,19 +90,26 @@ test('a link taken off leaves the card that is open, which stays', async ({ page
     await expect(page.locator('.card .card-name')).toHaveText('Fish 3');
 });
 
-test('the first fish of an empty tank brings the button of the list with it', async ({ page }) => {
-    const { list } = await open(page, []);
-    const button = page.getByRole('button', { name: en.tank.list });
-    await expect(button).toBeHidden();
-    list.fish = ordinary(1);
-    await later(page);
-    await expect
-        .poll(async () => (await page.clock.runFor(1000), page.locator('.intro-count').textContent()), {
-            ...simWait(MADE.wait[1]),
-            intervals: [0]
-        })
-        .toBe('1 fish');
-    await expect(button).toBeVisible();
+test.describe('on a first visit', () => {
+    test.use({ hint: true });
+
+    test('the first fish of an empty tank brings the button of the list and the hint with it', async ({ page }) => {
+        const { list } = await open(page, []);
+        const button = page.getByRole('button', { name: en.tank.list });
+        const hint = page.getByRole('region', { name: en.hint.label });
+        await expect(button).toBeHidden();
+        await expect(hint).toBeHidden();
+        list.fish = ordinary(1);
+        await later(page);
+        await expect
+            .poll(async () => (await page.clock.runFor(1000), page.locator('.intro-count').textContent()), {
+                ...simWait(MADE.wait[1]),
+                intervals: [0]
+            })
+            .toBe('1 fish');
+        await expect(button).toBeVisible();
+        await expect(hint).toBeVisible();
+    });
 });
 
 test('the pause puts the name of a fish just in away', async ({ page }) => {

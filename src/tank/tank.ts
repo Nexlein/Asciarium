@@ -18,7 +18,7 @@ import { barOver, boxOf, ventsIn } from './measure.ts';
 import { createCard } from './card/card.ts';
 import { createNews } from './news.ts';
 import type { Member } from './world/cast.ts';
-import { loadFish, loadList, loadMe, searchLink } from './client.ts';
+import { loadFish, loadMe, loadNews, searchLink } from './client.ts';
 import { startDecor } from './draw/decor.ts';
 import { planDescent } from './world/descent.ts';
 import { startDescent } from './draw/descent-view.ts';
@@ -311,7 +311,7 @@ export function startTank(): void {
         lang
     });
 
-    const news = createNews(loadList);
+    const news = createNews(loadNews);
     let lightDue = 0;
     const wake = runWhileShown(
         tank,
@@ -323,7 +323,7 @@ export function startTank(): void {
             const shown = attention.held()?.fish;
             const empty = school?.cast.length === 0;
             const heard = latest && school?.hear(latest);
-            // Its links changed: its card again
+            // Its links or its name changed: its card again
             if (attention.held()?.fish !== shown) attention.reshow();
             if (school && (school.frame(!open) || heard)) {
                 // The first fish of an empty tank: the list has one to show, and the hint

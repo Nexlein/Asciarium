@@ -128,9 +128,19 @@ async function loadNumbered(number: number): Promise<Fish | 'missing' | undefine
 }
 
 /** The latest fish, the highest number first. Rejects when the list cannot be had. */
-export async function loadList(): Promise<Fish[]> {
+async function loadList(): Promise<Fish[]> {
     const pool = readFishList(await getJson('/api/fish'));
     if (!pool) throw new Error('/api/fish: not a list');
+    return pool;
+}
+
+/** The list asked again during the visit (news.ts). Rejects too when it holds a fish this page cannot read: made on a
+ * site newer than the page, whose fish then swim on as they are, since that list would seem to miss some. */
+export async function loadNews(): Promise<Fish[]> {
+    const answer = await getJson('/api/fish');
+    const pool = readFishList(answer);
+    const sent = fieldsOf(answer)?.fish;
+    if (!pool || !Array.isArray(sent) || pool.length < sent.length) throw new Error('/api/fish: not a list read whole');
     return pool;
 }
 
