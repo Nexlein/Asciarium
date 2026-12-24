@@ -83,6 +83,9 @@
     overflow: visible;
     translate: 0 -50%;
     transform: skewY(atan(calc(var(--slope) * var(--swing, 1) * cos(var(--beat) - var(--lag)))));
+}
+
+.bone-pixels {
     shape-rendering: crispEdges;
 }
 
@@ -90,7 +93,7 @@
     transform: none;
 }
 
-/* Its jaw drops a pixel as it takes a crumb (mouthOpen, src/tank/world/sim/crumbs.ts) */
+/* Its jaw drops a pixel, a unit of its drawing, as it takes a crumb (mouthOpen, src/tank/world/sim/crumbs.ts) */
 .fish-gulping .bone-jaw {
     translate: 0 1px;
 }

@@ -101,14 +101,14 @@ test.describe("the owner's fish", () => {
         await expect(rows.first().locator('.mark-owner')).toHaveCount(0);
     });
 
-    for (const [style, { draw, bone }] of Object.entries(KING))
+    for (const [style, { draw, shows }] of Object.entries(KING))
         test(`keeps its crown on its skull under a visitor's own text spacing, in ${style}`, async ({ page }) => {
             await page.emulateMedia({ reducedMotion: 'reduce' });
             await seedRandom(page, draw);
             await answer(page, { fish: withOwners(3) });
             await answerFound(page, withOwners(3));
             await page.goto('/?fish=0');
-            await expect(page.locator(`.card [data-bone="${bone}"]`).first()).toBeVisible();
+            await expect(page.locator(`.card ${shows}`).first()).toBeVisible();
             const skull = page.locator('.card [data-bone]', { has: page.locator('.crown') });
             // The skull's width, and where its crown stands from its left and its top
             const measure = () =>

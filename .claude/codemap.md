@@ -265,7 +265,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/tank.css
 - **creatures.css** (291) — What moves through the water, made by src/tank/: the fish, bubbles, crumbs and pixel motifs, the tank's cursors, and forced colours for t...
   - ← styles/tank.css
-- **king.css** (297) — The owner's fish (docs/adr/0068-the-owner-s-fish.md): the bones its characters carry, its crown, its name in gold with the owner's tag, a...
+- **king.css** (300) — The owner's fish (docs/adr/0068-the-owner-s-fish.md): the bones its characters carry, its crown, its name in gold with the owner's tag, a...
   - ← styles/tank.css
 - **links.css** (197) — A fish's links: shown on its card and under the list's rows, typed in the maker and in the links' pane
   - ← styles/tank.css
@@ -292,7 +292,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Attention, createAttention
   - → core/lang, shared/fish, tank/card/card, tank/world/cast, tank/panes/hint, tank/panes/pane, tank/draw/parallax, tank/draw/render, tank/world/school, tank/world/sim, tank/words
   - ← tank/attention-fixture, tank/own, tank/tank
-- **bounds.ts** (48) — The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, and the page's measures that the world, the dr...
+- **bounds.ts** (49) — The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, and the page's measures that the world, the dr...
   - exports: OVERHANG, SURFACE, OUT_BEYOND, bounds
   - → tank/world/sim
   - ← tank/arrivals, tank/draw/decor, tank/draw/light, tank/draw/move, tank/measure, tank/seabed/compose, tank/seabed/seabed, tank/tank
@@ -340,7 +340,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Water, withName, cardSpot, Card, createCard
   - → shared/owner, core/lang, i18n/dictionaries, ui/motion, tank/world/cast, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-rows, tank/panes/pill, tank/pixel-art/icons, tank/draw/line-element, tank/draw/render, tank/world/sim
   - ← tank/attention, tank/tank
-- **download.ts** (329) — Downloading a fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the picture laid out ...
+- **download.ts** (332) — Downloading a fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the picture laid out ...
   - exports: TONED, BUBBLE_INK, WATER, downloadFish
   - → shared/fish, shared/owner, shared/site, core/lang, tank/world/cast, tank/draw/crown, tank/draw/hues, tank/draw/king, tank/draw/line, tank/card/king-picture, tank/card/postcard, tank/words
   - ← tank/card/card, tank/list/list
@@ -423,7 +423,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: FISH_WEIGHT, NAME, TAG, nameShift, fishSize, lineWidth, nameOverhang, NameBox, ShownFish, fishDrawer
   - → shared/fish, shared/owner, tank/screen, tank/world/cast, tank/world/glyphs, tank/world/launch, tank/world/school, tank/world/sim, tank/world/turns, tank/draw/line, tank/draw/line-element, tank/draw/move, tank/draw/turning-line
   - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card/card, tank/own, tank/tank
-- **skeleton.ts** (225) — The owner's fish in pixel art (docs/adr/0069-the-owner-s-fish-in-several-styles.md): the pixel twin of the skeleton its characters make (...
+- **skeleton.ts** (228) — The owner's fish in pixel art (docs/adr/0069-the-owner-s-fish-in-several-styles.md): the pixel twin of the skeleton its characters make (...
   - exports: Paint, Drawing, LETTERS, drawingOf, CELL, HIGH, drawSkeleton
   - → shared/fish, tank/pixel-art/rows, tank/world/chance, tank/draw/crown
   - ← tank/card/king-picture, tank/draw/glyph-element, tank/draw/king
@@ -617,7 +617,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Body, GAITS, Gait, PATHS, MOVES, Move, Swim, Appetite, Personality, PLAIN_SWIM, personalityOf
   - → tank/world/chance, tank/world/turns
   - ← tank/arrivals, tank/draw/line-element, tank/maker/maker-stage, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/swim, tank/world/sim/types
-- **school.ts** (368) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
+- **school.ts** (370) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
   - exports: CAST_SIZE, SWAP_WAIT, VISITS, FADE, OUT_MOST, FishDrawer, School, Coming, Entrance, Ways, SchoolOptions, startSchool
   - → shared/api, shared/fish, shared/owner, tank/world/cast, tank/world/descent, tank/world/sim, tank/world/chance
   - ← e2e/tank, tank/arrivals, tank/attention-fixture, tank/attention, tank/draw/render, tank/own, tank/tank
@@ -681,7 +681,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Box, Tank, Depth, Swimmer, Stride, Bubble, World
   - → tank/world/chance, tank/world/sim/crumbs, tank/world/personality, tank/world/turns
   - ← tank/world/sim, tank/world/sim/bubbles, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/leaving, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/world
-- **world.ts** (124) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
+- **world.ts** (122) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: createWorld, settleWorld, removeFish, resize, advance
   - → tank/world/chance, tank/world/turns, tank/world/sim/bubbles, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/fixture

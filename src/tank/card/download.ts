@@ -195,13 +195,16 @@ function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
     if (palette.bones) for (const { crown, spot } of crowns) paintCrown(context, crown, spot, font, palette.bones);
 }
 
-/** The fish on its glow, then once more without: the glow of a character would tint the one before it. The light in an
- * eye's socket, thin, is drawn the second time only: twice, it would be as good as solid. */
+/** These shapes' inks without what is thin. */
+const solid = (tones: BoneInks['shapes']['eye']) => ({ ...tones, glow: 'transparent' });
+
+/** The fish on its glow, then once more without: the glow of a character would tint the one before it. What is thin,
+ * as the light in an eye's socket, is drawn the second time only: twice, it would be as good as solid. */
 function drawFish(context: CanvasRenderingContext2D, palette: Palette): void {
     const { bones } = palette;
     const unlit = bones && {
         ...bones,
-        shapes: { ...bones.shapes, eye: { ...bones.shapes.eye, glow: 'transparent' } }
+        shapes: { tail: solid(bones.shapes.tail), body: solid(bones.shapes.body), eye: solid(bones.shapes.eye) }
     };
     glow(context, palette.fishGlow, GLOW.fish.blur);
     drawLine(context, { ...palette, bones: unlit });

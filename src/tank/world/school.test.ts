@@ -252,7 +252,7 @@ describe("the visitor's fish, made during the visit", () => {
         school.arrive({ status: 'swimming', fish: numbered(60) });
         expect(school.cast).toHaveLength(SIZE);
         expect(world.fish).toHaveLength(SIZE + 1);
-        school.settle();
+        school.settle(true);
         expect(world.fish).toHaveLength(SIZE);
         expect(built.size).toBe(SIZE);
         expect([...opacity.values()].every((seen) => seen === 1)).toBe(true);
@@ -370,7 +370,7 @@ describe("the visitor's fish, made during the visit", () => {
             });
             expect(twice).toBe(false);
             // A swap may still fade at the end of the run: counted once it is done
-            school.settle();
+            school.settle(true);
             expect(world.fish).toHaveLength(4);
             expect(built.size).toBe(4);
         }
@@ -489,7 +489,7 @@ describe('the first cast coming in as the page arrives', () => {
 
     it('held still, has every fish in at once, whole', () => {
         const { school, ids, inWorld, opacity } = start();
-        school.settle();
+        school.settle(true);
         expect(inWorld()).toEqual(expect.arrayContaining(ids));
         for (const id of ids) expect(opacity.get(id)).toBe(1);
     });
@@ -565,7 +565,7 @@ describe('a tank held still', () => {
         while (!school.frame(true)) advance(world, 1 / 60);
         const leaving = [...before].find((id) => !swims(school, id))!;
         expect(world.fish).toHaveLength(SIZE + 1);
-        school.settle();
+        school.settle(true);
         expect(world.fish).toHaveLength(SIZE);
         expect(built.has(leaving)).toBe(false);
         expect([...opacity.values()].every((seen) => seen === 1)).toBe(true);
@@ -674,7 +674,7 @@ describe('fish coming and going their ways', () => {
 
     it('held still, ends every way at once: those leaving gone, those coming whole', () => {
         const { world, school, opacity, built, coming, leaving } = firstSwap({ way: 'side', beyond: 30 });
-        school.settle();
+        school.settle(true);
         expect(built.has(leaving)).toBe(false);
         expect(world.fish.some(({ id }) => id === coming)).toBe(true);
         expect(opacity.get(coming)).toBe(1);
@@ -716,7 +716,7 @@ describe('a fish found by its link', () => {
             school.keep(linked.id);
             school.bring(found);
             settleWorld(world);
-            school.settle();
+            school.settle(true);
             const sought = new Set([linked, found, mine, OWNERS].map(({ id }) => id));
             const swimming = world.fish.filter(({ id }) => sought.has(id));
             expect(swimming).toHaveLength(4);
@@ -735,7 +735,7 @@ describe('a fish found by its link', () => {
         const found = numbered(500);
         school.bring(found);
         settleWorld(world);
-        school.settle();
+        school.settle(true);
         expect(school.inSight(found.id)).toBe(true);
         expect(built.has(asked.leaving[0]!)).toBe(false);
     });
@@ -873,6 +873,25 @@ describe("the owner's fish, #0, coming and going at times of its own", () => {
         expect(watch(300, false).left).toEqual([]);
         expect(watch(4.9).left).toEqual([]);
         expect(watch(0.2).left).toHaveLength(1);
+    });
+
+    it('keeps no trail of gold for later in a tank held still, on its way in or in already; goes on with it else', () => {
+        for (const [still, inAlready] of [
+            [true, false],
+            [true, true],
+            [false, false],
+            [false, true]
+        ] as const) {
+            const { world, school } = visited(1);
+            school.bring(OWNERS);
+            const king = () => world.fish.find(({ id }) => id === OWNERS.id);
+            // In 1.1 s at most, as the test above
+            if (inAlready) run(world, school, 1.1);
+            expect(king() !== undefined).toBe(inAlready);
+            school.settle(still);
+            if (still) expect(king()!.fanfare).toBe(0);
+            else expect(king()!.fanfare).toBeGreaterThan(0);
+        }
     });
 
     it('found by the visitor while it is away, stays as long as on a visit of its own', () => {

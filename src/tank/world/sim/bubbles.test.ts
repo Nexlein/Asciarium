@@ -6,7 +6,7 @@ import { addFish } from './entering.ts';
 import { TANK, run } from './fixture.ts';
 import { STEP } from './place.ts';
 import type { Bubble, Depth } from './types.ts';
-import { advance, createWorld, settleWorld } from './world.ts';
+import { advance, createWorld } from './world.ts';
 
 /** What a bubble that does not rise shows, `risen` of the way up from 450 px under the surface, `late` its own. */
 function shownAt(risen: number, late: number): string | undefined {
@@ -290,14 +290,6 @@ describe('bubbles', () => {
             expect(king.fanfare).toBe(0);
             expect(risen, `seed ${seed}`).toBeGreaterThanOrEqual(due);
         }
-    });
-
-    it("of the owner's fanfare are not kept for later in a tank held still", () => {
-        const world = createWorld(3, TANK);
-        const king = addFish(world, { id: 'owner', width: 108, height: 18, count: 9, depth: 1, dress: 3 });
-        expect(king.fanfare).toBeGreaterThan(0);
-        settleWorld(world);
-        expect(king.fanfare).toBe(0);
     });
 
     it('gives any other fish its bubbles without gold', () => {

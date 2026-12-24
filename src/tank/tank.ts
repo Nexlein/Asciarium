@@ -132,10 +132,10 @@ export function startTank(): void {
     const sky = planSky(new Date(), Math.random, screen());
     tank.dataset['weather'] = sky.weather;
     // Every fade and swap ended at once, the world's and the school's: for a tank held still, whose frames would never
-    // end them
+    // end them, or an arrival cut short
     const settleAll = () => {
         settleWorld(world);
-        school?.settle();
+        school?.settle(holdStill());
     };
     const settleIfStill = () => {
         if (holdStill()) settleAll();

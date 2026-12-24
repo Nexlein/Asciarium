@@ -185,7 +185,7 @@ test.describe("a fish's picture", () => {
                 return file;
             };
             const owners = await saved(0);
-            await expect(page.locator(`.card [data-bone="${KING[style].bone}"]`).first()).toBeVisible();
+            await expect(page.locator(`.card ${KING[style].shows}`).first()).toBeVisible();
             expect(owners.suggestedFilename()).toBe('asciarium-nexlein-0.png');
             const drawn = await picture(page, owners, crownsUp[style]);
             // Its spine and its tail, in his colours, across the middle

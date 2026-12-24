@@ -42,7 +42,7 @@ function set<Piece extends HTMLElement | SVGSVGElement>(piece: Piece, { x, y }: 
 
 /** A character's part of the skeleton as it is drawn, each shape in the colour of the fish's part it names. */
 function boneDrawing(part: Drawing, colours: FishParts['colours']): SVGSVGElement {
-    return drawing(part, 'bone-drawing', (path, { part: of, tone, jaw }) => {
+    return drawing(part, `bone-drawing bone-${part.style}`, (path, { part: of, tone, jaw }) => {
         path.setAttribute('fill', 'currentColor');
         inColour(path, colours[of]);
         if (tone) path.classList.add(`motif-${tone}`);

@@ -78,8 +78,9 @@ export interface School {
     /** Whether this fish swims in sight: in the cast and the world, faded in, past no wall, done diving or rising. */
     inSight(id: string): boolean;
     /** Every fade done at once: the leaving fish gone, the coming ones whole, and those of the first cast still to
-     * come in there at once, where they swim. For a tank held still, whose frames would never finish them. */
-    settle(): void;
+     * come in there at once, where they swim. For a tank held `still`, whose frames would never finish them, and which
+     * keeps no trail of gold for later; or one whose arrival is cut short, where the owner's fish trails on. */
+    settle(still: boolean): void;
 }
 
 /** How a fish comes in: it joins the world `at` this time of the world's, `from` its way (sim/entering.ts), or fading
@@ -358,8 +359,9 @@ export function startSchool(
             const swimmer = world.fish.find((fish) => fish.id === id);
             return !!swimmer && !fades.has(id) && cast.some(({ fish }) => fish.id === id) && inSight(world, swimmer);
         },
-        settle() {
+        settle(still) {
             comeDue(true);
+            if (still) for (const fish of world.fish) fish.fanfare = 0;
             for (const [id, fade] of fades) if (fade.leaving) drop(id);
             fades.clear();
             draw();

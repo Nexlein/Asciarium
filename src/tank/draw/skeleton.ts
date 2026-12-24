@@ -18,8 +18,10 @@ export interface Paint {
 }
 
 /** A character's part of a drawing, `wide` by `high` of its own units: flat shapes, each an SVG path, in the order they
- * are painted. The page (glyph-element.ts) and the picture (src/tank/card/king-picture.ts) draw any. */
+ * are painted. The page (glyph-element.ts) and the picture (src/tank/card/king-picture.ts) draw any; `style` names the
+ * page's class for what sets it apart (.bone-pixels in src/styles/tank/king.css). */
 export interface Drawing {
+    style: 'pixels';
     wide: number;
     high: number;
     shapes: readonly (Paint & { d: string })[];
@@ -44,6 +46,7 @@ const SOCKET = 'g';
 
 /** These rows as a drawing: a shape for each letter, a square per pixel. */
 export const drawingOf = (rows: Rows): Drawing => ({
+    style: 'pixels',
     wide: rows[0]!.length,
     high: rows.length,
     shapes: Array.from(pathsOf(rows), ([letter, d]) => ({ d, ...LETTERS[letter]! }))
