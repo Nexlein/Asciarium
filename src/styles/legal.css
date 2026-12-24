@@ -57,9 +57,6 @@
     margin: 0;
     padding: 0.5rem;
     list-style: none;
-
-    /* The glass sets tabular figures, for the tank's counts: here they would widen the sans' commas and stops too */
-    font-variant-numeric: normal;
 }
 
 .keeps > li + li {

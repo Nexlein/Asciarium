@@ -219,7 +219,6 @@ html:not(.js) .bar-pause {
     box-shadow:
         var(--glass-shadow),
         inset 0 1px 0 color-mix(in oklab, var(--glass-edge) 60%, transparent);
-    font-variant-numeric: tabular-nums;
     backdrop-filter: blur(18px) saturate(160%);
 
     /* Forced colours drop the shadow and the lit edge, and keep the glass see-through: a border and the window's

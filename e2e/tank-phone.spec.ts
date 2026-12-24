@@ -8,7 +8,7 @@ import { fr } from '../src/i18n/fr.ts';
 import { numbered, ordinary } from '../tests/fixtures.ts';
 import { answer, answerMaking } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { openMaker, pauseFirst, reachedMiddle, seedSequence } from './tank.ts';
+import { openMaker, pauseFirst, reachedMiddle, seedSequence, sendBulle } from './tank.ts';
 
 /** The box its words take, not its line: to run in the page. */
 const textBox = (element: Element) => {
@@ -127,9 +127,7 @@ test('the button that shows the fish just made to someone takes its row from the
     await answerMaking(page, { asSent: numbered(25) });
     await page.goto('/fr/');
     await expect(page.locator('.tank .fish').first()).toBeVisible();
-    const { pane, name } = await openMaker(page, fr);
-    await name.fill('Bulle');
-    await pane.getByRole('button', { name: fr.maker.send }).click();
+    await sendBulle(page, fr);
     const button = page.locator('.intro-share');
     await expect(button).toBeVisible();
     const under = await button.evaluate((shown) => {
@@ -222,6 +220,26 @@ test('a press on a colour counts under a name refused, though the field left sho
     await pane.locator('.maker-choice', { has: pink }).tap({ timeout: 5000 });
     await expect(pink).toBeChecked();
     await expect(name).toHaveAttribute('aria-invalid', 'true');
+});
+
+test("the words over the parts of the shortest fish stand apart, at a phone's sizes", async ({ page, mobileOnly }) => {
+    mobileOnly('a phone');
+    await answer(page, { fish: ordinary(3) });
+    await page.goto('/fr/');
+    const { pane } = await openMaker(page, fr);
+    await pane.getByRole('tab', { name: fr.maker.body }).tap();
+    await pane.locator('.maker-choice', { hasText: fr.maker.sizes[2] }).tap();
+    const gaps = () =>
+        pane.locator('.maker-tag').evaluateAll((words) => {
+            const boxes = words.map((word) => {
+                const text = document.createRange();
+                text.selectNodeContents(word);
+                return text.getBoundingClientRect();
+            });
+            return boxes.slice(1).map(({ left }, at) => left - boxes[at]!.right);
+        });
+    // More than half a space, once the part shown has grown
+    await expect.poll(async () => Math.min(...(await gaps()))).toBeGreaterThan(4);
 });
 
 test.describe('a first visit', () => {
