@@ -74,7 +74,7 @@ function start() {
         layout: vi.fn(),
         lang: 'en'
     });
-    return { mine, card, said, attention, own };
+    return { mine, school, card, said, attention, own };
 }
 
 describe("the visitor's own fish gone", () => {
@@ -140,6 +140,16 @@ describe('links of their own saved', () => {
         const links = { github: 'nemo' };
         own.saved({ ...numbered(1), links });
         expect(mine.fish).toEqual({ ...numbered(1), links, dress: 7 });
+    });
+});
+
+describe("their own fish's number swapped with the owner's, heard as its links are saved", () => {
+    it('comes in anew, drawn as it is now: its half-turns count its characters', () => {
+        const { mine, school, own } = start();
+        const arrive = vi.spyOn(school, 'arrive');
+        own.saved({ ...mine.fish, number: 0 });
+        expect(arrive).toHaveBeenCalledWith({ status: 'swimming', fish: { ...mine.fish, number: 0 } }, undefined);
+        expect(mine.fish.number).toBe(1);
     });
 });
 

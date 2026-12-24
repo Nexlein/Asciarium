@@ -58,7 +58,8 @@ export interface School {
     refit(): void;
     /** The list of fish asked again during the visit, the highest number first. Those made since come in one after the
      * other (MADE), each with its name for a while; those it holds no more, hidden or removed since, go their way out,
-     * another in their place, but for one the visitor looks at; the others take their name and links as they are now.
+     * another in their place, and those whose number was swapped with the owner's, to come back as they are now, but
+     * for one the visitor looks at or still coming in; the others take their name and links as they are now.
      * The list's first is the newest, and comes in too if it does not swim. Swaps draw from it from now on. True when
      * the cast changed, or a name in it. */
     hear(latest: readonly Fish[]): boolean;
@@ -303,7 +304,7 @@ export function startSchool(
         }
         ownersAt = world.t + within(world.random, VISITS.stay);
         const fish = waiting().find(isOwners);
-        // Swimming already, under the number it had before this one
+        // Swimming still under the number it had before this one: the visitor looks at it (hear)
         if (!fish || swims(fish.id)) return false;
         const { coming, leaving } = bringing(cast, fish, size, spared(), world.random);
         makeRoom(leaving);
@@ -366,7 +367,7 @@ export function startSchool(
             const listed = new Map(list.map((fish) => [fish.id, fish]));
             pool = list.filter(({ id }) => !barred.has(id));
             // Its links or its name may have changed; the visitor's own fish is theirs to change here (own.ts). One
-            // that took the owner's number, or gave it up, stays as it is until it comes again: it is drawn another way
+            // that took the owner's number, or gave it up, goes below: until then it stays as it is drawn
             let renamed = false;
             for (const member of cast) {
                 const { dress, ...before } = member.fish;

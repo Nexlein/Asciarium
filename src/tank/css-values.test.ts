@@ -166,7 +166,7 @@ describe('the values written in TypeScript and in CSS', () => {
             );
     });
 
-    it('draw the fish at the weight render.ts measures', () => {
+    it('draw the fish at the weight fish-sizes.ts measures', () => {
         expect(rule(creatures, '.fish')['font-weight']).toBe(`${FISH_WEIGHT}`);
     });
 

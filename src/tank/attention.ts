@@ -122,15 +122,18 @@ export function createAttention(from: AttentionFrom): Attention {
         drawer.highlight(member?.fish.id);
         if (!member) return card.hide();
         hold(world, member.fish.id);
-        heldName = drawer.nameBox(member.fish.id);
         reshow();
     };
-    // The held fish's card shows again, its fish changed (a report, new links) or its days counted anew
+    // The held fish's card shows again, its fish changed (a report, new links, another name, under it and in the line
+    // that says it is here too) or its days counted anew
     const reshow = () => {
         if (!held) return;
+        heldName = drawer.nameBox(held.fish.id);
+        if (held === linked) sayHere(held);
         card.show(held, Date.now());
         place();
     };
+    const sayHere = (member: Member) => from.sayLinked(linkedHereText(member.fish, lang));
 
     // The visitor looks at a fish: it brakes, floats and shows its card. Undefined: back to the fish tapped, unless a
     // swap took it out meanwhile, else to the one chosen in the list while it is open (choosing lets the one tapped
@@ -190,8 +193,8 @@ export function createAttention(from: AttentionFrom): Attention {
         if (!swimming.inSight(member.fish.id)) return;
         awaited = undefined;
         linked = member;
-        from.sayLinked(linkedHereText(member.fish, lang));
-        if (!held) pick(member);
+        if (held) sayHere(member);
+        else pick(member);
     };
     // A fish found by its link and chosen, the list closed (docs/adr/0043-search-by-link.md): it comes into the tank if
     // it does not swim, then is held for the visitor as a linked fish is, once in sight (meet). The fish the page's

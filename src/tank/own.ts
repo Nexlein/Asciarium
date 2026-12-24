@@ -5,6 +5,7 @@
 // the links it saves come back here.
 import type { Me, OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
+import { isOwners } from '../../shared/owner.ts';
 import type { Lang } from '../core/lang.ts';
 import { holdStill } from '../ui/motion.ts';
 import type { Arrivals } from './arrivals.ts';
@@ -160,8 +161,10 @@ export function createOwn(from: OwnFrom): Own {
     const saved = (fish: Fish) => {
         const mine = member();
         if (!mine) return;
-        // Another fish than the one swimming here (another tab made one since): it comes in as theirs
-        if (mine.fish.id !== fish.id) return join({ status: 'swimming', fish });
+        // Another fish than the one swimming here (another tab made one since), or its number swapped with the owner's,
+        // which draws it another way: it comes in as theirs
+        if (mine.fish.id !== fish.id || isOwners(mine.fish) !== isOwners(fish))
+            return join({ status: 'swimming', fish });
         mine.fish = { ...fish, dress: mine.fish.dress };
         list.refresh();
         if (attention.held() === mine) attention.reshow();

@@ -22,8 +22,8 @@ import {
     simWait
 } from './tank.ts';
 
-/** The name under the visitor's fish at this size, as render.ts measures it: family (its quotes left out), weight, size
- * and letter spacing, as the page computes them. */
+/** The name under the visitor's fish at this size, as fish-sizes.ts measures it: family (its quotes left out), weight,
+ * size and letter spacing, as the page computes them. */
 const nameFont = (size: number) => [
     NAME.family.replaceAll('"', ''),
     String(NAME.weight),

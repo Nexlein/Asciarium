@@ -21,7 +21,7 @@ describe('a fish', () => {
     });
 
     it('starts clear of the others where the tank has room: no two texts cross, on any plane', () => {
-        // Font sizes of a wide screen, far to near: a fish's height (FISH_SIZE in render.ts)
+        // Font sizes of a wide screen, far to near: a fish's height (FISH_SIZE in fish-sizes.ts)
         const heights = [14, 18, 23] as const;
         for (const seed of [1, 2, 3, 4, 5]) {
             const world = createWorld(seed, TANK);

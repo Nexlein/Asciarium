@@ -34,6 +34,17 @@ describe("the held fish's card", () => {
         expect(placedWidth(card)).toBe(160);
     });
 
+    it('shows it renamed meanwhile, clear of its longer name, and the line that says it is here does too', () => {
+        const { mine, card, name, saidLinked, attention } = heldTank();
+        attention.awaitLinked(mine);
+        attention.meet();
+        mine.fish = { ...mine.fish, name: 'Capitaine Bulle' };
+        name.now = { left: 0, width: 160, bottom: 30 };
+        attention.reshow();
+        expect(placedWidth(card)).toBe(160);
+        expect(saidLinked.at(-1)).toBe('Here is Capitaine Bulle, #1.');
+    });
+
     it('goes with the linked fish once it leaves the tank, and the line that says it is here', () => {
         const { mine, world, card, saidLinked: said, attention } = heldTank();
         attention.awaitLinked(mine);

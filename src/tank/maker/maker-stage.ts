@@ -59,7 +59,7 @@ function charactersBox(boxes: DOMRect[]): DOMRect {
     );
 }
 
-/** The boxes of the fish's characters out of its wave, at rest, as the tank sizes a fish (render.ts). */
+/** The boxes of the fish's characters out of its wave, at rest, as the tank sizes a fish (fish-sizes.ts). */
 function restingBoxes(line: HTMLElement): DOMRect[] {
     const wave = line.style.getPropertyValue('--beat');
     line.style.removeProperty('--beat');

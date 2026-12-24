@@ -205,7 +205,7 @@ interface Known {
     staying: readonly (string | undefined)[];
 }
 
-/** What a newer list changes (docs/adr/0074-new-fish-come-in-as-they-are-made.md): the members that swim no more, the
+/** What a newer list changes (docs/adr/0074-new-fish-come-in-as-they-are-made.md): the members to send out, the
  * newest until now and from now on, if it changes, and the fish to let in one by one, the oldest first, `most` of them
  * at most. */
 export function newsOf(
@@ -217,16 +217,15 @@ export function newsOf(
     const { from } = span(list);
     const listed = new Set(list.map(({ id }) => id));
     const swims = (id: string) => cast.some(({ fish }) => fish.id === id);
+    // Its number swapped with the owner's (`moderate -- swap`), it is drawn another way from now on: it goes, and
+    // comes back as it is now
+    const owners = list.find(isOwners);
+    const swapped = (fish: Fish) => owners !== undefined && isOwners(fish) !== (fish.id === owners.id);
     // Neither older than this list goes nor newer than the ones before it, which it may miss: it swims no more. The
     // visitor's own fish is theirs to take out (own.ts)
+    const missing = ({ id, number }: Fish) => number >= from && number <= heardTo && !listed.has(id);
     const gone = cast.filter(
-        ({ own, fish }) =>
-            !own &&
-            !isOwners(fish) &&
-            fish.number >= from &&
-            fish.number <= heardTo &&
-            !listed.has(fish.id) &&
-            !staying.includes(fish.id)
+        ({ own, fish }) => !own && !staying.includes(fish.id) && (swapped(fish) || (!isOwners(fish) && missing(fish)))
     );
     // The newest from now on: the list's first, unless one newer than the list swims; never the visitor's own that
     // reports hide, which an older list may still hold. Swimming, it is marked; else it comes in as the fish made

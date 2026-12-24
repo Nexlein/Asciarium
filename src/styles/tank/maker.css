@@ -35,7 +35,7 @@
    (src/tank/maker/maker-stage.ts) */
 .maker-part {
     position: relative;
-    min-width: 24px; /* the eye, one character, still a 24 px target where the fish is drawn smaller (WCAG 2.5.8) */
+    min-width: 24px; /* the eye, one character, still a 24 px target in a narrower font than the page's (WCAG 2.5.8) */
     padding: 0;
     border: 0;
     border-radius: 4px;

@@ -1261,24 +1261,54 @@ describe('the list asked again: a fish it holds no more', () => {
         expect(refit.mock.calls).toEqual([[OWNERS.id]]);
     });
 
-    it("whose number was swapped with the owner's, swims on as it is drawn, once only, until it comes again", () => {
-        const swapped = [...less([5], ordinary(9)), { ...OWNERS, number: 5 }, { ...numbered(5), number: 0 }];
-        for (let seed = 1; seed <= 4; seed++) {
-            const { world, school } = heard(seed, NONE, [...ordinary(9), OWNERS], SIZE);
-            const drawnAs = new Map(school.cast.map(({ fish }) => [fish.id, fish.number]));
-            school.hear(swapped);
-            for (const { fish } of school.cast) expect(fish.number).toBe(drawnAs.get(fish.id) ?? NaN);
-            const owners = { most: 0, came: false };
-            const watch = () => {
-                expect(new Set(world.fish.map(({ id }) => id)).size).toBe(world.fish.length);
-                const kings = school.cast.filter(({ fish }) => isOwners(fish));
-                owners.most = Math.max(owners.most, kings.length);
-                owners.came ||= kings.some(({ fish }) => fish.id === numbered(5).id);
-            };
-            // Once swapped out, if it swam, at the owner's next visit
-            for (let visits = 0; visits < 12 && !owners.came; visits++) run(world, school, VISITS.stay[1], true, watch);
-            expect(owners).toEqual({ most: 1, came: true });
+    it.each([
+        ['one of a full tank', 5, SIZE],
+        ['the newest of a full tank', 9, SIZE],
+        ['one of a tank with room', 5, 24],
+        ['the newest of a tank with room', 9, 24]
+    ])(
+        "whose number was swapped with the owner's goes, and comes back as it is now, once only: %s",
+        (_which, n, size) => {
+            const list = [
+                ...[...less([n], ordinary(9)), { ...OWNERS, number: n }].toSorted((a, b) => b.number - a.number),
+                { ...numbered(n), number: 0, name: 'Nexlein' }
+            ];
+            const numbers = new Map(list.map((fish) => [fish.id, fish.number]));
+            for (let seed = 1; seed <= 2; seed++) {
+                const { world, school, ids, newest } = heard(seed, NONE, [...ordinary(9), OWNERS], size);
+                const swam = ids();
+                expect(school.hear(list)).toBe(swam.includes(OWNERS.id) || swam.includes(numbered(n).id));
+                const odd: string[] = [];
+                const watch = () => {
+                    if (new Set(world.fish.map(({ id }) => id)).size < world.fish.length) odd.push('twice at once');
+                    for (const { fish } of school.cast)
+                        if (fish.number !== numbers.get(fish.id)) odd.push(`${fish.name} still #${fish.number}`);
+                };
+                const king = () => school.cast.find(({ fish }) => isOwners(fish))?.fish;
+                watch();
+                // Asked again as the page does; the owner's comes at its next visit, a minute or two later
+                for (let lists = 0; lists < 6 && !(king() && newest().length > 0); lists++) {
+                    run(world, school, 45, true, watch, 1 / 30);
+                    school.hear(list);
+                }
+                expect(odd).toEqual([]);
+                expect(king()).toMatchObject({ id: numbered(n).id, name: 'Nexlein' });
+                expect(newest()).toEqual([9]);
+            }
         }
+    );
+
+    it('or, while the visitor looks at it, swims on as it is drawn until they look away', () => {
+        const list = [...less([5], ordinary(9)), { ...OWNERS, number: 5 }, { ...numbered(5), number: 0 }];
+        const { school } = heard(1, NONE, [...ordinary(9), OWNERS]);
+        const of = (id: string) => school.cast.find(({ fish }) => fish.id === id)?.fish.number;
+        school.keep(OWNERS.id);
+        school.hear(list);
+        expect([of(OWNERS.id), of(numbered(5).id)]).toEqual([0, undefined]);
+        // Hidden since, too: the list holds another under its old number
+        school.keep(undefined);
+        school.hear(list.filter(({ id }) => id !== OWNERS.id));
+        expect(of(OWNERS.id)).toBeUndefined();
     });
 
     it("or with other links: it swims on with them, the owner's in its dress, the visitor's own as it is", () => {
