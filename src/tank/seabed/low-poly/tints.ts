@@ -11,7 +11,7 @@ import type { Hues } from '../../pixel-art/dyes.ts';
 type Theme = 'night' | 'day';
 
 /** What has one colour in nature, in each theme, and how far its hue strays from it, in degrees. A rock at night is
- * now and then a grey, blue in shade and warm in the light (`GREY` in `tones.ts`), else all of its hue. */
+ * a grey about two times in three, blue in shade and warm in the light (`GREY` in `tones.ts`), else all of its hue. */
 const NATURE = {
     rock: { stray: 40, night: { l: 0.45, c: 0.045, h: 268 }, day: { l: 0.66, c: 0.066, h: 74 } },
     leaf: { stray: 26, night: { l: 0.626, c: 0.12, h: 162 }, day: { l: 0.54, c: 0.111, h: 160 } },
