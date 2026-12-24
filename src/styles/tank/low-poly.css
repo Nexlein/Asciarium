@@ -30,6 +30,7 @@
 /* Its shades in steps of the text's colour, a hole in the window's */
 @media (forced-colors: active) {
     .facet,
+    .plane .fish-part .facet,
     .fish-hazed > .bone-drawing > .facet {
         color: color-mix(in oklab, CanvasText var(--text-share), Canvas);
     }
