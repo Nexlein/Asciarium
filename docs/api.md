@@ -91,6 +91,8 @@ The page (`createFishSender` in `src/tank/client.ts`) asks for a token as the ma
 
 A lost answer: Redis may make the fish and its answer come back past `STORE_WAIT_MS`. The API picks the fish's id before it asks, so its 503 `unavailable` sets the cookie for that id all the same. The next try sends it back: 409 `has-fish` with that fish when Redis made it, a new fish when it did not. A retry then never makes a second fish.
 
+A visitor who leaves the page meanwhile, as by the language link, keeps the fish: the request goes on (`keepalive`), and the browser takes its cookie.
+
 One case is left: the network cut between the API and the visitor, once the fish is made. The cookie was in the lost answer, so a retry makes a second fish, and nobody holds the first: only the owner can remove it (`npm run moderate -- delete`).
 
 ## Coming back
@@ -226,7 +228,7 @@ Upstash bills a script as one command plus one for each command it runs, and eac
 | A new fish, `POST /api/fish`                         | refused by a limit the instance holds full / the first time                                                                                                                                | 1 / 3                          |
 | A new fish, `POST /api/fish`                         | made                                                                                                                                                                                       | 13 to 18                       |
 | Your links, `PATCH /api/me`                          | without a fish's cookie, refused links                                                                                                                                                     | 0                              |
-| Your links, `PATCH /api/me`                          | the fish not swimming, or its links taken off by the owner                                                                                                                                 | 1                              |
+| Your links, `PATCH /api/me`                          | the fish not swimming, its links taken off by the owner, or the owner's own links asked for another fish                                                                                   | 1                              |
 | Your links, `PATCH /api/me`                          | refused by a limit the instance holds full / the first time                                                                                                                                | 1 / 3                          |
 | Your links, `PATCH /api/me`                          | changed / renumbered or renamed by the owner meanwhile                                                                                                                                     | 15 to 18 / 10 to 13            |
 | A report, `POST /api/report`                         | without a fish's cookie, on the reporter's own fish, a bad id                                                                                                                              | 0                              |

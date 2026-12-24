@@ -251,7 +251,7 @@ export const en = {
                 item: 'One cookie',
                 meta: 'your browser · 400 days',
                 what: "holds your fish's signed identifier, set when you make one.",
-                why: 'It recognises your fish when you come back, refuses a second one, and lets you report and change your links.',
+                why: 'It recognises your fish when you come back, refuses a second one, and lets you report fish and change your links.',
                 age: 'It lasts 400 days, renewed on each visit, even after your fish is removed. Strictly necessary to a service you asked for, it needs no consent.'
             },
             network: {
@@ -265,7 +265,7 @@ export const en = {
                 item: 'Your reports',
                 meta: 'the publisher · 24 hours',
                 what: "The fish reported, your fish's identifier, your range's code and the time, deleted after 24 hours. Until then, the publisher can see which fish made each report, to stop reports made in bad faith.",
-                hide: "Reports from 3 network ranges within 24 hours hide a fish until the publisher checks it; no more than 5 fish are hidden this way each day. The publisher's own fish is never hidden this way: the publisher reads its reports. Yours count toward hiding once your fish is a day old; before that, a report hides nothing and keeps nothing of your fish, but may bring the fish reported to the publisher's attention. Every report of another fish counts toward your network's daily limit.",
+                hide: "Reports from 3 network ranges within 24 hours hide a fish until the publisher checks it; no more than 5 fish are hidden this way each day. The publisher's own fish, tagged Owner, is never hidden this way: the publisher reads the reports of it. Your reports count toward hiding a fish once your fish is a day old; before that, a report hides nothing and keeps nothing of your fish, but may bring the fish reported to the publisher's attention. Every report of another fish counts toward your network's daily limit.",
                 decision: 'No decision with a legal effect is automated.'
             },
             searches: {

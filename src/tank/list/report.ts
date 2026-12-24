@@ -39,9 +39,11 @@ interface ReportHandlers {
 export interface Reporting {
     /** The list opens: the foot without the line about the last report. */
     open(): void;
-    /** A new choice: Report says whether it reports that fish, and the question, which named the fish chosen
-     * before, goes. */
+    /** A new choice, or the rows built again: Report says whether it reports the fish chosen, and a question that named
+     * another goes. */
     follow(): void;
+    /** Whether the question about the fish chosen waits for its answer. */
+    asks(): boolean;
     /** Whether the visitor may report: the fish are in, and their own swims. Report shows or goes at once, the
      * question and the line about the last report with it; the foot stays, for the download. */
     enable(reports: boolean): void;
@@ -51,6 +53,8 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
     const { pane, foot, report, ask, question, yes, no, said } = parts;
     // Whether the visitor may report
     let allowed = false;
+    // The fish the question names, until it is answered
+    let asked: Member | undefined;
 
     // The foot: the button, or the question in its place; the pane measures its new height itself (pane.ts). The pane
     // is marked while it asks (data-asking): the search gives the question its room (src/styles/tank/panes.css), with
@@ -67,8 +71,10 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
         const member = to.chosen();
         return member && !member.own && !member.reported ? member : undefined;
     };
+    const asks = () => !!asked && asked === to.chosen();
     // Back from the question to the button that asked it
     const cancel = () => {
+        asked = undefined;
         asking(false);
         report.focus();
     };
@@ -79,6 +85,7 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
         if (!member) return;
         said.textContent = '';
         question.textContent = askText(member.fish, lang);
+        asked = member;
         asking(true);
         yes.focus();
     });
@@ -93,6 +100,8 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
         });
         if (!sent) return;
         const outcome = await sent;
+        // Answered; another fish's question, asked meanwhile, stays
+        if (asked === member) asked = undefined;
         // For "no-fish", the visitor's own fish swims no more: the page took the foot away already (enableOwn, own.ts)
         if (!to.refresh()) return;
         // Said once the focus has moved, which could cut it short; for "no-fish", the line under the count says why
@@ -109,11 +118,13 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
     return {
         open() {
             said.textContent = '';
+            asked = undefined;
         },
         follow() {
             report.setAttribute('aria-disabled', String(!toReport()));
-            asking(false);
+            if (!asks()) asking(false);
         },
+        asks,
         enable(reports) {
             allowed = reports;
             report.hidden = !reports || !ask.hidden;

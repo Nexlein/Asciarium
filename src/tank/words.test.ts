@@ -364,7 +364,7 @@ describe("a fish's links, in words", () => {
             'Not a LinkedIn profile: paste its address, or just the username in it.'
         );
         expect(linkErrorText('github', 'not-a-link', 'fr')).toBe(
-            "Ce n'est pas un compte GitHub\u00a0: collez son adresse, ou seulement l'identifiant qu'elle contient."
+            "Ce n'est pas un compte GitHub\u00a0: collez son adresse, ou seulement le pseudo qu'elle contient."
         );
         expect(linkErrorText('site', 'not-a-link', 'en')).toBe('Not a web address.');
         expect(linkErrorText('site', 'not-https', 'fr')).toBe('Adresses https uniquement.');
