@@ -1,6 +1,6 @@
 # ADR 0029: The seabed's small creatures are pixel art
 
-- Status: Superseded by [ADR 0030](0030-the-decor-is-generated-from-rules.md), partly: the palettes, the bottle and the pebbles; by [ADR 0032](0032-ascii-and-pixel-art-mixed.md), partly: which things are drawn in which style; and by [ADR 0045](0045-pixel-creatures-from-rules.md), partly: the fixed drawings
+- Status: Superseded by [ADR 0030](0030-the-decor-is-generated-from-rules.md), partly: the palettes, the bottle and the pebbles; by [ADR 0032](0032-ascii-and-pixel-art-mixed.md), partly: which things are drawn in which style; by [ADR 0045](0045-pixel-creatures-from-rules.md), partly: the fixed drawings; and by [ADR 0076](0076-low-poly-on-the-seabed.md), partly: the small creatures in pixels alone
 - Date: 2026-12-11
 - Links: [ADR 0028](0028-the-seabed-is-drawn-at-random.md), [ADR 0005](0005-strict-csp-no-third-party.md), [ADR 0010](0010-accessibility-and-motion.md)
 

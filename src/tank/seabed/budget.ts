@@ -75,9 +75,9 @@ export interface Budget {
         /** A small thing on the sand or in the sediment a shell, not pebbles, whichever way it is drawn. */
         shell: number;
     };
-    /** The most things one floor draws in pixels or mixed, of those that may be drawn either way: past it, the others
-     * come in characters (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
-    pixels: number;
+    /** The most things one floor draws in pixels, in low poly or mixed, of those that may come in characters: past it,
+     * the others do (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
+    drawn: number;
     /** Of the living things that may move (grass, kelp, anemones, worms, eyes, a clam, sea flowers, a garden's corals,
      * a hermit crab, a snail, a shrimp, a seahorse), the share that does, and how many at most. */
     moving: { share: number; most: number };
@@ -127,7 +127,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             shrimp: 0.7,
             urchin: 0.5
         },
-        pixels: 12,
+        drawn: 12,
         moving: { share: 0.7, most: 24 }
     },
     phone: {
@@ -159,7 +159,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             shrimp: 0.5,
             urchin: 0.4
         },
-        pixels: 6,
+        drawn: 6,
         moving: { share: 0.6, most: 10 }
     }
 };

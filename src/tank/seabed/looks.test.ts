@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { seeded } from '../world/chance.ts';
+import { cellsOf, dress, facesLeft, pose } from './looks.ts';
+import type { Thing } from './looks.ts';
+import type { Model } from './low-poly/model.ts';
+import { tintsOf } from './low-poly/tints.ts';
+import type { Figure } from './pixels.ts';
+import { THINGS, drawThing } from './things.ts';
+import type { Kind } from './things.ts';
+
+/** A thing of each kind the floor draws, in each style, from one seed, by name. */
+const DRAWN = Object.keys(THINGS).flatMap((kind) =>
+    (['pixel', 'facets'] as const).map((style): [string, Thing] => [
+        `${kind}, ${style}`,
+        drawThing(kind as Kind, style, seeded(1))
+    ])
+);
+const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+
+describe('dress', () => {
+    it('never draws the same colours twice from forty seeds', () => {
+        for (const [name, thing] of DRAWN) {
+            const colours = SEEDS.map((seed) => {
+                const look = dress(thing, seeded(seed));
+                return JSON.stringify('palette' in look ? look.palette : look.paints);
+            });
+            expect(new Set(colours).size, name).toBe(SEEDS.length);
+        }
+    });
+
+    it('draws a thing either way only if it faces one', () => {
+        for (const [name, thing] of DRAWN) {
+            const looks = SEEDS.map((seed) => dress(thing, seeded(seed)));
+            const turned = new Set(looks.map((look) => look.turned));
+            expect(turned.size, name).toBe(thing.faces === 'front' ? 1 : 2);
+        }
+    });
+
+    it('sinks only a thing that lies still, by up to as much as it may, its top always out', () => {
+        for (const [name, thing] of DRAWN) {
+            const sunk = SEEDS.map((seed) => dress(thing, seeded(seed)).sunk);
+            const most = thing.sinks ?? 0;
+            // To the row for a figure; anywhere up to it for a model
+            expect(Math.max(...sunk), name).toBeLessThanOrEqual(most);
+            expect(Math.max(...sunk), name).toBeGreaterThanOrEqual(0.9 * most);
+            expect(Math.min(...sunk), name).toBeGreaterThanOrEqual(0);
+            expect(Math.min(...sunk), name).toBeLessThanOrEqual(0.1 * most);
+            // Only a chest lies still and opens
+            expect(thing.poses.length === 1 || most === 0 || name.startsWith('chest'), `${name} moves`).toBe(true);
+            expect(most, name).toBeLessThan(('dyes' in thing ? thing.poses[0].length : thing.poses[0].high) / 2);
+        }
+    });
+});
+
+/** A triangle that points right, from `left` on. */
+const arrow = (left: number) =>
+    [
+        [left, 0, 0],
+        [left + 1, 2, 3],
+        [left, 4, 0]
+    ] as const;
+
+/** It alone, in a box of its own. */
+const arrowed = (left: number) => ({ wide: 5, high: 4, faces: [{ colour: 'body' as const, points: arrow(left) }] });
+
+describe('pose', () => {
+    const figure: Figure = {
+        poses: [
+            ['ab.', 'cd.'],
+            ['.ab', '.cd']
+        ],
+        dyes: [{ hues: [[0, 1]], tones: { a: { l: 0, c: 0 } } }],
+        faces: 'left'
+    };
+    const palette = { a: '#000000' };
+
+    it('draws a pose as drawn, or mirrored when the look is turned', () => {
+        expect(pose({ thing: figure, palette, turned: false, sunk: 0 }, 1)).toEqual({ rows: ['.ab', '.cd'], palette });
+        expect(pose({ thing: figure, palette, turned: true, sunk: 0 })).toEqual({ rows: ['.ba', '.dc'], palette });
+    });
+
+    it('leaves out the rows under the sand', () => {
+        expect(pose({ thing: figure, palette, turned: true, sunk: 1 })).toEqual({ rows: ['.ba'], palette });
+    });
+
+    it('turns and sinks a model as it does a figure: its points mirrored, its box cut at the sand', () => {
+        const model: Model = { poses: [arrowed(0), arrowed(2)], faces: 'right' };
+        const paints = tintsOf(seeded(1));
+        expect(pose({ thing: model, paints, turned: false, sunk: 0 }, 1)).toEqual({ solid: arrowed(2), paints });
+        const mirrored = [
+            [5, 0, 0],
+            [4, 2, 3],
+            [5, 4, 0]
+        ];
+        expect(pose({ thing: model, paints, turned: true, sunk: 1.5 })).toEqual({
+            solid: { wide: 5, high: 2.5, faces: [{ colour: 'body', points: mirrored }] },
+            paints
+        });
+    });
+
+    it('faces the way it is drawn, the other when turned, and a front never', () => {
+        const look = { thing: figure, palette, turned: false, sunk: 0 };
+        expect(facesLeft(look)).toBe(true);
+        expect(facesLeft({ ...look, turned: true })).toBe(false);
+        expect(facesLeft({ ...look, thing: { ...figure, faces: 'right' } })).toBe(false);
+    });
+});
+
+describe('cellsOf', () => {
+    it('rounds a thing up to the grid: 2 px pixels over the columns given, rows of 12 px', () => {
+        const figure: Figure = {
+            poses: [Array.from({ length: 13 }, () => '.'.repeat(20))],
+            dyes: [{ hues: [[0, 1]], tones: {} }],
+            faces: 'front'
+        };
+        // 40 px wide over 7 px columns, 26 px high over 12 px rows
+        expect(cellsOf(figure, 7)).toEqual({ cols: 6, rows: 3 });
+        // A narrower font: 40 px over 6 px columns
+        expect(cellsOf(figure, 6)).toEqual({ cols: 7, rows: 3 });
+        // A model's units are pixels
+        expect(cellsOf({ poses: [{ wide: 40, high: 26, faces: [] }], faces: 'front' }, 7)).toEqual({
+            cols: 6,
+            rows: 3
+        });
+    });
+});

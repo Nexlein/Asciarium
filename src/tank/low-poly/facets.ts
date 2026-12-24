@@ -29,16 +29,24 @@ const pathOf = (points: readonly Point[]) =>
         .map(([x, y]) => `${round(x)} ${round(y)}`)
         .join('L')}z`;
 
-/** These faces in this light, in the order they are painted: a face joins the last path of its colour, unless
- * something painted since lies under it. */
-export function facetsOf<Colour extends string>(
+/** Faces of one colour at one tone, as one SVG path; whether they are the jaw's. */
+interface Layer<Colour> {
+    d: string;
+    colour: Colour;
+    step: Step;
+    jaw: boolean;
+}
+
+/** These faces, each at the tone this light gives it unless its colour holds it, in the order they are painted: a face
+ * joins the last path of its colour and tone, unless something painted since lies under it. */
+export function layersOf<Colour extends string>(
     faces: readonly Face<Colour>[],
-    paints: Readonly<Record<Colour, Paint>>,
+    held: Readonly<Record<Colour, Pick<Paint, 'flat' | 'calm'>>>,
     light: Light
-): Facet[] {
+): Layer<Colour>[] {
     const layers: { colour: Colour; step: Step; jaw: boolean; shapes: (readonly Point[])[] }[] = [];
     for (const { points, colour, jaw = false } of faces) {
-        const { flat, calm } = paints[colour];
+        const { flat, calm } = held[colour];
         const step = flat ?? stepOf(points, light, calm);
         const at = layers.findLastIndex((layer) => layer.colour === colour && layer.step === step && layer.jaw === jaw);
         const since = layers.slice(at + 1).flatMap(({ shapes }) => shapes);
@@ -46,10 +54,19 @@ export function facetsOf<Colour extends string>(
             layers.push({ colour, step, jaw, shapes: [points] });
         else layers[at]!.shapes.push(points);
     }
-    return layers.map(({ colour, step, jaw, shapes }) => {
+    return layers.map(({ colour, step, jaw, shapes }) => ({ d: shapes.map(pathOf).join(''), colour, step, jaw }));
+}
+
+/** These faces in this light and these paints, as they are painted. */
+export function facetsOf<Colour extends string>(
+    faces: readonly Face<Colour>[],
+    paints: Readonly<Record<Colour, Paint>>,
+    light: Light
+): Facet[] {
+    return layersOf(faces, paints, light).map(({ d, colour, step, jaw }) => {
         const { night, day, deep, hollow } = paints[colour];
         return {
-            d: shapes.map(pathOf).join(''),
+            d,
             night: toned(night, step, light.warm, deep),
             day: toned(day, step, light.warm, deep),
             ink: hollow ? 0 : INK.least + INK.more * step,

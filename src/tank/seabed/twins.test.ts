@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { colour } from '../pixel-art/dyes.ts';
 import { seeded } from '../world/chance.ts';
 import { FITS, GRID, art, widthOf } from './grid.ts';
 import { anemoneShape, anglesOf, tubeShape, tubes } from './pieces.ts';
-import { cellsOf, dress } from './pixels.ts';
+import { cellsOf } from './looks.ts';
 import type { Figure } from './pixels.ts';
 import { core, countOf, mixedWith, starFigure, starShape, tentacle, tubeFigure, withMotifs } from './twins.ts';
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const DOT = ['o'];
 
-/** The hues a figure is drawn in, dressed `times` over: the last number of each of its palette's oklch colours. */
+/** The hues a figure is drawn in, coloured `times` over: the last number of each of its palette's oklch colours. */
 function huesOf(figure: Figure, times: number): number[] {
     return Array.from({ length: times }, (_, i) =>
-        Object.values(dress(figure, seeded(i + 1)).palette).map((colour) => Number(/([\d.]+)\)$/.exec(colour)![1]))
+        Object.values(colour(figure, seeded(i + 1))).map((each) => Number(/([\d.]+)\)$/.exec(each)![1]))
     ).flat();
 }
 

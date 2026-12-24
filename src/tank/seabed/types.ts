@@ -1,9 +1,8 @@
 // The seabed's shapes, shared by the composer that draws a floor (compose.ts), its scenes (scenes.ts) and what draws
 // and moves it (draw.ts, life.ts): types only, so none of them imports another for its types. Pure: no page.
-import type { Rows } from '../pixel-art/rows.ts';
-import type { Sprite } from './grid.ts';
+import type { CellMotif, Sprite } from './grid.ts';
 import type { AnemoneShape } from './pieces.ts';
-import type { Look } from './pixels.ts';
+import type { Look } from './looks.ts';
 import type { AnemoneDrawing } from './twins.ts';
 
 /** Something alive: where it stands (its foot, in columns and rows from the grid's foot), whether it moves, and its
@@ -15,14 +14,21 @@ export interface Living {
     tempo: number;
 }
 
-/** A pixel creature (pixels.ts): where it stands and how it moves, as any living thing, and how this floor draws it. */
+/** A creature drawn in pixels or in low poly (looks.ts): where it stands and how it moves, as any living thing, and how
+ * this floor draws it. */
 export interface Creature extends Living {
     look: Look;
 }
 
+/** A thing in two poses, each drawn in its characters' place. */
+interface PosedMotif {
+    open: CellMotif;
+    shut: CellMotif;
+}
+
 export interface Seabed {
     cols: number;
-    /** How wide a column is taken to be, in pixels, for sizing the pixel figures: the page's, or narrower. */
+    /** How wide a column is taken to be, in pixels, for sizing what is drawn: the page's, or narrower. */
     column: number;
     /** The still characters, top row first; living things are drawn apart, from the lists below. */
     grid: Sprite;
@@ -36,23 +42,23 @@ export interface Seabed {
     rocks: { col: number; row: number; profile: number[] }[];
     /** Kelp, some of it further back and darker, and the characters it winds with. */
     kelp: (Living & { height: number; far: boolean; turns: string })[];
-    /** Anemones, each in its hues and shape, drawn in characters, in pixels or mixed. */
+    /** Anemones, each in its hues and shape, drawn in one of its styles. */
     anemones: (Living & { hue: number; tip: number; shape: AnemoneShape; drawing: AnemoneDrawing })[];
     grass: (Living & { sprite: Sprite })[];
-    /** Worms' plumes, each a character or, out and drawn in, motifs in pixels. */
-    plumes: (Living & { ch: string; hue: number; motifs?: { open: Rows; shut: Rows } })[];
+    /** Worms' plumes, each a character or, out and drawn in, motifs in pixels; or a whole worm in low poly. */
+    plumes: (Living & ({ ch: string; hue: number; motifs?: PosedMotif } | { look: Look }))[];
     clams: Creature[];
-    /** Pixel things that stand still: an anchor, a scallop, an urchin, a shrimp curled up. */
+    /** Drawn things that stand still: an anchor, a scallop, an urchin, a shrimp curled up. */
     props: { col: number; row: number; look: Look }[];
     shrimps: Creature[];
-    /** Eyes in a cave, open, and as they blink: in characters, or in pixels. */
-    eyes: (Living & { open: string; shut: string; motifs?: { open: Rows; shut: Rows } })[];
+    /** Eyes in a cave, open, and as they blink: in characters, or as motifs. */
+    eyes: (Living & { open: string; shut: string; motifs?: PosedMotif })[];
     snails: Creature[];
     hermits: Creature[];
-    /** A garden's corals, whose hues drift: in characters, or sponge tubes in pixels. */
+    /** A garden's corals, whose hues drift: in characters, sponge tubes in pixels, or any in low poly. */
     corals: (Living & ({ sprite: Sprite } | { look: Look }))[];
-    /** Sea flowers, open and shut. */
-    blooms: (Living & { open: Sprite; shut: Sprite })[];
+    /** Sea flowers, open and shut: in characters, or in low poly. */
+    blooms: (Living & ({ open: Sprite; shut: Sprite } | { look: Look }))[];
     seahorses: Creature[];
     /** Treasure chests, which open now and then. */
     chests: Creature[];

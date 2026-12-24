@@ -11,6 +11,16 @@
     stroke-width: 0.25;
 }
 
+/* A motif's: its character's colour, as much of it as its tone keeps, on its way to the deep's blue or the sun's light
+   (SHADES in src/tank/low-poly/svg.ts). A bubble's is thin: a line over each face's edge would show darker */
+.motif > .facet {
+    --tone: color-mix(in oklab, currentColor var(--own), var(--toward));
+}
+
+.bubble .facet {
+    stroke: none;
+}
+
 /* The bones and the crown of the owner's fish, larger units: a finer line (SEAM in src/tank/card/king-picture.ts) */
 .bone-facets > .facet,
 .crown-facets > .facet {

@@ -120,16 +120,16 @@ export function startTank(): void {
     const { listUi, makerUi, myLinksUi, feedUi, shareUi, hintUi } = found;
     const parallax = createParallax(tank);
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
-    // another floor. The visit's mix of ASCII and pixel art comes from the floor's seed, so it holds as the floor does
+    // another floor. The visit's mix of styles comes from the floor's seed, so it holds as the floor does
     const floorSeed = seed();
     const mix = mixOf(floorSeed);
     const seabed = startSeabed({ floor, far, foot: document.querySelector('.foot') }, floorSeed, mix);
     let drawable = false;
-    const decor = startDecor(tank, mix.pixel);
+    const decor = startDecor(tank, mix);
     const light = createLight(canvas);
     const world = createWorld(seed(), bounds(tank.clientWidth, tank.clientHeight));
-    const drawBubbles = bubbleDrawer(near, mix.pixel);
-    const drawCrumbs = crumbDrawer(near, mix.pixel);
+    const drawBubbles = bubbleDrawer(near, mix);
+    const drawCrumbs = crumbDrawer(near, mix);
     const lang = langOf(document.documentElement.lang);
     const drawer = fishDrawer([far, mid, near]);
     // The tank's size, and where the water shows under the bar, as last laid out

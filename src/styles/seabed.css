@@ -1,8 +1,8 @@
 /* The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join
    (GRID in src/tank/seabed/grid.ts), over solid sand and rock cut to their outline, and small creatures in pixel art
-   (docs/adr/0029-small-creatures-are-pixel-art.md). A living piece takes its own hue at the fish's lightness and
-   chroma, set on it by the code; the rest is in the theme's floor colours (--sand, --rock, --ground in
-   src/styles/tokens.css). The footer lies in the same sand, deeper. */
+   (docs/adr/0029-small-creatures-are-pixel-art.md) or in low poly (docs/adr/0076-low-poly-on-the-seabed.md). A living
+   piece takes its own hue at the fish's lightness and chroma, set on it by the code; the rest is in the theme's floor
+   colours (--sand, --rock, --ground in src/styles/tokens.css). The footer lies in the same sand, deeper. */
 
 .seabed,
 .seabed-back {
@@ -251,14 +251,13 @@
     opacity: 0.55;
 }
 
-/* The small creatures (src/tank/seabed/figures.ts): square pixels, kept sharp. A shrimp's and the crab's poses stand
-   one on the other, the crab's stop over its steps. */
+/* The small creatures in pixels (src/tank/seabed/figures.ts): square, kept sharp */
 .seabed-pixels {
     shape-rendering: crispEdges;
 }
 
 /* A motif in a character's place: as many columns wide as the character, a row high (an em: the line is 12px), its
-   pixels in the middle */
+   drawing in the middle */
 .sb-motif {
     display: inline-flex;
     align-items: center;
@@ -267,18 +266,19 @@
     vertical-align: top;
 }
 
-.seabed-shrimp > .seabed-pixels,
-.seabed-chest > .seabed-pixels,
-.seabed-crab > .seabed-pixels,
+/* A shrimp's, a chest's and the crab's poses stand one on the other, the crab's stop over its steps */
+.seabed-shrimp > svg,
+.seabed-chest > svg,
+.seabed-crab > svg,
 .seabed-walk,
-.seabed-walk > .seabed-pixels {
+.seabed-walk > svg {
     position: absolute;
     bottom: 0;
     left: 0;
 }
 
 /* Forced colours: the seabed takes the grey of quiet text, as the rest of the decor (tank/creatures.css), so the fish
-   stand out from it; the pixel creatures too, as silhouettes */
+   stand out from it; the pixel creatures too, as silhouettes, those in low poly in shades of it */
 @media (forced-colors: active) {
     /* With no plate of the page's ground behind each line of text, which a browser would lay over the fish that swim
        behind the floor */
@@ -293,6 +293,10 @@
 
     .seabed-pixels path {
         fill: GrayText;
+    }
+
+    .seabed svg:not(.motif) > .facet {
+        color: color-mix(in oklab, GrayText var(--text-share), Canvas);
     }
 
     /* Its sand and rock shapes, and the footer's, on the page's own ground, whatever a browser keeps of gradients */
