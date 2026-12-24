@@ -86,12 +86,12 @@ describe('GLYPHS', () => {
                     ASCII_ONLY
                 );
                 const living = [
-                    ...seabed.grass.map(({ sprite }) => sprite),
+                    ...seabed.grass.flatMap((tuft) => ('sprite' in tuft ? [tuft.sprite] : [])),
                     ...seabed.corals.flatMap((coral) => ('sprite' in coral ? [coral.sprite] : [])),
                     ...seabed.blooms.flatMap((bloom) => ('open' in bloom ? [bloom.open, bloom.shut] : []))
                 ];
                 const words = [
-                    ...seabed.kelp.map(({ turns }) => turns),
+                    ...seabed.kelp.flatMap((stalk) => ('turns' in stalk ? [stalk.turns] : [])),
                     ...seabed.plumes.flatMap((plume) => ('ch' in plume ? [plume.ch] : [])),
                     ...seabed.eyes.flatMap(({ open, shut }) => [open, shut]),
                     ...seabed.anemones.flatMap(({ shape }) => [shape.bead, shape.core])

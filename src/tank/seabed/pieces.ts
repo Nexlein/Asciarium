@@ -58,10 +58,10 @@ const SIDE_PIPE = 0.7;
 /** How far apart a tuft of seagrass's blades stand at its foot, in columns. */
 const BLADES_APART = 0.8;
 
-/** The number a range marked "by size" in SHAPES gives a piece of this size: its least at 0, its most at 1. Its span
+/** The number a range marked "by size" gives a piece of this size: its least at 0, its most at 1. Its span
  * is rounded to a billionth, so a range written in decimals spans what it says: 6.6 - 2.6 gives 4, not
  * 3.9999999999999996. */
-function scaled([least, most]: Range, size: number): number {
+export function scaled([least, most]: Range, size: number): number {
     return least + size * (Math.round((most - least) * 1e9) / 1e9);
 }
 

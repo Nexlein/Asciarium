@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { spanOf } from '../../../../tests/shapes.ts';
 import { keysOf } from '../../../../shared/json.ts';
 import type { Random } from '../../world/chance.ts';
 import { seeded } from '../../world/chance.ts';
@@ -7,8 +8,10 @@ import { anemoneShape, anglesOf } from '../pieces.ts';
 import { THINGS } from '../things.ts';
 import type { Kind } from '../things.ts';
 import * as garden from './garden.ts';
+import { grass, kelp } from './landscape.ts';
 import { eye } from './model.ts';
 import type { Model } from './model.ts';
+import { spire } from './shells.ts';
 import { tintsOf } from './tints.ts';
 import type { Tint } from './tints.ts';
 
@@ -37,6 +40,9 @@ const BOUNDS: Record<Kind, Bounds> = {
     chest: [36, 29]
 };
 
+/** How many rows high the kelp is drawn here. */
+const KELP_ROWS = 10;
+
 /** What a floor draws in low poly, by name, with its bounds; a piece that comes in several sizes at its largest. */
 const MODELS: Record<string, { make: (random: Random) => Model; most: Bounds }> = {
     ...Object.fromEntries(keysOf(BOUNDS).map((kind) => [kind, { make: THINGS[kind].facets, most: BOUNDS[kind] }])),
@@ -45,7 +51,9 @@ const MODELS: Record<string, { make: (random: Random) => Model; most: Bounds }> 
     seaFan: { make: (random) => garden.seaFan(random, 1), most: [100, 70] },
     tubes: { make: (random) => garden.tubes(random, 1), most: [69, 74] },
     seaFlowers: { make: (random) => garden.seaFlowers(random, 1), most: [64, 56] },
-    worm: { make: (random) => garden.worm(random, 2), most: [17, 36] }
+    worm: { make: (random) => garden.worm(random, 2), most: [17, 36] },
+    kelp: { make: (random) => kelp(random, KELP_ROWS * GRID.line, false), most: [34, (KELP_ROWS + 1.5) * GRID.line] },
+    grass: { make: (random) => grass(random, 1), most: [64, 42] }
 };
 /** Each drawn from every seed, by name. */
 const DRAWN = Object.entries(MODELS).map(([name, { make }]): [string, Model[]] => [
@@ -59,6 +67,9 @@ const outlineOf = ({ poses: [{ wide, high, faces }] }: Model) =>
     );
 const of = (name: string) => DRAWN.find(([each]) => each === name)![1];
 const tintsIn = (model: Model, pose: number) => model.poses[pose]!.faces.map(({ colour }) => colour);
+/** Those of a pose's faces in this tint. */
+const partOf = (model: Model, pose: number, tint: Tint) =>
+    model.poses[pose]!.faces.filter(({ colour }) => colour === tint);
 /** How many of a pose's faces are gold; how many bottles hold something of this tint. */
 const gold = (model: Model, pose: number) => tintsIn(model, pose).filter((tint) => tint === 'gold').length;
 const holds = (tint: Tint) => of('bottle').filter((model) => tintsIn(model, 0).includes(tint)).length;
@@ -84,7 +95,7 @@ describe('the seabed’s low poly models', () => {
             }
     });
 
-    it('are drawn the same from one seed, and seldom alike from another, their size apart', () => {
+    it('are drawn the same from one seed, and seldom the same again from another, their size apart', () => {
         for (const [name, models] of DRAWN) {
             expect(MODELS[name]!.make(seeded(7)), name).toEqual(models[6]);
             expect(new Set(models.map(outlineOf)).size, name).toBeGreaterThan(0.7 * SEEDS.length);
@@ -129,12 +140,14 @@ describe('the seabed’s low poly models', () => {
         for (const model of of('hermit')) expect(tintsIn(model, 1)).not.toContain('white');
     });
 
-    it('look out of the middle of a pale eye, a little aside', () => {
+    it('look out of the middle of a pale eye, a little ahead', () => {
         // The white is cut in six: its flats lie this near its middle
         const flat = 3 * Math.cos(Math.PI / 6);
         for (const seed of SEEDS) {
             const dark = eye(seeded(seed), [10, 20], 3, 'pale').find(({ colour }) => colour === 'dark')!;
             for (const [x, y] of dark.points) expect(Math.hypot(x - 10, y - 20), `${seed}`).toBeLessThan(flat);
+            const ahead = dark.points.reduce((sum, [x]) => sum + x - 10, 0) / dark.points.length;
+            expect(ahead, `${seed}`).toBeGreaterThan(0.3);
         }
     });
 
@@ -154,6 +167,46 @@ describe('the seabed’s low poly models', () => {
         for (const model of of('chest')) expect(gold(model, 1)).toBeGreaterThan(gold(model, 0));
     });
 
+    it('keep a clam’s dark inside between its shells, its corners in the lower one', () => {
+        for (const [at, model] of of('clam').entries()) {
+            const inside = partOf(model, 1, 'deep');
+            const foot = Math.max(...inside.flatMap(({ points }) => points.map(([, y]) => y)));
+            const [left, right] = spanOf(inside, 1, foot - 1e-6)!;
+            const [from, to] = spanOf(partOf(model, 1, 'body'), 1, foot - 1e-6)!;
+            expect(left, `${at}`).toBeGreaterThanOrEqual(from);
+            expect(right, `${at}`).toBeLessThanOrEqual(to);
+        }
+    });
+
+    it('wind a spire in whorls that bulge, each narrower than the one before', () => {
+        for (const seed of SEEDS) {
+            // Lying level: one side of it, from its mouth to its tip
+            const faces = spire(seeded(seed), [0, 0], { long: 15, wide: 6, tilt: 0 });
+            const side = new Map(faces.flat().flatMap(([x, y, out]) => (out === 0 && y > 0 ? [[x, y]] : [])));
+            const line = [...side].toSorted(([one], [other]) => one - other).map(([, y]) => y);
+            const bulges = line.filter((y, at) => y > (line[at - 1] ?? y) && y > (line[at + 1] ?? y));
+            expect([4, 5], `${seed}`).toContain(bulges.length);
+            expect(bulges).toEqual(bulges.toSorted((one, other) => other - one));
+        }
+    });
+
+    it('carry a snail’s shell on its foot, and root a seahorse’s fins in its back', () => {
+        for (const [at, model] of of('snail').entries()) {
+            const lowest = partOf(model, 0, 'body')
+                .flatMap(({ points }) => points)
+                .reduce((low, point) => (point[1] > low[1] ? point : low));
+            const [top] = spanOf(partOf(model, 0, 'under'), 0, lowest[0])!;
+            expect(lowest[1], `${at}`).toBeGreaterThanOrEqual(top);
+        }
+        // Its fins lie under the rest: drawn first
+        for (const [at, model] of of('seahorse').entries())
+            for (const { points } of partOf(model, 0, 'under').slice(0, 2)) {
+                const root = points.reduce((most, point) => (point[0] > most[0] ? point : most));
+                const [back] = spanOf(partOf(model, 0, 'body'), 1, root[1])!;
+                expect(root[0], `${at}`).toBeGreaterThanOrEqual(back);
+            }
+    });
+
     it('leave some of a bottle’s chances to chance: corked or open, a drink, a message or nothing in it', () => {
         for (const tint of ['cork', 'drink', 'paper'] as const) {
             expect(holds(tint), tint).toBeGreaterThan(2);
@@ -161,11 +214,51 @@ describe('the seabed’s low poly models', () => {
         }
     });
 
-    it('grow with the size told: corals, sea fans, sponge tubes and flowers', () => {
-        for (const make of [garden.coral, garden.seaFan, garden.tubes, garden.seaFlowers]) {
+    it('grow with the size told: corals, sea fans, sponge tubes, flowers and grass', () => {
+        for (const make of [garden.coral, garden.seaFan, garden.tubes, garden.seaFlowers, grass]) {
             expect(tall(make, 0.5)).toBeGreaterThan(tall(make, 0) * 1.1);
             expect(tall(make, 1)).toBeGreaterThan(tall(make, 0.5) * 1.1);
         }
+    });
+
+    it('grow kelp as high as told, a little over it by its last leaf, in one leaf’s colour near and another far', () => {
+        for (const seed of SEEDS)
+            for (const rows of [4, 9, 14])
+                for (const [isFar, tint] of [
+                    [false, 'leaf'],
+                    [true, 'farLeaf']
+                ] as const) {
+                    const model = kelp(seeded(seed), rows * GRID.line, isFar);
+                    expect(model.poses[0].high).toBeGreaterThan(rows * GRID.line);
+                    expect(model.poses[0].high).toBeLessThan((rows + 1.5) * GRID.line);
+                    expect(new Set(tintsIn(model, 0))).toEqual(new Set([tint]));
+                    // Its foot in the middle of its box, which the page leans it from
+                    const [left, right] = spanOf(model.poses[0].faces, 1, model.poses[0].high - 0.5)!;
+                    expect((left + right) / 2).toBeCloseTo(model.poses[0].wide / 2, 0);
+                }
+    });
+
+    it('grow leaves all the way up a stalk of kelp', () => {
+        for (const seed of SEEDS) {
+            const [{ high, faces }] = kelp(seeded(seed), 14 * GRID.line, false).poses;
+            // In each third of its height, wider somewhere than any stalk is thick
+            for (const third of [0, 1, 2]) {
+                const widths = Array.from({ length: 20 }, (_, at) => {
+                    const [left, right] = spanOf(faces, 1, 1 + ((third + at / 20) / 3) * (high - 2))!;
+                    return right - left;
+                });
+                expect(Math.max(...widths), `${seed}, ${third}`).toBeGreaterThan(5);
+            }
+        }
+    });
+
+    it('grow more blades in the largest tuft of grass than in any of the smallest, not always as many', () => {
+        // As many faces to each blade
+        const [smallest, largest] = [0, 1].map((size) =>
+            SEEDS.map((seed) => grass(seeded(seed), size).poses[0].faces.length)
+        );
+        expect(Math.min(...largest!)).toBeGreaterThan(Math.max(...smallest!));
+        for (const counts of [smallest, largest]) expect(new Set(counts).size).toBeGreaterThan(1);
     });
 
     it('raise a worm’s plume over a tube as many rows high as told', () => {
@@ -188,9 +281,10 @@ describe('the seabed’s low poly models', () => {
                 const lean = tip!.points[0]![0] - solid.wide / 2;
                 expect(Math.abs(at), `${seed} ${i}`).toBeLessThan(body.wide / 2);
                 if (Math.abs(angles[i]!) > 8) expect(Math.sign(lean), `${seed} ${i}`).toBe(Math.sign(angles[i]!));
-                // Its foot in the middle of its box's foot
-                const feet = solid.faces.flatMap(({ points }) => points).filter(([, y]) => y > solid.high - 1);
-                expect(feet.length, `${seed} ${i}`).toBeGreaterThan(0);
+                // Its foot, from side to side, over the middle of its box's: what the page turns it round
+                const [left, right] = spanOf(solid.faces, 1, solid.high - 0.01)!;
+                expect(left, `${seed} ${i}`).toBeLessThan(solid.wide / 2 + 0.1);
+                expect(right, `${seed} ${i}`).toBeGreaterThan(solid.wide / 2 - 0.1);
             });
         }
     });

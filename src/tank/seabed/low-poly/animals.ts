@@ -1,8 +1,8 @@
 // The seabed's animals in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a crab, a hermit crab, a shrimp, a snail,
 // a seahorse, each drawn from rules and ranges (docs/adr/0030-the-decor-is-generated-from-rules.md), its poses as many
 // as in pixels (src/tank/seabed/figures.ts), so it lives the same way. Pure: no page.
-import { cap, facesOf, limb, mesh, moved, near, ring, roundAt } from '../../low-poly/solids.ts';
-import type { Point } from '../../low-poly/solids.ts';
+import { cap, facesOf, limb, mesh, moved, near, placeAt, ring, roundAt } from '../../low-poly/solids.ts';
+import type { Place, Point } from '../../low-poly/solids.ts';
 import { drawCount, drawOne, drawWeighted, within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
 import { eye, framed, strip } from './model.ts';
@@ -14,13 +14,14 @@ import { coil, spire } from './shells.ts';
 const SIDES = [-1, 1] as const;
 
 /** A crab: how high its middle is; its body, half as wide and as high as this; how many legs a side; its claws, how
- * long, how much longer the larger one is, how wide they open and how high they are held as it walks, and as it stops;
- * how high its eyes stand; how far a foot moves in a step; how large it is, beside all this. */
+ * long, how much longer the larger one is, how thick each finger, how far of their opening their tips bend back; how
+ * wide they open and how high they are held as it walks, and as it stops; how high its eyes stand; how far a foot
+ * moves in a step; how large it is, beside all this. */
 const CRAB = {
     up: 8,
     body: { half: [7.5, 9.5], high: [7, 8.5] },
     legs: [3, 4],
-    claw: { long: 5.4, larger: 1.25, thick: [1.75, 1.25] },
+    claw: { long: 5.4, larger: 1.25, thick: [1.75, 1.25], bent: 0.7 },
     walking: { open: [0.2, 0.4], lift: [0, 1.5] },
     stopped: { open: [0.7, 1], lift: [4.5, 7.5] },
     stalk: [2, 3],
@@ -64,14 +65,10 @@ export function crab(random: Random): Model {
             // Its two fingers, bent toward each other, the outer one thinner
             const fingers = [-1, 1].flatMap((way, at) => {
                 const from = -Math.PI / 2 - side * 0.15 + way * side * open;
-                const tip = from - way * side * 0.55;
+                const tip = from - way * side * open * CRAB.claw.bent;
                 const thick = CRAB.claw.thick[at]!;
                 return limb(
-                    [
-                        wrist,
-                        [wrist[0] + Math.cos(from) * long * 0.55, wrist[1] + Math.sin(from) * long * 0.55],
-                        [wrist[0] + Math.cos(tip) * long, wrist[1] + Math.sin(tip) * long]
-                    ],
+                    [wrist, placeAt(wrist, from, long * 0.55), placeAt(wrist, tip, long)],
                     [1.3 * size, thick * size, 0.2]
                 );
             });
@@ -128,7 +125,7 @@ const HERMIT = {
 } as const;
 
 /** A point of a hermit crab's claw, `long` from its elbow at this angle. */
-const clawAt = (angle: number, long: number) => [6.4 + Math.cos(angle) * long, -4.4 + Math.sin(angle) * long] as const;
+const clawAt = (angle: number, long: number) => placeAt([6.4, -4.4], angle, long);
 
 /** A hermit crab peeking out of its shell, facing right, then gone into it, the shell down on the sand, a claw across
  * its mouth. */
@@ -218,18 +215,16 @@ export function shrimp(random: Random): Model {
     const { bend: bends, lift, rests } = drawWeighted<(typeof SHRIMP.kinds)[number]>(random, SHRIMP.kinds);
     const count = drawCount(random, SHRIMP.plates);
     const [bend, thick] = [within(random, bends), within(random, SHRIMP.thick)];
-    const line: [number, number][] = [[0, 0]];
+    const line: Place[] = [[0, 0]];
     let angle = -bend * lift;
     for (let at = 0; at < count; at++) {
         angle += bend / count;
-        const [x, y] = line[at]!;
-        line.push([x + (Math.cos(angle) * SHRIMP.long) / count, y + (Math.sin(angle) * SHRIMP.long) / count]);
+        line.push(placeAt(line[at]!, angle, SHRIMP.long / count));
     }
     const widths = line.map((_, at) => thick * (at ? 1.08 - 0.62 * (at / count) : 0.92));
     const end = line.at(-1)!;
     const tail = [-0.55, 0, 0.55].flatMap((turn) => {
-        const along = (long: number) =>
-            [end[0] + Math.cos(angle + turn) * long, end[1] + Math.sin(angle + turn) * long] as const;
+        const along = (long: number) => placeAt(end, angle + turn, long);
         return facesOf(turn ? 'body' : 'under', limb([end, along(3), along(5.4)], [0.6, 1.2, 0.3]));
     });
     const seams = line.slice(1, -1).flatMap(([x, y], at) => {
@@ -355,7 +350,7 @@ export function snail(random: Random): Model {
                   from: within(random, SNAIL.from),
                   way: drawOne(random, SIDES)
               })
-            : spire(random, [3.4, -7.6], {
+            : spire(random, [3.4, -6.4], {
                   long: within(random, SNAIL.spire.long),
                   wide: SNAIL.spire.wide,
                   tilt: Math.PI + within(random, SNAIL.spire.tilt)
@@ -390,23 +385,23 @@ export function seahorse(random: Random): Model {
     const [belly, lean] = [within(random, SEAHORSE.belly), within(random, SEAHORSE.lean)];
     const [curl, round] = [within(random, SEAHORSE.curl.across), within(random, SEAHORSE.curl.round)];
     const end = -9 + within(random, SEAHORSE.tail);
-    const line: (readonly [number, number])[] = [
+    const line: Place[] = [
         [1.2, -26.4],
         [within(random, SEAHORSE.shoulder), -22.6],
         [-0.8, -18],
         [0.8 + lean, -13.6],
         [-0.8, -9],
         // Its tail curls forward, tighter and tighter
-        ...Array.from({ length: CURL }, (_, at) => {
-            const [x, y] = roundAt([-2 + curl, end], Math.PI - (at * round) / (CURL - 1), curl * (1 - 0.14 * at));
-            return [x, y] as const;
-        })
+        ...Array.from({ length: CURL }, (_, at) =>
+            placeAt([-2 + curl, end], Math.PI - (at * round) / (CURL - 1), curl * (1 - 0.14 * at))
+        )
     ];
     const widths = [2, 1.9, belly * 0.72, belly * 0.9, 2.5, 1.8, 1.4, 1.15, 0.9, 0.4];
+    // Rooted in its back, however it leans
     const fins = [0, 1].map((which): Point[] => [
-        [-3 - 0.3 * which, -18 + which * 3, 0],
+        [0, -18 + which * 3, 0],
         [-3 - within(random, SEAHORSE.fin), -17.6 + which * 3, 0],
-        [-3, -14.6 + which * 2.6, 1]
+        [0, -14.6 + which * 2.6, 1]
     ]);
     const plates = line.slice(2, 6).flatMap(([x, y], at) => {
         const wide = widths[at + 2]!;

@@ -263,7 +263,12 @@ test.describe('a first visit', () => {
             const hint = page.locator('.hint');
             await expect(hint).toBeVisible();
             for (const open of [true, false]) {
-                if (!open) await page.locator('.hint-close').tap();
+                if (!open) {
+                    await page.locator('.hint-close').tap();
+                    // WebKit's tap leaves a mouse where it was, which no phone has: a fish there, once the hint is
+                    // gone, would show its card
+                    await page.mouse.move(0, 0);
+                }
                 await expect(hint).toBeVisible({ visible: open });
                 const touched = await touchEach(page, async (card, at) => {
                     await expect(card, `hint ${open ? 'open' : 'away'}, a fish at ${at}`).toBeVisible();

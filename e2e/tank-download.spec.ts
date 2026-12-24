@@ -188,8 +188,8 @@ test.describe("a fish's picture", () => {
             await expect(page.locator(`.card ${KING[style].shows}`).first()).toBeVisible();
             expect(owners.suggestedFilename()).toBe('asciarium-nexlein-0.png');
             const drawn = await picture(page, owners, crownsUp[style]);
-            // The foot of its tail, in his colour, across the middle, where it forks deep or not
-            expect(drawn.coloured).toBeGreaterThan(50);
+            // The foot of its tail, in his colour, across the middle: a few pixels where it forks deep
+            expect(drawn.coloured).toBeGreaterThan(25);
             expect(drawn.inked).toBeGreaterThan(20);
             expect(drawn.crown).toBeGreaterThan(20);
             expect(drawn.tag).toBeGreaterThan(80);

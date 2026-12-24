@@ -218,6 +218,24 @@
     text-shadow: 0 0 5px var(--kelp-dark);
 }
 
+/* A stalk in low poly (src/tank/draw/decor.ts), its foot where its characters' would be; a front one out of focus as
+   its characters are */
+.kelp > svg {
+    display: block;
+}
+
+.kelp-front > svg {
+    opacity: 0.8;
+    filter: blur(2.5px);
+}
+
+@media (forced-colors: active) {
+    /* Sharp there, as its characters are, which lose their shadow */
+    .kelp-front > svg {
+        filter: none;
+    }
+}
+
 .kelp-front-1 {
     left: 24px;
 }

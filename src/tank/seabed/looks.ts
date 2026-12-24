@@ -20,7 +20,13 @@ import type { Figure } from './pixels.ts';
 export type Thing = Figure | Model;
 
 /** The colours of a model, by the names its faces give them. */
-type Paints = Readonly<Record<Tint, Paint>>;
+export type Paints = Readonly<Record<Tint, Paint>>;
+
+/** A drawing in low poly, and what paints it. */
+export interface Painted {
+    solid: Solid<Tint>;
+    paints: Paints;
+}
 
 /** A thing as one floor draws it: its colours, whether it is turned to face the other way, and how much of its foot is
  * under the sand, in rows of pixels or in a model's own units. */
@@ -53,8 +59,8 @@ export function facesLeft({ thing, turned }: Look): boolean {
 }
 
 /** A pose of a look, turned if it is, without what of it is under the sand, on whose line it stands as cut: in pixels,
- * or a solid and its paints. */
-export function pose(look: Look, index = 0): Pixels | { solid: Solid<Tint>; paints: Paints } {
+ * or in low poly. */
+export function pose(look: Look, index = 0): Pixels | Painted {
     const { turned, sunk } = look;
     return 'palette' in look
         ? { rows: rowsOf(look.thing, index, turned, sunk), palette: look.palette }

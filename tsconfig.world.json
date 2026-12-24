@@ -38,6 +38,7 @@
         "src/tank/seabed/looks.ts",
         "src/tank/seabed/low-poly/animals.ts",
         "src/tank/seabed/low-poly/garden.ts",
+        "src/tank/seabed/low-poly/landscape.ts",
         "src/tank/seabed/low-poly/model.ts",
         "src/tank/seabed/low-poly/motifs.ts",
         "src/tank/seabed/low-poly/shells.ts",

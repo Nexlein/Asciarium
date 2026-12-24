@@ -43,6 +43,7 @@ test('each visit draws the stalks, the rays and the surface anew, the stalks dra
                 stalks: [...document.querySelectorAll<HTMLElement>('.kelp-far, .kelp-front')].map(
                     ({ textContent, style }) => `${style.left}|${textContent}`
                 ),
+                facets: document.querySelectorAll('.kelp .facet').length,
                 rays: [...document.querySelectorAll<HTMLElement>('.ray')].map(({ style }) => style.cssText),
                 surface: document.querySelector('.tank-wave')!.textContent.slice(0, 28)
             }))
@@ -51,6 +52,9 @@ test('each visit draws the stalks, the rays and the surface anew, the stalks dra
     const [one, other] = looks;
     for (const part of ['stalks', 'rays', 'surface'] as const) expect(one![part], part).not.toEqual(other![part]);
     for (const stalk of one!.stalks) expect(stalk.split('|')[1]).toMatch(/^[()[\]{}\n]+$/);
+    // The other visit's in low poly
+    expect(one!.facets).toBe(0);
+    expect(other!.facets).toBeGreaterThan(4);
 });
 
 test('the decor’s stalks keep their line height under the visitor’s text spacing', async ({ page }) => {

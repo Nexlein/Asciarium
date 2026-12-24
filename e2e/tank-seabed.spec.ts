@@ -9,7 +9,9 @@ import { QUIET, TEXT_SPACING, addRules, seedRandom } from './tank.ts';
 
 /** A fixed draw whose floor holds something of every style on a wide screen, whatever its font's width: things and
  * motifs in pixels and in low poly. */
-const EVERY_STYLE = 0.49;
+const EVERY_STYLE = 0.35;
+/** A rock in low poly, the one drawing stretched to its columns' width on the page. */
+const CUT_ROCK = '.seabed > svg[preserveAspectRatio="none"]';
 
 /** The seabed's characters, as text; how many columns its rows hold, how wide they are drawn, and how wide the floor's
  * plane is. */
@@ -38,29 +40,37 @@ test("the seabed takes the page's own floor's place, and its sand runs on under 
 });
 
 test('the sand comes up to the rocks: no strip of water under them', async ({ page }) => {
-    // Wide enough for this seed to draw rocks, on a phone's project too
+    // Wide enough for these seeds to draw rocks, on a phone's project too: in characters, then in low poly
     await page.setViewportSize({ width: 1280, height: 800 });
-    await seedRandom(page, 0.37);
-    await page.goto('/');
-    await expect(page.locator('.seabed-ground')).toBeAttached();
-    const gaps = await page.evaluate(() => {
-        const sand = document.querySelector('.seabed-ground')!;
-        const box = sand.getBoundingClientRect();
-        // The outline it is cut to: "polygon(0px 120px, 3.6px 84px, ...)"
-        const outline = [...getComputedStyle(sand).clipPath.matchAll(/([\d.]+)px ([\d.]+)px/g)].map(([, x, y]) => ({
-            x: box.x + Number(x),
-            y: box.y + Number(y)
-        }));
-        return [...document.querySelectorAll('.seabed-rock')].map((rock) => {
-            const { left, right, bottom } = rock.getBoundingClientRect();
-            const under = outline.filter(({ x }) => x > left && x < right).map(({ y }) => y);
-            // Level under a rock, but for its last column on either side; no outline read is no answer
-            return under.length ? Math.max(...under) - bottom : Number.NaN;
-        });
-    });
-    expect(gaps.length).toBeGreaterThan(0);
-    for (const gap of gaps) expect(gap).toBeLessThanOrEqual(0.5);
+    for (const [value, rocks] of [
+        [0.375, '.seabed-rock'],
+        [0.05, CUT_ROCK]
+    ] as const) {
+        await seedRandom(page, value);
+        await page.goto('/');
+        await expect(page.locator('.seabed-ground')).toBeAttached();
+        const gaps = await page.evaluate(gapsUnder, rocks);
+        expect(gaps.length, rocks).toBeGreaterThan(0);
+        for (const gap of gaps) expect(gap, rocks).toBeLessThanOrEqual(0.5);
+    }
 });
+
+/** How far below each rock the sand under it starts, in pixels. */
+function gapsUnder(rocks: string): number[] {
+    const sand = document.querySelector('.seabed-ground')!;
+    const box = sand.getBoundingClientRect();
+    // The outline it is cut to: "polygon(0px 120px, 3.6px 84px, ...)"
+    const outline = [...getComputedStyle(sand).clipPath.matchAll(/([\d.]+)px ([\d.]+)px/g)].map(([, x, y]) => ({
+        x: box.x + Number(x),
+        y: box.y + Number(y)
+    }));
+    return [...document.querySelectorAll(rocks)].map((rock) => {
+        const { left, right, bottom } = rock.getBoundingClientRect();
+        const under = outline.filter(({ x }) => x > left && x < right).map(({ y }) => y);
+        // Level under a rock, but for its last column on either side; no outline read is no answer
+        return under.length ? Math.max(...under) - bottom : Number.NaN;
+    });
+}
 
 test('one seed draws one floor; another seed, another', async ({ page }) => {
     await seedRandom(page, 0.5);
@@ -240,7 +250,7 @@ test('a motif draws its tones lighter and darker, and in forced colours all in i
         page.evaluate(() =>
             [...document.querySelectorAll<SVGSVGElement>('.seabed svg.motif, .seabed-sediment svg.motif')].map(
                 (motif) => ({
-                    isCut: motif.classList.contains('motif-facets'),
+                    isFacets: motif.classList.contains('motif-facets'),
                     colour: getComputedStyle(motif).color,
                     fills: [...new Set([...motif.querySelectorAll('path')].map((path) => getComputedStyle(path).fill))]
                 })
@@ -249,7 +259,7 @@ test('a motif draws its tones lighter and darker, and in forced colours all in i
     await page.goto('/');
     await expect(page.locator('.seabed svg.motif').first()).toBeAttached();
     for (const style of [false, true])
-        expect((await fills()).some(({ isCut, fills: tones }) => isCut === style && tones.length > 1)).toBe(true);
+        expect((await fills()).some(({ isFacets, fills: tones }) => isFacets === style && tones.length > 1)).toBe(true);
     await page.emulateMedia({ forcedColors: 'active' });
     await expect
         .poll(async () => (await fills()).filter(({ colour, fills: tones }) => tones.join() !== colour))
@@ -300,28 +310,37 @@ test('low poly is drawn as flat faces, a pixel a unit, closed by lines of their 
     await page.goto('/');
     await expect(page.locator('.seabed .facet').first()).toBeAttached();
     const drawings = () =>
-        page.evaluate(() =>
-            [...document.querySelectorAll<SVGSVGElement>('.seabed svg:has(> .facet)')].map((svg) => {
-                const [, , across, down] = svg.getAttribute('viewBox')!.split(' ').map(Number);
-                const paths = [...svg.querySelectorAll<SVGPathElement>('.facet')];
-                const styles = paths.map((path) => getComputedStyle(path));
-                return {
-                    scale: [Number(svg.getAttribute('width')) / across!, Number(svg.getAttribute('height')) / down!],
-                    hidden: svg.getAttribute('aria-hidden'),
-                    rendering: getComputedStyle(svg).shapeRendering,
-                    shapes: paths.every((path) => /^(M[\d. -]+(L[\d. -]+){2,}z)+$/.test(path.getAttribute('d')!)),
-                    closed: styles.every(({ fill, stroke }) => fill === stroke),
-                    fills: styles.map(({ fill }) => fill),
-                    inks: styles.map((style) => ({
-                        share: style.getPropertyValue('--text-share'),
-                        fill: style.fill
-                    }))
-                };
-            })
+        page.evaluate(
+            (rock) =>
+                [...document.querySelectorAll<SVGSVGElement>('.seabed svg:has(> .facet)')].map((svg) => {
+                    const [, , across, down] = svg.getAttribute('viewBox')!.split(' ').map(Number);
+                    const paths = [...svg.querySelectorAll<SVGPathElement>('.facet')];
+                    const styles = paths.map((path) => getComputedStyle(path));
+                    const isRock = svg.matches(rock);
+                    return {
+                        isRock,
+                        // A rock's width follows its columns'; the rest of it is as drawn
+                        scale: [
+                            isRock ? 1 : Number(svg.getAttribute('width')) / across!,
+                            Number(svg.getAttribute('height')) / down!
+                        ],
+                        hidden: svg.getAttribute('aria-hidden'),
+                        rendering: getComputedStyle(svg).shapeRendering,
+                        shapes: paths.every((path) => /^(M[\d. -]+(L[\d. -]+){2,}z)+$/.test(path.getAttribute('d')!)),
+                        closed: styles.every(({ fill, stroke }) => fill === stroke),
+                        fills: styles.map(({ fill }) => fill),
+                        inks: styles.map((style) => ({
+                            share: style.getPropertyValue('--text-share'),
+                            fill: style.fill
+                        }))
+                    };
+                }),
+            CUT_ROCK
         );
     const night = await drawings();
-    // Creatures, a reef's or a garden's pieces, an anemone's tentacles, eyes: several of them
+    // Creatures, a reef's or a garden's pieces, an anemone's tentacles, eyes: several of them; a rock too
     expect(night.length).toBeGreaterThan(5);
+    expect(night.some(({ isRock }) => isRock)).toBe(true);
     for (const { scale, hidden, rendering, shapes, closed, fills } of night) {
         expect(scale).toEqual([1, 1]);
         expect(hidden).toBe('true');
@@ -384,29 +403,36 @@ test.describe('with reduced motion', () => {
             await seedRandom(page, value);
             await page.goto('/');
             await expect(page.locator('.seabed-grid')).toBeAttached();
-            const feet = await page.evaluate(() => {
+            const feet = await page.evaluate((rock) => {
                 // Hit-tests the floor's shapes, which the page leaves to the pointer's way otherwise
                 for (const element of document.querySelectorAll<HTMLElement>('.seabed *'))
                     element.style.pointerEvents = 'auto';
-                const shapes = '.seabed-ground, .seabed-rock';
-                const solid = (x: number, y: number) =>
-                    document.elementsFromPoint(x, y).some((element) => element.matches(shapes));
+                const rocks = `.seabed-rock, ${rock} > .facet`;
+                const solids = (x: number, y: number) =>
+                    document.elementsFromPoint(x, y).filter((shape) => shape.matches(`.seabed-ground, ${rocks}`));
                 const width = document.documentElement.clientWidth;
-                return [
-                    ...document.querySelectorAll(
-                        '.seabed > svg:not(.seabed-seahorse), .seabed-shrimp > :first-child, .seabed-chest > :first-child'
-                    )
-                ]
-                    .map((element) => element.getBoundingClientRect())
-                    .filter(({ left, right }) => left >= 0 && right <= width)
-                    .map(({ left, right, bottom }) => {
-                        const xs = [left + 4, (left + right) / 2, right - 4];
-                        return {
-                            under: xs.every((x) => solid(x, bottom + 6)),
-                            over: xs.some((x) => solid(x, bottom - 2))
-                        };
-                    });
-            });
+                return (
+                    [
+                        ...document.querySelectorAll(
+                            `.seabed > svg:not(.seabed-seahorse, .sb-sway, ${rock}), .seabed-shrimp > :first-child, .seabed-chest > :first-child`
+                        )
+                    ]
+                        .map((element) => element.getBoundingClientRect())
+                        .filter(({ left, right }) => left >= 0 && right <= width)
+                        // Worms and corals on a rock root in it
+                        .filter(
+                            ({ left, right, bottom }) =>
+                                !solids((left + right) / 2, bottom + 6).some((shape) => shape.matches(rocks))
+                        )
+                        .map(({ left, right, bottom }) => {
+                            const xs = [left + 4, (left + right) / 2, right - 4];
+                            return {
+                                under: xs.every((x) => solids(x, bottom + 6).length),
+                                over: xs.some((x) => solids(x, bottom - 2).length)
+                            };
+                        })
+                );
+            }, CUT_ROCK);
             for (const foot of feet) expect(foot).toEqual({ under: true, over: false });
             checked += feet.length;
         }

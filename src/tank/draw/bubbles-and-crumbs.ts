@@ -1,7 +1,7 @@
 // The world's bubbles and crumbs drawn into the page: one <span> each, in characters, in pixel art
 // (docs/adr/0032-ascii-and-pixel-art-mixed.md) or in low poly (docs/adr/0076-low-poly-on-the-seabed.md), written only
 // when its look changes.
-import * as cut from '../low-poly/motifs.ts';
+import * as facetMotifs from '../low-poly/motifs.ts';
 import { motifFacets } from '../low-poly/svg.ts';
 import * as motifs from '../pixel-art/motifs.ts';
 import { motifArt } from '../pixel-art/svg.ts';
@@ -39,7 +39,9 @@ function inFacets(): BubbleDrawing {
         const size = GLYPHS.round.indexOf(glyph);
         const random = seeded(seed);
         element.replaceChildren(
-            motifFacets(size < 0 ? cut.pop(random) : cut.bubble(random, RADIUS.least + RADIUS.more * size))
+            motifFacets(
+                size < 0 ? facetMotifs.pop(random) : facetMotifs.bubble(random, RADIUS.least + RADIUS.more * size)
+            )
         );
     };
 }
@@ -107,7 +109,7 @@ export function crumbDrawer(plane: HTMLElement, mix: Mix): (crumbs: readonly Cru
             element.className = 'crumb';
             const style = styleOf(mix, Math.random, STYLES);
             if (style === 'pixel') element.append(motifArt(motifs.crumb(Math.random)));
-            else if (style === 'facets') element.append(motifFacets(cut.crumb(Math.random)));
+            else if (style === 'facets') element.append(motifFacets(facetMotifs.crumb(Math.random)));
             else {
                 element.textContent = crumb.glyph;
                 element.style.setProperty('--size', crumb.size.toFixed(2));

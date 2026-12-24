@@ -1,8 +1,8 @@
 // The seabed's shells in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a coil and a spire, on a back or on the
 // sand, a clam, a scallop, a cockle, a sea urchin, and pebbles, each drawn from rules and ranges
 // (docs/adr/0030-the-decor-is-generated-from-rules.md). Pure: no page.
-import { cap, facesOf, limb, mesh, near, quad, ring, roundAt } from '../../low-poly/solids.ts';
-import type { Point } from '../../low-poly/solids.ts';
+import { cap, facesOf, limb, mesh, near, placeAt, quad, ring, roundAt } from '../../low-poly/solids.ts';
+import type { Place, Point } from '../../low-poly/solids.ts';
 import { drawCount, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import { framed } from './model.ts';
@@ -17,7 +17,7 @@ const COIL = { turns: [1.5, 1.9], each: 7, closes: 0.9, thick: 0.36, thins: 0.72
  * other, over a dome that fills it. */
 export function coil(
     random: Random,
-    [x, y]: readonly [number, number],
+    [x, y]: Place,
     { across, from, way }: { across: number; from: number; way: 1 | -1 }
 ): Point[][] {
     const turns = within(random, COIL.turns);
@@ -26,7 +26,7 @@ export function coil(
     const line = shares.map((share) => {
         const angle = from + way * share * turns * 2 * Math.PI;
         const far = across * (1 - share) ** COIL.closes * 0.7;
-        return [x + Math.cos(angle) * far, y + Math.sin(angle) * far] as const;
+        return placeAt([x, y], angle, far);
     });
     const widths = shares.map((share) => Math.max(0.6, across * COIL.thick * (1 - share * COIL.thins)));
     const dome = cap(ring(random, [x, y, 0], { across: across * 0.86, sides: 8 }), [x, y, 4]);
@@ -40,7 +40,7 @@ const SPIRE = { whorls: [4, 5], thins: [0.66, 0.74], slant: 0.16 } as const;
 type Along = (along: number, across: number, out?: number) => Point;
 
 /** A shell's axis from this point, `tilt` radians round from pointing right. */
-const axisOf = ([x, y]: readonly [number, number], tilt: number): Along => {
+const axisOf = ([x, y]: Place, tilt: number): Along => {
     const [cos, sin] = [Math.cos(tilt), Math.sin(tilt)];
     return (along, across, out = 0) => [x + cos * along - sin * across, y + sin * along + cos * across, out];
 };
@@ -48,7 +48,7 @@ const axisOf = ([x, y]: readonly [number, number], tilt: number): Along => {
 /** A spire from the middle of its mouth to its tip, `long`, `wide` either side at its first whorl, which bulge. */
 export function spire(
     random: Random,
-    middle: readonly [number, number],
+    middle: Place,
     { long, wide, tilt }: { long: number; wide: number; tilt: number }
 ): Point[][] {
     const at = axisOf(middle, tilt);
@@ -70,9 +70,10 @@ export function spire(
                 at(end + side * slant * 0.6, side * last)
             ] as const;
         const ridge = [at(start, 0, half * 0.6), at(bulge, 0, half * 1.05), at(end, 0, next * 0.6)] as const;
+        const sides = [edge(-1), edge(1)];
         from = end;
         half = next;
-        return [edge(-1), edge(1)].flatMap((side) =>
+        return sides.flatMap((side) =>
             quad(side[0], side[1], ridge[1], ridge[0]).concat(quad(side[1], side[2], ridge[2], ridge[1]))
         );
     });
@@ -113,7 +114,7 @@ const FAN = { uneven: [0.9, 1], between: 0.92 } as const;
  * middle, `rise` out of it. */
 export function fan(
     random: Random,
-    hinge: readonly [number, number],
+    hinge: Place,
     { across, spread, ribs, rise }: { across: number; spread: number; ribs: number; rise: number }
 ): Point[][] {
     const at = (angle: number, far: number, out = 0) => roundAt(hinge, angle - Math.PI / 2, far, out);
@@ -231,8 +232,8 @@ export function clam(random: Random): Model {
     const inside: Faces = [
         ...facesOf('deep', [
             [
-                [-half + 1, -low + deep, 0],
-                [half - 1, -low + deep, 0],
+                [-half * 0.75, -low + deep, 0],
+                [half * 0.75, -low + deep, 0],
                 [half - 2, -low - gape - 1, 0],
                 [-half + 2, -low - gape - 1, 0]
             ]
