@@ -16,13 +16,18 @@ export const wait = (milliseconds: number): Promise<void> =>
 export const fontIn = (font: string, characters: string, overdue: Promise<void> = wait(FONT_WAIT)): Promise<unknown> =>
     Promise.race([document.fonts.load(font, characters).catch(() => []), overdue]);
 
-/** Once the page is styled: loaded, or, a file of it still on its way when `overdue` is done, its stylesheets in. */
+/** Once the page is styled: loaded, or, from `overdue` on, as soon as its stylesheets are in, a file of it still on its
+ * way. */
 export const styledBy = (overdue: Promise<void>): Promise<void> =>
     new Promise((done) => {
         if (document.readyState === 'complete') done();
         else window.addEventListener('load', () => done(), { once: true });
         void overdue.then(() => {
-            const sheets = document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]');
-            if ([...sheets].every(({ sheet }) => sheet)) done();
+            const sheets = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')];
+            const check = () => {
+                if (sheets.every(({ sheet }) => sheet)) done();
+            };
+            for (const link of sheets) link.addEventListener('load', check);
+            check();
         });
     });

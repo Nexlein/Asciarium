@@ -102,6 +102,9 @@ function tankParts() {
     };
 }
 
+/** A letter and a box-drawing character: the seabed draws with both files of the font. */
+const SEABED_CHARACTERS = 'x\u2502';
+
 export function startTank(): void {
     const found = tankParts();
     if (!found) return;
@@ -354,7 +357,7 @@ export function startTank(): void {
         light?.recolour();
         light?.draw(world);
     });
-    relayoutOn(tank, words, layout);
+    const relayout = relayoutOn(tank, words, layout);
 
     // The planes and the card follow a mouse; a mouse over a fish, over its row in the list, or over its card, holds
     // it; a finger or a pen holds it with a tap. Not a fish on its way out, out of the cast already: it is let go
@@ -380,18 +383,22 @@ export function startTank(): void {
     // The light's glyphs need the font's width: measure once it is in, or with the fallback's if it fails. The styles
     // first: WebKit may run this before the stylesheet applies, and then knows no such font yet and finds the tank,
     // still unstyled, pages tall. The hues too read the theme from the stylesheet: filled then, before any fish draws.
-    // A box-drawing character with the letter: the seabed draws with both files of the font, so the first layout waits
-    // for both, and no line shows in a fallback's width before a second layout; past FONT_WAIT, the tank swims without
+    // The first layout waits for both files of the font, so no line shows in a fallback's width before a second layout;
+    // past FONT_WAIT, the tank swims without
     const overdue = wait(FONT_WAIT);
     const ready = styledBy(overdue)
         .then(() => {
             showHues();
-            return fontIn(FONT, 'x\u2502', overdue);
+            return fontIn(FONT, SEABED_CHARACTERS, overdue);
         })
         .then(() => {
             drawable = true;
             layout();
             wake();
+            // Not in yet: laid out again as soon as it is. `loadingdone` (loop.ts) waits for every file of the page's
+            // fonts, and another one may hang on
+            if (!document.fonts.check(FONT, SEABED_CHARACTERS))
+                void document.fonts.load(FONT, SEABED_CHARACTERS).then(relayout, () => {});
         });
     // The bar and the words come in with the camera, measured on their way: measured again once under the water, where
     // the hint may show

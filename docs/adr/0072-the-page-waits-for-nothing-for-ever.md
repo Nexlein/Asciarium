@@ -13,11 +13,11 @@ An audit before the launch looked for what a weak network, or a store down for a
 
 ## Decision
 
-| Point                  | Choice                                                                                                                                                                                                                                                                           |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The visitor's own fish | asked again as the list is: past the quick tries, slowly, for as long as the page stays open and shows (`src/tank/keep-loading.ts`). Still quietly: the tank works without                                                                                                       |
-| The font               | waited for `FONT_WAIT` at most from the page's start (`src/tank/font.ts`), if the stylesheet is in; then the tank is laid out in the fallback's width, and again once the font comes (`relayoutOn` in `src/tank/loop.ts`). A fish's picture waits as long for its own characters |
-| A new fish             | its request goes on when the visitor leaves the page (`keepalive`), as by the language link: the browser still takes the cookie, and the fish stays theirs                                                                                                                       |
+| Point                  | Choice                                                                                                                                                                                                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The visitor's own fish | asked again as the list is: past the quick tries, slowly, for as long as the page stays open and shows (`src/tank/keep-loading.ts`). Still quietly: the tank works without                                                                                                         |
+| The font               | waited for `FONT_WAIT` at most from the page's start (`src/tank/font.ts`), if the stylesheet is in; then the tank is laid out in the fallback's width, and again as soon as the font comes, whatever other file still hangs. A fish's picture waits as long for its own characters |
+| A new fish             | its request goes on when the visitor leaves the page (`keepalive`), as by the language link: the browser still takes the cookie, and the fish stays theirs. Firefox before 133 has no such request: left within that second, the cookie is lost there, as before                   |
 
 ## Consequences
 

@@ -3,12 +3,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FONT_WAIT, fontIn, styledBy, wait } from './font.ts';
 
+/** A stylesheet's link: its sheet once in. */
+class Link extends EventTarget {
+    sheet: object | null;
+    constructor(sheet: object | null) {
+        super();
+        this.sheet = sheet;
+    }
+}
+
 /** The page still loading: its stylesheets, each in or not, and the font's request, which the test ends. */
-let sheets: { sheet: object | null }[];
+let sheets: Link[];
 let font: PromiseWithResolvers<unknown[]>;
 beforeEach(() => {
     vi.useFakeTimers();
-    sheets = [{ sheet: {} }];
+    sheets = [new Link({})];
     font = Promise.withResolvers();
     vi.stubGlobal('window', new EventTarget());
     vi.stubGlobal('document', {
@@ -66,12 +75,25 @@ describe('the page styled', () => {
         const styled = watch(styledBy(wait(FONT_WAIT)));
         await vi.advanceTimersByTimeAsync(FONT_WAIT);
         expect(styled.done).toBe(true);
-        sheets = [{ sheet: {} }, { sheet: null }];
+        sheets = [new Link({}), new Link(null)];
         const bare = watch(styledBy(wait(FONT_WAIT)));
         await vi.advanceTimersByTimeAsync(10 * FONT_WAIT);
         expect(bare.done).toBe(false);
         window.dispatchEvent(new Event('load'));
         await vi.advanceTimersByTimeAsync(0);
         expect(bare.done).toBe(true);
+    });
+
+    it('is so past the wait as soon as the last stylesheet is in, a font still on its way', async () => {
+        const [first, last] = (sheets = [new Link(null), new Link(null)]) as [Link, Link];
+        const seen = watch(styledBy(wait(FONT_WAIT)));
+        for (const link of [first, last]) {
+            await vi.advanceTimersByTimeAsync(FONT_WAIT);
+            expect(seen.done).toBe(false);
+            link.sheet = {};
+            link.dispatchEvent(new Event('load'));
+        }
+        await vi.advanceTimersByTimeAsync(0);
+        expect(seen.done).toBe(true);
     });
 });
