@@ -118,8 +118,8 @@ describe('a pen on the water', () => {
 
 const tankWorld = () => createWorld(1, { left: 16, right: 800, top: 130, bottom: 500, surface: 30 });
 
-/** A mouse that comes over what is under it now, or leaves it. */
-const mouse = (type: 'pointerover' | 'pointerout') => Object.assign(new Event(type), { pointerType: 'mouse' });
+/** A mouse's event: it comes over what is under it now, leaves it, or moves there. */
+const mouse = (type: string) => Object.assign(new Event(type), { pointerType: 'mouse' });
 
 describe('a mouse that passes over the water', () => {
     const fish: Member = { fish: numbered(0), depth: 1, own: false, newest: false, hidden: false, reported: false };
@@ -146,27 +146,47 @@ describe('a mouse that passes over the water', () => {
         expect(hover.mock.calls).toEqual([[fish], [undefined]]);
     });
 
-    it('keeps the fish it holds as a creature passes between the two, until it leaves for the water', () => {
+    /** A mouse over a fish, which a creature then comes over. */
+    const crossed = () => {
         const tank = water();
         const passer = Object.assign(new FakeElement(), {
             closest: (selector: string) => (selector === '.passer' ? passer : null)
         });
         const hover = vi.fn();
-        const over = (target: EventTarget, type: 'pointerover' | 'pointerout', next?: EventTarget) => {
-            const event = Object.assign(mouse(type), { relatedTarget: next ?? null });
+        const on = (target: EventTarget, type: string, next?: EventTarget, aside = 0) => {
+            const event = Object.assign(mouse(type), {
+                relatedTarget: next ?? null,
+                clientX: 400 + aside,
+                clientY: 300
+            });
             Object.defineProperty(event, 'target', { value: target });
             tank.dispatchEvent(event);
         };
         const shown = Object.assign(new FakeElement(), { closest: () => null });
         const find: PointerHandlers['find'] = (target) => (target === shown ? fish : undefined);
         followPointer(tank, tankWorld(), { ...NO_FISH, hover, find });
-        over(shown, 'pointerover');
-        over(shown, 'pointerout', passer);
-        over(passer, 'pointerover');
+        on(shown, 'pointerover');
+        on(shown, 'pointerout', passer);
+        on(passer, 'pointerover');
+        return { tank, passer, hover, on };
+    };
+
+    it('keeps the fish it holds as a creature passes between the two, until it leaves for the water', () => {
+        const { tank, passer, hover, on } = crossed();
         vi.advanceTimersByTime(LEAVE_WAIT * 10);
         expect(hover.mock.calls).toEqual([[fish]]);
-        over(passer, 'pointerout', tank);
-        over(tank, 'pointerover');
+        on(passer, 'pointerout', tank);
+        on(tank, 'pointerover');
+        vi.advanceTimersByTime(LEAVE_WAIT);
+        expect(hover.mock.calls).toEqual([[fish], [undefined]]);
+    });
+
+    it('lets go of it once it moves on over that creature, not for a hand that shakes', () => {
+        const { passer, hover, on } = crossed();
+        on(passer, 'pointermove', undefined, 5);
+        vi.advanceTimersByTime(LEAVE_WAIT * 10);
+        expect(hover.mock.calls).toEqual([[fish]]);
+        on(passer, 'pointermove', undefined, 60);
         vi.advanceTimersByTime(LEAVE_WAIT);
         expect(hover.mock.calls).toEqual([[fish], [undefined]]);
     });

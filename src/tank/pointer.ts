@@ -19,6 +19,9 @@ const FINGER_REACH = 24;
 export const TAP_SLOP = 16;
 /** How long a mouse that left a fish has to reach its card, or another fish, before the fish swims on: milliseconds. */
 export const LEAVE_WAIT = 300;
+/** How far a mouse may move over a creature that came between it and its fish, in pixels, and still hold the fish: a
+ * hand shakes a little, past it the mouse has moved on. */
+const SHAKE = 24;
 /** The page's controls in the tank, the list of fish, the maker, the hint and a fish's card among them: they take their
  * own presses. */
 const CONTROLS = 'a, button, .fish-list, .fish-maker, .links-pane, .hint, .card';
@@ -123,8 +126,9 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     });
     // A mouse over a fish: over and out bubble up from it, so one listener sees every fish. Off every fish and card,
     // the fish swims on a moment later, counted from leaving them, unless the mouse comes to one before. Over the water
-    // too: a card hidden under the mouse (Escape) sends no out. A creature that passes between the two is no leaving:
-    // the mouse may not have moved
+    // too: a card hidden under the mouse (Escape) sends no out. A creature that passes between the two is no leaving,
+    // as long as the mouse stays where it was
+    let crossed: { x: number; y: number } | undefined;
     const leave = () => {
         leaving ??= window.setTimeout(() => {
             leaving = undefined;
@@ -141,6 +145,12 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     });
     tank.addEventListener('pointerout', (event) => {
         const { pointerType, relatedTarget: next } = event;
-        if (pointerType === 'mouse' && !isPasser(next) && !to.find(next)) leave();
+        if (pointerType !== 'mouse') return;
+        if (isPasser(next)) crossed = { x: event.clientX, y: event.clientY };
+        else if (!to.find(next)) leave();
+    });
+    tank.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse' || !crossed || !isPasser(event.target)) return;
+        if (Math.hypot(event.clientX - crossed.x, event.clientY - crossed.y) > SHAKE) leave();
     });
 }
