@@ -9,21 +9,30 @@ export const SITE_NAMES: readonly string[] = ['nexiein', 'asciarium'];
 /** Names nobody may take, nor dress up (N3xle1n, the-admin): the site's, its owner's and the site's old name, which
  * stays free in a host, as anyone's aquarium may have a site. */
 export const RESERVED_ANYWHERE: readonly string[] = [...SITE_NAMES, 'aquarium'];
-/** Reserved as a word only: "Badminton", "Downer", "Moderato" and "Staffy" stay free. The site's roles, in English and
- * French, so no fish passes for its staff. */
+/** Reserved as a word only: "Badminton", "Downer", "Moderato", "Staffy" and "Recreation" stay free. The site's roles,
+ * in English and French, plurals and feminines beside them, so no fish passes for its staff. */
 export const RESERVED_WORDS: readonly string[] = [
     'admin',
+    'admins',
     'owner',
+    'owners',
     'administrator',
+    'administrators',
     'administrateur',
+    'administrateurs',
     'administratrice',
     'proprietaire',
+    'proprietaires',
+    'proprio',
+    'proprios',
     'moderator',
     'moderators',
     'moderateur',
     'moderateurs',
     'moderatrice',
+    'moderation',
     'modo',
+    'modos',
     'mod',
     'mods',
     'staff',
@@ -31,7 +40,20 @@ export const RESERVED_WORDS: readonly string[] = [
     'officiel',
     'officielle',
     'support',
-    'webmaster'
+    'webmaster',
+    'webmasters',
+    'webmestre',
+    'webmestres',
+    'creator',
+    'creators',
+    'createur',
+    'createurs',
+    'creatrice',
+    'founder',
+    'founders',
+    'fondateur',
+    'fondateurs',
+    'fondatrice'
 ];
 
 /** Short words too strong to pass even inside another one ("fishfuck"), at the cost of a rare innocent name. Every

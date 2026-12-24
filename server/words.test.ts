@@ -254,7 +254,19 @@ describe('isRefusedName', () => {
         ['an official account, in French', 'Officielle'],
         ['an administrator in full', 'Administrator'],
         ['support', 'Support'],
-        ['the owner, in French', 'Propriétaire']
+        ['the owner, in French', 'Propriétaire'],
+        ['the owner, in French slang', 'Le Proprio'],
+        ['owners', 'Owners'],
+        ['administrators, short', 'Admins'],
+        ['the moderation, accents or not', 'La Modération'],
+        ['the webmaster, in French', 'Webmestre'],
+        ['the creator', 'The Creator'],
+        ['the creator, dressed up', 'Cr3at0r'],
+        ['the creator, in French', 'Créateur'],
+        ['the same, in the feminine', 'Créatrice'],
+        ['the founder', 'Founder'],
+        ['the founder, in French', 'Fondateur'],
+        ['the same, in the feminine', 'Fondatrice']
     ])('refuses %s: %s', (_label, name) => {
         expect(refused(name)).toBe(true);
     });
@@ -369,6 +381,16 @@ describe('isRefusedName', () => {
         ['Staffy'],
         ['Officer'],
         ['Supporter'],
+        ['Downers'],
+        ['Flounder'],
+        ['Foundation'],
+        ['Fondant'],
+        ['Creature'],
+        ['Créature'],
+        ['Creation'],
+        ['Recreation'],
+        ['Modern'],
+        ['Propriano'],
         ['Skilled Fish'],
         ['Flotteur'],
         ['La Flotte'],

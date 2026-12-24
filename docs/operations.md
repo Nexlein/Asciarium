@@ -224,7 +224,7 @@ Names in `.env.example`. Never in the repo, never in a preview ([ADR 0011](adr/0
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` (copy)        | the owner's moderation script                                 | the owner, from the Upstash console | his machine: `.env.local`, ignored by Git | a file                  |
 | `KV_URL`, `REDIS_URL`, `KV_REST_API_READ_ONLY_TOKEN` | nothing: the integration sets them, the code never reads them | the Marketplace integration         | Production                                | Secret (owner setup 13) |
 
-Generate each key with `openssl rand -base64 32`. Previews, local runs and tests use the in-memory store and fixed test keys; in Production, a missing required variable (all but `ASCIARIUM_COOKIE_KEY_PREVIOUS`) makes the API answer 500, and so does a run that holds one of the three keys without `VERCEL_ENV`: production with its [system variables](#vercel-settings) hidden ([ADR 0011](adr/0011-environments-and-local-api.md)).
+Generate each key with `openssl rand -base64 32`. Previews, local runs and tests use the in-memory store and fixed test keys; in Production, a required variable (all but `ASCIARIUM_COOKIE_KEY_PREVIOUS`) missing or badly pasted makes the API answer 500 (a key that is not base64, an Upstash token with a space, a quote or a line break inside), and so does a run that holds one of the three keys without `VERCEL_ENV`: production with its [system variables](#vercel-settings) hidden ([ADR 0011](adr/0011-environments-and-local-api.md)).
 
 ### Integration variables as Secret
 

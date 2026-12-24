@@ -47,6 +47,25 @@ describe('readSettings, production', () => {
         if (value) expect(result.problems[0]).not.toContain(value);
     });
 
+    // fetch would refuse some of these as a header, in an error that holds the whole token, which serve.ts logs
+    it.each([
+        ['a line break', 'made_UP\n4-tests='],
+        ['a line break of Windows', 'made_UP\r\n4-tests='],
+        ['a space', 'made_UP 4-tests='],
+        ['quotes around it', '"made_UP4-tests="']
+    ])('refuses to run with %s in the Upstash token, naming the variable and nothing of its value', (_label, token) => {
+        const result = readSettings({ ...production, KV_REST_API_TOKEN: token });
+        expect(result.ok ? [] : result.problems).toEqual([expect.stringMatching(/^KV_REST_API_TOKEN: /)]);
+        expect(JSON.stringify(result)).not.toMatch(/made_UP|4-tests/);
+    });
+
+    it.each([['made_UP4-tests='], ['made+UP/4.tests~=='], [' made_UP4-tests=\n']])(
+        'takes any token a request can carry, a line break or a space around it dropped: %j',
+        (token) => {
+            expect(readSettings({ ...production, KV_REST_API_TOKEN: token }).ok).toBe(true);
+        }
+    );
+
     it.each([['ASCIARIUM_COOKIE_KEY'], ['ASCIARIUM_FORM_KEY'], ['ASCIARIUM_IP_KEY']])(
         'refuses to run with %s as the only key set, naming the other two',
         (only) => {
