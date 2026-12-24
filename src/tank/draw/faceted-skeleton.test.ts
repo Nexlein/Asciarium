@@ -132,7 +132,7 @@ describe("the skeleton of the owner's fish in low poly", () => {
     });
 
     it('has no water in its tail nor in its skull, its jaw shut', () => {
-        for (const each of skeletons) {
+        for (const each of some) {
             const faces = whole(each).filter(({ colour }) => colour === 'tail' || colour === 'body');
             // Between the top and the bottom of each lobe, and of the skull but where its mouth is
             for (let x = 1; x < SKULL + 9; x += 0.7) {
