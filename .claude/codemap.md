@@ -79,8 +79,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: refuse, limitFish, limitLinks, limitReports
   - → shared/time, server/http, server/network, server/rules, server/store/store
   - ← server/instance-limit, server/routes/fish, server/routes/me, server/routes/report
-- **links.ts** (86) — The links a visitor sends, as the server takes them ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): each kind's own rules (shared/link...
-  - exports: isRefusedLink, sentLinks
+- **links.ts** (94) — The links a visitor sends, as the server takes them ([ADR 0033](../docs/adr/0033-links-on-a-fish.md)): each kind's own rules (shared/link...
+  - exports: ownersLink, isRefusedLink, sentLinks
   - → shared/links, shared/site, server/http, server/words
   - ← server/routes/fish, server/routes/me
 - **network.ts** (83) — Who is asking, as keyed hashes of their network only ([ADR 0006](../docs/adr/0006-ip-hash-24-hours.md)): the IP comes from `x-vercel-forw...
@@ -113,7 +113,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cookie.test.ts, form-token.test.ts, http.test.ts, instance-limit.test.ts, limits.test.ts, links.test.ts, network.test.ts, router.test.ts, serve.test.ts, settings.test.ts, words.test.ts
 
 ## server/routes
-- **fish.ts** (103) — GET /api/fish, the latest fish, GET /api/fish/{number}, one by its number, and POST /api/fish, a new one ([API](../../docs/api.md)).
+- **fish.ts** (106) — GET /api/fish, the latest fish, GET /api/fish/{number}, one by its number, and POST /api/fish, a new one ([API](../../docs/api.md)).
   - exports: listFish, findFish, createFish
   - → shared/api, shared/fish, shared/name, shared/owner, server/cookie, server/form-token, server/http, server/limits, server/links, server/network, server/rules, server/serve, server/settings, server/store/store, server/words
   - ← server/router
@@ -128,9 +128,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: misconfigured, health
   - → shared/api, server/http, server/rules, server/settings
   - ← server/router
-- **me.ts** (44) — GET /api/me: the visitor's own fish, found by the cookie, whose signature is checked before any Redis call ([API](../../docs/api.md#comin...
+- **me.ts** (47) — GET /api/me: the visitor's own fish, found by the cookie, whose signature is checked before any Redis call ([API](../../docs/api.md#comin...
   - exports: me, changeLinks
-  - → shared/api, server/cookie, server/http, server/limits, server/links, server/network, server/settings
+  - → shared/api, shared/owner, server/cookie, server/http, server/limits, server/links, server/network, server/settings
   - ← server/router
 - **report.ts** (43) — POST /api/report: a visitor whose own fish swims reports another fish ([API](../../docs/api.md#reporting)).
   - exports: report
@@ -193,7 +193,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← scripts/moderate, server/routes/fish, server/store/backup, server/words, shared/api, tank/card/postcard, tank/client, tank/maker/maker-fields, tank/words
 - **owner.ts** (15) — The owner's fish (docs/adr/0068-the-owner-s-fish.md): the first one made, #0.
   - exports: OWNER_NUMBER, OWNER_TAG, isOwners, ownersTag
-  - ← server/routes/fish, server/rules, tank/card/card, tank/card/download, tank/card/facts, tank/draw/line, tank/draw/render, tank/words, tank/world/cast, tank/world/school
+  - ← server/routes/fish, server/routes/me, server/rules, tank/card/card, tank/card/download, tank/card/facts, tank/draw/line, tank/draw/render, tank/words, tank/world/cast, tank/world/school
 - **search.ts** (52) — A search for a fish by its link (docs/adr/0043-search-by-link.md), for the page and the server alike: what a visitor types read to one se...
   - exports: Search, readSearch, searchPath, readSearchPath, finds
   - → shared/api, shared/links

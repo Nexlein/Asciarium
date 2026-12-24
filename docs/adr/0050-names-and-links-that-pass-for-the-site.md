@@ -1,6 +1,6 @@
 # ADR 0050: Names and links that pass for the site
 
-- Status: Superseded by [ADR 0064](0064-an-export-compares-fish-and-a-linkedin-code-is-no-word.md), partly: the code that ends a LinkedIn address; by [ADR 0067](0067-the-owner-names-his-fish.md), partly: the name of the owner's fish
+- Status: Superseded by [ADR 0064](0064-an-export-compares-fish-and-a-linkedin-code-is-no-word.md), partly: the code that ends a LinkedIn address; by [ADR 0067](0067-the-owner-names-his-fish.md), partly: the name of the owner's fish; by [ADR 0071](0071-the-owner-s-links-are-his-fish-s-alone.md), partly: whose fish may hold his links
 - Date: 2026-12-18
 - Links: [#129](https://github.com/Nexlein/Asciarium/pull/129), [ADR 0004](0004-moderation.md), [ADR 0033](0033-links-on-a-fish.md)
 

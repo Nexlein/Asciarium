@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LinkKind } from '../shared/links.ts';
-import { isRefusedLink, sentLinks } from './links.ts';
+import { isRefusedLink, ownersLink, sentLinks } from './links.ts';
 
 // A kind on a host of the visitor's choosing, as a Mastodon account (`name@server`) would be: LINKS has none but the
 // site, so this test lends the server one, with only what isRefusedLink reads (vi.mock runs before this file's own
@@ -161,5 +161,20 @@ describe('sentLinks', () => {
         const odd = sentLinks(['x']);
         if (!(odd instanceof Response)) throw new Error('taken');
         expect(await odd.json()).toEqual({ error: 'bad-request' });
+    });
+});
+
+describe('ownersLink', () => {
+    it.each([
+        [{ github: 'nexlein' }, 'github'],
+        [{ site: 'https://nexlein.dev' }, 'site'],
+        [{ linkedin: 'ada', site: 'https://asciarium.nexlein.dev/fish' }, 'site']
+    ] as const)('finds the owner’s own account or site among the links of %j', (links, kind) => {
+        expect(ownersLink(links)).toBe(kind);
+    });
+
+    it('finds none among anyone else’s', () => {
+        expect(ownersLink({})).toBeUndefined();
+        expect(ownersLink({ linkedin: 'nexlein', github: 'ada', site: 'https://ada.dev/nexlein.dev' })).toBeUndefined();
     });
 });
