@@ -15,7 +15,10 @@ const SHRIMP = {
     long: [66, 82],
     plates: [5, 7],
     banded: 0.4,
-    feelers: { long: [44, 78], short: [16, 26] },
+    /** How long its feelers are, how far they rise and sweep back, and how far they wave, in radians. */
+    feelers: { long: [44, 78], short: [16, 26], rise: [0.5, 1.1], sweep: [1.4, 2.4], wave: [0.12, 0.32] },
+    /** How much further it bends as it paddles, in radians. */
+    nod: [0.06, 0.18],
     nose: [8, 16],
     legs: [3, 4],
     paddles: [9, 14],
@@ -23,9 +26,8 @@ const SHRIMP = {
     eye: [3, 4.2]
 } as const;
 
-/** How much further it bends curled up, in radians, and as it paddles. */
+/** How much further it bends curled up, in radians. */
 const CURL = 2.2;
-const NOD = 0.12;
 
 /** A shrimp drawn with `random`: its parts at any moment. */
 export function shrimp(random: Random): Creature {
@@ -36,11 +38,13 @@ export function shrimp(random: Random): Creature {
     const nose = within(random, SHRIMP.nose);
     const feelers = [0, 1].map(() => ({
         long: within(random, SHRIMP.feelers.long),
-        rise: within(random, [0.5, 1.1]),
-        sweep: within(random, [1.4, 2.4]),
+        rise: within(random, SHRIMP.feelers.rise),
+        sweep: within(random, SHRIMP.feelers.sweep),
+        waves: within(random, SHRIMP.feelers.wave),
         late: random()
     }));
     const short = within(random, SHRIMP.feelers.short);
+    const nods = within(random, SHRIMP.nod);
     const legs = drawCount(random, SHRIMP.legs);
     const paddle = within(random, SHRIMP.paddles);
     const fan = within(random, SHRIMP.fan);
@@ -51,7 +55,7 @@ export function shrimp(random: Random): Creature {
     ];
     return ({ stroke, sway, tuck, spread, lean }) => {
         // Stretched out, or hunched
-        const bend = bent * (1 - 0.6 * spread) + Math.sin(TURN * sway) * NOD + (CURL - bent * 0.4) * tuck;
+        const bend = bent * (1 - 0.6 * spread) + Math.sin(TURN * sway) * nods + (CURL - bent * 0.4) * tuck;
         // From its head back, down as it bends, its tail higher or lower
         const from = Math.PI - bend * 0.36 * (1 - tuck * 0.6) + lean * 0.4;
         const spine = chain([long * 0.32, 0], long * 0.78, count, (far) => from - bend * far ** 1.3 + bend * 0.1);
@@ -150,9 +154,9 @@ export function shrimp(random: Random): Creature {
                 face: '>',
                 size: 2.4 * thick
             },
-            ...feelers.map(({ long: reach, rise, sweep, late }): Part => {
+            ...feelers.map(({ long: reach, rise, sweep, waves, late }): Part => {
                 const line = chain([headX + 9, headY - thick * 0.3], reach, 7, (far) => {
-                    const wave = Math.sin(TURN * (sway + late * 0.3 - far * 0.4)) * 0.22 * far;
+                    const wave = Math.sin(TURN * (sway + late * 0.3 - far * 0.4)) * waves * far;
                     return -rise - far * sweep * (1 - tuck * 0.5) * (1 - 0.4 * spread) + wave;
                 });
                 return { kind: 'limb', tint: 'tip', line, widths: tapered(7, 0.95, 0.4), text: '~' };

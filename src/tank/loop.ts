@@ -42,6 +42,8 @@ export function runWhileShown(
     // Held still, the next frame stops; let go, it starts again
     onStillChange(wake);
     const changed = () => {
+        // A hidden page runs no frame, so none sees it hidden: the time away is none of the tank's
+        last = 0;
         onShown(seen && !document.hidden);
         wake();
     };

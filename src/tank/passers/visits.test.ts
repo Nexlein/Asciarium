@@ -61,7 +61,9 @@ describe('who comes', () => {
         for (const company of companies.filter(({ length }) => length > 1)) {
             expect(new Set(company.map(({ kind }) => kind)).size).toBe(1);
             expect(new Set(company.map(({ seed }) => seed)).size).toBe(company.length);
-            expect(company.map(({ after }) => after > 0)).toEqual(company.map((_, at) => at > 0));
+            const afters = company.map(({ after }) => after);
+            expect(afters[0]).toBe(0);
+            for (const [at, after] of afters.slice(1).entries()) expect(after - afters[at]!).toBeGreaterThan(0.7);
         }
     });
 
@@ -71,6 +73,13 @@ describe('who comes', () => {
         const turtles = all.filter(({ kind, depth }) => kind === 'turtle' && depth === 2).map(({ size }) => size);
         expect(Math.min(...turtles)).toBeLessThan(0.75);
         expect(Math.max(...turtles)).toBeGreaterThan(1.9);
+        expect(
+            Math.min(
+                ...comes(true)
+                    .flat()
+                    .map(({ size }) => size)
+            )
+        ).toBeGreaterThanOrEqual(0.42);
         const small = mean(
             comes(true)
                 .flat()

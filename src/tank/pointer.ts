@@ -23,6 +23,9 @@ export const LEAVE_WAIT = 300;
  * own presses. */
 const CONTROLS = 'a, button, .fish-list, .fish-maker, .links-pane, .hint, .card';
 
+/** Whether this is a creature passing by. */
+const isPasser = (target: EventTarget | null) => target instanceof Element && target.closest('.passer') !== null;
+
 /** What the page does with the pointer. A mouse's points are in the tank's pixels, from its top left corner; the
  * nearest fish is looked for from a point of the window. */
 export interface PointerHandlers {
@@ -120,7 +123,8 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     });
     // A mouse over a fish: over and out bubble up from it, so one listener sees every fish. Off every fish and card,
     // the fish swims on a moment later, counted from leaving them, unless the mouse comes to one before. Over the water
-    // too: a card hidden under the mouse (Escape) sends no out
+    // too: a card hidden under the mouse (Escape) sends no out. A creature that passes between the two is no leaving:
+    // the mouse may not have moved
     const leave = () => {
         leaving ??= window.setTimeout(() => {
             leaving = undefined;
@@ -128,7 +132,7 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         }, LEAVE_WAIT);
     };
     tank.addEventListener('pointerover', (event) => {
-        if (event.pointerType !== 'mouse') return;
+        if (event.pointerType !== 'mouse' || isPasser(event.target)) return;
         const member = to.find(event.target);
         if (!member) return leave();
         clearTimeout(leaving);
@@ -136,6 +140,7 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         to.hover(member);
     });
     tank.addEventListener('pointerout', (event) => {
-        if (event.pointerType === 'mouse' && !to.find(event.relatedTarget)) leave();
+        const { pointerType, relatedTarget: next } = event;
+        if (pointerType === 'mouse' && !isPasser(next) && !to.find(next)) leave();
     });
 }

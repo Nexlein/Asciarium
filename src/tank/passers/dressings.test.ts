@@ -4,7 +4,7 @@ import { lightOf } from '../low-poly/light.ts';
 import { toned } from '../low-poly/tones.ts';
 import { tintsOf } from '../seabed/low-poly/tints.ts';
 import { seeded } from '../world/chance.ts';
-import { INK, glyphsOfCreature } from './characters.ts';
+import { TONES, glyphsOfCreature } from './characters.ts';
 import { facesOfCreature } from './facets.ts';
 import { jellyfish } from './jellyfish.ts';
 import { octopus } from './octopus.ts';
@@ -187,8 +187,8 @@ describe('characters', () => {
             const paints = tintsOf(seeded(seed));
             for (const { tint } of glyphsOfCreature(creature(seeded(seed)))(MOMENT)) {
                 if (!tint) continue;
-                expect(lightnessOf(toned(paints[tint].night, INK.night, 1))).toBeGreaterThan(READABLE.night);
-                expect(lightnessOf(toned(paints[tint].day, INK.day, 1))).toBeLessThan(READABLE.day);
+                expect(lightnessOf(toned(paints[tint].night, TONES.night, 1))).toBeGreaterThan(READABLE.night);
+                expect(lightnessOf(toned(paints[tint].day, TONES.day, 1))).toBeLessThan(READABLE.day);
             }
         }
     });

@@ -1,6 +1,6 @@
 // A sea turtle passing by, seen from its side: a shell in plates, a long flipper that rows on each side, small ones to
 // steer with behind, a head on a short neck, which it draws in. Pure: no page.
-import { between, drawCount, drawOne, drawWeighted, within } from '../world/chance.ts';
+import { drawCount, drawOne, drawWeighted, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { near } from '../low-poly/solids.ts';
 import type { Place, Point } from '../low-poly/solids.ts';
@@ -13,13 +13,17 @@ const TURTLE = {
         { weight: 0.25, half: [35, 42], high: [19, 23], back: 0.14 },
         { weight: 0.25, half: [27, 31], high: [27, 33], back: -0.06 }
     ],
+    /** How many plates its shell shows, and how far each is off its even place, as a share of half its length. */
     plates: [2, 4],
+    strays: [-0.05, 0.05],
     rim: [4.4, 6.4],
     flipper: { long: [40, 54], thick: [7.4, 10] },
     steer: { long: [17, 24], thick: [4.8, 6.6] },
     neck: [6, 12],
     head: [10.5, 13.5],
     up: [-9, 0],
+    /** How far its head goes up and down as it swims, in pixels. */
+    nod: [0.6, 2],
     eye: [2.8, 3.9],
     row: { middle: [2, 2.35], by: [0.62, 0.95] },
     marks: { chance: 0.6, size: [1.8, 3.2] }
@@ -49,7 +53,7 @@ export function turtle(random: Random): Creature {
     const count = drawCount(random, TURTLE.plates);
     const plates = Array.from(
         { length: count },
-        (_, at) => ((at + 0.5) / count - 0.5) * 1.5 + between(random, -0.05, 0.05)
+        (_, at) => ((at + 0.5) / count - 0.5) * 1.5 + within(random, TURTLE.strays)
     );
     const rim = within(random, TURTLE.rim);
     const coat = drawOne(random, ['tip', 'petal', 'under'] as const);
@@ -59,7 +63,11 @@ export function turtle(random: Random): Creature {
     const row = { middle: within(random, TURTLE.row.middle), by: within(random, TURTLE.row.by) };
     const [neck, size, up] = [within(random, TURTLE.neck), within(random, TURTLE.head), within(random, TURTLE.up)];
     const eye = within(random, TURTLE.eye);
-    const [roof, plate, seen] = [
+    const nods = within(random, TURTLE.nod);
+    const [skin, brow, edge, roof, plate, seen] = [
+        drawOne(random, ['()', '()', '{}', '[]'] as const),
+        drawOne(random, ['--', '~-', '=-'] as const),
+        drawOne(random, ['=', '-', '~'] as const),
         drawOne(random, ['--', '~-', '^-', '=-', '"-'] as const),
         drawOne(random, ['#', 'o', '*', '%', '+', '^'] as const),
         drawOne(random, ['°', 'o', '-', '@'] as const)
@@ -76,7 +84,7 @@ export function turtle(random: Random): Creature {
             const shown = long * (0.8 + 0.2 * Math.abs(now)) * (0.25 + 0.75 * out);
             return chain(from, shown, 4, (far) => held.middle - now * held.by - after * 0.45 * far + 0.25 * far);
         };
-        const nod = up + Math.sin(TURN * sway) * 1.2 + lean * size * 0.9;
+        const nod = up + Math.sin(TURN * sway) * nods + lean * size * 0.9;
         const reach = half + (neck + size * 0.4) * out - size * 0.6 * tuck;
         const head: Place = [reach, -high * 0.22 + nod * out];
         const steering = (from: Place, shift: number): Part => ({
@@ -93,7 +101,7 @@ export function turtle(random: Random): Creature {
                 tint: 'under',
                 line: rowing([half * 0.66, -3], flipper.long * 0.84, 0.06),
                 widths: widths(flipper.thick * 0.86),
-                text: '()'
+                text: skin
             },
             steering([-half * 0.7, -1], 0.35),
             {
@@ -119,7 +127,7 @@ export function turtle(random: Random): Creature {
                     [head[0] - 0.1 * size, head[1] - 0.14 * size, size * 0.6],
                     [head[0] + 0.5 * size, head[1], size * 0.4]
                 ],
-                text: '--',
+                text: brow,
                 size: 1.25 * size
             },
             {
@@ -168,7 +176,7 @@ export function turtle(random: Random): Creature {
                 tint: 'under',
                 line: [-1.03, -0.5, 0, 0.5, 1.03].map((x): Place => [x * half, -rim * 0.45 + (1 - x ** 2) * 1.5]),
                 widths: [rim * 0.2, rim * 0.5, rim * 0.55, rim * 0.5, rim * 0.2],
-                text: '='
+                text: edge
             },
             steering([-half * 0.62, 0], 0),
             {
@@ -176,7 +184,7 @@ export function turtle(random: Random): Creature {
                 tint: 'body',
                 line: rowing([half * 0.52, 0], flipper.long, 0),
                 widths: widths(flipper.thick),
-                text: '()'
+                text: skin
             },
             { kind: 'eye', at: [head[0] + size * 0.28, head[1] - size * 0.2], size: eye, look: 'dark', text: seen }
         ];

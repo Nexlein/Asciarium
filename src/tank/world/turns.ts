@@ -168,7 +168,7 @@ export interface Pose {
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
-const smooth = (share: number) => {
+export const smooth = (share: number) => {
     const at = clamp(share, 0, 1);
     return at * at * (3 - 2 * at);
 };

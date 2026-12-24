@@ -145,6 +145,31 @@ describe('a mouse that passes over the water', () => {
         vi.advanceTimersByTime(1);
         expect(hover.mock.calls).toEqual([[fish], [undefined]]);
     });
+
+    it('keeps the fish it holds as a creature passes between the two, until it leaves for the water', () => {
+        const tank = water();
+        const passer = Object.assign(new FakeElement(), {
+            closest: (selector: string) => (selector === '.passer' ? passer : null)
+        });
+        const hover = vi.fn();
+        const over = (target: EventTarget, type: 'pointerover' | 'pointerout', next?: EventTarget) => {
+            const event = Object.assign(mouse(type), { relatedTarget: next ?? null });
+            Object.defineProperty(event, 'target', { value: target });
+            tank.dispatchEvent(event);
+        };
+        const shown = Object.assign(new FakeElement(), { closest: () => null });
+        const find: PointerHandlers['find'] = (target) => (target === shown ? fish : undefined);
+        followPointer(tank, tankWorld(), { ...NO_FISH, hover, find });
+        over(shown, 'pointerover');
+        over(shown, 'pointerout', passer);
+        over(passer, 'pointerover');
+        vi.advanceTimersByTime(LEAVE_WAIT * 10);
+        expect(hover.mock.calls).toEqual([[fish]]);
+        over(passer, 'pointerout', tank);
+        over(tank, 'pointerover');
+        vi.advanceTimersByTime(LEAVE_WAIT);
+        expect(hover.mock.calls).toEqual([[fish], [undefined]]);
+    });
 });
 
 describe('feeding', () => {

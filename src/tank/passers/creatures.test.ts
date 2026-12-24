@@ -98,3 +98,12 @@ describe.each(CREATURES)('%s', (_, creature) => {
         }
     });
 });
+
+describe('an octopus', () => {
+    it('has its eight arms, long or short, as its lines say', () => {
+        for (const seed of SEEDS) {
+            const tips = octopus(seeded(seed))(AT_REST).filter((part) => part.kind === 'limb' && part.tip);
+            expect(tips, `seed ${seed}`).toHaveLength(8);
+        }
+    });
+});

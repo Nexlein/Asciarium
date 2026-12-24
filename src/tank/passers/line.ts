@@ -9,6 +9,8 @@ export interface Line {
     readonly text: string;
     readonly width: number;
     readonly height: number;
+    /** Whether it stands under its creature. */
+    readonly isUnder: boolean;
     /** Stands it at this spot; without one it fades out where it is. Whether any of it still shows, this many seconds
      * on. */
     stand(spot: Spot | undefined, seconds: number): boolean;
@@ -23,17 +25,22 @@ export function writeLine(tank: HTMLElement, text: string): Line {
     element.textContent = text;
     tank.append(element);
     let left = FADES;
+    let isUnder = false;
     return {
         text,
         width: element.offsetWidth,
         height: element.offsetHeight,
+        get isUnder() {
+            return isUnder;
+        },
         stand(spot, seconds) {
             element.classList.toggle('passer-line-away', !spot);
             if (!spot) return (left -= seconds) > 0;
             left = FADES;
             element.style.transform = `translate(${spot.left.toFixed(1)}px, ${spot.top.toFixed(1)}px)`;
             element.style.setProperty('--along', `${spot.along.toFixed(1)}px`);
-            element.classList.toggle('passer-line-under', spot.isUnder);
+            ({ isUnder } = spot);
+            element.classList.toggle('passer-line-under', isUnder);
             return true;
         },
         remove: () => element.remove()

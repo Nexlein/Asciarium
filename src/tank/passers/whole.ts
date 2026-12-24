@@ -1,25 +1,12 @@
 // The whole of a creature that passes by, turned and faced the way it goes (docs/adr/0077-passers-by.md): its parts
 // themselves move, not their drawing, so the light still falls on it from where it stands, and its pixels stay square.
 // Pure: no page.
+import { turned } from '../../../shared/fish.ts';
 import type { Place, Point } from '../low-poly/solids.ts';
 import type { Creature, Part } from './parts.ts';
 
-/** The characters that look the other way, seen from behind. */
-const MIRRORED: Readonly<Record<string, string>> = {
-    '<': '>',
-    '>': '<',
-    '(': ')',
-    ')': '(',
-    '[': ']',
-    ']': '[',
-    '{': '}',
-    '}': '{'
-};
-
-/** Looking left, a character that stands alone looks the other way. Of two, each already stands where its line bends
- * its way. */
-const seen = (text: string | undefined, isMirrored: boolean) =>
-    text !== undefined && isMirrored && text.length === 1 ? (MIRRORED[text] ?? text) : text;
+/** What a part is written in, turned round with it. */
+const seen = (text: string | undefined, isMirrored: boolean) => (text && isMirrored ? turned(text) : text);
 
 /** This creature `size` times as large, turned and faced as its moment says. */
 export function whole(creature: Creature, size = 1): Creature {

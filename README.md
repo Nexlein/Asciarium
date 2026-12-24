@@ -48,18 +48,18 @@ How the parts fit together: the diagram in [Architecture](docs/architecture.md).
 
 ## Docs
 
-| Page                                         | Read it to                                                                                      |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md) | see the parts, the files, the pages and the security headers                                    |
-| [docs/design.md](docs/design.md)             | see a fish, how it swims, the tank, the seabed and each pane                                    |
-| [docs/api.md](docs/api.md)                   | see each API route, its answers and its errors                                                  |
-| [docs/recipes.md](docs/recipes.md)           | add a shape, a part, a link, a seabed piece, a way in or out, a page or a theme; retune a limit |
-| [docs/checks.md](docs/checks.md)             | know what each hook, test and CI job checks                                                     |
-| [docs/operations.md](docs/operations.md)     | release, GitHub and Vercel settings, scheduled jobs                                             |
-| [docs/repo-map.md](docs/repo-map.md)         | find where something is configured                                                              |
-| [docs/adr/](docs/adr/README.md)              | learn why things are the way they are                                                           |
-| [CLAUDE.md](CLAUDE.md)                       | rules for AI agents                                                                             |
-| [SECURITY.md](SECURITY.md)                   | report a vulnerability                                                                          |
+| Page                                         | Read it to                                                                                                                 |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md) | see the parts, the files, the pages and the security headers                                                               |
+| [docs/design.md](docs/design.md)             | see a fish, how it swims, the tank, the seabed and each pane                                                               |
+| [docs/api.md](docs/api.md)                   | see each API route, its answers and its errors                                                                             |
+| [docs/recipes.md](docs/recipes.md)           | add a shape, a part, a link, a seabed piece, a way in or out, a creature that passes by, a page or a theme; retune a limit |
+| [docs/checks.md](docs/checks.md)             | know what each hook, test and CI job checks                                                                                |
+| [docs/operations.md](docs/operations.md)     | release, GitHub and Vercel settings, scheduled jobs                                                                        |
+| [docs/repo-map.md](docs/repo-map.md)         | find where something is configured                                                                                         |
+| [docs/adr/](docs/adr/README.md)              | learn why things are the way they are                                                                                      |
+| [CLAUDE.md](CLAUDE.md)                       | rules for AI agents                                                                                                        |
+| [SECURITY.md](SECURITY.md)                   | report a vulnerability                                                                                                     |
 
 ## Commands
 

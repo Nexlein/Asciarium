@@ -4,7 +4,8 @@
 import { drawCount, drawOne, drawWeighted, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
 import type { Box } from '../world/sim.ts';
-import type { Habit, Held, Reaction } from './habits.ts';
+import { smooth } from '../world/turns.ts';
+import type { Habit, Held, Reaction, Way } from './habits.ts';
 import { LEVEL, TURN, pushAt } from './parts.ts';
 import type { Moment, Posture } from './parts.ts';
 
@@ -25,24 +26,38 @@ export interface Waters extends Room {
     words?: Box | undefined;
 }
 
-/** The ways through the tank: how often each, how many stops on it, how often it rests at one and for how many
- * seconds, how many times its speed it goes at, and whether it leaves by another edge than it came by, by the same,
- * or by any; how far in it goes, as a share of the tank, anywhere unless told. */
+/** The ways through the tank: how often each, for a creature with no liking of its own (Habit.ways), how many stops on
+ * it, how often it rests at one and for how many seconds, how many times its speed it goes at, and whether it leaves by
+ * another edge than it came by, by the same, or by any; how far in it goes, as a share of the tank, anywhere unless
+ * told. */
 const WAYS = [
-    // Straight through
-    { weight: 0.26, stops: [0, 2], rests: 0, rest: [0, 0], pace: [0.85, 1.25], leaves: 'across' },
-    // From place to place, a rest here and there
-    { weight: 0.22, stops: [1, 3], rests: 0.75, rest: [2, 7], pace: [0.7, 1.1], leaves: 'any' },
-    // In, then round and back out
-    { weight: 0.16, stops: [1, 1], rests: 0.4, rest: [1, 4], pace: [0.8, 1.3], leaves: 'back', deep: [0.25, 0.75] },
-    // In a hurry
-    { weight: 0.13, stops: [0, 1], rests: 0, rest: [0, 0], pace: [1.8, 2.7], leaves: 'across' },
-    // At home: a minute or two
-    { weight: 0.13, stops: [4, 8], rests: 0.7, rest: [4, 14], pace: [0.55, 0.9], leaves: 'any' },
-    // A look in from the edge
-    { weight: 0.1, stops: [1, 1], rests: 1, rest: [1.5, 5], pace: [0.6, 1.1], leaves: 'back', deep: [0.05, 0.12] }
-] as const satisfies readonly Way[];
-interface Way {
+    { way: 'through', weight: 0.26, stops: [0, 2], rests: 0, rest: [0, 0], pace: [0.85, 1.25], leaves: 'across' },
+    { way: 'about', weight: 0.22, stops: [1, 3], rests: 0.75, rest: [2, 7], pace: [0.7, 1.1], leaves: 'any' },
+    {
+        way: 'back',
+        weight: 0.16,
+        stops: [1, 1],
+        rests: 0.4,
+        rest: [1, 4],
+        pace: [0.8, 1.3],
+        leaves: 'back',
+        deep: [0.25, 0.75]
+    },
+    { way: 'hurry', weight: 0.13, stops: [0, 1], rests: 0, rest: [0, 0], pace: [1.8, 2.7], leaves: 'across' },
+    { way: 'home', weight: 0.13, stops: [4, 8], rests: 0.7, rest: [4, 14], pace: [0.55, 0.9], leaves: 'any' },
+    {
+        way: 'peek',
+        weight: 0.1,
+        stops: [1, 1],
+        rests: 1,
+        rest: [1.5, 5],
+        pace: [0.6, 1.1],
+        leaves: 'back',
+        deep: [0.05, 0.12]
+    }
+] as const satisfies readonly Course[];
+interface Course {
+    way: Way;
     weight: number;
     stops: Range;
     rests: number;
@@ -80,8 +95,6 @@ const THINNEST = 0.3;
 const ASIDE = 24;
 /** How much slower it goes while it speaks. */
 const SPEAKING = 0.35;
-/** The longest step it takes at once, in seconds: a tab come back to, a debugger. */
-const LONGEST = 0.25;
 
 /** A place on its way, as shares of the room, or past an edge; seconds it rests there; how it holds itself as it goes
  * there, and there. */
@@ -95,7 +108,7 @@ interface Stop {
 }
 
 /** What it lets out as it swims, where; a bubble the way it looks, from -1 to 1, 0 at the visitor. */
-export interface Leaves {
+export interface Trail {
     bubble(x: number, y: number, look: number): void;
     ink(x: number, y: number): void;
 }
@@ -128,8 +141,6 @@ const PARTS = Object.keys(LEVEL) as (keyof Posture)[];
 
 /** How much of the way left something goes in this many seconds, at this rate. */
 const eased = (seconds: number, rate: number) => 1 - Math.exp(-seconds * rate);
-/** From 0 to 1, slow at both ends. */
-const smooth = (far: number) => far * far * (3 - 2 * far);
 
 /** An edge, drawn by how often this creature takes each, a wall being either. */
 function drawEdge(random: Random, edges: Habit['edges'], open: boolean): NonNullable<Stop['out']> {
@@ -150,7 +161,10 @@ function isHidden(x: number, y: number, { width, top, bottom, words }: Waters): 
 
 /** Its way through the tank: where it comes in, its stops, and where it leaves. */
 function drawWay(random: Random, habit: Habit, room: Waters): { stops: Stop[]; pace: number } {
-    const way: Way = drawWeighted<Way>(random, WAYS);
+    const way: Course = drawWeighted(
+        random,
+        WAYS.map((each) => Object.assign({}, each, { weight: each.weight * (habit.ways?.[each.way] ?? 1) }))
+    );
     const swim = () => drawHeld(random, drawWeighted(random, habit.swims));
     let going = swim();
     const stop = (x: number, y: number, more: Partial<Stop> = {}): Stop => {
@@ -206,7 +220,6 @@ function placeOf({ x, y, out }: Stop, { width, height, top, bottom, beyond }: Ro
 /** What it is doing since it was touched: for how long, how far into it, how many turns it makes, one way or the other,
  * and which way it is off. */
 interface Doing {
-    reaction: Reaction;
     held: Posture | undefined;
     took: number;
     time: number;
@@ -218,23 +231,50 @@ interface Doing {
     blown: number;
 }
 
+/** Starts what it does: for a creature that darts away this way, backward that way, at so many times this speed. */
+function startDoing(
+    { seconds, held, dash, spins, glow, hurry, bubbles }: Reaction,
+    random: Random,
+    { away, back, speed }: { away: readonly [number, number]; back: number; speed: number }
+): Doing {
+    const far = Math.hypot(...away) || 1;
+    const ways = { back: [back, -0.25], up: [0, -1], down: [0, 1], away: [away[0] / far, away[1] / far] } as const;
+    const fast = dash ? within(random, dash.pace) * speed : 0;
+    const [x, y] = ways[dash?.way ?? 'up'];
+    return {
+        held: held && drawHeld(random, held),
+        took: within(random, seconds),
+        time: 0,
+        spins: spins ? drawCount(random, spins) * drawOne(random, [-1, 1] as const) : 0,
+        pulses: glow ? drawCount(random, glow) : 0,
+        hurry: hurry ? within(random, hurry) : 1,
+        dash: { x: x * fast, y: y * fast },
+        bubbles: bubbles ? drawCount(random, bubbles) : 0,
+        blown: 0
+    };
+}
+
+/** What this one is like beside others of its kind (Habit, OWN). */
+const drawOwn = (random: Random, habit: Habit) => ({
+    beat: within(random, habit.beat),
+    swayed: within(random, habit.sway),
+    surge: within(random, habit.surge),
+    follows: within(random, habit.follows),
+    turns: within(random, OWN.turns),
+    bobs: within(random, OWN.bobs),
+    steers: within(random, OWN.steers),
+    settles: within(random, OWN.settles),
+    idles: within(random, OWN.idles)
+});
+
 /** A creature of these habits setting off through this room, all of it drawn with `random`. */
-export function startCrossing(habit: Habit, random: Random, room: Waters, leaves: Leaves): Crossing {
+export function startCrossing(habit: Habit, random: Random, room: Waters, trail: Trail): Crossing {
     const isAhead = habit.looks === 'ahead';
     const { stops, pace } = drawWay(random, habit, room);
     const [least, most] = SCREEN.times;
     const times = Math.min(most, Math.max(least, Math.sqrt(room.width / SCREEN.width)));
     const speed = within(random, habit.speed) * pace * times;
-    const [beat, swayed] = [within(random, habit.beat), within(random, habit.sway)];
-    const [turns, bobs, steers, settles, idles, follows, surge] = [
-        within(random, OWN.turns),
-        within(random, OWN.bobs),
-        within(random, OWN.steers),
-        within(random, OWN.settles),
-        within(random, OWN.idles),
-        within(random, habit.follows),
-        within(random, habit.surge)
-    ];
+    const { beat, swayed, surge, follows, turns, bobs, steers, settles, idles } = drawOwn(random, habit);
     let patience = within(random, OWN.patience);
     const own = habit.glows && random() < habit.glows.chance ? within(random, habit.glows.by) : 0;
     let at = 1;
@@ -265,7 +305,7 @@ export function startCrossing(habit: Habit, random: Random, room: Waters, leaves
         const far = Math.min(1, doing.time / doing.took);
         // Its bubbles come one after another, well before it is done
         while (doing.blown < doing.bubbles && far > (doing.blown + 0.5) / (doing.bubbles + 1)) {
-            leaves.bubble(x, y, isAhead ? look : 0);
+            trail.bubble(x, y, isAhead ? look : 0);
             doing.blown++;
         }
         glow = own + (1 - own) * Math.sin(Math.PI * far * doing.pulses) ** 2;
@@ -291,7 +331,7 @@ export function startCrossing(habit: Habit, random: Random, room: Waters, leaves
         get moment() {
             const shown = Math.sin((look * Math.PI) / 2);
             const facing = Math.sign(shown || toward) * Math.max(THINNEST, Math.abs(shown));
-            const spun = doing ? doing.spins * TURN * smooth(Math.min(1, doing.time / doing.took)) : 0;
+            const spun = doing ? doing.spins * TURN * smooth(doing.time / doing.took) : 0;
             return {
                 ...posture,
                 stroke,
@@ -300,8 +340,7 @@ export function startCrossing(habit: Habit, random: Random, room: Waters, leaves
                 tilt: (posture.tilt + heading()) * (isAhead ? facing : 1) + spun
             };
         },
-        step(elapsed, now, isSpeaking = false) {
-            const seconds = Math.min(elapsed, LONGEST);
+        step(seconds, now, isSpeaking = false) {
             if (isOver || !(seconds > 0)) return;
             patience -= seconds;
             if (patience < 0 && at < stops.length - 1) [at, rest] = [stops.length - 1, 0];
@@ -362,31 +401,14 @@ export function startCrossing(habit: Habit, random: Random, room: Waters, leaves
             const others = habit.reactions.filter((reaction) => reaction !== last);
             const reaction = drawWeighted(random, others.length > 0 ? others : habit.reactions);
             last = reaction;
-            const { dash, ink, dye, glow: pulses, bubbles, spins, hurry, held } = reaction;
-            const fast = dash ? within(random, dash.pace) * within(random, habit.speed) * times : 0;
-            // Away from the finger, or the way it was going
-            const [awayX, awayY] = from ? [x - from.x, y - from.y] : [goX, goY];
-            const away = Math.hypot(awayX, awayY) || 1;
-            const [offX, offY] = {
-                back: [-Math.sign(look || 1), -0.25],
-                up: [0, -1],
-                down: [0, 1],
-                away: [awayX / away, awayY / away]
-            }[dash?.way ?? 'up'] as [number, number];
-            doing = {
-                reaction,
-                held: held && drawHeld(random, held),
-                took: within(random, reaction.seconds),
-                time: 0,
-                spins: spins ? drawCount(random, spins) * drawOne(random, [-1, 1] as const) : 0,
-                pulses: pulses ? drawCount(random, pulses) : 0,
-                hurry: hurry ? within(random, hurry) : 1,
-                dash: { x: offX * fast, y: offY * fast },
-                bubbles: bubbles ? drawCount(random, bubbles) : 0,
-                blown: 0
-            };
-            if (ink) leaves.ink(x, y);
-            if (dye) dyes++;
+            doing = startDoing(reaction, random, {
+                // Away from the finger, or the way it was going
+                away: from ? [x - from.x, y - from.y] : [goX, goY],
+                back: -Math.sign(look || 1),
+                speed: within(random, habit.speed) * times
+            });
+            if (reaction.ink) trail.ink(x, y);
+            if (reaction.dye) dyes++;
             return true;
         }
     };

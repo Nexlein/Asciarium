@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { tintsOf } from '../seabed/low-poly/tints.ts';
 import { seeded } from '../world/chance.ts';
 import { dyed } from './dye.ts';
+import type { Paints } from './dye.ts';
 import { inkCloud } from './ink.ts';
 import { MIDWAY } from './parts.ts';
 import type { Part } from './parts.ts';
@@ -20,9 +21,6 @@ function spreadOf(parts: readonly Part[]) {
         }, 0)
     };
 }
-/** How far apart two hues are, in degrees. */
-const apart = (one: number, other: number) => Math.abs(((((other - one) % 360) + 540) % 360) - 180);
-
 describe('a cloud of ink', () => {
     it('starts as one blot, spreads and grows as it thins, its puffs the same ones', () => {
         for (const seed of SEEDS) {
@@ -48,19 +46,25 @@ describe('a creature that takes other colours', () => {
         expect(dyed(from, to, 1)).toBe(to);
     });
 
-    it('goes from one to the other in both themes, its hue the shorter way round', () => {
-        for (const seed of SEEDS) {
-            const [one, other] = [tintsOf(seeded(seed)), tintsOf(seeded(seed + 1000))];
-            const half = dyed(one, other, 0.5);
-            expect(Object.keys(half).toSorted()).toEqual(Object.keys(other).toSorted());
-            for (const tint of Object.keys(other) as (keyof typeof other)[])
-                for (const theme of ['night', 'day'] as const) {
-                    const [a, b, c] = [one[tint][theme], half[tint][theme], other[tint][theme]];
-                    expect(b.l).toBeCloseTo((a.l + c.l) / 2);
-                    expect(b.c).toBeCloseTo((a.c + c.c) / 2);
-                    expect(apart(a.h, b.h)).toBeLessThanOrEqual(90.01);
-                    expect(apart(a.h, b.h)).toBeCloseTo(apart(b.h, c.h));
-                }
-        }
+    /** One set of colours, its body's hue, lightness and chroma these. */
+    const body = (h: number, l: number, c: number): Paints => {
+        const paint = { ...from.body, night: { l, c, h }, day: { l: l / 2, c, h } };
+        return { ...from, body: paint };
+    };
+    it.each([
+        { was: 20, will: 100, halfway: 60 },
+        { was: 350, will: 30, halfway: 370 },
+        { was: 10, will: 330, halfway: -10 }
+    ])('goes the shorter way round from a hue of $was to $will, in both themes', ({ was, will, halfway }) => {
+        const { night, day } = dyed(body(was, 0.4, 0.1), body(will, 0.8, 0.2), 0.5).body;
+        expect(night.h).toBeCloseTo(halfway);
+        expect(day.h).toBeCloseTo(halfway);
+        expect([night.l, day.l, night.c]).toEqual([0.6, 0.3, 0.15].map((value) => expect.closeTo(value)));
+    });
+
+    it('goes in every colour it has', () => {
+        const half = dyed(from, to, 0.5);
+        for (const tint of Object.keys(to) as (keyof Paints)[])
+            expect(half[tint].night.l).toBeCloseTo((from[tint].night.l + to[tint].night.l) / 2);
     });
 });

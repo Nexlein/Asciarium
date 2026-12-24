@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
 import { GLYPHS } from '../glyphs.ts';
-import { bubbleLooks, bubbleMouth, bubbleWait, setVents } from './bubbles.ts';
+import { blow, bubbleLooks, bubbleMouth, bubbleWait, setVents } from './bubbles.ts';
 import { addFish } from './entering.ts';
 import { TANK, run } from './fixture.ts';
 import { STEP } from './place.ts';
@@ -270,6 +270,16 @@ describe('bubbles', () => {
         expect(Math.min(...counts)).toBeGreaterThanOrEqual(10);
         expect(Math.max(...counts)).toBeLessThanOrEqual(20);
         expect(counts.size).toBeGreaterThan(6);
+    });
+
+    it('find room past the ordinary ones for a creature the visitor touched, up to thirty', () => {
+        const world = createWorld(1, TANK);
+        const blowTen = (touched: boolean) => {
+            for (let i = 0; i < 10; i++) blow(world, 400, 500, { marked: false, gold: false, touched }, world.random);
+            return world.bubbles.length;
+        };
+        expect([false, false, false].map(blowTen)).toEqual([10, 20, 20]);
+        expect([true, true].map(blowTen)).toEqual([30, 30]);
     });
 
     it("find room for all the owner's gold, in a tank as full as it gets of the others' bubbles", () => {

@@ -1,6 +1,6 @@
 // A jellyfish passing by: a bell flat, tall or crowned that closes as it pushes, thin threads that trail after it and a
 // few frilled arms under its middle. Pure: no page.
-import { between, drawCount, drawOne, drawWeighted, within } from '../world/chance.ts';
+import { drawCount, drawOne, drawWeighted, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { near } from '../low-poly/solids.ts';
 import type { Point } from '../low-poly/solids.ts';
@@ -14,6 +14,11 @@ const JELLYFISH = {
         { weight: 0.25, half: [27, 34], high: [25, 31], rim: 7, threads: { count: [5, 9], long: [24, 50] } }
     ],
     scallops: [5, 8],
+    /** How far off its even place a thread hangs, as a share of half its width, and half how thick it is. */
+    strays: [-0.06, 0.06],
+    thin: [0.8, 1.5],
+    /** How far its threads and its arms wave, in radians. */
+    waves: { threads: [0.28, 0.56], arms: [0.34, 0.64] },
     arms: { count: [2, 4], long: [26, 48], thick: [3, 5] },
     hearts: { count: [0, 5], size: [2.2, 4] },
     face: 0.45,
@@ -45,9 +50,9 @@ export function jellyfish(random: Random): Creature {
     ];
     const count = drawCount(random, kind.threads.count);
     const threads = Array.from({ length: count }, (_, at) => ({
-        across: ((at + 0.5) / count - 0.5) * 1.75 + between(random, -0.06, 0.06),
+        across: ((at + 0.5) / count - 0.5) * 1.75 + within(random, JELLYFISH.strays),
         long: within(random, kind.threads.long),
-        thick: between(random, 0.8, 1.5),
+        thick: within(random, JELLYFISH.thin),
         late: random()
     }));
     const { count: armCounts, long: armLongs, thick: armThicks } = JELLYFISH.arms;
@@ -58,10 +63,16 @@ export function jellyfish(random: Random): Creature {
         thick: within(random, armThicks),
         late: random()
     }));
+    const waves = {
+        threads: within(random, JELLYFISH.waves.threads),
+        arms: within(random, JELLYFISH.waves.arms)
+    };
     const heartCount = drawCount(random, JELLYFISH.hearts.count);
     const heart = within(random, JELLYFISH.hearts.size);
     const eye = random() < JELLYFISH.face ? within(random, JELLYFISH.eye) : 0;
-    const [roof, spot, seen] = [
+    const [thread, frill, roof, spot, seen] = [
+        drawOne(random, ['()', '()', '{}', '~', ':'] as const),
+        drawOne(random, ['{}', '{}', '()', '%', '~'] as const),
         drawOne(random, ['-~', '--', '~w', '-v', '^-', '=u'] as const),
         drawOne(random, ['o', '*', '°', '+', "'"] as const),
         drawOne(random, ['o', '°', '.', '^'] as const)
@@ -89,16 +100,16 @@ export function jellyfish(random: Random): Creature {
         return [
             ...threads.map(({ across, long, thick, late }): Part => {
                 const line = chain([across * wide * 0.92, -1], long * (0.9 + 0.2 * push), 7, (far) =>
-                    trail(late * 0.4 + across * 0.2, far, 0.42, across)
+                    trail(late * 0.4 + across * 0.2, far, waves.threads, across)
                 );
-                return { kind: 'limb', tint: 'under', line, widths: tapered(7, thick, 0.5), text: '()' };
+                return { kind: 'limb', tint: 'under', line, widths: tapered(7, thick, 0.5), text: thread };
             }),
             ...arms.map(({ across, long, thick, late }): Part => {
                 const line = chain([across * wide, -2], long * (0.92 + 0.16 * push), 6, (far) =>
-                    trail(late * 0.3, far, 0.5, across)
+                    trail(late * 0.3, far, waves.arms, across)
                 );
                 const widths = line.map((_, at) => thick * (at % 2 ? 1 : 0.62) * (1 - 0.7 * (at / 6)));
-                return { kind: 'limb', tint: 'tip', line, widths, text: '{}' };
+                return { kind: 'limb', tint: 'tip', line, widths, text: frill };
             }),
             { kind: 'hull', tint: 'body', outline: [...rim, ...top.map(out)], domes: domes.map(out), text: roof },
             ...Array.from({ length: heartCount }, (_, at): Part => {

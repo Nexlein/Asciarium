@@ -11,6 +11,10 @@ import { turtle } from './turtle.ts';
 /** Who may pass by. */
 export type Kind = 'octopus' | 'shrimp' | 'jellyfish' | 'turtle';
 
+/** A way through the tank: straight through, from place to place, in and back out, in a hurry, at home for a while, or
+ * a look in from the edge. */
+export type Way = 'through' | 'about' | 'back' | 'hurry' | 'home' | 'peek';
+
 /** A side of the tank a creature comes in by, or leaves by: a wall, the floor, the surface. */
 type Edge = 'side' | 'foot' | 'top';
 
@@ -49,11 +53,14 @@ export interface Habit {
     follows: Range;
     /** How often it comes alone, in twos, in threes. */
     company: readonly [number, number, number];
+    /** How many times as readily as another it takes a way through the tank (WAYS, crossing.ts): once unless told. */
+    ways?: Partial<Record<Way, number>>;
     /** Which edge it comes in and leaves by, how often each. */
     edges: Readonly<Record<Edge, number>>;
     /** How much it glows of itself, from 0 to 1: how often it does at all, and how much then. */
     glows?: { chance: number; by: Range };
-    /** How it holds itself as it swims, and as it rests. */
+    /** How it holds itself as it swims, and as it rests. One that looks where it goes is never tilted past upright: its
+     * head would come last. */
     swims: readonly ({ weight: number } & Held)[];
     rests: readonly ({ weight: number } & Held)[];
     reactions: readonly Reaction[];
@@ -70,6 +77,7 @@ export const HABITS: Readonly<Record<Kind, Habit>> = {
         looks: 'out',
         follows: [0.25, 1],
         company: [0.9, 0.08, 0.02],
+        ways: { home: 1.4, peek: 1.5 },
         edges: { side: 0.68, foot: 0.22, top: 0.1 },
         swims: [
             { weight: 0.35, spread: [-0.3, 0.3], lean: [-0.4, 0.4] },
@@ -107,13 +115,13 @@ export const HABITS: Readonly<Record<Kind, Habit>> = {
         looks: 'ahead',
         follows: [0.4, 1],
         company: [0.78, 0.15, 0.07],
+        ways: { hurry: 1.8, peek: 1.3, home: 0.7 },
         edges: { side: 0.78, foot: 0.22, top: 0 },
         swims: [
             { weight: 0.45, spread: [0.1, 0.7], lean: [-0.4, 0.6] },
             { weight: 0.25, spread: [0.7, 1], tilt: [0, 0.35] },
             { weight: 0.2, spread: [-0.6, 0], lean: [-0.6, 0.2] },
-            // A brine shrimp swims on its back
-            { weight: 0.1, spread: [0.6, 1], tilt: [2.9, 3.4] }
+            { weight: 0.1, tuck: [0.2, 0.45], lean: [0.2, 1], tilt: [-0.4, 0] }
         ],
         rests: [
             { weight: 0.4, spread: [-0.3, 0.5], tilt: [-0.4, 0.2] },
@@ -149,6 +157,7 @@ export const HABITS: Readonly<Record<Kind, Habit>> = {
         looks: 'out',
         follows: [0.2, 0.8],
         company: [0.68, 0.2, 0.12],
+        ways: { through: 1.3, hurry: 0.25, back: 0.6 },
         edges: { side: 0.42, foot: 0.4, top: 0.18 },
         glows: { chance: 0.6, by: [0.15, 0.5] },
         swims: [
@@ -179,6 +188,7 @@ export const HABITS: Readonly<Record<Kind, Habit>> = {
         looks: 'ahead',
         follows: [0.5, 1],
         company: [0.88, 0.1, 0.02],
+        ways: { through: 1.3, about: 1.3, hurry: 0.5 },
         edges: { side: 0.86, foot: 0, top: 0.14 },
         swims: [
             { weight: 0.45, spread: [-0.3, 0.4], lean: [-0.4, 0.3] },
@@ -192,10 +202,10 @@ export const HABITS: Readonly<Record<Kind, Habit>> = {
             { weight: 0.3, spread: [-0.8, -0.2], lean: [-1, 1], tilt: [-0.35, 0.35] }
         ],
         reactions: [
-            { weight: 0.4, seconds: [2.4, 4.2], held: { tuck: [1, 1] }, dash: { pace: [0.3, 0.7], way: 'down' } },
+            { weight: 0.35, seconds: [2.4, 4.2], held: { tuck: [1, 1] }, dash: { pace: [0.3, 0.7], way: 'down' } },
             { weight: 0.25, seconds: [2.2, 3.4], held: { spread: [-1, -0.4] }, spins: [1, 1] },
             { weight: 0.2, seconds: [1.8, 3], held: { lean: [-1, -0.6] }, bubbles: [4, 9] },
-            { weight: 0.15, seconds: [1.6, 2.8], hurry: [2, 3], dash: { pace: [2, 3], way: 'away' } }
+            { weight: 0.2, seconds: [1.6, 2.8], hurry: [2, 3], dash: { pace: [2, 3], way: 'away' } }
         ]
     }
 };

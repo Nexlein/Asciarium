@@ -13,4 +13,4 @@ export { RIPPLE_LIFE, ripple } from './sim/ripples.ts';
 export { hold, release, tap } from './sim/swim.ts';
 export { lineBox } from './sim/turning.ts';
 export type { Box, Bubble, Depth, Swimmer, Tank, World } from './sim/types.ts';
-export { advance, createWorld, removeFish, resize, settleWorld } from './sim/world.ts';
+export { MAX_GAP, advance, createWorld, removeFish, resize, settleWorld } from './sim/world.ts';

@@ -75,6 +75,26 @@ function goes(isSpeaking: boolean): number {
     return Math.hypot(crossing.x - x, crossing.y - y);
 }
 
+/** How long turtles stay, that take this way far more readily than any other: seconds, on average. */
+function stays(way: 'hurry' | 'home'): number {
+    const habit = { ...HABITS.turtle, ways: { [way]: 1000 } };
+    const seen = SEEDS.slice(0, 30).map((seed) => send(habit, seed, WIDE).seen.length * STEP);
+    return seen.reduce((sum, seconds) => sum + seconds, 0) / seen.length;
+}
+
+/** How many strokes a turtle makes in two seconds, at so many times its pace. */
+function strokes(hurry: Reaction['hurry']): number {
+    const { crossing } = touched('turtle', { hurry });
+    let [made, last] = [0, crossing.moment.stroke];
+    crossing.touch();
+    run(crossing, 1.9, () => {
+        const { stroke } = crossing.moment;
+        made += (stroke - last + 1) % 1;
+        last = stroke;
+    });
+    return made;
+}
+
 describe.each(KINDS)('%s, on its way', (kind) => {
     const habit = HABITS[kind];
     const wide = SEEDS.map((seed) => send(habit, seed, WIDE));
@@ -90,17 +110,18 @@ describe.each(KINDS)('%s, on its way', (kind) => {
     });
 
     it('stays a few seconds or minutes, fast or slow, and may turn back', () => {
-        const stays = wide
+        const seconds = wide
             .map(({ seen }) => seen.filter((at) => isIn(at, WIDE)).length * STEP)
             .toSorted((a, b) => a - b);
-        expect(stays[0]).toBeLessThan(20);
-        expect(stays.at(-1)).toBeGreaterThan(60);
-        expect(stays.at(-1)).toBeLessThan(300);
+        expect(seconds[0]).toBeLessThan(20);
+        expect(seconds.at(-1)).toBeGreaterThan(60);
+        expect(seconds.at(-1)).toBeLessThan(300);
         const ends = wide.map(({ seen }) => [seen[0]!, seen.at(-1)!] as const);
         expect(share(ends, crossed)).toBeGreaterThan(0.1);
         expect(share(ends, ([from, to]) => Math.abs(from.x - to.x) < 40)).toBeGreaterThan(0.05);
         const speeds = wide.map(({ seen }) => Math.max(...seen.map(({ speed }) => speed)));
-        expect(Math.max(...speeds) / Math.min(...speeds)).toBeGreaterThan(3);
+        // A jellyfish drifts, hardly ever in a hurry
+        expect(Math.max(...speeds) / Math.min(...speeds)).toBeGreaterThan(kind === 'jellyfish' ? 2 : 3);
     });
 
     it('never comes or leaves by the surface where the words are, on a phone', () => {
@@ -117,6 +138,24 @@ describe.each(KINDS)('%s, on its way', (kind) => {
     it('is never drawn as a line as it turns round', () => {
         for (const { seen } of wide)
             expect(Math.min(...seen.map(({ facing }) => Math.abs(facing)))).toBeGreaterThan(0.29);
+    });
+
+    it('goes head first, when it looks where it goes', () => {
+        if (habit.looks !== 'ahead') return;
+        for (const seed of SEEDS) {
+            const crossing = startCrossing(habit, seeded(seed), WIDE, { bubble: () => 0, ink: () => 0 });
+            const heads: boolean[] = [];
+            while (!crossing.isOver) {
+                const { x } = crossing;
+                crossing.step(STEP, WIDE);
+                const { facing, tilt } = crossing.moment;
+                const across = crossing.x - x;
+                // Its head is drawn on its right, faced and tilted with it
+                if (Math.abs(across) > 10 * STEP) heads.push(facing * Math.cos(tilt) * across > 0);
+            }
+            // One that only goes up or down has none to show
+            if (heads.length > 0) expect(share(heads, Boolean), `seed ${seed}`).toBeGreaterThan(0.75);
+        }
     });
 
     it('does something when touched, not again until it is done, and then something else', () => {
@@ -192,8 +231,27 @@ describe('what a creature does when touched', () => {
         }
     });
 
+    it('darts backward, the way its tail points, whichever way it looks', () => {
+        for (const seed of SEEDS.slice(0, 20)) {
+            const { crossing } = touched('shrimp', { dash: { pace: [6, 6], way: 'back' } }, seed);
+            const { x, moment } = crossing;
+            const { facing } = moment;
+            crossing.touch();
+            run(crossing, 0.3);
+            expect((crossing.x - x) * Math.sign(facing), `seed ${seed}`).toBeLessThan(-10);
+        }
+    });
+
+    it('hurries its strokes', () => {
+        expect(strokes([3, 3])).toBeCloseTo(strokes([1, 1]) * 3);
+    });
+
     it('goes slower while it speaks', () => {
         expect(goes(true)).toBeLessThan(goes(false) * 0.8);
+    });
+
+    it('takes the ways its kind likes more often than the others', () => {
+        expect(stays('home')).toBeGreaterThan(stays('hurry') * 3);
     });
 
     it('keeps its stops out from behind the words, where it can', () => {

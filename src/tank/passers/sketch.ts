@@ -6,8 +6,10 @@ import { visitLight } from '../low-poly/light.ts';
 import { toned } from '../low-poly/tones.ts';
 import type { Step } from '../low-poly/tones.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
+import { drawUpTo, within } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
 import type { MotifStyle } from '../world/mix.ts';
-import { INK, glyphsOfCreature } from './characters.ts';
+import { TONES, glyphsOfCreature } from './characters.ts';
 import type { Glyph } from './characters.ts';
 import type { Paints } from './dye.ts';
 import { facesOfCreature } from './facets.ts';
@@ -16,9 +18,11 @@ import { pixelsOf, runsOf } from './pixels.ts';
 import { whole } from './whole.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
+/** One seed among so many. */
+const SEEDS = 2 ** 31;
 
 /** Draws a creature as it is at this moment, in these colours. */
-export type Sketch = (moment: Moment, paints: Paints) => void;
+type Sketch = (moment: Moment, paints: Paints) => void;
 
 /** A shape's colour in each theme, and its share of the text's in forced colours, in percent; none of the three for
  * the page's own. */
@@ -94,13 +98,7 @@ const FOOT = 0.33;
 
 /** Draws this creature into `element`, `size` times as large, in this style and in the visit's light. What its low
  * poly draws beside its parts comes from `seed`. */
-export function sketchIn(
-    element: HTMLElement,
-    style: MotifStyle,
-    creature: Creature,
-    size: number,
-    seed: number
-): Sketch {
+function sketchIn(element: HTMLElement, style: MotifStyle, creature: Creature, size: number, seed: number): Sketch {
     const light = visitLight();
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('class', `passer-drawing passer-${style}`);
@@ -126,7 +124,7 @@ export function sketchIn(
                 shapes.set(at, 'transform', standing(glyph));
                 shapes.set(at, 'font-size', tenth(glyph.size));
                 shapes.set(at, 'y', tenth(glyph.size * FOOT));
-                shapes.colour(at, glyph.tint && coloured(paints, glyph.tint, INK, light.warm));
+                shapes.colour(at, glyph.tint && coloured(paints, glyph.tint, TONES, light.warm));
             }
         };
     }
@@ -152,6 +150,44 @@ export function sketchIn(
         for (const [at, { tint, step, d }] of runs.entries()) {
             shapes.set(at, 'd', d);
             shapes.colour(at, coloured(paints, tint, step, light.warm));
+        }
+    };
+}
+
+/** How many poses a second each is drawn in, in each style: it moves on at every frame between two. */
+const POSES = { ascii: [12, 20], pixel: [9, 15], facets: [14, 22] } as const;
+
+/** How a creature, or its ink, is drawn. */
+export interface Look {
+    style: MotifStyle;
+    creature: Creature;
+    /** How many times as large as drawn. */
+    size: number;
+}
+
+/** A drawing in the tank, on an element of its own. */
+export interface Drawing {
+    readonly element: HTMLElement;
+    /** Draws it as it is now, if it is time for its next pose, this many seconds on. Whether it did. */
+    pose(seconds: number, now: () => Moment, paints: Paints): boolean;
+}
+
+/** Puts this creature into a plane, on an element of this class, its pace drawn with `random`. */
+export function drawIn(plane: HTMLElement, name: string, { style, creature, size }: Look, random: Random): Drawing {
+    const element = document.createElement('span');
+    element.className = name;
+    plane.append(element);
+    const sketch = sketchIn(element, style, creature, size, drawUpTo(random, SEEDS));
+    const every = 1 / within(random, POSES[style]);
+    let due = 0;
+    return {
+        element,
+        pose(seconds, now, paints) {
+            due -= seconds;
+            if (due > 0) return false;
+            due = Math.max(due + every, 0);
+            sketch(now(), paints);
+            return true;
         }
     };
 }

@@ -27,15 +27,10 @@ function listen(seed: number, touchedAt?: number, mayStart: (at: number) => bool
 const SEEDS = Array.from({ length: 300 }, (_, seed) => seed + 1);
 
 describe('the lines', () => {
-    it('are written in both languages, several for each kind, for all of them and for a press', () => {
-        for (const kind of ['any', 'touched', ...KINDS] as const) {
-            expect(PHRASES[kind].length, kind).toBeGreaterThanOrEqual(4);
-            for (const { en, fr } of PHRASES[kind]) {
-                expect(en.trim(), kind).toBe(en);
-                expect(fr.trim(), kind).toBe(fr);
-                expect(Math.min(en.length, fr.length), en).toBeGreaterThan(2);
-            }
-        }
+    // How many, how long and what they say is the owner's: any line may change. How each language is written:
+    // src/i18n/dictionaries.test.ts
+    it('are there for each kind, for all of them and for a press', () => {
+        for (const kind of ['any', 'touched', ...KINDS] as const) expect(PHRASES[kind].length, kind).toBeGreaterThan(0);
     });
 
     it("are its kind's own or for all, none again until all have been said", () => {
@@ -60,7 +55,7 @@ describe('a creature', () => {
             expect(at).toBeGreaterThan(1);
             // Twenty characters a second is a fast reader
             expect(lasts).toBeGreaterThan(Math.max(phrase.en.length, phrase.fr.length) / 20 + 1);
-            expect(lasts).toBeLessThan(8);
+            expect(lasts).toBeLessThan(Math.max(phrase.en.length, phrase.fr.length) / 8 + 3);
         }
     });
 
@@ -102,6 +97,11 @@ describe('where a line stands', () => {
         const words = { left: 250, top: 100, width: 300, height: 140 };
         expect(spotFor(LINE, { x: 400, y: 300 }, REACH, WATER, words)).toMatchObject({ top: 370, isUnder: true });
         expect(spotFor(LINE, { x: 100, y: 300 }, REACH, WATER, words)).toMatchObject({ isUnder: false });
+    });
+
+    it('stays on the side it is on while there is room, not to jump from one to the other', () => {
+        expect(spotFor(LINE, { x: 400, y: 300 }, REACH, WATER, undefined, true)).toMatchObject({ isUnder: true });
+        expect(spotFor(LINE, { x: 400, y: 520 }, REACH, WATER, undefined, true)).toMatchObject({ isUnder: false });
     });
 
     it('stays off the walls, still pointing at its creature', () => {

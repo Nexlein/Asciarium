@@ -10,7 +10,7 @@ import type { Kind } from './habits.ts';
 const WAITS = { least: 15, more: [80, 480] } as const;
 /** How readily each creature comes this visit, beside the others. */
 const READY = [0.4, 1.6] as const;
-/** The seconds the second and the third of a company come after the first. */
+/** The seconds each of a company comes after the one before. */
 const AFTER = [0.8, 6] as const;
 /** The plane each swims in, from the far one to the near one: how often, and how many times as large there. */
 const DEPTHS = [
@@ -24,8 +24,8 @@ const GROWN = [
     { weight: 0.09, size: [0.5, 0.65] },
     { weight: 0.04, size: [1.45, 1.8] }
 ] as const;
-/** On a phone, how many times as large. */
-const PHONE = 0.72;
+/** On a phone, how many times as large; and the least, wherever it is: any smaller, it would be a smudge. */
+const [PHONE, LEAST] = [0.72, 0.42] as const;
 
 /** One that comes: who, how large, in which plane, how many seconds after the first of its company, and a seed for all
  * the rest of it. */
@@ -57,14 +57,16 @@ export function startVisits(random: Random): Visits {
                 random,
                 company.map((weight, at) => ({ weight, count: at + 1 }))
             );
+            let after = 0;
             return Array.from({ length: isPhone ? Math.min(count, 2) : count }, (_, at) => {
+                if (at > 0) after += within(random, AFTER);
                 const { depth, size: far } = drawWeighted(random, DEPTHS);
                 const grown = within(random, drawWeighted(random, GROWN).size);
                 return {
                     kind,
-                    size: within(random, size) * far * grown * (isPhone ? PHONE : 1),
+                    size: Math.max(LEAST, within(random, size) * far * grown * (isPhone ? PHONE : 1)),
                     depth,
-                    after: at * within(random, AFTER),
+                    after,
                     seed: Math.floor(random() * 2 ** 32)
                 };
             });

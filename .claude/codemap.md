@@ -180,7 +180,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **fish.ts** (173) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, SHAPES, ShapedPart, SHAPED, COLOURED, ColouredPart, HUE_MAX, FishParts, Fish, FishSegment, turned, fishSegments, drawFish, partsOf, readParts, readFish, linksOf, readFishNumber, isFishId
   - → shared/json, shared/links
-  - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, i18n/en, tank/arrivals, tank/attention, tank/card/download, tank/card/fish-link, tank/client, tank/draw/chroma, tank/draw/faceted-skeleton, tank/draw/fish-sizes, tank/draw/glyph-element, tank/draw/hues, tank/draw/king, tank/draw/line-element, tank/draw/line, tank/draw/render, tank/draw/skeleton, tank/draw/turning-line, tank/list/list, tank/list/search, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/maker/maker, tank/news, tank/own, tank/panes/my-links, tank/panes/share-button, tank/tank, tank/words, tank/world/cast, tank/world/school, tank/world/turns, tests/fixtures
+  - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, i18n/en, tank/arrivals, tank/attention, tank/card/download, tank/card/fish-link, tank/client, tank/draw/chroma, tank/draw/faceted-skeleton, tank/draw/fish-sizes, tank/draw/glyph-element, tank/draw/hues, tank/draw/king, tank/draw/line-element, tank/draw/line, tank/draw/render, tank/draw/skeleton, tank/draw/turning-line, tank/list/list, tank/list/search, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/maker/maker, tank/news, tank/own, tank/panes/my-links, tank/panes/share-button, tank/passers/whole, tank/tank, tank/words, tank/world/cast, tank/world/school, tank/world/turns, tests/fixtures
 - **json.ts** (36) — JSON from outside the code (a request body, an API answer, a backup file, Upstash's answer), read as untrusted: nothing here throws, and ...
   - exports: parseJson, fieldsOf, isOneOf, keysOf, recordOf
   - ← scripts/moderate, server/http, server/store/backup, server/store/redis, shared/api, shared/fish, shared/links, i18n/dictionaries, tank/client, tank/maker/link-fields, tank/maker/maker-stage, tank/pixel-art/cursors, tank/seabed/compose, tank/seabed/figures, ui/themes
@@ -228,7 +228,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: frTank, fr
   - → i18n/en
   - ← i18n/dictionaries
-- **phrases.ts** (62) — What the creatures that pass by say (docs/adr/0077-passers-by.md), in every language: change, add or remove a line here, nothing else to do.
+- **phrases.ts** (62) — What the creatures that pass by say (docs/adr/0077-passers-by.md), in every language: change, add or remove a line here, nothing else to ...
   - exports: Phrase, PHRASES
   - → core/lang
   - ← tank/passers/talk
@@ -281,7 +281,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/tank.css
 - **panes.css** (456) — The panes under the words: what every pane shares, the list with its search and report, the lines under the count, and the hint a first v...
   - ← styles/tank.css
-- **passers.css** (148) — The creatures that pass by (src/tank/passers/, docs/adr/0077-passers-by.md): each on an element of no size, on its middle, moved by its t...
+- **passers.css** (153) — The creatures that pass by (src/tank/passers/, docs/adr/0077-passers-by.md): each on an element of no size, on its middle, moved by its t...
   - ← styles/tank.css
 - **water.css** (355) — The tank's water, first of the parts tank.css imports: its frame, the bar on it, the planes, the light from above and the floor, with its...
   - ← styles/tank.css
@@ -314,7 +314,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **keep-loading.ts** (83) — What the tank needs (tank.ts: the list of fish before they join, the visitor's own fish when its answer did not come), asked until it com...
   - exports: keepLoading
   - ← tank/tank
-- **loop.ts** (85) — When the tank moves and when it is laid out again (docs/adr/0018-tank-engine.md): its frames run only while it is on screen, the page vis...
+- **loop.ts** (87) — When the tank moves and when it is laid out again (docs/adr/0018-tank-engine.md): its frames run only while it is on screen, the page vis...
   - exports: RELAYOUT_WAIT, runWhileShown, relayoutOn
   - → ui/motion
   - ← tank/tank
@@ -330,7 +330,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Own, createOwn
   - → shared/api, shared/fish, shared/owner, core/lang, ui/motion, tank/arrivals, tank/attention, tank/world/cast, tank/client, tank/list/list, tank/maker/maker, tank/panes/my-links, tank/panes/pane, tank/draw/render, tank/world/school, tank/world/sim, tank/words
   - ← tank/tank
-- **pointer.ts** (141) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
+- **pointer.ts** (146) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/world/cast, tank/world/sim
   - ← tank/tank
@@ -445,7 +445,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **move.ts** (8) — Moving what the tank draws: each thing that swims, rises or falls is an element moved by its transform alone.
   - exports: moveTo
   - → tank/bounds
-  - ← tank/draw/bubbles-and-crumbs, tank/draw/render, tank/passers/passers
+  - ← tank/draw/bubbles-and-crumbs, tank/draw/render, tank/passers/clouds, tank/passers/passers
 - **parallax.ts** (59) — The planes' parallax (docs/design.md, "The tank's look"): each plane of the tank drifts against a mouse, the near ones most, easing towar...
   - exports: DRIFT, PARALLAX, Parallax, createParallax
   - → tank/world/sim
@@ -564,78 +564,82 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 
 ## src/tank/passers
 - **characters.ts** (156) — A creature that passes by in characters, as large as a fish's: laid one after the other along the lines of its parts, its outlines, its a...
-  - exports: Glyph, INK, glyphsOfCreature
+  - exports: Glyph, TONES, glyphsOfCreature
   - → tank/low-poly/solids, tank/low-poly/tones, tank/seabed/low-poly/tints, tank/passers/parts
   - ← tank/passers/sketch
-- **crossing.ts** (393) — A creature passing by (docs/adr/0077-passers-by.md): the way it goes through the tank, drawn as it comes, and how it swims it, frame afte...
-  - exports: Waters, Leaves, Crossing, startCrossing
-  - → tank/world/chance, tank/world/sim, tank/passers/habits, tank/passers/parts
+- **clouds.ts** (54) — The clouds of ink in the tank (docs/adr/0077-passers-by.md): each hangs where it was left, spreads and thins out (ink.ts).
+  - exports: Clouds, createClouds
+  - → tank/draw/move, tank/world/chance, tank/passers/dye, tank/passers/ink, tank/passers/parts, tank/passers/sketch
+  - ← tank/passers/passers
+- **crossing.ts** (415) — A creature passing by (docs/adr/0077-passers-by.md): the way it goes through the tank, drawn as it comes, and how it swims it, frame afte...
+  - exports: Waters, Trail, Crossing, startCrossing
+  - → tank/world/chance, tank/world/sim, tank/world/turns, tank/passers/habits, tank/passers/parts
   - ← tank/passers/passers
 - **dye.ts** (29) — A creature's colours as it takes others (docs/adr/0077-passers-by.md): every one of them on its way from what it was to what it will be, ...
   - exports: Paints, dyed
   - → tank/low-poly/tones, tank/seabed/low-poly/tints
-  - ← tank/passers/passers, tank/passers/sketch
-- **facets.ts** (38) — A creature that passes by in low poly (docs/adr/0075-low-poly.md): its parts as flat faces.
+  - ← tank/passers/clouds, tank/passers/passers, tank/passers/sketch
+- **facets.ts** (41) — A creature that passes by in low poly (docs/adr/0075-low-poly.md): its parts as flat faces.
   - exports: facesOfCreature
   - → tank/low-poly/solids, tank/seabed/low-poly/model, tank/seabed/low-poly/tints, tank/world/chance, tank/passers/parts
   - ← tank/passers/sketch
-- **habits.ts** (201) — What each creature that passes by is like (docs/adr/0077-passers-by.md): how large, how fast, how it holds itself as it swims and as it r...
-  - exports: Kind, Held, Reaction, Habit, HABITS
+- **habits.ts** (211) — What each creature that passes by is like (docs/adr/0077-passers-by.md): how large, how fast, how it holds itself as it swims and as it r...
+  - exports: Kind, Way, Held, Reaction, Habit, HABITS
   - → tank/world/chance, tank/passers/jellyfish, tank/passers/octopus, tank/passers/parts, tank/passers/shrimp, tank/passers/turtle
   - ← tank/passers/crossing, tank/passers/passers, tank/passers/talk, tank/passers/visits
-- **ink.ts** (62) — The cloud of ink an octopus leaves (docs/adr/0077-passers-by.md): puffs that spread and grow as it thins, drawn in its style as any creat...
+- **ink.ts** (64) — The cloud of ink an octopus leaves (docs/adr/0077-passers-by.md): puffs that spread and grow as it thins, drawn in its style as any creat...
   - exports: THINS, inkCloud
   - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
-  - ← tank/passers/passers
-- **jellyfish.ts** (123) — A jellyfish passing by: a bell flat, tall or crowned that closes as it pushes, thin threads that trail after it and a few frilled arms un...
+  - ← tank/passers/clouds
+- **jellyfish.ts** (134) — A jellyfish passing by: a bell flat, tall or crowned that closes as it pushes, thin threads that trail after it and a few frilled arms un...
   - exports: jellyfish
   - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
   - ← tank/passers/habits
-- **line.ts** (41) — A line a creature says, on the page (docs/adr/0077-passers-by.md): a small pane of glass that goes along with it (.passer-line in src/sty...
+- **line.ts** (48) — A line a creature says, on the page (docs/adr/0077-passers-by.md): a small pane of glass that goes along with it (.passer-line in src/sty...
   - exports: Line, writeLine
   - → tank/passers/talk
   - ← tank/passers/passers
-- **octopus.ts** (127) — An octopus passing by: a head round, tall or finned as a dumbo's, two eyes low on it, and arms that open wide, then close as it pushes.
+- **octopus.ts** (133) — An octopus passing by: a head round, tall or finned as a dumbo's, two eyes low on it, and arms that open wide, then close as it pushes.
   - exports: octopus
   - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
   - ← tank/passers/habits
 - **parts.ts** (97) — What a creature that passes by is made of, whatever it is drawn in: a few hulls, limbs, eyes and marks, in the order they are painted, as...
   - exports: Part, Posture, Moment, Creature, LEVEL, MIDWAY, TURN, pushAt, chain, tapered, isInside
   - → tank/low-poly/solids, tank/seabed/low-poly/tints
-  - ← tank/passers/characters, tank/passers/crossing, tank/passers/facets, tank/passers/habits, tank/passers/ink, tank/passers/jellyfish, tank/passers/octopus, tank/passers/passers, tank/passers/pixels, tank/passers/shrimp, tank/passers/sketch, tank/passers/turtle, tank/passers/whole
-- **passers.ts** (315) — The creatures that pass by, on the page (docs/adr/0077-passers-by.md): who comes and when (visits.ts), each on its way through the tank (...
+  - ← tank/passers/characters, tank/passers/clouds, tank/passers/crossing, tank/passers/facets, tank/passers/habits, tank/passers/ink, tank/passers/jellyfish, tank/passers/octopus, tank/passers/passers, tank/passers/pixels, tank/passers/shrimp, tank/passers/sketch, tank/passers/turtle, tank/passers/whole
+- **passers.ts** (259) — The creatures that pass by, on the page (docs/adr/0077-passers-by.md): who comes and when (visits.ts), each on its way through the tank (...
   - exports: Setting, Passers, startPassers
-  - → core/lang, ui/motion, tank/bounds, tank/draw/move, tank/draw/parallax, tank/low-poly/tones, tank/seabed/low-poly/tints, tank/screen, tank/world/chance, tank/world/mix, tank/world/sim, tank/passers/crossing, tank/passers/dye, tank/passers/habits, tank/passers/ink, tank/passers/line, tank/passers/parts, tank/passers/sketch, tank/passers/talk, tank/passers/visits
+  - → core/lang, ui/motion, tank/bounds, tank/draw/move, tank/draw/parallax, tank/low-poly/tones, tank/seabed/low-poly/tints, tank/screen, tank/world/chance, tank/world/mix, tank/world/sim, tank/passers/clouds, tank/passers/crossing, tank/passers/dye, tank/passers/habits, tank/passers/line, tank/passers/parts, tank/passers/sketch, tank/passers/talk, tank/passers/visits
   - ← tank/tank
 - **pixels.ts** (151) — A creature that passes by in pixel art: its parts laid on a grid of square pixels, each pixel at the tone the light gives it, as if the p...
   - exports: Pixelled, pixelsOf, runsOf
   - → tank/low-poly/light, tank/low-poly/solids, tank/low-poly/tones, tank/pixel-art/rows, tank/seabed/low-poly/tints, tank/passers/parts
   - ← tank/passers/sketch
-- **shrimp.ts** (169) — A shrimp passing by: its body in plates, long feelers that sweep behind it, small legs that paddle one after another under its tail; it c...
+- **shrimp.ts** (173) — A shrimp passing by: its body in plates, long feelers that sweep behind it, small legs that paddle one after another under its tail; it c...
   - exports: shrimp
   - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
   - ← tank/passers/habits
-- **sketch.ts** (157) — A creature that passes by, or its ink, in the page (docs/adr/0077-passers-by.md): an SVG in one of the three styles, its shapes changed i...
-  - exports: Sketch, sketchIn
-  - → tank/low-poly/facets, tank/low-poly/light, tank/low-poly/tones, tank/pixel-art/rows, tank/world/mix, tank/passers/characters, tank/passers/dye, tank/passers/facets, tank/passers/parts, tank/passers/pixels, tank/passers/whole
-  - ← tank/passers/passers
-- **talk.ts** (131) — What a creature that passes by says, and when (docs/adr/0077-passers-by.md): once or twice as it goes, or nothing at all; an answer to a ...
+- **sketch.ts** (193) — A creature that passes by, or its ink, in the page (docs/adr/0077-passers-by.md): an SVG in one of the three styles, its shapes changed i...
+  - exports: Look, Drawing, drawIn
+  - → tank/low-poly/facets, tank/low-poly/light, tank/low-poly/tones, tank/pixel-art/rows, tank/world/chance, tank/world/mix, tank/passers/characters, tank/passers/dye, tank/passers/facets, tank/passers/parts, tank/passers/pixels, tank/passers/whole
+  - ← tank/passers/clouds, tank/passers/passers
+- **talk.ts** (133) — What a creature that passes by says, and when (docs/adr/0077-passers-by.md): once or twice as it goes, or nothing at all; an answer to a ...
   - exports: PhraseBook, openPhraseBook, Talk, startTalk, Spot, spotFor
   - → i18n/phrases, tank/world/chance, tank/world/sim, tank/passers/habits
   - ← tank/passers/line, tank/passers/passers
-- **turtle.ts** (184) — A sea turtle passing by, seen from its side: a shell in plates, a long flipper that rows on each side, small ones to steer with behind, a...
+- **turtle.ts** (192) — A sea turtle passing by, seen from its side: a shell in plates, a long flipper that rows on each side, small ones to steer with behind, a...
   - exports: turtle
   - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
   - ← tank/passers/habits
-- **visits.ts** (73) — When a creature passes by, who, and with whom (docs/adr/0077-passers-by.md): drawn all along the visit, so one may come after fifteen sec...
+- **visits.ts** (75) — When a creature passes by, who, and with whom (docs/adr/0077-passers-by.md): drawn all along the visit, so one may come after fifteen sec...
   - exports: Visitor, Visits, startVisits
   - → tank/world/chance, tank/passers/habits
   - ← tank/passers/passers
-- **whole.ts** (55) — The whole of a creature that passes by, turned and faced the way it goes (docs/adr/0077-passers-by.md): its parts themselves move, not th...
+- **whole.ts** (42) — The whole of a creature that passes by, turned and faced the way it goes (docs/adr/0077-passers-by.md): its parts themselves move, not th...
   - exports: whole
-  - → tank/low-poly/solids, tank/passers/parts
+  - → shared/fish, tank/low-poly/solids, tank/passers/parts
   - ← tank/passers/sketch
-- tests: creatures.test.ts, crossing.test.ts, dressings.test.ts, ink-and-dye.test.ts, talk.test.ts, visits.test.ts, whole.test.ts
+- tests: creatures.test.ts, crossing.test.ts, dressings.test.ts, ink-and-dye.test.ts, passers.test.ts, talk.test.ts, visits.test.ts, whole.test.ts
 
 ## src/tank/pixel-art
 - **cursors.ts** (133) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse over a fish (a hook, as if to catch i...
@@ -772,7 +776,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/draw/fish-sizes, tank/draw/render, tank/list/list, tank/list/report, tank/list/search, tank/own, tank/pointer, tank/tank, tank/words, tank/world/school, tests/fixtures
 - **chance.ts** (88) — Chance for the whole tank: a seeded generator, so one seed gives one tank, and the few ways it is drawn from.
   - exports: seeded, Random, between, Range, within, drawCount, drawNear, drawWeighted, drawUpTo, drawOne, mapAll, shuffled
-  - ← e2e/picture, tank/card/download, tank/card/postcard, tank/draw/bubbles-and-crumbs, tank/draw/crown, tank/draw/decor, tank/draw/descent-view, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/draw/king, tank/draw/light, tank/draw/skeleton, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/solids, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/news, tank/panes/hint, tank/passers/crossing, tank/passers/facets, tank/passers/habits, tank/passers/ink, tank/passers/jellyfish, tank/passers/octopus, tank/passers/passers, tank/passers/shrimp, tank/passers/talk, tank/passers/turtle, tank/passers/visits, tank/pixel-art/dyes, tank/pixel-art/motifs, tank/seabed/budget, tank/seabed/compose, tank/seabed/figures, tank/seabed/ground, tank/seabed/life, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/tints, tank/seabed/low-poly/wreck, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/things, tank/seabed/twins, tank/world/cast, tank/world/descent, tank/world/exits, tank/world/glyphs, tank/world/launch, tank/world/mix, tank/world/personality, tank/world/school, tank/world/sim/bubbles, tank/world/sim/crumbs, tank/world/sim/entering, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types, tank/world/sim/world, tank/world/sky, tank/world/turns
+  - ← e2e/picture, tank/card/download, tank/card/postcard, tank/draw/bubbles-and-crumbs, tank/draw/crown, tank/draw/decor, tank/draw/descent-view, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/draw/king, tank/draw/light, tank/draw/skeleton, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/solids, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/news, tank/panes/hint, tank/passers/clouds, tank/passers/crossing, tank/passers/facets, tank/passers/habits, tank/passers/ink, tank/passers/jellyfish, tank/passers/octopus, tank/passers/passers, tank/passers/shrimp, tank/passers/sketch, tank/passers/talk, tank/passers/turtle, tank/passers/visits, tank/pixel-art/dyes, tank/pixel-art/motifs, tank/seabed/budget, tank/seabed/compose, tank/seabed/figures, tank/seabed/ground, tank/seabed/life, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/tints, tank/seabed/low-poly/wreck, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/things, tank/seabed/twins, tank/world/cast, tank/world/descent, tank/world/exits, tank/world/glyphs, tank/world/launch, tank/world/mix, tank/world/personality, tank/world/school, tank/world/sim/bubbles, tank/world/sim/crumbs, tank/world/sim/entering, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types, tank/world/sim/world, tank/world/sky, tank/world/turns
 - **descent.ts** (223) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts over the sea and sinks ...
   - exports: DESCENT, DescentPlan, ENTRY, Entry, unsetCamera, planDescent, First, planEntry, planEntries
   - → tank/world/chance, tank/world/glyphs, tank/world/launch, tank/world/mix, tank/world/screen-kind
@@ -812,13 +816,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → tank/world/chance, tank/world/screen-kind
   - ← tank/draw/descent-view, tank/tank
 - **turns.ts** (444) — A fish's half-turn: how each of its characters is drawn on the way from the straight fish to the fish turned round, in each style a fish'...
-  - exports: TURN_STYLES, TurnStyle, TurnShape, Turn, Pose, drawTurn, aheadOf, poseOf
+  - exports: TURN_STYLES, TurnStyle, TurnShape, Turn, Pose, smooth, drawTurn, aheadOf, poseOf
   - → shared/fish, tank/world/chance
-  - ← tank/draw/render, tank/draw/turning-line, tank/world/personality, tank/world/sim/fixture, tank/world/sim/place, tank/world/sim/turning, tank/world/sim/types
+  - ← tank/draw/render, tank/draw/turning-line, tank/passers/crossing, tank/world/personality, tank/world/sim/fixture, tank/world/sim/place, tank/world/sim/turning, tank/world/sim/types
 - tests: cast.test.ts, chance.test.ts, descent.test.ts, exits.test.ts, glyphs.test.ts, launch.test.ts, mix.test.ts, personality.test.ts, school.test.ts, sky.test.ts, turns.test.ts
 
 ## src/tank/world/sim
-- **bubbles.ts** (186) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface.
+- **bubbles.ts** (189) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface.
   - exports: FANFARE, bubbleWait, bubbleMouth, bubbleLooks, blow, setVents, surfaceAt, breathe, blowVents, riseBubbles
   - → tank/world/chance, tank/world/glyphs, tank/world/sim/place, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/meals, tank/world/sim/swim, tank/world/sim/world
@@ -862,7 +866,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → tank/world/chance, tank/world/sim/crumbs, tank/world/personality, tank/world/turns
   - ← tank/world/sim, tank/world/sim/bubbles, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/leaving, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/world
 - **world.ts** (121) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
-  - exports: createWorld, settleWorld, removeFish, resize, advance
+  - exports: MAX_GAP, createWorld, settleWorld, removeFish, resize, advance
   - → tank/world/chance, tank/world/sim/bubbles, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/fixture
 - tests: bubbles.test.ts, crumbs.test.ts, entering.test.ts, leaving.test.ts, meals.test.ts, place.test.ts, ripples.test.ts, seeds.test.ts, swim.test.ts, turning.test.ts, world.test.ts

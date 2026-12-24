@@ -106,17 +106,19 @@ export interface Spot {
 }
 
 /** Where a line of this size stands: over a creature whose middle is `at` and which reaches so far up and down, or
- * else under it; inside this water, clear of the words. Undefined where it would be neither. */
+ * else under it, the side it was on tried first; inside this water, clear of the words. Undefined where it would be
+ * neither. */
 export function spotFor(
     { width, height }: { width: number; height: number },
     at: { x: number; y: number },
     reach: { up: number; down: number },
     water: Box,
-    words?: Box
+    words?: Box,
+    wasUnder = false
 ): Spot | undefined {
     const [right, foot] = [water.left + water.width, water.top + water.height];
     const left = Math.max(water.left + OFF, Math.min(right - OFF - width, at.x - width / 2));
-    for (const isUnder of [false, true]) {
+    for (const isUnder of [wasUnder, !wasUnder]) {
         const top = isUnder ? at.y + reach.down + OFF : at.y - reach.up - OFF - height;
         if (top < water.top || top + height > foot) continue;
         const isClear =

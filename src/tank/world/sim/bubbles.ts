@@ -7,9 +7,11 @@ import { STEP } from './place.ts';
 import type { Bubble, Swimmer, Tank, World } from './types.ts';
 
 /** Bubbles at once, at most; the ordinary ones stop short, so the newest fish's stream and the owner's gold always find
- * room, both at their longest. */
+ * room, both at their longest. Those of a creature the visitor touched (src/tank/passers/) find some past the ordinary
+ * ones: they are its answer. */
 const MAX_BUBBLES = 50;
 const ORDINARY_BUBBLES = 20;
+const TOUCHED_BUBBLES = 30;
 /** How long a popped bubble's star shows, in seconds. */
 const POP_TIME = 0.18;
 
@@ -75,12 +77,12 @@ export function bubbleLooks(random: Random): string {
     return sizes.map((size) => round[size]).join('') + glyph(random, GLYPHS.star);
 }
 
-/** Whose a bubble is: the newest fish's, the owner's, both or neither. */
-type Blower = Pick<Bubble, 'marked' | 'gold'>;
+/** Whose a bubble is: the newest fish's, the owner's, both or neither; or a touched creature's. */
+type Blower = Pick<Bubble, 'marked' | 'gold'> & { touched?: boolean };
 
 /** Lets out a bubble, unless the tank holds enough already, its looks drawn from `random`: the fish's or the vents'.
  * Drawn either way, so how many bubbles the vents have out never changes what the fish draw next. */
-export function blow(world: World, x: number, y: number, { marked, gold }: Blower, random: Random): void {
+export function blow(world: World, x: number, y: number, { marked, gold, touched }: Blower, random: Random): void {
     const looks = bubbleLooks(random);
     const glow = random();
     const rise = within(random, BUBBLE.rise);
@@ -89,7 +91,8 @@ export function blow(world: World, x: number, y: number, { marked, gold }: Blowe
     const swayRate = within(random, BUBBLE.swayRate);
     const swayAcross = within(random, BUBBLE.swayAcross);
     const late = within(random, BUBBLE.late);
-    if (world.bubbles.length >= (marked || gold ? MAX_BUBBLES : ORDINARY_BUBBLES)) return;
+    const most = marked || gold ? MAX_BUBBLES : touched ? TOUCHED_BUBBLES : ORDINARY_BUBBLES;
+    if (world.bubbles.length >= most) return;
     world.bubbles.push({
         id: world.bubbleId++,
         x,

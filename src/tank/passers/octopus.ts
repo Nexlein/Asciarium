@@ -1,6 +1,6 @@
 // An octopus passing by: a head round, tall or finned as a dumbo's, two eyes low on it, and arms that open wide, then
 // close as it pushes. Pure: no page.
-import { between, drawCount, drawOne, drawWeighted, within } from '../world/chance.ts';
+import { drawCount, drawOne, drawWeighted, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { near } from '../low-poly/solids.ts';
 import type { Place, Point } from '../low-poly/solids.ts';
@@ -13,13 +13,17 @@ const OCTOPUS = {
         { weight: 0.35, half: [17, 21], high: [48, 60], waist: 0.7, arm: [40, 58], fins: false },
         { weight: 0.25, half: [24, 29], high: [34, 41], waist: 0.74, arm: [26, 36], fins: true }
     ],
-    arms: [6, 8],
+    arms: 8,
     thick: [4, 5.6],
     lean: [-0.22, 0.22],
     open: [0.7, 1.15],
-    curl: [0.5, 2.4],
+    /** How far an arm curls in at its tip; how many of them curl out instead, and how
+     * many times as far. */
+    curl: { by: [0.5, 2.4], out: 0.3, outward: 0.6 },
+    /** How far its arms wave, in radians. */
+    waves: [0.18, 0.42],
     eye: { size: [4.2, 6], apart: [0.36, 0.46], up: [0.2, 0.3], pale: 0.75 },
-    spots: { count: [0, 7], size: [1.2, 2.8] },
+    spots: { count: [0, 7], size: [1.2, 2.8], across: [-0.62, 0.62], up: [-0.9, -0.52] },
     fin: [15, 21]
 } as const;
 
@@ -39,14 +43,15 @@ const HEAD = [
 export function octopus(random: Random): Creature {
     const kind = drawWeighted<(typeof OCTOPUS.kinds)[number]>(random, OCTOPUS.kinds);
     const [half, high, lean] = [within(random, kind.half), within(random, kind.high), within(random, OCTOPUS.lean)];
-    const count = drawCount(random, OCTOPUS.arms);
     const thick = within(random, OCTOPUS.thick);
     const isTipped = random() < 0.5;
+    const waves = within(random, OCTOPUS.waves);
+    const { arms: count, curl: curls } = OCTOPUS;
     const arms = Array.from({ length: count }, (_, at) => ({
         side: (at / (count - 1) - 0.5) * 2,
         long: within(random, kind.arm),
         open: within(random, OCTOPUS.open),
-        curl: within(random, OCTOPUS.curl) * (random() < 0.7 ? 1 : -0.6),
+        curl: within(random, curls.by) * (random() < curls.out ? -curls.outward : 1),
         late: random()
     }));
     const cuts = HEAD.map(([x, y]): Point => near(random, [x, y, 0], 0.045));
@@ -57,12 +62,13 @@ export function octopus(random: Random): Creature {
     const eye = { size: within(random, sizes), apart: within(random, gaps), up: within(random, heights) };
     const look = random() < pale ? 'pale' : 'dark';
     const spots = Array.from({ length: drawCount(random, OCTOPUS.spots.count) }, () => ({
-        at: [between(random, -0.62, 0.62), between(random, -0.9, -0.52)] as const,
+        at: [within(random, OCTOPUS.spots.across), within(random, OCTOPUS.spots.up)] as const,
         size: within(random, OCTOPUS.spots.size)
     }));
     const fin = kind.fins ? within(random, OCTOPUS.fin) : 0;
     const spotted = drawOne(random, ['tip', 'under', 'rim'] as const);
-    const [roof, tip, spot, seen] = [
+    const [skin, roof, tip, spot, seen] = [
+        drawOne(random, ['()', '()', '{}', '~'] as const),
         drawOne(random, ['--', '~-', '^-', '"-', '=-'] as const),
         drawOne(random, ['o', 'c', '*', '~', '°'] as const),
         drawOne(random, ['.', "'", '*', '°', '+'] as const),
@@ -79,7 +85,7 @@ export function octopus(random: Random): Creature {
         const out = ([x, y, z]: Point): Point => [...on([x, y]), z * half];
         const arm = ({ side, long, open, curl, late }: (typeof arms)[number], back: boolean): Part[] => {
             const line = chain([side * wide * kind.waist * 0.86, -3], long * (1 + 0.12 * push), 6, (far) => {
-                const wave = Math.sin(TURN * (sway + late * 0.35 - far * 0.55)) * 0.3 * far;
+                const wave = Math.sin(TURN * (sway + late * 0.35 - far * 0.55)) * waves * far;
                 const wayOut = side * open * opened * (1 - 0.92 * push) * (1 - 0.35 * far);
                 return (
                     Math.PI / 2 -
@@ -90,10 +96,10 @@ export function octopus(random: Random): Creature {
             });
             const widths = tapered(6, thick * (back ? 0.9 : 1), 0.7, 0.9);
             const tint = back ? 'under' : 'body';
-            if (!isTipped) return [{ kind: 'limb', tint, line, widths, text: '()', tip }];
+            if (!isTipped) return [{ kind: 'limb', tint, line, widths, text: skin, tip }];
             return [
-                { kind: 'limb', tint, line: line.slice(0, 5), widths: widths.slice(0, 5), text: '()' },
-                { kind: 'limb', tint: 'tip', line: line.slice(4), widths: widths.slice(4), text: '()', tip }
+                { kind: 'limb', tint, line: line.slice(0, 5), widths: widths.slice(0, 5), text: skin },
+                { kind: 'limb', tint: 'tip', line: line.slice(4), widths: widths.slice(4), text: skin, tip }
             ];
         };
         const flap = Math.sin(TURN * stroke) * 0.5;

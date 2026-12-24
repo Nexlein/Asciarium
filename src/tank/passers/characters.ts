@@ -18,7 +18,7 @@ export interface Glyph {
 }
 
 /** The tone of a character's colour in each theme: thin as it is, it stands out from the water, at least 3 to 1. */
-export const INK = { night: 3, day: 0 } as const satisfies Record<'night' | 'day', Step>;
+export const TONES = { night: 3, day: 0 } as const satisfies Record<'night' | 'day', Step>;
 
 /** The size of an outline's characters, of a limb's unless told, and of an eye or a mark, in CSS pixels. */
 const [OUTLINE, SMALL] = [20, 17] as const;

@@ -63,6 +63,11 @@
     cursor: auto;
 }
 
+/* Feeding, a press there drops food, as anywhere (tank/creatures.css) */
+.tank-feeding .passer .passer-drawing {
+    cursor: var(--cursor-food, crosshair);
+}
+
 /* Its own light, when it has some (--glow) */
 .passer::before {
     --halo: light-dark(var(--halo-day), var(--halo-night));

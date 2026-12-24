@@ -28,10 +28,10 @@ Object.assign(FISH[0]!, { name: 'Nemo' });
 /** The visitor's fish, made in the maker's clips: the next number, its parts as chosen. */
 const MADE: Fish = { ...latest(FISH.length + 1)[0]!, name: 'Bulle' };
 
-/** The seed of the page's random in every clip; in the creature's, a visit on which an octopus comes some fifteen
- * seconds after the page, says a line, and leaves its ink when touched (tank-passers.spec.ts). */
+/** The seed of the page's random in every clip; in the creature's, a visit on which an octopus comes soon after the
+ * page, says a line, and leaves its ink when touched. */
 const SEED = 7;
-const OCTOPUS_SEED = 431;
+const OCTOPUS_SEED = 5743;
 /** Seconds a clip shows after its moment, unless it says otherwise: time for a fish to come in or turn round, short
  * enough for the GIF's weight. */
 const LENGTH = 4;
@@ -246,7 +246,7 @@ test('an octopus passing by, touched', async ({ page }) => {
     await page.locator('.passer-line').waitFor({ timeout: 60_000 });
     const said = seconds();
     // Its line read, then the press, the ink seen as it spreads
-    const [reads, spreads] = [1.2, 3];
+    const [reads, spreads] = [1.2, 2.5];
     await page.waitForTimeout(reads * 1000);
     const { x, y } = await page.locator('.passer').evaluate((passer) => {
         const { x: left, y: top } = passer.getBoundingClientRect();

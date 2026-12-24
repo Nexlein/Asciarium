@@ -1,6 +1,6 @@
 # ADR 0059: Lighter frames and fewer requests
 
-- Status: Accepted
+- Status: Superseded by [ADR 0077](0077-passers-by.md), partly: how many files a first visit asks for
 - Date: 2026-12-19
 - Links: supersedes [ADR 0041](0041-the-tank-s-cursors.md), partly; [ADR 0018](0018-tank-engine.md); [#138](https://github.com/Nexlein/Asciarium/pull/138)
 

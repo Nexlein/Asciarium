@@ -11,8 +11,9 @@ import { expect, test } from './fixtures.ts';
 import { bootPaused, playUntil, transform } from './tank.ts';
 
 /** Visits (bootPaused) on which one comes some fifteen seconds after the page has arrived (WAITS, visits.ts), alone and
- * on the near plane: an octopus, or a turtle that speaks of itself. */
-const VISIT = { octopus: 431, turtle: 1040 } as const;
+ * not on the far plane: an octopus that leaves its ink at one of the first presses and is soon gone, on a wide screen
+ * and a phone, or a turtle that soon speaks. */
+const VISIT = { octopus: 793, turtle: 6913 } as const;
 const SCRIPT = '**/assets/passers-*.js';
 
 /** Opens the tank on this visit and plays it until the creature is there. */
@@ -42,9 +43,11 @@ async function reachPasser(page: Page): Promise<{ x: number; y: number }> {
 const every = (lang: keyof Phrase, kind: keyof typeof PHRASES): string[] =>
     PHRASES[kind].map((phrase: Phrase) => phrase[lang]);
 
+// WebKit plays a paused clock hardly faster than the time it tells: a creature's wait and its whole way take a while
+test.describe.configure({ timeout: 90_000 });
+
 test.describe('a creature that passes by', () => {
     test('comes after a while, does things when touched, its ink among them, and goes', async ({ page }) => {
-        test.slow();
         const passer = await meet(page, VISIT.octopus);
         await expect(passer).toHaveAttribute('data-kind', 'octopus');
         const ink = page.locator('.tank .passer-ink');
