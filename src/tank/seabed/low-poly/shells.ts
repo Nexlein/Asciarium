@@ -205,7 +205,7 @@ const CLAM = {
     back: { narrow: [0.34, 0.56], round: [0.15, 0.42], aside: [-0.3, 0.3] },
     gape: [4.5, 6],
     pearl: { across: [1.8, 2.7], aside: [-3, 3] },
-    size: [1, 1.15],
+    size: [0.75, 1.15],
     lean: [-0.1, 0.1]
 } as const;
 

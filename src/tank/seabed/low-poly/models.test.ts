@@ -107,6 +107,15 @@ const fanned = ({ poses: [{ faces }] }: Model) => {
     const angles = ribs.flatMap((points) => points.slice(1).map((point) => Math.atan2(point[0] - x, y - point[1])));
     return (Math.min(...angles) + Math.max(...angles)) / 2;
 };
+/** The middle of these points, across. */
+const acrossOf = (points: readonly (readonly number[])[]) => points.reduce((sum, [x]) => sum + x!, 0) / points.length;
+/** The way a sea fan leans: how far its stalk's top is right of its foot, beside how high it is. */
+const stalkLean = ({ poses: [{ faces, high }] }: Model) => {
+    const points = faces.filter((face) => face.points.some(([, y]) => y > high - 1)).flatMap((face) => face.points);
+    const top = Math.min(...points.map(([, y]) => y));
+    const [tip, foot] = [points.filter(([, y]) => y < top + 1), points.filter(([, y]) => y > high - 1)];
+    return (acrossOf(tip) - acrossOf(foot)) / (high - top);
+};
 /** The claws of a crab, left and right, drawn before its eyes: how high they reach, and how large they are. */
 const claws = (model: Model, pose: number) => {
     const { wide, faces } = model.poses[pose]!;
@@ -123,6 +132,11 @@ const claws = (model: Model, pose: number) => {
 };
 /** How many faces in this tint the models of a kind have. */
 const seen = (name: string, tint: Tint) => new Set(of(name).map((model) => partOf(model, 0, tint).length));
+
+/** How many times the least of these the most is. */
+const spread = (values: readonly number[]) => Math.max(...values) / Math.min(...values);
+/** How many flowers a bed has: a knob of five faces at the heart of each. */
+const flowersIn = (bed: Model) => partOf(bed, 0, 'tip').length / 5;
 
 describe('the seabed’s low poly models', () => {
     it('stand on the sand, every pose whole in the one box round all of them', () => {
@@ -297,8 +311,44 @@ describe('the seabed’s low poly models', () => {
         }
         expect(seen('starfish', 'body')).toEqual(new Set([10, 12]));
         expect(seen('coral', 'tip').size).toBeGreaterThan(3);
-        const leaves = SEEDS.map((seed) => partOf(garden.seaFlowers(seeded(seed), 0), 0, 'leaf').length);
-        expect(new Set(leaves).size).toBe(2);
+        // Alone, a flower has one heart: a knob of five faces
+        const alone = SEEDS.map((seed) => garden.seaFlowers(seeded(seed), 0)).filter((bed) => flowersIn(bed) === 1);
+        expect(new Set(alone.map((bed) => partOf(bed, 0, 'leaf').length)).size).toBe(2);
+    });
+
+    it('come small and large, a creature as a chest', () => {
+        for (const [name, times] of [
+            ['crab', 1.45],
+            ['hermit', 1.55],
+            ['snail', 1.7],
+            ['seahorse', 1.4],
+            ['clam', 1.5],
+            ['chest', 1.3]
+        ] as const)
+            expect(spread(of(name).map(({ poses: [{ high }] }) => high)), name).toBeGreaterThan(times);
+    });
+
+    it('open a sea fan more or less wide', () => {
+        const shapes = SEEDS.map((seed) => garden.seaFan(seeded(seed), 1).poses[0]).map(
+            ({ wide, high }) => wide / high
+        );
+        expect(spread(shapes)).toBeGreaterThan(1.5);
+    });
+
+    it('stand sea flowers in beds of one to four, more in a larger one, some of a bed’s in a colour beside its own', () => {
+        const [small, large] = [0, 1].map((size) => SEEDS.map((seed) => garden.seaFlowers(seeded(seed), size)));
+        expect(new Set(small!.map(flowersIn))).toEqual(new Set([1, 2]));
+        expect(new Set(large!.map(flowersIn))).toEqual(new Set([2, 3, 4]));
+        const petals = large!.map((bed) => (['body', 'petal'] as const).map((tint) => partOf(bed, 0, tint).length));
+        for (const [name, isSo] of [
+            ['of its own colour', ([, beside]: number[]) => !beside],
+            ['of two', ([own, beside]: number[]) => own && beside]
+        ] as const)
+            expect(petals.filter((bed) => isSo(bed)).length, name).toBeGreaterThan(2);
+        // Shut, each flower keeps its colour
+        for (const bed of large!)
+            for (const tint of ['body', 'petal'] as const)
+                expect(partOf(bed, 1, tint).length > 0, tint).toBe(partOf(bed, 0, tint).length > 0);
     });
 
     it('lean as far as told, cut flat on the sand, each pose the same', () => {
@@ -327,7 +377,9 @@ describe('the seabed’s low poly models', () => {
             // Each side the same but for how it leans: how much lower its right end is than its left
             ...Object.fromEntries(['bottle', 'anchor', 'chest', 'clam'].map((name) => [name, of(name).map(slope)])),
             // Its ribs open as far either side of the way it leans, whatever their lengths
-            ...Object.fromEntries(['scallop', 'cockle'].map((name) => [name, of(name).map(fanned)]))
+            ...Object.fromEntries(['scallop', 'cockle'].map((name) => [name, of(name).map(fanned)])),
+            // Its stalk's two sides, drawn first
+            seaFan: of('seaFan').map(stalkLean)
         };
         for (const [name, all] of Object.entries(leans)) {
             expect(all.filter((lean) => lean > 0.01).length, name).toBeGreaterThan(SEEDS.length / 5);
@@ -410,6 +462,17 @@ describe('the seabed’s low poly models', () => {
             }
     });
 
+    it('stand an anemone on a body low or tall, narrow or wide at its foot', () => {
+        const bodies = SEEDS.map((seed) => garden.anemone(seeded(seed), anemoneShape(seeded(seed))).body);
+        const highs = bodies.map(({ high }) => high);
+        const feet = bodies.map(({ faces, wide, high }) => {
+            const [left, right] = spanOf(faces, 1, high - 0.5)!;
+            return (right - left) / wide;
+        });
+        expect(spread(highs)).toBeGreaterThan(1.35);
+        expect(spread(feet)).toBeGreaterThan(1.3);
+    });
+
     it('stand an anemone’s tentacles in its body, as many as its shape has, each leaning its way from its foot', () => {
         for (const seed of SEEDS) {
             const shape = anemoneShape(seeded(seed));
@@ -447,6 +510,17 @@ describe('the tints of the seabed’s low poly models', () => {
         expect(Math.min(...tips)).toBeLessThan(43);
         expect(Math.max(...tips)).toBeGreaterThan(139);
         expect(new Set(tips).size).toBe(SEEDS.length);
+    });
+
+    it('give some of a bed’s flowers a hue beside its own, either way round, as light and as vivid', () => {
+        const turns = COLOURED.map(({ body, petal }) => {
+            for (const theme of ['night', 'day'] as const)
+                expect(petal[theme]).toEqual({ ...body[theme], h: petal[theme].h });
+            expect(petal.day.h).toBe(petal.night.h);
+            return petal.night.h - body.night.h;
+        });
+        expect(Math.max(...turns.map(Math.abs))).toBeLessThanOrEqual(40);
+        for (const side of [-1, 1]) expect(turns.some((turn) => side * turn > 20)).toBe(true);
     });
 
     it('keep what has a colour in nature near it, each a little its own', () => {
@@ -489,7 +563,19 @@ describe('the tints of the seabed’s low poly models', () => {
     it('make a thing lighter or darker as a whole, and more or less vivid', () => {
         const lights = COLOURED.map(({ body }) => body.night.l);
         expect(Math.max(...lights) - Math.min(...lights)).toBeGreaterThan(0.05);
-        for (const { body, wood } of COLOURED) expect(body.night.l - 0.72).toBeCloseTo(wood.night.l - 0.5, 9);
+        // What lives, by more than a thing, and on its own; as much in each theme
+        const strays = COLOURED.map(({ body }) => body.night.l - 0.72);
+        expect(Math.max(...strays) - Math.min(...strays)).toBeGreaterThan(0.1);
+        for (const { body, tip } of COLOURED) {
+            expect(body.day.l - 0.55).toBeCloseTo(body.night.l - 0.72, 9);
+            // Its tips with it, so they always show on it
+            expect(tip.night.l - body.night.l).toBeCloseTo(0.14, 9);
+            expect(tip.day.l - body.day.l).toBeCloseTo(0.11, 9);
+        }
+        for (const side of [-1, 1])
+            expect(
+                COLOURED.filter(({ wood }, at) => side * strays[at]! > 0.01 && side * (wood.night.l - 0.5) < 0).length
+            ).toBeGreaterThan(2);
         for (const name of ['leaf', 'glass'] as const) {
             const vivid = COLOURED.map((tints) => tints[name].night.c);
             expect(Math.max(...vivid) / Math.min(...vivid), name).toBeGreaterThan(1.3);

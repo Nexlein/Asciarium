@@ -20,7 +20,7 @@ const PACE = {
     bloom: 9000,
     hermit: 11_000,
     chest: 14_000,
-    glow: 9000,
+    glow: 11_000,
     crabStep: 130,
     shrimp: 2600,
     shrimpStep: 180
@@ -161,19 +161,20 @@ export function startLife(drawn: DrawnSeabed, inSight: () => boolean): Life {
                     paced(PACE.sway, living)
                 );
             }
-        // Tentacles sway from their foot, a wave running along each anemone, each anemone its own way
+        // Tentacles sway from their foot, a wave running along each anemone, one way or the other
         for (const { living, tentacles } of drawn.anemones) {
             if (!living.moves) continue;
             const duration = paced(PACE.tentacle, living);
             const phase = between(random, 0, 2 * duration);
             const angle = within(random, TENTACLE.swing);
             const wave = within(random, TENTACLE.wave);
+            const isLeftward = random() < 0.5;
             tentacles.forEach((tentacle, i) =>
                 swing(
                     tentacle,
                     [{ transform: `rotate(${-angle}deg)` }, { transform: `rotate(${angle}deg)` }],
                     duration,
-                    -(phase + i * duration * wave)
+                    -(phase + (isLeftward ? i : tentacles.length - 1 - i) * duration * wave)
                 )
             );
         }

@@ -24,9 +24,11 @@ class Motion {
     onfinish: (() => void) | null = null;
     readonly keyframes: Keyframe[];
     readonly duration: number;
+    readonly delay: number | undefined;
     constructor(keyframes: Keyframe[], options?: KeyframeAnimationOptions) {
         this.keyframes = keyframes;
         this.duration = Number(options?.duration ?? 0);
+        this.delay = options?.delay;
     }
     pause() {
         this.playState = 'paused';
@@ -121,6 +123,19 @@ describe('startLife', () => {
         inSight = true;
         life.sync();
         expect(new Set(all(parts).map(({ playState }) => playState))).toEqual(new Set(['running']));
+    });
+
+    it('runs a wave along an anemone, some to its left, some to its right, each tentacle already swaying', () => {
+        const ways = Array.from({ length: 40 }, () => {
+            const { drawn, tentacles } = seabed();
+            startLife(drawn, () => true);
+            const delays = all(tentacles).map(({ delay }) => delay ?? 0);
+            expect(Math.max(...delays)).toBeLessThanOrEqual(0);
+            const [first, middle, last] = delays;
+            expect(middle! - first!).toBeCloseTo(last! - middle!, 6);
+            return Math.sign(last! - first!);
+        });
+        for (const way of [-1, 1]) expect(ways.filter((each) => each === way).length).toBeGreaterThan(5);
     });
 
     it('stops everything under reduced motion, the crab away', () => {

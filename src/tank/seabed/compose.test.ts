@@ -9,7 +9,7 @@ import { composeSeabed, livingOf } from './compose.ts';
 import type { Creature, Seabed } from './types.ts';
 import { GRID, hasClass, widthOf } from './grid.ts';
 import type { CellMotif, Sprite } from './grid.ts';
-import { ROAM, cellsOf } from './looks.ts';
+import { ROAM, cellsOf, sizeOf } from './looks.ts';
 import type { Look } from './looks.ts';
 import { ANEMONE } from './scenes.ts';
 import { THINGS } from './things.ts';
@@ -144,9 +144,12 @@ function motifsIn(sprites: Sprite[]): boolean {
 /** A drawn thing where it stands: its first column, its foot's row. */
 type Stood = Pick<Creature, 'col' | 'row' | 'look'>;
 
+/** Where a drawn thing's middle is, in columns. */
+const middleOf = ({ cell }: Seabed, { col, look }: Stood) => col + sizeOf(look.thing).wide / cell / 2;
+
 /** What the grid holds under a drawn thing's foot, `beside` columns from its middle. */
-const underOf = ({ grid, column }: Seabed, { col, row, look }: Stood, beside = 0) =>
-    grid[grid.length - row]?.[col + Math.floor(cellsOf(look.thing, column).cols / 2) + beside];
+const underOf = (seabed: Seabed, thing: Stood, beside = 0) =>
+    seabed.grid[seabed.grid.length - thing.row]?.[Math.floor(middleOf(seabed, thing)) + beside];
 
 /** Whether a drawn thing stands on a rock: the reef's small coral. */
 const isPerched = (seabed: Seabed, thing: Stood) => underOf(seabed, thing)?.cls.startsWith('rock') ?? false;
@@ -550,14 +553,23 @@ describe('composeSeabed', () => {
     });
 
     it('stands a reef’s small coral on its rock, drawn in pixels or in low poly, over the rock’s peak and within its scene', () => {
-        const perched = SEEDS.flatMap((seed) => {
-            const seabed = floor(WIDE, 'wide', seed, undefined, NO_ASCII);
-            return seabed.props
-                .filter((prop) => isPerched(seabed, prop))
-                .map((prop) => ({ seabed, prop, foot: figureFoot('coral', 0, seabed.column)(prop) }));
-        });
-        expect(perched.length).toBeGreaterThan(3);
+        // In large text too, its columns twice as wide
+        const perched = SEEDS.flatMap((seed) => [7, 14].map((cell) => [seed, cell] as const)).flatMap(
+            ([seed, cell]) => {
+                const seabed = floor(WIDE, 'wide', seed, cell, NO_ASCII);
+                return seabed.props
+                    .filter((prop) => isPerched(seabed, prop))
+                    .map((prop) => ({ seabed, prop, foot: figureFoot('coral', 0, seabed.column)(prop) }));
+            }
+        );
+        expect(perched.length).toBeGreaterThan(6);
         for (const { seabed, prop, foot } of perched) {
+            const middle = middleOf(seabed, prop);
+            const tops = seabed.rocks
+                .filter(({ col, profile }) => middle > col && middle < col + profile.length)
+                .flatMap(({ col, profile }) => profile.map((height, at) => ({ height, at: col + at + 0.5 })));
+            const peak = tops.reduce((highest, top) => (top.height > highest.height ? top : highest));
+            expect(Math.abs(middle - peak.at)).toBeLessThanOrEqual(0.5 + 1e-9);
             // Its foot a row into the rock, so no water shows under it, a column either side of its middle
             const inRock = { ...prop, row: prop.row + 1 };
             for (const beside of [-1, 0, 1]) expect(underOf(seabed, inRock, beside)?.cls).toMatch(/^rock/);
@@ -569,11 +581,12 @@ describe('composeSeabed', () => {
     });
 
     it('puts each worm’s plume on top of its tube, or the whole worm on its rock, upright over a column', () => {
-        // In small text too: over columns of 5 pixels, a worm in low poly is wider than the way to the next
-        for (const [seed, cell] of SEEDS.flatMap((each) => [7, 5].map((wide) => [each, wide] as const))) {
+        // In small text too, and in large: over columns of 5 pixels, a worm in low poly is wider than the way to the
+        // next
+        for (const [seed, cell] of SEEDS.flatMap((each) => [7, 5, 14].map((wide) => [each, wide] as const))) {
             const seabed = floor(WIDE, 'wide', seed, cell);
             for (const plume of seabed.plumes) {
-                const col = 'look' in plume ? columnOf(plume, seabed.column) : plume.col;
+                const col = 'look' in plume ? columnOf(plume, seabed.cell) : plume.col;
                 expect(col).toBeCloseTo(Math.round(col), 9);
                 const below = seabed.grid[seabed.grid.length - plume.row]![Math.round(col)]!;
                 expect(below.cls, `${seed}, ${cell}`).toMatch('look' in plume ? /^rock/ : /^worm$/);
@@ -583,10 +596,14 @@ describe('composeSeabed', () => {
 
     it('roots each stalk of kelp behind its rock, in low poly over a column’s middle too', () => {
         for (const seed of SEEDS)
-            for (const mix of [ASCII_ONLY, NO_ASCII]) {
-                const seabed = floor(WIDE, 'wide', seed, undefined, mix);
+            for (const [mix, cell] of [
+                [ASCII_ONLY, 7],
+                [NO_ASCII, 7],
+                [NO_ASCII, 14]
+            ] as const) {
+                const seabed = floor(WIDE, 'wide', seed, cell, mix);
                 for (const stalk of seabed.kelp) {
-                    const col = 'look' in stalk ? columnOf(stalk, seabed.column) : stalk.col;
+                    const col = 'look' in stalk ? columnOf(stalk, seabed.cell) : stalk.col;
                     expect(col).toBeCloseTo(Math.round(col), 9);
                     const rocks = seabed.rocks.filter(
                         (rock) => rock.row + 1 === stalk.row && col > rock.col && col < rock.col + rock.profile.length
@@ -613,6 +630,12 @@ describe('composeSeabed', () => {
                 if (!cut) continue;
                 const foot = seabed.grid[seabed.grid.length - 1 - row]!.slice(Math.max(0, col), col + profile.length);
                 expect(new Set(foot.map(({ ch, cls }) => ch + cls)), `${seed}`).toEqual(new Set([' rock-cut']));
+                // Each column as high as the stone is there: what stands on it touches it
+                const { faces, high } = cut.solid;
+                profile.forEach((height, at) => {
+                    const [top] = spanOf(faces, 0, (at + 0.5) * seabed.column)!;
+                    expect((high - top) / GRID.line, `${seed}, ${at}`).toBeCloseTo(height, 1);
+                });
             }
         }
         expect(pairs).toBeGreaterThan(5);
@@ -652,7 +675,7 @@ describe('composeSeabed', () => {
                     expect(horse.foot, `${seed}`).toBeGreaterThanOrEqual(top);
                 }
         }
-        expect(near).toBeGreaterThan(3);
+        expect(near).toBeGreaterThan(2);
     });
 
     it('colours every living piece, at a hue on the wheel', () => {

@@ -76,7 +76,7 @@ export interface Budget {
         shell: number;
     };
     /** The most things one floor draws in pixels, in low poly or mixed, of those that may come in characters: past it,
-     * they all come in characters (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
+     * they all come in characters (docs/adr/0076-low-poly-on-the-seabed.md). */
     drawn: number;
     /** Of the living things that may move (grass, kelp, anemones, worms, eyes, a clam, sea flowers, a garden's corals,
      * a hermit crab, a snail, a shrimp, a seahorse), the share that does, and how many at most. */

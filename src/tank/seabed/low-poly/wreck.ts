@@ -144,7 +144,7 @@ export function anchor(random: Random): Model {
 
 /** A treasure chest: half its width, how high its box and its lid; how far its lid opens; how wide its bands are, and
  * how far in; its lock, how much narrower its foot is; what is heaped in it, and where its jewel lies, a share of its
- * half width; how far it leans, in radians; how much of it the sand may cover. */
+ * half width; how large it is, beside all this; how far it leans, in radians; how much of it the sand may cover. */
 const CHEST = {
     half: [14, 17],
     box: [10, 12.5],
@@ -154,6 +154,7 @@ const CHEST = {
     lock: { half: [1.9, 3], high: [4.2, 6.2], foot: [0.45, 1] },
     heap: { count: [5, 7], high: [2.2, 5.2] },
     jewel: [-0.6, 0.6],
+    size: [0.75, 1],
     lean: [-0.09, 0.09],
     sinks: 0.25
 } as const;
@@ -249,5 +250,9 @@ export function chest(random: Random): Model {
         ...lock,
         ...hole
     ];
-    return framed([shut, opened], 'front', { lean: within(random, CHEST.lean), sinks: CHEST.sinks });
+    return framed([shut, opened], 'front', {
+        size: within(random, CHEST.size),
+        lean: within(random, CHEST.lean),
+        sinks: CHEST.sinks
+    });
 }
