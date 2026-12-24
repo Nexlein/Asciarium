@@ -478,7 +478,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Light, lightOf, stepOf, visitLight
   - → tank/world/chance, tank/low-poly/solids, tank/low-poly/tones
   - ← tank/card/download, tank/draw/glyph-element, tank/low-poly/facets, tank/low-poly/svg
-- **solids.ts** (225) — Low poly (docs/adr/0075-low-poly.md): a thing as flat faces in space, few and large, and the few solids things are made of, a limb, a cap...
+- **solids.ts** (236) — Low poly (docs/adr/0075-low-poly.md): a thing as flat faces in space, few and large, and the few solids things are made of, a limb, a cap...
   - exports: Point, Face, Solid, clockwise, facesOf, near, quad, ring, cap, overlap, mesh, limb, slice
   - → tank/world/chance
   - ← tank/draw/crown, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/svg

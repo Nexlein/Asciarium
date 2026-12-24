@@ -64,6 +64,47 @@ describe('low poly solids', () => {
         }
     });
 
+    it('keeps every point inside, on a side by a hair or in a line with others, and leaves no flat triangle', () => {
+        // Its middle on the side its first cut makes, where rounding puts it off both triangles
+        const small = ring(() => 0.5, [8.1, 2.3, 0], { across: 4, sides: 4 });
+        const cases: [readonly Point[], Point[]][] = [
+            [small, [[8.1, 2.3, 3]]],
+            [
+                SQUARE,
+                [
+                    [3, 3, 1],
+                    [2, 2, 1],
+                    [7, 7, 1]
+                ]
+            ],
+            [
+                SQUARE,
+                [
+                    [5, 5, 1],
+                    [5, 2, 1],
+                    [5, 8, 1],
+                    [2, 5, 1]
+                ]
+            ]
+        ];
+        for (const [outline, inside] of cases) {
+            const shapes = mesh(outline, inside);
+            expect(area(shapes)).toBeCloseTo(area([outline]));
+            for (const shape of shapes) expect(area([shape])).toBeGreaterThan(0.1);
+            for (const point of inside) expect(shapes.flat()).toContain(point);
+        }
+    });
+
+    it('cuts a round of any size: corners on one circle are not turned for ever', () => {
+        for (const across of [0.5, 20, 85, 200, 5000])
+            for (const sides of [4, 6, 9, 12]) {
+                const round = ring(() => 0.5, [0, 0, 0], { across, sides });
+                const shapes = mesh(round, []);
+                expect(shapes).toHaveLength(sides - 2);
+                expect(area(shapes) / area([round])).toBeCloseTo(1);
+            }
+    });
+
     it('cuts as few long thin triangles as it can: the shorter way across', () => {
         const long = flat([0, 0], [10, 1], [20, 0], [10, -1]);
         for (const shape of mesh(long, [])) expect(shape).toEqual(expect.arrayContaining([long[1], long[3]]));
