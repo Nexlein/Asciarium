@@ -888,6 +888,8 @@ describe("the owner's fish, #0, coming and going at times of its own", () => {
             // In 1.1 s at most, as the test above
             if (inAlready) run(world, school, 1.1);
             expect(king() !== undefined).toBe(inAlready);
+            // As the page does on the click that ends the arrival early (tank.ts)
+            settleWorld(world);
             school.settle(still);
             if (still) expect(king()!.fanfare).toBe(0);
             else expect(king()!.fanfare).toBeGreaterThan(0);
