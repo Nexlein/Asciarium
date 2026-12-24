@@ -300,13 +300,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: EXTRA_WAIT, Catch, ReportResult, loadMe, loadFish, Found, searchLink, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender, LinksOutcome, saveLinks
   - → shared/api, shared/fish, shared/json, shared/links, shared/search, shared/name, shared/time
   - ← tank/list/list, tank/list/report, tank/list/search, tank/maker/maker, tank/own, tank/panes/my-links, tank/tank, tank/words
-- **font.ts** (28) — The page's font, waited for, though not for ever (docs/adr/0072-the-page-waits-for-nothing-for-ever.md): on a weak network one file may h...
+- **font.ts** (33) — The page's font, waited for, though not for ever (docs/adr/0072-the-page-waits-for-nothing-for-ever.md): on a weak network one file may h...
   - exports: FONT_WAIT, wait, fontIn, styledBy
   - ← tank/card/download, tank/tank
 - **keep-loading.ts** (83) — What the tank needs (tank.ts: the list of fish before they join, the visitor's own fish when its answer did not come), asked until it com...
   - exports: keepLoading
   - ← tank/tank
-- **loop.ts** (82) — When the tank moves and when it is laid out again (docs/adr/0018-tank-engine.md): its frames run only while it is on screen, the page vis...
+- **loop.ts** (84) — When the tank moves and when it is laid out again (docs/adr/0018-tank-engine.md): its frames run only while it is on screen, the page vis...
   - exports: RELAYOUT_WAIT, runWhileShown, relayoutOn
   - → ui/motion
   - ← tank/tank
@@ -328,7 +328,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: screen, device
   - → tank/world/screen-kind
   - ← tank/draw/decor, tank/draw/light, tank/draw/render, tank/seabed/seabed, tank/tank
-- **tank.ts** (451) — The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
+- **tank.ts** (458) — The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
   - exports: startTank
   - → shared/api, core/lang, ui/motion, ui/parts, ui/themes, tank/arrivals, tank/attention, tank/bounds, tank/measure, tank/card/card, tank/world/cast, tank/client, tank/draw/decor, tank/world/descent, tank/draw/descent-view, tank/draw/hues, tank/font, tank/keep-loading, tank/panes/feed-button, tank/card/fish-link, tank/panes/hint, tank/draw/light, tank/list/list, tank/loop, tank/maker/maker, tank/maker/maker-fields, tank/panes/my-links, tank/panes/pane, tank/own, tank/draw/parallax, tank/pointer, tank/draw/render, tank/world/school, tank/seabed/seabed, tank/world/mix, tank/world/sim, tank/screen, tank/world/sky, tank/words
   - ← pages/home
@@ -417,7 +417,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: chroma.test.ts, crown.test.ts, decor.test.ts, descent-view.test.ts, light.test.ts, line.test.ts, render.test.ts
 
 ## src/tank/list
-- **list.ts** (281) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
+- **list.ts** (282) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, listParts, ListPane, createList
   - → shared/fish, core/lang, tank/world/cast, tank/client, tank/card/download, tank/card/facts, tank/card/link-rows, tank/panes/pane, tank/card/fish-link, tank/panes/pill, ui/parts, tank/pixel-art/icons, tank/list/report, tank/list/search, tank/words
   - ← tank/own, tank/tank

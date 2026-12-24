@@ -200,12 +200,13 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
         const was = chosen();
         const focused = document.activeElement;
         const inside = pane.contains(focused) || focused === sentFrom;
+        // Not from a search being typed, which the choice is nothing to; nor from Download, Copy link and a question
+        // asked since, unless the fish they act on left: they would act on another, unsaid. Asked before the rows are
+        // built again: the question is about the fish chosen, and none is meanwhile
+        const acts = focused === download || focused === copy || (reporting.asks() && parts.foot.ask.contains(focused));
         build();
         at = -1;
         const index = shown.findIndex((entry) => entry.member === was);
-        // Not from a search being typed, which the choice is nothing to; nor from Download, Copy link and a question
-        // asked since, unless the fish they act on left: they would act on another, unsaid
-        const acts = focused === download || focused === copy || (reporting.asks() && parts.foot.ask.contains(focused));
         const stays = parts.search.form.contains(focused) || (index >= 0 && acts);
         choose(Math.max(0, index), inside && !stays);
         offer();
