@@ -125,6 +125,8 @@ test.describe("the owner's fish", () => {
 
     test('in pixels, drops its jaw on a crumb, its skull whole', async ({ page, desktopOnly }) => {
         desktopOnly('a mouse');
+        // Minutes of the tank's time, played as fast as the engine draws them
+        test.slow();
         await answer(page, { fish: [OWNERS] });
         await bootPaused(page, 3);
         await seedRandom(page, KING.pixels.draw);
@@ -132,6 +134,12 @@ test.describe("the owner's fish", () => {
         const king = page.locator('.tank .fish');
         for (let waited = 0; waited < 40 && (await king.count()) === 0; waited += 2) await page.clock.runFor(2000);
         await expect(king.locator('.bone-pixels')).toHaveCount(9);
+        // As it swims, its tail, its spine and its ribs bend with its wave, its skull in one piece
+        const straight = await king.locator('.bone-pixels').evaluateAll((parts) => {
+            const flat = parts.map((part) => new DOMMatrix(getComputedStyle(part).transform).isIdentity);
+            return parts[0]!.parentElement!.dataset.facing === 'right' ? flat : flat.toReversed();
+        });
+        expect(straight).toEqual([false, false, false, false, false, false, true, true, true]);
         // A gulp lasts less than a look from here: the page notes it, its jaw then and how many parts are drawn
         const gulp = await page.evaluateHandle(() => {
             const seen: { jaw?: string; parts?: number } = {};

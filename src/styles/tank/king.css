@@ -72,8 +72,8 @@
     -webkit-text-fill-color: currentColor;
 }
 
-/* Each part bends with the slope of its body's wave (--slope at the tail, swimmingSegments in src/tank/draw/render.ts),
-   so the spine runs on from one to the next; the skull, in one piece, does not */
+/* Each part bends with the slope of its body's wave at its place (--slope, bendOf in src/tank/draw/render.ts), so the
+   spine runs on from one to the next; the skull, in one piece, does not */
 .bone-pixels {
     position: absolute;
     top: 50%;
@@ -82,7 +82,7 @@
     height: auto;
     overflow: visible;
     translate: 0 -50%;
-    transform: skewY(atan(calc(var(--slope) * var(--swing, 1) * var(--reach) * cos(var(--beat) - var(--lag)))));
+    transform: skewY(atan(calc(var(--slope) * var(--swing, 1) * cos(var(--beat) - var(--lag)))));
     shape-rendering: crispEdges;
 }
 

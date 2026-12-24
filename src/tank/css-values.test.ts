@@ -140,6 +140,18 @@ describe('the values written in TypeScript and in CSS', () => {
         const left = "[data-facing='left']";
         expect(rule(king, `${left} > .crown`)).toEqual({ left: `calc(100% - ${along})`, rotate: back });
         expect(rule(king, `${left} > .bone-pixels`)).toEqual({ scale: '-1 1' });
+        // Over the rest of the skull, whichever way it faces: on the character, whose own layer would hold a crown's
+        expect(rule(king, '.fish-crowned')).toEqual({ 'z-index': '1' });
+    });
+
+    it("bend the skeleton of the owner's fish in pixels with the wave that moves its characters, and not held still", () => {
+        const swing = 'var(--swing, 1)';
+        const wave = 'var(--beat) - var(--lag)';
+        expect(rule(creatures, '.fish-glyph').translate).toBe(
+            `0 calc(var(--sway) * ${swing} * var(--reach) * sin(${wave}))`
+        );
+        expect(rule(king, '.bone-pixels').transform).toBe(`skewY(atan(calc(var(--slope) * ${swing} * cos(${wave}))))`);
+        expect(rule(king, '.still .bone-pixels')).toEqual({ transform: 'none' });
     });
 
     it("tone the skeleton of the owner's fish in pixels as TONED does on his picture", () => {

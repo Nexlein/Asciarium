@@ -96,8 +96,23 @@ describe("the skeleton of the owner's fish in pixels", () => {
                 expect(jaw).toBeGreaterThan(SPINE + 1);
                 expect(column.slice(jaw).every((letter) => letter === '.' || LETTERS[letter]!.jaw)).toBe(true);
             }
-            // Some of it always there to drop
+            // Some of it always there to drop, joined to the skull behind it
             expect(skull.some((row) => /[jk]{2}/.test(row))).toBe(true);
+            expect(skull.some((row) => /[^.jk][jk]/.test(row))).toBe(true);
+        }
+    });
+
+    it('hangs each of its teeth from the bone, and sets its eye in it, no water by its socket', () => {
+        for (const skeleton of skeletons) {
+            const skull = whole(skeleton).map((row) => row.slice(36));
+            skull.forEach((row, y) => {
+                for (const [x, letter] of Array.from(row).entries()) {
+                    if (letter === 'l' && y > SPINE) expect(skull[y - 1]![x]).not.toBe('.');
+                    if (LETTERS[letter]?.part !== 'eye') continue;
+                    const around = [row[x - 1], row[x + 1], skull[y - 1]![x], skull[y + 1]![x]];
+                    expect(around).not.toContain('.');
+                }
+            });
         }
     });
 

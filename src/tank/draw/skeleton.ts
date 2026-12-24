@@ -59,10 +59,11 @@ const SKULL = {
 const GILL = { from: [2, 3], high: [2, 3], bend: [4, 9] } as const;
 /** Its mouth: how far under the spine it opens, from the snout in, how wide, its teeth how far apart, how many rows its
  * jaw takes under it, and how far behind the snout its chin is. */
-const MOUTH = { under: [2, 3], long: [5, 8], open: [1, 2], teeth: [2, 3], jaw: [2, 3], chin: [1, 3] } as const;
-/** The middle of its eye, from the back of the skull and over the spine; how likely it is narrowed to a slit, upright
- * or lying, and how likely an open one is to have its corners cut, or a dark heart. */
-const EYE = { from: [8, 10], over: [2, 3], slit: 0.35, cut: 0.5, dark: 0.4 } as const;
+const MOUTH = { under: [2, 3], long: [6, 8], open: [1, 2], teeth: [2, 3], jaw: [2, 3], chin: [1, 3] } as const;
+/** The middle of its eye, from the back of the skull and over the spine, `under` the top of the skull at least; how
+ * likely it is narrowed to a slit, upright or lying, and how likely an open one is to have its corners cut, or a dark
+ * heart. */
+const EYE = { from: [9, 10], over: [2, 3], under: 4, slit: 0.35, cut: 0.5, dark: 0.4 } as const;
 
 type Grid = string[][];
 
@@ -142,7 +143,7 @@ function drawGill(grid: Grid, from: number, random: Random): void {
         pair(grid, x + Math.round(away ** 2 / bend), away, '.');
 }
 
-/** Its mouth, open `open` rows from `top` down to its jaw, its upper teeth in it. */
+/** Its mouth, open `open` rows from `top` down to its jaw, its upper teeth in it, where the bone over it holds them. */
 function drawMouth(grid: Grid, from: number, { top, open }: { top: number; open: number }, random: Random): void {
     const long = drawCount(random, MOUTH.long);
     const teeth = drawCount(random, MOUTH.teeth);
@@ -150,7 +151,8 @@ function drawMouth(grid: Grid, from: number, { top, open }: { top: number; open:
     const jaw = top + open;
     for (let deep = 1; deep <= long; deep++) {
         const x = from + SKULL.wide - deep;
-        for (let y = top; y < jaw; y++) dot(grid, x, y, deep > 1 && deep % teeth === 0 ? 'l' : '.');
+        const tooth = deep > 1 && deep % teeth === 0 && grid[top - 1]![x] !== '.';
+        for (let y = top; y < jaw; y++) dot(grid, x, y, tooth ? 'l' : '.');
         // The skull's own bone down there, and on to its chin where the skull is too round to reach it
         for (let y = jaw; y < HIGH; y++) if (grid[y]![x] !== '.') dot(grid, x, y, grid[y]![x] === 'd' ? 'k' : 'j');
         if (deep > chin && grid[jaw]![x] === '.') dot(grid, x, jaw, 'k');
@@ -158,9 +160,11 @@ function drawMouth(grid: Grid, from: number, { top, open }: { top: number; open:
 }
 
 /** Its eye, an ember of three pixels by three, or a slit of three, with a spark on one of its pixels, in a socket it
- * lights. */
-function drawEye(grid: Grid, from: number, random: Random): void {
-    const middle = { x: from + drawCount(random, EYE.from), y: SPINE - drawCount(random, EYE.over) };
+ * lights, in the bone of a skull `over` rows over the spine. */
+function drawEye(grid: Grid, from: number, over: number, random: Random): void {
+    const [low, high] = EYE.over;
+    const above = drawCount(random, [low, Math.min(high, over - EYE.under)]);
+    const middle = { x: from + drawCount(random, EYE.from), y: SPINE - above };
     const slit = random() < EYE.slit ? drawOne(random, ['upright', 'lying'] as const) : undefined;
     const cut = !slit && random() < EYE.cut;
     const dark = !slit && random() < EYE.dark;
@@ -191,7 +195,7 @@ export function drawSkeleton(ribs: readonly number[], random: Random): { cells: 
     const { crest, over } = drawBone(grid, skull, mouth + open - 1 + drawCount(random, MOUTH.jaw), random);
     drawGill(grid, skull, random);
     drawMouth(grid, skull, { top: SPINE + mouth, open }, random);
-    drawEye(grid, skull, random);
+    drawEye(grid, skull, over, random);
     return {
         cells: Array.from({ length: grid[0]!.length / CELL }, (_, at) =>
             grid.map((row) => row.slice(at * CELL, (at + 1) * CELL).join(''))

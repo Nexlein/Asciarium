@@ -5,7 +5,7 @@ import { OWNERS } from '../../../tests/fixtures.ts';
 import { crownOf } from './king.ts';
 import { bonesOf, headOf, lengthOf, lineOf } from './line.ts';
 import { PLAIN_SWIM } from '../world/personality.ts';
-import { nameShift, beatPlace, leanOf, swingOf, turnCharacters, turnLooks, waveOf } from './render.ts';
+import { nameShift, beatPlace, bendOf, leanOf, swingOf, turnCharacters, turnLooks, waveOf } from './render.ts';
 import type { GlyphLook } from './render.ts';
 import { seeded } from '../world/chance.ts';
 import { TURN_STYLES, drawTurn } from '../world/turns.ts';
@@ -101,6 +101,21 @@ describe("a swimming fish's lean", () => {
         expect(leanOf(eel, 12, 'right')).toBe(15);
         expect(leanOf(eel, 12, 'left')).toBe(-15);
         expect(leanOf(eel, 5, 'right')).toBe(7.5);
+    });
+});
+
+describe("the bend of a swimming fish's drawing", () => {
+    const { body } = PLAIN_SWIM;
+    const bends = (facing: 'right' | 'left') => Array.from({ length: 9 }, (_, at) => bendOf(at, 9, facing, body, 3));
+
+    it('grows to the tail, as steep as the wave between two characters there; none on the head, both ways', () => {
+        const right = bends('right');
+        expect(right.slice(6)).toEqual([0, 0, 0]);
+        for (let at = 1; at < 6; at++) expect(right[at]).toBeLessThan(right[at - 1]!);
+        // The tail's rise from one hundredth of a character to the next, at the wave's steepest, over their width
+        const step = body.sway * Math.sin((0.01 * 2 * Math.PI) / body.span);
+        expect(right[0]).toBeCloseTo(step / (0.01 * 0.6), 3);
+        expect(bends('left')).toEqual(right.toReversed());
     });
 });
 
