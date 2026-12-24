@@ -31,5 +31,5 @@ Not chosen:
 
 - One more file for each visit with motion on: five of the tank's own, where [ADR 0059](0059-lighter-frames-and-fewer-requests.md) had four, the fifth once the page is there. It holds the creatures, their dressers and their lines, about 16 KB gzip.
 - A new kind is a maker and a row in `habits.ts`, with its lines in `phrases.ts`; a fourth style is one more dresser. The recipe: [Add a creature that passes by](../recipes.md#add-a-creature-that-passes-by).
-- A drawing is changed about nine to twenty-two times a second, by its style, and moved at each frame. On a laptop, a tank the size of a phone takes 3 to 8 % more of one core while one is in sight, at the same number of frames a second.
+- A drawing is changed about nine to twenty-two times a second, by its style, and moved at each frame. On a laptop, a tank the size of a phone takes up to 10 % more of one core while one is in sight, at the same number of frames a second.
 - Tests: the modules' own, beside them in `src/tank/passers/`, and `e2e/tank-passers.spec.ts` for the page.
