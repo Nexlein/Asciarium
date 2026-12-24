@@ -12,7 +12,7 @@ import { BUBBLE_INK, TONED, WATER } from './card/download.ts';
 import { MONO_BASELINE } from './card/king-picture.ts';
 import { DRAWN } from './draw/decor.ts';
 import { CROWN } from './draw/crown.ts';
-import { RIB } from './draw/king.ts';
+import { RIB, crownOf, kingOf } from './draw/king.ts';
 import { FISH_WEIGHT, NAME, TAG } from './draw/fish-sizes.ts';
 import { HANDHELD } from './world/screen-kind.ts';
 
@@ -22,6 +22,7 @@ const water = read('src/styles/tank/water.css');
 const creatures = read('src/styles/tank/creatures.css');
 const king = read('src/styles/tank/king.css');
 const last = read('src/styles/tank/motion-and-phone.css');
+const card = read('src/styles/tank/card.css');
 const tokens = read('src/styles/tokens.css');
 
 /** Each rule of `css` that holds only declarations, nested or not, by its selectors (comments dropped, one space after
@@ -141,6 +142,27 @@ describe('the values written in TypeScript and in CSS', () => {
         expect(rule(king, `${left} > .bone-drawing`)).toEqual({ scale: '-1 1' });
         // Over the rest of the skull, whichever way it faces: on the character, whose own layer would hold a crown's
         expect(rule(king, '.fish-crowned')).toEqual({ 'z-index': '1' });
+    });
+
+    it("leave room on his card, on a wide screen and on a phone, for the tallest crown of the owner's fish", () => {
+        // How high a crown's ink stands over the middle of the line, in em of it: a character's 0.8 em of its own over
+        // its baseline and 0.3 either side of its middle, leaning back, its front up
+        const heights = Array.from({ length: 4000 }, (_, dress) => {
+            const { foot, lean, pixels, marks } = kingOf(dress).flatMap(
+                ({ bone }) => (bone && crownOf(bone)) ?? []
+            )[0]!;
+            const back = (lean * Math.PI) / 180;
+            const fronts = marks.map(({ x, y }) => ({ x: x + 0.3 * CROWN.font, y: y + 0.8 * CROWN.font }));
+            const [row = ''] = pixels?.rows ?? [];
+            if (pixels) fronts.push({ x: (row.length / 2) * CROWN.pixel, y: pixels.rows.length * CROWN.pixel });
+            return 0.5 - foot.down + Math.max(...fronts.map(({ x, y }) => y * Math.cos(back) + x * Math.sin(back)));
+        });
+        const wide = { ...rule(card, '.card-specimen'), ...rule(king, '.card-specimen.glow-gold') };
+        const phone = { ...wide, ...rule(blocks(last, `@media ${HANDHELD}`), '.card-specimen.glow-gold') };
+        for (const { height, 'padding-top': over, 'font-size': em } of [wide, phone]) {
+            const [tall, down, size] = [height, over, em].map((value = '') => Number.parseFloat(value));
+            expect((down! + tall!) / 2 - Math.max(...heights) * size!).toBeGreaterThan(4);
+        }
     });
 
     it("bend the skeleton of the owner's fish in pixels with the wave that moves its characters, and not held still", () => {

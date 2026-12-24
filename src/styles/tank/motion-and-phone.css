@@ -239,6 +239,13 @@
         margin-bottom: 8px;
     }
 
+    /* The owner's fish a little lower, as on a wide screen (king.css), on a card no taller for it */
+    .card-specimen.glow-gold {
+        height: 82px;
+        margin-bottom: 2px;
+        padding-top: 20px;
+    }
+
     /* Text at 14 px at least, the owner's tag aside (docs/adr/0010-accessibility-and-motion.md): on the water in
        pixels, as src/tank/draw/fish-sizes.ts measures .fish-name (device()); in the panes and the card in rem, as the
        rest of their text */
