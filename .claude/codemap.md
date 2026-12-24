@@ -478,10 +478,10 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Facet, layersOf, facetsOf
   - → tank/low-poly/light, tank/low-poly/solids, tank/low-poly/tones
   - ← tank/card/download, tank/low-poly/svg
-- **light.ts** (75) — The light low poly things stand in (docs/adr/0075-low-poly.md): one for the whole tank, drawn once a visit.
-  - exports: Light, lightOf, stepOf, visitLight
+- **light.ts** (78) — The light low poly things stand in (docs/adr/0075-low-poly.md): one for the whole tank, drawn once a visit.
+  - exports: Light, lightOf, stepAt, stepOf, visitLight
   - → tank/world/chance, tank/low-poly/solids, tank/low-poly/tones
-  - ← tank/card/download, tank/draw/glyph-element, tank/low-poly/facets, tank/low-poly/svg
+  - ← tank/card/download, tank/draw/glyph-element, tank/low-poly/facets, tank/low-poly/svg, tank/passers/pixels
 - **motifs.ts** (105) — Low poly drawings that stand in a character's place and take its colour (docs/adr/0076-low-poly-on-the-seabed.md), as the pixel motifs do...
   - exports: Motif, glint, bubble, pop, crumb, stone
   - → tank/world/chance, tank/low-poly/solids
@@ -489,7 +489,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **solids.ts** (285) — Low poly (docs/adr/0075-low-poly.md): a thing as flat faces in space, few and large, and the few solids things are made of, a limb, a cap...
   - exports: Point, Face, Solid, areaOf, clockwise, facesOf, near, Place, placeAt, upFrom, roundAt, moved, quad, Ring, ring, cap, overlap, mesh, limb, above, slice
   - → tank/world/chance
-  - ← tank/draw/crown, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/svg, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tests/shapes
+  - ← tank/draw/crown, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/svg, tank/passers/characters, tank/passers/facets, tank/passers/jellyfish, tank/passers/octopus, tank/passers/parts, tank/passers/pixels, tank/passers/shrimp, tank/passers/turtle, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tests/shapes
 - **svg.ts** (59) — A low poly thing in the page (docs/adr/0075-low-poly.md): an SVG, a path per tone, its colour in each theme for the styles to take one (....
   - exports: facetArt, motifShapes, motifFacets
   - → tank/pixel-art/svg, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/solids, tank/low-poly/tones
@@ -497,7 +497,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **tones.ts** (75) — The colours of low poly things (docs/adr/0075-low-poly.md): each has six tones, three in shade, itself, two in the light.
   - exports: Lch, Step, Paint, STEPS, toned
   - → tank/draw/chroma
-  - ← tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/svg, tank/seabed/looks, tank/seabed/low-poly/tints
+  - ← tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/svg, tank/passers/characters, tank/passers/pixels, tank/seabed/looks, tank/seabed/low-poly/tints
 - tests: facets.test.ts, light.test.ts, motifs.test.ts, solids.test.ts, tones.test.ts
 
 ## src/tank/maker
@@ -556,6 +556,34 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/tank
 - tests: hint.test.ts, pane.test.ts, share-button.test.ts
 
+## src/tank/passers
+- **characters.ts** (156) — A creature that passes by in characters, as large as a fish's: laid one after the other along the lines of its parts, its outlines, its a...
+  - exports: Glyph, INK, glyphsOfCreature
+  - → tank/low-poly/solids, tank/low-poly/tones, tank/seabed/low-poly/tints, tank/passers/parts
+- **facets.ts** (38) — A creature that passes by in low poly (docs/adr/0075-low-poly.md): its parts as flat faces.
+  - exports: facesOfCreature
+  - → tank/low-poly/solids, tank/seabed/low-poly/model, tank/seabed/low-poly/tints, tank/world/chance, tank/passers/parts
+- **jellyfish.ts** (115) — A jellyfish passing by: a bell flat, tall or crowned that closes as it pushes, thin threads that trail after it and a few frilled arms un...
+  - exports: jellyfish
+  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
+- **octopus.ts** (119) — An octopus passing by: a head round, tall or finned as a dumbo's, two eyes low on it, and arms that open wide, then close as it pushes.
+  - exports: octopus
+  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
+- **parts.ts** (82) — What a creature that passes by is made of, whatever it is drawn in: a few hulls, limbs, eyes and marks, in the order they are painted, as...
+  - exports: Part, Moment, Creature, MIDWAY, TURN, pushAt, chain, tapered, isInside
+  - → tank/low-poly/solids, tank/seabed/low-poly/tints
+  - ← tank/passers/characters, tank/passers/facets, tank/passers/jellyfish, tank/passers/octopus, tank/passers/pixels, tank/passers/shrimp, tank/passers/turtle
+- **pixels.ts** (146) — A creature that passes by in pixel art: its parts laid on a grid of square pixels, each pixel at the tone the light gives it, as if the p...
+  - exports: Pixelled, pixelsOf, runsOf
+  - → tank/low-poly/light, tank/low-poly/solids, tank/low-poly/tones, tank/pixel-art/rows, tank/seabed/low-poly/tints, tank/passers/parts
+- **shrimp.ts** (168) — A shrimp passing by: its body in plates, long feelers that sweep behind it, small legs that paddle one after another under its tail; it c...
+  - exports: shrimp
+  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
+- **turtle.ts** (182) — A sea turtle passing by, seen from its side: a shell in plates, a long flipper that rows on each side, small ones to steer with behind, a...
+  - exports: turtle
+  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
+- tests: creatures.test.ts, dressings.test.ts
+
 ## src/tank/pixel-art
 - **cursors.ts** (133) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse over a fish (a hook, as if to catch i...
   - exports: CURSOR_DIR, CursorMode, CURSOR_MODES, outlined, cursorDrawing, cursorFile, cursorFiles, VersionOf, cursorValue, cursorCss
@@ -575,7 +603,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/card/bubble-picture, tank/draw/bubbles-and-crumbs, tank/draw/decor
 - **rows.ts** (48) — Pixel art as rows of letters, top first, '.' clear: what the seabed's figures (src/tank/seabed/figures.ts), its motifs (src/tank/seabed/m...
   - exports: Rows, Palette, Pixels, TONES, PIXEL, drawn, pathsOf, clear
-  - ← tank/card/bubble-picture, tank/card/download, tank/draw/bubbles-and-crumbs, tank/draw/crown, tank/draw/glyph-element, tank/draw/skeleton, tank/panes/pill, tank/pixel-art/cursors, tank/pixel-art/dyes, tank/pixel-art/icons, tank/pixel-art/motifs, tank/pixel-art/svg, tank/seabed/figures, tank/seabed/grid, tank/seabed/looks, tank/seabed/motifs, tank/seabed/pixels, tank/seabed/twins
+  - ← tank/card/bubble-picture, tank/card/download, tank/draw/bubbles-and-crumbs, tank/draw/crown, tank/draw/glyph-element, tank/draw/skeleton, tank/panes/pill, tank/passers/pixels, tank/pixel-art/cursors, tank/pixel-art/dyes, tank/pixel-art/icons, tank/pixel-art/motifs, tank/pixel-art/svg, tank/seabed/figures, tank/seabed/grid, tank/seabed/looks, tank/seabed/motifs, tank/seabed/pixels, tank/seabed/twins
 - **svg.ts** (54) — Pixel art in the page (docs/adr/0029-small-creatures-are-pixel-art.md, docs/adr/0032-ascii-and-pixel-art-mixed.md): rows of letters as an...
   - exports: drawing, pixelArt, motifArt
   - → tank/pixel-art/rows
@@ -665,7 +693,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **model.ts** (126) — A thing of the seabed in low poly (docs/adr/0076-low-poly-on-the-seabed.md): its poses as flat faces in space, in its tints (tints.ts), a...
   - exports: Faces, Model, framed, rooted, solidOf, strip, FLAT, column, stone, eye
   - → tank/low-poly/motifs, tank/low-poly/solids, tank/world/chance, tank/seabed/low-poly/tints
-  - ← tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tank/seabed/scenes, tank/seabed/things
+  - ← tank/passers/facets, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tank/seabed/scenes, tank/seabed/things
 - **motifs.ts** (63) — The seabed's low poly motifs (docs/adr/0076-low-poly-on-the-seabed.md): the twins of a few single characters, as the pixel ones are (src/...
   - exports: pebble, shell, eyes
   - → tank/world/chance, tank/low-poly/motifs, tank/low-poly/solids, tank/seabed/low-poly/shells
@@ -677,7 +705,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **tints.ts** (162) — The colours of the seabed's low poly things (docs/adr/0076-low-poly-on-the-seabed.md), drawn as the pixel ones' are (docs/adr/0030-the-de...
   - exports: Tint, tintsOf
   - → tank/world/chance, tank/low-poly/tones, tank/pixel-art/dyes
-  - ← tank/draw/decor, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/shells, tank/seabed/scenes, tank/seabed/twins
+  - ← tank/draw/decor, tank/passers/characters, tank/passers/facets, tank/passers/parts, tank/passers/pixels, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/shells, tank/seabed/scenes, tank/seabed/twins
 - **wreck.ts** (258) — What a wreck left, in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a bottle, an anchor, a treasure chest, each drawn from rules an...
   - exports: bottle, anchor, chest
   - → tank/low-poly/solids, tank/world/chance, tank/seabed/low-poly/model
@@ -691,7 +719,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/draw/fish-sizes, tank/draw/render, tank/list/list, tank/list/report, tank/list/search, tank/own, tank/pointer, tank/tank, tank/words, tank/world/school, tests/fixtures
 - **chance.ts** (88) — Chance for the whole tank: a seeded generator, so one seed gives one tank, and the few ways it is drawn from.
   - exports: seeded, Random, between, Range, within, drawCount, drawNear, drawWeighted, drawUpTo, drawOne, mapAll, shuffled
-  - ← e2e/picture, tank/card/download, tank/card/postcard, tank/draw/bubbles-and-crumbs, tank/draw/crown, tank/draw/decor, tank/draw/descent-view, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/draw/king, tank/draw/light, tank/draw/skeleton, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/solids, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/news, tank/panes/hint, tank/pixel-art/dyes, tank/pixel-art/motifs, tank/seabed/budget, tank/seabed/compose, tank/seabed/figures, tank/seabed/ground, tank/seabed/life, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/tints, tank/seabed/low-poly/wreck, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/things, tank/seabed/twins, tank/world/cast, tank/world/descent, tank/world/exits, tank/world/glyphs, tank/world/launch, tank/world/mix, tank/world/personality, tank/world/school, tank/world/sim/bubbles, tank/world/sim/crumbs, tank/world/sim/entering, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types, tank/world/sim/world, tank/world/sky, tank/world/turns
+  - ← e2e/picture, tank/card/download, tank/card/postcard, tank/draw/bubbles-and-crumbs, tank/draw/crown, tank/draw/decor, tank/draw/descent-view, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/draw/king, tank/draw/light, tank/draw/skeleton, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/solids, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/news, tank/panes/hint, tank/passers/facets, tank/passers/jellyfish, tank/passers/octopus, tank/passers/shrimp, tank/passers/turtle, tank/pixel-art/dyes, tank/pixel-art/motifs, tank/seabed/budget, tank/seabed/compose, tank/seabed/figures, tank/seabed/ground, tank/seabed/life, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/tints, tank/seabed/low-poly/wreck, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/things, tank/seabed/twins, tank/world/cast, tank/world/descent, tank/world/exits, tank/world/glyphs, tank/world/launch, tank/world/mix, tank/world/personality, tank/world/school, tank/world/sim/bubbles, tank/world/sim/crumbs, tank/world/sim/entering, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types, tank/world/sim/world, tank/world/sky, tank/world/turns
 - **descent.ts** (223) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts over the sea and sinks ...
   - exports: DESCENT, DescentPlan, ENTRY, Entry, unsetCamera, planDescent, First, planEntry, planEntries
   - → tank/world/chance, tank/world/glyphs, tank/world/launch, tank/world/mix, tank/world/screen-kind

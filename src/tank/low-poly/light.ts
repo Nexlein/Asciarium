@@ -58,13 +58,16 @@ function facing(points: readonly Point[]): Point {
     return unit(z < 0 ? [-x, -y, -z] : [x, y, z]);
 }
 
-/** A face's tone in this light, from 0 in the deepest shade; a `calm` thing's, under 1, keep nearer one another. */
-export function stepOf(points: readonly Point[], { from, clear }: Light, calm = 1): Step {
-    const [x, y, z] = facing(points);
+/** The tone of what looks this way, an arrow one long, in this light, from 0 in the deepest shade; a `calm` thing's,
+ * under 1, keep nearer one another. */
+export function stepAt([x, y, z]: Point, { from, clear }: Light, calm = 1): Step {
     const square = x * from[0] + y * from[1] + z * from[2];
     const step = Math.round((0.5 + (square - 0.5) * clear * calm) * SPREAD.over - SPREAD.under);
     return Math.min(STEPS.length - 1, Math.max(0, step)) as Step;
 }
+
+/** A face's tone in this light. */
+export const stepOf = (points: readonly Point[], light: Light, calm = 1): Step => stepAt(facing(points), light, calm);
 
 let visit: Light | undefined;
 
