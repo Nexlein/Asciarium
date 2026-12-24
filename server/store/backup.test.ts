@@ -130,7 +130,8 @@ describe('a backup file', () => {
         ['an id twice', only(backup.fish[0], { status: 'removed', id: A, number: 2 })],
         ['a number twice', only(backup.fish[0], { status: 'removed', id: C, number: 0 })],
         ['a number not yet taken', text({ ...backup, made: 3 })],
-        ['a deleted fish waiting', text({ ...backup, waiting: [B, C] })]
+        ['a deleted fish waiting', text({ ...backup, waiting: [B, C] })],
+        ['a fish that waits twice', text({ ...backup, waiting: [B, B] })]
     ])('refuses %s', (_case, content) => {
         expect(readBackup(content, NOW)).toBeUndefined();
     });

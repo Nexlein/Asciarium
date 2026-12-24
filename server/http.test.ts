@@ -92,8 +92,10 @@ describe('checkJsonType', () => {
 });
 
 describe('readBody', () => {
-    it('reads a body up to the cap, and an empty one', async () => {
-        expect(await readBody(post({ body: 'x'.repeat(BODY_MAX) }))).toBe('x'.repeat(BODY_MAX));
+    it('reads a body up to the cap, its length declared or not, and an empty one', async () => {
+        const body = 'x'.repeat(BODY_MAX);
+        expect(await readBody(post({ body }))).toBe(body);
+        expect(await readBody(post({ body, headers: { 'content-length': String(BODY_MAX) } }))).toBe(body);
         expect(await readBody(post())).toBe('');
     });
 

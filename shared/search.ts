@@ -7,8 +7,7 @@ import { readLink } from './links.ts';
 import type { Links } from './links.ts';
 
 /** What a search looks for: a profile's name on LinkedIn, an account's on GitHub, or a name on either. */
-const KINDS = ['linkedin', 'github', 'name'] as const;
-type SearchKind = (typeof KINDS)[number];
+type SearchKind = 'linkedin' | 'github' | 'name';
 
 /** One search: its kind, and the name in lower case, as both sites match names whatever their case. */
 export interface Search {
@@ -36,10 +35,9 @@ export function searchPath({ kind, name }: Search): string {
 /** The search an address names, or undefined unless it is that search's one address (searchPath): no other address
  * reaches the store. */
 export function readSearchPath(path: string): Search | undefined {
-    const [kind, name, ...more] = path.slice(SEARCH_PATH.length).split('/');
-    if (!path.startsWith(SEARCH_PATH) || more.length > 0 || !KINDS.some((known) => known === kind)) return undefined;
+    const [kind, name = ''] = path.slice(SEARCH_PATH.length).split('/');
     // As typed for its kind alone: a name that is only a GitHub one written as a LinkedIn one reads as no search
-    const typed = kind === 'linkedin' ? `in/${name}` : kind === 'github' ? `@${name}` : (name ?? '');
+    const typed = kind === 'linkedin' ? `in/${name}` : kind === 'github' ? `@${name}` : name;
     const search = readSearch(typed);
     return search && searchPath(search) === path ? search : undefined;
 }
