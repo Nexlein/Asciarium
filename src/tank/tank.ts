@@ -25,6 +25,7 @@ import { showHues } from './draw/hues.ts';
 import { FONT_WAIT, fontIn, styledBy, wait } from './font.ts';
 import { keepLoading } from './keep-loading.ts';
 import { createFeeder, feedParts } from './panes/feed-button.ts';
+import { createShare, shareParts } from './panes/share-button.ts';
 import { linkedNumber } from './card/fish-link.ts';
 import { createHint, hintParts } from './panes/hint.ts';
 import { FONT, createLight } from './draw/light.ts';
@@ -64,7 +65,8 @@ function seed(): number {
 
 /** The tank's parts in the page (index.html), or undefined when one is missing: the tank, its light's canvas, its far,
  * mid, floor and near planes, the words with the count, the line that names the fish and the line about the visitor's
- * own, the list's and the maker's parts under the words, the hint's, and the bar that floats on the water, if any. */
+ * own, the list's and the maker's parts under the words, the share button's, the hint's, and the bar that floats on
+ * the water, if any. */
 function tankParts() {
     const tank = document.querySelector('.tank');
     if (!(tank instanceof HTMLElement)) return undefined;
@@ -87,8 +89,9 @@ function tankParts() {
     const makerUi = makerParts(words);
     const myLinksUi = myLinksParts(words);
     const feedUi = feedParts(tank, words);
+    const shareUi = shareParts(words);
     const hintUi = hintParts(words);
-    if (!listUi || !makerUi || !myLinksUi || !feedUi || !hintUi) return undefined;
+    if (!listUi || !makerUi || !myLinksUi || !feedUi || !shareUi || !hintUi) return undefined;
     const bar = document.querySelector('.bar');
     return {
         ...found,
@@ -97,6 +100,7 @@ function tankParts() {
         makerUi,
         myLinksUi,
         feedUi,
+        shareUi,
         hintUi,
         bar: bar instanceof HTMLElement ? bar : null
     };
@@ -109,7 +113,7 @@ export function startTank(): void {
     const found = tankParts();
     if (!found) return;
     const { tank, canvas, far, mid, floor, near, words, buttons, count, described, ownLine, linkedLine, bar } = found;
-    const { listUi, makerUi, myLinksUi, feedUi, hintUi } = found;
+    const { listUi, makerUi, myLinksUi, feedUi, shareUi, hintUi } = found;
     const parallax = createParallax(tank);
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
     // another floor. The visit's mix of ASCII and pixel art comes from the floor's seed, so it holds as the floor does
@@ -294,6 +298,7 @@ export function startTank(): void {
         list,
         maker,
         myLinks,
+        share: createShare(shareUi, lang),
         drawer,
         asked,
         focus: {

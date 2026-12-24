@@ -42,6 +42,7 @@ function start() {
     attention.awaitLinked(mine);
     attention.meet();
     const said = { own: [] as string[], linked: saidLinked };
+    const offer = vi.fn();
     const own = createOwn({
         school: () => school,
         attention,
@@ -49,6 +50,7 @@ function start() {
         list: { enable: vi.fn(), refresh: vi.fn() },
         maker: { end: vi.fn(), enable: vi.fn() },
         myLinks: { enable: vi.fn() },
+        share: { offer },
         drawer: { showName: vi.fn() },
         asked: 1,
         focus: {
@@ -64,7 +66,7 @@ function start() {
         layout: vi.fn(),
         lang: 'en'
     });
-    return { mine, card, said, attention, own };
+    return { mine, card, said, attention, own, offer };
 }
 
 describe("the visitor's own fish gone", () => {
@@ -100,6 +102,21 @@ describe("the visitor's own fish hidden, as the links' pane hears", () => {
             expect.any(Number)
         );
         expect(card.hide).not.toHaveBeenCalled();
+    });
+});
+
+describe('the fish just made', () => {
+    it('is offered to be shown to someone, until it swims no more; one known as the page loads is not', async () => {
+        const { own, offer } = start();
+        // No focus in the page: nothing for the maker to give back
+        vi.stubGlobal('document', { activeElement: null });
+        own.join({ status: 'swimming', fish: numbered(2) });
+        expect(offer).not.toHaveBeenCalled();
+        own.found({ status: 'swimming', fish: numbered(2) });
+        expect(offer.mock.calls).toEqual([[numbered(2)]]);
+        vi.mocked(loadMe).mockResolvedValue({ status: 'hidden', fish: numbered(2) });
+        await own.gone();
+        expect(offer.mock.lastCall).toEqual([undefined]);
     });
 });
 

@@ -192,7 +192,8 @@
     }
 
     /* The buttons in one row down to 360 px wide, in French too, whose words are longer */
-    .intro-fish .pill {
+    .intro-fish .pill,
+    .intro-share {
         gap: 0.3ch;
         padding-inline: 0;
     }

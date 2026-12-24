@@ -1,7 +1,19 @@
 // The icons in pixels (src/tank/pixel-art/icons.ts): each a drawing in the colour around it, the die's faces right.
 import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
-import { COPIED, COPY, DIE_FACES, DOWNLOAD, FOOD, LINK_OUT, NOT_COPIED, PENCIL, WHOLE_FISH, die } from './icons.ts';
+import {
+    COPIED,
+    COPY,
+    DIE_FACES,
+    DOWNLOAD,
+    FOOD,
+    LINK_OUT,
+    NOT_COPIED,
+    PENCIL,
+    SHARE,
+    WHOLE_FISH,
+    die
+} from './icons.ts';
 
 /** How many pixels are lit inside a die's edge. */
 const pips = (rows: readonly string[]) =>
@@ -18,6 +30,7 @@ describe('the icons', () => {
             WHOLE_FISH,
             DOWNLOAD,
             FOOD,
+            SHARE,
             COPY,
             COPIED,
             NOT_COPIED

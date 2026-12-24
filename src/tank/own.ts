@@ -15,15 +15,16 @@ import type { ListPane } from './list/list.ts';
 import type { FishMaker, LetGo } from './maker/maker.ts';
 import type { MyLinks } from './panes/my-links.ts';
 import { focusFree } from './panes/pane.ts';
+import type { Share } from './panes/share-button.ts';
 import type { ShownFish } from './draw/render.ts';
 import type { School } from './world/school.ts';
 import type { Launch } from './world/sim.ts';
 import { madeText, ownText } from './words.ts';
 
 /** What the visitor's own fish moves: the school, once in, the fish held and linked, its way into the water, the
- * list, the maker and the links' pane, the fish drawn; the number the page's link asks for; the maker's and the links'
- * panes and buttons, the list's button and the line under the count, for the focus; the words under the count, the
- * layout. */
+ * list, the maker, the links' pane and the share button, the fish drawn; the number the page's link asks for; the
+ * maker's and the links' panes and buttons, the list's button and the line under the count, for the focus; the words
+ * under the count, the layout. */
 interface OwnFrom {
     school: () => School | undefined;
     attention: Pick<Attention, 'held' | 'linked' | 'unlink' | 'pick' | 'place' | 'reshow' | 'offerHint'>;
@@ -31,6 +32,7 @@ interface OwnFrom {
     list: Pick<ListPane, 'enable' | 'refresh'>;
     maker: Pick<FishMaker, 'end' | 'enable'>;
     myLinks: Pick<MyLinks, 'enable'>;
+    share: Share;
     drawer: Pick<ShownFish, 'showName'>;
     asked: number | undefined;
     focus: {
@@ -74,7 +76,7 @@ export interface Own {
 }
 
 export function createOwn(from: OwnFrom): Own {
-    const { school, attention, list, maker, myLinks, focus, sayOwn, lang } = from;
+    const { school, attention, list, maker, myLinks, share, focus, sayOwn, lang } = from;
     // This browser has a fish now, made here or in another tab, or removed: the maker goes for good, and the line under
     // the count, which always changes then, says where the fish stands, so the words are laid out again. The focus
     // goes to the list's button, or to that line when the list is not there, unless the visitor put it elsewhere while
@@ -82,6 +84,8 @@ export function createOwn(from: OwnFrom): Own {
     const found = (me: Exclude<Me, { status: 'none' }>, letGo?: LetGo) => {
         const ours = focusFree(focus.maker.pane, focus.maker.button);
         maker.end();
+        // Before the line is said, which lays the words out again
+        if (me.status === 'swimming') share.offer(me.fish);
         // A fish made or found swimming says so; any other status, where it stands (join's default)
         join(me, me.status === 'swimming' ? madeText(me.fish.name, lang) : undefined, letGo);
         if (ours) (focus.listButton.hidden ? focus.ownLine : focus.listButton).focus();
@@ -95,8 +99,10 @@ export function createOwn(from: OwnFrom): Own {
         enableOwn(me?.status === 'swimming');
         if (me?.status === 'none') maker.enable();
     };
-    // The list's reports, with fish to report, and the links' button, for a fish of one's own that swims
+    // The list's reports, with fish to report, and the links' button, for a fish of one's own that swims; one that
+    // swims no more has no link to share
     const enableOwn = (swims: boolean) => {
+        if (!swims) share.offer(undefined);
         if (school()?.cast.length) list.enable(swims);
         myLinks.enable(swims);
     };

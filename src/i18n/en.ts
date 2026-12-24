@@ -106,6 +106,9 @@ export const enTank = {
         cancel: 'Cancel',
         legal: 'What the tank keeps, and your rights',
         made: 'Your fish {name} swims in the tank.',
+        /** On the button that opens the device's share menu on the fish just made, and what it shares with the link. */
+        share: 'Share',
+        shareSays: 'My fish {name} swims in Asciarium.',
         empty: 'Give your fish a name.',
         tooLong: '{max} characters at most.',
         badCharacter:

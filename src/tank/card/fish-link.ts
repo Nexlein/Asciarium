@@ -29,11 +29,16 @@ export function linkedNumber(search: string): number | undefined {
 }
 
 /** A click's copy of a fish's link: each call copies it and shows what became of it, the icon in `icon` a tick or a
- * cross and the words given to `say`, both as they were again a moment later. Never rejects: no clipboard, or one
- * refused, is said too. */
-export function copier(icon: HTMLElement, lang: Lang, say: (text: string) => void): (number: number) => void {
+ * cross and the words given to `say`, both as they were again a moment later: `resting`, and none. Never rejects: no
+ * clipboard, or one refused, is said too. */
+export function copier(
+    icon: HTMLElement,
+    lang: Lang,
+    say: (text: string) => void,
+    resting = COPY
+): (number: number) => void {
     let back: number | undefined;
-    showIcon(icon, COPY);
+    showIcon(icon, resting);
     return (number) => {
         // Written in the click itself: Safari copies only within the visitor's gesture
         let writing: Promise<void>;
@@ -52,7 +57,7 @@ export function copier(icon: HTMLElement, lang: Lang, say: (text: string) => voi
                 showIcon(icon, copied ? COPIED : NOT_COPIED);
                 say(copiedText(copied, lang));
                 back = window.setTimeout(() => {
-                    showIcon(icon, COPY);
+                    showIcon(icon, resting);
                     say('');
                 }, COPY_SHOWN);
             });

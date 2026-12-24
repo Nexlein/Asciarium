@@ -331,6 +331,15 @@
     margin-top: 6px;
 }
 
+/* The line and the button that shows the fish just made to someone (src/tank/panes/share-button.ts), beside it where
+   both fit, else under it */
+.intro-mine {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+}
+
 /* The hint a first visit finds (src/tank/panes/hint.ts): a small pane of glass where a pane hangs, a line for each
    thing to do, ticked as it is done, [ ] then [x], the x in --signal and the line muted. It rises once from the water,
    its bubbles before it (src/tank/panes/hint.ts), which are out of sight otherwise. An open pane covers it, measured

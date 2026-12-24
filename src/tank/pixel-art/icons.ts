@@ -1,7 +1,8 @@
 // The icons in pixels: the maker's (docs/adr/0034-make-a-fish-on-the-fish.md), a die for a fish drawn at random, any
 // of its six faces; a box with an arrow out of it for the links, as links out are drawn everywhere; a pencil by the
 // name; a whole fish for one colour everywhere. An arrow down into a tray, to download a fish's picture
-// (docs/adr/0037-download-a-fish-as-a-picture.md), crumbs falling, to feed the fish
+// (docs/adr/0037-download-a-fish-as-a-picture.md), one up out of it, to share the fish just made
+// (docs/adr/0073-share-the-fish-just-made.md), crumbs falling, to feed the fish
 // (docs/adr/0038-feeding-the-fish.md), and two sheets, one over the other, to copy a fish's link, a tick once copied
 // and a cross when the browser refuses (docs/adr/0039-a-link-to-a-fish.md). Each in the colour around it ('o', TONES in
 // rows.ts), put in the page by motifArt (svg.ts). Pure: no page.
@@ -72,6 +73,19 @@ export const DOWNLOAD: Rows = [
     '..o.o.o..',
     '...ooo...',
     'o...o...o',
+    'o.......o',
+    'ooooooooo'
+];
+
+/** An arrow pointing up out of an open box, as sharing is drawn on phones. */
+export const SHARE: Rows = [
+    '....o....',
+    '...ooo...',
+    '..o.o.o..',
+    '....o....',
+    'ooo.o.ooo',
+    'o...o...o',
+    'o.......o',
     'o.......o',
     'ooooooooo'
 ];

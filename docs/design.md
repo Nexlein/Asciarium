@@ -444,6 +444,7 @@ A button beside the count opens the maker while this browser has no fish (`src/t
 - The fish goes into the water one of three ways, drawn at random with their timings and places ([Ways in and out](#ways-in-and-out), [ADR 0035](adr/0035-three-ways-into-the-water.md)): the pane fades whole and the fish swims in past a side wall; or the preview swims off out of the pane, shrinking to its size, as the glass clears round it, and the fish takes over where it ends, then its name shows; or the pane fades and the fish dives nose down from just under the surface.
 - Each way ends below the words and their calm pool; the pane, out of reach, is held where it was till it closes.
 - The fish is first and newest, on the middle plane, one fish out of a full cast (never the one held); the count, the list and a status line follow; the focus goes to the list's button, unless the visitor moved it.
+- Beside the status line, a button shows the fish to someone, for that visit (`src/tank/panes/share-button.ts`, [ADR 0073](adr/0073-share-the-fish-just-made.md)): `[ Share ]` opens the share menu of a phone or a tablet; with a mouse, `[ Copy link ]`.
 - Held still, it is just there; paused on its way, it lands at once, and so does Escape or another pane during the swim.
 
 <p align="center">
@@ -496,7 +497,7 @@ Every button reads as ASCII: its words between brackets, `[ Make your fish ]`. T
 
 Every button is a target's height, 44 px (`--target`), and so is a choice's face in the maker. A few smaller ones serve a mouse (a fish's links, the swatches, the card's corner buttons, the maker's eye): on a touch screen they reach 44 px too ([The tank's look](#the-tanks-look)). The maker's parts of two characters stay about 41 px wide on a phone, above WCAG 2.5.8's 24 px: wider, the fish would come apart.
 
-An icon in pixels may come first inside the brackets (`src/tank/pixel-art/icons.ts`): Download's arrow into a tray, Copy link's two sheets, its tick and its cross, Feed's falling crumbs; on a fish's card, the icon alone, its word in its tooltip. The pause is its drawing alone, two bars or a triangle, with no brackets. The bar's buttons keep their brackets tight, `[Midnight]`: the bar stays on one row down to 320 px wide. The maker's choices are boxes with square corners, the same line as the brackets.
+An icon in pixels may come first inside the brackets (`src/tank/pixel-art/icons.ts`): Download's arrow into a tray, Share's out of a box, Copy link's two sheets, its tick and its cross, Feed's falling crumbs; on a fish's card, the icon alone, its word in its tooltip. The pause is its drawing alone, two bars or a triangle, with no brackets. The bar's buttons keep their brackets tight, `[Midnight]`: the bar stays on one row down to 320 px wide. The maker's choices are boxes with square corners, the same line as the brackets.
 
 ## The cursors
 
