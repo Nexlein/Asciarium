@@ -35,14 +35,15 @@ test.describe("the owner's fish", () => {
     test('comes seconds after the others in gold bubbles, crowned, its name and tag under it, and leaves for a fish that waits', async ({
         page
     }) => {
-        // Two minutes and a half of the tank's time, played frame by frame
+        // More than a minute of the tank's time, played frame by frame: a visit where it stays little
         test.slow();
         await answer(page, { fish: withOwners(40) });
-        await bootPaused(page, 3);
+        await bootPaused(page, 34);
         await page.goto('/');
         const cast = await castSize(page);
         const fish = page.locator('.tank .fish');
-        const owners = page.locator('.tank .fish', { has: page.locator('.crown') });
+        // By its name: a half-turn that scrambles its characters has it lose its crown a moment
+        const owners = page.locator('.tank .fish', { has: page.locator('.fish-owner') });
         await expect(fish).toHaveCount(cast);
         await expect(owners).toHaveCount(0);
         const gold = page.locator('.tank .bubble-gold');
@@ -54,6 +55,7 @@ test.describe("the owner's fish", () => {
         await playUntil(page, async () => (await gold.count()) >= 3, true, 20);
         // Over the others of its plane, which would swim across its name
         await expect(owners).toHaveCSS('z-index', '1');
+        await playUntil(page, () => owners.locator('.crown').count(), 1, 5);
         await expect(owners.locator('[data-bone]').first()).toBeAttached();
         // Light glints on its crown, unless the tank is paused
         const glint = owners.locator('.crown-glint').first();

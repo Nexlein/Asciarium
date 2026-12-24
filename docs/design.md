@@ -396,7 +396,7 @@ A hint under the words for a visitor who has not put it away ([ADR 0040](adr/004
 A button beside the count opens the maker while this browser has no fish (`src/tank/maker/maker.ts`, its form `src/tank/maker/maker-fields.ts`, its top `src/tank/maker/maker-stage.ts`, [ADR 0022](adr/0022-make-a-fish-in-the-page.md), [ADR 0034](adr/0034-make-a-fish-on-the-fish.md)): a pane in the list's place, so the tank stays in sight.
 
 <p align="center">
-    <img src="../e2e/visual.spec.ts-snapshots/maker-en-midnight-wide.png" width="644" alt="The maker open in Midnight: the fish &gt;=####*&gt; large on top, the words Tail, Body and Eye over its parts, Tail chosen and lit, the others dimmed; under it the name Bulle with 5/16, between the links' icon and the die; the tail's six shapes, the fourth chosen; Colour, cyan and the same-colour fish icon over nine swatches, cyan raised; Add to the tank and Cancel at the foot, then a quiet link to the legal page">
+    <img src="../e2e/visual.spec.ts-snapshots/maker-en-midnight-wide.png" width="644" alt="The maker open in Midnight: the fish ]&lt;[[[O&gt; large on top, the words Tail, Body and Eye over its parts, Tail chosen and lit, the others dimmed; under it the name Bulle with 5/16, between the links' icon and the die; the tail's six shapes, the third chosen; Colour, yellow and the same-colour fish icon over nine swatches, yellow raised; Add to the tank and Cancel at the foot, then a quiet link to the legal page">
     <img src="../e2e/visual.spec.ts-snapshots/maker-fr-daylight-phone.png" width="181" alt="The same on a phone, in French and Daylight: the pane takes the width, Queue, Corps and Œil over the fish, and the part's panel scrolls between the top and the foot">
 </p>
 

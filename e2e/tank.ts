@@ -179,11 +179,12 @@ export const WAY = { in: 0.2, swim: 0.5, dive: 0.8 } as const;
 
 /** Each style the owner's fish is drawn in (src/tank/draw/king.ts): the draw at random (seedRandom) that dresses the
  * one a link names in it, and what only that style shows, which a test looks for first: a change in what the tank
- * draws, or in what order, may ask for another draw. */
+ * draws, or in what order, may ask for another draw. The visual tests take their visits from them: the floor of the
+ * first and of the last holds rocks in low poly. */
 export const KING = {
-    characters: { draw: 0.5, shows: '[data-bone="rib"]' },
+    characters: { draw: 0.35, shows: '[data-bone="rib"]' },
     pixels: { draw: 0.4, shows: '.bone-pixels' },
-    facets: { draw: 0.2, shows: '.bone-facets' }
+    facets: { draw: 0.6, shows: '.bone-facets' }
 } as const;
 
 /** WCAG 1.4.12's text spacing, as a visitor's own style sheet sets it. */
