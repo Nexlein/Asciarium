@@ -122,12 +122,15 @@ export function startTank(): void {
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
     // another floor. The visit's mix of styles comes from the floor's seed, so it holds as the floor does
     const floorSeed = seed();
+    // Drawn before anything else draws, so on a test's seeded page how much the decor and the bubbles draw never moves
+    // the fish
+    const worldSeed = seed();
     const mix = mixOf(floorSeed);
     const seabed = startSeabed({ floor, far, foot: document.querySelector('.foot') }, floorSeed, mix);
     let drawable = false;
     const decor = startDecor(tank, mix);
     const light = createLight(canvas);
-    const world = createWorld(seed(), bounds(tank.clientWidth, tank.clientHeight));
+    const world = createWorld(worldSeed, bounds(tank.clientWidth, tank.clientHeight));
     const drawBubbles = bubbleDrawer(near, mix);
     const drawCrumbs = crumbDrawer(near, mix);
     const lang = langOf(document.documentElement.lang);
