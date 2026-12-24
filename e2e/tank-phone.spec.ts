@@ -5,8 +5,8 @@ import { setTimeout } from 'node:timers/promises';
 import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { ordinary } from '../tests/fixtures.ts';
-import { answer } from './answers.ts';
+import { numbered, ordinary } from '../tests/fixtures.ts';
+import { answer, answerMaking } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { openMaker, pauseFirst, reachedMiddle, seedSequence } from './tank.ts';
 
@@ -111,6 +111,32 @@ test("a button that comes in late, the visitor's fish asked again, takes its row
     await expect(make).toBeHidden();
     known.resolve();
     await expect(make).toBeVisible();
+    await expect.poll(() => underWords(page)).toBeGreaterThan(20);
+});
+
+test('the button that shows the fish just made to someone takes its row from the fish too', async ({
+    page,
+    mobileOnly
+}) => {
+    mobileOnly('a phone');
+    // Narrower than the line and the button hold, so the button comes under it
+    await page.setViewportSize(SHORT);
+    await pauseFirst(page);
+    await seedSequence(page, 7);
+    await answer(page, { fish: ordinary(24) });
+    await answerMaking(page, { asSent: numbered(25) });
+    await page.goto('/fr/');
+    await expect(page.locator('.tank .fish').first()).toBeVisible();
+    const { pane, name } = await openMaker(page, fr);
+    await name.fill('Bulle');
+    await pane.getByRole('button', { name: fr.maker.send }).click();
+    const button = page.locator('.intro-share');
+    await expect(button).toBeVisible();
+    const under = await button.evaluate((shown) => {
+        const line = document.querySelector('.intro-own')!.getBoundingClientRect();
+        return shown.getBoundingClientRect().top - line.bottom;
+    });
+    expect(under).toBeGreaterThanOrEqual(0);
     await expect.poll(() => underWords(page)).toBeGreaterThan(20);
 });
 

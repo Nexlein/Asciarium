@@ -88,6 +88,8 @@ export const frTank: TankWords = {
         cancel: 'Annuler',
         legal: "Ce que l'aquarium garde, et vos droits",
         made: "Votre poisson {name} nage dans l'aquarium.",
+        share: 'Partager',
+        shareSays: 'Mon poisson {name} nage dans Asciarium.',
         empty: 'Donnez un nom à votre poisson.',
         tooLong: '{max}\u00a0caractères maximum.',
         badCharacter:

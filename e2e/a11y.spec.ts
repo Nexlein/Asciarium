@@ -1,8 +1,8 @@
 // What axe-core finds against WCAG 2.2 AA on each home and every other page, in each theme, on a computer and a phone:
 // as it loads, then on the home with the list of fish open on a fish, its card and its links, asked to report it, and
 // with a fish found by its link, as a first visit finds it, the hint under the words,
-// then with the maker open and a name and a link it refuses, then with the visitor's own links open and one refused;
-// every other page also with its rows open.
+// then with the maker open and a name and a link it refuses, then once a fish is made, then with the visitor's own
+// links open and one refused; every other page also with its rows open.
 // axe is put in the page, so the CSP is set aside here (smoke.spec.ts checks it); motion is reduced, so it reads each
 // piece where it rests, not halfway in. Then how far the words reach in the calm water that keeps them readable, what
 // forced colours keep of the glass, the fish and the maker's swatches, and on a phone either way up, the size of every
@@ -15,7 +15,7 @@ import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { en } from '../src/i18n/en.ts';
 import type { Theme } from '../src/ui/themes.ts';
 import { THEMES } from '../src/ui/themes.ts';
-import { OWNERS, ordinary } from '../tests/fixtures.ts';
+import { numbered, OWNERS, ordinary } from '../tests/fixtures.ts';
 import { PAGES } from '../vite-plugins/pages.ts';
 import { answer, answerMaking, answerSearch, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
@@ -153,6 +153,23 @@ for (const lang of LANGS) {
                 'aria-invalid',
                 'true'
             );
+            expect(await violations(page)).toEqual([]);
+        });
+
+        test(`${path} in ${theme}: nothing against WCAG 2.2 AA once a fish is made, with a button to show it to someone`, async ({
+            page
+        }) => {
+            await answer(page, { fish: named() });
+            await answerMaking(page, { asSent: numbered(9) });
+            await page.addInitScript(chooseTheme, theme);
+            await page.goto(path);
+            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            const { pane, name } = await openMaker(page, words);
+            await name.fill('Bulle');
+            await pane.getByRole('button', { name: words.maker.send }).click();
+            await expect(page.locator('.intro-share')).toBeVisible();
+            await expect(pane).toBeHidden();
+            await page.evaluate(axe.source);
             expect(await violations(page)).toEqual([]);
         });
 

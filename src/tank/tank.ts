@@ -7,6 +7,7 @@
 // (feed-button.ts); the hint a first visit finds (hint.ts). Fish come and go their ways (arrivals.ts), in the room the
 // tank leaves them (bounds.ts), as the page measures it (measure.ts).
 import { fishOf } from '../../shared/api.ts';
+import type { Fish } from '../../shared/fish.ts';
 import { langOf } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { partsIn } from '../ui/parts.ts';
@@ -25,6 +26,7 @@ import { showHues } from './draw/hues.ts';
 import { FONT_WAIT, fontIn, styledBy, wait } from './font.ts';
 import { keepLoading } from './keep-loading.ts';
 import { createFeeder, feedParts } from './panes/feed-button.ts';
+import { createShare, shareParts } from './panes/share-button.ts';
 import { linkedNumber } from './card/fish-link.ts';
 import { createHint, hintParts } from './panes/hint.ts';
 import { FONT, createLight } from './draw/light.ts';
@@ -65,7 +67,8 @@ function seed(): number {
 
 /** The tank's parts in the page (index.html), or undefined when one is missing: the tank, its light's canvas, its far,
  * mid, floor and near planes, the words with the count, the line that names the fish and the line about the visitor's
- * own, the list's and the maker's parts under the words, the hint's, and the bar that floats on the water, if any. */
+ * own, the list's and the maker's parts under the words, the share button's, the hint's, and the bar that floats on
+ * the water, if any. */
 function tankParts() {
     const tank = document.querySelector('.tank');
     if (!(tank instanceof HTMLElement)) return undefined;
@@ -88,8 +91,9 @@ function tankParts() {
     const makerUi = makerParts(words);
     const myLinksUi = myLinksParts(words);
     const feedUi = feedParts(tank, words);
+    const shareUi = shareParts(words);
     const hintUi = hintParts(words);
-    if (!listUi || !makerUi || !myLinksUi || !feedUi || !hintUi) return undefined;
+    if (!listUi || !makerUi || !myLinksUi || !feedUi || !shareUi || !hintUi) return undefined;
     const bar = document.querySelector('.bar');
     return {
         ...found,
@@ -98,6 +102,7 @@ function tankParts() {
         makerUi,
         myLinksUi,
         feedUi,
+        shareUi,
         hintUi,
         bar: bar instanceof HTMLElement ? bar : null
     };
@@ -110,7 +115,7 @@ export function startTank(): void {
     const found = tankParts();
     if (!found) return;
     const { tank, canvas, far, mid, floor, near, words, buttons, count, described, ownLine, linkedLine, bar } = found;
-    const { listUi, makerUi, myLinksUi, feedUi, hintUi } = found;
+    const { listUi, makerUi, myLinksUi, feedUi, shareUi, hintUi } = found;
     const parallax = createParallax(tank);
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
     // another floor. The visit's mix of ASCII and pixel art comes from the floor's seed, so it holds as the floor does
@@ -170,8 +175,10 @@ export function startTank(): void {
         school?.refit();
         if (drawable) seabed.layout(width);
         wordsBox = boxOf(words);
-        // A phone's words take its whole width: the fish swim under their buttons, whatever a line under those says
-        const foot = screen() === 'phone' ? wordsBox.top + buttons.offsetTop + buttons.offsetHeight : undefined;
+        // A phone's words take its whole width: the fish swim under their buttons, the one beside the visitor's line
+        // too, whatever a line under those says
+        const last = shareUi.button.hidden ? buttons : shareUi.button;
+        const foot = screen() === 'phone' ? wordsBox.top + last.offsetTop + last.offsetHeight : undefined;
         // Bubbles rising under the bar's controls pop at their foot, never behind their words; crumbs rest on the sand
         // as drawn (world/sim/bubbles.ts, world/sim/meals.ts)
         resize(world, { ...bounds(width, height, barOver(bar, tank), foot), sand: seabed.sand() });
@@ -193,7 +200,15 @@ export function startTank(): void {
     // what stopped the fish sent once the maker was closed, until it opens again. The line stays in the page, empty, so
     // screen readers hear it when it speaks. The words grow with it: laid out again, so the card and the light keep
     // clear of them
-    const sayOwn = (text: string) => sayUnder(ownLine, text);
+    const share = createShare(shareUi, lang);
+    // Said of a fish just made, `made`, a button beside it shows that fish to someone; it goes with the words, and the
+    // focus it held goes to the line
+    const sayOwn = (text: string, made?: Fish) => {
+        const held = !made && document.activeElement === shareUi.button;
+        share.offer(made);
+        sayUnder(ownLine, text);
+        if (held) ownLine.focus();
+    };
     // The line under it for the fish the page's link names: here while it is held for the visitor, or no longer in the
     // tank. Laid out again as the visitor's line
     const sayLinked = (text: string) => sayUnder(linkedLine, text);

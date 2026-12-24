@@ -423,7 +423,18 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 </div>
                 <!-- Where the visitor's own fish stands: just made, hidden by reports, or removed. It takes the focus
                      when the maker goes and the list's button is not there -->
-                <p class="intro-own" role="status" tabindex="-1"></p>
+                <div class="intro-mine">
+                    <p class="intro-own" role="status" tabindex="-1"></p>
+                    <!-- Shows the fish just made to someone (src/tank/panes/share-button.ts), as long as it swims on
+                         this visit: the device's share menu, or a copy of its link -->
+                    <button type="button" class="pill pill-strong intro-share" hidden>
+                        <span class="bracket" aria-hidden="true"></span>
+                        <span class="pill-icon"></span>
+                        <span class="intro-share-word"></span>
+                        <span class="bracket" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <p class="visually-hidden intro-shared" role="status"></p>
                 <!-- The fish the page's link names (?fish=, src/tank/card/fish-link.ts): here, or no longer in
                      the tank -->
                 <p class="intro-linked" role="status"></p>

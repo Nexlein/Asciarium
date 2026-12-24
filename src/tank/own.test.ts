@@ -4,10 +4,13 @@
 // another of their own came in. Hidden, its card held shows it so. The browser tests (e2e/tank-links.spec.ts,
 // e2e/tank-fish-link.spec.ts, e2e/tank-report.spec.ts) run it in the page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { numbered } from '../../tests/fixtures.ts';
+import type { OwnFish } from '../../shared/api.ts';
+import type { Fish } from '../../shared/fish.ts';
+import { member, numbered } from '../../tests/fixtures.ts';
 import { heldTank } from './attention-fixture.ts';
 import { loadMe, sendReport } from './client.ts';
 import { createOwn } from './own.ts';
+import type { Own } from './own.ts';
 import { removeFish } from './world/sim.ts';
 import { ownText } from './words.ts';
 
@@ -38,10 +41,14 @@ function start() {
         if (status === 'hidden') mine.hidden = true;
         return status === 'removed' && leave();
     };
-    Object.assign(school, { ownStands, leave, arrive: leave });
+    const arrive = (me: OwnFish) => {
+        leave();
+        cast.push(member(me.fish, { own: true }));
+    };
+    Object.assign(school, { ownStands, leave, arrive });
     attention.awaitLinked(mine);
     attention.meet();
-    const said = { own: [] as string[], linked: saidLinked };
+    const said = { own: [] as string[], made: [] as (Fish | undefined)[], linked: saidLinked };
     const own = createOwn({
         school: () => school,
         attention,
@@ -57,7 +64,10 @@ function start() {
             listButton: part(),
             ownLine: part()
         },
-        sayOwn: (text) => said.own.push(text),
+        sayOwn: (text, made) => {
+            said.own.push(text);
+            said.made.push(made);
+        },
         sayLinked: (text) => said.linked.push(text),
         sayCast: vi.fn(),
         settleIfStill: vi.fn(),
@@ -103,6 +113,26 @@ describe("the visitor's own fish hidden, as the links' pane hears", () => {
     });
 });
 
+describe('the fish just made', () => {
+    // Made here, then: another in another tab, found as this one saves its links; or reports hide it
+    it.each([
+        ['another is theirs', async (own: Own) => own.saved(numbered(3)), ''],
+        ['reports hide it', async (own: Own) => own.gone(), ownText('hidden', 'en')]
+    ])('is said, and offered to be shown to someone, until %s', async (_label, change, then) => {
+        const { said, own } = start();
+        // No focus in the page: nothing for the maker to give back
+        vi.stubGlobal('document', { activeElement: null });
+        // Known as the page loads, it is not one just made
+        own.join({ status: 'swimming', fish: numbered(2) });
+        expect([said.own, said.made]).toEqual([[''], [undefined]]);
+        own.found({ status: 'swimming', fish: numbered(2) });
+        expect([said.own.at(-1), said.made.at(-1)]).toEqual(['Your fish Fish 2 swims in the tank.', numbered(2)]);
+        vi.mocked(loadMe).mockResolvedValue({ status: 'hidden', fish: numbered(2) });
+        await change(own);
+        expect([said.own.at(-1), said.made.at(-1)]).toEqual([then, undefined]);
+    });
+});
+
 describe('links of their own saved', () => {
     it("shows the fish as the API now keeps it, the owner's in the crown it wears", () => {
         const { mine, own } = start();
@@ -119,6 +149,20 @@ describe('another fish of their own, made in another tab since', () => {
         own.join({ status: 'swimming', fish: numbered(2) });
         expect(card.hide).toHaveBeenCalled();
         expect(attention.held()).toBeUndefined();
+    });
+});
+
+describe('a link to a number not made yet, said no longer in the tank', () => {
+    it.each([
+        ['is taken back when the fish they make takes that number', 1, ['']],
+        ['stays said when it takes another', 3, []]
+    ])('%s', (_label, number, says) => {
+        const { said, attention, own } = start();
+        // The page's link names number 1: here, no fish has it
+        attention.unlink();
+        said.linked.length = 0;
+        own.join({ status: 'swimming', fish: { ...numbered(2), number } });
+        expect(said.linked).toEqual(says);
     });
 });
 
