@@ -114,6 +114,11 @@ interface Group {
 
 export function createPanes(moved: () => void): Panes {
     const group: Group = { moved };
+    // Enter held presses once: a press moves the focus, to a question asked or a form just opened, and the key repeated
+    // would answer it unread
+    window.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.repeat) event.preventDefault();
+    });
     return {
         shown: () => group.shown,
         add: (button, pane, to) => createPane(group, button, pane, to)

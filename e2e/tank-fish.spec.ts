@@ -5,6 +5,7 @@ import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { vividChroma } from '../src/tank/draw/chroma.ts';
+import { FONT_WAIT } from '../src/tank/font.ts';
 import { CAST_SIZE } from '../src/tank/world/school.ts';
 import { PHONE } from '../src/tank/world/screen-kind.ts';
 import { ordinary } from '../tests/fixtures.ts';
@@ -24,6 +25,14 @@ import {
 
 /** The seed that boots thirty fish with their far ones in sight, uncovered, at the pause below. */
 const FAR_IN_SIGHT = 5;
+
+test("the fish swim without the page's font when it never comes", async ({ page }) => {
+    await page.route('**/*.woff2', () => new Promise(() => {}));
+    await answer(page, { fish: ordinary(3) });
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('.tank .fish')).toHaveCount(3, { timeout: FONT_WAIT + 5_000 });
+    await expect(page.locator('.plane-floor')).not.toBeEmpty();
+});
 
 test.describe('the fish', () => {
     test("swim from the API's list, the visitor's with its name, and the tank says how many and who", async ({
@@ -431,6 +440,34 @@ test.describe('the fish', () => {
             await page.evaluate(() => window.dispatchEvent(new Event('online')));
             await expect(page.locator('.tank .fish')).toHaveCount(3);
             await expect(page.locator('.intro-count')).toHaveText('3 fish');
+        });
+
+        test("the visitor's own fish unknown, the tank asks again slowly, then offers the maker to one who has none", async ({
+            page
+        }) => {
+            await page.clock.install();
+            let asked = 0;
+            await page.route('**/api/fish', (route) =>
+                route.fulfill({ json: { fish: ordinary(3) } satisfies FishList })
+            );
+            // Down for its first tries: the one with the list, and the two quick ones
+            await page.route('**/api/me', (route) => {
+                asked += 1;
+                return asked > 3
+                    ? route.fulfill({ json: { status: 'none' } satisfies Me })
+                    : route.fulfill({ status: 503, json: { error: 'unavailable' } satisfies ApiError });
+            });
+            await page.goto('/');
+            await expect(page.locator('.tank .fish')).toHaveCount(3);
+            const make = page.getByRole('button', { name: en.maker.make });
+            await expect(make).toBeHidden();
+            await expect
+                .poll(async () => {
+                    await page.clock.fastForward(30_000);
+                    return make.isVisible();
+                })
+                .toBe(true);
+            expect(asked).toBe(4);
         });
 
         test('the network back while the list is asked: asked again at once if that request fails', async ({

@@ -91,6 +91,8 @@ The page (`createFishSender` in `src/tank/client.ts`) asks for a token as the ma
 
 A lost answer: Redis may make the fish and its answer come back past `STORE_WAIT_MS`. The API picks the fish's id before it asks, so its 503 `unavailable` sets the cookie for that id all the same. The next try sends it back: 409 `has-fish` with that fish when Redis made it, a new fish when it did not. A retry then never makes a second fish.
 
+A visitor who leaves the page meanwhile, as by the language link, keeps the fish: the request goes on (`keepalive`), and the browser takes its cookie.
+
 One case is left: the network cut between the API and the visitor, once the fish is made. The cookie was in the lost answer, so a retry makes a second fish, and nobody holds the first: only the owner can remove it (`npm run moderate -- delete`).
 
 ## Coming back

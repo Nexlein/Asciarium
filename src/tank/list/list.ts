@@ -203,9 +203,10 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
         build();
         at = -1;
         const index = shown.findIndex((entry) => entry.member === was);
-        // Not from a search being typed, which the choice is nothing to; nor from Download and Copy link, unless the
-        // fish they acted on left: they would act on another, unsaid
-        const stays = parts.search.form.contains(focused) || (index >= 0 && (focused === download || focused === copy));
+        // Not from a search being typed, which the choice is nothing to; nor from Download, Copy link and a question
+        // asked since, unless the fish they act on left: they would act on another, unsaid
+        const acts = focused === download || focused === copy || (reporting.asks() && parts.foot.ask.contains(focused));
+        const stays = parts.search.form.contains(focused) || (index >= 0 && acts);
         choose(Math.max(0, index), inside && !stays);
         offer();
         return true;

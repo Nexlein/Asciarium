@@ -62,6 +62,27 @@ test.describe('reporting a fish', () => {
         await expect(button).toBeFocused();
     });
 
+    test('Enter held on Report asks, and reports nothing', async ({ page, desktopOnly }) => {
+        desktopOnly('a keyboard');
+        const fish = named();
+        await answer(page, { fish }, fish[2]);
+        const reported = await answerReports(page);
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await page.keyboard.press('ArrowDown');
+        await page.getByRole('button', { name: en.tank.report }).focus();
+        // Down again with no up: the key repeats
+        await page.keyboard.down('Enter');
+        await expect(page.getByRole('button', { name: en.tank.reportYes, exact: true })).toBeFocused();
+        await page.keyboard.down('Enter');
+        await page.keyboard.down('Enter');
+        await page.keyboard.up('Enter');
+        await expect(page.locator('.report-question')).toBeVisible();
+        expect(reported).toEqual([]);
+        await page.keyboard.press('Enter');
+        await expect.poll(() => reported).toHaveLength(1);
+    });
+
     for (const safari of [true, false]) {
         test(
             safari

@@ -94,10 +94,18 @@ async function getJson(path: string): Promise<unknown> {
     return response.json();
 }
 
-/** Sends this body as JSON with this method, and gives up after `wait` milliseconds. */
-function sendJson(method: 'POST' | 'PATCH', path: string, body: unknown, wait: number): Promise<Response> {
+/** Sends this body as JSON with this method, and gives up after `wait` milliseconds; `keepalive`, it goes on though the
+ * visitor leaves the page. */
+function sendJson(
+    method: 'POST' | 'PATCH',
+    path: string,
+    body: unknown,
+    wait: number,
+    keepalive = false
+): Promise<Response> {
     return fetch(path, {
         method,
+        keepalive,
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(wait)
@@ -202,7 +210,8 @@ const TANK_FULL = { outcome: 'tank-full' } as const satisfies MakeOutcome;
  * old. */
 async function postFish(fish: NewFish): Promise<MakeOutcome | 'bad-token'> {
     try {
-        const response = await sendJson('POST', '/api/fish', fish, MAKE_WAIT);
+        // Left before the answer (the other language's page), the browser still takes the cookie: the fish stays theirs
+        const response = await sendJson('POST', '/api/fish', fish, MAKE_WAIT, true);
         const answer = fieldsOf(await response.json().catch(() => undefined));
         if (response.status === 201) {
             const made = readFish(answer?.fish);
