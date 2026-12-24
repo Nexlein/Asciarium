@@ -15,7 +15,7 @@ import { OWNERS } from '../tests/fixtures.ts';
 import { answer, answerMaking, answerSearch } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
 import { settle, untilDrawn, varied } from './picture.ts';
-import { openMaker } from './tank.ts';
+import { KING, openMaker } from './tank.ts';
 
 /** Every request to this origin is answered from dist/ (serve, below) or as the API would: no server and no network
  * in the container. localhost keeps the page a secure context, as on the real site. */
@@ -103,7 +103,8 @@ async function openLinks(page: Page, lang: Lang): Promise<void> {
  * still, it says only how to look at a fish), the list at work for a visitor whose fish swims, the owner's fish chosen
  * there, a search finding the visitor's, a first visit making its fish, then on the maker's links, or a visitor whose
  * fish swims changing its links. French for each but the owner's fish (the list's layout, its tag the same word), the
- * maker's links (the maker's layout) and the other pages (English's layout). */
+ * maker's links (the maker's layout) and the other pages (English's layout). The owner's fish is in pixel art where it
+ * is chosen, in characters elsewhere. */
 const SCENES = [
     { name: 'home', langs: ['en', 'fr'], own: undefined, act: undefined },
     { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport },
@@ -141,7 +142,8 @@ for (const size of ['wide', 'phone'] as const) {
             for (const { name, langs, own, act } of SCENES)
                 for (const lang of langs)
                     test(`${name} ${lang} ${theme}`, async ({ page }) => {
-                        await page.addInitScript(settle, theme);
+                        const { draw } = KING[name === 'owner' ? 'pixels' : 'characters'];
+                        await page.addInitScript(settle, { theme, draw });
                         await answer(page, { fish: FISH }, own);
                         await page.goto(localizedPath('/', lang));
                         await untilDrawn(page, CAST_SIZE[size]);
@@ -153,7 +155,7 @@ for (const size of ['wide', 'phone'] as const) {
         for (const theme of THEMES)
             for (const lang of ['en', 'fr'] as const)
                 test(`legal ${lang} ${theme}`, async ({ page }) => {
-                    await page.addInitScript(settle, theme);
+                    await page.addInitScript(settle, { theme });
                     await page.goto(localizedPath('/legal.html', lang));
                     await expect(page).toHaveScreenshot(`legal-${lang}-${theme}-${size}.png`, SHOT);
                 });
@@ -164,7 +166,7 @@ for (const size of ['wide', 'phone'] as const) {
 
             for (const theme of THEMES)
                 test(`404 en ${theme}`, async ({ page }) => {
-                    await page.addInitScript(settle, theme);
+                    await page.addInitScript(settle, { theme });
                     await page.goto('/no-such-page');
                     await expect(page).toHaveScreenshot(`404-en-${theme}-${size}.png`, SHOT);
                 });

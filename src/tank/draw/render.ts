@@ -9,8 +9,8 @@ import { OVERHANG } from '../bounds.ts';
 import type { Member } from '../world/cast.ts';
 import { GLYPHS, MONO } from '../world/glyphs.ts';
 import { glyphElement, writeGlyph } from './glyph-element.ts';
-import { tint } from './hues.ts';
-import { lengthOf, lineOf, textOf } from './line.ts';
+import { inColour, tint } from './hues.ts';
+import { headOf, lengthOf, lineOf, textOf } from './line.ts';
 import type { Glyph, Look } from './line.ts';
 import { LAUNCH } from '../world/launch.ts';
 import { PLAIN_SWIM } from '../world/personality.ts';
@@ -205,8 +205,7 @@ export function nameOverhang(member: Pick<Member, 'fish' | 'depth' | 'own'>): nu
 /** A span for a run of one colour of a fish's line, tinted with its hue (hues.ts). */
 function partIn(colour: FishSegment['colour']): HTMLElement {
     const part = document.createElement('span');
-    part.className = colour === 'ink' ? 'fish-part fish-ink' : 'fish-part';
-    if (colour !== 'ink') tint(part, colour);
+    inColour(part, colour);
     return part;
 }
 
@@ -389,14 +388,8 @@ function turnAt(glyphs: readonly HTMLElement[], looks: readonly GlyphLook[], bef
         if (look.glyph.character !== was?.glyph.character || look.glyph.bone !== was.glyph.bone)
             writeGlyph(glyph, look.glyph);
         if (look.colour !== was?.colour || look.haze !== was?.haze) {
-            const hazed = look.haze > 0 ? ' fish-hazed' : '';
-            if (look.colour === 'ink') {
-                glyph.className = `fish-glyph fish-part fish-ink${hazed}`;
-                delete glyph.dataset.hue;
-            } else {
-                glyph.className = `fish-glyph fish-part${hazed}`;
-                tint(glyph, look.colour);
-            }
+            inColour(glyph, look.colour);
+            glyph.classList.toggle('fish-hazed', look.haze > 0);
             style.setProperty('--haze', `${(look.haze * 100).toFixed(1)}%`);
         }
         if (look.flash !== was?.flash)
@@ -494,7 +487,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         const count = lengthOf(member.fish);
         element.style.fontSize = `${size}px`;
         drawn.widths = { line: charactersWidth(count, size), name: name ? nameWidth(member.fish) : 0 };
-        return { width: drawn.widths.line, height: size, count };
+        return { width: drawn.widths.line, height: size, count, head: headOf(member.fish) };
     };
     return {
         add(member) {
@@ -533,7 +526,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         },
         refit(id) {
             const drawn = shown.get(id);
-            return drawn ? fit(drawn) : { width: 0, height: 0, count: 0 };
+            return drawn ? fit(drawn) : { width: 0, height: 0, count: 0, head: 1 };
         },
         find(target) {
             const element = target instanceof Element ? target.closest('.fish') : null;

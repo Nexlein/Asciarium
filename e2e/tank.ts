@@ -3,9 +3,9 @@
 // fish and waiting till it can, waits in the tank's own time, a quiet time for what must not happen, counting
 // animation frames and waiting for the next ones, a tank booted the same on every run, whether a card covers the
 // words, text spaced out, a page loaded under the visitor's pause, an Escape that ends a composition, a pane slid in,
-// opening the maker, and the draw that sends a made fish one way. Each of those tests answers the API itself where it
-// draws fish (answers.ts), as the preview's store is shared by every test, and fails on a console error or a CSP
-// violation (fixtures.ts).
+// opening the maker, the draw that sends a made fish one way, and the one that dresses the owner's in each style. Each
+// of those tests answers the API itself where it draws fish (answers.ts), as the preview's store is shared by every
+// test, and fails on a console error or a CSP violation (fixtures.ts).
 import type { Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
@@ -169,6 +169,14 @@ export async function bootPaused(page: Page, seed: number): Promise<void> {
  * the draws each, in from a side (the left, under one half), swum off from the preview, dived from the surface (facing
  * left, over one half). */
 export const WAY = { in: 0.2, swim: 0.5, dive: 0.8 } as const;
+
+/** Each style the owner's fish is drawn in (src/tank/draw/king.ts): the draw at random (seedRandom) that dresses the
+ * one a link names in it, and a bone only that style has, which a test looks for first: a change in what the tank
+ * draws, or in what order, may ask for another draw. */
+export const KING = {
+    characters: { draw: 0.5, bone: 'rib' },
+    pixels: { draw: 0.4, bone: 'pixels' }
+} as const;
 
 /** WCAG 1.4.12's text spacing, as a visitor's own style sheet sets it. */
 export const TEXT_SPACING =

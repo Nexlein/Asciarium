@@ -7,6 +7,8 @@ import type { Turn, TurnShape, TurnStyle } from './turns.ts';
 /** A short fish and a long one, as the closed lists draw them: 6 and 8 characters, on the near plane. */
 const SHORT: TurnShape = { count: 6, advance: 13.8, size: 23 };
 const LONG: TurnShape = { count: 8, advance: 13.8, size: 23 };
+/** The owner's, its head in one piece. */
+const KING: TurnShape = { count: 9, advance: 13.8, size: 23, head: 3 };
 
 /** Draws at their lowest and their highest, and one in between. */
 const LOWEST = () => 0;
@@ -18,7 +20,8 @@ function turns(): { label: string; turn: Turn }[] {
     for (const style of TURN_STYLES)
         for (const [name, shape] of [
             ['short', SHORT],
-            ['long', LONG]
+            ['long', LONG],
+            ['king', KING]
         ] as const)
             for (const [draw, random] of [
                 ['lowest', LOWEST],
@@ -261,6 +264,25 @@ describe('each half-turn', () => {
                 .join('')
         );
         expect([...noise].filter((character) => alphabet.has(character)).length).toBeGreaterThan(3);
+    });
+
+    it('turns a head of several characters in one piece: side by side all along, narrower as it comes round', () => {
+        for (const style of TURN_STYLES.filter((each) => each !== 'scramble')) {
+            const turn = drawTurn(style, seeded(3), KING);
+            let narrowest = 1;
+            for (const poses of frames(turn)) {
+                const [first, second, third] = poses;
+                const apart = turn.advance * second!.scaleX * (second!.turned ? -1 : 1);
+                // Each from where it started, one width behind the one before it
+                expect(first!.dx - second!.dx + turn.advance, style).toBeCloseTo(apart);
+                expect(second!.dx - third!.dx + turn.advance, style).toBeCloseTo(apart);
+                expect([first!.dy, third!.dy], style).toEqual([second!.dy, second!.dy]);
+                expect([first!.turned, third!.turned], style).toEqual([second!.turned, second!.turned]);
+                narrowest = Math.min(narrowest, second!.scaleX);
+            }
+            // A snap flips at the top of its hop, as any fish's
+            if (style !== 'snap') expect(narrowest, style).toBeLessThan(0.3);
+        }
     });
 
     it('leapfrog: the head jumps first over the others, each lands ahead the other way, turned in the air', () => {

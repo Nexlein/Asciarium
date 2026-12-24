@@ -17,6 +17,7 @@
         "src/tank/draw/crown.ts",
         "src/tank/draw/king.ts",
         "src/tank/draw/line.ts",
+        "src/tank/draw/skeleton.ts",
         "src/tank/maker/colours.ts",
         "src/tank/pixel-art/cursors.ts",
         "src/tank/pixel-art/dyes.ts",

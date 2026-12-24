@@ -8,7 +8,7 @@ import type { Pixels, Rows } from './rows.ts';
 const SVG = 'http://www.w3.org/2000/svg';
 
 /** An SVG of these classes for `rows`, a path per letter, each path set up by `paint`. */
-function drawing(rows: Rows, cls: string, paint: (path: SVGPathElement, letter: string) => void): SVGSVGElement {
+export function drawing(rows: Rows, cls: string, paint: (path: SVGPathElement, letter: string) => void): SVGSVGElement {
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('class', cls);
     svg.setAttribute('width', String(rows[0]!.length * PIXEL));

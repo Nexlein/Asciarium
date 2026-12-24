@@ -47,6 +47,8 @@ export interface Swimmer {
     height: number;
     /** How many characters its line has, all as wide. */
     count: number;
+    /** How many of them are its head, which turns in one piece: one, but on the owner's fish. */
+    head: number;
     /** Its ways, read from its id: how it turns round and how it swims. */
     personality: Personality;
     /** How far its own turn may reach ahead of its head, in pixels (`aheadOf`, turns.ts): measured with its size. */

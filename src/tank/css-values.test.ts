@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OVERHANG, SURFACE } from './bounds.ts';
-import { BUBBLE_INK, WATER } from './card/download.ts';
+import { BUBBLE_INK, TONED, WATER } from './card/download.ts';
 import { MONO_BASELINE } from './card/king-picture.ts';
 import { DRAWN } from './draw/decor.ts';
 import { CROWN } from './draw/crown.ts';
@@ -123,9 +123,7 @@ describe('the values written in TypeScript and in CSS', () => {
         });
     });
 
-    it("set the crown of the owner's fish in the page as CROWN sets it on his picture, and its mirror", () => {
-        expect(rule(king, '.crown')).toMatchObject({ top: `${CROWN.down}em`, left: `${CROWN.along}em` });
-        expect(rule(king, "[data-facing='left'] > .crown").left).toBe(`calc(100% - ${CROWN.along}em)`);
+    it("set the crown of the owner's fish in the page as CROWN sets it on his picture", () => {
         expect(rule(king, '.crown-pixels').width).toBe(`calc(var(--columns) * ${CROWN.pixel}em)`);
         expect(rule(king, '.crown-mark::before')).toMatchObject({
             'font-size': `${CROWN.font}em`,
@@ -134,6 +132,13 @@ describe('the values written in TypeScript and in CSS', () => {
         });
         // A line an em high holds the mono font's baseline this far under its middle
         expect(rule(king, '.crown-mark').bottom).toBe(`calc(var(--y) - ${(0.5 - MONO_BASELINE) * CROWN.font}em)`);
+    });
+
+    it("tone the skeleton of the owner's fish in pixels as TONED does on his picture", () => {
+        for (const tone of ['light', 'dark', 'glow'] as const)
+            expect(rule(king, `.bone-${tone}`).fill).toBe(
+                `color-mix(in oklab, currentColor ${TONED[tone].share}%, ${TONED[tone].mixed})`
+            );
     });
 
     it('draw the fish at the weight render.ts measures', () => {

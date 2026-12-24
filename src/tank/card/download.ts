@@ -7,11 +7,14 @@ import { isOwners, ownersTag } from '../../../shared/owner.ts';
 import { SITE } from '../../../shared/site.ts';
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
-import { tint } from '../draw/hues.ts';
+import { inColour } from '../draw/hues.ts';
+import { crownOf } from '../draw/king.ts';
+import type { Bone } from '../draw/king.ts';
 import { bonesOf, lineOf, textOf } from '../draw/line.ts';
 import type { Look, Run } from '../draw/line.ts';
-import { charactersOf, MONO_BASELINE, paintBone } from './king-picture.ts';
-import type { CrownInks } from './king-picture.ts';
+import { BONES } from '../draw/skeleton.ts';
+import { charactersOf, MONO_BASELINE, paintBone, paintCrown } from './king-picture.ts';
+import type { BoneInks, Spot } from './king-picture.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD, TAG } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
 import { numberText, sinceText } from '../words.ts';
@@ -23,6 +26,14 @@ const WEIGHT = { regular: 400, medium: 500 } as const;
  * blur in CSS pixels and how much of the colour they take, a fish's more than the card's gradient as a blur spreads
  * it thinner. */
 const GLOW = { fish: { blur: 36, share: 35 }, bubble: { blur: 8, share: 60 } } as const;
+
+/** The tones of a skeleton in pixels: how much of the colour each takes, and what it is mixed with, as on the tank
+ * (.bone-light, .bone-dark and .bone-glow in src/styles/tank/king.css). */
+export const TONED = {
+    light: { share: 50, mixed: '#fff' },
+    dark: { share: 60, mixed: '#000' },
+    glow: { share: 28, mixed: 'transparent' }
+} as const;
 
 /** How much of the ink a bubble takes, as on the tank (.bubble in src/styles/tank/creatures.css). */
 export const BUBBLE_INK = 60;
@@ -52,8 +63,8 @@ interface Palette {
     fishGlow: string;
     /** The fish's runs of one colour, from its tail. */
     fish: { glyphs: Run['glyphs']; colour: string }[];
-    /** The characters of the crown of the owner's fish. */
-    crown: CrownInks | undefined;
+    /** The bones and the crown of the owner's fish. */
+    bones: BoneInks | undefined;
     /** The owner's tag: its gold, and the ink on it. */
     gold: string;
     goldInk: string;
@@ -81,11 +92,10 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
         probe.style.color = css;
         return getComputedStyle(probe).color;
     };
-    const part = (colour: FishParts['colours']['body'], share = 100) => {
-        probe.className = colour === 'ink' ? 'fish-part fish-ink' : 'fish-part';
-        if (colour === 'ink') delete probe.dataset.hue;
-        else tint(probe, colour);
-        return read(`color-mix(in oklab, var(--tone) ${share}%, transparent)`);
+    const part = (colour: FishParts['colours']['body'], share = 100, mixed = 'transparent') => {
+        probe.className = '';
+        inColour(probe, colour);
+        return read(`color-mix(in oklab, var(--tone) ${share}%, ${mixed})`);
     };
     // The gold of a crown's characters (src/styles/tank/king.css)
     const gold = (hue: number) => {
@@ -105,7 +115,7 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
         });
     });
     const line = lineOf(fish, 'right');
-    const skull = bonesOf(line).find((bone) => bone.kind === 'skull');
+    const [crown] = bonesOf(line).flatMap((bone) => crownOf(bone) ?? []);
     return {
         mono: getComputedStyle(probe).fontFamily,
         water,
@@ -117,9 +127,15 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
             ? read(`color-mix(in oklab, var(--gold) ${GLOW.fish.share}%, transparent)`)
             : part(fish.colours.body, GLOW.fish.share),
         fish: line.map(({ glyphs, colour }) => ({ glyphs, colour: part(colour) })),
-        crown: skull && {
-            gold: gold(skull.crown.gold),
-            jewel: part(skull.crown.jewel)
+        bones: crown && {
+            gold: gold(crown.gold),
+            jewel: part(crown.jewel),
+            pixels: Object.fromEntries(
+                Object.entries(BONES).map(([letter, { part: of, tone }]) => [
+                    letter,
+                    tone ? part(fish.colours[of], TONED[tone].share, TONED[tone].mixed) : part(fish.colours[of])
+                ])
+            )
         },
         gold: read('var(--gold)'),
         goldInk: read('var(--gold-ink)')
@@ -159,18 +175,25 @@ function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
     const { width } = context.measureText(palette.fish.map(({ glyphs }) => textOf(glyphs)).join(''));
     let x = (POSTCARD.width - width) / 2;
     const { middle, size } = LAYOUT.fish;
+    const font = (tall: number) => fontOf(palette.mono, WEIGHT.medium, tall);
+    const boned: { bone: Bone; spot: Spot }[] = [];
     for (const run of palette.fish) {
         const text = textOf(run.glyphs);
         const wide = context.measureText(text).width;
-        context.fillStyle = run.colour;
-        context.fillText(text, x, middle + MONO_BASELINE * size);
-        // A character with a bone is a run of its own (line.ts)
+        // A character with a bone is a run of its own (line.ts); in pixels, its bone is drawn in its place
         const bone = run.glyphs[0]?.bone;
-        if (bone) {
-            const font = (tall: number) => fontOf(palette.mono, WEIGHT.medium, tall);
-            paintBone(context, bone, { x, wide, middle, size }, font, palette.crown);
+        context.fillStyle = run.colour;
+        if (bone?.kind !== 'pixels') context.fillText(text, x, middle + MONO_BASELINE * size);
+        if (bone && palette.bones) {
+            const spot = { x, wide, middle, size };
+            paintBone(context, bone, spot, font, palette.bones);
+            boned.push({ bone, spot });
         }
         x += wide;
+    }
+    for (const { bone, spot } of boned) {
+        const crown = crownOf(bone);
+        if (crown && palette.bones) paintCrown(context, crown, spot, font, palette.bones);
     }
 }
 

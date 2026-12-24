@@ -34,12 +34,12 @@ export function varied(count: number): Fish[] {
     );
 }
 
-/** An init script, run before the page's own: the theme as the bar stores it, and Math.random fixed, so the tank
- * draws its fish from the same seed and the decor from the same numbers. It runs inside the page, so it fixes
+/** An init script, run before the page's own: the theme as the bar stores it, and Math.random fixed at `draw`, so the
+ * tank draws its fish from the same seed and the decor from the same numbers. It runs inside the page, so it fixes
  * Math.random itself, as seedRandom (e2e/tank.ts) does. */
-export function settle(theme: Theme): void {
+export function settle({ theme, draw = 0.5 }: { theme: Theme; draw?: number }): void {
     localStorage.setItem('theme', theme);
-    Math.random = () => 0.5;
+    Math.random = () => draw;
 }
 
 /** Waits until `count` fish swim in the tank and every font is in. */

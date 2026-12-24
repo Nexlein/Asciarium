@@ -5,16 +5,16 @@ import { fishSegments, turned } from '../../../shared/fish.ts';
 import type { FishParts, FishSegment } from '../../../shared/fish.ts';
 import { isOwners } from '../../../shared/owner.ts';
 import type { Bone } from './king.ts';
-import { kingOf } from './king.ts';
+import { SKULL_LENGTH, kingOf } from './king.ts';
 
 /** A fish to draw: its parts, its number if it has one yet (one being made has none), and the number the owner's is
  * dressed by (Dressed, src/tank/world/cast.ts). */
 export type Look = FishParts & { number?: number; dress?: number | undefined };
 
-/** A character of a line, and the bone it carries, if any, with the way that one faces. */
+/** A character of a line, and the bone it carries, if any, with the way that one faces and its fish's colours. */
 export interface Glyph {
     character: string;
-    bone?: Bone & { facing: 'right' | 'left' };
+    bone?: Bone & { facing: 'right' | 'left'; colours: FishParts['colours'] };
 }
 
 /** Characters side by side in one colour. */
@@ -35,7 +35,7 @@ export function lineOf(fish: Look, facing: 'right' | 'left'): Run[] {
         glyphs: [
             {
                 character: facing === 'right' ? character : turned(character),
-                ...(bone && { bone: { ...bone, facing } })
+                ...(bone && { bone: { ...bone, facing, colours: fish.colours } })
             }
         ]
     }));
@@ -53,3 +53,6 @@ export const bonesOf = (line: readonly Pick<Run, 'glyphs'>[]) =>
 export function lengthOf(fish: Look): number {
     return lineOf(fish, 'right').reduce((sum, { glyphs }) => sum + glyphs.length, 0);
 }
+
+/** How many of them are its head, which turns round in one piece: the skull of the owner's fish, one on any other. */
+export const headOf = (fish: Look): number => (isOwners(fish) ? SKULL_LENGTH : 1);

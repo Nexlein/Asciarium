@@ -74,6 +74,7 @@ export function addFish(
         width: number;
         height: number;
         count: number;
+        head?: number;
         depth: Depth;
         marked?: boolean;
         personality?: Personality;
@@ -106,6 +107,7 @@ export function addFish(
     const y = level - (dive ? dive.height + (dive.fall?.height ?? 0) : 0);
     const swimmer: Swimmer = {
         ...fish,
+        head: fish.head ?? 1,
         x: from ? launchX(tank, { width: fish.width, speed }, from) : clearPlace(world, { ...fish, y }),
         y,
         facing: from?.facing ?? (random() < 0.5 ? 'right' : 'left'),
