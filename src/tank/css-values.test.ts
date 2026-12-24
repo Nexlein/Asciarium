@@ -157,12 +157,20 @@ describe('the values written in TypeScript and in CSS', () => {
             if (pixels) fronts.push({ x: (row.length / 2) * CROWN.pixel, y: pixels.rows.length * CROWN.pixel });
             return 0.5 - foot.down + Math.max(...fronts.map(({ x, y }) => y * Math.cos(back) + x * Math.sin(back)));
         });
-        const wide = { ...rule(card, '.card-specimen'), ...rule(king, '.card-specimen.glow-gold') };
-        const phone = { ...wide, ...rule(blocks(last, `@media ${HANDHELD}`), '.card-specimen.glow-gold') };
+        // Each rule over the one before it, as in the cascade
+        const [any, his] = ['.card-specimen', '.card-specimen.glow-gold'];
+        const handheld = blocks(last, `@media ${HANDHELD}`);
+        const wide = { ...rule(card, any), ...rule(king, his) };
+        const phone = { ...rule(card, any), ...rule(handheld, any), ...rule(king, his), ...rule(handheld, his) };
         for (const { height, 'padding-top': over, 'font-size': em } of [wide, phone]) {
             const [tall, down, size] = [height, over, em].map((value = '') => Number.parseFloat(value));
             expect((down! + tall!) / 2 - Math.max(...heights) * size!).toBeGreaterThan(4);
         }
+        // His card on a phone is no taller than another's
+        const [others, own] = [rule(handheld, any), rule(handheld, his)].map(
+            (size) => Number.parseFloat(size.height ?? '') + Number.parseFloat(size['margin-bottom'] ?? '')
+        );
+        expect(own).toBe(others);
     });
 
     it("bend the skeleton of the owner's fish in pixels with the wave that moves its characters, and not held still", () => {

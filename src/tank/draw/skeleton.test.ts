@@ -87,9 +87,9 @@ describe("the skeleton of the owner's fish in pixels", () => {
             expect(foot.down).toBeCloseTo(0.5 + (top + 1.5 - HIGH / 2) / 10);
             const column = Math.floor(foot.along * 10);
             expect(skull[top + 1]![column]).not.toBe('.');
-            // Behind its eye, and its middle in the back third of the skull
+            // Behind its eye, and its middle in the back half of the skull
             expect(column).toBeGreaterThan(2);
-            expect(column).toBeLessThan(6);
+            expect(column).toBeLessThan(7);
         }
     });
 

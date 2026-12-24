@@ -94,7 +94,7 @@ const EYE = { from: [8, 9, 10], over: [1, 2, 3], slit: 0.35, cut: 0.5, dark: 0.4
 const MOUTH = { long: [4, 7], toothed: 0.7, teeth: [2, 3], droop: 0.5 } as const;
 /** The column the middle of its crown stands on: this far behind its crest, a little back, and from this one on, so the
  * bone is under most of its foot. */
-const CROWNED = { behind: 2, from: 3 } as const;
+const CROWNED = { behind: 1, from: 3 } as const;
 
 type Grid = string[][];
 type Back = (typeof BACKS)[number];
@@ -250,7 +250,7 @@ function drawEye(grid: Grid, from: number, eye: Eye, random: Random): void {
 /** Its bones, facing right, and where its crown stands: a drawing `CELL` pixels wide for each character of its line,
  * from its tail to its mouth, two for the tail, one for each pair of ribs (as long as `ribs` say, each from 0 to 1),
  * three for the skull; and the crown's foot, from the left of the skull and the top of the line, in em, a pixel
- * and a half into the top of the bone, which slopes under its front. */
+ * and a half into the top of the bone, which falls away under its front and its back. */
 export function drawSkeleton(ribs: readonly number[], random: Random): { cells: Rows[]; foot: Foot } {
     const skull = TAIL.wide + ribs.length * CELL;
     const grid = clear(skull + SKULL.wide, HIGH);

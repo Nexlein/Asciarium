@@ -81,7 +81,7 @@ describe("a fish's line as drawn", () => {
             }
         // On the top of its own skull, higher or lower, farther back or nearer the eye
         const feet = kings.filter(inPixels).map((fish) => bonesOf(lineOf(fish, 'right')).find(crownOf)!);
-        expect(new Set(feet.map((bone) => JSON.stringify(crownOf(bone)!.foot))).size).toBe(6);
+        expect(new Set(feet.map((bone) => JSON.stringify(crownOf(bone)!.foot))).size).toBe(8);
     });
 
     it('in characters, stands its crown over its skull, not its eye', () => {
@@ -89,8 +89,14 @@ describe("a fish's line as drawn", () => {
             .filter((fish) => !inPixels(fish))
             .map((fish) => crownOf(bonesOf(lineOf(fish, 'right')).find(crownOf)!)!.foot);
         expect(feet.length).toBeGreaterThan(0);
-        // In em of the line: a character of the mono font is 0.6 em wide, the eye's starts there
-        for (const { along } of feet) expect(along).toBeLessThan(0.6);
+        // In em of the line: the top of ( is from 0.4 to 0.51 along, 0.115 down; the eye's top is 0.165 down, and its
+        // character from 0.6 along
+        for (const { along, down } of feet) {
+            expect(along).toBeGreaterThan(0.4);
+            expect(along).toBeLessThan(0.6);
+            expect(down).toBeGreaterThan(0.1);
+            expect(down).toBeLessThan(0.165);
+        }
     });
 
     it("turns round the owner's skull in one piece, any other's characters one by one", () => {
