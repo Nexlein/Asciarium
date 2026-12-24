@@ -128,9 +128,10 @@ function worms(lay: Lay, col: number, count: number): void {
     const style = lay.style(['ascii', 'pixel', 'mixed', 'facets']);
     const parts = partsOf(style, lay.twin, count);
     const plume = parts.includes(true) ? motifs.plume(lay.twin) : undefined;
-    for (let i = 0; i < count; i++) {
+    // Before any stands: one in low poly may reach over the next one's column
+    const feet = Array.from({ length: count }, (_, i) => ground.highest(col + 2 * i, 1));
+    for (const [i, foot] of feet.entries()) {
         const x = col + 2 * i;
-        const foot = ground.highest(x, 1);
         const tall = drawCount(random, WORM.tube);
         const tone = (shade + (i - 1) * apart + 360) % 360;
         const ch = glyph(random, GLYPHS.plume);

@@ -569,13 +569,14 @@ describe('composeSeabed', () => {
     });
 
     it('puts each worm’s plume on top of its tube, or the whole worm on its rock, upright over a column', () => {
-        for (const seed of SEEDS) {
-            const seabed = floor(WIDE, 'wide', seed);
+        // In small text too: over columns of 5 pixels, a worm in low poly is wider than the way to the next
+        for (const [seed, cell] of SEEDS.flatMap((each) => [7, 5].map((wide) => [each, wide] as const))) {
+            const seabed = floor(WIDE, 'wide', seed, cell);
             for (const plume of seabed.plumes) {
                 const col = 'look' in plume ? columnOf(plume, seabed.column) : plume.col;
                 expect(col).toBeCloseTo(Math.round(col), 9);
                 const below = seabed.grid[seabed.grid.length - plume.row]![Math.round(col)]!;
-                expect(below.cls).toMatch('look' in plume ? /^rock/ : /^worm$/);
+                expect(below.cls, `${seed}, ${cell}`).toMatch('look' in plume ? /^rock/ : /^worm$/);
             }
         }
     });
