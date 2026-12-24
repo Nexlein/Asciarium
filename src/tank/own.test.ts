@@ -152,6 +152,20 @@ describe('another fish of their own, made in another tab since', () => {
     });
 });
 
+describe('a link to a number not made yet, said no longer in the tank', () => {
+    it.each([
+        ['is taken back when the fish they make takes that number', 1, ['']],
+        ['stays said when it takes another', 3, []]
+    ])('%s', (_label, number, says) => {
+        const { said, attention, own } = start();
+        // The page's link names number 1: here, no fish has it
+        attention.unlink();
+        said.linked.length = 0;
+        own.join({ status: 'swimming', fish: { ...numbered(2), number } });
+        expect(said.linked).toEqual(says);
+    });
+});
+
 describe('a report', () => {
     it('of a fish that swims no more: it leaves the tank, and its card held for the visitor goes at once', async () => {
         const { mine, card, said, attention, own } = start();
