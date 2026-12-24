@@ -49,10 +49,10 @@ export function layersOf<Colour extends string>(
         const { flat, calm } = held[colour];
         const step = flat ?? stepOf(points, light, calm);
         const at = layers.findLastIndex((layer) => layer.colour === colour && layer.step === step && layer.jaw === jaw);
-        const since = layers.slice(at + 1).flatMap(({ shapes }) => shapes);
-        if (at < 0 || since.some((shape) => overlap(shape, points)))
-            layers.push({ colour, step, jaw, shapes: [points] });
-        else layers[at]!.shapes.push(points);
+        const joined = layers[at];
+        if (joined && !layers.slice(at + 1).some(({ shapes }) => shapes.some((shape) => overlap(shape, points))))
+            joined.shapes.push(points);
+        else layers.push({ colour, step, jaw, shapes: [points] });
     }
     return layers.map(({ colour, step, jaw, shapes }) => ({ d: shapes.map(pathOf).join(''), colour, step, jaw }));
 }
