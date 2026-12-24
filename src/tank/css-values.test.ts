@@ -149,7 +149,7 @@ describe('the values written in TypeScript and in CSS', () => {
     it("leave room on his card, on a wide screen and on a phone, for the tallest crown of the owner's fish", () => {
         // How high a crown's ink stands over the middle of the line, in em of it: a character's 0.8 em of its own over
         // its baseline and 0.3 either side of its middle, leaning back, its front up
-        const heights = Array.from({ length: 4000 }, (_, dress) => {
+        const heights = Array.from({ length: 1000 }, (_, dress) => {
             const crown = kingOf(dress).flatMap(({ bone }) => (bone && crownOf(bone)) ?? [])[0]!;
             const { foot, lean, marks } = crown;
             const back = (lean * Math.PI) / 180;
@@ -165,7 +165,8 @@ describe('the values written in TypeScript and in CSS', () => {
         const phone = { ...rule(card, any), ...rule(handheld, any), ...rule(king, his), ...rule(handheld, his) };
         for (const { height, 'padding-top': over, 'font-size': em } of [wide, phone]) {
             const [tall, down, size] = [height, over, em].map((value = '') => Number.parseFloat(value));
-            expect((down! + tall!) / 2 - Math.max(...heights) * size!).toBeGreaterThan(4);
+            // 4 pixels, and one for a crown taller than any drawn here
+            expect((down! + tall!) / 2 - Math.max(...heights) * size!).toBeGreaterThan(5);
         }
         // His card on a phone is no taller than another's
         const [others, own] = [rule(handheld, any), rule(handheld, his)].map(

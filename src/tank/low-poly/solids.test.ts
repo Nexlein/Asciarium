@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../world/chance.ts';
-import { cap, clockwise, facesOf, limb, mesh, near, overlap, quad, ring, slice } from './solids.ts';
+import { above, cap, clockwise, facesOf, limb, mesh, near, overlap, quad, ring, slice } from './solids.ts';
 import type { Point } from './solids.ts';
 
 const flat = (...points: [number, number][]): Point[] => points.map(([x, y]) => [x, y, 0]);
@@ -148,7 +148,7 @@ describe('low poly solids', () => {
         expect(Math.max(...far)).toBeLessThanOrEqual(11);
         expect(Math.max(...far) - Math.min(...far)).toBeGreaterThan(1.5);
         for (let i = 0; i < 100; i++)
-            for (const each of near(random, [0, 0, 0], 2)) expect(Math.abs(each)).toBeLessThanOrEqual(1);
+            for (const each of near(random, [0, 0, 0], 1)) expect(Math.abs(each)).toBeLessThanOrEqual(1);
     });
 
     it('leaves out the faces seen edge on, and turns any the same way round', () => {
@@ -174,5 +174,30 @@ describe('low poly solids', () => {
         });
         expect(slice([{ ...faces[0]!, jaw: true }], 0, 4)[0]!.jaw).toBe(true);
         expect(slice(faces, 20, 24)).toEqual([]);
+    });
+
+    it('cuts a drawing flat along a line, each face still in its plane, nothing under it', () => {
+        // A slope that comes to the viewer as it goes down, half of it under the line
+        const slope = facesOf('slope', quad([0, 0, 0], [6, 0, 0], [6, 8, 4], [0, 8, 4]));
+        const kept = above(
+            [
+                ...slope,
+                ...facesOf('under', [
+                    [
+                        [0, 5, 0],
+                        [6, 5, 0],
+                        [3, 8, 0]
+                    ]
+                ])
+            ],
+            4
+        );
+        expect(kept.map(({ colour }) => colour)).toEqual(['slope', 'slope']);
+        expect(area(kept.map(({ points }) => points))).toBeCloseTo(24);
+        for (const [, y, z] of kept.flatMap(({ points }) => points)) {
+            expect(y).toBeLessThanOrEqual(4);
+            expect(z).toBeCloseTo(y / 2);
+        }
+        expect(above(slope, 8)).toEqual(slope);
     });
 });

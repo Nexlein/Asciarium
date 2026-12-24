@@ -305,26 +305,31 @@ test.describe("the owner's fish", () => {
         await page.emulateMedia({ forcedColors: 'active' });
         await openOnOwners(page, 'facets');
         await expect(page.locator('.card .bone-drawing')).toHaveCount(9);
-        const { looks, canvas } = await page.evaluate(() => {
-            const probe = document.body.appendChild(document.createElement('span'));
-            // Mixed as the styles mix it, for the same notation, and not forced
-            probe.style.setProperty('forced-color-adjust', 'none');
-            probe.style.color = 'color-mix(in oklab, CanvasText 0%, Canvas)';
-            const paths = [...document.querySelectorAll<SVGPathElement>('.card .bone-facets > .facet')];
-            return {
-                looks: paths.map((path) => ({
-                    share: path.style.getPropertyValue('--text-share'),
-                    fill: getComputedStyle(path).fill
-                })),
-                canvas: getComputedStyle(probe).color
-            };
-        });
-        const [sockets, others] = [true, false].map(
-            (isSocket) => new Set(looks.filter(({ share }) => (share === '0%') === isSocket).map(({ fill }) => fill))
-        );
-        expect([...sockets!]).toEqual([canvas]);
-        expect(others!.size).toBeGreaterThan(3);
-        expect([...others!]).not.toContain(canvas);
+        const looksIn = (place: string) =>
+            page.evaluate((within) => {
+                const probe = document.body.appendChild(document.createElement('span'));
+                // Mixed as the styles mix it, for the same notation, and not forced
+                probe.style.setProperty('forced-color-adjust', 'none');
+                probe.style.color = 'color-mix(in oklab, CanvasText 0%, Canvas)';
+                const paths = [...document.querySelectorAll<SVGPathElement>(`${within} .bone-facets > .facet`)];
+                return {
+                    looks: paths.map((path) => ({
+                        share: path.style.getPropertyValue('--text-share'),
+                        fill: getComputedStyle(path).fill
+                    })),
+                    canvas: getComputedStyle(probe).color
+                };
+            }, place);
+        for (const place of ['.card', '.tank']) {
+            const { looks, canvas } = await looksIn(place);
+            const [sockets, others] = [true, false].map(
+                (isSocket) =>
+                    new Set(looks.filter(({ share }) => (share === '0%') === isSocket).map(({ fill }) => fill))
+            );
+            expect([...sockets!], place).toEqual([canvas]);
+            expect(others!.size, place).toBeGreaterThan(3);
+            expect([...others!], place).not.toContain(canvas);
+        }
     });
 
     test('found by its link, comes in the bones and the crown it wears in the search', async ({ page }) => {

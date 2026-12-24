@@ -2,14 +2,14 @@
 // fans, sponge tubes, sea flowers, a worm and its plume, an anemone, each drawn from rules and ranges
 // (docs/adr/0030-the-decor-is-generated-from-rules.md), about as large as its characters are
 // (src/tank/seabed/pieces.ts). Pure: no page.
-import { cap, facesOf, limb, mesh, near, quad, ring, roundAt, upFrom } from '../../low-poly/solids.ts';
+import { facesOf, limb, mesh, near, roundAt, upFrom } from '../../low-poly/solids.ts';
 import type { Place, Point, Solid } from '../../low-poly/solids.ts';
 import { drawCount, drawOne, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
 import { anglesOf, scaled } from '../pieces.ts';
 import type { AnemoneShape } from '../pieces.ts';
-import { framed, rooted } from './model.ts';
+import { column, FLAT, framed, rooted, stone } from './model.ts';
 import type { Faces, Model } from './model.ts';
 import type { Tint } from './tints.ts';
 
@@ -18,15 +18,8 @@ const bySize = (random: Random, range: Range, size: number) => scaled(range, siz
 const STRAY = [0.88, 1.12] as const;
 
 /** A knob at a tip: a stone cut in five. */
-const knob = (random: Random, [x, y]: Place, across: number): Faces =>
-    facesOf(
-        'tip',
-        cap(ring(random, [x, y, 0], { across, sides: 5, turn: random() * Math.PI }), [
-            x - across * 0.15,
-            y - across * 0.18,
-            across * 0.9
-        ])
-    );
+const knob = (random: Random, middle: Place, across: number): Faces =>
+    facesOf('tip', stone(random, middle, { across, out: across * 0.9, sides: 5, turn: random() * Math.PI }));
 
 /** Rays round a middle, each folded along its own: a star's arms, a flower's petals. `reach` says how far each goes;
  * `side`, where its two sides lie, how far round of the room it has and how far out; `out`, how far its middle comes
@@ -164,13 +157,14 @@ const TUBES = {
     apart: [0.74, 0.98]
 } as const;
 /** The rim of a tube, seen a little from over it: across and down, as shares of half its width. */
+const RIM_DOWN = 0.3;
 const RIM = [
     [-1, 0],
-    [-0.45, -0.3],
-    [0.45, -0.3],
+    [-FLAT, -RIM_DOWN],
+    [FLAT, -RIM_DOWN],
     [1, 0],
-    [0.45, 0.3],
-    [-0.45, 0.3]
+    [FLAT, RIM_DOWN],
+    [-FLAT, RIM_DOWN]
 ] as const;
 
 /** Sponge tubes side by side, each open at its top, the tallest behind. */
@@ -192,18 +186,8 @@ export function tubes(random: Random, size: number): Model {
         .toSorted((a, b) => b.high - a.high)
         .flatMap(({ middle, half, high, lean }) => {
             const top = middle + lean;
-            // Three flats, from the foot to the rim's near side
-            const cuts = [
-                [-1, 0, 0],
-                [-0.45, 0.3, 0.6],
-                [0.45, 0.3, 0.6],
-                [1, 0, 0]
-            ] as const;
-            const wall = cuts.map(([across, down, out]) => ({
-                foot: [middle + across * half * 0.86, 0, out * half] as Point,
-                rim: [top + across * half, -high + down * half, out * half] as Point
-            }));
-            const flats = wall.slice(1).flatMap((to, at) => quad(wall[at]!.foot, wall[at]!.rim, to.rim, to.foot));
+            // From the foot to the rim's near side
+            const flats = column([middle, 0, half * 0.86], [top, -high, half, RIM_DOWN]);
             const mouth = (share: number) => [
                 RIM.map(([x, y]): Point => [top + x * half * share, -high + y * half * share, 0])
             ];
@@ -222,7 +206,7 @@ const FLOWERS = {
     lean: [-4, 4],
     apart: [11, 15],
     petals: { reach: [5.4, 7.2], count: [5, 7], full: [0.6, 0.82] },
-    bud: { half: [2.2, 2.9], high: [6.5, 8.5] },
+    bud: { half: [2.2, 2.9], high: [6.5, 8.5], stray: 0.3 },
     leaf: 0.7
 } as const;
 
@@ -286,7 +270,7 @@ function bud(random: Random, [x, y]: Place): Faces {
     ];
     return [
         ...knob(random, [x, y - high * 0.9], 1.5),
-        ...facesOf('body', mesh(outline, [near(random, [x, y - high * 0.4, 2.4], 0.6)]))
+        ...facesOf('body', mesh(outline, [near(random, [x, y - high * 0.4, 2.4], FLOWERS.bud.stray)]))
     ];
 }
 
@@ -355,21 +339,21 @@ export interface FacetedAnemone {
 
 /** An anemone: how long a tentacle is for each row of its characters', and how much of that it has; how far its end
  * bends on, a share of its angle; how thick it is at its foot, its bend and its tip; its knobs; its body, half as wide
- * and as high as this, its foot narrower. */
+ * and as high as this, its foot narrower, how far off its two tops may be. */
 const ANEMONE = {
     row: 9.5,
     long: [0.78, 1.05],
     bend: [0.2, 0.7],
     thick: [2.5, 1.9, 1.2],
     knob: [1.7, 2.4],
-    body: { half: [9.5, 11.5], high: 12, foot: 0.72 }
+    body: { half: [9.5, 11.5], high: 12, foot: 0.72, stray: 1 }
 } as const;
 
 /** An anemone of this shape: as many tentacles as its characters would have, spread as far. */
 export function anemone(random: Random, shape: AnemoneShape): FacetedAnemone {
     const across = within(random, ANEMONE.knob);
     const half = within(random, ANEMONE.body.half);
-    const { high, foot } = ANEMONE.body;
+    const { high, foot, stray } = ANEMONE.body;
     const tentacles = anglesOf(shape).map((degrees, which) => {
         const angle = (degrees * Math.PI) / 180;
         const long = (shape.length + 1) * ANEMONE.row * within(random, ANEMONE.long);
@@ -385,7 +369,7 @@ export function anemone(random: Random, shape: AnemoneShape): FacetedAnemone {
     const at = (x: number, y: number, out = 0): Point => [half + x * half, high - y * high, out];
     const body = mesh(
         [at(-1, 0.62), at(-0.55, 0.92), at(0, 1), at(0.55, 0.92), at(1, 0.62), at(foot, 0), at(-foot, 0)],
-        [near(random, at(-0.36, 0.5, 5), 2), near(random, at(0.36, 0.46, 5), 2)]
+        [near(random, at(-0.36, 0.5, 5), stray), near(random, at(0.36, 0.46, 5), stray)]
     );
     return { tentacles, body: { wide: 2 * half, high, faces: facesOf('body', body) } };
 }

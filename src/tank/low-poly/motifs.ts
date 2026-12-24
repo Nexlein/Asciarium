@@ -22,7 +22,7 @@ const GLINT = {
         [-0.14, -0.58],
         [-0.1, -0.2]
     ],
-    stray: 0.2
+    stray: 0.1
 } as const;
 
 /** The glint on something `radius` round: a sliver up its left. */

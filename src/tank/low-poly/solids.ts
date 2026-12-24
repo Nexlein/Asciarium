@@ -34,7 +34,7 @@ function turning(points: readonly Point[]): number {
 }
 
 /** How much of the drawing these points cover. */
-const areaOf = (points: readonly Point[]): number => Math.abs(turning(points)) / 2;
+export const areaOf = (points: readonly Point[]): number => Math.abs(turning(points)) / 2;
 
 /** The same points, clockwise seen from the front. */
 export const clockwise = (points: readonly Point[]): readonly Point[] =>
@@ -44,11 +44,11 @@ export const clockwise = (points: readonly Point[]): readonly Point[] =>
 export const facesOf = <Colour extends string>(colour: Colour, shapes: readonly (readonly Point[])[]): Face<Colour>[] =>
     shapes.filter((points) => areaOf(points) > LEAST).map((points) => ({ points, colour }));
 
-/** A point up to half of `by` off this one, any way. */
+/** A point up to `by` off this one across, down and out, either way. */
 export const near = (random: Random, [x, y, z]: Point, by: number): Point => [
-    x + (random() - 0.5) * by,
-    y + (random() - 0.5) * by,
-    z + (random() - 0.5) * by
+    x + (2 * random() - 1) * by,
+    y + (2 * random() - 1) * by,
+    z + (2 * random() - 1) * by
 ];
 
 /** A place on the drawing: across, and down. */
@@ -78,6 +78,16 @@ export const quad = (a: Point, b: Point, c: Point, d: Point): Point[][] => [
     [a, c, d]
 ];
 
+/** A round: how far from its middle to its edge across, and down unless as far; its corners, the first at `turn`, each
+ * off it by up to `stray` of its radius. */
+export interface Ring {
+    across: number;
+    down?: number;
+    sides: number;
+    turn?: number;
+    stray?: number;
+}
+
 /** Points round a middle, `sides` of them, from `turn` radians on, each off the round by up to `stray` of its radius
  * either way. */
 export function ring(
@@ -90,14 +100,6 @@ export function ring(
         const far = within(random, [1 - stray, 1 + stray]);
         return [x + Math.cos(angle) * across * far, y + Math.sin(angle) * down * far, z];
     });
-}
-
-interface Ring {
-    across: number;
-    down?: number;
-    sides: number;
-    turn?: number;
-    stray?: number;
 }
 
 /** A triangle from each side of a ring to one point over it: a cut stone, a cone seen from its tip. */
@@ -245,18 +247,32 @@ export function limb(line: readonly Place[], widths: readonly number[], rise = 0
     });
 }
 
-/** These points without what lies past a side: left of `at` where `keep` is 1, right of it where it is -1. */
-function clipped(points: readonly Point[], at: number, keep: 1 | -1): Point[] {
+/** Across, or down: where in a point each is. */
+const [ACROSS, DOWN] = [0, 1] as const;
+
+/** These points without what lies past `at` across or down: before it where `keep` is 1, after it where it is -1. */
+function clipped(points: readonly Point[], way: typeof ACROSS | typeof DOWN, at: number, keep: 1 | -1): Point[] {
     return points.flatMap((to, index) => {
         const from = points.at(index - 1)!;
-        const [before, after] = [(from[0] - at) * keep, (to[0] - at) * keep];
+        const [before, after] = [(from[way] - at) * keep, (to[way] - at) * keep];
         const kept = after >= 0 ? [to] : [];
         if (before >= 0 === after >= 0) return kept;
         const share = before / (before - after);
-        const crossing = [at, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * share] as const;
-        return [crossing, ...kept];
+        const between = (axis: 0 | 1 | 2) => (axis === way ? at : from[axis] + (to[axis] - from[axis]) * share);
+        return [[between(0), between(1), between(2)], ...kept];
     });
 }
+
+/** These faces, their points cut, without those of which nothing is left to see. */
+const cutTo = <Colour extends string>(
+    faces: readonly Face<Colour>[],
+    cut: (points: readonly Point[]) => Point[]
+): Face<Colour>[] =>
+    faces.map((face) => ({ ...face, points: cut(face.points) })).filter(({ points }) => areaOf(points) > LEAST);
+
+/** What stands over a line across a drawing, cut flat along it. */
+export const above = <Colour extends string>(faces: readonly Face<Colour>[], line: number): Face<Colour>[] =>
+    cutTo(faces, (points) => clipped(points, DOWN, line, -1));
 
 /** What stands between two columns of a drawing, cut at each, as a drawing of its own from the first. */
 export const slice = <Colour extends string>(
@@ -264,9 +280,6 @@ export const slice = <Colour extends string>(
     from: number,
     to: number
 ): Face<Colour>[] =>
-    faces
-        .map((face) => ({
-            ...face,
-            points: clipped(clipped(face.points, from, 1), to, -1).map(([x, y, z]): Point => [x - from, y, z])
-        }))
-        .filter(({ points }) => areaOf(points) > LEAST);
+    cutTo(faces, (points) =>
+        clipped(clipped(points, ACROSS, from, 1), ACROSS, to, -1).map(([x, y, z]): Point => [x - from, y, z])
+    );

@@ -110,10 +110,10 @@ A piece of the floor, still or alive ([The seabed](design.md#the-seabed)). Every
 
 | Fails until done                          | Why                                                                                                                                                             |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run typecheck`                       | a chance missing on one screen, a pose kind without its pace                                                                                                    |
+| `npm run typecheck`                       | a chance missing on one screen, a pose kind without its pace, a model's colour with no paint                                                                    |
 | `src/tank/seabed/pieces.test.ts`          | the piece not a rectangle, past its bounds, or the same from every seed                                                                                         |
 | `src/tank/seabed/figures.test.ts`         | a figure without bounds, past them, the same from every seed, poses of other sizes, a pose over the sand, an outline open, a letter uncoloured, sunk too deeply |
-| `src/tank/seabed/low-poly/models.test.ts` | a model past its bounds, the same from two seeds or of one size, a pose out of its box or off the sand, a colour with no paint                                  |
+| `src/tank/seabed/low-poly/models.test.ts` | a model past its bounds, the same from two seeds or of one size, a pose out of its box or off the sand                                                          |
 | `src/tank/seabed/compose.test.ts`         | the floor past its budget, a living piece not in `livingOf`, a piece on sloping sand, scenes that overlap, a figure in one colour                               |
 | `src/tank/seabed/motifs.test.ts`          | a motif past its character's place, or the same from every seed                                                                                                 |
 | `npm run test:visual` (the home's shots)  | the floor at the visual tests' seed: a new draw moves every draw after it, so every home shot changes, not only where the piece shows: look, then update        |

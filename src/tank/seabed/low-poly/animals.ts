@@ -1,11 +1,11 @@
 // The seabed's animals in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a crab, a hermit crab, a shrimp, a snail,
 // a seahorse, each drawn from rules and ranges (docs/adr/0030-the-decor-is-generated-from-rules.md), its poses as many
 // as in pixels (src/tank/seabed/figures.ts), so it lives the same way. Pure: no page.
-import { cap, facesOf, limb, mesh, moved, near, placeAt, ring, roundAt } from '../../low-poly/solids.ts';
+import { facesOf, limb, mesh, moved, near, placeAt, ring, roundAt } from '../../low-poly/solids.ts';
 import type { Place, Point } from '../../low-poly/solids.ts';
 import { drawCount, drawOne, drawWeighted, within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
-import { eye, framed, strip } from './model.ts';
+import { eye, framed, stone, strip } from './model.ts';
 import type { Faces, Model } from './model.ts';
 import type { Tint } from './tints.ts';
 import { coil, spire } from './shells.ts';
@@ -15,8 +15,8 @@ const SIDES = [-1, 1] as const;
 
 /** A crab: how high its middle is; its body, half as wide and as high as this; how many legs a side; its claws, how
  * long, how much longer the larger one is, how thick each finger, how far of their opening their tips bend back; how
- * wide they open and how high they are held as it walks, and as it stops; how high its eyes stand; how far a foot
- * moves in a step; how large it is, beside all this. */
+ * wide each opens and how high it is held as it walks, and as it stops; how high its eyes stand; how far a foot moves
+ * in a step; how far off a corner of its shell may be; how large it is, beside all this. */
 const CRAB = {
     up: 8,
     body: { half: [7.5, 9.5], high: [7, 8.5] },
@@ -26,6 +26,7 @@ const CRAB = {
     stopped: { open: [0.7, 1], lift: [4.5, 7.5] },
     stalk: [2, 3],
     step: 1.2,
+    stray: 0.375,
     size: [1, 1.25]
 } as const;
 
@@ -53,8 +54,9 @@ export function crab(random: Random): Model {
         );
     // Its larger claw on one side or the other, or neither
     const larger = drawOne(random, [-1, 0, 1] as const);
-    const claws = ({ open, lift }: { open: number; lift: number }) =>
+    const claws = (how: typeof CRAB.walking | typeof CRAB.stopped) =>
         SIDES.flatMap((side) => {
+            const [open, lift] = [within(random, how.open), within(random, how.lift)];
             const size = side === larger ? CRAB.claw.larger : 1;
             const long = CRAB.claw.long * size;
             const wrist = [side * (half + 2.2), y - 4.6 - lift] as const;
@@ -92,16 +94,14 @@ export function crab(random: Random): Model {
         [0.2, 0.42],
         [-0.2, 0.42],
         [-0.62, 0.32]
-    ].map(([across, down]) => near(random, [across! * half, y + down! * high, 0], 0.7));
+    ].map(([across, down]) => near(random, [across! * half, y + down! * high, 0], CRAB.stray));
     const domes = [
-        near(random, [-half * 0.42, y - high * 0.16, 3.4], 0.8),
-        near(random, [half * 0.42, y - high * 0.16, 3.4], 0.8),
-        near(random, [0, y + high * 0.1, 4], 0.8)
+        near(random, [-half * 0.42, y - high * 0.16, 3.4], CRAB.stray),
+        near(random, [half * 0.42, y - high * 0.16, 3.4], CRAB.stray),
+        near(random, [0, y + high * 0.1, 4], CRAB.stray)
     ];
     const body = facesOf('body', mesh(outline, domes));
-    const held = (how: typeof CRAB.walking | typeof CRAB.stopped) =>
-        claws({ open: within(random, how.open), lift: within(random, how.lift) });
-    const [walking, stopped] = [held(CRAB.walking), held(CRAB.stopped)];
+    const [walking, stopped] = [claws(CRAB.walking), claws(CRAB.stopped)];
     const pose = (step: number, arms: Point[][]) => [
         ...facesOf('under', legs(step)),
         ...facesOf('body', arms),
@@ -113,9 +113,10 @@ export function crab(random: Random): Model {
     });
 }
 
-/** A hermit crab: its shell, coiled or a spire, how wide, where its coil begins; how far ahead its feet stand; how its
- * claw is turned; how high its eyes stand; how large it is, beside all this. */
+/** A hermit crab: how often its shell is a spire, else a coil; how wide it is, where its coil begins; how far ahead its
+ * feet stand; how its claw is turned; how high its eyes stand; how large it is, beside all this. */
 const HERMIT = {
+    spired: 0.5,
     coil: { across: [6.6, 8], from: [0.1, 0.5] },
     spire: { long: [13, 16], wide: [5.4, 6.4], tilt: [0.25, 0.6] },
     feet: [2.6, 5.4, 8],
@@ -130,7 +131,7 @@ const clawAt = (angle: number, long: number) => placeAt([6.4, -4.4], angle, long
 /** A hermit crab peeking out of its shell, facing right, then gone into it, the shell down on the sand, a claw across
  * its mouth. */
 export function hermit(random: Random): Model {
-    const isSpire = random() < 0.5;
+    const isSpire = random() < HERMIT.spired;
     const size = within(random, isSpire ? HERMIT.spire.wide : HERMIT.coil.across);
     const shell = isSpire
         ? spire(random, [0, -6.6], {
@@ -177,15 +178,11 @@ export function hermit(random: Random): Model {
     // Gone in: the shell lower by what lay between it and the sand, its claw across its mouth
     const drop = -Math.max(...shell.flat().map(([, y]) => y));
     const fallen = moved(facesOf('shell', shell), ([x, y, z]) => [x, y + drop, z]);
-    const mouth: Point = isSpire ? [0.4, -6.4 + drop, 0] : [-0.6, -5.2 + drop, 0];
-    const door = cap(ring(random, mouth, { across: 2.1, down: 2.7, sides: 6, stray: 0.1 }), [
-        mouth[0] - 0.4,
-        mouth[1] - 0.6,
-        1.6
-    ]);
+    const mouth: Place = isSpire ? [0.4, -6.4 + drop] : [-0.6, -5.2 + drop];
+    const door = stone(random, mouth, { across: 2.1, down: 2.7, out: 1.6, sides: 6, stray: 0.1 });
     const shut: Faces = [
         ...fallen,
-        ...facesOf('deep', [ring(random, mouth, { across: 2.9, down: 3.5, sides: 7, stray: 0.08 })]),
+        ...facesOf('deep', [ring(random, [...mouth, 0], { across: 2.9, down: 3.5, sides: 7, stray: 0.08 })]),
         ...facesOf('body', door)
     ];
     return framed([out, shut], 'right', { size: within(random, HERMIT.size) });

@@ -5,6 +5,7 @@ import { seeded } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
 import { rock } from '../pieces.ts';
 import { cutRock } from './landscape.ts';
+import { tintsOf } from './tints.ts';
 
 const COLUMN = GRID.narrowest;
 /** How many rows high a rock may be over the side of its cave, at its lowest. */
@@ -68,9 +69,10 @@ describe('cutRock', () => {
     });
 
     it('leans its facets many ways: in three tones at least whatever the light, most often five or six', () => {
+        const { calm } = tintsOf(seeded(1)).rock;
         const tones = SEEDS.flatMap((seed) => {
             const { faces } = whole(seed, (seed % 5) / 4);
-            return LIGHTS.map((light) => new Set(faces.map(({ points }) => stepOf(points, light))).size);
+            return LIGHTS.map((light) => new Set(faces.map(({ points }) => stepOf(points, light, calm))).size);
         });
         expect(Math.min(...tones)).toBeGreaterThanOrEqual(3);
         expect(tones.reduce((sum, count) => sum + count, 0) / tones.length).toBeGreaterThan(4.5);
