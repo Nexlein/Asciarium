@@ -99,6 +99,13 @@ describe('GET /api/fish', () => {
         expect(asked).toHaveBeenCalledTimes(2);
     });
 
+    it("leaves any other error met on the owner's fish to the router: only a store that fails is waited out", async () => {
+        const { settings, store } = watched();
+        await ownersAndFullList(store);
+        vi.spyOn(store, 'numbered').mockRejectedValue(new TypeError('not a fish'));
+        await expect(listFish()(request('/api/fish'), settings, NOW)).rejects.toThrow('not a fish');
+    });
+
     it('lists a fish once when the owner has just swapped #0 for a newer number', async () => {
         const { settings, store } = watched();
         const owners = await ownersAndFullList(store);

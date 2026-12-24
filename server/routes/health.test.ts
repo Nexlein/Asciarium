@@ -30,8 +30,8 @@ describe('GET /api/health', () => {
     it.each([
         ['does not answer', new StoreUnavailable('Upstash did not answer')],
         ['fails', new Error('Redis: ERR unknown command')]
-    ])('answers 503 unavailable, kept by no cache, when the store %s', async (_label, error) => {
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    ])('answers 503 unavailable, kept by no cache, and logs why, when the store %s', async (_label, error) => {
+        const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         class Broken extends WatchedStore {
             override needsOwner(): Promise<boolean> {
                 return Promise.reject(error);
@@ -41,6 +41,7 @@ describe('GET /api/health', () => {
         expect(response.status).toBe(503);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
         expect(await response.json()).toEqual({ status: 'unavailable' });
+        expect(log.mock.calls).toEqual([[error]]);
     });
 
     it('answers 503 full, kept by no cache and at no command, while this instance saw the store refuse a write for its size', async () => {
