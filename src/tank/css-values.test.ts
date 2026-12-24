@@ -86,12 +86,11 @@ describe('the values written in TypeScript and in CSS', () => {
         expect(phone.map(([, declarations]) => declarations['font-size'])).toEqual([`${NAME.size.phone}px`]);
     });
 
-    it("space the owner's tag from his name as TAG measures it", () => {
+    it("size the owner's tag, and space it from his name, as TAG measures it", () => {
         const tag = rule(king, '.fish-owner > span');
-        // The name's own size: never under it, nor under the floor of docs/adr/0010-accessibility-and-motion.md
-        expect(tag['font-size']).toBeUndefined();
+        expect(tag['font-size']).toBe(`${TAG.size}em`);
         expect(tag['margin-left']).toBe(`${TAG.gap}em`);
-        expect(tag.padding).toBe(`0.15em ${TAG.padding}em`);
+        expect(tag.padding).toBe(`0.05em ${TAG.padding}em`);
     });
 
     it("draw the ribs of the owner's fish in the page as RIB draws them on his picture, and their mirror", () => {

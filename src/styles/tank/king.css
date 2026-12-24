@@ -209,19 +209,22 @@
     filter: opacity(calc(100% - var(--haze)));
 }
 
-/* Its name, for everyone, and the owner's tag after it, a gold pill; under the ribs. Measured by
-   src/tank/draw/fish-sizes.ts (TAG) */
+/* Its name, for everyone, and the owner's tag after it, a gold pill, smaller, level with its middle; under the ribs.
+   Measured by src/tank/draw/fish-sizes.ts (TAG) */
 .fish-owner {
     top: 162%;
     color: var(--gold-text);
 }
 
 .fish-owner > span {
-    margin-left: 0.4em;
-    padding: 0.15em 0.5em;
+    position: relative;
+    top: -0.1em;
+    margin-left: 0.5em;
+    padding: 0.05em 0.45em;
     border-radius: 99px;
     background: var(--gold);
     color: var(--gold-ink);
+    font-size: 0.8em;
 }
 
 /* Held, and on its card, it glows gold */

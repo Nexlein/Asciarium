@@ -46,7 +46,8 @@ function violations(page: Page) {
 }
 
 /** Every word or number drawn in the tank under 14 px, as "<text>: <size>". Two letters in a row make a word, so the
- * glyphs of the decor and of the fish are left out, as are the words for screen readers only. */
+ * glyphs of the decor and of the fish are left out, as are the words for screen readers only, and the owner's tag after
+ * his name, which his card repeats at 14 px (ADR 0010). */
 function smallWords(page: Page) {
     return page.evaluate(() =>
         [...document.querySelectorAll('.tank *')].flatMap((element) => {
@@ -59,7 +60,7 @@ function smallWords(page: Page) {
             if (
                 !/\p{L}{2}|\p{N}/u.test(own) ||
                 !element.checkVisibility() ||
-                element.closest('.visually-hidden, .seabed')
+                element.closest('.visually-hidden, .seabed, .fish-owner > span')
             )
                 return [];
             const size = Number.parseFloat(getComputedStyle(element).fontSize);

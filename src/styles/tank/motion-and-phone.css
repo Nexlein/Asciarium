@@ -239,9 +239,9 @@
         margin-bottom: 8px;
     }
 
-    /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md): on the water in pixels, as
-       src/tank/draw/fish-sizes.ts measures .fish-name (device()); in the panes and the card in rem, as the rest of
-       their text */
+    /* Text at 14 px at least, the owner's tag aside (docs/adr/0010-accessibility-and-motion.md): on the water in
+       pixels, as src/tank/draw/fish-sizes.ts measures .fish-name (device()); in the panes and the card in rem, as the
+       rest of their text */
     .fish-name,
     .intro-count {
         font-size: 14px;

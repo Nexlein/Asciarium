@@ -31,7 +31,7 @@ On every screen:
 
 ## Consequences
 
-- No text is under 14 px (ADR 0010), and every button keeps its 44 px target.
+- No text is under 14 px, the owner's tag aside (ADR 0010), and every button keeps its 44 px target.
 - A browser without `:has()` (Firefox before 121), or larger text, keeps the count in the buttons' row: a second row there, nothing lost.
 - Larger text or a long line under the count can still take most of a phone: the fish keep 160 px of water, partly behind the words then.
 - Tests: `e2e/tank-phone.spec.ts` (the words' share, no fish behind them, a card for every fish touched, whole in the window, the text twice as large, a button that comes in late, a press that counts), `src/tank/bounds.test.ts`, `src/tank/card/card.test.ts`, `src/tank/world/sim/world.test.ts`, and the rocks on the sand in `e2e/tank-seabed.spec.ts`.

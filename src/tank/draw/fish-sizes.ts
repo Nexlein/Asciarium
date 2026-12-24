@@ -26,9 +26,9 @@ export const NAME = {
     size: { wide: 12, phone: 14 },
     spacing: 0.01
 } as const;
-/** The tag after the owner's name, as .fish-owner in src/styles/tank/king.css, in em of the name: how far from it it
- * stands, and its padding on each side. */
-export const TAG = { gap: 0.4, padding: 0.5 } as const;
+/** The tag after the owner's name, as .fish-owner in src/styles/tank/king.css: its size, in em of the name; how far it
+ * stands from it and its padding on each side, in em of its own. */
+export const TAG = { size: 0.8, gap: 0.5, padding: 0.45 } as const;
 /** How far the name keeps from the tank's sides, in pixels: more than its plane drifts with the mouse (parallax.ts). */
 const NAME_MARGIN = 8;
 
@@ -68,11 +68,12 @@ export function isNamed({ own, fish }: Pick<Member, 'own' | 'fish'>): boolean {
  * phone either way up, as src/styles/tank/motion-and-phone.css sets it. */
 export function nameWidth(fish: Fish): number {
     const size = NAME.size[device()];
-    const wide = (text: string) =>
-        (textWidth(nameFont(size), text) ?? 0) + Array.from(text).length * size * NAME.spacing;
+    // The letter spacing is the name's own at any size: a length once inherited
+    const wide = (text: string, share = 1) =>
+        (textWidth(nameFont(size * share), text) ?? 0) + Array.from(text).length * size * NAME.spacing;
     const name = wide(fish.name);
     const [tag] = ownersTag(fish);
-    return tag ? name + wide(tag) + size * (TAG.gap + 2 * TAG.padding) : name;
+    return tag ? name + wide(tag, TAG.size) + size * TAG.size * (TAG.gap + 2 * TAG.padding) : name;
 }
 
 /** How far a name this wide, starting `left` pixels into a tank `room` pixels wide, moves along to stay inside it: to
