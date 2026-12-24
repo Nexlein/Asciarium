@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 /** A part of the page, hidden and empty. */
-const part = () => Object.assign(new EventTarget(), { hidden: true, textContent: '', ariaLabel: '' });
+const part = () => Object.assign(new EventTarget(), { hidden: true, textContent: '', setAttribute: vi.fn() });
 
 /** The button in the page, not offered yet: its parts, a press on it, and what the status line says. */
 function start() {
@@ -51,7 +51,8 @@ describe('the fish just made', () => {
     it("goes to the device's share menu, under a finger", async () => {
         const { button, icon, word, said, offer, press } = start();
         offer(BULLE);
-        expect([button.hidden, word.textContent, button.ariaLabel]).toEqual([false, 'Share', 'Share (Bulle)']);
+        expect([button.hidden, word.textContent]).toEqual([false, 'Share']);
+        expect(button.setAttribute).toHaveBeenLastCalledWith('aria-label', 'Share (Bulle)');
         expect(showIcon).toHaveBeenLastCalledWith(icon, SHARE);
         await press();
         expect(share.mock.calls).toEqual([
@@ -84,18 +85,32 @@ describe('the fish just made', () => {
     });
 
     it('has its link copied when the menu fails, not when the visitor closes it or has it open', async () => {
-        const { icon, offer, press } = start();
+        const { icon, word, offer, press } = start();
         offer(BULLE);
         for (const quiet of ['AbortError', 'InvalidStateError']) {
             share.mockRejectedValueOnce(new DOMException('', quiet));
             await press();
             expect(copied, quiet).toEqual([]);
         }
+        expect(word.textContent).toBe('Share');
         share.mockRejectedValueOnce(new DOMException('', 'NotAllowedError'));
         await press();
         expect(copied).toEqual([LINK]);
         await vi.advanceTimersByTimeAsync(2_000);
-        expect(showIcon).toHaveBeenLastCalledWith(icon, SHARE);
+        expect(showIcon).toHaveBeenLastCalledWith(icon, COPY);
+    });
+
+    it('has a button that copies from then on once its menu failed, the copy tried so late after the press refused too', async () => {
+        const { button, word, said, offer, press } = start();
+        const write = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('no gesture'));
+        offer(BULLE);
+        share.mockRejectedValueOnce(new DOMException('', 'DataError'));
+        await press();
+        expect([copied, said.textContent]).toEqual([[], 'The link could not be copied.']);
+        expect(word.textContent).toBe('Copy link');
+        expect(button.setAttribute).toHaveBeenLastCalledWith('aria-label', 'Copy link (Bulle)');
+        await press();
+        expect([share.mock.calls.length, write.mock.calls.length, copied]).toEqual([1, 2, [LINK]]);
     });
 
     it('is the last one offered, and none once it swims no more', async () => {

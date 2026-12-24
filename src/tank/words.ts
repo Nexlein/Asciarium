@@ -278,6 +278,12 @@ export function shareButtonText(menu: boolean, lang: Lang): string {
     return menu ? WORDS[lang].maker.share : WORDS[lang].tank.copyLink;
 }
 
+/** The same button to a screen reader, named after its fish, "Copy link (Bulle)": the list's foot has a "Copy link" of
+ * its own, for the fish chosen there. */
+export function shareButtonName(menu: boolean, name: string, lang: Lang): string {
+    return `${shareButtonText(menu, lang)} (${name})`;
+}
+
 /** Why a link was refused, said under its field: too long, no address of its kind, not https, or a word or an address
  * the server keeps to itself. */
 export function linkErrorText(kind: LinkKind, reason: LinkRefusal, lang: Lang): string {

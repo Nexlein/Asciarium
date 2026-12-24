@@ -1,7 +1,7 @@
 // A link to a fish (docs/adr/0039-a-link-to-a-fish.md): the page's address in its language with `?fish=` and the
 // fish's public number. Opened, the tank brings that fish in first and holds it, its card open (attention.ts); copied
-// from its card or the list's foot, with a tick a moment in place of the button's icon, or a cross
-// if the browser refuses.
+// from its card, the list's foot, or beside the line that says it was just made (panes/share-button.ts), with a tick a
+// moment in place of the button's icon, or a cross if the browser refuses.
 import { readFishNumber } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { showIcon } from '../panes/pill.ts';
@@ -29,16 +29,11 @@ export function linkedNumber(search: string): number | undefined {
 }
 
 /** A click's copy of a fish's link: each call copies it and shows what became of it, the icon in `icon` a tick or a
- * cross and the words given to `say`, both as they were again a moment later: `resting`, and none. Never rejects: no
- * clipboard, or one refused, is said too. */
-export function copier(
-    icon: HTMLElement,
-    lang: Lang,
-    say: (text: string) => void,
-    resting = COPY
-): (number: number) => void {
+ * cross and the words given to `say`, both as they were again a moment later. Never rejects: no clipboard, or one
+ * refused, is said too. */
+export function copier(icon: HTMLElement, lang: Lang, say: (text: string) => void): (number: number) => void {
     let back: number | undefined;
-    showIcon(icon, resting);
+    showIcon(icon, COPY);
     return (number) => {
         // Written in the click itself: Safari copies only within the visitor's gesture
         let writing: Promise<void>;
@@ -57,7 +52,7 @@ export function copier(
                 showIcon(icon, copied ? COPIED : NOT_COPIED);
                 say(copiedText(copied, lang));
                 back = window.setTimeout(() => {
-                    showIcon(icon, resting);
+                    showIcon(icon, COPY);
                     say('');
                 }, COPY_SHOWN);
             });

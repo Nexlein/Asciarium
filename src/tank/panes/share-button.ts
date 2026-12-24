@@ -6,8 +6,9 @@ import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { copier, fishLink } from '../card/fish-link.ts';
-import { COPY, SHARE } from '../pixel-art/icons.ts';
-import { shareButtonText, shareText } from '../words.ts';
+import { SHARE } from '../pixel-art/icons.ts';
+import { shareButtonName, shareButtonText, shareText } from '../words.ts';
+import { showIcon } from './pill.ts';
 
 /** The button's parts (index.html), or undefined when one is missing: the button under the count, its icon, its word,
  * and the status line that says what became of a copy. */
@@ -53,14 +54,26 @@ export function createShare({ button, icon, word, said }: ShareParts, lang: Lang
             button.hidden = !fish;
             if (!fish) return;
             const { name, number } = fish;
+            const reads = (menu: boolean) => {
+                word.textContent = shareButtonText(menu, lang);
+                button.setAttribute('aria-label', shareButtonName(menu, name, lang));
+            };
+            const copies = () => {
+                reads(false);
+                const copy = copier(icon, lang, say);
+                act = () => copy(number);
+            };
             const data = { title: 'Asciarium', text: shareText(name, lang), url: fishLink(number, location) };
-            const menu = takesShare(data);
-            const says = shareButtonText(menu, lang);
-            word.textContent = says;
-            // Named after its fish: the list's foot has its own "Copy link", for the fish chosen there
-            button.ariaLabel = `${says} (${name})`;
-            const copy = copier(icon, lang, say, menu ? SHARE : COPY);
-            act = menu ? () => openMenu(data, () => copy(number)) : () => copy(number);
+            if (!takesShare(data)) return copies();
+            reads(true);
+            showIcon(icon, SHARE);
+            // A menu that fails gives way to the copy for good, tried at once: refused so late after the press (Safari,
+            // Firefox), it works at the next one
+            act = () =>
+                openMenu(data, () => {
+                    copies();
+                    act?.();
+                });
         }
     };
 }

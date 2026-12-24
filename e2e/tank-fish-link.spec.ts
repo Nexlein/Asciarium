@@ -275,6 +275,30 @@ test.describe('the fish just made', () => {
         }
     });
 
+    test('has its button until its line says something else, a link that could not be saved: the focus it had goes to that line', async ({
+        page,
+        allowedErrors
+    }) => {
+        allowedErrors.push(statusOf(429));
+        const button = await make(page);
+        const saving = Promise.withResolvers<void>();
+        await page.route('**/api/me', async (route) => {
+            if (route.request().method() !== 'PATCH') return route.fallback();
+            await saving.promise;
+            return route.fulfill({ status: 429, json: { error: 'too-many' } satisfies ApiError });
+        });
+        await page.getByRole('button', { name: en.links.edit }).click();
+        const pane = page.getByRole('form', { name: en.links.edit });
+        await pane.getByRole('button', { name: en.links.save }).click();
+        await page.keyboard.press('Escape');
+        await expect(pane).toBeHidden();
+        await button.focus();
+        saving.resolve();
+        await expect(page.locator('.intro-own')).toHaveText(en.links.tooMany);
+        await expect(button).toBeHidden();
+        await expect(page.locator('.intro-own')).toBeFocused();
+    });
+
     test('of an earlier visit has no such button: its card has its link', async ({ page }) => {
         const fish = named();
         await answer(page, { fish }, fish[2]);

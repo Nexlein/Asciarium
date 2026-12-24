@@ -7,6 +7,7 @@
 // (feed-button.ts); the hint a first visit finds (hint.ts). Fish come and go their ways (arrivals.ts), in the room the
 // tank leaves them (bounds.ts), as the page measures it (measure.ts).
 import { fishOf } from '../../shared/api.ts';
+import type { Fish } from '../../shared/fish.ts';
 import { langOf } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
 import { partsIn } from '../ui/parts.ts';
@@ -173,8 +174,10 @@ export function startTank(): void {
         school?.refit();
         if (drawable) seabed.layout(width);
         wordsBox = boxOf(words);
-        // A phone's words take its whole width: the fish swim under their buttons, whatever a line under those says
-        const foot = screen() === 'phone' ? wordsBox.top + buttons.offsetTop + buttons.offsetHeight : undefined;
+        // A phone's words take its whole width: the fish swim under their buttons, the one beside the visitor's line
+        // too, whatever a line under those says
+        const last = shareUi.button.hidden ? buttons : shareUi.button;
+        const foot = screen() === 'phone' ? wordsBox.top + last.offsetTop + last.offsetHeight : undefined;
         // Bubbles rising under the bar's controls pop at their foot, never behind their words; crumbs rest on the sand
         // as drawn (world/sim/bubbles.ts, world/sim/meals.ts)
         resize(world, { ...bounds(width, height, barOver(bar, tank), foot), sand: seabed.sand() });
@@ -196,7 +199,15 @@ export function startTank(): void {
     // what stopped the fish sent once the maker was closed, until it opens again. The line stays in the page, empty, so
     // screen readers hear it when it speaks. The words grow with it: laid out again, so the card and the light keep
     // clear of them
-    const sayOwn = (text: string) => sayUnder(ownLine, text);
+    const share = createShare(shareUi, lang);
+    // Said of a fish just made, `made`, a button beside it shows that fish to someone; it goes with the words, and the
+    // focus it held goes to the line
+    const sayOwn = (text: string, made?: Fish) => {
+        const held = !made && document.activeElement === shareUi.button;
+        share.offer(made);
+        sayUnder(ownLine, text);
+        if (held) ownLine.focus();
+    };
     // The line under it for the fish the page's link names: here while it is held for the visitor, or no longer in the
     // tank. Laid out again as the visitor's line
     const sayLinked = (text: string) => sayUnder(linkedLine, text);
@@ -298,7 +309,6 @@ export function startTank(): void {
         list,
         maker,
         myLinks,
-        share: createShare(shareUi, lang),
         drawer,
         asked,
         focus: {
