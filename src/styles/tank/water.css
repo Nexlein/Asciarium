@@ -218,6 +218,16 @@
     text-shadow: 0 0 5px var(--kelp-dark);
 }
 
+/* In low poly (src/tank/draw/decor.ts), its foot where its characters' would be */
+.kelp > svg {
+    display: block;
+}
+
+.kelp-front > svg {
+    opacity: 0.8;
+    filter: blur(5px);
+}
+
 .kelp-front-1 {
     left: 24px;
 }

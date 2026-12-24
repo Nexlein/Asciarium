@@ -11,7 +11,9 @@ const NATURE = {
     shell: { night: { l: 0.788, c: 0.042, h: 78 }, day: { l: 0.701, c: 0.061, h: 76 } },
     lip: { night: { l: 0.9, c: 0.052, h: 66 }, day: { l: 0.885, c: 0.054, h: 67 } },
     stone: { night: { l: 0.56, c: 0.03, h: 269 }, day: { l: 0.632, c: 0.03, h: 70 } },
+    rock: { night: { l: 0.45, c: 0.045, h: 268 }, day: { l: 0.66, c: 0.054, h: 74 } },
     leaf: { night: { l: 0.626, c: 0.12, h: 162 }, day: { l: 0.54, c: 0.111, h: 160 } },
+    farLeaf: { night: { l: 0.42, c: 0.07, h: 172 }, day: { l: 0.69, c: 0.066, h: 196 } },
     iron: { night: { l: 0.659, c: 0.035, h: 264 }, day: { l: 0.526, c: 0.039, h: 263 } },
     cork: { night: { l: 0.667, c: 0.09, h: 69 }, day: { l: 0.586, c: 0.092, h: 68 } },
     paper: { night: { l: 0.896, c: 0.05, h: 91 }, day: { l: 0.914, c: 0.051, h: 91 } },
@@ -20,10 +22,11 @@ const NATURE = {
     wood: { night: { l: 0.5, c: 0.09, h: 48 }, day: { l: 0.46, c: 0.09, h: 48 } },
     gold: { night: { l: 0.8, c: 0.15, h: 84 }, day: { l: 0.75, c: 0.145, h: 84 } }
 } as const satisfies Record<string, Record<Theme, Lch>>;
-/** What never changes: the white of an eye, its heart, the dark inside a shell. */
+/** What never changes: the white of an eye, its heart, the dark inside a shell, or in a cave. */
 const FIXED = {
     white: { night: { l: 0.974, c: 0.026, h: 90 }, day: { l: 1, c: 0, h: 90 }, flat: 3 },
     dark: { night: { l: 0.172, c: 0.028, h: 270 }, day: { l: 0.221, c: 0.046, h: 264 }, flat: 3, hollow: true },
+    cave: { night: { l: 0.13, c: 0.02, h: 265 }, day: { l: 0.28, c: 0.032, h: 55 }, flat: 3, hollow: true },
     deep: { night: { l: 0.215, c: 0.054, h: 291 }, day: { l: 0.273, c: 0.067, h: 295 }, flat: 3, hollow: true }
 } as const satisfies Record<string, Paint>;
 
@@ -74,6 +77,7 @@ export function tintsOf(random: Random, hue: number = drawUpTo(random, 359)): Re
         ...natural,
         ...FIXED,
         stone: { ...natural.stone, calm: 0.75 },
+        rock: { ...natural.rock, calm: 0.55 },
         body: both(own),
         under: near(under),
         seam: { ...near(under), flat: 1 },

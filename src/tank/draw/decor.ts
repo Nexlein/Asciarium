@@ -10,6 +10,10 @@ import { GLYPHS, glyph } from '../world/glyphs.ts';
 import * as motifs from '../pixel-art/motifs.ts';
 import { motifArt } from '../pixel-art/svg.ts';
 import { screen } from '../screen.ts';
+import { GRID } from '../seabed/grid.ts';
+import { facetArt } from '../low-poly/svg.ts';
+import { kelp as cutKelp } from '../seabed/low-poly/landscape.ts';
+import { tintsOf } from '../seabed/low-poly/tints.ts';
 import { stalk, turns } from '../seabed/pieces.ts';
 import { between, drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
@@ -21,20 +25,21 @@ import type { Mix } from '../world/mix.ts';
 const SNOW = { wide: [22, 30], phone: [9, 15] } as const;
 
 /** What each visit draws the decor's looks from. Stalks: how many rows high, and where they stand: the far ones each
- * in its part of the width, in percent, the near ones each this many pixels in from its side. Rays: the first `first`
- * percent in, each next `gap` further, as the page places them (src/styles/tank/water.css), up to `stray` percent off
- * its place, slanted and as wide as drawn. The surface: one length of
- * its wave, in characters, which it drifts by (`startStill`); a run of `~` is drawn at `runs` of the draws, else a
- * ripple on its own, and a gap of spaces after each, as long as drawn. */
+ * in its part of the width, in percent, the near ones each this many pixels in from its side; how many times as large
+ * as the seabed's they come in low poly, as their characters do. Rays: the first `first` percent in, each next `gap`
+ * further, as the page places them (src/styles/tank/water.css), up to `stray` percent off its place, slanted and as
+ * wide as drawn. The surface: one length of its wave, in characters, which it drifts by (`startStill`); a run of `~`
+ * is drawn at `runs` of the draws, else a ripple on its own, and a gap of spaces after each, as long as drawn. */
 export const DRAWN = {
     far: {
         rows: [9, 16],
         within: [
             [8, 42],
             [58, 92]
-        ]
+        ],
+        scale: 1.08
     },
-    front: { rows: [8, 13], inset: [8, 70] },
+    front: { rows: [8, 13], inset: [8, 70], scale: 2.6 },
     ray: { first: 10, gap: 17, stray: 5, slant: [8, 20], width: [160, 260] },
     wave: { length: 28, runs: 0.75, run: [1, 3], gap: [1, 2] }
 } as const;
@@ -81,19 +86,34 @@ export function wave(random: Random): string {
     return drawn.slice(0, length - 1) + ' ';
 }
 
-/** Draws the decor's looks over the page's own: each stalk's height, turns and place, each ray's place, slant and
- * width, the surface's wave. */
-function dress(tank: HTMLElement, random: Random): void {
+/** Draws a stalk of kelp `rows` rows high in place of the page's own, in characters or in low poly, as the visit's mix
+ * has it: then `scale` times as large as one on the seabed, its foot in the middle of its characters' column. */
+function drawStalk(kelp: HTMLElement, random: Random, mix: Mix, rows: number, scale: number): void {
+    if (styleOf(mix, random, ['ascii', 'facets']) === 'ascii') {
+        kelp.textContent = stalk(rows, turns(random));
+        return;
+    }
+    const [solid] = cutKelp(random, rows * GRID.line, true).poses;
+    const drawn = facetArt(solid, tintsOf(random), 'seabed-facets');
+    drawn.setAttribute('width', (solid.wide * scale).toFixed(1));
+    drawn.setAttribute('height', (solid.high * scale).toFixed(1));
+    drawn.style.marginLeft = `calc((1ch - ${(solid.wide * scale).toFixed(1)}px) / 2)`;
+    kelp.replaceChildren(drawn);
+}
+
+/** Draws the decor's looks over the page's own: each stalk's style, height, turns and place, each ray's place, slant
+ * and width, the surface's wave. */
+function dress(tank: HTMLElement, random: Random, mix: Mix): void {
     [...tank.querySelectorAll('.kelp-far')]
         .filter((kelp) => kelp instanceof HTMLElement)
         .forEach((kelp, i) => {
-            kelp.textContent = stalk(drawCount(random, DRAWN.far.rows), turns(random));
+            drawStalk(kelp, random, mix, drawCount(random, DRAWN.far.rows), DRAWN.far.scale);
             kelp.style.left = `${within(random, DRAWN.far.within[i % DRAWN.far.within.length]!).toFixed(1)}%`;
         });
     [...tank.querySelectorAll('.kelp-front')]
         .filter((kelp) => kelp instanceof HTMLElement)
         .forEach((kelp, i) => {
-            kelp.textContent = stalk(drawCount(random, DRAWN.front.rows), turns(random));
+            drawStalk(kelp, random, mix, drawCount(random, DRAWN.front.rows), DRAWN.front.scale);
             const inset = within(random, DRAWN.front.inset).toFixed(0);
             // The first at the left side, the second at the right, its own width in from it
             kelp.style.left = i === 0 ? `${inset}px` : `calc(100% - ${inset}px - 1ch)`;
@@ -221,7 +241,7 @@ export function startDecor(tank: HTMLElement, mix: Mix): Decor {
             else running.play();
     };
 
-    dress(tank, Math.random);
+    dress(tank, Math.random, mix);
     sync();
     return {
         resize(nextWidth, nextHeight) {

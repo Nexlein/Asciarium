@@ -19,7 +19,7 @@ The owner's fish is drawn in low poly ([ADR 0075](0075-low-poly.md)). He then as
     | starfish, sponge tubes, shells and pebbles on the sand and in the sediment, eyes in a cave | yes        | yes    | no    | yes      |
     | anemones, worms                                                                            | yes        | yes    | yes   | yes      |
     | sea flowers, branching corals                                                              | yes        | no     | yes   | yes      |
-    | sea fans                                                                                   | yes        | no     | no    | yes      |
+    | sea fans, rocks, kelp (behind a rock, far off, close to the glass), grass                  | yes        | no     | no    | yes      |
     | bubbles, gold and marked ones too, their pop, crumbs of food                               | yes        | yes    | no    | yes      |
     | snow                                                                                       | yes        | yes    | no    | no       |
 
@@ -27,11 +27,13 @@ The owner's fish is drawn in low poly ([ADR 0075](0075-low-poly.md)). He then as
 - **Its colours** (`tints.ts`): a hue of its own, any, or its piece's; tips in a hue near it or across from it; shell, stone, wood, iron and gold a little off what they are in nature. The light gives the rest.
 - **A motif** (`src/tank/low-poly/motifs.ts`, the seabed's beside its models) stands in a character's place and takes the colour around it, each face so much of that colour on its way to the water's blue or to the light. A gold bubble, a visitor's own bubbles and a shell in the sediment need no colour of their own.
 - **A bubble keeps its own cut** as it grows, and breaks in shards.
-- **The budget** (`drawn` in `budget.ts`) counts low poly with pixels and mixed things, among those that may come in characters.
+- **The landscape is as large as its characters are** (`low-poly/landscape.ts`). A rock is cut from the rock in characters: corners picked along its outline, straight from one to the next, and its height at each column then follows what is drawn, so the crab that climbs it, a crumb, a worm or a coral on top stands on the facets. On the grid it takes the same room, blank. The rocks of one reef share their style and their stone. A stalk of kelp and a tuft of grass each draw their own style.
+- **The budget** (`drawn` in `budget.ts`) counts low poly with pixels and mixed things, among those that may come in characters. It rose from 12 to 16 on a wide screen and from 6 to 8 on a phone as the rocks, the kelp and the grass joined those; a reef's rocks count as one.
 
 Not chosen:
 
 - Snow in low poly: a speck is a pixel or two, with no room for a face.
+- The sand, the dunes and the rays: the sand is the ground every style stands on, the rays are light.
 - The visitors' fish: they are the characters each visitor typed, and stay so.
 - A light for each thing, or one for each theme: [ADR 0075](0075-low-poly.md) has one for the whole tank.
 

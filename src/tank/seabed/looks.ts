@@ -20,7 +20,7 @@ import type { Figure } from './pixels.ts';
 export type Thing = Figure | Model;
 
 /** The colours of a model, by the names its faces give them. */
-type Paints = Readonly<Record<Tint, Paint>>;
+export type Paints = Readonly<Record<Tint, Paint>>;
 
 /** A thing as one floor draws it: its colours, whether it is turned to face the other way, and how much of its foot is
  * under the sand, in rows of pixels or in a model's own units. */

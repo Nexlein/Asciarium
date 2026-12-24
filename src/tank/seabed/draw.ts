@@ -3,7 +3,7 @@
 // in the far plane, the living things each in an element of their own for src/tank/seabed/life.ts to move, and the
 // sediment under the footer's links. Every style goes through the CSSOM and every character through textContent
 // (docs/architecture.md#rules); the classes are in src/styles/seabed.css.
-import type { Creature, Living, Seabed } from './types.ts';
+import type { Creature, CutRock, Living, Seabed } from './types.ts';
 import { GRID } from './grid.ts';
 import { PLUME_IN, anglesOf, stalk } from './pieces.ts';
 import type { AnemoneShape } from './pieces.ts';
@@ -38,7 +38,7 @@ type Styled = HTMLElement | SVGSVGElement;
 /** The seabed in the page: what moves, by how it moves, and how to take it all out. */
 export interface DrawnSeabed {
     /** Kelp and grass, which lean from their foot. */
-    sways: { living: Living; element: HTMLElement; kind: 'kelp' | 'grass' }[];
+    sways: { living: Living; element: Styled; kind: 'kelp' | 'grass' }[];
     anemones: { living: Living; tentacles: Styled[] }[];
     posed: Posed[];
     /** Snails, which creep `reach` pixels the way they face and back. */
@@ -186,6 +186,15 @@ function stepsOf(look: Look, parent: HTMLElement): [Styled, Styled] {
     return steps;
 }
 
+/** A rock in low poly over its `cols` columns, whatever their width on the page. */
+function rockArt({ solid, paints }: CutRock, cell: number, col: number, row: number, cols: number): SVGSVGElement {
+    const svg = facetArt(solid, paints, 'seabed-facets');
+    svg.setAttribute('width', (cols * cell).toFixed(1));
+    svg.setAttribute('preserveAspectRatio', 'none');
+    stand(svg, cell, col, row);
+    return svg;
+}
+
 /** How far a creature roams the way it faces, in pixels. */
 function reach(look: Look, cell: number): number {
     return (facesLeft(look) ? -ROAM : ROAM) * cell;
@@ -269,28 +278,37 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
     mass('seabed-dunes', back, cell, 0, GRID.base + BACK_RISE * GRID.line, seabed.back);
 
     // Back to front: kelp behind the rocks, the rocks' and the sand's solid shapes, the characters, the living things
-    const sways: DrawnSeabed['sways'] = seabed.kelp.map((living) => {
-        const element = placed(
-            'pre',
-            living.far ? 'sb-kelp sb-kelp-far' : 'sb-kelp',
-            layer,
-            cell,
-            living.col,
-            living.row
-        );
+    const swaying = (living: Creature) => {
+        const element = placedArt(living.look, layer, cell, living.col, living.row);
+        element.classList.add('sb-sway');
+        return element;
+    };
+    const stalkOf = (living: Exclude<Seabed['kelp'][number], Creature>) => {
+        const cls = living.far ? 'sb-kelp sb-kelp-far' : 'sb-kelp';
+        const element = placed('pre', cls, layer, cell, living.col, living.row);
         element.textContent = stalk(living.height, living.turns);
-        return { living, element, kind: 'kelp' as const };
-    });
-    for (const rock of seabed.rocks)
-        mass('seabed-rock', layer, cell, rock.col, 0, rock.profile, ROCK_LIFT).style.bottom =
-            `${GRID.base + rock.row * GRID.line}px`;
+        return element;
+    };
+    const sways: DrawnSeabed['sways'] = seabed.kelp.map((living) => ({
+        living,
+        element: 'look' in living ? swaying(living) : stalkOf(living),
+        kind: 'kelp'
+    }));
+    for (const { col, row, profile, cut } of seabed.rocks)
+        if (cut) layer.append(rockArt(cut, cell, col, row, profile.length));
+        else
+            mass('seabed-rock', layer, cell, col, 0, profile, ROCK_LIFT).style.bottom =
+                `${GRID.base + row * GRID.line}px`;
     mass('seabed-ground', layer, cell, 0, GRID.base, seabed.level).style.bottom = '0px';
     fill(placed('pre', 'seabed-grid', layer, cell, 0, 0), seabed.grid);
 
     for (const living of seabed.grass)
         sways.push({
             living,
-            element: fill(placed('pre', 'sb-sway', layer, cell, living.col, living.row), living.sprite),
+            element:
+                'look' in living
+                    ? swaying(living)
+                    : fill(placed('pre', 'sb-sway', layer, cell, living.col, living.row), living.sprite),
             kind: 'grass'
         });
     const anemones = seabed.anemones.map((living) => ({

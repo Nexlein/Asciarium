@@ -127,7 +127,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             shrimp: 0.7,
             urchin: 0.5
         },
-        drawn: 12,
+        drawn: 16,
         moving: { share: 0.7, most: 24 }
     },
     phone: {
@@ -159,7 +159,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             shrimp: 0.5,
             urchin: 0.4
         },
-        drawn: 6,
+        drawn: 8,
         moving: { share: 0.6, most: 10 }
     }
 };

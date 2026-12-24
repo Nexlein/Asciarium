@@ -8,6 +8,7 @@ import { anemoneShape, anglesOf } from '../pieces.ts';
 import { THINGS } from '../things.ts';
 import type { Kind } from '../things.ts';
 import * as garden from './garden.ts';
+import { grass, kelp } from './landscape.ts';
 import { eye } from './model.ts';
 import type { Model } from './model.ts';
 import { spire } from './shells.ts';
@@ -39,6 +40,9 @@ const BOUNDS: Record<Kind, Bounds> = {
     chest: [36, 29]
 };
 
+/** How many rows high the kelp is drawn here. */
+const KELP_ROWS = 10;
+
 /** What a floor draws in low poly, by name, with its bounds; a piece that comes in several sizes at its largest. */
 const MODELS: Record<string, { make: (random: Random) => Model; most: Bounds }> = {
     ...Object.fromEntries(keysOf(BOUNDS).map((kind) => [kind, { make: THINGS[kind].facets, most: BOUNDS[kind] }])),
@@ -47,7 +51,9 @@ const MODELS: Record<string, { make: (random: Random) => Model; most: Bounds }> 
     seaFan: { make: (random) => garden.seaFan(random, 1), most: [100, 70] },
     tubes: { make: (random) => garden.tubes(random, 1), most: [69, 74] },
     seaFlowers: { make: (random) => garden.seaFlowers(random, 1), most: [64, 56] },
-    worm: { make: (random) => garden.worm(random, 2), most: [17, 36] }
+    worm: { make: (random) => garden.worm(random, 2), most: [17, 36] },
+    kelp: { make: (random) => kelp(random, KELP_ROWS * GRID.line, false), most: [34, (KELP_ROWS + 1.5) * GRID.line] },
+    grass: { make: (random) => grass(random, 1), most: [64, 42] }
 };
 /** Each drawn from every seed, by name. */
 const DRAWN = Object.entries(MODELS).map(([name, { make }]): [string, Model[]] => [
@@ -208,10 +214,41 @@ describe('the seabed’s low poly models', () => {
         }
     });
 
-    it('grow with the size told: corals, sea fans, sponge tubes and flowers', () => {
-        for (const make of [garden.coral, garden.seaFan, garden.tubes, garden.seaFlowers]) {
+    it('grow with the size told: corals, sea fans, sponge tubes, flowers and grass', () => {
+        for (const make of [garden.coral, garden.seaFan, garden.tubes, garden.seaFlowers, grass]) {
             expect(tall(make, 0.5)).toBeGreaterThan(tall(make, 0) * 1.1);
             expect(tall(make, 1)).toBeGreaterThan(tall(make, 0.5) * 1.1);
+        }
+    });
+
+    it('grow kelp as high as told, a little over it by its last leaf, in one leaf’s colour near and another far', () => {
+        for (const seed of SEEDS)
+            for (const rows of [4, 9, 14])
+                for (const [isFar, tint] of [
+                    [false, 'leaf'],
+                    [true, 'farLeaf']
+                ] as const) {
+                    const model = kelp(seeded(seed), rows * GRID.line, isFar);
+                    expect(model.poses[0].high).toBeGreaterThan(rows * GRID.line);
+                    expect(model.poses[0].high).toBeLessThan((rows + 1.5) * GRID.line);
+                    expect(new Set(tintsIn(model, 0))).toEqual(new Set([tint]));
+                    // Its foot in the middle of its box, which the page leans it from
+                    const [left, right] = spanOf(model.poses[0].faces, 1, model.poses[0].high - 0.5)!;
+                    expect((left + right) / 2).toBeCloseTo(model.poses[0].wide / 2, 0);
+                }
+    });
+
+    it('grow leaves all the way up a stalk of kelp', () => {
+        for (const seed of SEEDS) {
+            const [{ high, faces }] = kelp(seeded(seed), 14 * GRID.line, false).poses;
+            // In each third of its height, wider somewhere than any stalk is thick
+            for (const third of [0, 1, 2]) {
+                const widths = Array.from({ length: 20 }, (_, at) => {
+                    const [left, right] = spanOf(faces, 1, 1 + ((third + at / 20) / 3) * (high - 2))!;
+                    return right - left;
+                });
+                expect(Math.max(...widths), `${seed}, ${third}`).toBeGreaterThan(5);
+            }
         }
     });
 

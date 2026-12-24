@@ -7,16 +7,18 @@ import { clamp } from '../world/sim.ts';
 import { drawCount, drawOne, drawUpTo, seeded, shuffled, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import type { Budget } from './budget.ts';
-import type { Creature, Seabed } from './types.ts';
-import { hasClass, tinted, widthOf } from './grid.ts';
+import type { Creature, CutRock, Seabed } from './types.ts';
+import { GRID, hasClass, space, tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
 import { GLYPHS, glyph } from '../world/glyphs.ts';
 import { partsOf, pixelParts } from '../world/mix.ts';
 import type { Style, Styler } from '../world/mix.ts';
 import * as models from './low-poly/garden.ts';
+import { cutRock, grass as cutGrass, kelp } from './low-poly/landscape.ts';
 import type { Model } from './low-poly/model.ts';
 import * as facetMotifs from './low-poly/motifs.ts';
+import { tintsOf } from './low-poly/tints.ts';
 import * as motifs from './motifs.ts';
 import {
     anemoneShape,
@@ -32,9 +34,9 @@ import {
     tubes,
     turns
 } from './pieces.ts';
-import type { Flowers } from './pieces.ts';
+import type { Flowers, Rock } from './pieces.ts';
 import { ROAM, cellsOf, dress } from './looks.ts';
-import type { Thing } from './looks.ts';
+import type { Paints, Thing } from './looks.ts';
 import type { Figure } from './pixels.ts';
 import { drawThing } from './things.ts';
 import type { Kind } from './things.ts';
@@ -195,10 +197,20 @@ function seaFlowers(lay: Lay, size: number): Flowers | Thing {
     };
 }
 
-/** A tuft of grass at the sand line under it, a living thing: it may sway. */
-function tuft(lay: Lay, col: number, sprite: Sprite): void {
-    lay.ground.settle(col, widthOf(sprite));
-    lay.seabed.grass.push({ ...alive(lay, col, lay.ground.surface(col)), sprite });
+/** A tuft of grass on sand levelled under it, a living thing: it may sway. In characters, or in low poly. */
+function tuft(lay: Lay, size: number): Part {
+    const random = own(lay);
+    const { ground, seabed } = lay;
+    if (lay.style(['ascii', 'facets']) === 'facets') return creature(lay, cutGrass(random, size), seabed.grass);
+    const sprite = grass(random, size);
+    const width = widthOf(sprite);
+    return {
+        width,
+        put(col) {
+            ground.settle(col, width);
+            seabed.grass.push({ ...alive(lay, col, ground.surface(col)), sprite });
+        }
+    };
 }
 
 /** Sea flowers at the sand line under them, open and shut in the same hues: a living thing. */
@@ -230,9 +242,9 @@ function sideBySide(lay: Lay, parts: readonly Part[], gap: number, margin: numbe
     };
 }
 
-/** A bed at a scene's edge or in a meadow: a tuft of grass, or sea flowers. */
-function bed(lay: Lay, piece: Sprite | Flowers | Thing): Part {
-    if (Array.isArray(piece)) return { width: widthOf(piece), put: (col) => tuft(lay, col, piece) };
+/** A bed of sea flowers at a scene's edge or in a meadow. */
+function flowerBed(lay: Lay, size: number): Part {
+    const piece = seaFlowers(lay, size);
     if ('open' in piece) return { width: widthOf(piece.open), put: (col) => bloom(lay, col, piece) };
     return creature(lay, piece, lay.seabed.blooms);
 }
@@ -346,24 +358,67 @@ function perch({ ground, seabed, paint }: Lay, piece: Sprite | Thing, peak: numb
     seabed.props.push({ col, row, look: dress(piece, paint) });
 }
 
+/** A rock in characters over a solid mass; or in low poly, whole, which on the grid takes the room its characters would
+ * and shows none, in these colours. */
+function boulder(lay: Lay, paints: Paints | undefined, size: number, cave: boolean): Rock & { cut?: CutRock } {
+    const drawn = rock(lay.random, size, cave);
+    if (!paints) return drawn;
+    const { profile, solid } = cutRock(lay.twin, drawn, lay.seabed.column);
+    const rows = Math.floor(Math.max(...profile)) + 1;
+    const sprite = Array.from({ length: rows }, (_, row) =>
+        profile.map((height) => (rows - 1 - row <= height ? { ch: ' ', cls: 'rock-cut' } : space()))
+    );
+    return { ...drawn, profile, sprite, cut: { solid, paints } };
+}
+
+/** Lays a rock down, its foot on this row. */
+function layRock(
+    { ground, seabed }: Lay,
+    { sprite, profile, cut }: ReturnType<typeof boulder>,
+    col: number,
+    row: number
+): void {
+    ground.stamp(sprite, col, row);
+    seabed.rocks.push({ col, row, profile, ...(cut ? { cut } : {}) });
+}
+
+/** A stalk of kelp behind a rock, `height` rows high over this column, a living thing: it may sway. In characters, or
+ * in low poly, its foot over the column's middle. */
+function growKelp(lay: Lay, col: number, row: number, height: number): void {
+    const { random, budget, seabed } = lay;
+    const far = random() < budget.chance.farKelp;
+    const winds = turns(random);
+    if (lay.style(['ascii', 'facets']) === 'ascii') {
+        seabed.kelp.push({ ...alive(lay, col, row), height, far, turns: winds });
+        return;
+    }
+    const model = kelp(lay.twin, height * GRID.line, far);
+    const at = col + (1 - model.poses[0].wide / seabed.column) / 2;
+    seabed.kelp.push({ ...alive(lay, at, row), look: dress(model, lay.paint) });
+}
+
 /** A reef: a rock, now and then a smaller one against it, kelp behind it, worms or a small coral on its top, an
  * anemone at one foot and grass at the other, a snail beyond it now and then; maybe a cave with eyes in it, a
  * seahorse in the kelp. Each of its parts is drawn before it is measured, so it takes the width it says. */
 export function reef(lay: Lay): Part {
     const { ground, random, budget, seabed } = lay;
-    const main = rock(random, within(random, budget.rock), random() < budget.chance.cave);
+    // Its rocks in one style and one stone
+    const paints = lay.style(['ascii', 'facets']) === 'facets' ? tintsOf(lay.paint) : undefined;
+    const main = boulder(lay, paints, within(random, budget.rock), random() < budget.chance.cave);
     const rockWidth = widthOf(main.sprite);
     const side =
-        random() < budget.chance.sideRock ? rock(random, within(random, budget.sideRockSize), false) : undefined;
+        random() < budget.chance.sideRock
+            ? boulder(lay, paints, within(random, budget.sideRockSize), false)
+            : undefined;
     const sideLeft = random() < 0.5;
     // The side rock leans into the main one
     const sideWidth = side ? widthOf(side.sprite) - SIDE_ROCK_IN : 0;
     const rocks = rockWidth + sideWidth;
-    const tufts = grass(random, within(random, budget.reefGrass));
+    const tufts = tuft(lay, within(random, budget.reefGrass));
     const crawler = random() < budget.chance.snail ? creature(lay, made(lay, 'snail'), seabed.snails, ROAM) : undefined;
     const drawnLeft = random() < 0.5;
     // The anemone's side, and the other: grass against the rock, the snail beyond it
-    const grassRoom = widthOf(tufts) + 2 + (crawler?.width ?? 0);
+    const grassRoom = tufts.width + 2 + (crawler?.width ?? 0);
     return {
         width: budget.reefMargin + rocks + grassRoom,
         put(col) {
@@ -378,29 +433,23 @@ export function reef(lay: Lay): Part {
             ground.settle(start, rocks);
             const left = start + (side && sideLeft ? sideWidth : 0);
             const foot = ground.surface(left);
-            for (let i = 0, n = drawCount(random, budget.kelp.count); i < n; i++)
-                seabed.kelp.push({
-                    ...alive(lay, left + drawCount(random, [KELP_IN, rockWidth - KELP_IN]), foot + 1),
-                    height: drawCount(random, budget.kelp.height),
-                    far: random() < budget.chance.farKelp,
-                    turns: turns(random)
-                });
-            ground.stamp(main.sprite, left, foot);
-            seabed.rocks.push({ col: left, row: foot, profile: main.profile });
+            const stalks = Array.from({ length: drawCount(random, budget.kelp.count) }, () => ({
+                col: left + drawCount(random, [KELP_IN, rockWidth - KELP_IN]),
+                row: foot + 1,
+                height: drawCount(random, budget.kelp.height)
+            }));
+            for (const { col: at, row, height } of stalks) growKelp(lay, at, row, height);
+            layRock(lay, main, left, foot);
             if (main.cave && random() < budget.chance.eyes) {
-                const style = lay.style(['ascii', 'pixel', 'facets']);
-                const twins = { ascii: undefined, pixel: motifs.eyes, facets: facetMotifs.eyes }[style];
+                const drawnAs = lay.style(['ascii', 'pixel', 'facets']);
+                const twins = { ascii: undefined, pixel: motifs.eyes, facets: facetMotifs.eyes }[drawnAs];
                 seabed.eyes.push({
                     ...alive(lay, left + main.cave.col + Math.floor((main.cave.width - 2) / 2), foot + 1),
                     ...eyes(random),
                     ...(twins ? { motifs: twins(lay.twin) } : {})
                 });
             }
-            if (side) {
-                const at = sideLeft ? start : left + rockWidth - SIDE_ROCK_IN;
-                ground.stamp(side.sprite, at, foot);
-                seabed.rocks.push({ col: at, row: foot, profile: side.profile });
-            }
+            if (side) layRock(lay, side, sideLeft ? start : left + rockWidth - SIDE_ROCK_IN, foot);
             // On its top, round its peak: worms, as many as it holds, or a coral on a narrow foot
             const peak = left + main.profile.indexOf(Math.max(...main.profile));
             if (random() < budget.chance.worms) {
@@ -412,20 +461,17 @@ export function reef(lay: Lay): Part {
             }
             // At its feet
             anemone(lay, anemoneLeft ? col + 2 : end + 2);
-            const grassAt = anemoneLeft ? end + 1 : start - 1 - widthOf(tufts);
-            tuft(lay, grassAt, tufts);
-            crawler?.put(anemoneLeft ? grassAt + widthOf(tufts) + 1 : col + 1);
+            const grassAt = anemoneLeft ? end + 1 : start - 1 - tufts.width;
+            tufts.put(grassAt);
+            crawler?.put(anemoneLeft ? grassAt + tufts.width + 1 : col + 1);
             // In the last stalk, clear of the rock and what stands on it, under the stalk's top
-            const stalk = seabed.kelp.at(-1);
-            if (stalk && random() < budget.chance.seahorse) {
+            const hold = stalks.at(-1);
+            if (hold && random() < budget.chance.seahorse) {
                 const thing = made(lay, 'seahorse');
                 const horse = cellsOf(thing, seabed.column);
-                const row = Math.max(
-                    stalk.row + drawCount(random, HOLD),
-                    ground.highest(stalk.col + 1, horse.cols) + 1
-                );
-                if (row + horse.rows <= stalk.row + stalk.height)
-                    seabed.seahorses.push({ ...alive(lay, stalk.col + 1, row), look: dress(thing, lay.paint) });
+                const row = Math.max(hold.row + drawCount(random, HOLD), ground.highest(hold.col + 1, horse.cols) + 1);
+                if (row + horse.rows <= hold.row + hold.height)
+                    seabed.seahorses.push({ ...alive(lay, hold.col + 1, row), look: dress(thing, lay.paint) });
             }
         }
     };
@@ -452,15 +498,19 @@ export function garden(lay: Lay): Part {
     const ordered: Part[] = [];
     corals.forEach(({ part }, i) => (i % 2 ? ordered.unshift(part) : ordered.push(part)));
     // Grass at its left edge now and then; at its right, sea flowers or grass now and then
-    const left = random() < budget.chance.grass ? grass(random, within(random, budget.garden.edge)) : undefined;
+    const left = random() < budget.chance.grass ? tuft(lay, within(random, budget.garden.edge)) : undefined;
     const right =
         random() < budget.chance.flowers
-            ? seaFlowers(lay, within(random, budget.garden.edge))
+            ? flowerBed(lay, within(random, budget.garden.edge))
             : random() < budget.chance.grass
-              ? grass(random, 0)
+              ? tuft(lay, 0)
               : undefined;
-    const corner = (piece: Sprite | Flowers | Thing | undefined) => (piece ? [bed(lay, piece)] : []);
-    return sideBySide(lay, [...corner(left), ...ordered, ...corner(right)], 1, 1);
+    return sideBySide(
+        lay,
+        [left, ...ordered, right].filter((part) => part !== undefined),
+        1,
+        1
+    );
 }
 
 /** A wreck: a bottle or an anchor; a clam or a scallop beside it, a starfish, an urchin now and then, and rarely a
@@ -492,10 +542,7 @@ export function meadow(lay: Lay): Part {
     const { beds, flowers: bloomSize, grass: grassSize } = budget.meadow;
     const count = drawCount(random, beds);
     const bedAt = (i: number) =>
-        bed(
-            lay,
-            i % 2 === start ? seaFlowers(lay, within(random, bloomSize)) : grass(random, within(random, grassSize))
-        );
+        i % 2 === start ? flowerBed(lay, within(random, bloomSize)) : tuft(lay, within(random, grassSize));
     // The first bed, then the others: a meadow has two at least (the budget's `beds`)
     const first = bedAt(0);
     const others = Array.from({ length: count - 1 }, (_, i) => bedAt(i + 1));

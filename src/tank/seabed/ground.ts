@@ -113,6 +113,9 @@ const SHAPES: readonly [Shape, ...Shape[]] = [dunes, ripples, bank, hollow];
 /** How high the sand lies, in rows from the grid's foot: the lowest a floor's base may be, and the highest its sand. */
 const HEIGHT = { base: [1.2, 2.8], highest: 7 } as const;
 
+/** Whether a piece shows the water through: a space of no class. */
+const isWater = ({ ch, cls }: Cell) => ch === ' ' && !cls;
+
 /** Sand `cols` wide and `rows` high, of a kind drawn with `random` (SHAPES), over a base height drawn too, its
  * `grains` as the budget has them. */
 export function createGround(cols: number, rows: number, random: Random, grains: Budget['grains']['sand']): Ground {
@@ -157,16 +160,16 @@ export function createGround(cols: number, rows: number, random: Random, grains:
         stamp(sprite, col, row, buried = false) {
             sprite.forEach((line, i) => {
                 const y = row + sprite.length - 1 - i;
-                const first = line.findIndex((cell) => cell.ch !== ' ');
+                const first = line.findIndex((cell) => !isWater(cell));
                 if (first < 0) return;
-                const last = line.findLastIndex((cell) => cell.ch !== ' ');
+                const last = line.findLastIndex((cell) => !isWater(cell));
                 for (let j = first; j <= last; j++) {
                     const x = col + j;
                     if (x < 0 || x >= cols || (!buried && y < surface(x))) continue;
-                    // Water in a piece never cuts the sand line: a space of no class
-                    if (line[j]!.ch === ' ' && !line[j]!.cls && y <= surface(x)) continue;
+                    // Water in a piece never cuts the sand line
+                    if (isWater(line[j]!) && y <= surface(x)) continue;
                     put(y, x, line[j]!);
-                    if (line[j]!.ch !== ' ') top[x] = Math.max(top[x]!, y);
+                    if (!isWater(line[j]!)) top[x] = Math.max(top[x]!, y);
                 }
             });
         },

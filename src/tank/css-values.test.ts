@@ -2,8 +2,8 @@
 // with no error, so each pair is read here from its TypeScript and from the CSS source, as tests/tank-css.test.ts
 // reads the styles. The surface's height, how far a plane overhangs the tank, the fish's weight and the name under
 // your fish as src/tank/draw/fish-sizes.ts measures them, the bones of the owner's fish as its picture draws them
-// (src/tank/draw/king.ts), where the rays stand without JavaScript, and the water and the bubbles as a fish's picture
-// draws them (src/tank/card/download.ts).
+// (src/tank/draw/king.ts), where the rays stand without JavaScript, how large the decor's kelp is, and the water and
+// the bubbles as a fish's picture draws them (src/tank/card/download.ts).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +14,7 @@ import { DRAWN } from './draw/decor.ts';
 import { CROWN, sizeOf } from './draw/crown.ts';
 import { RIB, crownOf, kingOf } from './draw/king.ts';
 import { FISH_WEIGHT, NAME, TAG } from './draw/fish-sizes.ts';
+import { GRID } from './seabed/grid.ts';
 import { HANDHELD } from './world/screen-kind.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -213,6 +214,14 @@ describe('the values written in TypeScript and in CSS', () => {
         expect(css).toMatch(/^linear-gradient\(to bottom, /);
         expect(stops).toEqual(WATER.map(({ token, at }) => ({ token, at })));
         expect(rule(creatures, '.bubble').color).toBe(`color-mix(in oklab, var(--ink) ${BUBBLE_INK}%, transparent)`);
+    });
+
+    it('draw a stalk of kelp as large in low poly as in characters, far off and close to the glass', () => {
+        const row = Number.parseFloat(rule(water, '.kelp')['line-height']!);
+        for (const plane of ['far', 'front'] as const) {
+            const size = Number.parseFloat(rule(water, `.kelp-${plane}`)['font-size']!);
+            expect(DRAWN[plane].scale, plane).toBeCloseTo((size * row) / GRID.line, 1);
+        }
     });
 
     it('stand each ray where the decor draws it from, without JavaScript, one rule for each ray in the page', () => {
