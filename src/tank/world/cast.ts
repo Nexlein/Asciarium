@@ -79,10 +79,11 @@ export function firstCast(pool: readonly Fish[], me: Me, size: number, random: (
     const mine = fishOf(me);
     const hidden = me.status === 'hidden';
     // The visitor's own fish and the linked one may be newer than the list, which the edge keeps up to a minute
-    // (server/rules.ts). Not the own fish hidden by reports: the list leaves it out, newer or not. A link to the
+    // (server/rules.ts). Never the own fish hidden by reports, which such a list may still hold. A link to the
     // visitor's own fish brings it as theirs, as ever
     const other = linked?.id === mine?.id ? undefined : linked;
-    const newest = [pool.at(0), other, hidden ? undefined : mine].reduce<Fish | undefined>(
+    const first = pool.find(({ id }) => !hidden || id !== mine?.id);
+    const newest = [first, other, hidden ? undefined : mine].reduce<Fish | undefined>(
         (best, fish) => (fish && isNewer(fish, best) ? fish : best),
         undefined
     );

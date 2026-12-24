@@ -601,7 +601,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: compose.test.ts, figures.test.ts, grid.test.ts, ground.test.ts, life.test.ts, motifs.test.ts, pieces.test.ts, pixels.test.ts, twins.test.ts
 
 ## src/tank/world
-- **cast.ts** (250) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
+- **cast.ts** (251) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
   - exports: Dressed, Member, MIDDLE, stranger, firstCast, arrival, joining, bringing, nextSwap, relief, span, newsOf
   - → shared/api, shared/fish, shared/owner, tank/world/chance, tank/world/sim
   - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/draw/fish-sizes, tank/draw/render, tank/list/list, tank/list/report, tank/list/search, tank/own, tank/pointer, tank/tank, tank/words, tank/world/school, tests/fixtures

@@ -100,7 +100,7 @@ Read from its id, and for the owner's fish drawn anew each time it comes (`perso
 - two rare moves: a sprint, a pause, a hop, a few bubbles
 - its habits: how often it turns round of its own accord, how quickly it speeds up, how hard it darts off
 - the wave through its body ([ADR 0026](adr/0026-the-fish-swim-in-twelve-places-a-beat.md)): near and middle fish, and the maker's preview (the plain way, `PLAIN_SWIM`), each character leaning with it, beating with their pace; straight under the pause and reduced motion
-- where a new one starts: the emptiest lane, clear of the fish level with it where the tank has room (`clearPlace`, up to `PLACES` tries), on any plane, so a tank held still shows no two texts mashed together; there, the visitor's own, the owner's and one asked for by its link start under the words, which would hide them (`Ways.open`)
+- where a new one starts: the emptiest lane, clear of the fish level with it where the tank has room (`clearPlace`, up to `PLACES` tries), on any plane, so a tank held still shows no two texts mashed together; there, the visitor's own, the owner's and one asked for by its link start under the words, which would hide them (`Ways.highest`)
 
 ### A half-turn
 

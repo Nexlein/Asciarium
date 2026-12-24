@@ -18,7 +18,7 @@ Every fish keeps one personality, read from its id: its half-turn, its swim, its
 | Its entrance   | a trail of gold bubbles from all along its back, once half of it is past the wall, or at once where it fades in, how many and how close drawn each time (`FANFARE` and `BUBBLE.wait` in `src/tank/world/sim/bubbles.ts`)                                       |
 | Its bubbles    | gold ever after, now and then as the others' (the `bubble-gold` class in `src/styles/tank/creatures.css`); like the newest fish's, they always find room: 50 bubbles at once at most, where 30 ([ADR 0018](0018-tank-engine.md)) lost one in five of the trail |
 
-Under reduced motion and in a tank held still, no bubble rises, as for any fish, and no trail is kept for later; an arrival cut short lets it go on. In a tank held still, it swims from the start, and starts below the words: behind them, it would stay hidden. So do the visitor's own fish and one asked for by its link (`Ways.open` in `src/tank/world/school.ts`).
+Under reduced motion and in a tank held still, no bubble rises, as for any fish, and no trail is kept for later; an arrival cut short lets it go on. In a tank held still, it swims from the start, and starts below the words: behind them, it would stay hidden. So do the visitor's own fish and one asked for by its link (`Ways.highest` in `src/tank/world/school.ts`).
 
 Not chosen:
 
