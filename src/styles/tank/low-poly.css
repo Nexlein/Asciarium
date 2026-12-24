@@ -1,0 +1,26 @@
+/* Low poly (docs/adr/0075-low-poly.md): flat faces in the visit's light, a path per tone, each with its colour at
+   night and by day (src/tank/low-poly/svg.ts). A line of its own colour round each closes it on its neighbours: no
+   water shows between two faces */
+.facet {
+    --tone: light-dark(var(--day), var(--night));
+
+    color: var(--tone);
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-width: 0.25;
+}
+
+/* The bones and the crown of the owner's fish, larger units: a finer line (SEAM in src/tank/card/king-picture.ts) */
+.bone-facets > .facet,
+.crown-facets > .facet {
+    stroke-width: 0.12;
+}
+
+/* Its shades in steps of the text's colour, a hole in the window's */
+@media (forced-colors: active) {
+    .facet,
+    .fish-hazed > .bone-drawing > .facet {
+        color: color-mix(in oklab, CanvasText var(--text-share), Canvas);
+    }
+}

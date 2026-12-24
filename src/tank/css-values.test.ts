@@ -9,9 +9,9 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OVERHANG, SURFACE } from './bounds.ts';
 import { BUBBLE_INK, TONED, WATER } from './card/download.ts';
-import { MONO_BASELINE } from './card/king-picture.ts';
+import { MONO_BASELINE, SEAM } from './card/king-picture.ts';
 import { DRAWN } from './draw/decor.ts';
-import { CROWN } from './draw/crown.ts';
+import { CROWN, sizeOf } from './draw/crown.ts';
 import { RIB, crownOf, kingOf } from './draw/king.ts';
 import { FISH_WEIGHT, NAME, TAG } from './draw/fish-sizes.ts';
 import { HANDHELD } from './world/screen-kind.ts';
@@ -21,6 +21,7 @@ const read = (path: string) => readFileSync(resolve(ROOT, path), 'utf8');
 const water = read('src/styles/tank/water.css');
 const creatures = read('src/styles/tank/creatures.css');
 const king = read('src/styles/tank/king.css');
+const lowPoly = read('src/styles/tank/low-poly.css');
 const last = read('src/styles/tank/motion-and-phone.css');
 const card = read('src/styles/tank/card.css');
 const tokens = read('src/styles/tokens.css');
@@ -124,7 +125,7 @@ describe('the values written in TypeScript and in CSS', () => {
     });
 
     it("set the crown of the owner's fish in the page as CROWN sets it on his picture", () => {
-        expect(rule(king, '.crown-pixels').width).toBe(`calc(var(--columns) * ${CROWN.pixel}em)`);
+        expect(rule(king, '.crown-pixels, .crown-facets').width).toBe(`calc(var(--columns) * ${CROWN.pixel}em)`);
         expect(rule(king, '.crown-mark::before')).toMatchObject({
             'font-size': `${CROWN.font}em`,
             'line-height': '1',
@@ -148,13 +149,12 @@ describe('the values written in TypeScript and in CSS', () => {
         // How high a crown's ink stands over the middle of the line, in em of it: a character's 0.8 em of its own over
         // its baseline and 0.3 either side of its middle, leaning back, its front up
         const heights = Array.from({ length: 4000 }, (_, dress) => {
-            const { foot, lean, pixels, marks } = kingOf(dress).flatMap(
-                ({ bone }) => (bone && crownOf(bone)) ?? []
-            )[0]!;
+            const crown = kingOf(dress).flatMap(({ bone }) => (bone && crownOf(bone)) ?? [])[0]!;
+            const { foot, lean, marks } = crown;
             const back = (lean * Math.PI) / 180;
             const fronts = marks.map(({ x, y }) => ({ x: x + 0.3 * CROWN.font, y: y + 0.8 * CROWN.font }));
-            const [row = ''] = pixels?.rows ?? [];
-            if (pixels) fronts.push({ x: (row.length / 2) * CROWN.pixel, y: pixels.rows.length * CROWN.pixel });
+            const { wide, high } = sizeOf(crown);
+            fronts.push({ x: (wide / 2) * CROWN.pixel, y: high * CROWN.pixel });
             return 0.5 - foot.down + Math.max(...fronts.map(({ x, y }) => y * Math.cos(back) + x * Math.sin(back)));
         });
         // Each rule over the one before it, as in the cascade
@@ -186,6 +186,10 @@ describe('the values written in TypeScript and in CSS', () => {
         const reduced = blocks(last, '@media (prefers-reduced-motion: reduce)');
         expect(rule(reduced, '.fish-glyph')).toEqual({ translate: 'none', rotate: 'none' });
         expect(rule(reduced, '.bone-drawing')).toEqual({ transform: 'none' });
+    });
+
+    it("close the facets of the owner's fish with the same hair of a line on its picture, SEAM", () => {
+        expect(rule(lowPoly, '.bone-facets > .facet, .crown-facets > .facet')['stroke-width']).toBe(String(SEAM));
     });
 
     it("tone the skeleton of the owner's fish in pixels as TONED does on his picture", () => {

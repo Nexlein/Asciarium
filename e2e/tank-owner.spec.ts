@@ -23,9 +23,9 @@ import {
 const withOwners = (count: number) => [...ordinary(count), OWNERS];
 
 /** The page a link to the owner's fish opens, held still, three others in the tank: its card open, in this style. */
-async function openOnOwners(page: Page, style: keyof typeof KING = 'characters') {
+async function openOnOwners(page: Page, style: keyof typeof KING = 'characters', draw: number = KING[style].draw) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await seedRandom(page, KING[style].draw);
+    await seedRandom(page, draw);
     await answer(page, { fish: withOwners(3) });
     await answerFound(page, withOwners(3));
     await page.goto('/?fish=0');
@@ -107,7 +107,7 @@ test.describe("the owner's fish", () => {
         await expect(rows.first().locator('.mark-owner')).toHaveCount(0);
     });
 
-    for (const style of ['characters', 'pixels'] as const)
+    for (const style of ['characters', 'pixels', 'facets'] as const)
         test(`keeps its crown on its skull under a visitor's own text spacing, in ${style}`, async ({ page }) => {
             await openOnOwners(page, style);
             await expect(page.locator(`.card ${KING[style].shows}`).first()).toBeVisible();
@@ -125,44 +125,51 @@ test.describe("the owner's fish", () => {
             expect(await measure()).toEqual(before);
         });
 
-    test('in pixels, drops its jaw on a crumb, its skull whole', async ({ page, desktopOnly }) => {
-        desktopOnly('a mouse');
-        // Minutes of the tank's time, played as fast as the engine draws them
-        test.slow();
-        await answer(page, { fish: [OWNERS] });
-        await bootPaused(page, 3);
-        await seedRandom(page, KING.pixels.draw);
-        await page.goto('/');
-        const king = page.locator('.tank .fish');
-        await playUntil(page, () => king.count(), 1, 40, 2);
-        await expect(king.locator('.bone-drawing')).toHaveCount(9);
-        // As it swims, its tail, its spine and its ribs bend with its wave, its skull in one piece
-        const straight = await king.locator('.bone-drawing').evaluateAll((parts) => {
-            const flat = parts.map((part) => new DOMMatrix(getComputedStyle(part).transform).isIdentity);
-            return parts[0]!.parentElement!.dataset.facing === 'right' ? flat : flat.toReversed();
+    // How its jaw opens in each style that is drawn: a pixel down, or turned
+    for (const [style, opened] of [
+        ['pixels', '0px 1px none'],
+        ['facets', 'none 11deg']
+    ] as const)
+        test(`opens its jaw on a crumb, its skull whole, in ${style}`, async ({ page, desktopOnly }) => {
+            desktopOnly('a mouse');
+            // Minutes of the tank's time, played as fast as the engine draws them
+            test.slow();
+            await answer(page, { fish: [OWNERS] });
+            await bootPaused(page, 3);
+            await seedRandom(page, KING[style].draw);
+            await page.goto('/');
+            const king = page.locator('.tank .fish');
+            await playUntil(page, () => king.count(), 1, 40, 2);
+            await expect(king.locator('.bone-drawing')).toHaveCount(9);
+            // As it swims, its tail, its spine and its ribs bend with its wave, its skull in one piece
+            const straight = await king.locator('.bone-drawing').evaluateAll((parts) => {
+                const flat = parts.map((part) => new DOMMatrix(getComputedStyle(part).transform).isIdentity);
+                return parts[0]!.parentElement!.dataset.facing === 'right' ? flat : flat.toReversed();
+            });
+            expect(straight).toEqual([false, false, false, false, false, false, true, true, true]);
+            // A gulp lasts less than a look from here: the page notes it, its jaw then and how many parts are drawn
+            const gulp = await page.evaluateHandle(() => {
+                const seen: { jaw?: string; parts?: number } = {};
+                const tank = document.querySelector('.tank')!;
+                new MutationObserver(() => {
+                    const jaw = tank.querySelector('.fish-gulping .bone-jaw');
+                    if (!jaw) return;
+                    const { translate, rotate } = getComputedStyle(jaw);
+                    seen.jaw = `${translate} ${rotate}`;
+                    seen.parts = tank.querySelectorAll('.bone-drawing').length;
+                }).observe(tank, { subtree: true, attributeFilter: ['class'] });
+                return seen;
+            });
+            const seen = () => gulp.evaluate((each) => ({ ...each }));
+            await page.getByRole('button', { name: en.tank.feed }).click();
+            // Crumbs all along its way, until it is hungry and takes one
+            for (let waited = 0; waited < 160 && !(await seen()).jaw; waited += 4) {
+                const box = await page.locator('.tank').boundingBox();
+                if (box) await page.mouse.click(box.x + box.width * (0.1 + ((waited / 4) % 5) * 0.2), box.y + 200);
+                await page.clock.runFor(4000);
+            }
+            expect(await seen()).toEqual({ jaw: opened, parts: 9 });
         });
-        expect(straight).toEqual([false, false, false, false, false, false, true, true, true]);
-        // A gulp lasts less than a look from here: the page notes it, its jaw then and how many parts are drawn
-        const gulp = await page.evaluateHandle(() => {
-            const seen: { jaw?: string; parts?: number } = {};
-            const tank = document.querySelector('.tank')!;
-            new MutationObserver(() => {
-                const jaw = tank.querySelector('.fish-gulping .bone-jaw');
-                if (jaw) seen.jaw = getComputedStyle(jaw).translate;
-                if (jaw) seen.parts = tank.querySelectorAll('.bone-drawing').length;
-            }).observe(tank, { subtree: true, attributeFilter: ['class'] });
-            return seen;
-        });
-        const seen = () => gulp.evaluate((each) => ({ ...each }));
-        await page.getByRole('button', { name: en.tank.feed }).click();
-        // Crumbs all along its way, until it is hungry and takes one
-        for (let waited = 0; waited < 160 && !(await seen()).jaw; waited += 4) {
-            const box = await page.locator('.tank').boundingBox();
-            if (box) await page.mouse.click(box.x + box.width * (0.1 + ((waited / 4) % 5) * 0.2), box.y + 200);
-            await page.clock.runFor(4000);
-        }
-        expect(await seen()).toEqual({ jaw: '0px 1px', parts: 9 });
-    });
 
     test('in pixels, is one drawing with no gap, over characters that keep their room unseen', async ({ page }) => {
         await openOnOwners(page, 'pixels');
@@ -195,6 +202,59 @@ test.describe("the owner's fish", () => {
         // A rib's bone, its lit tip and its dark one
         expect(fills).toHaveLength(3);
         expect(new Set(fills).size).toBe(3);
+    });
+
+    test("in low poly, takes its light's tones in the theme's colours, each face closed on the next", async ({
+        page
+    }) => {
+        await openOnOwners(page, 'facets');
+        await expect(page.locator('.card .bone-drawing')).toHaveCount(9);
+        for (const [theme, own] of [
+            ['midnight', '--night'],
+            ['daylight', '--day']
+        ] as const) {
+            const looks = await page.evaluate(
+                ([id, name]) => {
+                    document.documentElement.dataset.theme = id;
+                    const probe = document.body.appendChild(document.createElement('span'));
+                    const seen = [...document.querySelectorAll<SVGPathElement>('.card .facet')].map((path) => {
+                        probe.style.color = path.style.getPropertyValue(name);
+                        const { fill, stroke } = getComputedStyle(path);
+                        return { fill, stroke, told: getComputedStyle(probe).color };
+                    });
+                    probe.remove();
+                    return seen;
+                },
+                [theme, own] as const
+            );
+            for (const { fill, stroke, told } of looks) expect([fill, stroke]).toEqual([told, told]);
+            expect(new Set(looks.map(({ fill }) => fill)).size).toBeGreaterThan(8);
+        }
+    });
+
+    test('in low poly, is lit from the same side whichever way it swims', async ({ page }) => {
+        // A draw that has it swim to the left, its card's facing right
+        await openOnOwners(page, 'facets', 0.182);
+        await expect(page.locator('.tank .fish [data-bone][data-facing="left"]')).toHaveCount(9);
+        /** The tone of each of its faces there, by its shape: the styles mirror a drawing that faces left. */
+        const tonesOf = (place: string) =>
+            page
+                .locator(`${place} .bone-facets > .facet`)
+                .evaluateAll((all) =>
+                    Object.fromEntries(
+                        all.flatMap((path) =>
+                            (path.getAttribute('d')!.match(/[^z]+/g) ?? []).map((shape) => [
+                                shape,
+                                (path as SVGElement).style.getPropertyValue('--night')
+                            ])
+                        )
+                    )
+                );
+        const [right, left] = [await tonesOf('.card'), await tonesOf('.tank .fish')];
+        expect(Object.keys(left).toSorted()).toEqual(Object.keys(right).toSorted());
+        // Shown mirrored, the faces that lean to the light are others
+        const moved = Object.keys(right).filter((shape) => right[shape] !== left[shape]);
+        expect(moved.length).toBeGreaterThan(20);
     });
 
     test('in pixels, out of sight on a phone as its card is, whose place the list takes', async ({
@@ -237,6 +297,34 @@ test.describe("the owner's fish", () => {
         expect(plate).toBe('none');
     });
 
+    test("in forced colours, its skeleton in low poly takes shades of the text's one, its socket the window's", async ({
+        page
+    }) => {
+        await page.emulateMedia({ forcedColors: 'active' });
+        await openOnOwners(page, 'facets');
+        await expect(page.locator('.card .bone-drawing')).toHaveCount(9);
+        const { looks, canvas } = await page.evaluate(() => {
+            const probe = document.body.appendChild(document.createElement('span'));
+            // Mixed as the styles mix it, for the same notation, and not forced
+            probe.style.setProperty('forced-color-adjust', 'none');
+            probe.style.color = 'color-mix(in oklab, CanvasText 0%, Canvas)';
+            const paths = [...document.querySelectorAll<SVGPathElement>('.card .bone-facets > .facet')];
+            return {
+                looks: paths.map((path) => ({
+                    share: path.style.getPropertyValue('--text-share'),
+                    fill: getComputedStyle(path).fill
+                })),
+                canvas: getComputedStyle(probe).color
+            };
+        });
+        const [sockets, others] = [true, false].map(
+            (isSocket) => new Set(looks.filter(({ share }) => (share === '0%') === isSocket).map(({ fill }) => fill))
+        );
+        expect([...sockets!]).toEqual([canvas]);
+        expect(others!.size).toBeGreaterThan(3);
+        expect([...others!]).not.toContain(canvas);
+    });
+
     test('found by its link, comes in the bones and the crown it wears in the search', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await answer(page, { fish: ordinary(60) });
@@ -247,7 +335,7 @@ test.describe("the owner's fish", () => {
         await page.getByRole('searchbox', { name: en.tank.searchLabel }).fill('Nexlein');
         await page.getByRole('button', { name: en.tank.search, exact: true }).click();
         /** What it wears there, facing right: its crown's lean, gold and place, and each of its bones, the rib's length
-         * or the drawing. */
+         * or the drawing, its shapes in any order: in low poly, its light falls otherwise on it facing left. */
         const dressOf = async (place: string) => {
             // The crown first, which is waited for
             const crown = await page
@@ -258,10 +346,10 @@ test.describe("the owner's fish", () => {
             const bones = await page.locator(`${place} [data-bone]`).evaluateAll((all) => {
                 const drawn = all.map((each) => {
                     const { bone, facing } = (each as HTMLElement).dataset;
-                    const paths = [...each.querySelectorAll('.bone-drawing > path')].map((path) =>
-                        path.getAttribute('d')
-                    );
-                    return { facing, look: [bone, (each as HTMLElement).style.getPropertyValue('--rib'), ...paths] };
+                    const shapes = [...each.querySelectorAll('.bone-drawing > path')]
+                        .flatMap((path) => path.getAttribute('d')!.match(/[^z]+/g) ?? [])
+                        .toSorted();
+                    return { facing, look: [bone, (each as HTMLElement).style.getPropertyValue('--rib'), ...shapes] };
                 });
                 return (drawn[0]?.facing === 'right' ? drawn : drawn.toReversed()).map(({ look }) => look);
             });

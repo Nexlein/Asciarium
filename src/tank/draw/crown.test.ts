@@ -7,8 +7,9 @@ import type { Crown } from './crown.ts';
 
 const FOOT = { along: 0.7, down: 0.1 };
 const crowns = Array.from({ length: 1200 }, (_, seed) => drawCrown(seeded(seed), FOOT));
-/** What a crown is drawn in: pixels alone, characters alone, or both. */
-const styleOf = ({ pixels, marks }: Crown) => (!pixels ? 'ascii' : marks.length > 0 ? 'mixed' : 'pixel');
+/** What a crown is drawn in: low poly, pixels alone, characters alone, or pixels and characters. */
+const styleOf = ({ pixels, solid, marks }: Crown) =>
+    solid ? 'low poly' : !pixels ? 'ascii' : marks.length > 0 ? 'mixed' : 'pixel';
 const inStyle = (style: ReturnType<typeof styleOf>) => crowns.filter((crown) => styleOf(crown) === style);
 const mirrored = (text: string) => Array.from(text).toReversed().join('');
 /** A crown's characters, its band's first if it has one in characters. */
@@ -27,9 +28,14 @@ describe("the crown of the owner's fish", () => {
         for (const [style, least] of [
             ['pixel', 120],
             ['mixed', 90],
-            ['ascii', 50]
+            ['ascii', 50],
+            ['low poly', 250]
         ] as const) {
-            const looks = new Set(inStyle(style).map((crown) => written(crown) + (crown.pixels?.rows.join('/') ?? '')));
+            const looks = new Set(
+                inStyle(style).map(
+                    (crown) => written(crown) + (crown.pixels?.rows.join('/') ?? '') + JSON.stringify(crown.solid)
+                )
+            );
             expect(looks.size, style).toBeGreaterThan(least);
         }
         expect(new Set(crowns.map(({ jewel }) => jewel)).size).toBeGreaterThan(200);
@@ -37,9 +43,10 @@ describe("the crown of the owner's fish", () => {
         expect(new Set(crowns.map(({ lean }) => lean)).size).toBe(10);
     });
 
-    it('comes in pixels, in characters or in both, about as often', () => {
-        for (const style of ['pixel', 'ascii', 'mixed'] as const)
-            expect(inStyle(style).length / crowns.length, style).toBeCloseTo(1 / 3, 0.9);
+    it('comes in pixels, in characters, in both or in low poly, about as often', () => {
+        for (const style of ['pixel', 'ascii', 'mixed', 'low poly'] as const)
+            expect(inStyle(style).length / crowns.length, style).toBeCloseTo(1 / 4, 0.9);
+        for (const { pixels, marks } of inStyle('low poly')) expect([pixels, marks]).toEqual([undefined, []]);
         for (const { marks } of inStyle('ascii')) expect(marks).toHaveLength(6);
         for (const { pixels, marks } of inStyle('mixed')) expect([pixels?.rows.length, marks.length]).toEqual([2, 3]);
     });
@@ -106,11 +113,12 @@ describe("the crown of the owner's fish", () => {
     });
 
     it('glints on two or three of its tips, each at times of its own', () => {
-        for (const { glints, marks, pixels } of crowns) {
+        for (const { glints, marks, pixels, solid } of crowns) {
             expect([2, 3]).toContain(glints.length);
             expect(new Set(glints.map(({ x }) => x)).size).toBe(glints.length);
             expect(new Set(glints.map(({ every, since }) => every - since)).size).toBe(glints.length);
-            const top = pixels && !marks.length ? pixels.rows.length * CROWN.pixel : 0.8;
+            const drawn = marks.length ? undefined : (solid?.high ?? pixels?.rows.length);
+            const top = drawn ? drawn * CROWN.pixel : 0.8;
             for (const { x, y, every, since } of glints) {
                 expect(Math.abs(x)).toBeLessThan(0.6);
                 expect(y).toBeGreaterThan(0.2);

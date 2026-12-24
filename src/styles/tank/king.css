@@ -58,10 +58,10 @@
     text-shadow: 0 0 0.5em currentColor;
 }
 
-/* In pixel art (src/tank/draw/skeleton.ts), a part of the drawing in each character's place, as wide as it, its middle
-   on the line's: the character keeps its room, its ink clear (not its visibility: the drawing, made visible in it,
-   would show through a card hidden behind the list). It never leans as it swims, its columns would part: it bends
-   (.bone-drawing). Swimming left, its mirror */
+/* In pixel art or low poly (src/tank/draw/skeleton.ts, src/tank/draw/faceted-skeleton.ts), a part of the drawing in
+   each character's place, as wide as it, its middle on the line's: the character keeps its room, its ink clear (not its
+   visibility: the drawing, made visible in it, would show through a card hidden behind the list). It never leans as it
+   swims, its columns would part: it bends (.bone-drawing). Swimming left, its mirror */
 .fish-glyph[data-bone='drawing'] {
     text-shadow: none;
     rotate: none;
@@ -93,9 +93,15 @@
     transform: none;
 }
 
-/* Its jaw drops a pixel, a unit of its drawing, as it takes a crumb (mouthOpen, src/tank/world/sim/crumbs.ts) */
-.fish-gulping .bone-jaw {
+/* Its jaw drops a pixel, a unit of its drawing, as it takes a crumb (mouthOpen, src/tank/world/sim/crumbs.ts); in low
+   poly, it turns down round the corner of its mouth */
+.fish-gulping .bone-pixels > .bone-jaw {
     translate: 0 1px;
+}
+
+.fish-gulping .bone-facets > .bone-jaw {
+    transform-origin: var(--hinge);
+    rotate: 11deg;
 }
 
 [data-facing='left'] > .bone-drawing {
@@ -134,16 +140,22 @@
     rotate: var(--back);
 }
 
-/* In pixels, as wide as its columns */
+/* In pixels or low poly, as wide as its columns, each a pixel's side */
 .crown-pixels,
+.crown-facets,
 .crown-glint {
     position: absolute;
     height: auto;
     overflow: visible;
+}
+
+.crown-pixels,
+.crown-glint {
     shape-rendering: crispEdges;
 }
 
-.crown-pixels {
+.crown-pixels,
+.crown-facets {
     bottom: 0;
     left: 0;
     width: calc(var(--columns) * 0.096em);
@@ -274,12 +286,13 @@
     }
 
     /* The crown in the text's colour, as a motif's character would be */
-    .crown path {
+    .crown-pixels > path,
+    .crown-glint > path {
         fill: CanvasText;
     }
 
-    .bone-drawing > path,
-    .fish-hazed > .bone-drawing > path {
+    .bone-pixels > path,
+    .fish-hazed > .bone-pixels > path {
         color: CanvasText;
     }
 

@@ -134,11 +134,11 @@ A way under way is the swimmer's own state: `Swimmer.exit` (out) and `Swimmer.di
 
 His fish draws one of `STYLES` each time it comes ([ADR 0069](adr/0069-the-owner-s-fish-in-several-styles.md)). A style gives a bone to each character of its line; the wave, the half-turns, the card, the list and the picture need nothing more.
 
-1. `src/tank/draw/skeleton.ts`, or a file beside it: what draws it, from `random` and the ribs' lengths: a `Drawing` for each character, and the crown's foot.
-    - Its shapes are flat, each an SVG path in the colour of a part, plain, lighter, darker or thin.
+1. A file beside `src/tank/draw/skeleton.ts` and `src/tank/draw/faceted-skeleton.ts`: what draws it, from `random` and the ribs' lengths: a drawing for each character, and the crown's foot.
+    - A `Drawing`: flat shapes, each an SVG path in the colour of a part, plain, lighter, darker or thin. Or a `FacetDrawing`: faces in space, which the visit's light paints ([ADR 0075](adr/0075-low-poly.md)).
     - A character is `CELL` units wide and `HIGH` high (`src/tank/draw/skeleton.ts`), decimals allowed. The spine crosses the middle of the height at both sides, so it runs on from one character to the next.
-    - A shape of the lower jaw says `jaw`: it drops one unit as it eats. Without one, a meal does not show.
-2. Its name in `Drawing['style']`, which gives its shapes a class of their own: `src/styles/tank/king.css` says there what sets it apart, as `shape-rendering` does for the pixels.
+    - A shape of the lower jaw says `jaw`: `src/styles/tank/king.css` opens it as it eats. Without one, a meal does not show.
+2. Its name as the drawing's `style`, which gives it a class of its own (`glyph-element.ts`): `src/styles/tank/king.css` says there what sets it apart, as `shape-rendering` does for the pixels.
 3. `src/tank/draw/king.ts`: its entry in `STYLES`.
 4. `e2e/tank.ts`: its draw in `KING`, and what only it shows. A style more moves the others' draws too: find each again.
 5. `docs/design.md`: the owner's fish; `docs/checks.md`: its test file, if it has one.

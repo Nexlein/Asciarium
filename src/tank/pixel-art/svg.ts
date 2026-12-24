@@ -8,16 +8,17 @@ import type { Pixels, Rows } from './rows.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-/** An SVG of these classes, `wide` by `high` of its own units, a path per shape, each path set up by `paint`. */
+/** An SVG of these classes, `wide` by `high` of its own units, each a pixel of a drawing unless told how many CSS
+ * pixels, a path per shape, each path set up by `paint`. */
 export function drawing<Shape extends { d: string }>(
-    { wide, high, shapes }: { wide: number; high: number; shapes: readonly Shape[] },
+    { wide, high, shapes, unit = PIXEL }: { wide: number; high: number; shapes: readonly Shape[]; unit?: number },
     cls: string,
     paint: (path: SVGPathElement, shape: Shape) => void
 ): SVGSVGElement {
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('class', cls);
-    svg.setAttribute('width', String(wide * PIXEL));
-    svg.setAttribute('height', String(high * PIXEL));
+    svg.setAttribute('width', String(wide * unit));
+    svg.setAttribute('height', String(high * unit));
     svg.setAttribute('viewBox', `0 0 ${wide} ${high}`);
     svg.setAttribute('aria-hidden', 'true');
     for (const shape of shapes) {

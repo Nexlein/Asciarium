@@ -242,7 +242,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 if (open !== drawn.open) {
                     const glyphs = drawn.line.querySelectorAll('.fish-glyph');
                     const mouth = facing === 'right' ? glyphs[glyphs.length - 1] : glyphs[0];
-                    // Its character alone, before the bone it may carry: a skeleton in pixels drops its jaw
+                    // Its character alone, before the bone it may carry: a skeleton that is drawn moves its jaw
                     const text = mouth?.firstChild;
                     if (text) text.nodeValue = turned(text.nodeValue ?? '');
                     drawn.line.classList.toggle('fish-gulping', open);

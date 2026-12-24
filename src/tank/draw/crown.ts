@@ -1,8 +1,10 @@
 // The crown of the owner's fish (docs/adr/0068-the-owner-s-fish.md), drawn from rules and ranges as the decor is
 // (docs/adr/0030-the-decor-is-generated-from-rules.md), never from a list of finished ones: in pixels, in characters,
-// or mixed, points in characters on a band in pixels (docs/adr/0032-ascii-and-pixel-art-mixed.md). Each side is the
-// other's mirror, so one crown serves a fish facing either way. Pure: no page. glyph-element.ts puts it in the page
-// (src/styles/tank/king.css), src/tank/card/king-picture.ts on the downloaded picture.
+// mixed, points in characters on a band in pixels (docs/adr/0032-ascii-and-pixel-art-mixed.md), or in low poly
+// (faceted-crown.ts). Each side is the other's mirror, so one crown serves a fish facing either way. Pure: no page.
+// glyph-element.ts puts it in the page (src/styles/tank/king.css), src/tank/card/king-picture.ts on the downloaded
+// picture.
+import type { Solid } from '../low-poly/solids.ts';
 import type { Dye } from '../pixel-art/dyes.ts';
 import { colour } from '../pixel-art/dyes.ts';
 import { drawn } from '../pixel-art/rows.ts';
@@ -10,6 +12,8 @@ import type { Pixels, Rows } from '../pixel-art/rows.ts';
 import { drawCount, drawOne, shuffled, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
 import { GLYPHS, glyph } from '../world/glyphs.ts';
+import { drawFacetedCrown } from './faceted-crown.ts';
+import type { CrownColour } from './faceted-crown.ts';
 
 /** A point of the crown, from the middle of its foot: across, and up, in em of the fish's line. */
 interface Place {
@@ -35,9 +39,10 @@ interface Glint extends Place {
 export const elapsed = ({ every, since }: Pick<Glint, 'every' | 'since'>, seconds: number): number =>
     (since + seconds) % every;
 
-/** What a style draws: its rows in pixels, standing on its foot, its characters, and its tips. */
+/** What a style draws: its rows in pixels or its faces, standing on its foot, its characters, and its tips. */
 interface Shape {
     rows?: Rows;
+    solid?: Solid<CrownColour>;
     marks: readonly Mark[];
     tips: readonly Place[];
 }
@@ -58,6 +63,8 @@ export interface Crown {
     jewel: number;
     /** What stands on its foot in pixels: all of it, or its band; nothing where it is all in characters. */
     pixels: Pixels | undefined;
+    /** All of it in low poly, or nothing: a unit of it is a pixel's side. */
+    solid: Solid<CrownColour> | undefined;
     marks: readonly Mark[];
     glints: readonly Glint[];
 }
@@ -162,7 +169,7 @@ function inPixels(random: Random): Shape {
 const FONT = { stroke: -0.14, line: 0.265, cap: 0.7 } as const;
 
 /** Its three points in characters, standing `foot` em over its foot, and their tips. */
-function pointsInCharacters(random: Random, foot: number): Required<Omit<Shape, 'rows'>> {
+function pointsInCharacters(random: Random, foot: number): Pick<Shape, 'marks' | 'tips'> {
     const [left, right] = Array.from(drawOne(random, GLYPHS.crownSides)) as [string, string];
     // A plain stroke stands between two that lean, never between letters, which it would turn into a word
     const middle = glyph(
@@ -188,6 +195,12 @@ function inCharacters(random: Random): Shape {
     return { marks: [...band, ...marks], tips };
 }
 
+/** The whole crown in low poly. */
+function inFacets(random: Random): Shape {
+    const { solid, tips } = drawFacetedCrown(random);
+    return { solid, marks: [], tips: tips.map(({ x, y }) => ({ x: x * CROWN.pixel, y: y * CROWN.pixel })) };
+}
+
 /** Points in characters over a band in pixels, as wide as they are, jewels in its gold. */
 function inBoth(random: Random): Shape {
     const half = Math.round((1.5 * CROWN.step) / CROWN.pixel - 0.5);
@@ -197,11 +210,15 @@ function inBoth(random: Random): Shape {
 }
 
 /** Each style, as likely. */
-const STYLES = [inPixels, inCharacters, inBoth] as const;
+const STYLES = [inPixels, inCharacters, inBoth, inFacets] as const;
+
+/** How many columns wide its drawing is and how many rows high, in pixels or in facets: none for one in characters. */
+export const sizeOf = ({ pixels, solid }: Pick<Crown, 'pixels' | 'solid'>): { wide: number; high: number } =>
+    solid ?? { wide: pixels?.rows[0]!.length ?? 0, high: pixels?.rows.length ?? 0 };
 
 /** A crown that stands on `foot`, from these numbers: the same ones, the same crown. */
 export function drawCrown(random: Random, foot: Foot): Crown {
-    const { rows, marks, tips } = drawOne(random, STYLES)(random);
+    const { rows, solid, marks, tips } = drawOne(random, STYLES)(random);
     const gold = within(random, GOLD);
     const jewel = drawCount(random, JEWELS) % 360;
     const palette = colour(
@@ -214,5 +231,6 @@ export function drawCrown(random: Random, foot: Foot): Crown {
             const every = within(random, GLINT.every);
             return { x, y, every, since: random() * every };
         });
-    return { foot, lean: drawCount(random, LEAN), gold, jewel, pixels: rows && { rows, palette }, marks, glints };
+    const pixels = rows && { rows, palette };
+    return { foot, lean: drawCount(random, LEAN), gold, jewel, pixels, solid, marks, glints };
 }

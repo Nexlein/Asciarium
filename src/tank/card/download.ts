@@ -2,18 +2,25 @@
 // the picture laid out by postcard.ts, painted on a canvas in the theme as it is, with the water, the ink and the
 // fish's colours as the page shows them, in the page's mono font, then saved as a PNG through a link to it. Made in
 // the browser: nothing is sent.
-import type { ColouredPart, FishParts } from '../../../shared/fish.ts';
+import type { FishParts } from '../../../shared/fish.ts';
 import { isOwners, ownersTag } from '../../../shared/owner.ts';
 import { SITE } from '../../../shared/site.ts';
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
 import type { Crown } from '../draw/crown.ts';
+import { crownPaints } from '../draw/faceted-crown.ts';
+import { bonePaints } from '../draw/faceted-skeleton.ts';
 import { inColour } from '../draw/hues.ts';
 import { crownOf } from '../draw/king.ts';
+import type { Bone } from '../draw/king.ts';
 import { bonesOf, lineOf, textOf } from '../draw/line.ts';
 import type { Look, Run } from '../draw/line.ts';
-import { charactersOf, MONO_BASELINE, paintBone, paintCrown } from './king-picture.ts';
-import type { BoneInks, Spot } from './king-picture.ts';
+import { facetsOf } from '../low-poly/facets.ts';
+import type { Facet } from '../low-poly/facets.ts';
+import { visitLight } from '../low-poly/light.ts';
+import { pathsOf } from '../pixel-art/rows.ts';
+import { charactersOf, MONO_BASELINE, paintBone, paintCrown, silhouette } from './king-picture.ts';
+import type { CrownInks, Shape, Spot } from './king-picture.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD, TAG } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
 import { fontIn } from '../font.ts';
@@ -61,10 +68,10 @@ interface Palette {
     bubble: string;
     bubbleGlow: string;
     fishGlow: string;
-    /** The fish's runs of one colour, from its tail. */
-    fish: { glyphs: Run['glyphs']; colour: string }[];
-    /** The bones and the crown of the owner's fish. */
-    bones: BoneInks | undefined;
+    /** The fish's runs of one colour, from its tail, each with the shapes drawn in its place, if it is the owner's. */
+    fish: { glyphs: Run['glyphs']; colour: string; shapes: Shape[] }[];
+    /** The crown of the owner's fish. */
+    crown: CrownInks | undefined;
     /** The owner's tag: its gold, and the ink on it. */
     gold: string;
     goldInk: string;
@@ -114,12 +121,30 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
             };
         });
     });
-    const tones = (of: ColouredPart) => ({
-        plain: part(fish.colours[of]),
-        light: part(fish.colours[of], TONED.light.share, TONED.light.mixed),
-        dark: part(fish.colours[of], TONED.dark.share, TONED.dark.mixed),
-        glow: part(fish.colours[of], TONED.glow.share, TONED.glow.mixed)
-    });
+    const facet = ({ d, night, day }: Facet): Shape => {
+        probe.className = 'facet';
+        probe.style.setProperty('--night', night);
+        probe.style.setProperty('--day', day);
+        return { d, colour: read('var(--tone)'), isFacet: true };
+    };
+    // The page shows it facing right here: in the visit's light as it falls
+    const drawnBone = (bone: Bone | undefined): Shape[] => {
+        if (bone?.kind !== 'drawing') return [];
+        const { drawing } = bone;
+        if (drawing.style === 'facets')
+            return facetsOf(drawing.faces, bonePaints(fish.colours), visitLight()).map(facet);
+        return drawing.shapes.map(({ d, part: of, tone }) => {
+            const { share, mixed } = tone ? TONED[tone] : {};
+            return { d, colour: part(fish.colours[of], share, mixed), isThin: tone === 'glow' };
+        });
+    };
+    const drawnCrown = ({ pixels, solid, gold: hue, jewel }: Crown): Shape[] => {
+        if (solid) return facetsOf(solid.faces, crownPaints(hue, jewel), visitLight()).map(facet);
+        // One path for each colour: no line shows between two of its pixels, leaning as they may
+        return pixels
+            ? Array.from(pathsOf(pixels.rows), ([letter, d]) => ({ d, colour: pixels.palette[letter]! }))
+            : [];
+    };
     const line = lineOf(fish, 'right');
     const [crown] = bonesOf(line).flatMap((bone) => crownOf(bone) ?? []);
     return {
@@ -132,12 +157,9 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
         fishGlow: isOwners(fish)
             ? read(`color-mix(in oklab, var(--gold) ${GLOW.fish.share}%, transparent)`)
             : part(fish.colours.body, GLOW.fish.share),
-        fish: line.map(({ glyphs, colour }) => ({ glyphs, colour: part(colour) })),
-        bones: crown && {
-            gold: gold(crown.gold),
-            jewel: part(crown.jewel),
-            shapes: { tail: tones('tail'), body: tones('body'), eye: tones('eye') }
-        },
+        // A character with a bone is a run of its own (line.ts)
+        fish: line.map(({ glyphs, colour }) => ({ glyphs, colour: part(colour), shapes: drawnBone(glyphs[0]?.bone) })),
+        crown: crown && { gold: gold(crown.gold), jewel: part(crown.jewel), shapes: drawnCrown(crown) },
         gold: read('var(--gold)'),
         goldInk: read('var(--gold-ink)')
     };
@@ -181,34 +203,32 @@ function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
     for (const run of palette.fish) {
         const text = textOf(run.glyphs);
         const wide = context.measureText(text).width;
-        // A character with a bone is a run of its own (line.ts); a drawn bone takes its place
+        // A drawn bone takes its character's place
         const bone = run.glyphs[0]?.bone;
         context.fillStyle = run.colour;
         if (bone?.kind !== 'drawing') context.fillText(text, x, middle + MONO_BASELINE * size);
-        if (bone && palette.bones) {
+        if (bone) {
             const spot = { x, wide, middle, size };
-            paintBone(context, bone, spot, font, palette.bones);
+            paintBone(context, bone, run.shapes, spot, font);
             const crown = crownOf(bone);
             if (crown) crowns.push({ crown, spot });
         }
         x += wide;
     }
-    if (palette.bones) for (const { crown, spot } of crowns) paintCrown(context, crown, spot, font, palette.bones);
+    if (palette.crown) for (const { crown, spot } of crowns) paintCrown(context, crown, spot, font, palette.crown);
 }
 
-/** These shapes' inks without what is thin. */
-const solid = (tones: BoneInks['shapes']['eye']) => ({ ...tones, glow: 'transparent' });
-
-/** The fish on its glow, then once more without: the glow of a character would tint the one before it. What is thin,
- * as the light in an eye's socket, is drawn the second time only: twice, it would be as good as solid. */
+/** The fish on its glow, then once more without: the glow of a character would tint the one before it. What is drawn
+ * glows as one shape: a blur for each of its shapes would take a phone seconds. What is thin, as the light in an eye's
+ * socket, is drawn the second time only: twice, it would be as good as solid. */
 function drawFish(context: CanvasRenderingContext2D, palette: Palette): void {
-    const { bones } = palette;
-    const unlit = bones && {
-        ...bones,
-        shapes: { tail: solid(bones.shapes.tail), body: solid(bones.shapes.body), eye: solid(bones.shapes.eye) }
-    };
+    const { fish, crown } = palette;
     glow(context, palette.fishGlow, GLOW.fish.blur);
-    drawLine(context, { ...palette, bones: unlit });
+    drawLine(context, {
+        ...palette,
+        fish: fish.map(({ glyphs, colour, shapes }) => ({ glyphs, colour, shapes: silhouette(shapes) })),
+        crown: crown && { ...crown, shapes: silhouette(crown.shapes) }
+    });
     glow(context, 'transparent', 0);
     drawLine(context, palette);
 }

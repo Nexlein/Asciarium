@@ -75,7 +75,7 @@ async function chooseOwners(page: Page, lang: Lang): Promise<void> {
     await page.keyboard.press('Enter');
     await page.keyboard.press('End');
     await expect(page.locator('.fish-row').last()).toHaveAttribute('aria-selected', 'true');
-    // In pixels, the style this scene asks for (KING)
+    // Drawn, in the style this scene asks for (KING)
     await expect(page.locator('.fish-row').last().locator('.bone-drawing')).toHaveCount(9);
 }
 
@@ -115,17 +115,21 @@ async function openLinks(page: Page, lang: Lang): Promise<void> {
  * still, it says only how to look at a fish), the list at work for a visitor whose fish swims, the owner's fish chosen
  * there, a search finding the visitor's, a first visit making its fish, then on the maker's links, or a visitor whose
  * fish swims changing its links. French for each but the owner's fish (the list's layout, its tag the same word), the
- * maker's links (the maker's layout) and the other pages (English's layout). The owner's fish is in pixel art where it
- * is chosen, in characters elsewhere. */
+ * maker's links (the maker's layout) and the other pages (English's layout). The owner's fish is in pixel art, then in
+ * low poly, where it is chosen, in characters elsewhere. */
 const SCENES = [
     { name: 'home', langs: ['en', 'fr'], own: undefined, act: undefined },
     { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport },
     { name: 'owner', langs: ['en'], own: undefined, act: chooseOwners },
+    { name: 'owner-low-poly', langs: ['en'], own: undefined, act: chooseOwners },
     { name: 'search', langs: ['en', 'fr'], own: FISH[5], act: searchLink },
     { name: 'maker', langs: ['en', 'fr'], own: undefined, act: nameFish },
     { name: 'maker-links', langs: ['en'], own: undefined, act: typeLink },
     { name: 'links', langs: ['en', 'fr'], own: FISH[5], act: openLinks }
 ] as const;
+
+/** The style of the owner's fish where a scene shows it chosen. */
+const STYLES: Partial<Record<string, keyof typeof KING>> = { owner: 'pixels', 'owner-low-poly': 'facets' };
 
 const SHOT = {
     fullPage: true,
@@ -154,7 +158,7 @@ for (const size of ['wide', 'phone'] as const) {
             for (const { name, langs, own, act } of SCENES)
                 for (const lang of langs)
                     test(`${name} ${lang} ${theme}`, async ({ page }) => {
-                        const { draw } = KING[name === 'owner' ? 'pixels' : 'characters'];
+                        const { draw } = KING[STYLES[name] ?? 'characters'];
                         await page.addInitScript(settle, { theme, draw });
                         await answer(page, { fish: FISH }, own);
                         await listAfterOwn(page);

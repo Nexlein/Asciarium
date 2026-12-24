@@ -182,7 +182,8 @@ export const WAY = { in: 0.2, swim: 0.5, dive: 0.8 } as const;
  * draws, or in what order, may ask for another draw. */
 export const KING = {
     characters: { draw: 0.5, shows: '[data-bone="rib"]' },
-    pixels: { draw: 0.4, shows: '.bone-pixels' }
+    pixels: { draw: 0.4, shows: '.bone-pixels' },
+    facets: { draw: 0.2, shows: '.bone-facets' }
 } as const;
 
 /** WCAG 1.4.12's text spacing, as a visitor's own style sheet sets it. */

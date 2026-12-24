@@ -1,12 +1,17 @@
 // A character of a fish's line in the page, with the bone it carries (king.ts): its ribs and the eye's light are drawn
 // by the styles (src/styles/tank/king.css), so its text stays the line's; the crown stands on the skull, its pixels an
 // SVG and its characters written by the styles too (crown.ts). In a style that is drawn, the character is there but not
-// seen, its part of the drawing an SVG in its place (skeleton.ts).
+// seen, its part of the drawing an SVG in its place (skeleton.ts, faceted-skeleton.ts).
+import { visitLight } from '../low-poly/light.ts';
+import { facetArt } from '../low-poly/svg.ts';
 import { drawing, pixelArt } from '../pixel-art/svg.ts';
 import type { FishParts } from '../../../shared/fish.ts';
 import type { Pixels } from '../pixel-art/rows.ts';
 import { elapsed } from './crown.ts';
 import type { Crown } from './crown.ts';
+import { crownPaints } from './faceted-crown.ts';
+import { bonePaints } from './faceted-skeleton.ts';
+import type { FacetDrawing } from './faceted-skeleton.ts';
 import { inColour } from './hues.ts';
 import { crownOf } from './king.ts';
 import type { Glyph } from './line.ts';
@@ -18,10 +23,9 @@ const SPARK: Pixels = {
     palette: { l: '#fffbe6' }
 };
 
-/** The crown's drawing in pixels, as wide as its columns. */
-function crownPixels(pixels: Pixels): SVGSVGElement {
-    const svg = pixelArt(pixels, 'crown-pixels');
-    svg.style.setProperty('--columns', String(pixels.rows[0]!.length));
+/** The crown's drawing, in pixels or in facets, as wide as its columns. */
+function crownDrawing(svg: SVGSVGElement, columns: number): SVGSVGElement {
+    svg.style.setProperty('--columns', columns.toFixed(2));
     return svg;
 }
 
@@ -40,8 +44,14 @@ function set<Piece extends HTMLElement | SVGSVGElement>(piece: Piece, { x, y }: 
     return piece;
 }
 
-/** A character's part of the skeleton as it is drawn, each shape in the colour of the fish's part it names. */
-function boneDrawing(part: Drawing, colours: FishParts['colours']): SVGSVGElement {
+/** A character's part of the skeleton as it is drawn, each shape in the colour of the fish's part it names. In facets,
+ * facing left, the styles show it mirrored: lit from the other side, it stands in the visit's light as all does. */
+function boneDrawing(part: Drawing | FacetDrawing, colours: FishParts['colours'], isMirrored: boolean): SVGSVGElement {
+    if (part.style === 'facets') {
+        const svg = facetArt(part, bonePaints(colours), 'bone-drawing bone-facets', visitLight(isMirrored));
+        svg.style.setProperty('--hinge', part.hinge.map((at) => `${at.toFixed(2)}px`).join(' '));
+        return svg;
+    }
     return drawing(part, `bone-drawing bone-${part.style}`, (path, { part: of, tone, jaw }) => {
         path.setAttribute('fill', 'currentColor');
         inColour(path, colours[of]);
@@ -50,14 +60,15 @@ function boneDrawing(part: Drawing, colours: FishParts['colours']): SVGSVGElemen
     });
 }
 
-function crownElement({ foot, lean, gold, jewel, pixels, marks, glints }: Crown): HTMLElement {
+function crownElement({ foot, lean, gold, jewel, pixels, solid, marks, glints }: Crown): HTMLElement {
     const crown = document.createElement('span');
     crown.className = 'crown';
     crown.style.setProperty('--along', `${foot.along.toFixed(3)}em`);
     crown.style.setProperty('--down', `${foot.down.toFixed(3)}em`);
     crown.style.setProperty('--back', `${lean}deg`);
     crown.style.setProperty('--gold-hue', gold.toFixed(1));
-    if (pixels) crown.append(crownPixels(pixels));
+    if (pixels) crown.append(crownDrawing(pixelArt(pixels, 'crown-pixels'), pixels.rows[0]!.length));
+    if (solid) crown.append(crownDrawing(facetArt(solid, crownPaints(gold, jewel), 'crown-facets'), solid.wide));
     for (const mark of marks) {
         const element = set(crownCharacter(mark.character), mark);
         if (mark.jewel) inColour(element, jewel);
@@ -86,7 +97,7 @@ export function writeGlyph(element: HTMLElement, { character, bone }: Glyph): vo
     element.dataset.bone = bone.kind;
     element.dataset.facing = bone.facing;
     if (bone.kind === 'rib') element.style.setProperty('--rib', String(bone.size));
-    if (bone.kind === 'drawing') element.append(boneDrawing(bone.drawing, bone.colours));
+    if (bone.kind === 'drawing') element.append(boneDrawing(bone.drawing, bone.colours, bone.facing === 'left'));
     if (crown) element.append(crownElement(crown));
 }
 
