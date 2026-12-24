@@ -99,7 +99,8 @@ const slope = ({ poses: [{ wide, faces }] }: Model) => {
     });
     return (right! - left!) / wide;
 };
-/** The way a fan leans: the middle of the angles of its ribs round the point they all share. */
+/** The way a fan leans: the middle of the angles of its ribs round the point they all share; 0 once it leans so far
+ * that the sand covers that point. */
 const fanned = ({ poses: [{ faces }] }: Model) => {
     const ribs = faces.slice(2).map(({ points }) => points);
     const [x, y] = ribs[0]![0]!;
