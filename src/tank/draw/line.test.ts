@@ -12,7 +12,7 @@ const dressed = (dress: number, way: 'right' | 'left' = 'right') =>
 
 /** The owner's fish dressed by this many numbers, in characters and in pixels. */
 const kings = Array.from({ length: 400 }, (_, dress) => ({ ...OWNERS, dress }));
-const inPixels = (fish: Look) => bonesOf(lineOf(fish, 'right')).some(({ kind }) => kind === 'pixels');
+const inPixels = (fish: Look) => bonesOf(lineOf(fish, 'right')).some(({ kind }) => kind === 'drawing');
 /** One in characters, whatever else changes in what a number draws. */
 const inCharacters = kings.find((fish) => !inPixels(fish))!;
 
@@ -76,7 +76,7 @@ describe("a fish's line as drawn", () => {
                 ['left', 2]
             ] as const) {
                 const bones = bonesOf(lineOf(fish, facing));
-                expect(bones.map(({ kind }) => kind)).toEqual(Array.from({ length: 9 }, () => 'pixels'));
+                expect(bones.map(({ kind }) => kind)).toEqual(Array.from({ length: 9 }, () => 'drawing'));
                 expect(bones.flatMap((bone, at) => (crownOf(bone) ? [at] : []))).toEqual([skull]);
             }
         // On the top of its own skull, higher or lower, farther back or nearer the eye

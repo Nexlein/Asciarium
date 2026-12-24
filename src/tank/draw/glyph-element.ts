@@ -1,16 +1,16 @@
 // A character of a fish's line in the page, with the bone it carries (king.ts): its ribs and the eye's light are drawn
 // by the styles (src/styles/tank/king.css), so its text stays the line's; the crown stands on the skull, its pixels an
-// SVG and its characters written by the styles too (crown.ts). In pixel art, the character is there but not seen, its
-// part of the drawing an SVG in its place (skeleton.ts).
+// SVG and its characters written by the styles too (crown.ts). In a style that is drawn, the character is there but not
+// seen, its part of the drawing an SVG in its place (skeleton.ts).
 import { drawing, pixelArt } from '../pixel-art/svg.ts';
 import type { FishParts } from '../../../shared/fish.ts';
-import type { Pixels, Rows } from '../pixel-art/rows.ts';
+import type { Pixels } from '../pixel-art/rows.ts';
 import { elapsed } from './crown.ts';
 import type { Crown } from './crown.ts';
 import { inColour } from './hues.ts';
 import { crownOf } from './king.ts';
 import type { Glyph } from './line.ts';
-import { LETTERS } from './skeleton.ts';
+import type { Drawing } from './skeleton.ts';
 
 /** The light that glints on the crown's tips: a spark with four points, finer than the crown's pixels. */
 const SPARK: Pixels = {
@@ -40,12 +40,11 @@ function set<Piece extends HTMLElement | SVGSVGElement>(piece: Piece, { x, y }: 
     return piece;
 }
 
-/** A character's part of the skeleton in pixels, each letter in the colour of the fish's part it names. */
-function bonePixels(rows: Rows, colours: FishParts['colours']): SVGSVGElement {
-    return drawing(rows, 'bone-pixels', (path, letter) => {
-        const { part, tone, jaw } = LETTERS[letter]!;
+/** A character's part of the skeleton as it is drawn, each shape in the colour of the fish's part it names. */
+function boneDrawing(part: Drawing, colours: FishParts['colours']): SVGSVGElement {
+    return drawing(part, 'bone-drawing', (path, { part: of, tone, jaw }) => {
         path.setAttribute('fill', 'currentColor');
-        inColour(path, colours[part]);
+        inColour(path, colours[of]);
         if (tone) path.classList.add(`motif-${tone}`);
         if (jaw) path.classList.add('bone-jaw');
     });
@@ -87,7 +86,7 @@ export function writeGlyph(element: HTMLElement, { character, bone }: Glyph): vo
     element.dataset.bone = bone.kind;
     element.dataset.facing = bone.facing;
     if (bone.kind === 'rib') element.style.setProperty('--rib', String(bone.size));
-    if (bone.kind === 'pixels') element.append(bonePixels(bone.rows, bone.colours));
+    if (bone.kind === 'drawing') element.append(boneDrawing(bone.drawing, bone.colours));
     if (crown) element.append(crownElement(crown));
 }
 

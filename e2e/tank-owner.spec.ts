@@ -133,9 +133,9 @@ test.describe("the owner's fish", () => {
         await page.goto('/');
         const king = page.locator('.tank .fish');
         for (let waited = 0; waited < 40 && (await king.count()) === 0; waited += 2) await page.clock.runFor(2000);
-        await expect(king.locator('.bone-pixels')).toHaveCount(9);
+        await expect(king.locator('.bone-drawing')).toHaveCount(9);
         // As it swims, its tail, its spine and its ribs bend with its wave, its skull in one piece
-        const straight = await king.locator('.bone-pixels').evaluateAll((parts) => {
+        const straight = await king.locator('.bone-drawing').evaluateAll((parts) => {
             const flat = parts.map((part) => new DOMMatrix(getComputedStyle(part).transform).isIdentity);
             return parts[0]!.parentElement!.dataset.facing === 'right' ? flat : flat.toReversed();
         });
@@ -147,7 +147,7 @@ test.describe("the owner's fish", () => {
             new MutationObserver(() => {
                 const jaw = tank.querySelector('.fish-gulping .bone-jaw');
                 if (jaw) seen.jaw = getComputedStyle(jaw).translate;
-                if (jaw) seen.parts = tank.querySelectorAll('.bone-pixels').length;
+                if (jaw) seen.parts = tank.querySelectorAll('.bone-drawing').length;
             }).observe(tank, { subtree: true, attributeFilter: ['class'] });
             return seen;
         });
@@ -168,7 +168,7 @@ test.describe("the owner's fish", () => {
         await answer(page, { fish: withOwners(3) });
         await answerFound(page, withOwners(3));
         await page.goto('/?fish=0');
-        const parts = page.locator('.card .bone-pixels');
+        const parts = page.locator('.card .bone-drawing');
         await expect(parts).toHaveCount(9);
         const boxes = await parts.evaluateAll((all) =>
             all.map((part) => {
@@ -180,7 +180,7 @@ test.describe("the owner's fish", () => {
             if (at) expect(Math.abs(left - boxes[at - 1]!.right)).toBeLessThan(0.1);
             expect(Math.abs(middle - boxes[0]!.middle)).toBeLessThan(0.1);
         }
-        const glyph = page.locator('.card [data-bone="pixels"]').first();
+        const glyph = page.locator('.card [data-bone="drawing"]').first();
         await expect(glyph).toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
         // Each part in the fish's own colour, its tail and its eye a hue, its bones the ink, with tones of it
         const hues = (at: number) =>
@@ -209,7 +209,7 @@ test.describe("the owner's fish", () => {
         await answer(page, { fish: withOwners(3) });
         await answerFound(page, withOwners(3));
         await page.goto('/?fish=0');
-        const part = page.locator('.card .bone-pixels').first();
+        const part = page.locator('.card .bone-drawing').first();
         await expect(part).toBeVisible();
         await page.getByRole('button', { name: en.tank.list }).click();
         await expect(page.getByRole('option')).toHaveCount(4);
@@ -225,7 +225,7 @@ test.describe("the owner's fish", () => {
         await answer(page, { fish: withOwners(3) });
         await answerFound(page, withOwners(3));
         await page.goto('/?fish=0');
-        const paths = page.locator('.card .bone-pixels > path');
+        const paths = page.locator('.card .bone-drawing > path');
         await expect(paths.first()).toBeAttached();
         const looks = await paths.evaluateAll((all) =>
             all.map((path) => {
@@ -240,7 +240,7 @@ test.describe("the owner's fish", () => {
         // No plate behind a character: it would cover the bones of the one before. WebKit lays none, and knows no such
         // property
         const plate = await page
-            .locator('.card [data-bone="pixels"]')
+            .locator('.card [data-bone="drawing"]')
             .first()
             .evaluate((glyph) => getComputedStyle(glyph).getPropertyValue('forced-color-adjust') || 'none');
         expect(plate).toBe('none');
@@ -267,7 +267,7 @@ test.describe("the owner's fish", () => {
             const bones = await page.locator(`${place} [data-bone]`).evaluateAll((all) => {
                 const drawn = all.map((each) => {
                     const { bone, facing } = (each as HTMLElement).dataset;
-                    const paths = [...each.querySelectorAll('.bone-pixels > path')].map((path) =>
+                    const paths = [...each.querySelectorAll('.bone-drawing > path')].map((path) =>
                         path.getAttribute('d')
                     );
                     return { facing, look: [bone, (each as HTMLElement).style.getPropertyValue('--rib'), ...paths] };

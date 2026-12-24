@@ -66,7 +66,7 @@ async function chooseOwners(page: Page, lang: Lang): Promise<void> {
     await page.keyboard.press('End');
     await expect(page.locator('.fish-row').last()).toHaveAttribute('aria-selected', 'true');
     // In pixels, the style this scene asks for (KING)
-    await expect(page.locator('.fish-row').last().locator('.bone-pixels')).toHaveCount(9);
+    await expect(page.locator('.fish-row').last().locator('.bone-drawing')).toHaveCount(9);
 }
 
 /** The list open, a search by a GitHub name made: the visitor's own fish found, in the room of the list. */

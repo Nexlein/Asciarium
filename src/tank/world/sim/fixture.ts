@@ -1,7 +1,7 @@
 // What the unit tests of the world share (sim/*.test.ts): a wide tank, a plain fish, and ways to run the world.
 
-import { PLAIN_APPETITE, PLAIN_SWIM } from '../personality.ts';
-import type { Personality } from '../personality.ts';
+import { PLAIN_SWIM } from '../personality.ts';
+import type { Appetite, Personality } from '../personality.ts';
 import type { TurnStyle } from '../turns.ts';
 import { addFish } from './entering.ts';
 import { STEP } from './place.ts';
@@ -10,6 +10,17 @@ import { advance, createWorld } from './world.ts';
 
 /** A wide tank: fish swim between 40 and 1400 px across, 120 and 700 px down; bubbles pop at 30 px. */
 export const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 };
+
+/** The appetite of the tests' fish: hungry, quick to see a crumb, full after two. */
+export const PLAIN_APPETITE: Appetite = {
+    start: 1,
+    want: 0.5,
+    notice: 0,
+    sight: 400,
+    rush: 1.5,
+    bites: 2,
+    regrow: 100
+};
 
 /** The personality of a fish that swims the plain way, at an even pace, along its line, and turns round in `turn`:
  * for the tests of the world's own ways. */

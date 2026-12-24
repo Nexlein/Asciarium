@@ -2,7 +2,7 @@
 // the picture laid out by postcard.ts, painted on a canvas in the theme as it is, with the water, the ink and the
 // fish's colours as the page shows them, in the page's mono font, then saved as a PNG through a link to it. Made in
 // the browser: nothing is sent.
-import type { FishParts } from '../../../shared/fish.ts';
+import type { ColouredPart, FishParts } from '../../../shared/fish.ts';
 import { isOwners, ownersTag } from '../../../shared/owner.ts';
 import { SITE } from '../../../shared/site.ts';
 import type { Lang } from '../../core/lang.ts';
@@ -12,7 +12,6 @@ import { inColour } from '../draw/hues.ts';
 import { crownOf } from '../draw/king.ts';
 import { bonesOf, lineOf, textOf } from '../draw/line.ts';
 import type { Look, Run } from '../draw/line.ts';
-import { LETTERS, SOCKET } from '../draw/skeleton.ts';
 import { charactersOf, MONO_BASELINE, paintBone, paintCrown } from './king-picture.ts';
 import type { BoneInks, Spot } from './king-picture.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD, TAG } from './postcard.ts';
@@ -27,7 +26,7 @@ const WEIGHT = { regular: 400, medium: 500 } as const;
  * it thinner. */
 const GLOW = { fish: { blur: 36, share: 35 }, bubble: { blur: 8, share: 60 } } as const;
 
-/** The tones of a skeleton in pixels: how much of the colour each takes, and what it is mixed with, as on the tank
+/** The tones of a drawn skeleton: how much of the colour each takes, and what it is mixed with, as on the tank
  * (.motif-light, .motif-dark and .motif-glow in src/styles/tank/creatures.css). */
 export const TONED = {
     light: { share: 50, mixed: '#fff' },
@@ -114,6 +113,12 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
             };
         });
     });
+    const tones = (of: ColouredPart) => ({
+        plain: part(fish.colours[of]),
+        light: part(fish.colours[of], TONED.light.share, TONED.light.mixed),
+        dark: part(fish.colours[of], TONED.dark.share, TONED.dark.mixed),
+        glow: part(fish.colours[of], TONED.glow.share, TONED.glow.mixed)
+    });
     const line = lineOf(fish, 'right');
     const [crown] = bonesOf(line).flatMap((bone) => crownOf(bone) ?? []);
     return {
@@ -130,12 +135,7 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
         bones: crown && {
             gold: gold(crown.gold),
             jewel: part(crown.jewel),
-            pixels: Object.fromEntries(
-                Object.entries(LETTERS).map(([letter, { part: of, tone }]) => [
-                    letter,
-                    tone ? part(fish.colours[of], TONED[tone].share, TONED[tone].mixed) : part(fish.colours[of])
-                ])
-            )
+            shapes: { tail: tones('tail'), body: tones('body'), eye: tones('eye') }
         },
         gold: read('var(--gold)'),
         goldInk: read('var(--gold-ink)')
@@ -180,10 +180,10 @@ function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
     for (const run of palette.fish) {
         const text = textOf(run.glyphs);
         const wide = context.measureText(text).width;
-        // A character with a bone is a run of its own (line.ts); in pixels, its bone is drawn in its place
+        // A character with a bone is a run of its own (line.ts); a drawn bone takes its place
         const bone = run.glyphs[0]?.bone;
         context.fillStyle = run.colour;
-        if (bone?.kind !== 'pixels') context.fillText(text, x, middle + MONO_BASELINE * size);
+        if (bone?.kind !== 'drawing') context.fillText(text, x, middle + MONO_BASELINE * size);
         if (bone && palette.bones) {
             const spot = { x, wide, middle, size };
             paintBone(context, bone, spot, font, palette.bones);
@@ -199,11 +199,12 @@ function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
  * eye's socket, thin, is drawn the second time only: twice, it would be as good as solid. */
 function drawFish(context: CanvasRenderingContext2D, palette: Palette): void {
     const { bones } = palette;
+    const unlit = bones && {
+        ...bones,
+        shapes: { ...bones.shapes, eye: { ...bones.shapes.eye, glow: 'transparent' } }
+    };
     glow(context, palette.fishGlow, GLOW.fish.blur);
-    drawLine(context, {
-        ...palette,
-        bones: bones && { ...bones, pixels: { ...bones.pixels, [SOCKET]: 'transparent' } }
-    });
+    drawLine(context, { ...palette, bones: unlit });
     glow(context, 'transparent', 0);
     drawLine(context, palette);
 }

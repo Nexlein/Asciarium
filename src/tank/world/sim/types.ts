@@ -86,7 +86,8 @@ export interface Swimmer {
     rest: number;
     /** Where its body's wave is, in radians: it beats with its pace, faster as it darts off, slower as it brakes. */
     beat: number;
-    /** Its pace this step, all told: the share of its speed it swims at, which its body's wave follows (render.ts). */
+    /** Its pace this step, all told: the share of its speed it swims at, which its body's wave follows (`swimAt`,
+     * line-element.ts). */
     pace: number;
     /** Where its gait has it now: going, gliding or at rest, for this many seconds more. */
     stride: { kind: Stride; left: number };

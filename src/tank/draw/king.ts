@@ -6,20 +6,21 @@
 // Pure: no page. line.ts writes the line, glyph-element.ts puts its bones in the page (src/styles/tank/king.css),
 // src/tank/card/king-picture.ts draws them on the downloaded picture.
 import type { ColouredPart } from '../../../shared/fish.ts';
-import type { Rows } from '../pixel-art/rows.ts';
 import { drawOne, seeded, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { drawCrown } from './crown.ts';
 import type { Crown } from './crown.ts';
-import { drawSkeleton } from './skeleton.ts';
+import { drawSkeleton, drawingOf } from './skeleton.ts';
+import type { Drawing } from './skeleton.ts';
 
 /** What a character carries. In characters: ribs, as long as `size` says, from 0 to 1; the crown on the skull; the
- * eye's light. In pixel art: its own part of the drawing, shown in its place, and the crown on the skull's first. */
+ * eye's light. In a style that is drawn, as pixel art: its own part of the drawing, shown in its place, and the crown
+ * on the skull's first. */
 export type Bone =
     | { kind: 'rib'; size: number }
     | { kind: 'skull'; crown: Crown }
     | { kind: 'eye' }
-    | { kind: 'pixels'; rows: Rows; crown?: Crown };
+    | { kind: 'drawing'; drawing: Drawing; crown?: Crown };
 
 /** The crown this bone wears, if it does. */
 export const crownOf = (bone: Bone): Crown | undefined => ('crown' in bone ? bone.crown : undefined);
@@ -71,7 +72,10 @@ const inCharacters: Style = (ribs, random) => [
 const inPixels: Style = (ribs, random) => {
     const { cells, foot } = drawSkeleton(ribs, random);
     const crown = drawCrown(random, foot);
-    return cells.map((rows, at) => (at === SKULL_AT ? { kind: 'pixels', rows, crown } : { kind: 'pixels', rows }));
+    return cells.map((rows, at) => {
+        const drawing = drawingOf(rows);
+        return at === SKULL_AT ? { kind: 'drawing', drawing, crown } : { kind: 'drawing', drawing };
+    });
 };
 
 /** Each style it is drawn in, as likely. */

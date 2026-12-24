@@ -34,7 +34,7 @@ describe('the tank’s pixel motifs', () => {
     });
 
     it('grows a bubble as tall as its character at most, to a pixel, so it keeps clear of the bar as its character does', () => {
-        // The biggest round character's twin, @, two characters a pixel more (src/tank/draw/render.ts)
+        // The biggest round character's twin, @, two characters a pixel more (src/tank/draw/bubbles-and-crumbs.ts)
         const biggest = bubble(Math.floor((GLYPHS.round.length - 1) / 2));
         expect(Math.abs(biggest.length * PIXEL - BUBBLE_LINE)).toBeLessThanOrEqual(PIXEL / 2);
         expect(bubble(20)).toEqual(biggest);

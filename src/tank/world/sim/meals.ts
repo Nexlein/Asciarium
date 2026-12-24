@@ -2,7 +2,7 @@
 // and its gulp. What needs no fish, the pinch and a crumb's fall, is crumbs.ts's.
 import { GULP_TIME, MAX_CRUMBS, atMouth, drawPinch, inWater, mealFor, moveCrumb, reaches } from './crumbs.ts';
 import type { Crumb, Eater, Head } from './crumbs.ts';
-import { blow, surfaceAt } from './bubbles.ts';
+import { blow, bubbleMouth, surfaceAt } from './bubbles.ts';
 import { STEP, clamp, laneAt, lineOf, pastWall } from './place.ts';
 import { ripple } from './ripples.ts';
 import type { Swimmer, Tank, World } from './types.ts';
@@ -102,8 +102,8 @@ function eat(world: World, fish: Swimmer): void {
     fish.eating.gulp = GULP_TIME;
     if (fish.eating.hunger < FULL) fish.eating.sated = SATED_TIME;
     fish.eating.meal = undefined;
-    const mouth = mouthOf(fish);
-    blow(world, mouth.x, mouth.y - fish.height / 2, fish, world.random);
+    const mouth = bubbleMouth(fish, fish.facing === 'right');
+    blow(world, mouth.x, mouth.y, fish, world.random);
 }
 
 /** A fish goes for a crumb: a pause ends, and the lane it swam in is kept to go back to, or the one it was

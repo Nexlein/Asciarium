@@ -1,12 +1,13 @@
 // The bones of the owner's fish on its picture (docs/adr/0068-the-owner-s-fish.md): what src/styles/tank/king.css draws
 // in the page around the characters of its line, drawn on the canvas from the same measures
 // (src/tank/draw/king.ts, src/tank/draw/crown.ts, src/tank/draw/skeleton.ts).
+import type { ColouredPart } from '../../../shared/fish.ts';
 import { CROWN } from '../draw/crown.ts';
 import type { Crown } from '../draw/crown.ts';
 import { RIB, crownOf } from '../draw/king.ts';
 import type { Bone } from '../draw/king.ts';
+import type { Paint } from '../draw/skeleton.ts';
 import { pathsOf } from '../pixel-art/rows.ts';
-import type { Palette, Rows } from '../pixel-art/rows.ts';
 
 /** How far a character's baseline lies under the middle of its box, in em: the mono font holds 1.025 em over it and
  * 0.275 em under it. Known, not measured: the box's measures on a canvas (`fontBoundingBoxAscent`) come after the
@@ -47,32 +48,31 @@ function paintRibs(
     context.restore();
 }
 
-/** A drawing in pixels this wide, its top left corner at this point, each letter in its colour. */
-function paintPixels(
+/** Flat shapes, each an SVG path in its colour, one of their units this many pixels wide, their top left corner at this
+ * point. */
+function paintShapes(
     context: CanvasRenderingContext2D,
-    rows: Rows,
-    palette: Palette,
-    { x, y, side }: { x: number; y: number; side: number }
+    shapes: readonly { d: string; colour: string }[],
+    { x, y, unit }: { x: number; y: number; unit: number }
 ): void {
     context.save();
     context.translate(x, y);
-    context.scale(side, side);
-    // One path for each colour: no line shows between two of its pixels, leaning as they may
-    for (const [letter, d] of pathsOf(rows)) {
+    context.scale(unit, unit);
+    for (const { d, colour } of shapes) {
         const path = new Path2D(d);
-        context.fillStyle = palette[letter]!;
+        context.fillStyle = colour;
         // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- a canvas, not an array
         context.fill(path);
     }
     context.restore();
 }
 
-/** The colours of its bones, as the page shows them: its crown's characters', gold and its jewels', and those of the
- * letters of its skeleton in pixels. */
+/** The colours of its bones, as the page shows them: its crown's characters', gold and its jewels', and a drawn
+ * skeleton's, by the fish's part and tone. */
 export interface BoneInks {
     gold: string;
     jewel: string;
-    pixels: Palette;
+    shapes: Record<ColouredPart, Record<NonNullable<Paint['tone']> | 'plain', string>>;
 }
 
 /** The crown on the skull, standing on the middle of its foot; drawn once the whole line is, which it stands over. */
@@ -88,8 +88,10 @@ export function paintCrown(
     context.rotate((-lean * Math.PI) / 180);
     if (pixels) {
         const { rows, palette } = pixels;
-        const side = CROWN.pixel * size;
-        paintPixels(context, rows, palette, { x: (-rows[0]!.length / 2) * side, y: -rows.length * side, side });
+        const unit = CROWN.pixel * size;
+        // One path for each colour: no line shows between two of its pixels, leaning as they may
+        const shapes = Array.from(pathsOf(rows), ([letter, d]) => ({ d, colour: palette[letter]! }));
+        paintShapes(context, shapes, { x: (-rows[0]!.length / 2) * unit, y: -rows.length * unit, unit });
     }
     context.font = font(CROWN.font * size);
     context.textAlign = 'center';
@@ -109,7 +111,7 @@ export function charactersOf(bone: Bone): string[] {
     return crownOf(bone)?.marks.map(({ character }) => character) ?? [];
 }
 
-/** Draws what this bone adds to its character, already drawn, or its part of the skeleton in pixels, in its character's
+/** Draws what this bone adds to its character, already drawn, or its part of a drawn skeleton, in its character's
  * place. The eye's light is the glow the whole fish stands on. */
 export function paintBone(
     context: CanvasRenderingContext2D,
@@ -119,9 +121,10 @@ export function paintBone(
     inks: BoneInks
 ): void {
     if (bone.kind === 'rib') paintRibs(context, bone.size, spot, font);
-    if (bone.kind === 'pixels') {
-        const { rows } = bone;
-        const side = spot.wide / rows[0]!.length;
-        paintPixels(context, rows, inks.pixels, { x: spot.x, y: spot.middle - (rows.length / 2) * side, side });
+    if (bone.kind === 'drawing') {
+        const { wide, high, shapes } = bone.drawing;
+        const unit = spot.wide / wide;
+        const coloured = shapes.map(({ d, part, tone }) => ({ d, colour: inks.shapes[part][tone ?? 'plain'] }));
+        paintShapes(context, coloured, { x: spot.x, y: spot.middle - (high / 2) * unit, unit });
     }
 }

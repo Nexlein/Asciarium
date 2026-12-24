@@ -1,29 +1,24 @@
-// The world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per thing that moves, built once with
-// textContent, moved by its transform; a glyph is written only when it changes. A near or middle fish's characters
-// also bend with its body's wave, at twelve places a beat (docs/adr/0026-the-fish-swim-in-twelve-places-a-beat.md).
-// Widths are measured on a canvas: the page's layout is read only on a visitor's action (nameBox, nearest). A fish's
-// line and glow are written here for its card and its row in the list too (paint, glowLike).
-import type { Fish, FishSegment } from '../../../shared/fish.ts';
+// The fish of the world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per fish, built once with
+// textContent, moved by its transform; its line is written again only as it turns round or ends a turn
+// (line-element.ts, turning-line.ts), and the name under it, on the visitor's own and the owner's, stays in the tank.
+// Widths are measured on a canvas: the page's layout is read only on a visitor's action (nameBox, nearest).
+import { turned } from '../../../shared/fish.ts';
+import type { Fish } from '../../../shared/fish.ts';
 import { isOwners, ownersTag } from '../../../shared/owner.ts';
-import { OVERHANG } from '../bounds.ts';
-import type { Member } from '../world/cast.ts';
-import { GLYPHS, MONO } from '../world/glyphs.ts';
-import { glyphElement, writeGlyph } from './glyph-element.ts';
-import { inColour, tint } from './hues.ts';
-import { crownOf } from './king.ts';
-import { headOf, lengthOf, lineOf, textOf } from './line.ts';
-import type { Glyph, Look } from './line.ts';
-import { LAUNCH } from '../world/launch.ts';
-import { PLAIN_SWIM } from '../world/personality.ts';
-import type { Body } from '../world/personality.ts';
-import * as motifs from '../pixel-art/motifs.ts';
-import { motifArt } from '../pixel-art/svg.ts';
-import type { FishDrawer } from '../world/school.ts';
 import { device, screen } from '../screen.ts';
+import type { Member } from '../world/cast.ts';
+import { MONO } from '../world/glyphs.ts';
+import { LAUNCH } from '../world/launch.ts';
+import type { FishDrawer } from '../world/school.ts';
 import { clamp, mouthOpen } from '../world/sim.ts';
-import type { Bubble, Crumb, Depth, Swimmer } from '../world/sim.ts';
-import { poseOf } from '../world/turns.ts';
+import type { Depth, Swimmer } from '../world/sim.ts';
 import type { Turn } from '../world/turns.ts';
+import { headOf, lengthOf } from './line.ts';
+import type { Look } from './line.ts';
+import { glowLike, paint, swimAt, swimmingSegments } from './line-element.ts';
+import { moveTo } from './move.ts';
+import { turnAt, turnCharacters, turnLooks } from './turning-line.ts';
+import type { GlyphLook, TurnCharacters } from './turning-line.ts';
 
 /** A fish's font size on each plane, far to near, in pixels: on a wide screen, on a phone (14 at least there, as
  * docs/adr/0010-accessibility-and-motion.md asks). */
@@ -99,95 +94,6 @@ export function nameShift(left: number, width: number, room: number, overhang: n
     return clamp(shift, -overhang, overhang);
 }
 
-/** Places an element at a point of the tank, in a plane, turned `degrees` about its middle (clockwise above 0). */
-function place(element: HTMLElement, x: number, y: number, degrees = 0): void {
-    const turned = Math.abs(degrees) < 0.05 ? '' : ` rotate(${degrees.toFixed(1)}deg)`;
-    element.style.transform = `translate(${(x + OVERHANG).toFixed(1)}px, ${(y + OVERHANG).toFixed(1)}px)${turned}`;
-}
-
-/** A bubble's look in pixels: a rim as wide as its character is round (GLYPHS.round, two characters a pixel more, up
- * to a most, src/tank/pixel-art/motifs.ts), or sparks once it pops (docs/adr/0032-ascii-and-pixel-art-mixed.md). */
-function bubbleMotif(glyph: string): SVGSVGElement {
-    const size = GLYPHS.round.indexOf(glyph);
-    return motifArt(size < 0 ? motifs.pop(Math.random) : motifs.bubble(Math.floor(size / 2)));
-}
-
-/** Draws things of the world that come and go into `plane`, by id: a span for each new one (`make`), brought up to
- * date (`update`) and moved to its point each frame, gone with its thing. */
-function keyedDrawer<Thing extends { id: number; x: number; y: number }, Shown extends { element: HTMLElement }>(
-    plane: HTMLElement,
-    make: (thing: Thing) => Shown,
-    update: (drawn: Shown, thing: Thing) => void
-): (things: readonly Thing[]) => void {
-    const shown = new Map<number, Shown>();
-    return (things) => {
-        const live = new Set<number>();
-        for (const thing of things) {
-            live.add(thing.id);
-            let drawn = shown.get(thing.id);
-            if (!drawn) {
-                drawn = make(thing);
-                plane.append(drawn.element);
-                shown.set(thing.id, drawn);
-            }
-            update(drawn, thing);
-            place(drawn.element, thing.x, thing.y);
-        }
-        for (const [id, { element }] of shown) {
-            if (live.has(id)) continue;
-            element.remove();
-            shown.delete(id);
-        }
-    };
-}
-
-/** Draws the world's bubbles into `plane`: a span for each, its halo as wide as the bubble's own, its character or
- * motif written as it changes. Each draws whether it shows in characters or in pixels, by the visit's share of
- * pixels. */
-export function bubbleDrawer(plane: HTMLElement, pixelShare: number): (bubbles: readonly Bubble[]) => void {
-    return keyedDrawer<Bubble, { element: HTMLElement; glyph: string; pixels: boolean }>(
-        plane,
-        (bubble) => {
-            const element = document.createElement('span');
-            element.className = 'bubble';
-            element.classList.toggle('bubble-marked', bubble.marked);
-            element.classList.toggle('bubble-gold', bubble.gold);
-            element.style.setProperty('--glow', bubble.glow.toFixed(2));
-            return { element, glyph: '', pixels: Math.random() < pixelShare };
-        },
-        (drawn, bubble) => {
-            if (drawn.glyph === bubble.glyph) return;
-            if (drawn.pixels) drawn.element.replaceChildren(bubbleMotif(bubble.glyph));
-            else drawn.element.textContent = bubble.glyph;
-            drawn.glyph = bubble.glyph;
-        }
-    );
-}
-
-/** Draws the world's crumbs into `plane` (docs/adr/0038-feeding-the-fish.md): a span for each, its middle on the
- * crumb's point, faded as it fades on the sand. Each draws whether it shows in characters, as big as its crumb, or in
- * pixels, by the visit's share of pixels. */
-export function crumbDrawer(plane: HTMLElement, pixelShare: number): (crumbs: readonly Crumb[]) => void {
-    return keyedDrawer<Crumb, { element: HTMLElement; opacity: number }>(
-        plane,
-        (crumb) => {
-            const element = document.createElement('span');
-            element.className = 'crumb';
-            if (Math.random() < pixelShare) element.replaceChildren(motifArt(motifs.crumb(Math.random)));
-            else {
-                element.textContent = crumb.glyph;
-                element.style.setProperty('--size', crumb.size.toFixed(2));
-            }
-            return { element, opacity: 1 };
-        },
-        (drawn, crumb) => {
-            if (drawn.opacity === crumb.opacity) return;
-            drawn.element.style.opacity = crumb.opacity.toFixed(2);
-            drawn.opacity = crumb.opacity;
-        }
-    );
-}
-
 /** A fish's font size on this screen, on its plane: its height too (line-height 1). */
 export function fishSize(depth: Depth): number {
     return FISH_SIZE[screen()][depth];
@@ -203,231 +109,6 @@ export function lineWidth(fish: Look, depth: Depth): number {
 export function nameOverhang(member: Pick<Member, 'fish' | 'depth' | 'own'>): number {
     const { fish, depth } = member;
     return isNamed(member) ? Math.max(nameWidth(fish) - lineWidth(fish, depth), 0) : 0;
-}
-
-/** A span for a run of one colour of a fish's line, tinted with its hue (hues.ts). */
-function partIn(colour: FishSegment['colour']): HTMLElement {
-    const part = document.createElement('span');
-    inColour(part, colour);
-    return part;
-}
-
-/** Writes the fish's line facing its way: one span per run of one colour. Its parts are enough: a fish being made has
- * no number yet. */
-export function paint(line: HTMLElement, fish: Look, facing: 'right' | 'left'): void {
-    line.replaceChildren(
-        ...lineOf(fish, facing).map(({ glyphs, colour }) => {
-            const part = partIn(colour);
-            if (glyphs.some(({ bone }) => bone)) part.append(...glyphs.map(glyphElement));
-            else part.textContent = textOf(glyphs);
-            return part;
-        })
-    );
-}
-
-/** How many characters from the head the one at `at` of a line of `count` is. */
-const placeFromHead = (at: number, count: number, facing: 'right' | 'left') =>
-    facing === 'right' ? count - 1 - at : at;
-
-/** How the character at `at` of a swimming fish's `count` moves in its body's wave (.fish-glyph in
- * src/styles/tank/creatures.css): its share of the wave's sway, from the body's `head` at the head to 1 at the tail,
- * and how far behind the head it beats, in radians, a wave every `span` characters. A head of several characters
- * (`head`) moves in one piece, as the last of them. */
-export function waveOf(
-    at: number,
-    count: number,
-    facing: 'right' | 'left',
-    body: Body = PLAIN_SWIM.body,
-    head = 1
-): { reach: number; lag: number } {
-    const fromHead = Math.max(placeFromHead(at, count, facing), head - 1);
-    const share = count > 1 ? fromHead / (count - 1) : 0;
-    return { reach: body.head + (1 - body.head) * share ** body.growth, lag: (fromHead * 2 * Math.PI) / body.span };
-}
-
-/** A character's advance in the mono font, in em (IBM Plex Mono's, its fallbacks' about as wide). A wave leans a
- * character at most `most` degrees, a fish of `full` characters or more as far as its wave's slope, a shorter one
- * less: on a few characters, leaning reads as italics. */
-const LEAN = { advance: 0.6, most: 15, full: 10 } as const;
-
-/** How steep a body's wave is at its steepest, at the tail: its sway over a wave's length. */
-const slopeOf = ({ sway, span }: Body): number => (sway * 2 * Math.PI) / span / LEAN.advance;
-
-/** How steep the part of a drawing at `at` of a line of `count` bends with its body's wave, at the wave's steepest
- * (.bone-pixels in src/styles/tank/king.css); a head of several characters, in one piece, bends nowhere. */
-export function bendOf(at: number, count: number, facing: 'right' | 'left', body: Body, head: number): number {
-    return placeFromHead(at, count, facing) < head ? 0 : slopeOf(body) * waveOf(at, count, facing, body, head).reach;
-}
-
-/** How far the tail's character of a fish of `count` leans with its body's wave, at the wave's steepest, in degrees:
- * as its slope, its sway over a wave's length. Facing left, the other way. */
-export function leanOf(body: Body, count: number, facing: 'right' | 'left'): number {
-    const lean = Math.min((Math.atan(slopeOf(body)) * 180) / Math.PI, LEAN.most) * Math.min(count / LEAN.full, 1);
-    return facing === 'right' ? lean : -lean;
-}
-
-/** A swimming fish's runs of one colour (line.ts), a span each, with a span per character, each with its place in
- * its body's wave; `line`, which is to hold them, takes the wave's sway and lean. The parts of a skeleton in pixels
- * bend with it, if the line `bends`. The maker puts each run in a control of its own (maker-stage.ts). */
-export function swimmingSegments(
-    line: HTMLElement,
-    fish: Look,
-    facing: 'right' | 'left',
-    body: Body = PLAIN_SWIM.body,
-    bends = true
-): HTMLElement[] {
-    const count = lengthOf(fish);
-    const head = headOf(fish);
-    line.style.setProperty('--sway', `${body.sway.toFixed(3)}em`);
-    line.style.setProperty('--lean', `${leanOf(body, count, facing).toFixed(2)}deg`);
-    let at = 0;
-    return lineOf(fish, facing).map(({ glyphs, colour }) => {
-        const part = partIn(colour);
-        for (const glyph of glyphs) {
-            const element = glyphElement(glyph);
-            const { reach, lag } = waveOf(at, count, facing, body, head);
-            element.style.setProperty('--reach', reach.toFixed(3));
-            element.style.setProperty('--lag', lag.toFixed(3));
-            if (bends && glyph.bone?.kind === 'pixels')
-                element.style.setProperty('--slope', bendOf(at, count, facing, body, head).toFixed(3));
-            part.append(element);
-            at += 1;
-        }
-        return part;
-    });
-}
-
-/** Writes a swimming fish's line, as paint, with a span per character, each with its place in its body's wave. */
-function paintSwimming(line: HTMLElement, fish: Look, facing: 'right' | 'left', body: Body, bends: boolean): void {
-    line.replaceChildren(...swimmingSegments(line, fish, facing, body, bends));
-}
-
-/** How many places a beat of the wave is drawn at: a line bent anew is painted again, so it bends at each place,
- * not at each frame. A wave of about a pixel shows no steps. */
-const BEAT_PLACES = 12;
-
-/** Where a swimming fish's body's wave is drawn, its `beat` (radians, world/sim/swim.ts) taken back to the last of its
- * places in the beat: radians from 0 to a full beat. */
-export function beatPlace(beat: number): number {
-    const step = (2 * Math.PI) / BEAT_PLACES;
-    return (Math.floor(beat / step) % BEAT_PLACES) * step;
-}
-
-/** How much of its sway a fish's body waves: `rest` of it at rest, `gain` more for each time its cruise it swims, kept
- * within `bounds`. */
-const SWING = { rest: 0.3, gain: 0.7, bounds: [0.3, 1.3] } as const;
-
-/** How much of its sway a fish's body waves at this pace: a gentle wave at rest and as it glides, more as it darts,
- * in steps of a tenth (`swimAt`). */
-export function swingOf(pace: number): number {
-    return Math.round(clamp(SWING.rest + SWING.gain * pace, ...SWING.bounds) * 10) / 10;
-}
-
-/** Bends a swimming fish's line where its body's wave is drawn (beatPlace), each character following (.fish-glyph
- * in src/styles/tank/creatures.css), as far as it swims now (`swingOf` its pace): written as the wave moves to its next
- * place only, so the swing paints the line no more often than the wave does. */
-export function swimAt(line: HTMLElement, beat: number, pace: number): void {
-    const bend = beatPlace(beat).toFixed(3);
-    if (line.style.getPropertyValue('--beat') === bend) return;
-    line.style.setProperty('--beat', bend);
-    line.style.setProperty('--swing', swingOf(pace).toFixed(1));
-}
-
-/** A character of a turning fish, in its part's colour. */
-type TurnCharacter = Glyph & { colour: FishSegment['colour'] };
-
-/** A fish's characters from its head: as it faces now, and as it will face round. */
-export interface TurnCharacters {
-    now: readonly TurnCharacter[];
-    turned: readonly TurnCharacter[];
-}
-
-export function turnCharacters(fish: Look, facing: 'right' | 'left'): TurnCharacters {
-    const fromHead = (way: 'right' | 'left') => {
-        const line = lineOf(fish, way).flatMap(({ glyphs, colour }) => glyphs.map((glyph) => ({ ...glyph, colour })));
-        return way === 'right' ? line.toReversed() : line;
-    };
-    return { now: fromHead(facing), turned: fromHead(facing === 'right' ? 'left' : 'right') };
-}
-
-/** A character of a turning fish as drawn: moved from its place in the line (pixels: across the screen, down), scaled,
- * behind the others (-2), level (0) or in front (2), one more with the crown on, the character shown there in its
- * part's colour, with its bone unless it is scrambled, hazed into the water and glowing, each from 0 to 1. */
-export interface GlyphLook {
-    x: number;
-    y: number;
-    scaleX: number;
-    scaleY: number;
-    layer: number;
-    glyph: Glyph;
-    colour: FishSegment['colour'];
-    haze: number;
-    flash: number;
-}
-
-/** How finely a turning character's haze and glow are drawn: each new step paints it again, a move does not. */
-const HAZE_STEPS = 20;
-const FLASH_STEPS = 10;
-
-/** Each character of a fish `seconds` into its turn (turns.ts), from left to right as its line is written facing its
- * way. */
-export function turnLooks(
-    characters: TurnCharacters,
-    facing: 'right' | 'left',
-    turn: Turn,
-    seconds: number
-): GlyphLook[] {
-    const way = facing === 'right' ? 1 : -1;
-    return Array.from({ length: turn.count }, (_unused, at) => {
-        const pose = poseOf(turn, facing === 'right' ? turn.count - 1 - at : at, seconds);
-        const shown = (pose.turned ? characters.turned : characters.now)[pose.shown]!;
-        const glyph: Glyph = pose.noise === undefined ? shown : { character: pose.noise };
-        return {
-            x: way * pose.dx,
-            y: pose.dy,
-            scaleX: pose.scaleX,
-            scaleY: pose.scaleY,
-            // Its crown over the rest of its skull (.fish-crowned in src/styles/tank/king.css)
-            layer: Math.sign(Math.round(pose.depth * 4)) * 2 + (glyph.bone && crownOf(glyph.bone) ? 1 : 0),
-            glyph,
-            colour: shown.colour,
-            haze: Math.round(pose.haze * HAZE_STEPS) / HAZE_STEPS,
-            flash: Math.round(pose.flash * FLASH_STEPS) / FLASH_STEPS
-        };
-    });
-}
-
-/** Writes each character of a turning fish's line as `looks` say (.fish-turning in src/styles/tank/creatures.css), only
- * what changed since `before`: a character is a part of its own, so it may take another's colour. */
-function turnAt(glyphs: readonly HTMLElement[], looks: readonly GlyphLook[], before: readonly GlyphLook[]): void {
-    glyphs.forEach((glyph, at) => {
-        const look = looks[at];
-        const was = before[at];
-        if (!look) return;
-        const { style } = glyph;
-        if (look.x !== was?.x || look.y !== was.y || look.scaleX !== was.scaleX || look.scaleY !== was.scaleY)
-            style.transform = `translate(${look.x.toFixed(2)}px, ${look.y.toFixed(2)}px) scale(${look.scaleX.toFixed(3)}, ${look.scaleY.toFixed(3)})`;
-        if (look.layer !== was?.layer) style.zIndex = String(look.layer);
-        if (look.glyph.character !== was?.glyph.character || look.glyph.bone !== was.glyph.bone)
-            writeGlyph(glyph, look.glyph);
-        if (look.colour !== was?.colour || look.haze !== was?.haze) {
-            inColour(glyph, look.colour);
-            glyph.classList.toggle('fish-hazed', look.haze > 0);
-            style.setProperty('--haze', `${(look.haze * 100).toFixed(1)}%`);
-        }
-        if (look.flash !== was?.flash)
-            style.textShadow = look.flash > 0 ? `0 0 ${(0.4 * look.flash).toFixed(3)}em currentColor` : '';
-    });
-}
-
-/** Gives an element its fish's body colour to glow in: tinted with its hue (hues.ts), or .glow-ink for the text
- * colour; .glow-gold for the owner's. */
-export function glowLike(element: HTMLElement, fish: Look): void {
-    const { body } = fish.colours;
-    const owners = isOwners(fish);
-    element.classList.toggle('glow-gold', owners);
-    element.classList.toggle('glow-ink', body === 'ink' && !owners);
-    if (body !== 'ink') tint(element, body);
 }
 
 interface Drawn {
@@ -601,8 +282,11 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 if (drawn.facing !== facing || drawn.turning?.turn !== turn) {
                     const { body } = swimmer.personality.swim;
                     // A scramble draws each place's part anew, of another place and facing either way: none bends then
+                    const bends = turn?.style !== 'scramble';
                     if (drawn.swims || turn)
-                        paintSwimming(drawn.line, drawn.member.fish, facing, body, turn?.style !== 'scramble');
+                        drawn.line.replaceChildren(
+                            ...swimmingSegments(drawn.line, drawn.member.fish, facing, body, bends)
+                        );
                     else paint(drawn.line, drawn.member.fish, facing);
                     drawn.element.classList.toggle('fish-turning', turn !== undefined);
                     drawn.facing = facing;
@@ -626,7 +310,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                     const mouth = facing === 'right' ? glyphs[glyphs.length - 1] : glyphs[0];
                     // Its character alone, before the bone it may carry: a skeleton in pixels drops its jaw
                     const text = mouth?.firstChild;
-                    if (text) text.nodeValue = text.nodeValue === '>' ? '<' : '>';
+                    if (text) text.nodeValue = turned(text.nodeValue ?? '');
                     drawn.line.classList.toggle('fish-gulping', open);
                     drawn.open = open;
                 }
@@ -645,7 +329,12 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                     drawn.opacity = seen;
                 }
                 // Nose up as it climbs: turned the other way round facing left
-                place(drawn.element, swimmer.x, swimmer.y, swimmer.facing === 'right' ? -swimmer.pitch : swimmer.pitch);
+                moveTo(
+                    drawn.element,
+                    swimmer.x,
+                    swimmer.y,
+                    swimmer.facing === 'right' ? -swimmer.pitch : swimmer.pitch
+                );
                 if (!drawn.name) continue;
                 // Centred under its fish, the name moves along by a wall so it stays in the tank, as far as it
                 // overhangs its fish; written on a change

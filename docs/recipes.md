@@ -2,17 +2,18 @@
 
 Small changes, step by step. Each recipe names the files to touch and the checks that fail until it is done. A recipe that changes a decision ends with a new ADR: the one it changes becomes "Superseded by NNNN, partly" ([ADR 0000](adr/0000-record-decisions.md), [ADR 0016](adr/0016-errata-in-accepted-adrs.md)); the owner decides.
 
-| Recipe                                                  | For                                                         |
-| ------------------------------------------------------- | ----------------------------------------------------------- |
-| [Add a shape to a part](#add-a-shape-to-a-part)         | a tail, a body, an eye or a size                            |
-| [Add a new part](#add-a-new-part)                       | a part with its own list, such as a fin                     |
-| [Add a kind of link](#add-a-kind-of-link)               | a site a fish may link to, searchable or not                |
-| [Retune a limit](#retune-a-limit)                       | a limit, a wait or a cache                                  |
-| [Add a piece to the seabed](#add-a-piece-to-the-seabed) | a piece in characters or in pixels, still or alive, or sand |
-| [Add a way in or out](#add-a-way-in-or-out)             | how a fish goes into the water or leaves it                 |
-| [Add a page or a string](#add-a-page-or-a-string)       | a template, or words in both languages                      |
-| [Add a theme](#add-a-theme)                             | a third theme beside Midnight and Daylight                  |
-| [Add a language](#add-a-language)                       | not supported                                               |
+| Recipe                                                             | For                                                         |
+| ------------------------------------------------------------------ | ----------------------------------------------------------- |
+| [Add a shape to a part](#add-a-shape-to-a-part)                    | a tail, a body, an eye or a size                            |
+| [Add a new part](#add-a-new-part)                                  | a part with its own list, such as a fin                     |
+| [Add a kind of link](#add-a-kind-of-link)                          | a site a fish may link to, searchable or not                |
+| [Retune a limit](#retune-a-limit)                                  | a limit, a wait or a cache                                  |
+| [Add a piece to the seabed](#add-a-piece-to-the-seabed)            | a piece in characters or in pixels, still or alive, or sand |
+| [Add a way in or out](#add-a-way-in-or-out)                        | how a fish goes into the water or leaves it                 |
+| [Add a style to the owner's fish](#add-a-style-to-the-owners-fish) | another way to draw his skeleton                            |
+| [Add a page or a string](#add-a-page-or-a-string)                  | a template, or words in both languages                      |
+| [Add a theme](#add-a-theme)                                        | a third theme beside Midnight and Daylight                  |
+| [Add a language](#add-a-language)                                  | not supported                                               |
 
 ## Add a shape to a part
 
@@ -128,6 +129,22 @@ How a fish goes into the water or leaves it ([Ways in and out](design.md#ways-in
 | Exit: a fish swapped out                 | `src/tank/world/exits.ts`: its weight in `EXIT.ways`, `planExit`                                                                                                                                                    | in `src/tank/world/sim/leaving.ts`, its case in `Exit`, `leaveBy`, and `isOut` past a wall; its motion in `swim.ts` and `place.ts`; the fade in `school.ts`                                                                                                                           | `exits.test.ts`, `leaving.test.ts`, `seeds.test.ts`, `e2e/tank-swap.spec.ts`                              |
 
 A way under way is the swimmer's own state: `Swimmer.exit` (out) and `Swimmer.dive` (down or up) in `src/tank/world/sim/types.ts`, a case each for a new one. Held still, every way ends at once: `settleWorld` (`src/tank/world/sim/world.ts`) must end the new one too. `seeds.test.ts` goes over every way in and out by hand: add the new one there. Then the table in [Ways in and out](design.md#ways-in-and-out).
+
+## Add a style to the owner's fish
+
+His fish draws one of `STYLES` each time it comes ([ADR 0069](adr/0069-the-owner-s-fish-in-several-styles.md)). A style gives a bone to each character of its line; the wave, the half-turns, the card, the list and the picture need nothing more.
+
+1. `src/tank/draw/skeleton.ts`, or a file beside it: what draws it, from `random` and the ribs' lengths: a `Drawing` for each character (flat shapes, each an SVG path in the colour of a part, lighter, darker or thin), and the crown's foot. The spine crosses the middle of the drawing's height at each side of a cell, so it runs on from one character to the next.
+2. `src/tank/draw/king.ts`: its entry in `STYLES`.
+3. `src/styles/tank/king.css`: what sets it apart. Shapes keep the crisp edges of pixels (`shape-rendering`) until then.
+4. `e2e/tank.ts`: its draw in `KING`. A style more moves the others' draws too: find each again.
+5. `docs/design.md`: the owner's fish; `docs/checks.md`: its test file, if it has one.
+
+| Fails until done             | Why                                                                        |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `src/tank/draw/line.test.ts` | the styles come as often as one another, each with its bones and its crown |
+| `npm run test:e2e`, his fish | a draw of `KING` names another style                                       |
+| `npm run test:visual`        | the baselines show the draws of before                                     |
 
 ## Add a page or a string
 

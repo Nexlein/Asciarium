@@ -59,22 +59,22 @@
 }
 
 /* In pixel art (src/tank/draw/skeleton.ts), a part of the drawing in each character's place, as wide as it, its middle
-   row on the line's: the character keeps its room, its ink clear (not its visibility: the drawing, made visible in it,
+   on the line's: the character keeps its room, its ink clear (not its visibility: the drawing, made visible in it,
    would show through a card hidden behind the list). It never leans as it swims, its columns would part: it bends
-   (.bone-pixels). Swimming left, its mirror */
-.fish-glyph[data-bone='pixels'] {
+   (.bone-drawing). Swimming left, its mirror */
+.fish-glyph[data-bone='drawing'] {
     text-shadow: none;
     rotate: none;
     -webkit-text-fill-color: transparent;
 }
 
-.fish-glyph[data-bone='pixels'] > * {
+.fish-glyph[data-bone='drawing'] > * {
     -webkit-text-fill-color: currentColor;
 }
 
-/* Each part bends with the slope of its body's wave at its place (--slope, bendOf in src/tank/draw/render.ts), so the
-   spine runs on from one to the next; the skull, in one piece, does not */
-.bone-pixels {
+/* Each part bends with the slope of its body's wave at its place (--slope, bendOf in src/tank/draw/line-element.ts), so
+   the spine runs on from one to the next; the skull, in one piece, does not */
+.bone-drawing {
     position: absolute;
     top: 50%;
     left: 0;
@@ -86,7 +86,7 @@
     shape-rendering: crispEdges;
 }
 
-.still .bone-pixels {
+.still .bone-drawing {
     transform: none;
 }
 
@@ -95,24 +95,24 @@
     translate: 0 1px;
 }
 
-[data-facing='left'] > .bone-pixels {
+[data-facing='left'] > .bone-drawing {
     scale: -1 1;
 }
 
 /* Each character of a turning fish is a layer of its own, its sides between two pixels of the screen: a hair wider, no
    water shows between two of them */
-.fish-turning .bone-pixels {
+.fish-turning .bone-drawing {
     left: -0.3px;
     width: calc(100% + 0.6px);
 }
 
-.fish-hazed > .bone-pixels > path {
+.fish-hazed > .bone-drawing > path {
     color: color-mix(in oklab, var(--tone) calc(100% - var(--haze)), var(--water-deep));
 }
 
 /* The crown on the skull, drawn anew at each visit (src/tank/draw/crown.ts): a point, the middle of its foot, which its
    pieces stand on, leaning back. Swimming left, it leans the other way. Its character stands over the rest of the
-   skull: each is a layer of its own as it swims, and as it turns (GlyphLook.layer in src/tank/draw/render.ts) */
+   skull: each is a layer of its own as it swims, and as it turns (GlyphLook.layer in src/tank/draw/turning-line.ts) */
 .fish-crowned {
     z-index: 1;
 }
@@ -272,17 +272,17 @@
         fill: CanvasText;
     }
 
-    .bone-pixels > path,
-    .fish-hazed > .bone-pixels > path {
+    .bone-drawing > path,
+    .fish-hazed > .bone-drawing > path {
         color: CanvasText;
     }
 
     /* Its lights a step from the crown, which would melt into the skull; its eye alone in its socket */
-    .bone-pixels > .motif-light {
+    .bone-drawing > .motif-light {
         fill: color-mix(in oklab, CanvasText 60%, Canvas);
     }
 
-    .bone-pixels > .motif-glow {
+    .bone-drawing > .motif-glow {
         fill: none;
     }
 

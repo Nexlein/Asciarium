@@ -139,7 +139,7 @@ describe('the values written in TypeScript and in CSS', () => {
         expect(rule(king, '.crown')).toMatchObject({ top: 'var(--down)', left: along, rotate: `calc(-1 * ${back})` });
         const left = "[data-facing='left']";
         expect(rule(king, `${left} > .crown`)).toEqual({ left: `calc(100% - ${along})`, rotate: back });
-        expect(rule(king, `${left} > .bone-pixels`)).toEqual({ scale: '-1 1' });
+        expect(rule(king, `${left} > .bone-drawing`)).toEqual({ scale: '-1 1' });
         // Over the rest of the skull, whichever way it faces: on the character, whose own layer would hold a crown's
         expect(rule(king, '.fish-crowned')).toEqual({ 'z-index': '1' });
     });
@@ -150,13 +150,13 @@ describe('the values written in TypeScript and in CSS', () => {
         expect(rule(creatures, '.fish-glyph').translate).toBe(
             `0 calc(var(--sway) * ${swing} * var(--reach) * sin(${wave}))`
         );
-        expect(rule(king, '.bone-pixels').transform).toBe(`skewY(atan(calc(var(--slope) * ${swing} * cos(${wave}))))`);
+        expect(rule(king, '.bone-drawing').transform).toBe(`skewY(atan(calc(var(--slope) * ${swing} * cos(${wave}))))`);
         // Straight with its characters: under the pause, and under reduced motion
         expect(rule(creatures, '.still .fish-glyph')).toEqual({ translate: 'none', rotate: 'none' });
-        expect(rule(king, '.still .bone-pixels')).toEqual({ transform: 'none' });
+        expect(rule(king, '.still .bone-drawing')).toEqual({ transform: 'none' });
         const reduced = blocks(last, '@media (prefers-reduced-motion: reduce)');
         expect(rule(reduced, '.fish-glyph')).toEqual({ translate: 'none', rotate: 'none' });
-        expect(rule(reduced, '.bone-pixels')).toEqual({ transform: 'none' });
+        expect(rule(reduced, '.bone-drawing')).toEqual({ transform: 'none' });
     });
 
     it("tone the skeleton of the owner's fish in pixels as TONED does on his picture", () => {

@@ -17,7 +17,7 @@ export interface Mix {
  * the share of its parts in pixels from `parts`. */
 const DRAWN = { pixel: [0.3, 0.7], mixed: [0.1, 0.35], parts: [0.3, 1] } as const;
 
-/** No pixels and nothing mixed: the page's own drawing, as without JavaScript. */
+/** No pixels and nothing mixed: for the tests that look at the characters alone. */
 export const ASCII_ONLY: Mix = { pixel: 0, mixed: 0 };
 
 /** Sets the mix's sequence apart from any other drawn from the same seed. */

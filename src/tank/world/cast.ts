@@ -8,7 +8,8 @@ import { drawOne, drawUpTo, drawWeighted } from './chance.ts';
 import type { Depth } from './sim.ts';
 
 /** A fish as it swims here: the owner's with a number drawn anew each time it comes, which its style, its bones and its
- * crown are drawn from (kingOf, src/tank/draw/king.ts): the tank, its card, the list and its picture show the same. */
+ * crown are drawn from (kingOf, src/tank/draw/king.ts), so the tank, its card, the list and its picture show the same,
+ * and its ways too (personalityOf, personality.ts). */
 export type Dressed = Fish & { dress?: number | undefined };
 
 export interface Member {

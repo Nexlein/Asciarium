@@ -175,7 +175,7 @@ export const WAY = { in: 0.2, swim: 0.5, dive: 0.8 } as const;
  * draws, or in what order, may ask for another draw. */
 export const KING = {
     characters: { draw: 0.5, bone: 'rib' },
-    pixels: { draw: 0.4, bone: 'pixels' }
+    pixels: { draw: 0.4, bone: 'drawing' }
 } as const;
 
 /** WCAG 1.4.12's text spacing, as a visitor's own style sheet sets it. */

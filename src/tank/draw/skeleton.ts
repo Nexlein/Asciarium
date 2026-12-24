@@ -2,18 +2,31 @@
 // its characters make (king.ts), over the same cells, so it swims, turns and is laid out as they are. Drawn from rules
 // and ranges (docs/adr/0030-the-decor-is-generated-from-rules.md): visits seldom show the same bones. Pure: no page.
 import type { ColouredPart } from '../../../shared/fish.ts';
-import { clear } from '../pixel-art/rows.ts';
+import { clear, pathsOf } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';
 import { drawCount, drawOne, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import type { Foot } from './crown.ts';
 
-/** What a letter of the drawing is painted with: the colour of one of the fish's parts, plain, lighter or darker, or
- * thin, the light its eye throws in its socket (.motif-light, .motif-dark and .motif-glow in
- * src/styles/tank/creatures.css); `jaw`, a pixel of its lower jaw, which drops as it eats. */
-export const LETTERS: Readonly<
-    Record<string, { part: ColouredPart; tone?: 'light' | 'dark' | 'glow'; jaw?: boolean }>
-> = {
+/** What a shape is painted with: the colour of one of the fish's parts, plain, lighter or darker, or thin, the light
+ * its eye throws in its socket (.motif-light, .motif-dark and .motif-glow in src/styles/tank/creatures.css); `jaw`, a
+ * piece of its lower jaw, which drops as it eats. */
+export interface Paint {
+    part: ColouredPart;
+    tone?: 'light' | 'dark' | 'glow';
+    jaw?: boolean;
+}
+
+/** A character's part of a drawing, `wide` by `high` of its own units: flat shapes, each an SVG path, in the order they
+ * are painted. The page (glyph-element.ts) and the picture (src/tank/card/king-picture.ts) draw any. */
+export interface Drawing {
+    wide: number;
+    high: number;
+    shapes: readonly (Paint & { d: string })[];
+}
+
+/** What each letter of the skeleton's rows is painted with. */
+export const LETTERS: Readonly<Record<string, Paint>> = {
     b: { part: 'body' },
     l: { part: 'body', tone: 'light' },
     d: { part: 'body', tone: 'dark' },
@@ -27,7 +40,14 @@ export const LETTERS: Readonly<
     g: { part: 'eye', tone: 'glow' }
 };
 /** The letter of the light in the eye's socket. */
-export const SOCKET = 'g';
+const SOCKET = 'g';
+
+/** These rows as a drawing: a shape for each letter, a square per pixel. */
+export const drawingOf = (rows: Rows): Drawing => ({
+    wide: rows[0]!.length,
+    high: rows.length,
+    shapes: Array.from(pathsOf(rows), ([letter, d]) => ({ d, ...LETTERS[letter]! }))
+});
 
 /** How many pixels wide a character's cell is, and a pixel's side, in em of the line: the mono font's characters are
  * 0.6 em wide. How many pixels high the drawing is, a clear row at its top and its foot, and the row of its spine, its
