@@ -41,7 +41,7 @@ const CAVE = {
     roof: 5,
     shoulder: [0.05, 0.72],
     top: [0.26, 1],
-    stray: 0.07,
+    stray: 0.035,
     dark: [0.82, 0.88],
     deep: 7
 } as const;

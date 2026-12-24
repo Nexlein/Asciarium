@@ -482,7 +482,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Motif, glint, bubble, pop, crumb, stone
   - → tank/world/chance, tank/low-poly/solids
   - ← tank/draw/bubbles-and-crumbs, tank/low-poly/svg, tank/seabed/grid, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs
-- **solids.ts** (257) — Low poly (docs/adr/0075-low-poly.md): a thing as flat faces in space, few and large, and the few solids things are made of, a limb, a cap...
+- **solids.ts** (272) — Low poly (docs/adr/0075-low-poly.md): a thing as flat faces in space, few and large, and the few solids things are made of, a limb, a cap...
   - exports: Point, Face, Solid, clockwise, facesOf, near, Place, placeAt, upFrom, roundAt, moved, quad, ring, cap, overlap, mesh, limb, slice
   - → tank/world/chance
   - ← tank/draw/crown, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/svg, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tests/shapes

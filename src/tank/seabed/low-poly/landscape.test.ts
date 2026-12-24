@@ -10,7 +10,7 @@ const COLUMN = GRID.narrowest;
 /** How many rows high a rock may be over the side of its cave, at its lowest. */
 const LOWEST = 1.9;
 /** How high eyes on a cave's second row reach, in pixels. */
-const EYES = 1.6 * GRID.line;
+const EYES = 1.7 * GRID.line;
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const LIGHTS = [1, 2, 3, 4, 5].map(lightOf);
 /** Rocks of every size, with a cave when they are big enough for one: in characters, and the same cut in facets. */
