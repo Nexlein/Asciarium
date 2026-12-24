@@ -1,6 +1,6 @@
 # ADR 0066: On a phone, the water comes first
 
-- Status: Accepted
+- Status: Superseded by [ADR 0069](0069-the-owner-s-fish-in-several-styles.md), partly: the owner's tag after his name may be under 14 px
 - Date: 2026-12-23
 - Links: supersedes [ADR 0040](0040-a-hint-for-a-first-visit.md), partly; [ADR 0010](0010-accessibility-and-motion.md), [ADR 0018](0018-tank-engine.md); [#167](https://github.com/Nexlein/Asciarium/pull/167)
 
@@ -31,7 +31,7 @@ On every screen:
 
 ## Consequences
 
-- No text is under 14 px, the owner's tag aside (ADR 0010), and every button keeps its 44 px target.
+- No text is under 14 px (ADR 0010), and every button keeps its 44 px target.
 - A browser without `:has()` (Firefox before 121), or larger text, keeps the count in the buttons' row: a second row there, nothing lost.
 - Larger text or a long line under the count can still take most of a phone: the fish keep 160 px of water, partly behind the words then.
 - Tests: `e2e/tank-phone.spec.ts` (the words' share, no fish behind them, a card for every fish touched, whole in the window, the text twice as large, a button that comes in late, a press that counts), `src/tank/bounds.test.ts`, `src/tank/card/card.test.ts`, `src/tank/world/sim/world.test.ts`, and the rocks on the sand in `e2e/tank-seabed.spec.ts`.

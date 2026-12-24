@@ -2,11 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-12-24
-- Links: supersedes [ADR 0068](0068-the-owner-s-fish.md), partly; [ADR 0030](0030-the-decor-is-generated-from-rules.md), [ADR 0032](0032-ascii-and-pixel-art-mixed.md), [ADR 0027](0027-a-fish-turns-round-in-its-own-way.md)
+- Links: supersedes [ADR 0010](0010-accessibility-and-motion.md), [ADR 0066](0066-on-a-phone-the-water-comes-first.md) and [ADR 0068](0068-the-owner-s-fish.md), partly; [ADR 0030](0030-the-decor-is-generated-from-rules.md), [ADR 0032](0032-ascii-and-pixel-art-mixed.md), [ADR 0027](0027-a-fish-turns-round-in-its-own-way.md)
 
 ## Context
 
 The owner wants his fish to be the only one drawn in each of the site's styles: in characters, in pixel art, and in low poly once the site has it. Which one a visitor meets is drawn at random, as for the small creatures of the seabed. [ADR 0068](0068-the-owner-s-fish.md) drew it in characters only.
+
+Its "Owner" tag, written as large as the name it follows ([ADR 0068](0068-the-owner-s-fish.md)), drew the eye before the name did; but no text is under 14 px on a phone ([ADR 0010](0010-accessibility-and-motion.md)).
 
 A fish is a line of characters: its width, its wave, its half-turns, its card and its picture all count on that. A drawing apart would need each of them written again.
 
@@ -24,6 +26,7 @@ The styles share one line of nine characters, and each style says what its chara
 | Its half-turns   | any fish's, but its skull turns in one piece, crown and eye with it, behind the neck it holds to (`head` in `src/tank/world/turns.ts`): cut in three, a skull in pixels came apart. A scramble alone still takes it by characters: it settles them one by one, the skull's last strokes included |
 | Its wave         | each part rises and falls with its character and bends with the wave's slope (`--slope`), so the spine runs on; it never leans, its columns would part. The skull moves as one piece                                                                                                             |
 | Its meals        | its jaw drops a pixel on a crumb, where a mouth in characters is shown the other way round                                                                                                                                                                                                       |
+| Its tag          | in the tank, four fifths of the name it follows (`TAG` in `src/tank/draw/fish-sizes.ts`): under 14 px on a phone, the one text that is, as its card repeats it at 14 px                                                                                                                          |
 
 Not chosen:
 
