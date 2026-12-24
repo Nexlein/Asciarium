@@ -42,14 +42,13 @@ export function framed(
     return { poses: [solid(first), ...others.map(solid)], facing, sinks: sinks * high };
 }
 
-/** These faces, drawn round 0, 0, in a box whose foot has it in its middle: what the page turns or leans
- * them round. */
+/** These faces, drawn up from 0, 0, in a box whose foot has it in its middle, what the page turns or leans them
+ * round; what would hang under it cut flat there. */
 export function rooted(faces: Faces): Solid<Tint> {
     const points = faces.flatMap((face) => face.points);
     const reach = Math.max(...points.map(([x]) => Math.abs(x))) + MARGIN;
-    const top = Math.min(...points.map(([, y]) => y)) - MARGIN;
-    const high = Math.max(...points.map(([, y]) => y)) - top;
-    return { wide: 2 * reach, high, faces: moved(faces, ([x, y, z]) => [x + reach, y - top, z]) };
+    const high = MARGIN - Math.min(...points.map(([, y]) => y));
+    return { wide: 2 * reach, high, faces: moved(faces, ([x, y, z]) => [x + reach, high + Math.min(0, y), z]) };
 }
 
 /** A pose of a model, turned to face the other way or not, without `sunk` of its foot: its box ends there. */

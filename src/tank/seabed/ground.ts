@@ -18,9 +18,9 @@ export interface Ground {
     surface(col: number): number;
     /** The highest thing drawn over `width` columns from `col`: sand, a rock or what stands on it. */
     highest(col: number, width: number): number;
-    /** Draws `sprite` with its bottom row on `row`. Between each line's first and last character it hides what lies
-     * behind, but for the sand line under its water; a cell under the sand line stays sand, unless `buried` lets it
-     * through. */
+    /** Draws `sprite` with its bottom row on `row`. From the first to the last cell of each line that is not water (a
+     * character, or a blank with a class: what is drawn apart from the grid) it hides what lies behind, but for the
+     * sand line under its water; a cell under the sand line stays sand, unless `buried` lets it through. */
     stamp(sprite: Sprite, col: number, row: number, buried?: boolean): void;
     /** Something drawn apart from the grid stands over `width` columns from `col`, its top in this row: what comes
      * after keeps clear of it as of what is stamped. */

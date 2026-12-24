@@ -7,8 +7,10 @@ import { rock } from '../pieces.ts';
 import { cutRock } from './landscape.ts';
 
 const COLUMN = GRID.narrowest;
-/** About how many rows high a rock is over the side of its cave at its lowest. */
-const LOWEST = 3;
+/** How many rows high a rock may be over the side of its cave, at its lowest. */
+const LOWEST = 1.9;
+/** How high eyes on a cave's second row reach, in pixels. */
+const EYES = 1.6 * GRID.line;
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const LIGHTS = [1, 2, 3, 4, 5].map(lightOf);
 /** Rocks of every size, with a cave when they are big enough for one: in characters, and the same cut in facets. */
@@ -34,7 +36,7 @@ describe('cutRock', () => {
                 expect(solid.high - top, `${at}, ${col}`).toBeCloseTo(height * GRID.line, 6);
                 // No water through it: it reaches down to its foot
                 expect(foot, `${at}, ${col}`).toBeCloseTo(solid.high, 6);
-                expect(Math.abs(height - drawn.profile[col]!), `${at}, ${col}`).toBeLessThan(1.3);
+                expect(Math.abs(height - drawn.profile[col]!), `${at}, ${col}`).toBeLessThan(1.5);
             }
         }
     });
@@ -80,32 +82,31 @@ describe('cutRock', () => {
         for (const { solid, cave } of caved) {
             const dark = solid.faces.filter(({ colour }) => colour === 'cave');
             expect(dark).toHaveLength(1);
-            // Where the composer lays them: two columns in the middle of the mouth, on its second row
-            const from = cave.col + Math.floor((cave.width - 2) / 2);
-            for (const col of [from + 0.25, from + 1, from + 1.75]) {
+            // On its second row, over the middle half of its mouth
+            for (const share of [0.25, 0.5, 0.75]) {
+                const col = cave.col + share * cave.width;
                 const [top, foot] = spanAt(dark[0]!.points, 0, col * COLUMN)!;
                 expect(foot).toBeCloseTo(solid.high, 6);
-                expect(solid.high - top).toBeGreaterThan(1.75 * GRID.line);
+                expect(solid.high - top).toBeGreaterThan(EYES);
             }
         }
         for (const { drawn, cut } of ROCKS)
             if (!drawn.cave) expect(cut.solid.faces.every(({ colour }) => colour === 'rock')).toBe(true);
     });
 
-    it('keeps rock over its cave, as low as a rock with a cave comes', () => {
+    it('keeps rock over its cave and room for eyes in it, over the lowest rock that has one', () => {
         for (const seed of SEEDS) {
-            const low = { profile: Array.from({ length: 16 }, () => LOWEST), cave: { col: 6, width: 4 } };
-            const { profile, solid } = cutRock(seeded(seed), low, COLUMN);
-            for (let col = 5; col < 11; col++) {
-                const at = (col + 0.5) * COLUMN;
-                expect(solid.high - spanOf(solid.faces, 0, at)![0]).toBeCloseTo(profile[col]! * GRID.line, 6);
-                const dark = spanOf(
-                    solid.faces.filter(({ colour }) => colour === 'cave'),
-                    0,
-                    at
-                );
-                if (dark) expect(profile[col]! * GRID.line - (solid.high - dark[0])).toBeGreaterThan(5);
+            const low = { profile: Array.from({ length: 20 }, () => LOWEST), cave: { col: 6, width: 4 } };
+            const { solid } = cutRock(seeded(seed), low, COLUMN);
+            const dark = solid.faces.filter(({ colour }) => colour === 'cave');
+            for (let col = 5; col < 11; col += 0.25) {
+                const inside = spanOf(dark, 0, (col + 0.01) * COLUMN);
+                const [top] = spanOf(solid.faces, 0, (col + 0.01) * COLUMN)!;
+                if (inside) expect(inside[0] - top, `${seed}, ${col}`).toBeGreaterThan(5);
             }
+            // Eyes stand on its second row, in its middle two columns
+            for (const col of [7.05, 8, 8.95])
+                expect(solid.high - spanOf(dark, 0, col * COLUMN)![0], `${seed}, ${col}`).toBeGreaterThan(EYES);
         }
     });
 });

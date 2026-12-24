@@ -3,7 +3,7 @@
 // in the far plane, the living things each in an element of their own for src/tank/seabed/life.ts to move, and the
 // sediment under the footer's links. Every style goes through the CSSOM and every character through textContent
 // (docs/architecture.md#rules); the classes are in src/styles/seabed.css.
-import type { Creature, CutRock, Living, Seabed } from './types.ts';
+import type { Creature, Living, Seabed } from './types.ts';
 import { GRID } from './grid.ts';
 import { PLUME_IN, anglesOf, stalk } from './pieces.ts';
 import type { AnemoneShape } from './pieces.ts';
@@ -186,13 +186,19 @@ function stepsOf(look: Look, parent: HTMLElement): [Styled, Styled] {
     return steps;
 }
 
-/** A rock in low poly over its `cols` columns, whatever their width on the page. */
-function rockArt({ solid, paints }: CutRock, cell: number, col: number, row: number, cols: number): SVGSVGElement {
-    const svg = facetArt(solid, paints, 'seabed-facets');
-    svg.setAttribute('width', (cols * cell).toFixed(1));
+/** Draws a rock: in low poly over its columns, whatever their width on the page, or the solid mass under its
+ * characters. */
+function rockOf({ col, row, profile, cut }: Seabed['rocks'][number], parent: HTMLElement, cell: number): void {
+    if (!cut) {
+        const foot = `${GRID.base + row * GRID.line}px`;
+        mass('seabed-rock', parent, cell, col, 0, profile, ROCK_LIFT).style.bottom = foot;
+        return;
+    }
+    const svg = facetArt(cut.solid, cut.paints, 'seabed-facets');
+    svg.setAttribute('width', (profile.length * cell).toFixed(1));
     svg.setAttribute('preserveAspectRatio', 'none');
     stand(svg, cell, col, row);
-    return svg;
+    parent.append(svg);
 }
 
 /** How far a creature roams the way it faces, in pixels. */
@@ -294,11 +300,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
         element: 'look' in living ? swaying(living) : stalkOf(living),
         kind: 'kelp'
     }));
-    for (const { col, row, profile, cut } of seabed.rocks)
-        if (cut) layer.append(rockArt(cut, cell, col, row, profile.length));
-        else
-            mass('seabed-rock', layer, cell, col, 0, profile, ROCK_LIFT).style.bottom =
-                `${GRID.base + row * GRID.line}px`;
+    for (const rock of seabed.rocks) rockOf(rock, layer, cell);
     mass('seabed-ground', layer, cell, 0, GRID.base, seabed.level).style.bottom = '0px';
     fill(placed('pre', 'seabed-grid', layer, cell, 0, 0), seabed.grid);
 

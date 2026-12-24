@@ -5,9 +5,14 @@ import type { Point } from '../src/tank/low-poly/solids.ts';
  * the most of the other coordinate there, if the line crosses it. */
 export function spanAt(points: readonly Point[], line: 0 | 1, at: number): [least: number, most: number] | undefined {
     const turned = points.map(([x, y]) => (line === 0 ? { along: x, across: y } : { along: y, across: x }));
-    const met = turned.flatMap((from, i) => {
-        const to = turned.at((i + 1) % turned.length) ?? from;
-        if (from.along === to.along || at < Math.min(from.along, to.along) || at > Math.max(from.along, to.along))
+    const met = turned.flatMap((to, i) => {
+        const from = turned.at(i - 1);
+        if (
+            !from ||
+            from.along === to.along ||
+            at < Math.min(from.along, to.along) ||
+            at > Math.max(from.along, to.along)
+        )
             return [];
         return [from.across + ((to.across - from.across) * (at - from.along)) / (to.along - from.along)];
     });

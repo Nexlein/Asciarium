@@ -12,7 +12,7 @@ import { motifArt } from '../pixel-art/svg.ts';
 import { screen } from '../screen.ts';
 import { GRID } from '../seabed/grid.ts';
 import { facetArt } from '../low-poly/svg.ts';
-import { kelp as cutKelp } from '../seabed/low-poly/landscape.ts';
+import * as landscape from '../seabed/low-poly/landscape.ts';
 import { tintsOf } from '../seabed/low-poly/tints.ts';
 import { stalk, turns } from '../seabed/pieces.ts';
 import { between, drawCount, within } from '../world/chance.ts';
@@ -93,7 +93,7 @@ function drawStalk(kelp: HTMLElement, random: Random, mix: Mix, rows: number, sc
         kelp.textContent = stalk(rows, turns(random));
         return;
     }
-    const [solid] = cutKelp(random, rows * GRID.line, true).poses;
+    const [solid] = landscape.kelp(random, rows * GRID.line, true).poses;
     const drawn = facetArt(solid, tintsOf(random), 'seabed-facets');
     drawn.setAttribute('width', (solid.wide * scale).toFixed(1));
     drawn.setAttribute('height', (solid.high * scale).toFixed(1));

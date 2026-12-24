@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { spanOf } from '../../../tests/shapes.ts';
 import { OVERHANG } from '../bounds.ts';
 import { seeded } from '../world/chance.ts';
 import { ASCII_ONLY } from '../world/mix.ts';
@@ -614,6 +615,25 @@ describe('composeSeabed', () => {
             }
         }
         expect(pairs).toBeGreaterThan(5);
+    });
+
+    it('lays the eyes of a cave in low poly on its dark, whole', () => {
+        let watched = 0;
+        for (let seed = 1; seed <= 200; seed++) {
+            const { eyes, rocks, column } = floor(WIDE, 'wide', seed, undefined, NO_ASCII);
+            for (const { col, row } of eyes) {
+                const { cut, ...rock } = rocks.find((each) => col > each.col && col < each.col + each.profile.length)!;
+                const dark = cut!.solid.faces.filter(({ colour }) => colour === 'cave');
+                watched++;
+                expect(row).toBe(rock.row + 1);
+                for (const across of [0.1, 1, 1.9]) {
+                    const [top, foot] = spanOf(dark, 0, (col - rock.col + across) * column)!;
+                    expect(cut!.solid.high - foot, `${seed}`).toBeLessThan(GRID.line);
+                    expect(cut!.solid.high - top, `${seed}`).toBeGreaterThan(1.6 * GRID.line);
+                }
+            }
+        }
+        expect(watched).toBeGreaterThan(20);
     });
 
     it('keeps a seahorse clear of what is drawn on the rock beside it', () => {

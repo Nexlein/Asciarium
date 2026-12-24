@@ -252,6 +252,15 @@ describe('the seabed’s low poly models', () => {
         }
     });
 
+    it('grow more blades in the largest tuft of grass than in any of the smallest, not always as many', () => {
+        // As many faces to each blade
+        const [smallest, largest] = [0, 1].map((size) =>
+            SEEDS.map((seed) => grass(seeded(seed), size).poses[0].faces.length)
+        );
+        expect(Math.min(...largest!)).toBeGreaterThan(Math.max(...smallest!));
+        for (const counts of [smallest, largest]) expect(new Set(counts).size).toBeGreaterThan(1);
+    });
+
     it('raise a worm’s plume over a tube as many rows high as told', () => {
         for (const seed of SEEDS)
             for (const rows of [1, 2, 3]) {
@@ -272,9 +281,10 @@ describe('the seabed’s low poly models', () => {
                 const lean = tip!.points[0]![0] - solid.wide / 2;
                 expect(Math.abs(at), `${seed} ${i}`).toBeLessThan(body.wide / 2);
                 if (Math.abs(angles[i]!) > 8) expect(Math.sign(lean), `${seed} ${i}`).toBe(Math.sign(angles[i]!));
-                // Its foot in the middle of its box's foot
-                const feet = solid.faces.flatMap(({ points }) => points).filter(([, y]) => y > solid.high - 1);
-                expect(feet.length, `${seed} ${i}`).toBeGreaterThan(0);
+                // Its foot, from side to side, over the middle of its box's: what the page turns it round
+                const [left, right] = spanOf(solid.faces, 1, solid.high - 0.01)!;
+                expect(left, `${seed} ${i}`).toBeLessThan(solid.wide / 2 + 0.1);
+                expect(right, `${seed} ${i}`).toBeGreaterThan(solid.wide / 2 - 0.1);
             });
         }
     });

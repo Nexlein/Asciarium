@@ -2,9 +2,7 @@
 // and moves it (draw.ts, life.ts): types only, so none of them imports another for its types. Pure: no page.
 import type { CellMotif, Sprite } from './grid.ts';
 import type { AnemoneShape } from './pieces.ts';
-import type { Look, Paints } from './looks.ts';
-import type { Solid } from '../low-poly/solids.ts';
-import type { Tint } from './low-poly/tints.ts';
+import type { Look, Painted } from './looks.ts';
 import type { AnemoneDrawing } from './twins.ts';
 
 /** Something alive: where it stands (its foot, in columns and rows from the grid's foot), whether it moves, and its
@@ -28,12 +26,6 @@ interface PosedMotif {
     shut: CellMotif;
 }
 
-/** A rock in low poly, and its colours. */
-export interface CutRock {
-    solid: Solid<Tint>;
-    paints: Paints;
-}
-
 export interface Seabed {
     cols: number;
     /** How wide a column is taken to be, in pixels, for sizing what is drawn: the page's, or narrower. */
@@ -48,7 +40,7 @@ export interface Seabed {
     scenes: { col: number; width: number }[];
     /** Each rock's foot and height at each of its columns: the solid mass under its characters, or, `cut`, the whole of
      * it in low poly, its colours with it. */
-    rocks: { col: number; row: number; profile: number[]; cut?: CutRock }[];
+    rocks: { col: number; row: number; profile: number[]; cut?: Painted }[];
     /** Kelp, some of it further back and darker: how high in rows and the characters it winds with, or in low poly. */
     kelp: ((Living & { height: number; far: boolean; turns: string }) | Creature)[];
     /** Anemones, each in its hues and shape, drawn in one of its styles. */

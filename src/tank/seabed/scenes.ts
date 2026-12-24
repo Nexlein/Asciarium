@@ -7,7 +7,7 @@ import { clamp } from '../world/sim.ts';
 import { drawCount, drawOne, drawUpTo, seeded, shuffled, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import type { Budget } from './budget.ts';
-import type { Creature, CutRock, Seabed } from './types.ts';
+import type { Creature, Seabed } from './types.ts';
 import { GRID, hasClass, space, tinted, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import type { Ground } from './ground.ts';
@@ -15,7 +15,7 @@ import { GLYPHS, glyph } from '../world/glyphs.ts';
 import { partsOf, pixelParts } from '../world/mix.ts';
 import type { Style, Styler } from '../world/mix.ts';
 import * as models from './low-poly/garden.ts';
-import { cutRock, grass as cutGrass, kelp } from './low-poly/landscape.ts';
+import * as landscape from './low-poly/landscape.ts';
 import type { Model } from './low-poly/model.ts';
 import * as facetMotifs from './low-poly/motifs.ts';
 import { tintsOf } from './low-poly/tints.ts';
@@ -36,7 +36,7 @@ import {
 } from './pieces.ts';
 import type { Flowers, Rock } from './pieces.ts';
 import { ROAM, cellsOf, dress } from './looks.ts';
-import type { Paints, Thing } from './looks.ts';
+import type { Painted, Paints, Thing } from './looks.ts';
 import type { Figure } from './pixels.ts';
 import { drawThing } from './things.ts';
 import type { Kind } from './things.ts';
@@ -152,11 +152,14 @@ function worms(lay: Lay, col: number, count: number): void {
     }
 }
 
+/** Where a model stands for its middle to be over this column's, over columns `column` pixels wide. */
+const centred = ({ poses }: Model, col: number, column: number) => col + (1 - poses[0].wide / column) / 2;
+
 /** A worm in low poly, tube and plume, its middle over this column's. */
 function wormOn(lay: Lay, col: number, foot: number, worm: Model): void {
     const { ground, seabed } = lay;
     const wide = worm.poses[0].wide / seabed.column;
-    const at = col + (1 - wide) / 2;
+    const at = centred(worm, col, seabed.column);
     // Its plume reaches over the columns beside it
     const first = Math.floor(at);
     ground.cover(first, Math.ceil(at + wide) - first, foot + cellsOf(worm, seabed.column).rows);
@@ -201,7 +204,7 @@ function seaFlowers(lay: Lay, size: number): Flowers | Thing {
 function tuft(lay: Lay, size: number): Part {
     const random = own(lay);
     const { ground, seabed } = lay;
-    if (lay.style(['ascii', 'facets']) === 'facets') return creature(lay, cutGrass(random, size), seabed.grass);
+    if (lay.style(['ascii', 'facets']) === 'facets') return creature(lay, landscape.grass(random, size), seabed.grass);
     const sprite = grass(random, size);
     const width = widthOf(sprite);
     return {
@@ -358,12 +361,12 @@ function perch({ ground, seabed, paint }: Lay, piece: Sprite | Thing, peak: numb
     seabed.props.push({ col, row, look: dress(piece, paint) });
 }
 
-/** A rock in characters over a solid mass; or in low poly, whole, which on the grid takes the room its characters would
- * and shows none, in these colours. */
-function boulder(lay: Lay, paints: Paints | undefined, size: number, cave: boolean): Rock & { cut?: CutRock } {
+/** A rock in characters over a solid mass; or, in these colours, in low poly, whole: on the grid it takes the room of
+ * what is drawn, blank. */
+function boulder(lay: Lay, paints: Paints | undefined, size: number, cave: boolean): Rock & { cut?: Painted } {
     const drawn = rock(lay.random, size, cave);
     if (!paints) return drawn;
-    const { profile, solid } = cutRock(lay.twin, drawn, lay.seabed.column);
+    const { profile, solid } = landscape.cutRock(lay.twin, drawn, lay.seabed.column);
     const rows = Math.floor(Math.max(...profile)) + 1;
     const sprite = Array.from({ length: rows }, (_, row) =>
         profile.map((height) => (rows - 1 - row <= height ? { ch: ' ', cls: 'rock-cut' } : space()))
@@ -387,14 +390,14 @@ function layRock(
 function growKelp(lay: Lay, col: number, row: number, height: number): void {
     const { random, budget, seabed } = lay;
     const far = random() < budget.chance.farKelp;
+    // Drawn in either style: what comes after is the same whichever it is
     const winds = turns(random);
     if (lay.style(['ascii', 'facets']) === 'ascii') {
         seabed.kelp.push({ ...alive(lay, col, row), height, far, turns: winds });
         return;
     }
-    const model = kelp(lay.twin, height * GRID.line, far);
-    const at = col + (1 - model.poses[0].wide / seabed.column) / 2;
-    seabed.kelp.push({ ...alive(lay, at, row), look: dress(model, lay.paint) });
+    const model = landscape.kelp(lay.twin, height * GRID.line, far);
+    seabed.kelp.push({ ...alive(lay, centred(model, col, seabed.column), row), look: dress(model, lay.paint) });
 }
 
 /** A reef: a rock, now and then a smaller one against it, kelp behind it, worms or a small coral on its top, an

@@ -7,15 +7,14 @@ import type { Place, Point, Solid } from '../../low-poly/solids.ts';
 import { drawCount, drawOne, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
-import { anglesOf } from '../pieces.ts';
+import { anglesOf, scaled } from '../pieces.ts';
 import type { AnemoneShape } from '../pieces.ts';
 import { framed, rooted } from './model.ts';
 import type { Faces, Model } from './model.ts';
 import type { Tint } from './tints.ts';
 
-/** A number near what a range gives a thing of this size, its least at 0, its most at 1: up to `STRAY` of it off. */
-const bySize = (random: Random, [least, most]: Range, size: number) =>
-    (least + (most - least) * size) * within(random, STRAY);
+/** A number near what a range gives a thing of this size: up to `STRAY` of it off. */
+const bySize = (random: Random, range: Range, size: number) => scaled(range, size) * within(random, STRAY);
 const STRAY = [0.88, 1.12] as const;
 
 /** A knob at a tip: a stone cut in five. */
