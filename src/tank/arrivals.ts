@@ -7,7 +7,7 @@ import type { Me } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { OUT_BEYOND } from './bounds.ts';
 import { OWN_DEPTH } from './world/cast.ts';
-import type { Member } from './world/cast.ts';
+import type { Dressed, Member } from './world/cast.ts';
 import { planEntries, planEntry } from './world/descent.ts';
 import type { Entry, First } from './world/descent.ts';
 import type { Descent } from './draw/descent-view.ts';
@@ -66,10 +66,10 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
     // at this depth: the highest and the lowest middle of its line there, its bob kept out of the pool and in the tank
     // (world/sim/place.ts), and one `height` in between, 0 to 1; the lowest of all where the words leave none. From the
     // layout, so the words' way down as the page arrives (descent.css) moves none of it
-    const water = (fish: Fish, depth: Member['depth']) => {
+    const water = (fish: Dressed, depth: Member['depth']) => {
         const { top, bottom } = world.tank;
         const tall = fishSize(depth);
-        const bob = personalityOf(fish.id).swim.path.reach;
+        const bob = personalityOf(fish).swim.path.reach;
         const pool =
             words.offsetTop + words.offsetHeight - Number.parseFloat(getComputedStyle(words, '::before').bottom);
         const low = bottom - bob + tall / 2;
@@ -86,7 +86,7 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
         const plan = planLaunch(Math.random);
         const { left, right } = world.tank;
         const tall = fishSize(OWN_DEPTH);
-        const personality = personalityOf(fish.id);
+        const personality = personalityOf(fish);
         const { high, low, at } = water(fish, OWN_DEPTH);
         if (plan.way === 'in') {
             void letGo.fade();
@@ -176,6 +176,7 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
     // floor and the decor draw from as often as the engine lays them out, the same seed would play another tank on
     // another engine
     const ways: Ways = {
+        open: ({ fish, depth }) => water(fish, depth).high,
         coming: (member, first) => entryFor(member, planEntry(world.random, first), 0),
         leaving: (swimmer, member) => {
             const beyond = OUT_BEYOND + nameOverhang(member);

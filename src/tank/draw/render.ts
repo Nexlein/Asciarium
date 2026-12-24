@@ -149,7 +149,9 @@ export function bubbleDrawer(plane: HTMLElement, pixelShare: number): (bubbles: 
         plane,
         (bubble) => {
             const element = document.createElement('span');
-            element.className = bubble.marked ? 'bubble bubble-marked' : 'bubble';
+            element.className = 'bubble';
+            element.classList.toggle('bubble-marked', bubble.marked);
+            element.classList.toggle('bubble-gold', bubble.gold);
             element.style.setProperty('--glow', bubble.glow.toFixed(2));
             return { element, glyph: '', pixels: Math.random() < pixelShare };
         },

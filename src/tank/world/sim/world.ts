@@ -64,7 +64,7 @@ export function resize(world: World, tank: Tank): void {
     const topOnly = tank.left === before.left && tank.right === before.right && tank.bottom === before.bottom;
     for (const fish of world.fish) {
         if (topOnly && tank.top !== before.top) keepLines(fish, before, tank);
-        fish.reach = aheadOf(fish.personality.turn, shapeOf(tank, fish));
+        fish.reach = aheadOf(fish.style, shapeOf(tank, fish));
         // A turn drawn for the fish's old size would put its characters apart or on top of each other: dropped
         if (fish.turn && (fish.turn.advance !== fish.width / fish.count || fish.turn.size !== fish.height))
             dropTurn(fish);

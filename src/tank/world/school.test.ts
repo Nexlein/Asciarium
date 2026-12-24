@@ -443,9 +443,11 @@ describe('the first cast coming in as the page arrives', () => {
 
     it('brings a fish falling from the sky whole, and fades in one rising from the floor or out of the water', () => {
         const { world, school, ids, opacity } = start();
-        run(world, school, 3.05);
+        run(world, school, 2.5);
         expect(opacity.get(ids[1]!)).toBe(1);
+        expect(opacity.get(ids[2]!)).toBeGreaterThan(0);
         expect(opacity.get(ids[2]!)).toBeLessThan(1);
+        run(world, school, 0.55);
         expect(opacity.get(ids[3]!)).toBeLessThan(0.1);
         run(world, school, LONGEST);
         expect(opacity.get(ids[3]!)).toBe(1);
@@ -573,6 +575,7 @@ describe('a tank held still', () => {
 function waysOf(world: ReturnType<typeof createWorld>, exit: Exit) {
     const asked = { coming: [] as string[], leaving: [] as string[] };
     const ways: Ways = {
+        open: () => 0,
         coming(member) {
             asked.coming.push(member.fish.id);
             return { at: world.t + 1 };
@@ -682,10 +685,7 @@ describe('a fish found by its link', () => {
         const firsts: (string | undefined)[] = [];
         const { ways, asked } = waysOf(world, { way: 'up', took: 2, nose: 20 });
         const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24, {
-            ways: {
-                coming: (member, first) => (firsts.push(first), ways.coming(member)),
-                leaving: (swimmer, leaver) => ways.leaving(swimmer, leaver)
-            }
+            ways: { ...ways, coming: (member, first) => (firsts.push(first), ways.coming(member)) }
         });
         const found = numbered(500);
         const member = school.bring(found);
@@ -697,6 +697,30 @@ describe('a fish found by its link', () => {
         expect(school.inSight(found.id)).toBe(false);
         run(world, school, 1 + LONGEST + 0.1);
         expect(school.inSight(found.id)).toBe(true);
+    });
+
+    it("held still, starts clear of the words, as the visitor's own and the owner's; another starts anywhere", () => {
+        const middle = 500;
+        const over = { sought: 0, others: 0 };
+        for (let seed = 1; seed <= 12; seed++) {
+            const world = createWorld(seed, TANK);
+            const { ways } = waysOf(world, { way: 'fade' });
+            const [linked, found, mine] = [numbered(500), numbered(501), numbered(502)];
+            const school = startSchool(world, fakeDrawer().drawer, pool, { status: 'swimming', fish: mine }, 24, {
+                ways: { ...ways, open: () => middle },
+                linked
+            });
+            school.bring(found);
+            settleWorld(world);
+            school.settle();
+            const sought = new Set([linked, found, mine, OWNERS].map(({ id }) => id));
+            const swimming = world.fish.filter(({ id }) => sought.has(id));
+            expect(swimming).toHaveLength(4);
+            for (const { id, line, height } of world.fish)
+                if (line + height / 2 < middle - 1e-6) over[sought.has(id) ? 'sought' : 'others'] += 1;
+        }
+        expect(over.sought).toBe(0);
+        expect(over.others).toBeGreaterThan(50);
     });
 
     it('held still, both at once: the fish found in sight, the one making room gone', () => {

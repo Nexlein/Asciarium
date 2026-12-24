@@ -103,7 +103,7 @@ function eat(world: World, fish: Swimmer): void {
     if (fish.eating.hunger < FULL) fish.eating.sated = SATED_TIME;
     fish.eating.meal = undefined;
     const mouth = mouthOf(fish);
-    blow(world, mouth.x, mouth.y - fish.height / 2, fish.marked, world.random);
+    blow(world, mouth.x, mouth.y - fish.height / 2, fish, world.random);
 }
 
 /** A fish goes for a crumb: a pause ends, and the lane it swam in is kept to go back to, or the one it was

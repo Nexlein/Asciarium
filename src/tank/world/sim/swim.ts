@@ -55,7 +55,7 @@ export function splash(world: World, fish: Swimmer, bubbles: number): void {
     const middle = fish.x + fish.width / 2;
     ripple(world, middle, world.tank.surface);
     for (let k = 0, at = fish.y; k < bubbles; k++, at += within(world.random, MOVING.bubbles.apart))
-        blow(world, middle, at, fish.marked, world.random);
+        blow(world, middle, at, fish, world.random);
 }
 
 /** Seconds a stride of a gait lasts: drawn for strokes and rests, for good at a steady gait. */
@@ -175,7 +175,7 @@ function moveOn(world: World, fish: Swimmer, may: boolean): void {
         const mouth = bubbleMouth(fish, fish.facing === 'right');
         const count = drawCount(random, MOVING.bubbles.count);
         for (let k = 0, y = mouth.y; k < count; k++, y -= within(random, MOVING.bubbles.apart))
-            blow(world, mouth.x, y, fish.marked, world.random);
+            blow(world, mouth.x, y, fish, world.random);
     }
 }
 
@@ -249,13 +249,16 @@ export function swim(world: World, fish: Swimmer): void {
         delete dive.fall;
     }
     if (dive && dive.time === dive.took) fish.dive = undefined;
-    // Far fish blow none: their bubbles would cross the planes in front of them
-    if (fish.depth > 0) {
+    // Far fish blow none: their bubbles would cross the planes in front of them. A fanfare waits till its fish shows in
+    // the water
+    if (fish.depth > 0 && !(fish.fanfare > 0 && (coming || dive?.fall))) {
         fish.nextBubble -= STEP;
         if (fish.nextBubble <= 0) {
-            fish.nextBubble = bubbleWait(fish.marked, world.random);
             const mouth = bubbleMouth(fish, heading > 0);
-            blow(world, mouth.x, mouth.y, fish.marked, world.random);
+            const x = fish.fanfare > 0 ? fish.x + world.random() * fish.width : mouth.x;
+            fish.fanfare = Math.max(fish.fanfare - 1, 0);
+            fish.nextBubble = bubbleWait(fish, world.random);
+            blow(world, x, mouth.y, fish, world.random);
         }
     }
     if (fish.turn && fish.turning >= fish.turn.seconds) endTurn(world, fish);

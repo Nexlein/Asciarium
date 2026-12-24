@@ -5,13 +5,22 @@ import { en } from '../src/i18n/en.ts';
 import { OWNERS, ordinary } from '../tests/fixtures.ts';
 import { answer, answerFound, answerSearch } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { KING, TEXT_SPACING, addRules, bootPaused, cardCoversList, castSize, seedRandom } from './tank.ts';
+import {
+    KING,
+    TEXT_SPACING,
+    addRules,
+    bootPaused,
+    cardCoversList,
+    castSize,
+    seedRandom,
+    seedSequence
+} from './tank.ts';
 
 /** The owner's fish and `count` others, the highest number first. */
 const withOwners = (count: number) => [...ordinary(count), OWNERS];
 
 test.describe("the owner's fish", () => {
-    test('comes seconds after the others, crowned, its name and tag under it, and leaves for a fish that waits', async ({
+    test('comes seconds after the others in gold bubbles, crowned, its name and tag under it, and leaves for a fish that waits', async ({
         page
     }) => {
         // Two minutes and a half of the tank's time, played frame by frame
@@ -24,10 +33,15 @@ test.describe("the owner's fish", () => {
         const owners = page.locator('.tank .fish', { has: page.locator('.crown') });
         await expect(fish).toHaveCount(cast);
         await expect(owners).toHaveCount(0);
+        const gold = page.locator('.tank .bubble-gold');
+        await expect(gold).toHaveCount(0);
         // Past VISITS.first (src/tank/world/school.ts) and the page's arrival
         for (let waited = 0; waited < 40 && (await owners.count()) === 0; waited += 2) await page.clock.runFor(2000);
         await expect(owners).toHaveCount(1);
         await expect(owners.locator('.fish-owner')).toHaveText(`${OWNERS.name}${OWNER_TAG}`);
+        // Its trail rises once it shows in the water (FANFARE, src/tank/world/sim/bubbles.ts)
+        for (let waited = 0; waited < 20 && (await gold.count()) < 3; waited++) await page.clock.runFor(1000);
+        expect(await gold.count()).toBeGreaterThanOrEqual(3);
         // Over the others of its plane, which would swim across its name
         await expect(owners).toHaveCSS('z-index', '1');
         await expect(owners.locator('[data-bone]').first()).toBeAttached();
@@ -40,6 +54,24 @@ test.describe("the owner's fish", () => {
         // Past VISITS.stay
         for (let waited = 0; waited < 150 && (await owners.count()) > 0; waited += 5) await page.clock.runFor(5000);
         await expect(owners).toHaveCount(0);
+    });
+
+    test("held still, starts clear of the words, which would hide it, as the visitor's own does", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const fish = withOwners(30);
+        await answer(page, { fish }, fish[4]);
+        for (const seed of [1, 2, 3, 4]) {
+            await seedSequence(page, seed);
+            await page.goto('/');
+            await castSize(page);
+            // The buttons, the words' last line on a phone, whose fish swim under them
+            const words = await page.locator('.intro-fish').boundingBox();
+            for (const name of ['.fish-own.fish-owner', '.fish-own:not(.fish-owner)']) {
+                const swims = page.locator('.tank .fish', { has: page.locator(name) }).locator('.fish-line');
+                const line = await swims.boundingBox();
+                expect(line!.y + line!.height / 2, `seed ${seed}, ${name}`).toBeGreaterThan(words!.y + words!.height);
+            }
+        }
     });
 
     test('has its card in gold, its tag there and in the list, said with its name', async ({ page }) => {

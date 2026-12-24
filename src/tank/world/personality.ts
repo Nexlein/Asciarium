@@ -88,7 +88,8 @@ export interface Appetite {
 }
 
 export interface Personality {
-    turn: TurnStyle;
+    /** The style it turns round in; none for the owner's fish, which draws one for each turn. */
+    turn: TurnStyle | undefined;
     swim: Swim;
     appetite: Appetite;
 }
@@ -133,6 +134,10 @@ const DRAWN = {
     habits: { wander: [20, 90], start: [1.1, 0.3], dash: [0.8, 1.2] },
     strides: { burst: [1.15, 1.5], glide: [0.15, 0.45], ease: [1, 2.5] }
 } as const;
+
+/** How often the owner's fish turns round of its own accord, on average, in seconds: a few times in a visit of a minute
+ * or two (VISITS, school.ts), so its styles show. */
+const OWNERS_WANDER = [12, 35] as const;
 
 /** The swim the maker's preview shows before its fish has an id, and the tests' fish swim: the tank's first, the same
  * for every fish. */
@@ -247,10 +252,16 @@ function drawAppetite(random: Random): Appetite {
     };
 }
 
-export function personalityOf(id: string): Personality {
-    const random = seeded(hashOf(id));
+/** A fish's personality, from its id. The owner's fish, dressed anew each time it comes (cast.ts), has other ways each
+ * time too, from its id and its dress, turns round more often, and in a style drawn for each turn
+ * (docs/adr/0070-the-owner-s-fish-never-swims-the-same.md). */
+export function personalityOf({ id, dress }: { id: string; dress?: number | undefined }): Personality {
+    const random = seeded(hashOf(id) ^ (dress ?? 0));
     const turn = drawOne(random, TURN_STYLES);
     const swim = drawSwim(random);
     // Drawn last, so the ways drawn before keep each fish as it was
-    return { turn, swim, appetite: drawAppetite(random) };
+    const appetite = drawAppetite(random);
+    if (dress === undefined) return { turn, swim, appetite };
+    const habits = { ...swim.habits, wander: within(random, OWNERS_WANDER) };
+    return { turn: undefined, swim: { ...swim, habits }, appetite };
 }

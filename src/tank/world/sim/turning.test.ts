@@ -64,6 +64,28 @@ describe('a half-turn', () => {
         expect(drawn[1]).not.toEqual(drawn[0]);
     });
 
+    it("is of a style drawn anew each time for the owner's fish, and stays in the tank whichever comes", () => {
+        const world = createWorld(5, TANK);
+        const size = { width: 108, height: 18, count: 9, head: 3, depth: 2 } as const;
+        const fish = addFish(world, { ...size, id: 'owner', personality: { ...plain(), turn: undefined } });
+        // Each turn at the right wall, or at the left one; a snap may stand in for one with no room
+        const styles: string[] = [];
+        for (let k = 0; k < 60; k++) {
+            fish.x = fish.facing === 'right' ? TANK.right - fish.width - 150 : TANK.left + 150;
+            const next = fish.style;
+            let turned: string | undefined;
+            untilTurned(world, fish, () => {
+                turned ??= fish.turn?.style;
+                const { left, width } = lineBox(fish);
+                expect(left).toBeGreaterThan(TANK.left - fish.width);
+                expect(left + width).toBeLessThan(TANK.right + fish.width);
+            });
+            expect([next, 'snap']).toContain(turned);
+            styles.push(next);
+        }
+        expect(new Set(styles)).toEqual(new Set(TURN_STYLES));
+    });
+
     // Either wall; darting off from a tap, so it coasts on further; or caught by the wall already (a launch there)
     const ways = {
         right: () => {},

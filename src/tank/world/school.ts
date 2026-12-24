@@ -94,8 +94,11 @@ export interface Coming {
 export type Entrance = (member: Member, index: number) => Coming | undefined;
 
 /** How fish come and go during the visit (arrivals.ts): how a fish swapped or brought in comes in, `first` if it must
- * be in sight soon (descent.ts), and how one swapped out leaves (exits.ts). Without them, both fade where they swim. */
+ * be in sight soon (descent.ts), and how one swapped out leaves (exits.ts). Without them, both fade where they swim,
+ * and none keeps clear of the words. */
 export interface Ways {
+    /** How high the middle of this fish's line may be to start clear of the words, in pixels down the tank. */
+    open(member: Member): number;
     coming(member: Member, first?: First): Coming;
     leaving(swimmer: Swimmer, member: Member): Exit;
 }
@@ -142,8 +145,15 @@ export function startSchool(
         leaving,
         took
     });
-    const join = (member: Member, from?: Launch) =>
-        addFish(world, { id: member.fish.id, ...drawer.add(member), depth: member.depth, marked: member.newest }, from);
+    // The fish the visitor asked for by a link, their own and the owner's are looked for: where one starts with no way
+    // in, as in a tank held still, it is clear of the words, which would hide it for good
+    const asked = new Set(linked && [linked.id]);
+    const join = (member: Member, from?: Launch) => {
+        const { id, dress } = member.fish;
+        const sought = member.own || isOwners(member.fish) || asked.has(id);
+        const below = sought && !from ? ways?.open(member) : undefined;
+        addFish(world, { id, dress, below, ...drawer.add(member), depth: member.depth, marked: member.newest }, from);
+    };
     // A fish fading in joins the world at once; one fading out leaves it once faded (frame, settle)
     const fadeIn = (member: Member, from?: Launch) => {
         join(member, from);
@@ -328,6 +338,7 @@ export function startSchool(
             }
             const { coming, leaving } = bringing(cast, fish, size, [world.held, kept], world.random);
             coming.reported = reportedIds.has(fish.id);
+            asked.add(fish.id);
             makeRoom(leaving);
             cast.unshift(coming);
             enter(coming, 'linked');

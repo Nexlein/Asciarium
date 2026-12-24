@@ -141,14 +141,24 @@
 /* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/draw/render.ts) */
 .bubble {
     --halo: calc(3px + var(--glow, 0.5) * 6px);
+    --light: color-mix(in oklab, var(--cold) 60%, transparent);
 
     color: color-mix(in oklab, var(--ink) 60%, transparent);
-    text-shadow: 0 0 var(--halo) color-mix(in oklab, var(--cold) 60%, transparent);
+    text-shadow: 0 0 var(--halo) var(--light);
 }
 
+/* The newest fish's */
 .bubble-marked {
+    --light: color-mix(in oklab, var(--signal) 50%, transparent);
+
     color: var(--signal);
-    text-shadow: 0 0 var(--halo) color-mix(in oklab, var(--signal) 50%, transparent);
+}
+
+/* The owner's fish's, the newest or not */
+.bubble-gold {
+    --light: color-mix(in oklab, var(--gold) 70%, transparent);
+
+    color: var(--gold-text);
 }
 
 .snow {
@@ -227,11 +237,7 @@
 }
 
 .bubble > .motif {
-    filter: drop-shadow(0 0 calc(var(--halo) / 2) color-mix(in oklab, var(--cold) 60%, transparent));
-}
-
-.bubble-marked > .motif {
-    filter: drop-shadow(0 0 calc(var(--halo) / 2) color-mix(in oklab, var(--signal) 50%, transparent));
+    filter: drop-shadow(0 0 calc(var(--halo) / 2) var(--light));
 }
 
 .tentacle-tip > .motif {

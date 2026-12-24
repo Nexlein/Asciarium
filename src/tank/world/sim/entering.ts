@@ -1,11 +1,11 @@
 // A fish joins the world: in the emptiest stretch of water, or let into it from the maker (launch.ts), each way.
-import { between, within } from '../chance.ts';
+import { between, drawCount, within } from '../chance.ts';
 import { personalityOf } from '../personality.ts';
 import type { Personality } from '../personality.ts';
-import { aheadOf } from '../turns.ts';
-import { bubbleWait } from './bubbles.ts';
-import { bobReach, bobbed, clamp, heightTo, laneAt, lineOf, room, shapeOf, sway } from './place.ts';
+import { FANFARE, bubbleWait } from './bubbles.ts';
+import { bobReach, bobbed, clamp, heightTo, laneAt, lineOf, room, sway } from './place.ts';
 import { AROUND, ROAM_WAIT, moveWait, splash, strideTime } from './swim.ts';
+import { nextStyle } from './turning.ts';
 import type { Depth, Swimmer, Tank, World } from './types.ts';
 
 // The cruise speed of each plane, against the middle one
@@ -69,7 +69,10 @@ function diveFrom(tank: Tank, height: number, level: number, from: Launch): Swim
  * its bob has it there now. Its personality is its id's, unless one is given (a test's). */
 export function addFish(
     world: World,
-    fish: {
+    {
+        below = -Infinity,
+        ...fish
+    }: {
         id: string;
         width: number;
         height: number;
@@ -78,16 +81,23 @@ export function addFish(
         depth: Depth;
         marked?: boolean;
         personality?: Personality;
+        /** The owner's fish: the number it is dressed by (cast.ts). */
+        dress?: number | undefined;
+        /** How high the middle of its line may be at most, in pixels down the tank: clear of the words above. */
+        below?: number | undefined;
     },
     from?: Launch
 ): Swimmer {
     const { tank, random } = world;
     const marked = fish.marked ?? false;
-    const personality = fish.personality ?? personalityOf(fish.id);
+    const gold = fish.dress !== undefined;
+    const fanfare = gold ? drawCount(random, FANFARE) : 0;
+    const personality = fish.personality ?? personalityOf(fish);
     const { swim: ways } = personality;
     const bob = ways.path.reach;
     const speed = cruiseOf(personality, fish.depth);
-    const drawnLane = from ? 0 : emptiestLane(world, ways.path.height);
+    const highest = laneAt(tank, below - fish.height / 2, bob);
+    const drawnLane = from ? 0 : emptiestLane(world, ways.path.height, highest);
     const phase = between(random, 0, 2 * Math.PI);
     const going = from?.way === 'at' ? clamp(from.speed / speed, 0, 1) : 1;
     // Let in, its line where its bob puts its top half its height above the middle asked for, at this time
@@ -113,6 +123,7 @@ export function addFish(
         facing: from?.facing ?? (random() < 0.5 ? 'right' : 'left'),
         speed,
         personality,
+        style: 'snap',
         reach: 0,
         turn: undefined,
         turning: 0,
@@ -121,8 +132,10 @@ export function addFish(
         bob,
         phase,
         marked,
+        gold,
         // Its first bubble comes sooner than the next ones
-        nextBubble: bubbleWait(marked, random) / 2,
+        nextBubble: bubbleWait({ marked, fanfare }, random) / 2,
+        fanfare,
         dash: 0,
         going,
         rest: 0,
@@ -141,7 +154,7 @@ export function addFish(
         eating: { hunger: personality.appetite.start, meal: undefined, home: undefined, gulp: 0, sated: 0 }
     };
     if (from?.way === 'dive') splash(world, swimmer, from.bubbles);
-    swimmer.reach = aheadOf(personality.turn, shapeOf(tank, swimmer));
+    nextStyle(world, swimmer);
     world.fish.push(swimmer);
     return swimmer;
 }
@@ -167,10 +180,10 @@ function clearPlace(world: World, fish: Pick<Swimmer, 'width' | 'height' | 'y'>)
 }
 
 /** The middle of the widest gap between the lanes taken, `AROUND` the height a fish likes, give or take a tenth of it,
- * so the fish spread out. */
-function emptiestLane(world: World, likes: number): number {
-    const low = Math.max(likes - AROUND, 0);
-    const high = Math.min(likes + AROUND, 1);
+ * so the fish spread out, none over the `highest` lane. */
+function emptiestLane(world: World, likes: number, highest: number): number {
+    const low = Math.max(likes - AROUND, highest);
+    const high = Math.min(Math.max(likes, highest) + AROUND, 1);
     const taken = world.fish.map((fish) => fish.lane).filter((lane) => lane > low && lane < high);
     let start = low;
     let gap = 0;

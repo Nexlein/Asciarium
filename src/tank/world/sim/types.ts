@@ -3,7 +3,7 @@
 import type { Random } from '../chance.ts';
 import type { Crumb, Pinch } from './crumbs.ts';
 import type { Personality } from '../personality.ts';
-import type { Turn } from '../turns.ts';
+import type { Turn, TurnStyle } from '../turns.ts';
 
 /** A box in the tank, in pixels from its top left corner: a fish's, the words', the list's. */
 export interface Box {
@@ -51,12 +51,14 @@ export interface Swimmer {
     head: number;
     /** Its ways, read from its id: how it turns round and how it swims. */
     personality: Personality;
-    /** How far its own turn may reach ahead of its head, in pixels (`aheadOf`, turns.ts): measured with its size. */
+    /** The style of its next half-turn: its personality's, or one drawn after each turn (`nextStyle`, turning.ts). */
+    style: TurnStyle;
+    /** How far that turn may reach ahead of its head, in pixels (`aheadOf`, turns.ts): measured with its size. */
     reach: number;
     depth: Depth;
     /** Pixels per second at cruise, on its plane. */
     speed: number;
-    /** The half-turn under way, as drawn when it started (turns.ts), in its personality's style; none as it cruises
+    /** The half-turn under way, as drawn when it started (turns.ts), in its style; none as it cruises
      * along its line. It faces its old way until the turn ends, then swims off from rest. */
     turn: Turn | undefined;
     /** Seconds into the turn. */
@@ -69,8 +71,12 @@ export interface Swimmer {
     phase: number;
     /** The newest fish: its bubbles are marked, drawn in the signal colour, and always find room. */
     marked: boolean;
+    /** The owner's fish: its bubbles are gold, and always find room. */
+    gold: boolean;
     /** Seconds to its next bubble. */
     nextBubble: number;
+    /** The gold bubbles still to rise as it comes in, one after another (FANFARE, bubbles.ts); none for the others. */
+    fanfare: number;
     /** Seconds of a dash still to go, once a tap startled it. */
     dash: number;
     /** How much of its speed it swims at: 1 free, easing down to 0 while it is held, and back up once let go, or from 0
@@ -153,8 +159,9 @@ export interface Bubble {
     looks: string;
     /** How far its halo spreads, 0 to 1. */
     glow: number;
-    /** Blown by the newest fish. */
+    /** Blown by the newest fish; by the owner's. */
     marked: boolean;
+    gold: boolean;
     /** Where it started, how long it has risen, how fast, and how much faster each second (a share of its rise); its
      * sway's phase, how quickly it sways, in radians a second, and how fast across at most, in pixels a second. */
     from: number;

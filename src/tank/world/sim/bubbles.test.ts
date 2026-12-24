@@ -19,6 +19,7 @@ function shownAt(risen: number, late: number): string | undefined {
         looks: '.°oO*',
         glow: 0.5,
         marked: false,
+        gold: false,
         from: 480,
         life: 0,
         rise: 0,
@@ -190,11 +191,14 @@ describe('bubbles', () => {
         }
     });
 
-    it('wait their own time: a stream from the newest fish, now and then from the others', () => {
+    it("wait their own time: a stream from the newest fish, a rush as the owner's comes in, else now and then", () => {
         const random = seeded(5);
         for (let i = 0; i < 500; i++) {
-            const stream = bubbleWait(true, random);
-            const now = bubbleWait(false, random);
+            const stream = bubbleWait({ marked: true, fanfare: 0 }, random);
+            const rush = bubbleWait({ marked: false, fanfare: 3 }, random);
+            const now = bubbleWait({ marked: false, fanfare: 0 }, random);
+            expect(rush).toBeGreaterThanOrEqual(0.04);
+            expect(rush).toBeLessThanOrEqual(0.16);
             expect(stream).toBeGreaterThanOrEqual(0.6);
             expect(stream).toBeLessThanOrEqual(1.4);
             expect(now).toBeGreaterThanOrEqual(6);
@@ -224,6 +228,47 @@ describe('bubbles', () => {
             }
         });
         expect(new Set(bursts)).toEqual(new Set([1, 2, 3, 4]));
+    });
+
+    it("rise in gold all along the owner's fish as it comes in, once it shows, a number drawn each time", () => {
+        const counts = new Set<number>();
+        for (let seed = 0; seed < 40; seed++) {
+            const world = createWorld(seed, TANK);
+            const size = { width: 108, height: 18, count: 9, head: 3, depth: 1 } as const;
+            const from = { way: 'in', middle: 400, facing: 'right', beyond: 30, after: 0.5 } as const;
+            const fish = addFish(world, { ...size, id: 'owner', dress: seed }, from);
+            // At the wall already but for its last pixels
+            fish.x = TANK.left - 5;
+            const due = fish.fanfare;
+            counts.add(due);
+            // Where each bubble starts along its line, 0 to 1
+            const along: number[] = [];
+            run(world, 8, () => {
+                if (fish.fanfare > 0 && fish.x < TANK.left) expect(world.bubbles).toEqual([]);
+                for (const { x, gold } of world.bubbles.filter(({ life }) => life <= STEP)) {
+                    expect(gold).toBe(true);
+                    along.push((x - fish.x) / fish.width);
+                }
+            });
+            expect(fish.fanfare).toBe(0);
+            // One or two from its mouth may follow
+            expect(along.length).toBeGreaterThanOrEqual(due);
+            expect(along.length).toBeLessThanOrEqual(due + 5);
+            expect(Math.max(...along) - Math.min(...along)).toBeGreaterThan(0.4);
+        }
+        // Ten to twenty
+        expect(Math.min(...counts)).toBeGreaterThanOrEqual(10);
+        expect(Math.max(...counts)).toBeLessThanOrEqual(20);
+        expect(counts.size).toBeGreaterThan(6);
+    });
+
+    it('gives any other fish its bubbles without gold', () => {
+        const world = createWorld(4, TANK);
+        const fish = addFish(world, { id: 'a', width: 80, height: 18, count: 8, depth: 1, marked: true });
+        run(world, 20);
+        expect(fish.fanfare).toBe(0);
+        expect(world.bubbles.length).toBeGreaterThan(3);
+        expect(world.bubbles.filter(({ gold }) => gold)).toEqual([]);
     });
 
     it("come from a fish's head, just above its top, the way it heads", () => {
