@@ -271,7 +271,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/tank.css
 - **maker.css** (511) — The maker (src/tank/maker/): its top with the fish and its parts' tabs, the name, and the panels of shapes and colours
   - ← styles/tank.css
-- **motion-and-phone.css** (292) — Imported last (tank.css): every reduced-motion, phone, short-window or touch override goes here, after the rules it overrides in the othe...
+- **motion-and-phone.css** (296) — Imported last (tank.css): every reduced-motion, phone, short-window or touch override goes here, after the rules it overrides in the othe...
   - ← styles/tank.css
 - **panes.css** (447) — The panes under the words: what every pane shares, the list with its search and report, the lines under the count, and the hint a first v...
   - ← styles/tank.css
@@ -622,8 +622,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cast.test.ts, chance.test.ts, descent.test.ts, exits.test.ts, glyphs.test.ts, launch.test.ts, mix.test.ts, personality.test.ts, school.test.ts, sky.test.ts, turns.test.ts
 
 ## src/tank/world/sim
-- **bubbles.ts** (168) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface.
-  - exports: FANFARE, bubbleWait, bubbleMouth, bubbleLooks, blow, setVents, surfaceAt, blowVents, riseBubbles
+- **bubbles.ts** (186) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface.
+  - exports: FANFARE, bubbleWait, bubbleMouth, bubbleLooks, blow, setVents, surfaceAt, breathe, blowVents, riseBubbles
   - → tank/world/chance, tank/world/glyphs, tank/world/sim/place, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/meals, tank/world/sim/swim, tank/world/sim/world
 - **crumbs.ts** (209) — Feeding the fish (docs/adr/0038-feeding-the-fish.md): a pinch of crumbs, drawn from ranges, each sinking in its own way to the sand, wher...
@@ -653,7 +653,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: RIPPLE_LIFE, ripple, fadeRipples
   - → tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/meals, tank/world/sim/swim, tank/world/sim/world
-- **swim.ts** (322) — How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking held, darting off a tap,...
+- **swim.ts** (311) — How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking held, darting off a tap,...
   - exports: EXIT_RUSH, AROUND, ROAM_WAIT, splash, strideTime, moveWait, swim, hold, release, tap
   - → tank/world/chance, tank/world/personality, tank/world/launch, tank/world/sim/bubbles, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/leaving, tank/world/sim/world
@@ -665,7 +665,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Box, Tank, Depth, Swimmer, Stride, Bubble, World
   - → tank/world/chance, tank/world/sim/crumbs, tank/world/personality, tank/world/turns
   - ← tank/world/sim, tank/world/sim/bubbles, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/leaving, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/world
-- **world.ts** (122) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
+- **world.ts** (124) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: createWorld, settleWorld, removeFish, resize, advance
   - → tank/world/chance, tank/world/turns, tank/world/sim/bubbles, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/fixture

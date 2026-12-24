@@ -7,8 +7,8 @@ import { STEP } from './place.ts';
 import type { Bubble, Swimmer, Tank, World } from './types.ts';
 
 /** Bubbles at once, at most; the ordinary ones stop short, so the newest fish's stream and the owner's gold always find
- * room. */
-const MAX_BUBBLES = 30;
+ * room, both at their longest. */
+const MAX_BUBBLES = 50;
 const ORDINARY_BUBBLES = 20;
 /** How long a popped bubble's star shows, in seconds. */
 const POP_TIME = 0.18;
@@ -130,6 +130,24 @@ function bubbleStage(risen: number, late: number): number {
 /** Where a bubble at this x pops: at the surface, or at the foot of the bar's controls above it. */
 export function surfaceAt({ surface, bar }: Tank, x: number): number {
     return bar && x >= bar.left && x <= bar.right ? Math.max(surface, bar.bottom) : surface;
+}
+
+/** A step of a fish's wait for its next bubble, blown from its mouth, `right` the way it heads; or, of a fanfare, from
+ * anywhere along its back, once half of it shows in the water. Far fish blow none: their bubbles would cross the planes
+ * in front of them. */
+export function breathe(world: World, fish: Swimmer, right: boolean): void {
+    const { tank, random } = world;
+    const fanfare = fish.fanfare > 0;
+    const from = Math.max(fish.x, tank.left);
+    const to = Math.min(fish.x + fish.width, tank.right);
+    if (fish.depth === 0 || (fanfare && (fish.dive?.fall || to - from < fish.width / 2))) return;
+    fish.nextBubble -= STEP;
+    if (fish.nextBubble > 0) return;
+    const mouth = bubbleMouth(fish, right);
+    const x = fanfare ? between(random, from, to) : mouth.x;
+    fish.fanfare = Math.max(fish.fanfare - 1, 0);
+    fish.nextBubble = bubbleWait(fish, random);
+    blow(world, x, mouth.y, fish, random);
 }
 
 /** Moves a bubble up, swaying; false once it has popped and gone. */

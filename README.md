@@ -15,6 +15,8 @@ mise run setup   # Node and the hook tools (mise.toml), npm packages, Git hooks,
 npm run dev      # the dev server; its port is in vite.config.ts
 ```
 
+The local tank starts empty and forgets its fish when the server stops. The first one made there is #0, drawn as [the owner's](docs/design.md#the-owners-fish).
+
 `git config core.hooksPath` should print `.husky/_`: the hooks are on. A new Git worktree needs `mise run setup` there too, or the hooks silently do not run ([Problems](docs/checks.md#problems)).
 
 | Folder                      | Holds                                                                                                                |

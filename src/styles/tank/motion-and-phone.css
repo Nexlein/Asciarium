@@ -9,6 +9,10 @@
         rotate: none;
     }
 
+    .bone-pixels {
+        transform: none;
+    }
+
     .card-pane {
         transform: none;
         transition: none;

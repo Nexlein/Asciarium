@@ -255,7 +255,8 @@ test.describe("the owner's fish", () => {
         await page.getByRole('button', { name: en.tank.list }).click();
         await page.getByRole('searchbox', { name: en.tank.searchLabel }).fill('Nexlein');
         await page.getByRole('button', { name: en.tank.search, exact: true }).click();
-        /** What it wears there: its crown's lean, gold and place, and the bones it is drawn with. */
+        /** What it wears there, facing right: its crown's lean, gold and place, and each of its bones, the rib's length
+         * or the drawing. */
         const dressOf = async (place: string) => {
             // The crown first, which is waited for
             const crown = await page
@@ -263,12 +264,20 @@ test.describe("the owner's fish", () => {
                 .evaluate(({ style }) =>
                     ['--back', '--gold-hue', '--along'].map((name) => style.getPropertyValue(name))
                 );
-            const bones = await page
-                .locator(`${place} [data-bone]`)
-                .evaluateAll((all) => new Set(all.map((each) => each.getAttribute('data-bone'))).size);
-            return { crown, bones, pixels: await page.locator(`${place} .bone-pixels`).count() };
+            const bones = await page.locator(`${place} [data-bone]`).evaluateAll((all) => {
+                const drawn = all.map((each) => {
+                    const { bone, facing } = (each as HTMLElement).dataset;
+                    const paths = [...each.querySelectorAll('.bone-pixels > path')].map((path) =>
+                        path.getAttribute('d')
+                    );
+                    return { facing, look: [bone, (each as HTMLElement).style.getPropertyValue('--rib'), ...paths] };
+                });
+                return (drawn[0]?.facing === 'right' ? drawn : drawn.toReversed()).map(({ look }) => look);
+            });
+            return { crown, bones };
         };
         const worn = await dressOf('.fish-found');
+        expect(worn.bones.length).toBeGreaterThan(4);
         await page.locator('.fish-found').click();
         // Off the tank: at rest over another fish once the list closes, the mouse would show that one's card
         await page.mouse.move(0, 0);

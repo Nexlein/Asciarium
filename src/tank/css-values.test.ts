@@ -151,7 +151,12 @@ describe('the values written in TypeScript and in CSS', () => {
             `0 calc(var(--sway) * ${swing} * var(--reach) * sin(${wave}))`
         );
         expect(rule(king, '.bone-pixels').transform).toBe(`skewY(atan(calc(var(--slope) * ${swing} * cos(${wave}))))`);
+        // Straight with its characters: under the pause, and under reduced motion
+        expect(rule(creatures, '.still .fish-glyph')).toEqual({ translate: 'none', rotate: 'none' });
         expect(rule(king, '.still .bone-pixels')).toEqual({ transform: 'none' });
+        const reduced = blocks(last, '@media (prefers-reduced-motion: reduce)');
+        expect(rule(reduced, '.fish-glyph')).toEqual({ translate: 'none', rotate: 'none' });
+        expect(rule(reduced, '.bone-pixels')).toEqual({ transform: 'none' });
     });
 
     it("tone the skeleton of the owner's fish in pixels as TONED does on his picture", () => {

@@ -4,7 +4,7 @@ import { between, drawCount, drawOne, within } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import type { Gait, Move } from '../personality.ts';
 import { diveAt } from '../launch.ts';
-import { blow, bubbleMouth, bubbleWait } from './bubbles.ts';
+import { blow, breathe, bubbleMouth } from './bubbles.ts';
 import { HOME_CLIMB, crumbBehind, digest, mealOf, satedPace, towardCrumb } from './meals.ts';
 import { STEP, bobbed, clamp, lineOf, pastWall, room, sway } from './place.ts';
 import { ripple } from './ripples.ts';
@@ -249,18 +249,7 @@ export function swim(world: World, fish: Swimmer): void {
         delete dive.fall;
     }
     if (dive && dive.time === dive.took) fish.dive = undefined;
-    // Far fish blow none: their bubbles would cross the planes in front of them. A fanfare waits till its fish shows in
-    // the water
-    if (fish.depth > 0 && !(fish.fanfare > 0 && (coming || dive?.fall))) {
-        fish.nextBubble -= STEP;
-        if (fish.nextBubble <= 0) {
-            const mouth = bubbleMouth(fish, heading > 0);
-            const x = fish.fanfare > 0 ? fish.x + world.random() * fish.width : mouth.x;
-            fish.fanfare = Math.max(fish.fanfare - 1, 0);
-            fish.nextBubble = bubbleWait(fish, world.random);
-            blow(world, x, mouth.y, fish, world.random);
-        }
-    }
+    breathe(world, fish, heading > 0);
     if (fish.turn && fish.turning >= fish.turn.seconds) endTurn(world, fish);
     else if (side) {
         // On its way out past a wall, facing away from it: it turns round, wherever it is

@@ -36,13 +36,15 @@ export function createWorld(seed: number, tank: Tank): World {
     };
 }
 
-/** Ends every turn and every dive, fall or rise under way at once, brings in a fish still past a wall, at the wall,
- * and levels every fish: for a tank held still, where no frame would finish them and every line is straight. */
+/** Ends every turn, every dive, fall or rise and every fanfare under way at once, brings in a fish still past a wall,
+ * at the wall, and levels every fish: for a tank held still, where no frame would finish them and every line is
+ * straight. */
 export function settleWorld(world: World): void {
     const { tank } = world;
     for (const fish of world.fish) {
         endTurn(world, fish);
         fish.dive = undefined;
+        fish.fanfare = 0;
         fish.x = clamp(fish.x, tank.left, tank.left + room(tank, fish.width));
         fish.y = bobbed(fish, world.t);
         fish.pitch = 0;

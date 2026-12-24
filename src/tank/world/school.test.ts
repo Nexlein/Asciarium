@@ -17,6 +17,9 @@ const [SHORTEST, LONGEST] = FADE;
 const MIDDLE = (SHORTEST + LONGEST) / 2;
 /** A visitor without a fish. */
 const NONE: Me = { status: 'none' };
+/** How many fish swim here: fewer than a wide screen's, as the school counts none but the size it is given, and a world
+ * of 24 takes three times as long to run. */
+const SIZE = 8;
 
 /** A drawer that keeps what it was told: the fish built, and each one's opacity at the last draw. */
 function fakeDrawer() {
@@ -37,7 +40,7 @@ function fakeDrawer() {
 /** A world and its school, the visitor holding one fish: the same each time (the world's seed). */
 function heldAnother() {
     const world = createWorld(1, TANK);
-    const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+    const school = startSchool(world, fakeDrawer().drawer, pool, NONE, SIZE);
     world.held = school.cast[6]!.fish.id;
     return { world, school };
 }
@@ -65,17 +68,17 @@ describe('the fish on the page', () => {
     it("puts the cast in the world, the visitor's fish and the newest first, with the drawer's widths", () => {
         const world = createWorld(1, TANK);
         const { drawer, built } = fakeDrawer();
-        const school = startSchool(world, drawer, pool, { status: 'swimming', fish: numbered(3) }, 24);
+        const school = startSchool(world, drawer, pool, { status: 'swimming', fish: numbered(3) }, SIZE);
         expect(school.cast.map((member) => member.fish.number).slice(0, 2)).toEqual([3, 59]);
-        expect(world.fish).toHaveLength(24);
-        expect(built.size).toBe(24);
+        expect(world.fish).toHaveLength(SIZE);
+        expect(built.size).toBe(SIZE);
         expect(world.fish.every((swimmer) => swimmer.width === 100)).toBe(true);
         expect(world.fish.find((swimmer) => swimmer.id === numbered(59).id)?.marked).toBe(true);
     });
 
     it('swaps a fish every 15 to 30 seconds, never yours or the newest', () => {
         const world = createWorld(1, TANK);
-        const school = startSchool(world, fakeDrawer().drawer, pool, { status: 'swimming', fish: numbered(3) }, 24);
+        const school = startSchool(world, fakeDrawer().drawer, pool, { status: 'swimming', fish: numbered(3) }, SIZE);
         expect(run(world, school, 14)).toBe(0);
         const swaps = run(world, school, 400);
         expect(swaps).toBeGreaterThanOrEqual(13);
@@ -83,13 +86,13 @@ describe('the fish on the page', () => {
         expect(school.cast.map((member) => member.fish.number).slice(0, 2)).toEqual([3, 59]);
         // A swap may be fading still: both fish swim until it ends
         run(world, school, LONGEST + 0.1, false);
-        expect(world.fish).toHaveLength(24);
+        expect(world.fish).toHaveLength(SIZE);
     });
 
     it('fades the leaving fish out as the new one fades in, then takes the leaving one away', () => {
         const world = createWorld(1, TANK);
         const { drawer, built, opacity } = fakeDrawer();
-        const school = startSchool(world, drawer, pool, NONE, 24);
+        const school = startSchool(world, drawer, pool, NONE, SIZE);
         const before = new Set(school.cast.map((member) => member.fish.id));
         // Every draw a half from here: the swap's fade takes the middle of its range
         world.random = () => 0.5;
@@ -99,17 +102,17 @@ describe('the fish on the page', () => {
         run(world, school, MIDDLE / 2);
         expect(opacity.get(coming)).toBeCloseTo(0.5, 1);
         expect(opacity.get(leaving)).toBeCloseTo(0.5, 1);
-        expect(world.fish).toHaveLength(25);
+        expect(world.fish).toHaveLength(SIZE + 1);
         run(world, school, MIDDLE / 2 + 0.1);
         expect(opacity.get(coming)).toBe(1);
         expect(world.fish.some((swimmer) => swimmer.id === leaving)).toBe(false);
         expect(built.has(leaving)).toBe(false);
-        expect(world.fish).toHaveLength(24);
+        expect(world.fish).toHaveLength(SIZE);
     });
 
     it('never swaps the fish held', () => {
         const world = createWorld(1, TANK);
-        const school = startSchool(world, fakeDrawer().drawer, pool.slice(0, 26), NONE, 24);
+        const school = startSchool(world, fakeDrawer().drawer, pool.slice(0, SIZE + 2), NONE, SIZE);
         const held = school.cast[5]!.fish.id;
         world.held = held;
         run(world, school, 600);
@@ -134,7 +137,7 @@ describe('the fish on the page', () => {
 
     it('swaps none while the list of fish is open, and swaps again once it closes', () => {
         const world = createWorld(1, TANK);
-        const school = startSchool(world, fakeDrawer().drawer, others, NONE, 24);
+        const school = startSchool(world, fakeDrawer().drawer, others, NONE, SIZE);
         const cast = school.cast.map((member) => member.fish.id);
         expect(run(world, school, 120, false)).toBe(0);
         expect(school.cast.map((member) => member.fish.id)).toEqual(cast);
@@ -144,9 +147,9 @@ describe('the fish on the page', () => {
     });
 
     it('keeps a swap that is later than the shortest wait where the list was open for a moment only', () => {
-        // Seed 44 swaps first at 18.1 s, later than the 15 s the wait lasts once a list closes
-        const world = createWorld(44, TANK);
-        const school = startSchool(world, fakeDrawer().drawer, others, NONE, 24);
+        // Seed 21 swaps first at 18 s, later than the 15 s the wait lasts once a list closes
+        const world = createWorld(21, TANK);
+        const school = startSchool(world, fakeDrawer().drawer, others, NONE, SIZE);
         run(world, school, 1 / 60, false);
         expect(run(world, school, 17)).toBe(0);
         expect(run(world, school, 2)).toBe(1);
@@ -165,7 +168,7 @@ describe("the visitor's own fish, asked again during the visit", () => {
     const start = () => {
         const world = createWorld(1, TANK);
         const { drawer, built } = fakeDrawer();
-        const school = startSchool(world, drawer, pool, { status: 'swimming', fish: mine }, 24);
+        const school = startSchool(world, drawer, pool, { status: 'swimming', fish: mine }, SIZE);
         return { world, built, school };
     };
 
@@ -173,14 +176,14 @@ describe("the visitor's own fish, asked again during the visit", () => {
         const { world, school } = start();
         expect(school.ownStands('hidden')).toBe(false);
         expect(school.cast.filter((member) => member.hidden).map((member) => member.fish.number)).toEqual([3]);
-        expect(world.fish).toHaveLength(24);
+        expect(world.fish).toHaveLength(SIZE);
     });
 
     it('leaves at once once removed, from the cast, the world and the drawer', () => {
         const { world, built, school } = start();
         expect(school.ownStands('removed')).toBe(true);
         expect(school.cast.some((member) => member.own)).toBe(false);
-        expect(school.cast).toHaveLength(23);
+        expect(school.cast).toHaveLength(SIZE - 1);
         expect(world.fish.some((swimmer) => swimmer.id === mine.id)).toBe(false);
         expect(built.has(mine.id)).toBe(false);
     });
@@ -191,9 +194,9 @@ describe("the visitor's own fish, asked again during the visit", () => {
         expect(school.ownStands('none')).toBe(false);
         expect(school.cast.find((member) => member.own)).toMatchObject({ hidden: false });
         const world = createWorld(1, TANK);
-        const theirs = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+        const theirs = startSchool(world, fakeDrawer().drawer, pool, NONE, SIZE);
         expect(theirs.ownStands('removed')).toBe(false);
-        expect(theirs.cast).toHaveLength(24);
+        expect(theirs.cast).toHaveLength(SIZE);
     });
 });
 
@@ -245,20 +248,20 @@ describe("the visitor's fish, made during the visit", () => {
     it('takes a fish out of a full cast as it fades in; held still, both fades end at once', () => {
         const world = createWorld(1, TANK);
         const { drawer, built, opacity } = fakeDrawer();
-        const school = startSchool(world, drawer, pool, NONE, 24);
+        const school = startSchool(world, drawer, pool, NONE, SIZE);
         school.arrive({ status: 'swimming', fish: numbered(60) });
-        expect(school.cast).toHaveLength(24);
-        expect(world.fish).toHaveLength(25);
+        expect(school.cast).toHaveLength(SIZE);
+        expect(world.fish).toHaveLength(SIZE + 1);
         school.settle();
-        expect(world.fish).toHaveLength(24);
-        expect(built.size).toBe(24);
+        expect(world.fish).toHaveLength(SIZE);
+        expect(built.size).toBe(SIZE);
         expect([...opacity.values()].every((seen) => seen === 1)).toBe(true);
     });
 
     it('never draws a fade past whole or past gone, whatever time passed since the last frame', () => {
         const world = createWorld(1, TANK);
         const { drawer, opacity } = fakeDrawer();
-        const school = startSchool(world, drawer, pool, NONE, 24);
+        const school = startSchool(world, drawer, pool, NONE, SIZE);
         const before = new Set(school.cast.map((member) => member.fish.id));
         school.arrive({ status: 'swimming', fish: numbered(60) });
         const leaving = [...before].find((id) => !school.cast.some((member) => member.fish.id === id))!;
@@ -271,7 +274,7 @@ describe("the visitor's fish, made during the visit", () => {
     it('fades each fish in its own time, within the range of a fade', () => {
         const world = createWorld(3, TANK);
         const { drawer, opacity } = fakeDrawer();
-        const school = startSchool(world, drawer, pool, NONE, 24);
+        const school = startSchool(world, drawer, pool, NONE, SIZE);
         // Each fade, from the first frame a fish shows part faded to the last
         const fading = new Map<string, { first: number; last: number }>();
         const took: number[] = [];
@@ -296,15 +299,15 @@ describe("the visitor's fish, made during the visit", () => {
 
     it('takes the leaving fish away at the very moment its fade is whole, not a frame later', () => {
         const world = createWorld(1, TANK);
-        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, SIZE);
         // Every draw a half from here: the fade takes the middle of its range
         world.random = () => 0.5;
         school.arrive({ status: 'swimming', fish: numbered(60) });
-        expect(world.fish).toHaveLength(25);
+        expect(world.fish).toHaveLength(SIZE + 1);
         // The fade began at 0 s: 1.2 s on, it is whole
         world.t = MIDDLE;
         school.frame(true);
-        expect(world.fish).toHaveLength(24);
+        expect(world.fish).toHaveLength(SIZE);
     });
 
     it("swims once, as theirs, when it swam already as anyone's: made in another tab, found by the cookie", () => {
@@ -326,20 +329,20 @@ describe("the visitor's fish, made during the visit", () => {
         const world = createWorld(1, TANK);
         const { drawer, built } = fakeDrawer();
         const before = numbered(3);
-        const school = startSchool(world, drawer, pool, { status: 'swimming', fish: before }, 24);
+        const school = startSchool(world, drawer, pool, { status: 'swimming', fish: before }, SIZE);
         const made = numbered(60);
         school.arrive({ status: 'swimming', fish: made });
         expect(school.cast.filter((member) => member.own).map((member) => member.fish)).toEqual([made]);
         expect(school.cast.some((member) => member.fish.id === before.id)).toBe(false);
         expect(world.fish.some((swimmer) => swimmer.id === before.id)).toBe(false);
         expect(built.has(before.id)).toBe(false);
-        expect(school.cast).toHaveLength(24);
+        expect(school.cast).toHaveLength(SIZE);
     });
 
     it("swims once, as theirs, when a swap took it out as anyone's and it still fades out", () => {
         const world = createWorld(1, TANK);
         const { drawer, built } = fakeDrawer();
-        const school = startSchool(world, drawer, pool.slice(0, 26), NONE, 24);
+        const school = startSchool(world, drawer, pool.slice(0, SIZE + 2), NONE, SIZE);
         const before = new Set(school.cast.map((member) => member.fish.id));
         while (!school.frame(true)) advance(world, 1 / 60);
         const swapped = [...before].find((id) => !school.cast.some((member) => member.fish.id === id))!;
@@ -374,12 +377,11 @@ describe("the visitor's fish, made during the visit", () => {
     });
 });
 
-/** A school of 24 out of 26 fish: a swap brings in one of the two or three not swimming, so any fish soon comes
- * back. */
+/** A school of all fish but two: a swap brings in one of the two or three not swimming, so any fish soon comes back. */
 function crowded() {
     const world = createWorld(1, TANK);
     const { drawer, built, opacity } = fakeDrawer();
-    const school = startSchool(world, drawer, pool.slice(0, 26), NONE, 24);
+    const school = startSchool(world, drawer, pool.slice(0, SIZE + 2), NONE, SIZE);
     return { world, built, opacity, school };
 }
 
@@ -469,7 +471,7 @@ describe('the first cast coming in as the page arrives', () => {
 
     it('says a fish out of the cast is not in sight', () => {
         const world = createWorld(1, TANK);
-        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, SIZE);
         const [first] = school.cast;
         expect(school.inSight(first!.fish.id)).toBe(true);
         school.leave(first!.fish.id);
@@ -480,7 +482,7 @@ describe('the first cast coming in as the page arrives', () => {
     it('brings a linked fish first, even one the list leaves out', () => {
         const world = createWorld(1, TANK);
         const linked = { ...numbered(200), number: 5 };
-        const school = startSchool(world, fakeDrawer().drawer, latest(60), NONE, 24, { linked });
+        const school = startSchool(world, fakeDrawer().drawer, latest(60), NONE, SIZE, { linked });
         expect(school.cast[0]?.fish).toEqual(linked);
         expect(school.inSight(linked.id)).toBe(true);
     });
@@ -507,18 +509,18 @@ describe('fish that must not come back this visit', () => {
         const { world, built, school } = crowded();
         const gone = school.cast[5]!.fish.id;
         expect(school.leave(gone)).toBe(true);
-        expect(school.cast).toHaveLength(23);
+        expect(school.cast).toHaveLength(SIZE - 1);
         expect(world.fish.some((swimmer) => swimmer.id === gone)).toBe(false);
         expect(built.has(gone)).toBe(false);
-        expect(swamIn(world, school, gone, 900)).toBe(false);
+        expect(swamIn(world, school, gone, 300)).toBe(false);
     });
 
     it('a fish gone that is not swimming never comes in, and the cast stays whole', () => {
         const { world, school } = crowded();
-        const waiting = pool.slice(0, 26).find(({ id }) => !swims(school, id))!.id;
+        const waiting = pool.slice(0, SIZE + 2).find(({ id }) => !swims(school, id))!.id;
         expect(school.leave(waiting)).toBe(false);
-        expect(school.cast).toHaveLength(24);
-        expect(swamIn(world, school, waiting, 900)).toBe(false);
+        expect(school.cast).toHaveLength(SIZE);
+        expect(swamIn(world, school, waiting, 300)).toBe(false);
     });
 
     it('a fish that fades out after a swap leaves at once, and the cast stays whole', () => {
@@ -540,7 +542,7 @@ describe('fish that must not come back this visit', () => {
         expect(swims(school, reported)).toBe(true);
         for (let second = 0; swims(school, reported) && second < 3600; second++) run(world, school, 1);
         expect(swims(school, reported)).toBe(false);
-        expect(swamIn(world, school, reported, 900)).toBe(false);
+        expect(swamIn(world, school, reported, 300)).toBe(false);
     });
 
     it('a fish reported, swapped out, then brought back by its link, is still marked reported', () => {
@@ -562,9 +564,9 @@ describe('a tank held still', () => {
         const before = new Set(school.cast.map((member) => member.fish.id));
         while (!school.frame(true)) advance(world, 1 / 60);
         const leaving = [...before].find((id) => !swims(school, id))!;
-        expect(world.fish).toHaveLength(25);
+        expect(world.fish).toHaveLength(SIZE + 1);
         school.settle();
-        expect(world.fish).toHaveLength(24);
+        expect(world.fish).toHaveLength(SIZE);
         expect(built.has(leaving)).toBe(false);
         expect([...opacity.values()].every((seen) => seen === 1)).toBe(true);
     });
@@ -593,7 +595,7 @@ function firstSwap(exit: Exit) {
     const world = createWorld(1, TANK);
     const fake = fakeDrawer();
     const { ways, asked } = waysOf(world, exit);
-    const school = startSchool(world, fake.drawer, pool, NONE, 24, { ways });
+    const school = startSchool(world, fake.drawer, pool, NONE, SIZE, { ways });
     const before = new Set(school.cast.map((member) => member.fish.id));
     while (!school.frame(true)) advance(world, 1 / 60);
     const coming = school.cast.find((member) => !before.has(member.fish.id))!.fish.id;
@@ -662,7 +664,7 @@ describe('fish coming and going their ways', () => {
     it("sends the fish making room for the visitor's own out its way too", () => {
         const world = createWorld(1, TANK);
         const { ways, asked } = waysOf(world, { way: 'down', took: 2, nose: 15 });
-        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24, { ways });
+        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, SIZE, { ways });
         school.arrive({ status: 'swimming', fish: numbered(60) });
         expect(asked.leaving).toHaveLength(1);
         expect(world.fish.find(({ id }) => id === asked.leaving[0])?.exit).toMatchObject({ way: 'down' });
@@ -684,14 +686,14 @@ describe('a fish found by its link', () => {
         const world = createWorld(1, TANK);
         const firsts: (string | undefined)[] = [];
         const { ways, asked } = waysOf(world, { way: 'up', took: 2, nose: 20 });
-        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24, {
+        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, SIZE, {
             ways: { ...ways, coming: (member, first) => (firsts.push(first), ways.coming(member)) }
         });
         const found = numbered(500);
         const member = school.bring(found);
         expect(school.cast[0]).toBe(member);
         expect(member).toMatchObject({ fish: found, depth: 1 });
-        expect(school.cast).toHaveLength(24);
+        expect(school.cast).toHaveLength(SIZE);
         expect(firsts).toEqual(['linked']);
         expect(world.fish.find(({ id }) => id === asked.leaving[0])?.exit).toMatchObject({ way: 'up' });
         expect(school.inSight(found.id)).toBe(false);
@@ -702,14 +704,16 @@ describe('a fish found by its link', () => {
     it("held still, starts clear of the words, as the visitor's own and the owner's; another starts anywhere", () => {
         const middle = 500;
         const over = { sought: 0, others: 0 };
-        for (let seed = 1; seed <= 12; seed++) {
+        for (let seed = 1; seed <= 24; seed++) {
             const world = createWorld(seed, TANK);
             const { ways } = waysOf(world, { way: 'fade' });
             const [linked, found, mine] = [numbered(500), numbered(501), numbered(502)];
-            const school = startSchool(world, fakeDrawer().drawer, pool, { status: 'swimming', fish: mine }, 24, {
+            const school = startSchool(world, fakeDrawer().drawer, pool, { status: 'swimming', fish: mine }, SIZE, {
                 ways: { ...ways, open: () => middle },
                 linked
             });
+            // The linked fish makes room for no other, as on the page
+            school.keep(linked.id);
             school.bring(found);
             settleWorld(world);
             school.settle();
@@ -727,7 +731,7 @@ describe('a fish found by its link', () => {
         const world = createWorld(1, TANK);
         const { ways, asked } = waysOf(world, { way: 'up', took: 2, nose: 20 });
         const { drawer, built } = fakeDrawer();
-        const school = startSchool(world, drawer, pool, NONE, 24, { ways });
+        const school = startSchool(world, drawer, pool, NONE, SIZE, { ways });
         const found = numbered(500);
         school.bring(found);
         settleWorld(world);
@@ -738,7 +742,7 @@ describe('a fish found by its link', () => {
 
     it('swimming already, stays: the same member, nobody leaves', () => {
         const world = createWorld(1, TANK);
-        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, 24);
+        const school = startSchool(world, fakeDrawer().drawer, pool, NONE, SIZE);
         const swimming = school.cast[7]!;
         const cast = [...school.cast];
         expect(school.bring(swimming.fish)).toBe(swimming);
@@ -762,7 +766,7 @@ function visited(seed: number, list = pool, { me = NONE, ownersFrom = 0, still =
     const world = createWorld(seed, TANK);
     const { ways, asked } = waysOf(world, { way: 'fade' });
     const firsts: (string | undefined)[] = [];
-    const school = startSchool(world, fakeDrawer().drawer, list, me, 24, {
+    const school = startSchool(world, fakeDrawer().drawer, list, me, SIZE, {
         ways: {
             ...ways,
             coming(member, first) {
@@ -797,7 +801,7 @@ describe("the owner's fish, #0, coming and going at times of its own", () => {
             const [came = Number.NaN] = watch(VISITS.first[1] + 0.1).came;
             expect(came).toBeGreaterThanOrEqual(5);
             expect(came).toBeLessThan(25.1);
-            expect(school.cast).toHaveLength(24);
+            expect(school.cast).toHaveLength(SIZE);
             expect(school.cast.find(({ fish }) => fish.id === OWNERS.id)).toMatchObject({ depth: 1, own: false });
             // In sight soon, as a fish that comes in alone
             expect(firsts).toEqual(['own']);
@@ -825,7 +829,7 @@ describe("the owner's fish, #0, coming and going at times of its own", () => {
             expect(back - at).toBeGreaterThanOrEqual(90);
             expect(back - at).toBeLessThan(240.1);
         }
-        expect(school.cast).toHaveLength(24);
+        expect(school.cast).toHaveLength(SIZE);
     });
 
     it('joins a tank with room, and stays while no other fish waits for its place', () => {
@@ -881,10 +885,11 @@ describe("the owner's fish, #0, coming and going at times of its own", () => {
 
     it('reported by the visitor, leaves at the end of its stay and never comes back', () => {
         const { school, watch } = visited(1);
-        watch(26);
+        const [arrived = 0] = watch(26).came;
         school.keepOut(OWNERS.id);
-        const { came, left } = watch(1500);
+        const { came, left } = watch(VISITS.stay[1] + 2 * VISITS.away[1]);
         expect(left).toHaveLength(1);
+        expect(left[0]! - arrived).toBeGreaterThanOrEqual(VISITS.stay[0]);
         expect(came).toEqual([]);
     });
 });

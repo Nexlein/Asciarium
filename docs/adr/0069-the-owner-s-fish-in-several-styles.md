@@ -34,6 +34,6 @@ Not chosen:
 ## Consequences
 
 - A new style is an entry of `STYLES`, its bones in the page (`src/tank/draw/glyph-element.ts`, `src/styles/tank/king.css`) and on the picture (`src/tank/card/king-picture.ts`, its colours read in `src/tank/card/download.ts`).
-- The character under a drawing is hidden by its ink, not by `visibility`: a drawing made visible inside it would show through a card hidden behind the list.
+- The character under a drawing is hidden by its ink, not by `visibility`: the drawing would then ask to be visible itself, and still show when the list hides the card.
 - The tones are written twice, in `src/styles/tank/creatures.css` and as `TONED` in `src/tank/card/download.ts`; `src/tank/css-values.test.ts` keeps them the same.
 - A browser test that needs one style asks for its draw (`KING` in `e2e/tank.ts`).

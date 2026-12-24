@@ -145,8 +145,8 @@ export function startSchool(
         leaving,
         took
     });
-    // The fish the visitor asked for by a link, their own and the owner's are looked for: where one starts with no way
-    // in, as in a tank held still, it is clear of the words, which would hide it for good
+    // The visitor looks for these: the fish they asked for by a link, their own, the owner's. One that starts with no
+    // way in, as in a tank held still, starts clear of the words, which would hide it for good
     const asked = new Set(linked && [linked.id]);
     const join = (member: Member, from?: Launch) => {
         const { id, dress } = member.fish;

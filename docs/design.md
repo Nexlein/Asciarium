@@ -28,7 +28,7 @@ One line of monospace text, built from closed lists ([ADR 0004](adr/0004-moderat
 | Size  | `2` `3` `4`                   | how many times the body repeats |
 | Mouth | `>`                           | always the same                 |
 
-That makes 648 shapes, each with its colours, a name and a number. The widest fish is 8 characters.
+That makes 648 shapes, each with its colours, a name and a number. The widest fish is 8 characters. [The owner's](#the-owners-fish), apart, is 9.
 
 A part is its own id: a list may gain a part, never lose or change one, or a stored fish would break.
 
@@ -84,7 +84,7 @@ stateDiagram-v2
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A fish                | in its own way, read from its id: [below](#a-fishs-own-way); [the owner's](#the-owners-fish) in others each time it comes                                                                                                                                                                                                                                                                                                                  |
 | A half-turn           | in the style of its personality: [below](#a-half-turn)                                                                                                                                                                                                                                                                                                                                                                                     |
-| Food                  | a hungry fish goes for a crumb and eats it; its appetite is its own, read from its id ([Feeding the fish](#feeding-the-fish))                                                                                                                                                                                                                                                                                                              |
+| Food                  | a hungry fish goes for a crumb and eats it; its appetite is its own, read from its id as its other ways ([Feeding the fish](#feeding-the-fish))                                                                                                                                                                                                                                                                                            |
 | A tap on the water    | a ring of light, and the fish close by dart away from it (`DASH_TIME`)                                                                                                                                                                                                                                                                                                                                                                     |
 | The pointer           | rings of light where it passes; the fish ignore it, so a hover can reach them                                                                                                                                                                                                                                                                                                                                                              |
 | A bubble              | four round things as it rises, each a step or two bigger, a star as it pops at the surface, and its halo: each bubble draws its own (`bubbleLooks` in `world/sim/bubbles.ts`), and its rise, speed-up, sway and how much later than `STAGES` it grows (`BUBBLE`); the anemones' bursts and waits from `VENTS`. `MAX_BUBBLES` at most, the ordinary ones `ORDINARY_BUBBLES`: the newest fish's stream and the owner's gold always have room |
@@ -92,7 +92,7 @@ stateDiagram-v2
 
 ### A fish's own way
 
-Read from its id (`personality.ts`, [ADR 0031](adr/0031-a-fish-swims-in-its-own-way.md)):
+Read from its id, and for the owner's fish drawn anew each time it comes (`personality.ts`, [ADR 0031](adr/0031-a-fish-swims-in-its-own-way.md)):
 
 - its speed and beat; far fish slower than near ones (`DEPTH_SPEED`)
 - its body: supple, tail-only, quiver or stiff; its gait: steady, strokes or rests
@@ -100,7 +100,7 @@ Read from its id (`personality.ts`, [ADR 0031](adr/0031-a-fish-swims-in-its-own-
 - two rare moves: a sprint, a pause, a hop, a few bubbles
 - its habits: how often it turns round of its own accord, how quickly it speeds up, how hard it darts off
 - the wave through its body ([ADR 0026](adr/0026-the-fish-swim-in-twelve-places-a-beat.md)): near and middle fish, and the maker's preview (the plain way, `PLAIN_SWIM`), each character leaning with it, beating with their pace; straight under the pause and reduced motion
-- where a new one starts: the emptiest lane, clear of the fish level with it where the tank has room (`clearPlace`, up to `PLACES` tries), on any plane, so a tank held still shows no two texts mashed together
+- where a new one starts: the emptiest lane, clear of the fish level with it where the tank has room (`clearPlace`, up to `PLACES` tries), on any plane, so a tank held still shows no two texts mashed together; there, the visitor's own, the owner's and one asked for by its link start under the words, which would hide them (`Ways.open`)
 
 ### A half-turn
 
@@ -108,7 +108,7 @@ In the style of the fish's personality, read from its id, or for the owner's fis
 
 - a train in a U, stacked or in depth, a ribbon, a pivot, a snap, a scramble or a leapfrog
 - each turn draws its own chances within set ranges (`RANGES`): the way, the curve, the speed, which character goes when, how a snap or a leapfrog lands; its phases come at set shares of it (`POSE`)
-- each character moves on its own, a far fish's too, but the owner's skull, in one piece, and the card keeps clear of them (`lineBox`)
+- each character moves on its own, on a far fish too; only the owner's skull moves in one piece. The card never covers them (`lineBox`)
 
 <p align="center">
     <img src="media/half-turn.gif" width="480" alt="Close on a few fish in Midnight: one turns round in a scramble, its characters jumbled for a moment, then set again facing the other way, while the others swim on">

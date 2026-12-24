@@ -66,7 +66,7 @@ function diveFrom(tank: Tank, height: number, level: number, from: Launch): Swim
 
 /** A fish joins the world, cruising in the emptiest stretch of water about the height it likes, clear of the others,
  * facing either way; or let into the water `from` somewhere (Launch), at the lane nearest the height asked for, where
- * its bob has it there now. Its personality is its id's, unless one is given (a test's). */
+ * its bob has it there now. Its personality is its own (`personalityOf`), unless one is given (a test's). */
 export function addFish(
     world: World,
     {

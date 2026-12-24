@@ -154,11 +154,11 @@
     color: var(--signal);
 }
 
-/* The owner's fish's, the newest or not */
+/* The owner's fish's, the newest or not: gold as its crown, where the gold of a text is brown in Daylight */
 .bubble-gold {
     --light: color-mix(in oklab, var(--gold) 70%, transparent);
 
-    color: var(--gold-text);
+    color: color-mix(in oklab, var(--gold) 65%, var(--gold-text));
 }
 
 .snow {

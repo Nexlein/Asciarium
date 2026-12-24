@@ -49,7 +49,7 @@ export interface Swimmer {
     count: number;
     /** How many of them are its head, which turns in one piece: one, but on the owner's fish. */
     head: number;
-    /** Its ways, read from its id: how it turns round and how it swims. */
+    /** Its ways (`personalityOf`): how it turns round and how it swims. */
     personality: Personality;
     /** The style of its next half-turn: its personality's, or one drawn after each turn (`nextStyle`, turning.ts). */
     style: TurnStyle;

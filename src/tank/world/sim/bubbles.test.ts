@@ -6,7 +6,7 @@ import { addFish } from './entering.ts';
 import { TANK, run } from './fixture.ts';
 import { STEP } from './place.ts';
 import type { Bubble, Depth } from './types.ts';
-import { advance, createWorld } from './world.ts';
+import { advance, createWorld, settleWorld } from './world.ts';
 
 /** What a bubble that does not rise shows, `risen` of the way up from 450 px under the surface, `late` its own. */
 function shownAt(risen: number, late: number): string | undefined {
@@ -135,7 +135,7 @@ describe('bubbles', () => {
         expect(seen).toBeGreaterThan(0);
     });
 
-    it('are 30 at most, and the newest fish always finds room for its own', () => {
+    it('are 50 at most, and the newest fish always finds room for its own', () => {
         const world = createWorld(1, TANK);
         setVents(
             world,
@@ -147,7 +147,7 @@ describe('bubbles', () => {
         let squeezedIn = 0;
         let before = 0;
         run(world, 60, () => {
-            expect(world.bubbles.length).toBeLessThanOrEqual(30);
+            expect(world.bubbles.length).toBeLessThanOrEqual(50);
             if (before >= 20)
                 squeezedIn += world.bubbles.filter((bubble) => bubble.marked && bubble.life <= STEP).length;
             before = world.bubbles.length;
@@ -230,36 +230,74 @@ describe('bubbles', () => {
         expect(new Set(bursts)).toEqual(new Set([1, 2, 3, 4]));
     });
 
-    it("rise in gold all along the owner's fish as it comes in, once it shows, a number drawn each time", () => {
+    it("rise in gold all along the owner's fish as it comes in, once half of it shows, a number drawn each time", () => {
         const counts = new Set<number>();
+        const spread: number[] = [];
         for (let seed = 0; seed < 40; seed++) {
             const world = createWorld(seed, TANK);
             const size = { width: 108, height: 18, count: 9, head: 3, depth: 1 } as const;
-            const from = { way: 'in', middle: 400, facing: 'right', beyond: 30, after: 0.5 } as const;
+            const facing = seed % 2 ? 'right' : 'left';
+            const from = { way: 'in', middle: 400, facing, beyond: 30, after: 0.5 } as const;
             const fish = addFish(world, { ...size, id: 'owner', dress: seed }, from);
-            // At the wall already but for its last pixels
-            fish.x = TANK.left - 5;
+            // At either wall, a little less than half of it in the water
+            fish.x = facing === 'right' ? TANK.left - 60 : TANK.right - 48;
             const due = fish.fanfare;
             counts.add(due);
             // Where each bubble starts along its line, 0 to 1
             const along: number[] = [];
             run(world, 8, () => {
-                if (fish.fanfare > 0 && fish.x < TANK.left) expect(world.bubbles).toEqual([]);
+                const inWater = Math.min(fish.x + fish.width, TANK.right) - Math.max(fish.x, TANK.left);
+                if (inWater < fish.width / 2 - 1) expect(world.bubbles).toEqual([]);
                 for (const { x, gold } of world.bubbles.filter(({ life }) => life <= STEP)) {
                     expect(gold).toBe(true);
                     along.push((x - fish.x) / fish.width);
+                    // In the water, but for a step's sway; one from its mouth, just ahead of it, may follow
+                    if (fish.fanfare === 0) continue;
+                    expect(x).toBeGreaterThan(TANK.left - 1);
+                    expect(x).toBeLessThan(TANK.right + 1);
                 }
             });
             expect(fish.fanfare).toBe(0);
             // One or two from its mouth may follow
             expect(along.length).toBeGreaterThanOrEqual(due);
             expect(along.length).toBeLessThanOrEqual(due + 5);
-            expect(Math.max(...along) - Math.min(...along)).toBeGreaterThan(0.4);
+            spread.push(Math.max(...along) - Math.min(...along));
         }
+        // Along half of it at first, then all of it
+        expect(Math.min(...spread)).toBeGreaterThan(0.3);
+        expect(Math.max(...spread)).toBeGreaterThan(0.9);
         // Ten to twenty
         expect(Math.min(...counts)).toBeGreaterThanOrEqual(10);
         expect(Math.max(...counts)).toBeLessThanOrEqual(20);
         expect(counts.size).toBeGreaterThan(6);
+    });
+
+    it("find room for all the owner's gold, in a tank as full as it gets of the others' bubbles", () => {
+        const size = { width: 80, height: 18, count: 8 } as const;
+        for (let seed = 0; seed < 12; seed++) {
+            const world = createWorld(seed, TANK);
+            const vents = Array.from({ length: 20 }, (_, i) => ({ x: 60 + i * 60, y: 650 }));
+            setVents(world, vents);
+            for (let i = 0; i < 20; i++) addFish(world, { ...size, id: `f${i}`, depth: 2 });
+            addFish(world, { ...size, id: 'newest', depth: 1, marked: true });
+            run(world, 20);
+            const king = addFish(world, { ...size, id: 'owner', depth: 1, dress: seed });
+            const due = king.fanfare;
+            let risen = 0;
+            run(world, 8, () => {
+                risen += world.bubbles.filter(({ gold, life }) => gold && life <= STEP).length;
+            });
+            expect(king.fanfare).toBe(0);
+            expect(risen, `seed ${seed}`).toBeGreaterThanOrEqual(due);
+        }
+    });
+
+    it("of the owner's fanfare are not kept for later in a tank held still", () => {
+        const world = createWorld(3, TANK);
+        const king = addFish(world, { id: 'owner', width: 108, height: 18, count: 9, depth: 1, dress: 3 });
+        expect(king.fanfare).toBeGreaterThan(0);
+        settleWorld(world);
+        expect(king.fanfare).toBe(0);
     });
 
     it('gives any other fish its bubbles without gold', () => {

@@ -77,11 +77,12 @@ describe('a half-turn', () => {
             untilTurned(world, fish, () => {
                 turned ??= fish.turn?.style;
                 const { left, width } = lineBox(fish);
-                expect(left).toBeGreaterThan(TANK.left - fish.width);
-                expect(left + width).toBeLessThan(TANK.right + fish.width);
+                // As it comes round nearer, a character is wider by a pixel or so
+                expect(left).toBeGreaterThan(TANK.left - 2);
+                expect(left + width).toBeLessThan(TANK.right + 2);
             });
             expect([next, 'snap']).toContain(turned);
-            styles.push(next);
+            styles.push(turned!);
         }
         expect(new Set(styles)).toEqual(new Set(TURN_STYLES));
     });
