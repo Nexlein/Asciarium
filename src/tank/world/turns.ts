@@ -259,8 +259,9 @@ export function aheadOf(style: TurnStyle, shape: TurnShape): number {
     switch (style) {
         case 'u':
         case 'stack':
+            return Math.hypot(RANGES.curve[style][1] * shape.size, head);
         case 'depth':
-            return Math.hypot(RANGES.curve[style][1] * shape.size, head * RANGES.near[1]);
+            return Math.hypot(RANGES.curve.depth[1] * shape.size, head * RANGES.near[1]);
         case 'ribbon':
             return Math.max(1 - 2 * RANGES.ribbonAxis[0], 0) * span;
         case 'pivot':
@@ -290,8 +291,8 @@ const straight = (shown: number, turned: boolean): Pose => ({
 });
 
 /** Where the character `fromHead` (counted from the head) is drawn, `seconds` into the turn: as it was at 0, as the
- * turned fish's at the end (moved to `turn.end`), exactly. A head of several characters turns in one piece, but as they
- * scramble: they settle one by one there, each in its place. */
+ * turned fish's at the end (moved to `turn.end`), exactly. A head of several characters turns in one piece, except in a
+ * scramble, where they settle one by one, each in its place. */
 export function poseOf(turn: Turn, fromHead: number, seconds: number): Pose {
     if (seconds <= 0) return straight(fromHead, false);
     if (seconds >= turn.seconds) return ended(turn, fromHead);

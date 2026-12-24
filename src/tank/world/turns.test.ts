@@ -285,7 +285,7 @@ describe('each half-turn', () => {
         }
     });
 
-    it('keeps the neck on the body as a head of several characters goes round, but where any fish opens', () => {
+    it('keeps the neck on the body as a head of several characters goes round, but in a ribbon or a leap, which open', () => {
         for (const style of ['u', 'stack', 'depth', 'pivot', 'snap'] as const)
             for (let seed = 0; seed < 20; seed++) {
                 const turn = drawTurn(style, seeded(seed), KING);

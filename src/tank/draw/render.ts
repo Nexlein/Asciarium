@@ -223,6 +223,10 @@ export function paint(line: HTMLElement, fish: Look, facing: 'right' | 'left'): 
     );
 }
 
+/** How many characters from the head the one at `at` of a line of `count` is. */
+const placeFromHead = (at: number, count: number, facing: 'right' | 'left') =>
+    facing === 'right' ? count - 1 - at : at;
+
 /** How the character at `at` of a swimming fish's `count` moves in its body's wave (.fish-glyph in
  * src/styles/tank/creatures.css): its share of the wave's sway, from the body's `head` at the head to 1 at the tail,
  * and how far behind the head it beats, in radians, a wave every `span` characters. A head of several characters
@@ -234,7 +238,7 @@ export function waveOf(
     body: Body = PLAIN_SWIM.body,
     head = 1
 ): { reach: number; lag: number } {
-    const fromHead = Math.max(facing === 'right' ? count - 1 - at : at, head - 1);
+    const fromHead = Math.max(placeFromHead(at, count, facing), head - 1);
     const share = count > 1 ? fromHead / (count - 1) : 0;
     return { reach: body.head + (1 - body.head) * share ** body.growth, lag: (fromHead * 2 * Math.PI) / body.span };
 }
@@ -247,6 +251,12 @@ const LEAN = { advance: 0.6, most: 15, full: 10 } as const;
 /** How steep a body's wave is at its steepest, at the tail: its sway over a wave's length. */
 const slopeOf = ({ sway, span }: Body): number => (sway * 2 * Math.PI) / span / LEAN.advance;
 
+/** How steep the part of a drawing at `at` of a line of `count` bends with its body's wave, at the wave's steepest
+ * (.bone-pixels in src/styles/tank/king.css); a head of several characters, in one piece, bends nowhere. */
+export function bendOf(at: number, count: number, facing: 'right' | 'left', body: Body, head: number): number {
+    return placeFromHead(at, count, facing) < head ? 0 : slopeOf(body) * waveOf(at, count, facing, body, head).reach;
+}
+
 /** How far the tail's character of a fish of `count` leans with its body's wave, at the wave's steepest, in degrees:
  * as its slope, its sway over a wave's length. Facing left, the other way. */
 export function leanOf(body: Body, count: number, facing: 'right' | 'left'): number {
@@ -255,19 +265,19 @@ export function leanOf(body: Body, count: number, facing: 'right' | 'left'): num
 }
 
 /** A swimming fish's runs of one colour (line.ts), a span each, with a span per character, each with its place in
- * its body's wave; `line`, which is to hold them, takes the wave's sway and lean. The maker puts each run in a control
- * of its own (maker-stage.ts). */
+ * its body's wave; `line`, which is to hold them, takes the wave's sway and lean. The parts of a skeleton in pixels
+ * bend with it, if the line `bends`. The maker puts each run in a control of its own (maker-stage.ts). */
 export function swimmingSegments(
     line: HTMLElement,
     fish: Look,
     facing: 'right' | 'left',
-    body: Body = PLAIN_SWIM.body
+    body: Body = PLAIN_SWIM.body,
+    bends = true
 ): HTMLElement[] {
     const count = lengthOf(fish);
     const head = headOf(fish);
     line.style.setProperty('--sway', `${body.sway.toFixed(3)}em`);
     line.style.setProperty('--lean', `${leanOf(body, count, facing).toFixed(2)}deg`);
-    line.style.setProperty('--slope', slopeOf(body).toFixed(3));
     let at = 0;
     return lineOf(fish, facing).map(({ glyphs, colour }) => {
         const part = partIn(colour);
@@ -276,9 +286,8 @@ export function swimmingSegments(
             const { reach, lag } = waveOf(at, count, facing, body, head);
             element.style.setProperty('--reach', reach.toFixed(3));
             element.style.setProperty('--lag', lag.toFixed(3));
-            // A head in one piece bends nowhere
-            if (head > 1 && (facing === 'right' ? count - 1 - at : at) < head)
-                element.style.setProperty('--slope', '0');
+            if (bends && glyph.bone?.kind === 'pixels')
+                element.style.setProperty('--slope', bendOf(at, count, facing, body, head).toFixed(3));
             part.append(element);
             at += 1;
         }
@@ -287,8 +296,8 @@ export function swimmingSegments(
 }
 
 /** Writes a swimming fish's line, as paint, with a span per character, each with its place in its body's wave. */
-function paintSwimming(line: HTMLElement, fish: Look, facing: 'right' | 'left', body: Body = PLAIN_SWIM.body): void {
-    line.replaceChildren(...swimmingSegments(line, fish, facing, body));
+function paintSwimming(line: HTMLElement, fish: Look, facing: 'right' | 'left', body: Body, bends: boolean): void {
+    line.replaceChildren(...swimmingSegments(line, fish, facing, body, bends));
 }
 
 /** How many places a beat of the wave is drawn at: a line bent anew is painted again, so it bends at each place,
@@ -588,8 +597,10 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 const { turn, facing } = swimmer;
                 // Written again as it turns round, or ends a turn: a far fish too has a span per character as it turns
                 if (drawn.facing !== facing || drawn.turning?.turn !== turn) {
+                    const { body } = swimmer.personality.swim;
+                    // A scramble draws each place's part anew, of another place and facing either way: none bends then
                     if (drawn.swims || turn)
-                        paintSwimming(drawn.line, drawn.member.fish, facing, swimmer.personality.swim.body);
+                        paintSwimming(drawn.line, drawn.member.fish, facing, body, turn?.style !== 'scramble');
                     else paint(drawn.line, drawn.member.fish, facing);
                     drawn.element.classList.toggle('fish-turning', turn !== undefined);
                     drawn.facing = facing;
