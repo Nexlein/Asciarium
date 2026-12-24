@@ -639,7 +639,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: whole
   - → shared/fish, tank/low-poly/solids, tank/passers/parts
   - ← tank/passers/sketch
-- tests: creatures.test.ts, crossing.test.ts, dressings.test.ts, ink-and-dye.test.ts, passers.test.ts, talk.test.ts, visits.test.ts, whole.test.ts
+- tests: creatures.test.ts, crossing.test.ts, dressings.test.ts, ink-and-dye.test.ts, passers.test.ts, pinned.test.ts, talk.test.ts, visits.test.ts, whole.test.ts
 
 ## src/tank/pixel-art
 - **cursors.ts** (133) — The tank's own cursors (docs/adr/0041-the-tank-s-cursors.md): pixel art like its icons, for a mouse over a fish (a hook, as if to catch i...
@@ -822,7 +822,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cast.test.ts, chance.test.ts, descent.test.ts, exits.test.ts, glyphs.test.ts, launch.test.ts, mix.test.ts, personality.test.ts, school.test.ts, sky.test.ts, turns.test.ts
 
 ## src/tank/world/sim
-- **bubbles.ts** (189) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface.
+- **bubbles.ts** (185) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface.
   - exports: FANFARE, bubbleWait, bubbleMouth, bubbleLooks, blow, setVents, surfaceAt, breathe, blowVents, riseBubbles
   - → tank/world/chance, tank/world/glyphs, tank/world/sim/place, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/meals, tank/world/sim/swim, tank/world/sim/world
@@ -893,8 +893,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: bar.test.ts, motion.test.ts, parts.test.ts, storage.test.ts
 
 ## tests
-- **fixtures.ts** (64) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
-  - exports: NEMO, newFish, numbered, OWNERS, latest, ordinary, member, isDrawing
+- **fixtures.ts** (76) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
+  - exports: NEMO, newFish, numbered, OWNERS, latest, ordinary, member, isDrawing, hash
   - → shared/fish, tank/world/cast
   - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract, tank/attention-fixture, vite-plugins/api
 - **shapes.ts** (30) — What the low poly tests measure of a drawn shape: its span along a line through it.

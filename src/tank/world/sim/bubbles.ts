@@ -64,16 +64,12 @@ export function bubbleMouth(fish: { x: number; y: number; width: number }, right
     return { x: right ? fish.x + fish.width : fish.x - MOUTH.behind, y: fish.y - MOUTH.up };
 }
 
-/** A bubble's looks: four round things, from one of the three smallest up a step or two each time, as far as the
- * family leaves room, then a star. */
+/** A bubble's looks: four round things, from one of the three smallest up a step or two each time, the largest of the
+ * family at most, then a star. */
 export function bubbleLooks(random: Random): string {
     const round = Array.from(GLYPHS.round);
     const sizes = [drawCount(random, BUBBLE.looks.first)];
-    while (sizes.length < 4) {
-        // Room for the steps still to come
-        const most = round.length - 1 - sizes.at(-1)! - (3 - sizes.length);
-        sizes.push(sizes.at(-1)! + Math.min(most, drawCount(random, BUBBLE.looks.step)));
-    }
+    while (sizes.length < 4) sizes.push(sizes.at(-1)! + drawCount(random, BUBBLE.looks.step));
     return sizes.map((size) => round[size]).join('') + glyph(random, GLYPHS.star);
 }
 

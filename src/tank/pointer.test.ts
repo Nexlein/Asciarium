@@ -121,6 +121,67 @@ const tankWorld = () => createWorld(1, { left: 16, right: 800, top: 130, bottom:
 /** A mouse's event: it comes over what is under it now, leaves it, or moves there. */
 const mouse = (type: string) => Object.assign(new Event(type), { pointerType: 'mouse' });
 
+/** Moves to this point of the window, at this moment, in milliseconds. */
+const move = (tank: HTMLElement, x: number, y: number, timeStamp: number, pointerType = 'mouse') => {
+    const event = Object.assign(new Event('pointermove'), { pointerType, clientX: x, clientY: y });
+    Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+    tank.dispatchEvent(event);
+};
+
+describe('a pointer that moves over the water', () => {
+    it('leaves a ring of light every so far and so often, none while the tank is paused', () => {
+        const world = tankWorld();
+        const tank = water();
+        followPointer(tank, world, NO_FISH);
+        const rings = () => world.ripples.map(({ x, y }) => [x, y]);
+        move(tank, 300, 300, 1000);
+        move(tank, 340, 340, 2000);
+        move(tank, 400, 300, 1100);
+        expect(rings()).toEqual([[300, 300]]);
+        move(tank, 400, 300, 2100);
+        expect(rings()).toEqual([
+            [300, 300],
+            [400, 300]
+        ]);
+        vi.stubGlobal('document', { documentElement: { classList: { contains: () => true } } });
+        move(tank, 600, 300, 4000);
+        expect(rings()).toHaveLength(2);
+    });
+
+    it('tells where a mouse is in the tank, not a pen or a finger', () => {
+        const tank = Object.assign(water(), { getBoundingClientRect: () => ({ left: 100, top: 50 }) });
+        const told = vi.fn();
+        followPointer(tank, tankWorld(), { ...NO_FISH, mouse: told });
+        move(tank, 400, 300, 1000);
+        move(tank, 500, 300, 2000, 'pen');
+        expect(told.mock.calls).toEqual([[300, 250]]);
+    });
+});
+
+describe('a finger that lifts', () => {
+    it('gives the browser no click after a tap that took a fish, and leaves it any other', () => {
+        const fish: Member = { fish: numbered(0), depth: 1, own: false, newest: false, hidden: false, reported: false };
+        const tank = water();
+        const nearest = vi.fn<PointerHandlers['nearest']>(() => fish);
+        followPointer(tank, tankWorld(), { ...NO_FISH, nearest });
+        const lift = () => {
+            const event = new Event('touchend', { cancelable: true });
+            tank.dispatchEvent(event);
+            return event.defaultPrevented;
+        };
+        const tap = () => {
+            tank.dispatchEvent(pen('pointerdown', 0));
+            tank.dispatchEvent(pen('pointerup', 0));
+        };
+        expect(lift()).toBe(false);
+        tap();
+        expect([lift(), lift()]).toEqual([true, false]);
+        nearest.mockReturnValue(undefined);
+        tap();
+        expect(lift()).toBe(false);
+    });
+});
+
 describe('a mouse that passes over the water', () => {
     const fish: Member = { fish: numbered(0), depth: 1, own: false, newest: false, hidden: false, reported: false };
 

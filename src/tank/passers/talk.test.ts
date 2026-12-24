@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PHRASES } from '../../i18n/phrases.ts';
 import type { Phrase } from '../../i18n/phrases.ts';
 import { seeded } from '../world/chance.ts';
+import type { Box } from '../world/sim.ts';
 import { HABITS } from './habits.ts';
 import type { Kind } from './habits.ts';
 import { openPhraseBook, spotFor, startTalk } from './talk.ts';
@@ -83,6 +84,9 @@ describe('where a line stands', () => {
     const WATER = { left: 0, top: 100, width: 800, height: 500 };
     const LINE = { width: 200, height: 40 };
     const REACH = { up: 50, down: 60 };
+    /** Whether it stands over a creature in the middle of this water, with the words there. */
+    const over = (words: Box) => spotFor(LINE, { x: 400, y: 300 }, REACH, WATER, words)?.isUnder === false;
+
     it('is over its creature, pointing at it', () => {
         expect(spotFor(LINE, { x: 400, y: 300 }, REACH, WATER)).toEqual({
             left: 300,
@@ -97,6 +101,22 @@ describe('where a line stands', () => {
         const words = { left: 250, top: 100, width: 300, height: 140 };
         expect(spotFor(LINE, { x: 400, y: 300 }, REACH, WATER, words)).toMatchObject({ top: 370, isUnder: true });
         expect(spotFor(LINE, { x: 100, y: 300 }, REACH, WATER, words)).toMatchObject({ isUnder: false });
+    });
+
+    it('stays where it is beside the words, over or under them, a little off them', () => {
+        // It stands over its creature, from 300 to 500 across and 200 to 240 down
+        const [across, down] = [
+            { top: 100, height: 200 },
+            { left: 200, width: 400 }
+        ];
+        expect(over({ ...across, left: 80, width: 200 })).toBe(true);
+        expect(over({ ...across, left: 80, width: 215 })).toBe(false);
+        expect(over({ ...across, left: 520, width: 200 })).toBe(true);
+        expect(over({ ...across, left: 505, width: 200 })).toBe(false);
+        expect(over({ ...down, top: 100, height: 80 })).toBe(true);
+        expect(over({ ...down, top: 100, height: 95 })).toBe(false);
+        expect(over({ ...down, top: 260, height: 200 })).toBe(true);
+        expect(over({ ...down, top: 245, height: 200 })).toBe(false);
     });
 
     it('stays on the side it is on while there is room, not to jump from one to the other', () => {

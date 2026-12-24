@@ -62,3 +62,15 @@ export function isDrawing(rows: readonly string[], letters = 'old'): boolean {
         rows.some((row) => row.replaceAll('.', '') !== '')
     );
 }
+
+/** A 53-bit hash of a string (cyrb53), as hex: for the tests that pin what a seed gives. */
+export function hash(text: string, h1 = 0xde_ad_be_ef, h2 = 0x41_c6_ce_57): string {
+    for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        h1 = Math.imul(h1 ^ code, 2_654_435_761);
+        h2 = Math.imul(h2 ^ code, 1_597_334_677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2_246_822_507) ^ Math.imul(h2 ^ (h2 >>> 13), 3_266_489_909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2_246_822_507) ^ Math.imul(h1 ^ (h1 >>> 13), 3_266_489_909);
+    return (4_294_967_296 * (2_097_151 & h2) + (h1 >>> 0)).toString(16);
+}
