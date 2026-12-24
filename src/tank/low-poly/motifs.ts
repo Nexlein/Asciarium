@@ -3,23 +3,33 @@
 // ranges, a unit a CSS pixel. The seabed's are its own: src/tank/seabed/low-poly/motifs.ts. Pure: no page.
 import { drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { cap, facesOf, quad, ring } from './solids.ts';
+import { cap, facesOf, near, quad, ring, roundAt } from './solids.ts';
 import type { Point, Solid } from './solids.ts';
 
 /** What a motif's face is painted with: the colour around it, at the tone its light gives it; or that colour held
  * lighter, darker or thin, as a pixel motif's (TONES in src/tank/pixel-art/rows.ts). */
-export type MotifTint = 'own' | 'light' | 'dark' | 'glow';
+type MotifTint = 'own' | 'light' | 'dark' | 'glow';
 export type Motif = Solid<MotifTint>;
 
 /** A bubble: its sides; how even its rim is; how far in the rim's inner edge is, a share of its radius; under this
  * radius, in pixels, it is a cut stone, too small for a rim. */
 const BUBBLE = { sides: [6, 8], stray: 0.06, inner: 0.66, stone: 2.4 } as const;
-/** The glint on a bubble, as shares of its radius from its middle. */
-const GLINT = [
-    [-0.46, -0.05],
-    [-0.12, -0.5],
-    [-0.02, -0.22]
-] as const;
+/** The glint on something round, as shares of its radius from its middle, and how far off each of its corners may
+ * be. */
+const GLINT = {
+    corners: [
+        [-0.52, -0.12],
+        [-0.14, -0.58],
+        [-0.1, -0.2]
+    ],
+    stray: 0.2
+} as const;
+
+/** The glint on something `radius` round: a sliver up its left. */
+export const glint = (random: Random, [x, y]: readonly [number, number], radius: number): Point[] =>
+    GLINT.corners.map(([across, down]) =>
+        near(random, [x + radius * across, y + radius * down, 0], radius * GLINT.stray)
+    );
 
 /** A bubble `radius` pixels round: a rim cut in flats, thin inside, a glint; a small one a cut stone. */
 export function bubble(random: Random, radius: number): Motif {
@@ -47,33 +57,28 @@ export function bubble(random: Random, radius: number): Motif {
         ...box,
         faces: facesOf<MotifTint>('own', flats).concat(
             facesOf('glow', [inside]),
-            facesOf('light', [GLINT.map(([x, y]): Point => [radius * (1 + x), radius * (1 + y), 0])])
+            facesOf('light', [glint(random, [radius, radius], radius)])
         )
     };
 }
 
-/** A pop: how many shards fly off, from how far to how far from where the bubble was, how wide each is; the side of its
- * box, all in pixels. */
-const POP = { shards: [5, 7], from: [1.8, 2.6], to: [4.6, 6.4], wide: [0.7, 1.3], box: 13 } as const;
+/** A pop: how many shards fly off, how uneven the room between them, as a share of it, from how far to how far from
+ * where the bubble was, how wide each is; the side of its box, all in pixels. */
+const POP = { shards: [5, 7], stray: 0.4, from: [1.8, 2.6], to: [4.6, 6.4], wide: [0.7, 1.3], box: 13 } as const;
 
 /** A bubble popped: shards of its rim round where it was, flying off. */
 export function pop(random: Random): Motif {
     const count = drawCount(random, POP.shards);
     const turn = random() * Math.PI;
-    const middle = POP.box / 2;
-    const at = (angle: number, far: number, out = 0): Point => [
-        middle + Math.cos(angle) * far,
-        middle + Math.sin(angle) * far,
-        out
-    ];
+    const middle = [POP.box / 2, POP.box / 2] as const;
     const shards = Array.from({ length: count }, (_, shard) => {
-        const angle = turn + ((shard + random() * 0.4) * 2 * Math.PI) / count;
+        const angle = turn + ((shard + random() * POP.stray) * 2 * Math.PI) / count;
         const [from, to, wide] = [within(random, POP.from), within(random, POP.to), within(random, POP.wide)];
         const far = (from + to) / 2;
-        const [tail, tip] = [at(angle, from), at(angle, to)];
+        const [tail, tip] = [roundAt(middle, angle, from), roundAt(middle, angle, to)];
         return [
-            [tail, at(angle - wide / far, far, 0.8), tip],
-            [tail, tip, at(angle + wide / far, far)]
+            [tail, roundAt(middle, angle - wide / far, far, 0.8), tip],
+            [tail, tip, roundAt(middle, angle + wide / far, far)]
         ];
     });
     return { wide: POP.box, high: POP.box, faces: facesOf('own', shards.flat()) };
@@ -87,11 +92,14 @@ export function crumb(random: Random): Motif {
     return stone(random, drawCount(random, CRUMB.sides), within(random, CRUMB.across), CRUMB.stray);
 }
 
+/** Where a cut stone's highest point is, across and down it, as shares of its radius from its box's corner. */
+const HEART = [0.7, 1.1] as const;
+
 /** A stone `across` round at most, in a box of its own, cut from its rim to a point off its middle, toward the
  * viewer. */
 export function stone(random: Random, sides: number, across: number, stray: number): Motif {
     const middle: Point = [across, across, 0];
     const rim = ring(random, middle, { across: across / (1 + stray), sides, turn: random() * Math.PI, stray });
-    const off = () => across * (0.7 + random() * 0.4);
+    const off = () => across * within(random, HEART);
     return { wide: 2 * across, high: 2 * across, faces: facesOf('own', cap(rim, [off(), off(), across])) };
 }

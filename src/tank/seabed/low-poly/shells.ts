@@ -1,12 +1,13 @@
 // The seabed's shells in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a coil and a spire, on a back or on the
 // sand, a clam, a scallop, a cockle, a sea urchin, and pebbles, each drawn from rules and ranges
 // (docs/adr/0030-the-decor-is-generated-from-rules.md). Pure: no page.
-import { cap, facesOf, limb, mesh, near, quad, ring } from '../../low-poly/solids.ts';
+import { cap, facesOf, limb, mesh, near, quad, ring, roundAt } from '../../low-poly/solids.ts';
 import type { Point } from '../../low-poly/solids.ts';
 import { drawCount, within } from '../../world/chance.ts';
-import type { Random } from '../../world/chance.ts';
+import type { Random, Range } from '../../world/chance.ts';
 import { framed } from './model.ts';
 import type { Faces, Model } from './model.ts';
+import type { Tint } from './tints.ts';
 
 /** A shell coiled in one plane: how many turns, in how many stretches each; how fast it closes on its middle, how thick
  * its tube is at its mouth and how much of that it loses on the way in. */
@@ -105,74 +106,97 @@ export function spiral(random: Random): Model {
     );
 }
 
-/** A fan of ribs from its hinge, `across` long, `spread` radians either side of upright, each folded along its middle,
- * `rise` out of it. */
-function fan(
-    [x, y]: readonly [number, number],
+/** How much of a fan's reach each of its ribs has; how far out it goes between two, a share of its reach. */
+const FAN = { uneven: [0.9, 1], between: 0.92 } as const;
+
+/** A fan of ribs from its hinge, `across` long at most, `spread` radians either side of upright, each folded along its
+ * middle, `rise` out of it. */
+export function fan(
+    random: Random,
+    hinge: readonly [number, number],
     { across, spread, ribs, rise }: { across: number; spread: number; ribs: number; rise: number }
 ): Point[][] {
-    const hinge: Point = [x, y, 0];
-    const at = (angle: number, share: number, out: number): Point => [
-        x + Math.sin(angle) * across * share,
-        y - Math.cos(angle) * across * share,
-        out
-    ];
+    const at = (angle: number, far: number, out = 0) => roundAt(hinge, angle - Math.PI / 2, far, out);
     const wide = (2 * spread) / ribs;
-    return Array.from({ length: ribs }, (_, rib) => {
-        const from = -spread + rib * wide;
-        const crest = at(from + wide / 2, 1, rise);
+    const reach = Array.from({ length: ribs }, () => across * within(random, FAN.uneven));
+    // Between two ribs, the fan goes nearly as far as the shorter
+    const between = (rib: number) =>
+        at(-spread + rib * wide, FAN.between * Math.min(...reach.slice(rib && rib - 1, rib + 1)));
+    const root = at(0, 0);
+    return reach.flatMap((far, rib) => {
+        const crest = at(-spread + (rib + 0.5) * wide, far, rise);
         return [
-            [hinge, at(from, 0.92, 0), crest],
-            [hinge, crest, at(from + wide, 0.92, 0)]
+            [root, between(rib), crest],
+            [root, crest, between(rib + 1)]
         ];
-    }).flat();
+    });
 }
 
-/** A shell's two ears under its fan, `half` either side of its middle, `high`. */
-const ears = (half: number, high: number): Point[][] =>
-    [-1, 1].map((side) => [
+/** What a scallop and a cockle are drawn from: how far the fan reaches, how far it opens either side, in radians, its
+ * ribs, how far out they come; its two ears, half as wide and as high as this; how much of it the sand may cover. */
+interface Fanned {
+    across: Range;
+    spread: Range;
+    ribs: Range;
+    rise: Range;
+    ears: { half: Range; high: Range };
+    sinks: number;
+}
+
+/** A shell fanned to its hinge, two ears under it, in these tints. */
+function fanned(random: Random, shape: Fanned, tints: { ears: Tint; ribs: Tint }): Model {
+    const [half, high] = [within(random, shape.ears.half), within(random, shape.ears.high)];
+    const ears = [-1, 1].map((side): Point[] => [
         [side * half, 0, 0],
         [0, -high, 1.6],
         [0, 0.2, 0]
     ]);
-
-/** A scallop: its fan, and how much of it the sand may cover. */
-const SCALLOP = { across: [15, 18], spread: [0.85, 1.05], ribs: [5, 7], rise: 2.6, sinks: 0.25 } as const;
-
-/** A scallop, its ribs fanned to its hinge, two ears under it. */
-export function scallop(random: Random): Model {
-    const ribs = fan([0, -0.8], {
-        across: within(random, SCALLOP.across),
-        spread: within(random, SCALLOP.spread),
-        ribs: drawCount(random, SCALLOP.ribs),
-        rise: SCALLOP.rise
+    const ribs = fan(random, [0, -high * 0.25], {
+        across: within(random, shape.across),
+        spread: within(random, shape.spread),
+        ribs: drawCount(random, shape.ribs),
+        rise: within(random, shape.rise)
     });
-    return framed([[...facesOf('under', ears(7, 4.2)), ...facesOf('body', ribs)]], 'front', { sinks: SCALLOP.sinks });
+    return framed([[...facesOf(tints.ears, ears), ...facesOf(tints.ribs, ribs)]], 'front', { sinks: shape.sinks });
 }
 
-/** A cockle: a lower, wider fan, in a shell's own colour. */
-const COCKLE = { across: [10.5, 12.5], spread: [1.15, 1.35], ribs: [4, 6], rise: 2.4, sinks: 0.35 } as const;
+const SCALLOP: Fanned = {
+    across: [15, 18.4],
+    spread: [0.8, 1.08],
+    ribs: [4, 7],
+    rise: [2, 3.2],
+    ears: { half: [5.5, 8], high: [3.4, 5] },
+    sinks: 0.25
+};
 
-/** A cockle, its ribs up. */
-export function cockle(random: Random): Model {
-    const ribs = fan([0, -1.2], {
-        across: within(random, COCKLE.across),
-        spread: within(random, COCKLE.spread),
-        ribs: drawCount(random, COCKLE.ribs),
-        rise: COCKLE.rise
-    });
-    return framed([facesOf('shell', [...ears(3.6, 3.6), ...ribs])], 'front', { sinks: COCKLE.sinks });
-}
+/** A scallop, its ribs fanned to its hinge. */
+export const scallop = (random: Random): Model => fanned(random, SCALLOP, { ears: 'under', ribs: 'body' });
 
-/** A clam: half its width, its ribs, how high its top shell is, how far it opens; its pearl; how large it is,
- * beside all this. */
+/** A cockle: lower and wider. */
+const COCKLE: Fanned = {
+    across: [10.2, 12.8],
+    spread: [1.05, 1.4],
+    ribs: [3, 6],
+    rise: [1.8, 3],
+    ears: { half: [2.6, 4.6], high: [2.8, 4.4] },
+    sinks: 0.35
+};
+
+/** A cockle, its ribs up, in a shell's own colour. */
+export const cockle = (random: Random): Model => fanned(random, COCKLE, { ears: 'shell', ribs: 'shell' });
+
+/** A clam: half its width, its ribs, how far each comes out and how deep it is, how high its lower shell is and its top
+ * one, how narrow that one's back is, a share of its width, how round, and how far off its middle it is highest, shares
+ * too; how far it opens; its pearl; how large it is, beside all this. */
 const CLAM = {
     half: [11, 13],
-    ribs: [5, 6],
-    high: [7, 9],
+    ribs: [4, 7],
+    fold: { out: [1, 2.4], deep: [1.4, 2.8] },
+    low: [5, 7],
+    high: [6.5, 9],
+    back: { narrow: [0.34, 0.56], round: [0.15, 0.42], aside: [-0.3, 0.3] },
     gape: [4.5, 6],
-    lip: 6,
-    pearl: { across: 2.3, aside: [-2, 2] },
+    pearl: { across: [1.8, 2.7], aside: [-3, 3] },
     size: [1, 1.15]
 } as const;
 
@@ -183,28 +207,39 @@ const shellFrom = (lip: readonly Point[], back: (x: number) => Point) =>
 /** A clam, shut, then open on its pearl: its two shells ribbed, their edges a zigzag that meets. */
 export function clam(random: Random): Model {
     const [half, high, gape] = [within(random, CLAM.half), within(random, CLAM.high), within(random, CLAM.gape)];
+    const low = within(random, CLAM.low);
+    const [out, deep] = [within(random, CLAM.fold.out), within(random, CLAM.fold.deep)];
+    const [narrow, round, aside] = [
+        within(random, CLAM.back.narrow),
+        within(random, CLAM.back.round),
+        within(random, CLAM.back.aside)
+    ];
     const folds = 2 * drawCount(random, CLAM.ribs);
     const lip = (lift: number) =>
         Array.from({ length: folds + 1 }, (_, at): Point => {
             const isOut = at % 2 === 1;
-            return [-half + (2 * half * at) / folds, -CLAM.lip - lift + (isOut ? 1.5 : -0.6), isOut ? 1.6 : 0];
+            return [-half + (2 * half * at) / folds, -low - lift + (isOut ? 0.7 : -0.3) * deep, isOut ? out : 0];
         });
     const lower = shellFrom(lip(0), (x) => [x * 0.62, 0, 0]);
     const upper = (lift: number) =>
-        shellFrom(lip(lift), (x) => [x * 0.45, -CLAM.lip - lift - high * (1 - Math.abs(x / half) * 0.28), 1.4]);
-    const pearl: Point = [within(random, CLAM.pearl.aside), -CLAM.lip - 1.4, 0];
+        shellFrom(lip(lift), (x) => [
+            (x + aside * half) * narrow,
+            -low - lift - high * (1 - Math.abs(x / half - aside) * round),
+            1.4
+        ]);
+    const pearl: Point = [within(random, CLAM.pearl.aside), -low - 1.4, 0];
     const inside: Faces = [
         ...facesOf('deep', [
             [
-                [-half + 1, -CLAM.lip, 0],
-                [half - 1, -CLAM.lip, 0],
-                [half - 2, -CLAM.lip - gape - 1, 0],
-                [-half + 2, -CLAM.lip - gape - 1, 0]
+                [-half + 1, -low + deep, 0],
+                [half - 1, -low + deep, 0],
+                [half - 2, -low - gape - 1, 0],
+                [-half + 2, -low - gape - 1, 0]
             ]
         ]),
         ...facesOf(
             'pearl',
-            cap(ring(random, pearl, { across: CLAM.pearl.across, sides: 6, stray: 0.05 }), [
+            cap(ring(random, pearl, { across: within(random, CLAM.pearl.across), sides: 6, stray: 0.05 }), [
                 pearl[0] - 0.4,
                 pearl[1] - 0.6,
                 2.2
@@ -252,8 +287,16 @@ export function urchin(random: Random): Model {
     return framed([[...facesOf('under', needles), ...facesOf('body', body)]], 'front');
 }
 
-/** Pebbles: how many, how wide, how high for that, how near one another; how much of them the sand may cover. */
-const PEBBLES = { count: [1, 3], wide: [8, 13], high: [0.5, 0.75], apart: [0.9, 1.15], sinks: 0.3 } as const;
+/** Pebbles: how many, how wide, how high for that, where across it each comes out the most, how near one another; how
+ * much of them the sand may cover. */
+const PEBBLES = {
+    count: [1, 3],
+    wide: [8, 13],
+    high: [0.5, 0.75],
+    heart: [0.35, 0.55],
+    apart: [0.9, 1.15],
+    sinks: 0.3
+} as const;
 
 /** One to three pebbles side by side, each cut in its own way. */
 export function pebbles(random: Random): Model {
@@ -264,7 +307,7 @@ export function pebbles(random: Random): Model {
         const at = (across: number, up: number, out = 0): Point => [from + wide * across, -high * up, out];
         const stone = mesh(
             [at(0, 0), at(0.1, 0.6), near(random, at(0.42, 1), 1), at(0.86, 0.62), at(1, 0)],
-            [at(within(random, [0.35, 0.55]), 0.42, 3)]
+            [at(within(random, PEBBLES.heart), 0.42, 3)]
         );
         from += wide * within(random, PEBBLES.apart);
         return stone;

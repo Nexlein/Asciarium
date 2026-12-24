@@ -2,9 +2,9 @@
 // fans, sponge tubes, sea flowers, a worm and its plume, an anemone, each drawn from rules and ranges
 // (docs/adr/0030-the-decor-is-generated-from-rules.md), about as large as its characters are
 // (src/tank/seabed/pieces.ts). Pure: no page.
-import { cap, facesOf, limb, mesh, near, quad, ring } from '../../low-poly/solids.ts';
+import { cap, facesOf, limb, mesh, moved, near, quad, ring, roundAt } from '../../low-poly/solids.ts';
 import type { Point, Solid } from '../../low-poly/solids.ts';
-import { between, drawCount, drawOne, within } from '../../world/chance.ts';
+import { drawCount, drawOne, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
 import { anglesOf } from '../pieces.ts';
@@ -29,12 +29,31 @@ const knob = (random: Random, [x, y]: readonly [number, number], across: number)
         ])
     );
 
-/** A point this `far` from another, at this angle, `out` toward the viewer. */
-const roundAt = ([x, y]: readonly [number, number], angle: number, far: number, out = 0): Point => [
-    x + Math.cos(angle) * far,
-    y + Math.sin(angle) * far,
-    out
-];
+/** Rays round a middle, each folded along its own: a star's arms, a flower's petals. `reach` says how far each goes;
+ * `side`, where its two sides lie, how far round of the room it has and how far out; `out`, how far its middle comes
+ * toward the viewer. */
+function rays(
+    random: Random,
+    middle: readonly [number, number],
+    {
+        count,
+        reach,
+        side,
+        out
+    }: { count: number; reach: () => number; side: { round: number; far: number }; out: number }
+): Point[][] {
+    const turn = random() * Math.PI;
+    const wide = (2 * Math.PI) / count;
+    const heart: Point = [...middle, out];
+    return Array.from({ length: count }, (_, ray) => {
+        const angle = turn + ray * wide;
+        const tip = roundAt(middle, angle, reach());
+        return [
+            [heart, roundAt(middle, angle - wide * side.round, side.far), tip],
+            [heart, tip, roundAt(middle, angle + wide * side.round, side.far)]
+        ];
+    }).flat();
+}
 
 /** A starfish: how far its arms reach and how much they differ, how far its body does between them, as a share; how
  * often it has a sixth. */
@@ -42,27 +61,23 @@ const STAR = { reach: [10, 12.5], uneven: [0.9, 1.06], body: [0.38, 0.52], sixth
 
 /** A starfish seen from above, each arm folded along its middle, turned any way. */
 export function starfish(random: Random): Model {
-    const arms = random() < STAR.sixth ? 6 : 5;
-    const [reach, body, turn] = [within(random, STAR.reach), within(random, STAR.body), random() * Math.PI];
-    const wide = (2 * Math.PI) / arms;
-    const heart: Point = [0, 0, 3.4];
-    const shapes = Array.from({ length: arms }, (_, arm) => {
-        const angle = turn + arm * wide;
-        const tip = roundAt([0, 0], angle, reach * within(random, STAR.uneven));
-        return [
-            [heart, roundAt([0, 0], angle - wide / 2, reach * body), tip],
-            [heart, tip, roundAt([0, 0], angle + wide / 2, reach * body)]
-        ];
+    const reach = within(random, STAR.reach);
+    const arms = rays(random, [0, 0], {
+        count: random() < STAR.sixth ? 6 : 5,
+        reach: () => reach * within(random, STAR.uneven),
+        side: { round: 0.5, far: reach * within(random, STAR.body) },
+        out: 3.4
     });
-    return framed([facesOf('body', shapes.flat())], 'front');
+    return framed([facesOf('body', arms)], 'front');
 }
 
-/** A coral that branches: how long its trunk is, by size, how thick; how much shorter and thinner each branch is than
- * the one it leaves; how far two part, in radians; how often three leave one; how many times it forks, and the size
- * past which it does once more; its knobs. */
+/** A coral that branches: how long its trunk is, by size, how thick, how far it leans, in radians; how much shorter and
+ * thinner each branch is than the one it leaves; how far two part, in radians; how often three leave one; how many
+ * times it forks, and the size past which it does once more; its knobs. */
 const CORAL = {
     trunk: [13, 24],
     thick: [2.6, 3.4],
+    lean: [-0.1, 0.1],
     shorter: [0.66, 0.84],
     thinner: 0.72,
     part: [0.32, 0.66],
@@ -93,7 +108,7 @@ export function coral(random: Random, size: number): Model {
     };
     grow(
         [0, 0],
-        between(random, -0.1, 0.1),
+        within(random, CORAL.lean),
         bySize(random, CORAL.trunk, size),
         within(random, CORAL.thick),
         CORAL.forks + (size > CORAL.branchy ? 1 : 0)
@@ -199,14 +214,16 @@ export function tubes(random: Random, size: number): Model {
 }
 
 /** Sea flowers: how many more than one, by size; how high the tallest is, by size, and how much of that a short one
- * has; how far each leans and how far apart they stand; how far its petals reach, how many; how often it has a leaf. */
+ * has; how far each leans and how far apart they stand; how far its petals reach, how many, how full, the share of
+ * their reach they are widest at; its bud, half as wide and as high as this; how often it has a leaf. */
 const FLOWERS = {
     more: [0, 3],
     high: [24, 40],
     short: [0.6, 1],
     lean: [-4, 4],
     apart: [11, 15],
-    petals: { reach: [5.4, 7.2], count: [5, 7] },
+    petals: { reach: [5.4, 7.2], count: [5, 7], full: [0.6, 0.82] },
+    bud: { half: [2.2, 2.9], high: [6.5, 8.5] },
     leaf: 0.7
 } as const;
 
@@ -247,26 +264,20 @@ export function seaFlowers(random: Random, size: number): Model {
 }
 
 /** An open flower: petals folded along their middles, round a cut heart. */
-function petals(random: Random, [x, y]: readonly [number, number]): Faces {
-    const count = drawCount(random, FLOWERS.petals.count);
-    const [reach, turn] = [within(random, FLOWERS.petals.reach), random() * Math.PI];
-    const wide = (2 * Math.PI) / count;
-    const at = (angle: number, far: number) => roundAt([x, y], angle, far);
-    const heart: Point = [x, y, 2.8];
-    const shapes = Array.from({ length: count }, (_, petal) => {
-        const angle = turn + petal * wide;
-        const tip = at(angle, reach);
-        return [
-            [heart, at(angle - wide * 0.46, reach * 0.72), tip],
-            [heart, tip, at(angle + wide * 0.46, reach * 0.72)]
-        ];
+function petals(random: Random, head: readonly [number, number]): Faces {
+    const reach = within(random, FLOWERS.petals.reach);
+    const open = rays(random, head, {
+        count: drawCount(random, FLOWERS.petals.count),
+        reach: () => reach,
+        side: { round: 0.46, far: reach * within(random, FLOWERS.petals.full) },
+        out: 2.8
     });
-    return [...facesOf('body', shapes.flat()), ...knob(random, [x, y], 2)];
+    return [...facesOf('body', open), ...knob(random, head, 2)];
 }
 
 /** The same flower shut: a bud on its stem, its tip showing. */
 function bud(random: Random, [x, y]: readonly [number, number]): Faces {
-    const [half, high] = [between(random, 2.2, 2.9), between(random, 6.5, 8.5)];
+    const [half, high] = [within(random, FLOWERS.bud.half), within(random, FLOWERS.bud.high)];
     const outline: Point[] = [
         [x, y + 1.4, 0],
         [x - half, y - high * 0.35, 0],
@@ -280,13 +291,21 @@ function bud(random: Random, [x, y]: readonly [number, number]): Faces {
     ];
 }
 
-/** A worm: how thick its tube is; its plume's barbs, how many a side, how long the lowest, how high they reach. */
-const WORM = { tube: 1.8, barbs: { count: [4, 5], long: [6, 7.6], high: [7, 9.5] } } as const;
+/** A worm: how thick its tube is; its plume's barbs, how many a side, how long the lowest and what share of that the
+ * highest is shorter by, how high they reach, how steeply they rise; how far its plume leans; the tip of it left once
+ * it is drawn in. */
+const WORM = {
+    tube: [1.5, 2.1],
+    barbs: { count: [3, 5], long: [5.6, 7.6], shorter: [0.35, 0.75], high: [7, 9.5], rise: [0.45, 1] },
+    lean: [-1.6, 1.6],
+    tip: [1.2, 1.8]
+} as const;
 
 /** A worm in its tube, `rows` of the grid high, its plume out, then drawn in, its tip left. */
 export function worm(random: Random, rows: number): Model {
     const { barbs } = WORM;
     const top = -rows * GRID.line;
+    const thick = within(random, WORM.tube);
     const tube = facesOf(
         'shell',
         limb(
@@ -294,31 +313,35 @@ export function worm(random: Random, rows: number): Model {
                 [0, 0],
                 [0, top]
             ],
-            [WORM.tube * 1.15, WORM.tube * 0.9]
+            [thick * 1.15, thick * 0.9]
         )
     );
-    const [count, long, high] = [
-        drawCount(random, barbs.count),
+    const count = drawCount(random, barbs.count);
+    const [long, shorter, high, rise] = [
         within(random, barbs.long),
-        within(random, barbs.high)
+        within(random, barbs.shorter),
+        within(random, barbs.high),
+        within(random, barbs.rise)
     ];
+    const lean = within(random, WORM.lean);
     // The highest first: each pair over the one above it
     const plume = Array.from({ length: count }, (_, at) => count - 1 - at).flatMap((barb) => {
-        const y = top + 1 - (barb / count) * high;
-        const reach = long * (1 - barb / (count * 1.7));
+        const share = barb / count;
+        const [x, y] = [share * lean, top + 1 - share * high];
+        const reach = long * (1 - share * shorter);
         return [-1, 1].flatMap((side): Point[][] => {
-            const at = (across: number, up: number): Point => [side * reach * across, y - reach * up, 0];
-            const root: Point = [0, y, 1.6];
+            const at = (across: number, up: number): Point => [x + side * reach * across, y - reach * up, 0];
+            const root: Point = [x, y, 1.6];
             return [
-                [root, at(1, 0.8), at(0.4, 0.8)],
-                [root, at(1, 0.8), at(0.78, 0.15)]
+                [root, at(1, rise), at(0.4, 0.8)],
+                [root, at(1, rise), at(0.78, 0.15)]
             ];
         });
     });
     return framed(
         [
             [...tube, ...facesOf('body', plume)],
-            [...knob(random, [0, top], 1.5), ...tube]
+            [...knob(random, [0, top], within(random, WORM.tip)), ...tube]
         ],
         'front'
     );
@@ -373,12 +396,5 @@ function rooted(faces: Faces): Solid<Tint> {
     const points = faces.flatMap((face) => face.points);
     const reach = Math.max(...points.map(([x]) => Math.abs(x)));
     const high = -Math.min(...points.map(([, y]) => y));
-    return {
-        wide: 2 * reach,
-        high,
-        faces: faces.map((face) => ({
-            ...face,
-            points: face.points.map(([x, y, z]): Point => [x + reach, y + high, z])
-        }))
-    };
+    return { wide: 2 * reach, high, faces: moved(faces, ([x, y, z]) => [x + reach, y + high, z]) };
 }

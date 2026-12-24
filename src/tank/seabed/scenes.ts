@@ -16,7 +16,7 @@ import { partsOf, pixelParts } from '../world/mix.ts';
 import type { Style, Styler } from '../world/mix.ts';
 import * as models from './low-poly/garden.ts';
 import type { Model } from './low-poly/model.ts';
-import * as cut from './low-poly/motifs.ts';
+import * as facetMotifs from './low-poly/motifs.ts';
 import * as motifs from './motifs.ts';
 import {
     anemoneShape,
@@ -117,44 +117,48 @@ export function made(lay: Lay, kind: Kind, style: 'pixel' | 'facets' = lay.style
     return drawThing(kind, style, own(lay));
 }
 
-/** Worms on whatever is under them: a tube each, two columns apart, its plume a living thing of its own; or each whole
- * in low poly. */
+/** Worms on whatever is under them, two columns apart: in low poly, or a tube each in characters under a plume, a
+ * living thing of its own, in characters, in pixels, or some of each. */
 function worms(lay: Lay, col: number, count: number): void {
     const { ground, random, seabed } = lay;
     const shade = hue(lay);
     const apart = drawCount(lay.paint, WORM.hues);
-    // Their plumes in characters, in pixels, or some of each; or all of them in low poly
     const style = lay.style(['ascii', 'pixel', 'mixed', 'facets']);
     const parts = partsOf(style, lay.twin, count);
-    const plume = style === 'ascii' ? undefined : motifs.plume(lay.twin);
+    const plume = parts.includes(true) ? motifs.plume(lay.twin) : undefined;
     for (let i = 0; i < count; i++) {
         const x = col + 2 * i;
         const foot = ground.highest(x, 1);
         const tall = drawCount(random, WORM.tube);
         const tone = (shade + (i - 1) * apart + 360) % 360;
         const ch = glyph(random, GLYPHS.plume);
-        if (style === 'facets') {
-            const worm = { ...models.worm(lay.twin, tall), hue: tone };
-            const { wide } = worm.poses[0];
-            ground.cover(x, 1, foot + cellsOf(worm, seabed.column).rows);
-            // Its middle over its column's
-            const at = x + (1 - wide / seabed.column) / 2;
-            seabed.plumes.push({ ...alive(lay, at, foot), look: dress(worm, lay.paint) });
-            continue;
+        if (style === 'facets') wormOn(lay, x, foot, { ...models.worm(lay.twin, tall), hue: tone });
+        else {
+            ground.stamp(
+                Array.from({ length: tall }, () => [{ ch: '│', cls: 'worm' }]),
+                x,
+                foot,
+                true
+            );
+            seabed.plumes.push({
+                ...alive(lay, x, foot + tall),
+                ch,
+                hue: tone,
+                ...(parts[i] && plume ? { motifs: plume } : {})
+            });
         }
-        ground.stamp(
-            Array.from({ length: tall }, () => [{ ch: '│', cls: 'worm' }]),
-            x,
-            foot,
-            true
-        );
-        seabed.plumes.push({
-            ...alive(lay, x, foot + tall),
-            ch,
-            hue: tone,
-            ...(parts[i] && plume ? { motifs: plume } : {})
-        });
     }
+}
+
+/** A worm in low poly, tube and plume, its middle over this column's. */
+function wormOn(lay: Lay, col: number, foot: number, worm: Model): void {
+    const { ground, seabed } = lay;
+    const wide = worm.poses[0].wide / seabed.column;
+    const at = col + (1 - wide) / 2;
+    // Its plume reaches over the columns beside it
+    const first = Math.floor(at);
+    ground.cover(first, Math.ceil(at + wide) - first, foot + cellsOf(worm, seabed.column).rows);
+    seabed.plumes.push({ ...alive(lay, at, foot), look: dress(worm, lay.paint) });
 }
 
 /** A coral in a hue of its own: in characters, one that mixes now and then with some of its polyps in pixels, a round
@@ -301,7 +305,8 @@ export function shrimpPart(lay: Lay): Part {
     return thing.poses.length > 1 ? creature(lay, thing, lay.seabed.shrimps, ROAM) : prop(lay, thing);
 }
 
-/** An anemone's foot, in columns either side of its core, and how far its tentacles reach either side. */
+/** An anemone's foot, in columns either side of its core, and the room its tentacles have either side: the longest
+ * reach a little further, over what stands beside it. */
 export const ANEMONE = { foot: 1, reach: 4 } as const;
 
 /** An anemone on the sand at this column, in hues of its own: bubbles rise from it (src/tank/measure.ts). In
@@ -384,7 +389,7 @@ export function reef(lay: Lay): Part {
             seabed.rocks.push({ col: left, row: foot, profile: main.profile });
             if (main.cave && random() < budget.chance.eyes) {
                 const style = lay.style(['ascii', 'pixel', 'facets']);
-                const twins = { ascii: undefined, pixel: motifs.eyes, facets: cut.eyes }[style];
+                const twins = { ascii: undefined, pixel: motifs.eyes, facets: facetMotifs.eyes }[style];
                 seabed.eyes.push({
                     ...alive(lay, left + main.cave.col + Math.floor((main.cave.width - 2) / 2), foot + 1),
                     ...eyes(random),
@@ -429,15 +434,10 @@ export function reef(lay: Lay): Part {
 /** A garden's coral, a living thing, and how many rows it stands. */
 function grown(lay: Lay, kind: Coral, size: number): { rows: number; part: Part } {
     const { corals, column } = lay.seabed;
-    const at = (col: number) => alive(lay, col, lay.ground.surface(col));
     const piece = coral(lay, kind, size);
-    if (Array.isArray(piece)) {
-        const put = (col: number) => corals.push({ ...at(col), sprite: piece });
-        return { rows: piece.length, part: { width: widthOf(piece), put } };
-    }
-    const { cols, rows } = cellsOf(piece, column);
-    const put = (col: number) => corals.push({ ...at(col), look: dress(piece, lay.paint) });
-    return { rows, part: { width: cols, put } };
+    if (!Array.isArray(piece)) return { rows: cellsOf(piece, column).rows, part: creature(lay, piece, corals) };
+    const put = (col: number) => corals.push({ ...alive(lay, col, lay.ground.surface(col)), sprite: piece });
+    return { rows: piece.length, part: { width: widthOf(piece), put } };
 }
 
 /** A coral garden: a few corals of different kinds side by side, the tallest in the middle, grass at its edges. */

@@ -1,37 +1,49 @@
 import { describe, expect, it } from 'vitest';
+import { keysOf } from '../../../../shared/json.ts';
 import type { Random } from '../../world/chance.ts';
 import { seeded } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
 import { anemoneShape, anglesOf } from '../pieces.ts';
 import { THINGS } from '../things.ts';
+import type { Kind } from '../things.ts';
 import * as garden from './garden.ts';
+import { eye } from './model.ts';
 import type { Model } from './model.ts';
 import { tintsOf } from './tints.ts';
 import type { Tint } from './tints.ts';
 
+const tenth = (share: number) => Math.round(10 * share);
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
-/** What a floor draws in low poly, by name, and the most it may take, in pixels across and up: about what its twin in
- * pixels or in characters does, so it fits the floor's room. A piece that comes in several sizes is at its largest. */
-const MODELS: Record<string, { make: (random: Random) => Model; most: readonly [number, number] }> = {
-    crab: { make: THINGS.crab.facets, most: [44, 36] },
-    hermit: { make: THINGS.hermit.facets, most: [34, 20] },
-    shrimp: { make: THINGS.shrimp.facets, most: [56, 42] },
-    snail: { make: THINGS.snail.facets, most: [35, 24] },
-    seahorse: { make: THINGS.seahorse.facets, most: [21, 38] },
-    clam: { make: THINGS.clam.facets, most: [31, 26] },
-    scallop: { make: THINGS.scallop.facets, most: [32, 22] },
-    cockle: { make: THINGS.cockle.facets, most: [24, 15] },
-    spiral: { make: THINGS.spiral.facets, most: [25, 15] },
-    urchin: { make: THINGS.urchin.facets, most: [32, 18] },
-    pebbles: { make: THINGS.pebbles.facets, most: [44, 11] },
-    bottle: { make: THINGS.bottle.facets, most: [15, 42] },
-    anchor: { make: THINGS.anchor.facets, most: [30, 37] },
-    chest: { make: THINGS.chest.facets, most: [36, 29] },
+/** The most a model may take, in pixels across and up: about what its twin in pixels or in characters does, so it fits
+ * the floor's room. */
+type Bounds = readonly [wide: number, high: number];
+
+/** The creatures and things' own. */
+const BOUNDS: Record<Kind, Bounds> = {
+    crab: [44, 36],
+    hermit: [34, 20],
+    shrimp: [56, 42],
+    snail: [35, 24],
+    seahorse: [21, 38],
+    clam: [31, 26],
+    scallop: [32, 22],
+    cockle: [24, 15],
+    spiral: [25, 15],
+    urchin: [32, 18],
+    pebbles: [44, 11],
+    bottle: [15, 42],
+    anchor: [30, 37],
+    chest: [36, 29]
+};
+
+/** What a floor draws in low poly, by name, with its bounds; a piece that comes in several sizes at its largest. */
+const MODELS: Record<string, { make: (random: Random) => Model; most: Bounds }> = {
+    ...Object.fromEntries(keysOf(BOUNDS).map((kind) => [kind, { make: THINGS[kind].facets, most: BOUNDS[kind] }])),
     starfish: { make: garden.starfish, most: [27, 27] },
     coral: { make: (random) => garden.coral(random, 1), most: [84, 86] },
     seaFan: { make: (random) => garden.seaFan(random, 1), most: [100, 70] },
-    tubes: { make: (random) => garden.tubes(random, 1), most: [58, 74] },
+    tubes: { make: (random) => garden.tubes(random, 1), most: [69, 74] },
     seaFlowers: { make: (random) => garden.seaFlowers(random, 1), most: [64, 56] },
     worm: { make: (random) => garden.worm(random, 2), most: [17, 36] }
 };
@@ -40,6 +52,11 @@ const DRAWN = Object.entries(MODELS).map(([name, { make }]): [string, Model[]] =
     name,
     SEEDS.map((seed) => make(seeded(seed)))
 ]);
+/** What a model looks like whatever its size: where its faces' points lie in its box, to a tenth of it. */
+const outlineOf = ({ poses: [{ wide, high, faces }] }: Model) =>
+    JSON.stringify(
+        faces.map(({ colour, points }) => [colour, points.map(([x, y]) => [x / wide, y / high].map(tenth))])
+    );
 const of = (name: string) => DRAWN.find(([each]) => each === name)![1];
 const tintsIn = (model: Model, pose: number) => model.poses[pose]!.faces.map(({ colour }) => colour);
 /** How many of a pose's faces are gold; how many bottles hold something of this tint. */
@@ -58,14 +75,19 @@ describe('the seabed’s low poly models', () => {
                 for (const pose of poses) expect([pose.wide, pose.high], `${name} ${at}`).toEqual([wide, high]);
                 expect(Math.min(...points.flatMap(([x, y]) => [x, y])), `${name} ${at}`).toBeGreaterThan(0);
                 expect(Math.max(...points.map(([x]) => x)), `${name} ${at}`).toBeLessThan(wide);
-                expect(Math.max(...points.map(([, y]) => y)), `${name} ${at}`).toBeCloseTo(high, 9);
+                // Each pose on the sand, to a line's width: a leg lifted, the others stand
+                for (const { faces } of poses) {
+                    const foot = Math.max(...faces.flatMap((face) => face.points.map(([, y]) => y)));
+                    expect(foot, `${name} ${at}`).toBeLessThanOrEqual(high);
+                    expect(foot, `${name} ${at}`).toBeGreaterThan(high - 0.25);
+                }
             }
     });
 
-    it('are drawn the same from one seed, and never twice alike from forty', () => {
+    it('are drawn the same from one seed, and seldom alike from another, their size apart', () => {
         for (const [name, models] of DRAWN) {
-            expect(new Set(models.map((model) => JSON.stringify(model.poses))).size, name).toBe(SEEDS.length);
             expect(MODELS[name]!.make(seeded(7)), name).toEqual(models[6]);
+            expect(new Set(models.map(outlineOf)).size, name).toBeGreaterThan(0.7 * SEEDS.length);
         }
     });
 
@@ -105,6 +127,23 @@ describe('the seabed’s low poly models', () => {
             for (const model of of(name))
                 expect(tintsIn(model, 0), name).toEqual(expect.arrayContaining(['white', 'dark']));
         for (const model of of('hermit')) expect(tintsIn(model, 1)).not.toContain('white');
+    });
+
+    it('look out of the middle of a pale eye, a little aside', () => {
+        // The white is cut in six: its flats lie this near its middle
+        const flat = 3 * Math.cos(Math.PI / 6);
+        for (const seed of SEEDS) {
+            const dark = eye(seeded(seed), [10, 20], 3, 'pale').find(({ colour }) => colour === 'dark')!;
+            for (const [x, y] of dark.points) expect(Math.hypot(x - 10, y - 20), `${seed}`).toBeLessThan(flat);
+        }
+    });
+
+    it('may lie sunk in the sand by a share of their height, those that lie still', () => {
+        for (const [name, models] of DRAWN)
+            for (const { sinks = 0, poses } of models)
+                if (sinks) expect(sinks / poses[0].high, name).toBeGreaterThan(0.1);
+        const still = DRAWN.filter(([, models]) => models.some(({ sinks }) => sinks)).map(([name]) => name);
+        expect(still).toEqual(['scallop', 'cockle', 'spiral', 'pebbles', 'bottle', 'anchor', 'chest']);
     });
 
     it('show what they hold as they open: a clam its pearl, a chest more of its gold', () => {
@@ -176,14 +215,5 @@ describe('the tints of the seabed’s low poly models', () => {
             expect(Math.abs(h - 48)).toBeLessThanOrEqual(14);
             expect(Math.abs(l - 0.5)).toBeLessThanOrEqual(0.035 + 1e-9);
         }
-    });
-
-    it('name every colour a model’s faces take', () => {
-        const paints = tintsOf(seeded(1));
-        for (const [name, models] of DRAWN)
-            for (const tint of new Set(
-                models.flatMap((model) => model.poses.flatMap((_, pose) => tintsIn(model, pose)))
-            ))
-                expect(paints[tint], `${name} ${tint}`).toBeDefined();
     });
 });

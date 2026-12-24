@@ -295,7 +295,8 @@
         fill: GrayText;
     }
 
-    .seabed svg:not(.motif) > .facet {
+    .seabed-facets > .facet,
+    .anemone .facet {
         color: color-mix(in oklab, GrayText var(--text-share), Canvas);
     }
 

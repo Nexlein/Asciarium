@@ -5,20 +5,21 @@ import { GRID } from '../grid.ts';
 import { eyes, pebble, shell } from './motifs.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
-const DRAWN: Record<string, (seed: number) => Motif> = {
-    shell: (seed) => shell(seeded(seed)),
-    pebble: (seed) => pebble(seeded(seed)),
-    open: (seed) => eyes(seeded(seed)).open,
-    shut: (seed) => eyes(seeded(seed)).shut
+/** Each motif, and how many columns of characters it takes. */
+const DRAWN: Record<string, { cols: number; draw: (seed: number) => Motif }> = {
+    shell: { cols: 1, draw: (seed) => shell(seeded(seed)) },
+    pebble: { cols: 1, draw: (seed) => pebble(seeded(seed)) },
+    open: { cols: 2, draw: (seed) => eyes(seeded(seed)).open },
+    shut: { cols: 2, draw: (seed) => eyes(seeded(seed)).shut }
 };
 
 describe('the seabed’s low poly motifs', () => {
-    it('stay in their own box, a row high at most, about as wide as the characters they take, and never come twice alike', () => {
-        for (const [name, draw] of Object.entries(DRAWN)) {
+    it('stay in their own box, a row high and as wide as the characters they take at most, and never come twice alike', () => {
+        for (const [name, { cols, draw }] of Object.entries(DRAWN)) {
             const motifs = SEEDS.map(draw);
             for (const [at, { wide, high, faces }] of motifs.entries()) {
                 expect(high, `${name} ${at}`).toBeLessThanOrEqual(GRID.line);
-                expect(wide, `${name} ${at}`).toBeLessThanOrEqual(2 * GRID.narrowest);
+                expect(wide, `${name} ${at}`).toBeLessThanOrEqual(cols * GRID.narrowest);
                 for (const [x, y] of faces.flatMap(({ points }) => points)) {
                     expect(Math.min(x, y), `${name} ${at}`).toBeGreaterThanOrEqual(-1e-9);
                     expect(x, `${name} ${at}`).toBeLessThanOrEqual(wide + 1e-9);

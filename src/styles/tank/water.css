@@ -291,7 +291,7 @@
 }
 
 /* In low poly, each stands in the body, where it grows from (--at, off its middle: src/tank/seabed/draw.ts) */
-.tentacle-cut {
+.tentacle-facets {
     left: calc(4.5px + var(--at));
     top: 11px;
 }

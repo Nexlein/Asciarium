@@ -10,7 +10,7 @@ The owner's fish is drawn in low poly ([ADR 0075](0075-low-poly.md)). He then as
 
 ## Decision
 
-- **Three styles in the visit's mix** (`src/tank/world/mix.ts`): each visit draws how readily a thing comes in characters, in pixels and in low poly, each between a half and one and a half, one beside the others. About a third each over many visits; one visit leans one way, the next another. Things in characters with some parts in pixels keep their own share. No thing is half low poly: its faces are lit as one.
+- **Three styles in the visit's mix** (`src/tank/world/mix.ts`): each visit draws how readily a thing comes in characters, in pixels and in low poly, each between a half and one and a half, one beside the others. About a third each over many visits; one visit leans one way, the next another. How often a thing comes mixed, in characters with some parts in pixels, stays as [ADR 0032](0032-ascii-and-pixel-art-mixed.md) has it. No thing is half low poly: its faces are lit as one.
 - **What comes in which style**:
 
     | Thing                                                                                      | Characters | Pixels | Mixed | Low poly |
@@ -23,7 +23,7 @@ The owner's fish is drawn in low poly ([ADR 0075](0075-low-poly.md)). He then as
     | bubbles, gold and marked ones too, their pop, crumbs of food                               | yes        | yes    | no    | yes      |
     | snow                                                                                       | yes        | yes    | no    | no       |
 
-- **A model for each kind** (`src/tank/seabed/low-poly/`), drawn from ranges as a pixel figure is: its size, its parts, its pose. `things.ts` lists each kind once with both its makers; `looks.ts` dresses either, turns it and sinks it in the sand, so scenes, the drawer and the motion know no style.
+- **A model for each kind** (`src/tank/seabed/low-poly/`), drawn from ranges as a pixel figure is: its size, its parts, its pose. `things.ts` lists each creature and thing once with both its makers; `looks.ts` dresses either, turns it and sinks it in the sand, so what lays it, draws it and moves it knows no style. What also comes in characters draws its style where it is laid (`scenes.ts`).
 - **Its colours** (`tints.ts`): a hue of its own, any, or its piece's; tips in a hue near it or across from it; shell, stone, wood, iron and gold a little off what they are in nature. The light gives the rest.
 - **A motif** (`src/tank/low-poly/motifs.ts`, the seabed's beside its models) stands in a character's place and takes the colour around it, each face so much of that colour on its way to the water's blue or to the light. A gold bubble, a visitor's own bubbles and a shell in the sediment need no colour of their own.
 - **A bubble keeps its own cut** as it grows, and breaks in shards.
@@ -38,5 +38,5 @@ Not chosen:
 ## Consequences
 
 - The three styles stand side by side on one floor: they share the grid, the sand line and the hues, not the way they are drawn.
-- A fourth style would be one more maker for each kind in `things.ts` and one more weight in the mix.
+- A fourth style would be one more weight in the mix, one more maker for each kind in `things.ts`, and one more way for each thing that also comes in characters (`scenes.ts`, `twins.ts`, `bubbles-and-crumbs.ts`).
 - Each kind has two shapes to keep: `figures.test.ts` and `low-poly/models.test.ts` hold each to its bounds and to its poses.

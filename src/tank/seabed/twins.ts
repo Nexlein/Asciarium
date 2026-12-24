@@ -105,7 +105,7 @@ export function starFigure({ arm, turn }: StarShape, hue: number): Figure {
     return {
         poses: [cropped(outlined(wide, wide, body, light))],
         dyes: [dyed(hue, { o: { l: 0.42, c: 0.1 }, s: { l: 0.7, c: 0.15 }, l: { l: 0.88, c: 0.09 } })],
-        faces: 'front'
+        facing: 'front'
     };
 }
 
@@ -147,7 +147,7 @@ export function tubeFigure({ pipes, round, thick }: TubeShape, hue: number): Fig
                 d: { l: 0.28, c: 0.06 }
             })
         ],
-        faces: 'front'
+        facing: 'front'
     };
 }
 

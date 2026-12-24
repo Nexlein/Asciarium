@@ -312,19 +312,19 @@ describe('the creatures', () => {
     });
 
     it('faces a snail, a shrimp and a seahorse the way they are drawn to face', () => {
-        for (const { poses, faces } of drawnBy('snail')) {
-            expect(faces).toBe('left');
+        for (const { poses, facing } of drawnBy('snail')) {
+            expect(facing).toBe('left');
             // Its neck and feelers before its shell
             expect(column(poses[0], 'b')).toBeLessThan(column(poses[0], 's'));
         }
-        for (const { poses, faces } of drawnBy('shrimp')) {
-            expect(faces).toBe('left');
+        for (const { poses, facing } of drawnBy('shrimp')) {
+            expect(facing).toBe('left');
             // Its eye in the front half of its body, its feelers aside
             const body = poses[0].flatMap((row) => Array.from(row).flatMap((letter, x) => (letter === 'o' ? [x] : [])));
             expect(column(poses[0], 'k')).toBeLessThan((Math.min(...body) + Math.max(...body)) / 2);
         }
-        for (const { poses, faces } of drawnBy('seahorse')) {
-            expect(faces).toBe('right');
+        for (const { poses, facing } of drawnBy('seahorse')) {
+            expect(facing).toBe('right');
             expect(countIn(poses[0], 'k')).toBe(1);
             // Its snout out past its eye
             const eye = poses[0].findIndex((row) => row.includes('k'));

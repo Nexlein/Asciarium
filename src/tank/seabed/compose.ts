@@ -12,7 +12,7 @@ import { drawCount, drawNear, drawOne, drawUpTo, drawWeighted, seeded, shuffled,
 import type { Range } from '../world/chance.ts';
 import { styler } from '../world/mix.ts';
 import type { Mix } from '../world/mix.ts';
-import * as cut from './low-poly/motifs.ts';
+import * as facetMotifs from './low-poly/motifs.ts';
 import * as motifs from './motifs.ts';
 import { BUDGET } from './budget.ts';
 import type { Budget } from './budget.ts';
@@ -54,8 +54,8 @@ const SMALL = { star, posy, trinket: trinketPart } as const;
 /** Sets the twins' sequence apart from the hues', seeded the same. */
 const TWIN_SALT = 0x51ed_270b;
 
-/** The floor of a tank `cols` characters wide, on this screen, drawn with `random`, its columns `cell` pixels wide,
- * what may be drawn in several styles drawn by the visit's `mix`. */
+/** The floor of a tank `cols` characters wide, on this screen, drawn with `random`, its columns `cell` pixels wide;
+ * `mix` says how readily each thing comes in each of its styles. */
 export function composeSeabed(cols: number, screen: Screen, random: () => number, cell: number, mix: Mix): Seabed {
     const budget = BUDGET[screen];
     // Drawn first, so the shapes after it are the same whatever the hues draw
@@ -223,7 +223,8 @@ function sediment(cols: number, { random, twin, style, budget }: Lay): Sprite {
         if (line.slice(col, col + cells.length).some(({ cls }) => cls === 'fossil')) continue;
         const drawnAs = style(['ascii', 'pixel', 'facets']);
         if (drawnAs !== 'ascii') {
-            const [shell, bead] = drawnAs === 'pixel' ? [motifs.shell, motifs.bead] : [cut.shell, cut.pebble];
+            const [shell, bead] =
+                drawnAs === 'pixel' ? [motifs.shell, motifs.bead] : [facetMotifs.shell, facetMotifs.pebble];
             const motif = (cells[0]!.cls === 'shell' ? shell : bead)(twin);
             line[col] = { ch: cells[0]!.ch, cls: 'fossil', motif };
         } else cells.forEach(({ ch }, j) => (line[col + j] = { ch, cls: 'fossil' }));

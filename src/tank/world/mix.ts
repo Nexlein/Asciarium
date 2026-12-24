@@ -26,8 +26,8 @@ const SALT = 0x2f6b_9a1d;
 /** The visit's mix, from its seed: the same seed, the same mix. */
 export function mixOf(seed: number): Mix {
     const random = seeded(seed ^ SALT);
-    const [ascii, pixel, facets] = [DRAWN.lean, DRAWN.lean, DRAWN.lean].map((lean) => within(random, lean));
-    return { ascii: ascii!, pixel: pixel!, facets: facets!, mixed: within(random, DRAWN.mixed) };
+    const lean = () => within(random, DRAWN.lean);
+    return { ascii: lean(), pixel: lean(), facets: lean(), mixed: within(random, DRAWN.mixed) };
 }
 
 /** A thing's style, among those it may take: mixed by the mix's share of mixed things, else one of the others as
@@ -36,13 +36,13 @@ export function mixOf(seed: number): Mix {
 export function styleOf<S extends Style>(mix: Mix, random: Random, styles: readonly S[]): S {
     const isMixed = random() < mix.mixed;
     const mixed = styles.find((style) => style === 'mixed');
-    const hasTwin = styles.some((style) => style === 'pixel');
-    const weights: Mix = { ...mix, mixed: hasTwin ? 0 : mix.pixel };
+    const hasPixels = styles.some((style) => style === 'pixel');
+    const weights: Mix = { ...mix, mixed: hasPixels ? 0 : mix.pixel };
     const { style } = drawWeighted(
         random,
         styles.map((each) => ({ style: each, weight: weights[each] }))
     );
-    return mixed && hasTwin && isMixed ? mixed : style;
+    return mixed && hasPixels && isMixed ? mixed : style;
 }
 
 /** A floor's styles: each thing's drawn with `random`, in characters, if it has any, once `most` of those that do came

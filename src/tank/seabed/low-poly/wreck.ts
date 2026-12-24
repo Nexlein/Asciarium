@@ -8,14 +8,16 @@ import { framed, strip } from './model.ts';
 import type { Faces, Model } from './model.ts';
 
 /** A bottle: half its width and its neck's, how high its body, its shoulder and its neck; how full it is of what is
- * left; how often it is corked, holds a drink, else a message; how much of it the sand may cover. */
+ * left; how often it is corked, holds a drink, else, if corked, a message, and how far that leans; how much of it the
+ * sand may cover. */
 const BOTTLE = {
     half: [5.4, 6.6],
     neck: { half: [1.7, 2.2], high: [6, 11] },
     body: [15, 21],
     shoulder: [3.6, 5.2],
     full: [0.35, 0.7],
-    chance: { corked: 0.7, drink: 0.45, message: 0.55 },
+    chance: { corked: 0.7, drink: 0.45, message: 0.75 },
+    message: [-2.2, 2.2],
     sinks: 0.3
 } as const;
 
@@ -55,7 +57,7 @@ export function bottle(random: Random): Model {
     const level = body * within(random, BOTTLE.full);
     const inside: Faces = hasDrink
         ? facesOf('drink', column(-1.8, half * 0.8, -level, half * 0.8))
-        : random() < chance.message
+        : isCorked && random() < chance.message
           ? message(random, body)
           : [];
     const cork = isCorked ? facesOf('cork', column(-top, thin * 0.85, -top - 2.8, thin * 0.95)) : [];
@@ -72,7 +74,7 @@ export function bottle(random: Random): Model {
 
 /** A message rolled up in a bottle's body, tied with a ribbon. */
 function message(random: Random, body: number): Faces {
-    const lean = within(random, [1, 2]);
+    const lean = within(random, BOTTLE.message);
     const middle = -body / 2;
     return [
         ...facesOf(
@@ -152,48 +154,60 @@ export function anchor(random: Random): Model {
 }
 
 /** A treasure chest: half its width, how high its box and its lid; how far its lid opens; how wide its bands are, and
- * how far in; its lock; what is heaped in it; how much of it the sand may cover. */
+ * how far in; its lock, how much narrower its foot is; what is heaped in it, and where its jewel lies, a share of its
+ * half width; how much of it the sand may cover. */
 const CHEST = {
     half: [14, 17],
     box: [10, 12.5],
     lid: [5, 7],
     open: [6, 8.5],
-    band: { wide: 2.8, from: [2.4, 4.6] },
-    lock: { half: 2.4, high: 5.2 },
+    band: { wide: [2.2, 3.4], from: [2.4, 4.6] },
+    lock: { half: [1.9, 3], high: [4.2, 6.2], foot: [0.45, 1] },
     heap: { count: [5, 7], high: [2.2, 5.2] },
+    jewel: [-0.6, 0.6],
     sinks: 0.25
 } as const;
+
+/** An edge across a chest: how high, half how wide, how far toward the viewer. */
+interface Edge {
+    y: number;
+    half: number;
+    out: number;
+}
 
 /** A treasure chest, shut, then its lid lifted on the gold inside. */
 export function chest(random: Random): Model {
     const [half, box, lid] = [within(random, CHEST.half), within(random, CHEST.box), within(random, CHEST.lid)];
     const open = within(random, CHEST.open);
-    const from = within(random, CHEST.band.from);
-    /** A flat of the chest between two heights, leaning in by `lean` at the top. */
-    const flat = (foot: number, top: number, wide: number, wideThere: number, out: number, outThere: number) => {
+    const [from, band] = [within(random, CHEST.band.from), within(random, CHEST.band.wide)];
+    /** A flat of the chest between two of its edges, its bands across it. */
+    const flat = (foot: Edge, top: Edge) => {
         /** From one share of its half width to another. */
         const stretch = (left: number, right: number) =>
             quad(
-                [left * wide, foot, out],
-                [left * wideThere, top, outThere],
-                [right * wideThere, top, outThere],
-                [right * wide, foot, out]
+                [left * foot.half, foot.y, foot.out],
+                [left * top.half, top.y, top.out],
+                [right * top.half, top.y, top.out],
+                [right * foot.half, foot.y, foot.out]
             );
-        const [near, far] = [1 - from / wide, 1 - (from + CHEST.band.wide) / wide];
+        const [near, far] = [1 - from / foot.half, 1 - (from + band) / foot.half];
         return { wood: stretch(-1, 1), bands: [...stretch(-near, -far), ...stretch(far, near)] };
     };
-    const front = flat(0, -box, half - 1.2, half, 0, 1);
-    const lock = facesOf('gold', [
-        ...cap(
+    const front = flat({ y: 0, half: half - 1.2, out: 0 }, { y: -box, half, out: 1 });
+    const [plate, hang] = [within(random, CHEST.lock.half), within(random, CHEST.lock.high)];
+    const point = plate * within(random, CHEST.lock.foot);
+    const lock = facesOf(
+        'gold',
+        cap(
             [
-                [-CHEST.lock.half, -box - 0.6, 1],
-                [CHEST.lock.half, -box - 0.6, 1],
-                [CHEST.lock.half * 0.7, -box - 0.6 + CHEST.lock.high, 1],
-                [-CHEST.lock.half * 0.7, -box - 0.6 + CHEST.lock.high, 1]
+                [-plate, -box - 0.6, 1],
+                [plate, -box - 0.6, 1],
+                [point, -box - 0.6 + hang, 1],
+                [-point, -box - 0.6 + hang, 1]
             ],
             [0, -box + 1.6, 2]
         )
-    ]);
+    );
     const hole = facesOf('deep', [
         [
             [-0.7, -box + 1, 0],
@@ -203,10 +217,10 @@ export function chest(random: Random): Model {
         ]
     ]);
     /** Its lid's two flats over this height: its front, then its top, further back. */
-    const lidAt = (y: number) => [
-        flat(y, y - lid * 0.55, half, half - 0.6, 1, 0),
-        flat(y - lid * 0.55, y - lid, half - 0.6, half - 2.6, 0, -3)
-    ];
+    const lidAt = (y: number) => {
+        const bend = { y: y - lid * 0.55, half: half - 0.6, out: 0 };
+        return [flat({ y, half, out: 1 }, bend), flat(bend, { y: y - lid, half: half - 2.6, out: -3 })];
+    };
     const painted = (flats: ReturnType<typeof flat>[]): Faces => [
         ...facesOf(
             'wood',
@@ -227,7 +241,7 @@ export function chest(random: Random): Model {
         const start = heap[at]!;
         return quad([start[0], -box + 1, 2], start, to, [to[0], -box + 1, 2]);
     });
-    const jewel = within(random, [-0.5, 0.5]) * half;
+    const jewel = within(random, CHEST.jewel) * half;
     const stone = cap(ring(random, [jewel, -box - 2.6, 0], { across: 2.2, sides: 5, stray: 0.1 }), [
         jewel,
         -box - 3.2,

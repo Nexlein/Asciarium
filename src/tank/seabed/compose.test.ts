@@ -129,10 +129,21 @@ function motifsIn(sprites: Sprite[]): boolean {
     return sprites.flat(2).some(({ motif }) => motif);
 }
 
+/** A drawn thing where it stands: its first column, its foot's row. */
+type Stood = Pick<Creature, 'col' | 'row' | 'look'>;
+
+/** What the grid holds under a drawn thing's foot, `beside` columns from its middle. */
+const underOf = ({ grid, column }: Seabed, { col, row, look }: Stood, beside = 0) =>
+    grid[grid.length - row]?.[col + Math.floor(cellsOf(look.thing, column).cols / 2) + beside];
+
 /** Whether a drawn thing stands on a rock: the reef's small coral. */
-function isPerched({ grid, column }: Seabed, { col, row, look }: { col: number; row: number; look: Look }): boolean {
-    const under = grid[grid.length - row]?.[col + Math.floor(cellsOf(look.thing, column).cols / 2)];
-    return under?.cls.startsWith('rock') ?? false;
+const isPerched = (seabed: Seabed, thing: Stood) => underOf(seabed, thing)?.cls.startsWith('rock') ?? false;
+
+/** The columns and rows a drawn thing takes, to the pixel across: its first and the one past its last. */
+function boxOf({ column }: Seabed, { col, row, look }: Stood) {
+    const { thing } = look;
+    const wide = 'paints' in look ? look.thing.poses[0].wide / column : cellsOf(thing, column).cols;
+    return { left: col, right: col + wide, foot: row, top: row + cellsOf(thing, column).rows };
 }
 
 /** What stands on the sand, from its first column over its width, roaming ones as far as they go. */
@@ -341,7 +352,7 @@ describe('composeSeabed', () => {
                         new Set(drawn.map(({ thing }) => JSON.stringify(thing.poses[0]))).size,
                         kind
                     ).toBeGreaterThan(1);
-                if (drawn[0]!.thing.faces !== 'front')
+                if (drawn[0]!.thing.facing !== 'front')
                     expect(new Set(drawn.map(({ turned }) => turned)).size, kind).toBe(2);
                 if (drawn.some(({ thing }) => thing.sinks))
                     expect(new Set(drawn.map(({ sunk }) => sunk)).size, kind).toBeGreaterThan(1);
@@ -510,15 +521,18 @@ describe('composeSeabed', () => {
             }
     });
 
-    it('stands a reef’s small coral on its rock, in low poly now and then, over the rock’s peak and within its scene', () => {
+    it('stands a reef’s small coral on its rock, drawn in pixels or in low poly, over the rock’s peak and within its scene', () => {
         const perched = SEEDS.flatMap((seed) => {
-            const seabed = floor(WIDE, 'wide', seed);
+            const seabed = floor(WIDE, 'wide', seed, undefined, NO_ASCII);
             return seabed.props
                 .filter((prop) => isPerched(seabed, prop))
-                .map((prop) => ({ seabed, foot: figureFoot('coral', 0, seabed.column)(prop) }));
+                .map((prop) => ({ seabed, prop, foot: figureFoot('coral', 0, seabed.column)(prop) }));
         });
         expect(perched.length).toBeGreaterThan(3);
-        for (const { seabed, foot } of perched) {
+        for (const { seabed, prop, foot } of perched) {
+            // Its foot a row into the rock, so no water shows under it, a column either side of its middle
+            const inRock = { ...prop, row: prop.row + 1 };
+            for (const beside of [-1, 0, 1]) expect(underOf(seabed, inRock, beside)?.cls).toMatch(/^rock/);
             expect(foot.row).toBeGreaterThan(Math.max(...seabed.level.slice(foot.col, foot.col + foot.width)));
             expect(
                 seabed.scenes.some(({ col, width }) => foot.col >= col && foot.col + foot.width <= col + width)
@@ -540,6 +554,24 @@ describe('composeSeabed', () => {
         }
     });
 
+    it('keeps a seahorse clear of what is drawn on the rock beside it', () => {
+        let near = 0;
+        for (let seed = 1; seed <= 300; seed++) {
+            const seabed = floor(WIDE, 'wide', seed, undefined, NO_ASCII);
+            const drawn = [
+                ...seabed.props.filter((prop) => isPerched(seabed, prop)),
+                ...seabed.plumes.filter((plume) => 'look' in plume)
+            ].map((thing) => boxOf(seabed, thing));
+            for (const horse of seabed.seahorses.map((each) => boxOf(seabed, each)))
+                for (const { left, right, top } of drawn) {
+                    if (horse.left >= right || horse.right <= left) continue;
+                    near++;
+                    expect(horse.foot, `${seed}`).toBeGreaterThanOrEqual(top);
+                }
+        }
+        expect(near).toBeGreaterThan(3);
+    });
+
     it('colours every living piece, at a hue on the wheel', () => {
         for (const seed of SEEDS.slice(0, 10)) {
             const seabed = floor(WIDE, 'wide', seed);
@@ -551,5 +583,26 @@ describe('composeSeabed', () => {
             for (const living of [...seabed.anemones, ...seabed.plumes])
                 if ('hue' in living) expect(living.hue).toBeLessThan(360);
         }
+    });
+
+    it('gives what grows in low poly the hue its characters would take: the worms of a rock near one another', () => {
+        const NEAR = 28;
+        let groups = 0;
+        for (let seed = 1; seed <= 80; seed++) {
+            const seabed = floor(WIDE, 'wide', seed, undefined, NO_ASCII);
+            const grown = [...seabed.corals, ...seabed.props.filter((prop) => isPerched(seabed, prop))];
+            for (const { thing } of looksOf(grown))
+                if ('hue' in thing) expect(thing.hue, `${seed}`).toBeGreaterThanOrEqual(0);
+                else expect('dyes' in thing, `${seed}`).toBe(true);
+            const worms = looksOf(seabed.plumes).flatMap(({ thing }) => ('hue' in thing ? [thing.hue!] : []));
+            expect(worms).toHaveLength(looksOf(seabed.plumes).length);
+            if (groupsOf(seabed) !== 1 || worms.length < 2) continue;
+            groups++;
+            for (const [at, hue] of worms.slice(1).entries()) {
+                const apart = Math.abs(hue - worms[at]!);
+                expect(Math.min(apart, 360 - apart), `${seed}`).toBeLessThanOrEqual(NEAR);
+            }
+        }
+        expect(groups).toBeGreaterThan(3);
     });
 });

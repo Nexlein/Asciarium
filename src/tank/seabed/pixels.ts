@@ -11,7 +11,7 @@ import type { Rows } from '../pixel-art/rows.ts';
  * the sand may cover. */
 export interface Figure extends Dyed {
     poses: readonly [Rows, ...Rows[]];
-    faces: 'left' | 'right' | 'front';
+    facing: 'left' | 'right' | 'front';
     sinks?: number;
 }
 

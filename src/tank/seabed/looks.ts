@@ -35,7 +35,7 @@ export const ROAM = 2;
 /** A look for this thing: its colours, either way if it faces one, and sunk in the sand by up to as much as it may
  * be. */
 export function dress(thing: Thing, random: Random): Look {
-    const isTurned = () => thing.faces !== 'front' && random() < 0.5;
+    const isTurned = () => thing.facing !== 'front' && random() < 0.5;
     const { sinks = 0 } = thing;
     if ('dyes' in thing)
         return {
@@ -49,7 +49,7 @@ export function dress(thing: Thing, random: Random): Look {
 
 /** Whether a look faces left: a creature that moves goes the way it faces. */
 export function facesLeft({ thing, turned }: Look): boolean {
-    return (thing.faces === 'left') !== turned;
+    return (thing.facing === 'left') !== turned;
 }
 
 /** A pose of a look, turned if it is, without what of it is under the sand, on whose line it stands as cut: in pixels,

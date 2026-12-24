@@ -46,7 +46,7 @@ export interface Seabed {
     anemones: (Living & { hue: number; tip: number; shape: AnemoneShape; drawing: AnemoneDrawing })[];
     grass: (Living & { sprite: Sprite })[];
     /** Worms' plumes, each a character or, out and drawn in, motifs in pixels; or a whole worm in low poly. */
-    plumes: (Living & ({ ch: string; hue: number; motifs?: PosedMotif } | { look: Look }))[];
+    plumes: ((Living & { ch: string; hue: number; motifs?: PosedMotif }) | Creature)[];
     clams: Creature[];
     /** Drawn things that stand still: an anchor, a scallop, an urchin, a shrimp curled up. */
     props: { col: number; row: number; look: Look }[];
@@ -56,9 +56,9 @@ export interface Seabed {
     snails: Creature[];
     hermits: Creature[];
     /** A garden's corals, whose hues drift: in characters, sponge tubes in pixels, or any in low poly. */
-    corals: (Living & ({ sprite: Sprite } | { look: Look }))[];
+    corals: ((Living & { sprite: Sprite }) | Creature)[];
     /** Sea flowers, open and shut: in characters, or in low poly. */
-    blooms: (Living & ({ open: Sprite; shut: Sprite } | { look: Look }))[];
+    blooms: ((Living & { open: Sprite; shut: Sprite }) | Creature)[];
     seahorses: Creature[];
     /** Treasure chests, which open now and then. */
     chests: Creature[];

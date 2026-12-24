@@ -240,7 +240,7 @@ test('a motif draws its tones lighter and darker, and in forced colours all in i
         page.evaluate(() =>
             [...document.querySelectorAll<SVGSVGElement>('.seabed svg.motif, .seabed-sediment svg.motif')].map(
                 (motif) => ({
-                    isCut: motif.classList.contains('motif-cut'),
+                    isCut: motif.classList.contains('motif-facets'),
                     colour: getComputedStyle(motif).color,
                     fills: [...new Set([...motif.querySelectorAll('path')].map((path) => getComputedStyle(path).fill))]
                 })
@@ -251,7 +251,9 @@ test('a motif draws its tones lighter and darker, and in forced colours all in i
     for (const style of [false, true])
         expect((await fills()).some(({ isCut, fills: tones }) => isCut === style && tones.length > 1)).toBe(true);
     await page.emulateMedia({ forcedColors: 'active' });
-    for (const { colour, fills: tones } of await fills()) expect(tones).toEqual([colour]);
+    await expect
+        .poll(async () => (await fills()).filter(({ colour, fills: tones }) => tones.join() !== colour))
+        .toEqual([]);
 });
 
 test('pixel art is drawn as square pixels, a path per letter, sized from its rows (src/tank/pixel-art/svg.ts)', async ({
@@ -262,7 +264,7 @@ test('pixel art is drawn as square pixels, a path per letter, sized from its row
     await page.goto('/');
     await expect(page.locator('.seabed svg.motif').first()).toBeAttached();
     const drawings = await page.evaluate(() =>
-        [...document.querySelectorAll<SVGSVGElement>('svg.motif:not(.motif-cut), svg.seabed-pixels')].map((svg) => {
+        [...document.querySelectorAll<SVGSVGElement>('svg.motif:not(.motif-facets), svg.seabed-pixels')].map((svg) => {
             const [, , across, down] = svg.getAttribute('viewBox')!.split(' ').map(Number);
             const paths = [...svg.querySelectorAll('path')];
             return {
@@ -328,18 +330,24 @@ test('low poly is drawn as flat faces, a pixel a unit, closed by lines of their 
         expect(closed).toBe(true);
         expect(new Set(fills).size).toBeGreaterThan(1);
     }
+    // A media change reaches the page a moment later: each reading waits for its own
     await page.emulateMedia({ colorScheme: 'light' });
+    await expect
+        .poll(async () => (await drawings()).filter(({ fills }, at) => fills.join() === night[at]?.fills.join()))
+        .toEqual([]);
     const day = await drawings();
     expect(day.map(({ fills }) => fills.length)).toEqual(night.map(({ fills }) => fills.length));
-    expect(day.filter(({ fills }, at) => fills.join() === night[at]!.fills.join())).toEqual([]);
     await page.emulateMedia({ forcedColors: 'active' });
     // One shade for each share of the text's colour, whatever the thing
-    const shades = Map.groupBy(
-        (await drawings()).flatMap(({ inks }) => inks),
-        ({ share }) => share
-    );
-    expect(shades.size).toBeGreaterThan(3);
-    for (const [share, inks] of shades) expect(new Set(inks.map(({ fill }) => fill)).size, share).toBe(1);
+    const shades = async () => {
+        const inks = Map.groupBy(
+            (await drawings()).flatMap((drawing) => drawing.inks),
+            ({ share }) => share
+        );
+        return [...inks.values()].map((same) => new Set(same.map(({ fill }) => fill)).size);
+    };
+    await expect.poll(async () => new Set(await shades())).toEqual(new Set([1]));
+    expect((await shades()).length).toBeGreaterThan(3);
 });
 
 test('the seabed keeps its own spacing under the visitor’s text spacing, its characters on their columns', async ({

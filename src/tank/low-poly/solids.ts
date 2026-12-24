@@ -51,6 +51,19 @@ export const near = (random: Random, [x, y, z]: Point, by: number): Point => [
     z + (random() - 0.5) * by
 ];
 
+/** A point `far` from another, at this angle, `out` toward the viewer. */
+export const roundAt = ([x, y]: readonly [number, number], angle: number, far: number, out = 0): Point => [
+    x + Math.cos(angle) * far,
+    y + Math.sin(angle) * far,
+    out
+];
+
+/** Faces, each of their points moved. */
+export const moved = <Colour extends string>(
+    faces: readonly Face<Colour>[],
+    to: (point: Point) => Point
+): Face<Colour>[] => faces.map((face) => ({ ...face, points: face.points.map(to) }));
+
 /** Four points in order round them, which need not lie flat: two triangles. */
 export const quad = (a: Point, b: Point, c: Point, d: Point): Point[][] => [
     [a, b, c],

@@ -42,7 +42,7 @@ const HELD = { own: {}, light: { flat: 3 }, dark: { flat: 3 }, glow: { flat: 3 }
 /** A motif in the visit's light, in the colour around it (.motif in src/styles/tank/creatures.css). */
 export function motifFacets({ wide, high, faces }: Motif): SVGSVGElement {
     const shapes = layersOf(faces, HELD, visitLight());
-    return drawing({ wide, high, shapes, unit: 1 }, 'motif motif-cut', (path, { colour, step }) => {
+    return drawing({ wide, high, shapes, unit: 1 }, 'motif motif-facets', (path, { colour, step }) => {
         path.setAttribute('class', colour === 'own' ? 'facet' : `motif-${colour}`);
         if (colour !== 'own') return;
         path.style.setProperty('--own', `${SHADES[step].own}%`);

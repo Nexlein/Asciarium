@@ -28,11 +28,19 @@ describe('dress', () => {
         }
     });
 
+    it('colours a model that has a hue of its own in it', () => {
+        const [, model] = DRAWN.find(([name]) => name === 'crab, facets')!;
+        for (const seed of SEEDS) {
+            const look = dress({ ...(model as Model), hue: 200 }, seeded(seed));
+            expect('paints' in look && look.paints.body.night.h).toBe(200);
+        }
+    });
+
     it('draws a thing either way only if it faces one', () => {
         for (const [name, thing] of DRAWN) {
             const looks = SEEDS.map((seed) => dress(thing, seeded(seed)));
             const turned = new Set(looks.map((look) => look.turned));
-            expect(turned.size, name).toBe(thing.faces === 'front' ? 1 : 2);
+            expect(turned.size, name).toBe(thing.facing === 'front' ? 1 : 2);
         }
     });
 
@@ -70,7 +78,7 @@ describe('pose', () => {
             ['.ab', '.cd']
         ],
         dyes: [{ hues: [[0, 1]], tones: { a: { l: 0, c: 0 } } }],
-        faces: 'left'
+        facing: 'left'
     };
     const palette = { a: '#000000' };
 
@@ -84,7 +92,7 @@ describe('pose', () => {
     });
 
     it('turns and sinks a model as it does a figure: its points mirrored, its box cut at the sand', () => {
-        const model: Model = { poses: [arrowed(0), arrowed(2)], faces: 'right' };
+        const model: Model = { poses: [arrowed(0), arrowed(2)], facing: 'right' };
         const paints = tintsOf(seeded(1));
         expect(pose({ thing: model, paints, turned: false, sunk: 0 }, 1)).toEqual({ solid: arrowed(2), paints });
         const mirrored = [
@@ -102,7 +110,7 @@ describe('pose', () => {
         const look = { thing: figure, palette, turned: false, sunk: 0 };
         expect(facesLeft(look)).toBe(true);
         expect(facesLeft({ ...look, turned: true })).toBe(false);
-        expect(facesLeft({ ...look, thing: { ...figure, faces: 'right' } })).toBe(false);
+        expect(facesLeft({ ...look, thing: { ...figure, facing: 'right' } })).toBe(false);
     });
 });
 
@@ -111,14 +119,14 @@ describe('cellsOf', () => {
         const figure: Figure = {
             poses: [Array.from({ length: 13 }, () => '.'.repeat(20))],
             dyes: [{ hues: [[0, 1]], tones: {} }],
-            faces: 'front'
+            facing: 'front'
         };
         // 40 px wide over 7 px columns, 26 px high over 12 px rows
         expect(cellsOf(figure, 7)).toEqual({ cols: 6, rows: 3 });
         // A narrower font: 40 px over 6 px columns
         expect(cellsOf(figure, 6)).toEqual({ cols: 7, rows: 3 });
         // A model's units are pixels
-        expect(cellsOf({ poses: [{ wide: 40, high: 26, faces: [] }], faces: 'front' }, 7)).toEqual({
+        expect(cellsOf({ poses: [{ wide: 40, high: 26, faces: [] }], facing: 'front' }, 7)).toEqual({
             cols: 6,
             rows: 3
         });

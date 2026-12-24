@@ -6,6 +6,8 @@
 import type { Creature, Living, Seabed } from './types.ts';
 import { GRID } from './grid.ts';
 import { PLUME_IN, anglesOf, stalk } from './pieces.ts';
+import type { AnemoneShape } from './pieces.ts';
+import type { AnemoneDrawing } from './twins.ts';
 import type { Cell, CellMotif, Sprite } from './grid.ts';
 import { ROAM, cellsOf, facesLeft, pose } from './looks.ts';
 import type { Look } from './looks.ts';
@@ -203,45 +205,46 @@ function anemone(parent: HTMLElement, cell: number, living: Seabed['anemones'][n
     const element = placed('div', 'anemone', parent, cell, col, row, 2);
     element.style.setProperty('--hue', String(hue));
     element.style.setProperty('--tip', String(tip));
+    const tentacles = tentaclesOf(shape, drawing);
     const middle = document.createElement('span');
     middle.className = 'anemone-core';
-    if (drawing.style === 'pixel') {
-        // Each drawn at its angle: the page's own anemones' turns leave it (svg.tentacle in
-        // src/styles/tank/water.css)
-        const tentacles = drawing.tentacles.map((rows) => {
+    middle.append(
+        drawing.style === 'pixel'
+            ? motifArt(drawing.core)
+            : drawing.style === 'facets'
+              ? facetArt(drawing.body, drawing.paints, 'anemone-body')
+              : shape.core
+    );
+    element.append(...tentacles, middle);
+    return tentacles;
+}
+
+/** An anemone's tentacles, in its style. */
+function tentaclesOf(shape: AnemoneShape, drawing: AnemoneDrawing): Styled[] {
+    // Each drawn at its angle, in pixels or in low poly: the page's own anemones' turns leave it (svg.tentacle in
+    // src/styles/tank/water.css)
+    if (drawing.style === 'pixel')
+        return drawing.tentacles.map((rows) => {
             const drawn = motifArt(rows);
             drawn.classList.add('tentacle');
             return drawn;
         });
-        middle.append(motifArt(drawing.core));
-        element.append(...tentacles, middle);
-        return tentacles;
-    }
-    if (drawing.style === 'facets') {
-        const { paints } = drawing;
-        const tentacles = drawing.tentacles.map(({ solid, at }) => {
-            const drawn = facetArt(solid, paints, 'tentacle tentacle-cut');
+    if (drawing.style === 'facets')
+        return drawing.tentacles.map(({ solid, at }) => {
+            const drawn = facetArt(solid, drawing.paints, 'tentacle tentacle-facets');
             drawn.style.setProperty('--at', `${at.toFixed(1)}px`);
             return drawn;
         });
-        middle.append(facetArt(drawing.body, paints, 'anemone-body'));
-        element.append(...tentacles, middle);
-        return tentacles;
-    }
-    const tentacles = anglesOf(shape).map((angle, i) => {
+    return anglesOf(shape).map((angle, i) => {
         const pre = document.createElement('pre');
         pre.className = 'tentacle';
         pre.style.rotate = `${angle.toFixed(1)}deg`;
         const tipped = document.createElement('span');
         tipped.className = 'tentacle-tip';
-        if (drawing.style === 'mixed' && drawing.beads[i]) tipped.append(motifArt(drawing.bead));
-        else tipped.textContent = shape.bead;
+        tipped.append(drawing.style === 'mixed' && drawing.beads[i] ? motifArt(drawing.bead) : shape.bead);
         pre.append(tipped, '\n|'.repeat(shape.length));
         return pre;
     });
-    middle.textContent = shape.core;
-    element.append(...tentacles, middle);
-    return tentacles;
 }
 
 /** The top of what stands on the floor, a column each: the sand, or a rock's top where it is higher. */
