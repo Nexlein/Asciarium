@@ -206,8 +206,15 @@ test.describe("copying a fish's link", () => {
         await answer(page, { fish: named() });
         await page.goto('/');
         await page.getByRole('button', { name: en.tank.list }).click();
-        await page.getByRole('button', { name: en.tank.copyLink }).click();
+        const button = page.getByRole('button', { name: en.tank.copyLink });
+        const drawn = () => button.locator('svg').innerHTML();
+        const sheets = await drawn();
+        await button.click();
         await expect(page.locator('.fish-copied')).toHaveText(en.tank.copyFailed);
+        // Seen too: a cross in place of the button's icon, which comes back
+        expect(await drawn()).not.toBe(sheets);
+        await expect(page.locator('.fish-copied')).toBeEmpty();
+        expect(await drawn()).toBe(sheets);
     });
 });
 

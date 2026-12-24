@@ -16,6 +16,7 @@ import { charactersOf, MONO_BASELINE, paintBone, paintCrown } from './king-pictu
 import type { BoneInks, Spot } from './king-picture.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD, TAG } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
+import { fontIn } from '../font.ts';
 import { numberText, sinceText } from '../words.ts';
 
 /** The mono font's weights the picture takes: the words' and the fish's, and its name's. */
@@ -270,7 +271,8 @@ function drawWords(
 }
 
 /** The picture of this fish on a canvas, once the font has come; none if the browser gives no canvas to draw on. A
- * face of the font that cannot come (offline, a letter of a subset never fetched) leaves its fallback. */
+ * face of the font that cannot come (offline, a letter of a subset never fetched), or not in time, leaves its
+ * fallback. */
 async function paint({ fish }: Member, lang: Lang): Promise<HTMLCanvasElement | undefined> {
     const palette = readPalette(fish);
     const [tag = ''] = ownersTag(fish);
@@ -289,9 +291,7 @@ async function paint({ fish }: Member, lang: Lang): Promise<HTMLCanvasElement | 
         ...Object.values(words)
     ];
     await Promise.all(
-        Object.values(WEIGHT).map((weight) =>
-            document.fonts.load(fontOf(palette.mono, weight, LAYOUT.name.size), text.join('')).catch(() => [])
-        )
+        Object.values(WEIGHT).map((weight) => fontIn(fontOf(palette.mono, weight, LAYOUT.name.size), text.join('')))
     );
     const canvas = document.createElement('canvas');
     canvas.width = POSTCARD.width * POSTCARD.scale;

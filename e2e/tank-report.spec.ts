@@ -62,6 +62,56 @@ test.describe('reporting a fish', () => {
         await expect(button).toBeFocused();
     });
 
+    test('an answer that comes once another fish is asked about leaves that question, and the focus on it', async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a keyboard');
+        const fish = named();
+        await answer(page, { fish }, fish[2]);
+        const { promise: answered, resolve: answerNow } = Promise.withResolvers<void>();
+        await page.route('**/api/report', async (route) => {
+            await answered;
+            await route.fulfill({ status: 204 });
+        });
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        const options = page.getByRole('option');
+        await options.nth(0).press('ArrowDown');
+        const report = page.getByRole('button', { name: en.tank.report });
+        await report.press('Enter');
+        const yes = page.getByRole('button', { name: en.tank.reportYes, exact: true });
+        await yes.press('Enter');
+        await options.nth(1).press('ArrowDown');
+        await report.press('Enter');
+        await expect(yes).toBeFocused();
+        answerNow();
+        await expect(options.nth(1)).toContainText(en.tank.reported);
+        await expect(page.getByRole('group', { name: 'Report Ada?' })).toBeVisible();
+        await expect(yes).toBeFocused();
+    });
+
+    test('Enter held on Report asks, and reports nothing', async ({ page, desktopOnly }) => {
+        desktopOnly('a keyboard');
+        const fish = named();
+        await answer(page, { fish }, fish[2]);
+        const reported = await answerReports(page);
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await page.keyboard.press('ArrowDown');
+        await page.getByRole('button', { name: en.tank.report }).focus();
+        // Down again with no up: the key repeats
+        await page.keyboard.down('Enter');
+        await expect(page.getByRole('button', { name: en.tank.reportYes, exact: true })).toBeFocused();
+        await page.keyboard.down('Enter');
+        await page.keyboard.down('Enter');
+        await page.keyboard.up('Enter');
+        await expect(page.locator('.report-question')).toBeVisible();
+        expect(reported).toEqual([]);
+        await page.keyboard.press('Enter');
+        await expect.poll(() => reported).toHaveLength(1);
+    });
+
     for (const safari of [true, false]) {
         test(
             safari

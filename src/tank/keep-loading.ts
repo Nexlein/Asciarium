@@ -1,7 +1,6 @@
 // What the tank needs (tank.ts: the list of fish before they join, the visitor's own fish when its answer did not
 // come), asked until it comes: each failure is told, then it is asked again a little later, a few times, and whenever
-// the network comes back; what the tank cannot swim without, slowly after that, while the page shows. One request at
-// a time.
+// the network comes back; both slowly after that, while the page shows. One request at a time.
 
 /** When it cannot be had: how many times it is asked again, and how long after, in milliseconds. */
 const RETRIES = 2;

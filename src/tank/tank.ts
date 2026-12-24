@@ -22,6 +22,7 @@ import { startDecor } from './draw/decor.ts';
 import { planDescent } from './world/descent.ts';
 import { startDescent } from './draw/descent-view.ts';
 import { showHues } from './draw/hues.ts';
+import { FONT_WAIT, fontIn, styledBy, wait } from './font.ts';
 import { keepLoading } from './keep-loading.ts';
 import { createFeeder, feedParts } from './panes/feed-button.ts';
 import { linkedNumber } from './card/fish-link.ts';
@@ -102,6 +103,9 @@ function tankParts() {
     };
 }
 
+/** A letter and a box-drawing character: the seabed draws with both files of the font. */
+const SEABED_CHARACTERS = 'x\u2502';
+
 export function startTank(): void {
     const found = tankParts();
     if (!found) return;
@@ -113,7 +117,7 @@ export function startTank(): void {
     const floorSeed = seed();
     const mix = mixOf(floorSeed);
     const seabed = startSeabed({ floor, far, foot: document.querySelector('.foot') }, floorSeed, mix);
-    let fontIn = false;
+    let drawable = false;
     const decor = startDecor(tank, mix.pixel);
     const light = createLight(canvas);
     const world = createWorld(seed(), bounds(tank.clientWidth, tank.clientHeight));
@@ -164,7 +168,7 @@ export function startTank(): void {
         size.height = height;
         // A phone's fish are smaller: each takes its width again before the world fits them in
         school?.refit();
-        if (fontIn) seabed.layout(width);
+        if (drawable) seabed.layout(width);
         wordsBox = boxOf(words);
         // A phone's words take its whole width: the fish swim under their buttons, whatever a line under those says
         const foot = screen() === 'phone' ? wordsBox.top + buttons.offsetTop + buttons.offsetHeight : undefined;
@@ -354,7 +358,7 @@ export function startTank(): void {
         light?.recolour();
         light?.draw(world);
     });
-    relayoutOn(tank, words, layout);
+    const relayout = relayoutOn(tank, words, layout);
 
     // The planes and the card follow a mouse; a mouse over a fish, over its row in the list, or over its card, holds
     // it; a finger or a pen holds it with a tap. Not a fish on its way out, out of the cast already: it is let go
@@ -380,22 +384,22 @@ export function startTank(): void {
     // The light's glyphs need the font's width: measure once it is in, or with the fallback's if it fails. The styles
     // first: WebKit may run this before the stylesheet applies, and then knows no such font yet and finds the tank,
     // still unstyled, pages tall. The hues too read the theme from the stylesheet: filled then, before any fish draws.
-    // A box-drawing character with the letter: the seabed draws with both files of the font, so the first layout waits
-    // for both, and no line shows in a fallback's width before a second layout
-    const styled = new Promise((done) => {
-        if (document.readyState === 'complete') done(undefined);
-        else window.addEventListener('load', done, { once: true });
-    });
-    const ready = styled
+    // The first layout waits for both files of the font, so no line shows in a fallback's width before a second layout;
+    // past FONT_WAIT, the tank swims without
+    const overdue = wait(FONT_WAIT);
+    const ready = styledBy(overdue)
         .then(() => {
             showHues();
-            return document.fonts.load(FONT, 'x\u2502');
+            return fontIn(FONT, SEABED_CHARACTERS, overdue);
         })
-        .catch(() => [])
         .then(() => {
-            fontIn = true;
+            drawable = true;
             layout();
             wake();
+            // Not in yet: laid out again as soon as it is. `loadingdone` (loop.ts) waits for every file of the page's
+            // fonts, and another one may hang on
+            if (!document.fonts.check(FONT, SEABED_CHARACTERS))
+                void document.fonts.load(FONT, SEABED_CHARACTERS).then(relayout, () => {});
         });
     // The bar and the words come in with the camera, measured on their way: measured again once under the water, where
     // the hint may show
@@ -405,12 +409,13 @@ export function startTank(): void {
             layout();
             attention.offerHint();
         });
-    // The visitor's own fish, not known as the tank loads: asked again quietly, it joins as theirs once known
+    // The visitor's own fish, not known as the tank loads: asked again quietly, then slowly for as long as the page
+    // stays open; it joins as theirs once known, and a visitor with none is offered the maker
     const askOwn = () =>
         keepLoading(
             () => loadMe().then((me) => me ?? Promise.reject(new Error('/api/me: no answer'))),
             (me) => own.join(me),
-            { failedOnce: true }
+            { failedOnce: true, slowly: true }
         );
     // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
     // is said, and asked again (keep-loading.ts), slowly for as long as the page stays open. The visitor's own fish not

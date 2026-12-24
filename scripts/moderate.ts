@@ -27,6 +27,7 @@ import { fieldsOf } from '../shared/json.ts';
 import { LINK_KINDS, LINKS } from '../shared/links.ts';
 import { checkName } from '../shared/name.ts';
 import { REPORTS } from '../server/rules.ts';
+import { BEARER_TOKEN } from '../server/settings.ts';
 import { oddNames, readBackup, summary } from '../server/store/backup.ts';
 import { RedisStore } from '../server/store/redis.ts';
 import type { Backup, FishState, OwnerOutcome, OwnerStore } from '../server/store/store.ts';
@@ -475,8 +476,8 @@ if (import.meta.main) {
     }
     // A variable set in the shell wins, as with process.loadEnvFile: a restore drill points the script elsewhere
     const { KV_REST_API_URL: url, KV_REST_API_TOKEN: token } = { ...local, ...process.env };
-    if (!url || !token) {
-        console.error('.env.local needs KV_REST_API_URL and KV_REST_API_TOKEN (Upstash console).');
+    if (!url || !token || !BEARER_TOKEN.test(token)) {
+        console.error('.env.local needs KV_REST_API_URL and KV_REST_API_TOKEN, copied whole (Upstash console).');
         process.exit(1);
     }
     try {

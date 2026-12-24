@@ -1,6 +1,6 @@
 # ADR 0051: The tank when the store is slow or fails
 
-- Status: Accepted
+- Status: Superseded by [ADR 0072](0072-the-page-waits-for-nothing-for-ever.md), partly: the visitor's own fish, asked again
 - Date: 2026-12-18
 - Links: supersedes [ADR 0036](0036-the-page-arrives-from-above-the-water.md), partly, and [ADR 0039](0039-a-link-to-a-fish.md), partly; [ADR 0020](0020-command-budget-per-network.md), [ADR 0024](0024-keep-the-list-when-the-store-fails.md)
 
