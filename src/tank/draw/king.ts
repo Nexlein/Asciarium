@@ -53,8 +53,8 @@ const LINE: readonly KingCharacter[] = [
     { character: '>', part: 'body' }
 ];
 /** Where its skull starts on its line, and how many characters it is. */
-const SKULL = 2 + RIBS.length;
-export const SKULL_LENGTH = LINE.length - SKULL;
+const SKULL_AT = 2 + RIBS.length;
+export const SKULL_LENGTH = LINE.length - SKULL_AT;
 
 /** The bones its characters carry, one for each of its line's, with ribs this long. */
 type Style = (ribs: readonly number[], random: Random) => readonly (Bone | undefined)[];
@@ -71,7 +71,7 @@ const inCharacters: Style = (ribs, random) => [
 const inPixels: Style = (ribs, random) => {
     const { cells, foot } = drawSkeleton(ribs, random);
     const crown = drawCrown(random, foot);
-    return cells.map((rows, at) => (at === SKULL ? { kind: 'pixels', rows, crown } : { kind: 'pixels', rows }));
+    return cells.map((rows, at) => (at === SKULL_AT ? { kind: 'pixels', rows, crown } : { kind: 'pixels', rows }));
 };
 
 /** Each style it is drawn in, as likely. */

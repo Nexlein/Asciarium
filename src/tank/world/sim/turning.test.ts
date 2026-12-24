@@ -101,6 +101,18 @@ describe('a half-turn', () => {
         }
     });
 
+    it('turns the head of a fish in one piece, as many characters as it is said to be', () => {
+        const world = createWorld(1, TANK);
+        const size = { width: 90, height: 18, count: 9, depth: 2 } as const;
+        const fish = addFish(world, { id: 'a', personality: plain('u'), ...size, head: 3 });
+        fish.x = TANK.right - fish.width - 150;
+        fish.facing = 'right';
+        intoTurn(world, fish, 0.2);
+        expect(fish.turn!.head).toBe(3);
+        const [nose, eye, neck] = [0, 1, 2].map((fromHead) => poseOf(fish.turn!, fromHead, fish.turning));
+        expect([nose!.dy, eye!.dy, nose!.scaleX]).toEqual([neck!.dy, neck!.dy, neck!.scaleX]);
+    });
+
     it('takes a U the way there is room for, and the fish keeps the line it ends on', () => {
         const world = createWorld(1, TANK);
         const fish = addFish(world, { id: 'a', personality: plain('u'), width: 80, height: 18, count: 8, depth: 2 });

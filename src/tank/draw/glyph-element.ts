@@ -10,7 +10,7 @@ import type { Crown } from './crown.ts';
 import { inColour } from './hues.ts';
 import { crownOf } from './king.ts';
 import type { Glyph } from './line.ts';
-import { BONES } from './skeleton.ts';
+import { LETTERS } from './skeleton.ts';
 
 /** The light that glints on the crown's tips: a spark with four points, finer than the crown's pixels. */
 const SPARK: Pixels = {
@@ -43,10 +43,11 @@ function set<Piece extends HTMLElement | SVGSVGElement>(piece: Piece, { x, y }: 
 /** A character's part of the skeleton in pixels, each letter in the colour of the fish's part it names. */
 function bonePixels(rows: Rows, colours: FishParts['colours']): SVGSVGElement {
     return drawing(rows, 'bone-pixels', (path, letter) => {
-        const { part, tone } = BONES[letter]!;
+        const { part, tone, jaw } = LETTERS[letter]!;
         path.setAttribute('fill', 'currentColor');
         inColour(path, colours[part]);
-        if (tone) path.classList.add(`bone-${tone}`);
+        if (tone) path.classList.add(`motif-${tone}`);
+        if (jaw) path.classList.add('bone-jaw');
     });
 }
 
@@ -77,6 +78,8 @@ function crownElement({ foot, lean, gold, jewel, pixels, marks, glints }: Crown)
 /** Writes this character in its element, and its bone in place of the one it carried. */
 export function writeGlyph(element: HTMLElement, { character, bone }: Glyph): void {
     element.textContent = character;
+    const crown = bone && crownOf(bone);
+    element.classList.toggle('fish-crowned', crown !== undefined);
     if (!bone) {
         delete element.dataset.bone;
         return;
@@ -85,7 +88,6 @@ export function writeGlyph(element: HTMLElement, { character, bone }: Glyph): vo
     element.dataset.facing = bone.facing;
     if (bone.kind === 'rib') element.style.setProperty('--rib', String(bone.size));
     if (bone.kind === 'pixels') element.append(bonePixels(bone.rows, bone.colours));
-    const crown = crownOf(bone);
     if (crown) element.append(crownElement(crown));
 }
 

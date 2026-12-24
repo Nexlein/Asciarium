@@ -251,16 +251,16 @@ export function drawTurn(style: TurnStyle, random: () => number, shape: TurnShap
 }
 
 /** How far ahead of where its head was a turn of `style` may draw a character, in pixels, on a fish of `shape`: a
- * train's widest curve, half its head past it; the tail of a ribbon or a pivot, swung round a point near the head;
- * none for the others, which turn backward. A fish turns at a wall this far before it. */
+ * train's widest curve, the rest of its head past it; the tail of a ribbon or a pivot, swung round a point near the
+ * head; none for the others, which turn backward. A fish turns at a wall this far before it. */
 export function aheadOf(style: TurnStyle, shape: TurnShape): number {
     const span = (shape.count - 1) * shape.advance;
-    const half = (((shape.head ?? 1) - 1) / 2) * shape.advance;
+    const head = ((shape.head ?? 1) - 1) * shape.advance;
     switch (style) {
         case 'u':
         case 'stack':
         case 'depth':
-            return Math.hypot(RANGES.curve[style][1] * shape.size, half * RANGES.near[1]);
+            return Math.hypot(RANGES.curve[style][1] * shape.size, head * RANGES.near[1]);
         case 'ribbon':
             return Math.max(1 - 2 * RANGES.ribbonAxis[0], 0) * span;
         case 'pivot':
@@ -290,7 +290,8 @@ const straight = (shown: number, turned: boolean): Pose => ({
 });
 
 /** Where the character `fromHead` (counted from the head) is drawn, `seconds` into the turn: as it was at 0, as the
- * turned fish's at the end (moved to `turn.end`), exactly. */
+ * turned fish's at the end (moved to `turn.end`), exactly. A head of several characters turns in one piece, but as they
+ * scramble: they settle one by one there, each in its place. */
 export function poseOf(turn: Turn, fromHead: number, seconds: number): Pose {
     if (seconds <= 0) return straight(fromHead, false);
     if (seconds >= turn.seconds) return ended(turn, fromHead);
@@ -298,12 +299,12 @@ export function poseOf(turn: Turn, fromHead: number, seconds: number): Pose {
     return posed(turn, fromHead, seconds);
 }
 
-/** Where a character of a head in one piece is drawn: the head goes where its middle one does, and narrows as it comes
- * round, about its own middle. */
+/** Where a character of a head in one piece is drawn: the head goes where its last one does, the one that holds to the
+ * body, so its neck never parts from it, and narrows about it as it comes round. */
 function headPose(turn: Turn, fromHead: number, seconds: number): Pose {
-    const middle = (turn.head - 1) / 2;
-    const pose = posed(turn, middle, seconds);
-    const from = (middle - fromHead) * turn.advance;
+    const neck = turn.head - 1;
+    const pose = posed(turn, neck, seconds);
+    const from = (neck - fromHead) * turn.advance;
     pose.dx += from * ((pose.turned ? -1 : 1) * pose.scaleX - 1);
     pose.shown = fromHead;
     return pose;

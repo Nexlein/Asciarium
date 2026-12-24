@@ -7,12 +7,12 @@ import { isOwners, ownersTag } from '../../../shared/owner.ts';
 import { SITE } from '../../../shared/site.ts';
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
+import type { Crown } from '../draw/crown.ts';
 import { inColour } from '../draw/hues.ts';
 import { crownOf } from '../draw/king.ts';
-import type { Bone } from '../draw/king.ts';
 import { bonesOf, lineOf, textOf } from '../draw/line.ts';
 import type { Look, Run } from '../draw/line.ts';
-import { BONES } from '../draw/skeleton.ts';
+import { LETTERS, SOCKET } from '../draw/skeleton.ts';
 import { charactersOf, MONO_BASELINE, paintBone, paintCrown } from './king-picture.ts';
 import type { BoneInks, Spot } from './king-picture.ts';
 import { bubbles, fileName, LAYOUT, POSTCARD, TAG } from './postcard.ts';
@@ -28,7 +28,7 @@ const WEIGHT = { regular: 400, medium: 500 } as const;
 const GLOW = { fish: { blur: 36, share: 35 }, bubble: { blur: 8, share: 60 } } as const;
 
 /** The tones of a skeleton in pixels: how much of the colour each takes, and what it is mixed with, as on the tank
- * (.bone-light, .bone-dark and .bone-glow in src/styles/tank/king.css). */
+ * (.motif-light, .motif-dark and .motif-glow in src/styles/tank/creatures.css). */
 export const TONED = {
     light: { share: 50, mixed: '#fff' },
     dark: { share: 60, mixed: '#000' },
@@ -131,7 +131,7 @@ function readFrom(probe: HTMLElement, fish: Look): Palette {
             gold: gold(crown.gold),
             jewel: part(crown.jewel),
             pixels: Object.fromEntries(
-                Object.entries(BONES).map(([letter, { part: of, tone }]) => [
+                Object.entries(LETTERS).map(([letter, { part: of, tone }]) => [
                     letter,
                     tone ? part(fish.colours[of], TONED[tone].share, TONED[tone].mixed) : part(fish.colours[of])
                 ])
@@ -176,7 +176,7 @@ function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
     let x = (POSTCARD.width - width) / 2;
     const { middle, size } = LAYOUT.fish;
     const font = (tall: number) => fontOf(palette.mono, WEIGHT.medium, tall);
-    const boned: { bone: Bone; spot: Spot }[] = [];
+    const crowns: { crown: Crown; spot: Spot }[] = [];
     for (const run of palette.fish) {
         const text = textOf(run.glyphs);
         const wide = context.measureText(text).width;
@@ -187,20 +187,23 @@ function drawLine(context: CanvasRenderingContext2D, palette: Palette): void {
         if (bone && palette.bones) {
             const spot = { x, wide, middle, size };
             paintBone(context, bone, spot, font, palette.bones);
-            boned.push({ bone, spot });
+            const crown = crownOf(bone);
+            if (crown) crowns.push({ crown, spot });
         }
         x += wide;
     }
-    for (const { bone, spot } of boned) {
-        const crown = crownOf(bone);
-        if (crown && palette.bones) paintCrown(context, crown, spot, font, palette.bones);
-    }
+    if (palette.bones) for (const { crown, spot } of crowns) paintCrown(context, crown, spot, font, palette.bones);
 }
 
-/** The fish on its glow, then once more without: the glow of a character would tint the one before it. */
+/** The fish on its glow, then once more without: the glow of a character would tint the one before it. The light in an
+ * eye's socket, thin, is drawn the second time only: twice, it would be as good as solid. */
 function drawFish(context: CanvasRenderingContext2D, palette: Palette): void {
+    const { bones } = palette;
     glow(context, palette.fishGlow, GLOW.fish.blur);
-    drawLine(context, palette);
+    drawLine(context, {
+        ...palette,
+        bones: bones && { ...bones, pixels: { ...bones.pixels, [SOCKET]: 'transparent' } }
+    });
     glow(context, 'transparent', 0);
     drawLine(context, palette);
 }

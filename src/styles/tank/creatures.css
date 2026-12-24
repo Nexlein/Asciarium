@@ -191,7 +191,8 @@
 
 /* Pixel motifs (src/tank/pixel-art/motifs.ts, src/tank/seabed/motifs.ts), in a character's place: square pixels,
    kept sharp, in the colour the character would take, lighter or darker, or an anemone's tip colour
-   (docs/adr/0032-ascii-and-pixel-art-mixed.md) */
+   (docs/adr/0032-ascii-and-pixel-art-mixed.md). The bones of the owner's fish take the same tones, and a thin one for
+   the light in its eye's socket (src/tank/draw/skeleton.ts), as on its picture (TONED in src/tank/card/download.ts) */
 .motif {
     overflow: visible;
     shape-rendering: crispEdges;
@@ -203,6 +204,10 @@
 
 .motif-dark {
     fill: color-mix(in oklab, currentColor 60%, #000);
+}
+
+.motif-glow {
+    fill: color-mix(in oklab, currentColor 28%, transparent);
 }
 
 .motif-tip {

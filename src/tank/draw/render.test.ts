@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { fishSegments } from '../../../shared/fish.ts';
 import type { FishParts } from '../../../shared/fish.ts';
 import { OWNERS } from '../../../tests/fixtures.ts';
+import { crownOf } from './king.ts';
+import { bonesOf, headOf, lengthOf, lineOf } from './line.ts';
 import { PLAIN_SWIM } from '../world/personality.ts';
 import { nameShift, beatPlace, leanOf, swingOf, turnCharacters, turnLooks, waveOf } from './render.ts';
 import type { GlyphLook } from './render.ts';
 import { seeded } from '../world/chance.ts';
 import { TURN_STYLES, drawTurn } from '../world/turns.ts';
+
+/** The waves of the nine characters of a fish whose head is `head` of them. */
+const wavesOf = (facing: 'right' | 'left', head: number) =>
+    Array.from({ length: 9 }, (_, at) => waveOf(at, 9, facing, PLAIN_SWIM.body, head));
 
 describe("the name under the visitor's own fish", () => {
     const room = 390;
@@ -71,6 +77,13 @@ describe("a swimming fish's wave", () => {
         expect(waveOf(7, 8, 'right', eel)).toEqual({ reach: 0.5, lag: 0 });
         expect(waveOf(0, 8, 'right', eel).reach).toBeCloseTo(1, 9);
         expect(waveOf(5, 8, 'right', eel).lag).toBeCloseTo(Math.PI, 9);
+    });
+
+    it('moves a head of several characters in one piece, as the last of them, both ways', () => {
+        const [right, alone] = [wavesOf('right', 3), wavesOf('right', 1)];
+        expect(right.slice(6)).toEqual([alone[6], alone[6], alone[6]]);
+        expect(right.slice(0, 6)).toEqual(alone.slice(0, 6));
+        expect(wavesOf('left', 3)).toEqual(right.toReversed());
     });
 });
 
@@ -146,14 +159,41 @@ describe('a fish turning round, as drawn', () => {
             }
     });
 
-    it("faces the bones and the crown of the owner's fish round with their characters", () => {
-        const turn = drawTurn('leap', seeded(4), shape);
-        const facings = (seconds: number) =>
-            turnLooks(turnCharacters(OWNERS, 'right'), 'right', turn, seconds).flatMap(
-                ({ glyph }) => glyph.bone?.facing ?? []
-            );
-        expect(facings(0)).toEqual(Array.from({ length: 6 }, () => 'right'));
-        expect(facings(turn.seconds)).toEqual(Array.from({ length: 6 }, () => 'left'));
+    /** The owner's fish in each style, with how many of its nine characters carry a bone. */
+    const boned = [6, 9].map((bones) => {
+        const king = Array.from({ length: 50 }, (_, dress) => ({ ...OWNERS, dress })).find(
+            (each) => bonesOf(lineOf(each, 'right')).length === bones
+        )!;
+        return { king, bones };
+    });
+    const kingShape = { ...shape, count: lengthOf(OWNERS), head: headOf(OWNERS) };
+
+    it("faces the bones and the crown of the owner's fish round with their characters, in each style", () => {
+        for (const { king, bones } of boned) {
+            const turn = drawTurn('leap', seeded(4), kingShape);
+            const facings = (seconds: number) =>
+                turnLooks(turnCharacters(king, 'right'), 'right', turn, seconds).flatMap(
+                    ({ glyph }) => glyph.bone?.facing ?? []
+                );
+            expect(facings(0)).toEqual(Array.from({ length: bones }, () => 'right'));
+            expect(facings(turn.seconds)).toEqual(Array.from({ length: bones }, () => 'left'));
+        }
+    });
+
+    it('keeps its crown over the rest of its skull all through a turn, both ways', () => {
+        for (const { king } of boned)
+            for (const facing of ['right', 'left'] as const)
+                for (const style of ['u', 'depth', 'ribbon', 'pivot', 'leap'] as const) {
+                    const turn = drawTurn(style, seeded(4), kingShape);
+                    for (let at = 0; at <= 20; at++) {
+                        const looks = turnLooks(turnCharacters(king, facing), facing, turn, (turn.seconds * at) / 20);
+                        const skull = facing === 'right' ? looks.slice(-3) : looks.slice(0, 3);
+                        const crowned = skull.filter(({ glyph }) => glyph.bone && crownOf(glyph.bone));
+                        expect(crowned, style).toHaveLength(1);
+                        for (const other of skull)
+                            if (other !== crowned[0]) expect(crowned[0]!.layer, style).toBeGreaterThan(other.layer);
+                    }
+                }
     });
 
     it('moves a fish facing left the mirror way of one facing right', () => {

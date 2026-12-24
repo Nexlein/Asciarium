@@ -285,6 +285,18 @@ describe('each half-turn', () => {
         }
     });
 
+    it('keeps the neck on the body as a head of several characters goes round, but where any fish opens', () => {
+        for (const style of ['u', 'stack', 'depth', 'pivot', 'snap'] as const)
+            for (let seed = 0; seed < 20; seed++) {
+                const turn = drawTurn(style, seeded(seed), KING);
+                const apart = frames(turn).map((poses) => {
+                    const [neck, next] = [poses[KING.head! - 1]!, poses[KING.head!]!];
+                    return Math.hypot(neck.dx - next.dx + turn.advance, neck.dy - next.dy);
+                });
+                expect(Math.max(...apart), style).toBeLessThanOrEqual(turn.advance + 1e-6);
+            }
+    });
+
     it('leapfrog: the head jumps first over the others, each lands ahead the other way, turned in the air', () => {
         const turn = drawTurn('leap', seeded(3), LONG);
         const leaves = (fromHead: number) => frames(turn).findIndex((all) => all[fromHead]!.dy < 0);

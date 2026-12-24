@@ -79,6 +79,9 @@ describe("a fish's line as drawn", () => {
                 expect(bones.map(({ kind }) => kind)).toEqual(Array.from({ length: 9 }, () => 'pixels'));
                 expect(bones.flatMap((bone, at) => (crownOf(bone) ? [at] : []))).toEqual([skull]);
             }
+        // On the top of its own skull, higher or lower, farther back or nearer the eye
+        const feet = kings.filter(inPixels).map((fish) => bonesOf(lineOf(fish, 'right')).find(crownOf)!);
+        expect(new Set(feet.map((bone) => JSON.stringify(crownOf(bone)!.foot))).size).toBe(12);
     });
 
     it("turns round the owner's skull in one piece, any other's characters one by one", () => {

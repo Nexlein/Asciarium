@@ -165,10 +165,9 @@ test.describe("a fish's picture", () => {
         expect(baseline).toBeCloseTo(MONO_BASELINE, 2);
     });
 
-    for (const [style, crownUp] of [
-        ['characters', 0.6],
-        ['pixels', 0.95]
-    ] as const)
+    // The row of its crown, over the middle of the line, in each style: a skull in pixels is taller
+    const crownsUp = { characters: 0.6, pixels: 0.95 } as const;
+    for (const style of ['characters', 'pixels'] as const)
         test(`the owner's fish is downloaded with its crown and its tag, in gold, in ${style}; another's holds none`, async ({
             page
         }) => {
@@ -188,13 +187,16 @@ test.describe("a fish's picture", () => {
             const owners = await saved(0);
             await expect(page.locator(`.card [data-bone="${KING[style].bone}"]`).first()).toBeVisible();
             expect(owners.suggestedFilename()).toBe('asciarium-nexlein-0.png');
-            const drawn = await picture(page, owners, crownUp);
+            const drawn = await picture(page, owners, crownsUp[style]);
             // Its spine and its tail, in his colours, across the middle
             expect(drawn.coloured).toBeGreaterThan(100);
             expect(drawn.inked).toBeGreaterThan(20);
             expect(drawn.crown).toBeGreaterThan(20);
             expect(drawn.tag).toBeGreaterThan(80);
-            const plain = await picture(page, await saved(3), crownUp);
-            expect([plain.crown, plain.tag]).toEqual([0, 0]);
+            const plain = await saved(3);
+            for (const up of Object.values(crownsUp)) {
+                const { crown, tag } = await picture(page, plain, up);
+                expect([crown, tag]).toEqual([0, 0]);
+            }
         });
 });

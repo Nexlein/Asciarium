@@ -134,9 +134,17 @@ describe('the values written in TypeScript and in CSS', () => {
         expect(rule(king, '.crown-mark').bottom).toBe(`calc(var(--y) - ${(0.5 - MONO_BASELINE) * CROWN.font}em)`);
     });
 
+    it("stand the crown of the owner's fish on its foot, and mirror it and its bones swimming left", () => {
+        const [along, back] = ['var(--along)', 'var(--back)'];
+        expect(rule(king, '.crown')).toMatchObject({ top: 'var(--down)', left: along, rotate: `calc(-1 * ${back})` });
+        const left = "[data-facing='left']";
+        expect(rule(king, `${left} > .crown`)).toEqual({ left: `calc(100% - ${along})`, rotate: back });
+        expect(rule(king, `${left} > .bone-pixels`)).toEqual({ scale: '-1 1' });
+    });
+
     it("tone the skeleton of the owner's fish in pixels as TONED does on his picture", () => {
         for (const tone of ['light', 'dark', 'glow'] as const)
-            expect(rule(king, `.bone-${tone}`).fill).toBe(
+            expect(rule(creatures, `.motif-${tone}`).fill).toBe(
                 `color-mix(in oklab, currentColor ${TONED[tone].share}%, ${TONED[tone].mixed})`
             );
     });

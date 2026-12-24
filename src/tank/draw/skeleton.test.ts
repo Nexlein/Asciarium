@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
 import { seeded } from '../world/chance.ts';
-import { BONES, CELL, HIGH, drawSkeleton } from './skeleton.ts';
+import { CELL, HIGH, LETTERS, drawSkeleton } from './skeleton.ts';
 
 const RIBS = [0.5, 0.8, 1, 0.9];
 const skeletons = Array.from({ length: 600 }, (_, seed) => drawSkeleton(RIBS, seeded(seed)));
@@ -9,12 +9,24 @@ const skeletons = Array.from({ length: 600 }, (_, seed) => drawSkeleton(RIBS, se
 const whole = ({ cells }: (typeof skeletons)[number]) =>
     Array.from({ length: HIGH }, (_, y) => cells.map((rows) => rows[y]).join(''));
 const parts = (rows: readonly string[]) =>
-    new Set(rows.flatMap((row) => Array.from(row)).flatMap((letter) => BONES[letter]?.part ?? []));
+    new Set(rows.flatMap((row) => Array.from(row)).flatMap((letter) => LETTERS[letter]?.part ?? []));
 const SPINE = (HIGH - 1) / 2;
 /** How many pixels over the spine these rows start. */
 const reach = (rows: readonly string[]) => SPINE - rows.findIndex((row) => row !== '.'.repeat(CELL));
 /** A row without its colours. */
 const shape = (row: string) => row.replaceAll(/[^.]/g, '#');
+/** How many ways these columns and rows are drawn, as `seen` reads them. */
+const ways = ([from, to]: [number, number], [top, end]: [number, number], seen: (row: string) => string) =>
+    new Set(
+        skeletons.map((each) =>
+            whole(each)
+                .slice(top, end)
+                .map((row) => seen(row.slice(from, to)))
+                .join('/')
+        )
+    ).size;
+/** A row's eye alone, its colours. */
+const ember = (row: string) => row.replaceAll(/[^efg]/g, '');
 
 describe("the skeleton of the owner's fish in pixels", () => {
     it('is the same from the same numbers, and seldom twice the same from others', () => {
@@ -26,7 +38,7 @@ describe("the skeleton of the owner's fish in pixels", () => {
         for (const { cells } of skeletons) {
             expect(cells).toHaveLength(9);
             for (const rows of cells) {
-                expect(isDrawing(rows, Object.keys(BONES).join(''))).toBe(true);
+                expect(isDrawing(rows, Object.keys(LETTERS).join(''))).toBe(true);
                 expect([rows.length, rows[0]!.length]).toEqual([HIGH, CELL]);
             }
         }
@@ -63,39 +75,36 @@ describe("the skeleton of the owner's fish in pixels", () => {
     });
 
     it('stands its crown on the top of its skull, a pixel into the bone', () => {
-        for (const { cells, foot } of skeletons) {
-            const skull = Array.from({ length: HIGH }, (_, y) =>
-                cells
-                    .slice(6)
-                    .map((rows) => rows[y])
-                    .join('')
-            );
+        for (const skeleton of skeletons) {
+            const { foot } = skeleton;
+            const skull = whole(skeleton).map((row) => row.slice(36));
             const top = skull.findIndex((row) => /[^.]/.test(row));
             // In em of the line, from its top: a pixel is a tenth of it, the drawing's middle its own
             expect(foot.down).toBeCloseTo(0.5 + (top + 1 - HIGH / 2) / 10);
-            expect(skull[top]![Math.round(foot.along * 10)]).not.toBe('.');
+            expect(skull[top]![Math.floor(foot.along * 10)]).not.toBe('.');
         }
     });
 
-    it('draws each of its features more than one way: its tail, its mouth, its eye', () => {
-        const ways = (from: number, to: number) =>
-            new Set(
-                skeletons.map((each) =>
-                    each.cells
-                        .slice(from, to)
-                        .map((rows) => rows.join('/'))
-                        .join('|')
-                )
-            ).size;
-        expect(ways(0, 1)).toBeGreaterThan(12);
-        const eyes = skeletons.map(({ cells }) =>
-            cells[7]!
-                .slice(6, 11)
-                .join('/')
-                .replaceAll(/[^efg/]/g, '')
-        );
-        expect(new Set(eyes).size).toBe(4);
-        const mouths = skeletons.map(({ cells }) => cells[8]!.slice(12, 14).join('/'));
-        expect(new Set(mouths).size).toBeGreaterThan(8);
+    it('drops its jaw as it eats: the bone under its mouth, whole, and no other', () => {
+        for (const skeleton of skeletons) {
+            const skull = whole(skeleton).map((row) => row.slice(36));
+            for (let x = 0; x < 18; x++) {
+                const column = skull.map((row) => row[x]!);
+                const jaw = column.findIndex((letter) => LETTERS[letter]?.jaw);
+                // Under the mouth, down to the bottom of the skull
+                if (jaw === -1) continue;
+                expect(jaw).toBeGreaterThan(SPINE + 1);
+                expect(column.slice(jaw).every((letter) => letter === '.' || LETTERS[letter]!.jaw)).toBe(true);
+            }
+            // Some of it always there to drop
+            expect(skull.some((row) => /[jk]{2}/.test(row))).toBe(true);
+        }
+    });
+
+    it('draws each of its features many ways, none from a list: its tail, its gill, its eye, its mouth', () => {
+        expect(ways([0, 12], [0, HIGH], shape)).toBeGreaterThan(40);
+        expect(ways([37, 42], [SPINE - 3, SPINE + 4], shape)).toBeGreaterThan(12);
+        expect(ways([36, 54], [0, SPINE + 1], ember)).toBeGreaterThan(20);
+        expect(ways([44, 54], [SPINE + 1, HIGH], shape)).toBeGreaterThan(60);
     });
 });

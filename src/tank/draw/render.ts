@@ -10,6 +10,7 @@ import type { Member } from '../world/cast.ts';
 import { GLYPHS, MONO } from '../world/glyphs.ts';
 import { glyphElement, writeGlyph } from './glyph-element.ts';
 import { inColour, tint } from './hues.ts';
+import { crownOf } from './king.ts';
 import { headOf, lengthOf, lineOf, textOf } from './line.ts';
 import type { Glyph, Look } from './line.ts';
 import { LAUNCH } from '../world/launch.ts';
@@ -224,14 +225,16 @@ export function paint(line: HTMLElement, fish: Look, facing: 'right' | 'left'): 
 
 /** How the character at `at` of a swimming fish's `count` moves in its body's wave (.fish-glyph in
  * src/styles/tank/creatures.css): its share of the wave's sway, from the body's `head` at the head to 1 at the tail,
- * and how far behind the head it beats, in radians, a wave every `span` characters. */
+ * and how far behind the head it beats, in radians, a wave every `span` characters. A head of several characters
+ * (`head`) moves in one piece, as the last of them. */
 export function waveOf(
     at: number,
     count: number,
     facing: 'right' | 'left',
-    body: Body = PLAIN_SWIM.body
+    body: Body = PLAIN_SWIM.body,
+    head = 1
 ): { reach: number; lag: number } {
-    const fromHead = facing === 'right' ? count - 1 - at : at;
+    const fromHead = Math.max(facing === 'right' ? count - 1 - at : at, head - 1);
     const share = count > 1 ? fromHead / (count - 1) : 0;
     return { reach: body.head + (1 - body.head) * share ** body.growth, lag: (fromHead * 2 * Math.PI) / body.span };
 }
@@ -241,11 +244,13 @@ export function waveOf(
  * less: on a few characters, leaning reads as italics. */
 const LEAN = { advance: 0.6, most: 15, full: 10 } as const;
 
+/** How steep a body's wave is at its steepest, at the tail: its sway over a wave's length. */
+const slopeOf = ({ sway, span }: Body): number => (sway * 2 * Math.PI) / span / LEAN.advance;
+
 /** How far the tail's character of a fish of `count` leans with its body's wave, at the wave's steepest, in degrees:
  * as its slope, its sway over a wave's length. Facing left, the other way. */
 export function leanOf(body: Body, count: number, facing: 'right' | 'left'): number {
-    const slope = (body.sway * 2 * Math.PI) / body.span / LEAN.advance;
-    const lean = Math.min((Math.atan(slope) * 180) / Math.PI, LEAN.most) * Math.min(count / LEAN.full, 1);
+    const lean = Math.min((Math.atan(slopeOf(body)) * 180) / Math.PI, LEAN.most) * Math.min(count / LEAN.full, 1);
     return facing === 'right' ? lean : -lean;
 }
 
@@ -259,16 +264,21 @@ export function swimmingSegments(
     body: Body = PLAIN_SWIM.body
 ): HTMLElement[] {
     const count = lengthOf(fish);
+    const head = headOf(fish);
     line.style.setProperty('--sway', `${body.sway.toFixed(3)}em`);
     line.style.setProperty('--lean', `${leanOf(body, count, facing).toFixed(2)}deg`);
+    line.style.setProperty('--slope', slopeOf(body).toFixed(3));
     let at = 0;
     return lineOf(fish, facing).map(({ glyphs, colour }) => {
         const part = partIn(colour);
         for (const glyph of glyphs) {
             const element = glyphElement(glyph);
-            const { reach, lag } = waveOf(at, count, facing, body);
+            const { reach, lag } = waveOf(at, count, facing, body, head);
             element.style.setProperty('--reach', reach.toFixed(3));
             element.style.setProperty('--lag', lag.toFixed(3));
+            // A head in one piece bends nowhere
+            if (head > 1 && (facing === 'right' ? count - 1 - at : at) < head)
+                element.style.setProperty('--slope', '0');
             part.append(element);
             at += 1;
         }
@@ -330,8 +340,8 @@ export function turnCharacters(fish: Look, facing: 'right' | 'left'): TurnCharac
 }
 
 /** A character of a turning fish as drawn: moved from its place in the line (pixels: across the screen, down), scaled,
- * behind the others (-1), level or in front (1), the character shown there in its part's colour, with its bone unless
- * it is scrambled, hazed into the water and glowing, each from 0 to 1. */
+ * behind the others (-2), level (0) or in front (2), one more with the crown on, the character shown there in its
+ * part's colour, with its bone unless it is scrambled, hazed into the water and glowing, each from 0 to 1. */
 export interface GlyphLook {
     x: number;
     y: number;
@@ -360,13 +370,15 @@ export function turnLooks(
     return Array.from({ length: turn.count }, (_unused, at) => {
         const pose = poseOf(turn, facing === 'right' ? turn.count - 1 - at : at, seconds);
         const shown = (pose.turned ? characters.turned : characters.now)[pose.shown]!;
+        const glyph: Glyph = pose.noise === undefined ? shown : { character: pose.noise };
         return {
             x: way * pose.dx,
             y: pose.dy,
             scaleX: pose.scaleX,
             scaleY: pose.scaleY,
-            layer: Math.sign(Math.round(pose.depth * 4)),
-            glyph: pose.noise === undefined ? shown : { character: pose.noise },
+            // Its crown over the rest of its skull (.fish-crowned in src/styles/tank/king.css)
+            layer: Math.sign(Math.round(pose.depth * 4)) * 2 + (glyph.bone && crownOf(glyph.bone) ? 1 : 0),
+            glyph,
             colour: shown.colour,
             haze: Math.round(pose.haze * HAZE_STEPS) / HAZE_STEPS,
             flash: Math.round(pose.flash * FLASH_STEPS) / FLASH_STEPS
@@ -581,6 +593,7 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                     else paint(drawn.line, drawn.member.fish, facing);
                     drawn.element.classList.toggle('fish-turning', turn !== undefined);
                     drawn.facing = facing;
+                    drawn.line.classList.remove('fish-gulping');
                     drawn.open = false;
                     drawn.turning = turn && {
                         turn,
@@ -598,7 +611,10 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 if (open !== drawn.open) {
                     const glyphs = drawn.line.querySelectorAll('.fish-glyph');
                     const mouth = facing === 'right' ? glyphs[glyphs.length - 1] : glyphs[0];
-                    if (mouth) mouth.textContent = mouth.textContent === '>' ? '<' : '>';
+                    // Its character alone, before the bone it may carry: a skeleton in pixels drops its jaw
+                    const text = mouth?.firstChild;
+                    if (text) text.nodeValue = text.nodeValue === '>' ? '<' : '>';
+                    drawn.line.classList.toggle('fish-gulping', open);
                     drawn.open = open;
                 }
                 // Drawn again only as the turn goes on: a held fish's waits

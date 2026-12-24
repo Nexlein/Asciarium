@@ -14,15 +14,16 @@ A fish is a line of characters: its width, its wave, its half-turns, its card an
 
 The styles share one line of nine characters, and each style says what its characters carry (`STYLES` in `src/tank/draw/king.ts`).
 
-| Point            | Rule                                                                                                                                                                             |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Which style      | drawn first from the number the fish is dressed by, each as likely: a new one each time it comes, the same in the tank, on its card, in the list, in a search and on its picture |
-| In pixels        | the skeleton is one drawing, 54 pixels by 21, cut in nine: each part stands in the place of its character, which keeps its room, its ink clear                                   |
-| Drawn from rules | its tail, its ribs, its skull, its mouth, its teeth and its eye come from ranges, never from a list of finished fish (`src/tank/draw/skeleton.ts`)                               |
-| Its colours      | its own: each letter of the drawing names one of its parts, plain, lighter or darker (`BONES`)                                                                                   |
-| Its crown        | drawn as before, in any of the crown's own styles, on the top of the skull whatever its height (`Foot` in `src/tank/draw/crown.ts`)                                              |
-| Its half-turns   | any fish's, but its skull turns in one piece, crown and eye with it, in every style (`head` in `src/tank/world/turns.ts`): cut in three, a skull in pixels came apart            |
-| Its wave         | each part rises and falls with its character, and never leans: the columns would part                                                                                            |
+| Point            | Rule                                                                                                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Which style      | drawn first from the number the fish is dressed by, each as likely: a new one each time it comes, the same in the tank, on its card, in the list, in a search and on its picture                                                                                                                 |
+| In pixels        | the skeleton is one drawing, 54 pixels by 19, cut in nine: each part stands in the place of its character, which keeps its room, its ink clear                                                                                                                                                   |
+| Drawn from rules | its tail, its ribs, its skull, its gill, its jaw, its teeth and its eye come from ranges, never from a list of finished ones (`src/tank/draw/skeleton.ts`)                                                                                                                                       |
+| Its colours      | its own: each letter of the drawing names one of its parts, plain, lighter or darker, in the motifs' tones (`LETTERS`)                                                                                                                                                                           |
+| Its crown        | drawn as before, in any of the crown's own styles, on the top of the skull whatever its height (`Foot` in `src/tank/draw/crown.ts`)                                                                                                                                                              |
+| Its half-turns   | any fish's, but its skull turns in one piece, crown and eye with it, behind the neck it holds to (`head` in `src/tank/world/turns.ts`): cut in three, a skull in pixels came apart. A scramble alone still takes it by characters: it settles them one by one, the skull's last strokes included |
+| Its wave         | each part rises and falls with its character and bends with the wave's slope (`--slope`), so the spine runs on; it never leans, its columns would part. The skull moves as one piece                                                                                                             |
+| Its meals        | its jaw drops a pixel on a crumb, where a mouth in characters is shown the other way round                                                                                                                                                                                                       |
 
 Not chosen:
 
@@ -32,7 +33,7 @@ Not chosen:
 
 ## Consequences
 
-- A new style is an entry of `STYLES`, its bones in the page (`src/tank/draw/glyph-element.ts`, `src/styles/tank/king.css`) and on the picture (`src/tank/card/king-picture.ts`).
+- A new style is an entry of `STYLES`, its bones in the page (`src/tank/draw/glyph-element.ts`, `src/styles/tank/king.css`) and on the picture (`src/tank/card/king-picture.ts`, its colours read in `src/tank/card/download.ts`).
 - The character under a drawing is hidden by its ink, not by `visibility`: a drawing made visible inside it would show through a card hidden behind the list.
-- The tones are written twice, in `king.css` and as `TONED` in `src/tank/card/download.ts`; `src/tank/css-values.test.ts` keeps them the same.
+- The tones are written twice, in `src/styles/tank/creatures.css` and as `TONED` in `src/tank/card/download.ts`; `src/tank/css-values.test.ts` keeps them the same.
 - A browser test that needs one style asks for its draw (`KING` in `e2e/tank.ts`).

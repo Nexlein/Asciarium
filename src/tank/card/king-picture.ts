@@ -5,7 +5,6 @@ import { CROWN } from '../draw/crown.ts';
 import type { Crown } from '../draw/crown.ts';
 import { RIB, crownOf } from '../draw/king.ts';
 import type { Bone } from '../draw/king.ts';
-import { CELL, HIGH } from '../draw/skeleton.ts';
 import { pathsOf } from '../pixel-art/rows.ts';
 import type { Palette, Rows } from '../pixel-art/rows.ts';
 
@@ -121,7 +120,8 @@ export function paintBone(
 ): void {
     if (bone.kind === 'rib') paintRibs(context, bone.size, spot, font);
     if (bone.kind === 'pixels') {
-        const side = spot.wide / CELL;
-        paintPixels(context, bone.rows, inks.pixels, { x: spot.x, y: spot.middle - (HIGH / 2) * side, side });
+        const { rows } = bone;
+        const side = spot.wide / rows[0]!.length;
+        paintPixels(context, rows, inks.pixels, { x: spot.x, y: spot.middle - (rows.length / 2) * side, side });
     }
 }

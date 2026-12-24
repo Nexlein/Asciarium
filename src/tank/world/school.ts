@@ -29,8 +29,8 @@ type Size = Pick<Swimmer, 'width' | 'height' | 'count' | 'head'>;
 
 /** What draws the fish (src/tank/draw/render.ts). */
 export interface FishDrawer {
-    /** Builds a fish, and gives its size: its line's width and height in pixels, and how many characters it has,
-     * and its head. */
+    /** Builds a fish, and gives its size: its line's width and height in pixels, how many characters it has, and
+     * how many of them are its head. */
     add(member: Member): Size;
     remove(id: string): void;
     /** Sets a fish's font size again for this screen, and gives its size. */

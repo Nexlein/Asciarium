@@ -70,9 +70,7 @@ test.describe("the owner's fish", () => {
     });
 
     for (const [style, { draw, bone }] of Object.entries(KING))
-        test(`keeps its bones and its crown together under a visitor's own text spacing, in ${style}`, async ({
-            page
-        }) => {
+        test(`keeps its crown on its skull under a visitor's own text spacing, in ${style}`, async ({ page }) => {
             await page.emulateMedia({ reducedMotion: 'reduce' });
             await seedRandom(page, draw);
             await answer(page, { fish: withOwners(3) });
@@ -92,6 +90,37 @@ test.describe("the owner's fish", () => {
             await expect(page.locator('.card .card-name')).not.toHaveCSS('letter-spacing', 'normal');
             expect(await measure()).toEqual(before);
         });
+
+    test('in pixels, drops its jaw on a crumb, its skull whole', async ({ page, desktopOnly }) => {
+        desktopOnly('a mouse');
+        await answer(page, { fish: [OWNERS] });
+        await bootPaused(page, 3);
+        await seedRandom(page, KING.pixels.draw);
+        await page.goto('/');
+        const king = page.locator('.tank .fish');
+        for (let waited = 0; waited < 40 && (await king.count()) === 0; waited += 2) await page.clock.runFor(2000);
+        await expect(king.locator('.bone-pixels')).toHaveCount(9);
+        // A gulp lasts less than a look from here: the page notes it, its jaw then and how many parts are drawn
+        const gulp = await page.evaluateHandle(() => {
+            const seen: { jaw?: string; parts?: number } = {};
+            const tank = document.querySelector('.tank')!;
+            new MutationObserver(() => {
+                const jaw = tank.querySelector('.fish-gulping .bone-jaw');
+                if (jaw) seen.jaw = getComputedStyle(jaw).translate;
+                if (jaw) seen.parts = tank.querySelectorAll('.bone-pixels').length;
+            }).observe(tank, { subtree: true, attributeFilter: ['class'] });
+            return seen;
+        });
+        const seen = () => gulp.evaluate((each) => ({ ...each }));
+        await page.getByRole('button', { name: en.tank.feed }).click();
+        // Crumbs all along its way, until it is hungry and takes one
+        for (let waited = 0; waited < 160 && !(await seen()).jaw; waited += 4) {
+            const box = await page.locator('.tank').boundingBox();
+            if (box) await page.mouse.click(box.x + box.width * (0.1 + ((waited / 4) % 5) * 0.2), box.y + 200);
+            await page.clock.runFor(4000);
+        }
+        expect(await seen()).toEqual({ jaw: '0px 1px', parts: 9 });
+    });
 
     test('in pixels, is one drawing with no gap, over characters that keep their room unseen', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -113,15 +142,71 @@ test.describe("the owner's fish", () => {
         }
         const glyph = page.locator('.card [data-bone="pixels"]').first();
         await expect(glyph).toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
-        // Out of sight with its card: a phone's list takes the card's place
+        // Each part in the fish's own colour, its tail and its eye a hue, its bones the ink, with tones of it
+        const hues = (at: number) =>
+            parts.nth(at).evaluate((part) => {
+                const paths = [...part.querySelectorAll('path')];
+                return [...new Set(paths.map((path) => path.dataset.hue ?? 'ink'))].toSorted();
+            });
+        expect(await hues(0)).toEqual([String(OWNERS.colours.tail)]);
+        expect(await hues(3)).toEqual(['ink']);
+        expect(await hues(7)).toEqual([String(OWNERS.colours.eye), 'ink']);
+        const fills = await parts
+            .nth(3)
+            .evaluate((part) => [...part.querySelectorAll('path')].map((path) => getComputedStyle(path).fill));
+        // A rib's bone, its lit tip and its dark one
+        expect(fills).toHaveLength(3);
+        expect(new Set(fills).size).toBe(3);
+    });
+
+    test('in pixels, out of sight on a phone as its card is, whose place the list takes', async ({
+        page,
+        mobileOnly
+    }) => {
+        mobileOnly('a list in the place of the card');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await seedRandom(page, KING.pixels.draw);
+        await answer(page, { fish: withOwners(3) });
+        await answerFound(page, withOwners(3));
+        await page.goto('/?fish=0');
+        const part = page.locator('.card .bone-pixels').first();
+        await expect(part).toBeVisible();
         await page.getByRole('button', { name: en.tank.list }).click();
         await expect(page.getByRole('option')).toHaveCount(4);
         expect(await cardCoversList(page)).toBe(false);
-        const [card, part] = [page.locator('.card'), parts.first()];
-        await expect(part).toHaveCSS('visibility', await card.evaluate((each) => getComputedStyle(each).visibility));
+        await expect(part).toHaveCSS('visibility', 'hidden');
     });
 
-    test('found by its link, comes in the crown it wears in the search', async ({ page }) => {
+    test("in forced colours, its skeleton in pixels takes the text's one, its eye alone in its socket", async ({
+        page
+    }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
+        await seedRandom(page, KING.pixels.draw);
+        await answer(page, { fish: withOwners(3) });
+        await answerFound(page, withOwners(3));
+        await page.goto('/?fish=0');
+        const paths = page.locator('.card .bone-pixels > path');
+        await expect(paths.first()).toBeAttached();
+        const looks = await paths.evaluateAll((all) =>
+            all.map((path) => {
+                const { color, fill } = getComputedStyle(path);
+                return { color, fill, glows: path.classList.contains('motif-glow') };
+            })
+        );
+        expect(new Set(looks.map(({ color }) => color)).size).toBe(1);
+        const glows = looks.filter((look) => look.glows);
+        expect(glows.length).toBeGreaterThan(0);
+        for (const { fill } of glows) expect(fill).toBe('none');
+        // No plate behind a character: it would cover the bones of the one before. WebKit lays none, and knows no such
+        // property
+        const plate = await page
+            .locator('.card [data-bone="pixels"]')
+            .first()
+            .evaluate((glyph) => getComputedStyle(glyph).getPropertyValue('forced-color-adjust') || 'none');
+        expect(plate).toBe('none');
+    });
+
+    test('found by its link, comes in the bones and the crown it wears in the search', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await answer(page, { fish: ordinary(60) });
         await answerSearch(page, [{ ...OWNERS, links: { github: 'Nexlein' } }]);
@@ -130,16 +215,25 @@ test.describe("the owner's fish", () => {
         await page.getByRole('button', { name: en.tank.list }).click();
         await page.getByRole('searchbox', { name: en.tank.searchLabel }).fill('Nexlein');
         await page.getByRole('button', { name: en.tank.search, exact: true }).click();
-        const crownOf = (place: string) =>
-            page
+        /** What it wears there: its crown's lean, gold and place, and the bones it is drawn with. */
+        const dressOf = async (place: string) => {
+            // The crown first, which is waited for
+            const crown = await page
                 .locator(`${place} .crown`)
-                .evaluate(({ style }) => ['--back', '--gold-hue'].map((name) => style.getPropertyValue(name)));
-        const worn = await crownOf('.fish-found');
+                .evaluate(({ style }) =>
+                    ['--back', '--gold-hue', '--along'].map((name) => style.getPropertyValue(name))
+                );
+            const bones = await page
+                .locator(`${place} [data-bone]`)
+                .evaluateAll((all) => new Set(all.map((each) => each.getAttribute('data-bone'))).size);
+            return { crown, bones, pixels: await page.locator(`${place} .bone-pixels`).count() };
+        };
+        const worn = await dressOf('.fish-found');
         await page.locator('.fish-found').click();
         // Off the tank: at rest over another fish once the list closes, the mouse would show that one's card
         await page.mouse.move(0, 0);
         await expect(page.locator('.card .card-name')).toHaveText(OWNERS.name);
-        expect(await crownOf('.card')).toEqual(worn);
-        expect(await crownOf('.tank .fish')).toEqual(worn);
+        expect(await dressOf('.card')).toEqual(worn);
+        expect(await dressOf('.tank .fish')).toEqual(worn);
     });
 });
