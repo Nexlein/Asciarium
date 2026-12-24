@@ -199,4 +199,52 @@ test.describe("a fish's picture", () => {
                 expect([crown, tag]).toEqual([0, 0]);
             }
         });
+
+    for (const colorScheme of ['dark', 'light'] as const)
+        test(`the owner's fish in low poly keeps on its picture the colours of its card, in the ${colorScheme}`, async ({
+            page
+        }) => {
+            const fish = [...named(), OWNERS];
+            await seedRandom(page, KING.facets.draw);
+            await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
+            await answer(page, { fish });
+            await answerFound(page, fish);
+            await page.goto('/?fish=0');
+            const [file] = await Promise.all([
+                page.waitForEvent('download'),
+                page.locator('.card .card-download').click()
+            ]);
+            const data = Array.from(await readFile(await file.path()));
+            const kept = await page.evaluate(async (bytes) => {
+                const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
+                // oxlint-disable-next-line unicorn/consistent-function-scoping -- in the page, its own scope
+                const contextOf = (width: number, height: number) => {
+                    const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+                    if (!context) throw new Error('No 2D canvas');
+                    return context;
+                };
+                const context = contextOf(bitmap.width, bitmap.height);
+                context.drawImage(bitmap, 0, 0);
+                const { data: pixels } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+                const held = new Set<number>();
+                for (let at = 0; at < pixels.length; at += 4)
+                    held.add((pixels[at]! << 16) | (pixels[at + 1]! << 8) | pixels[at + 2]!);
+                // Each facet's colour, as a canvas gives it back: to a step of a channel, as browsers round it
+                const one = contextOf(1, 1);
+                const facets = [...document.querySelectorAll('.card .bone-facets .facet')].map((path) => {
+                    one.fillStyle = getComputedStyle(path).fill;
+                    one.fillRect(0, 0, 1, 1);
+                    const [red = 0, green = 0, blue = 0] = one.getImageData(0, 0, 1, 1).data;
+                    const steps = [-1, 0, 1];
+                    return steps.some((r) =>
+                        steps.some((g) =>
+                            steps.some((b) => held.has(((red + r) << 16) | ((green + g) << 8) | (blue + b)))
+                        )
+                    );
+                });
+                return { count: facets.length, share: facets.filter(Boolean).length / facets.length };
+            }, data);
+            expect(kept.count).toBeGreaterThan(20);
+            expect(kept.share).toBeGreaterThan(0.9);
+        });
 });

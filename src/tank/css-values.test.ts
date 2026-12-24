@@ -3,13 +3,14 @@
 // reads the styles. The surface's height, how far a plane overhangs the tank, the fish's weight and the name under
 // your fish as src/tank/draw/fish-sizes.ts measures them, the bones of the owner's fish as its picture draws them
 // (src/tank/draw/king.ts), where the rays stand without JavaScript, how large the decor's kelp is, and the water and
-// the bubbles as a fish's picture draws them (src/tank/card/download.ts).
+// the bubbles as a fish's picture draws them (src/tank/card/download.ts, src/tank/card/bubble-picture.ts).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OVERHANG, SURFACE } from './bounds.ts';
-import { BUBBLE_INK, TONED, WATER } from './card/download.ts';
-import { MONO_BASELINE, SEAM } from './card/king-picture.ts';
+import { BUBBLE_INK } from './card/bubble-picture.ts';
+import { WATER } from './card/download.ts';
+import { MONO_BASELINE, SEAM, TONED } from './card/king-picture.ts';
 import { DRAWN } from './draw/decor.ts';
 import { CROWN, sizeOf } from './draw/crown.ts';
 import { RIB, crownOf, kingOf } from './draw/king.ts';
@@ -175,7 +176,7 @@ describe('the values written in TypeScript and in CSS', () => {
         expect(own).toBe(others);
     });
 
-    it("bend the skeleton of the owner's fish in pixels with the wave that moves its characters, and not held still", () => {
+    it("bend the skeleton of the owner's fish, drawn, with the wave that moves its characters, and not held still", () => {
         const swing = 'var(--swing, 1)';
         const wave = 'var(--beat) - var(--lag)';
         expect(rule(creatures, '.fish-glyph').translate).toBe(

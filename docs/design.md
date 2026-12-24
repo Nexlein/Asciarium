@@ -318,7 +318,7 @@ A button under the count opens the list of every fish swimming (`src/tank/list/l
 
 ## Downloading a fish
 
-A fish's picture, to keep or share ([ADR 0037](adr/0037-download-a-fish-as-a-picture.md)), from its card or the list's foot: `src/tank/card/postcard.ts` lays it out, `src/tank/card/download.ts` paints and saves it.
+A fish's picture, to keep or share ([ADR 0037](adr/0037-download-a-fish-as-a-picture.md)), from its card or the list's foot: `src/tank/card/postcard.ts` lays it out, `src/tank/card/download.ts` paints and saves it, its bubbles in characters, in pixels or in low poly as the tank's own (`src/tank/card/bubble-picture.ts`).
 
 <p align="center">
     <img src="media/postcard.png" width="600" alt="A fish's picture as downloaded, in Midnight: the fish drawn large in its colours on a glow, its name and number under it, the day it came into the tank, trails of bubbles either side, and asciarium.nexlein.dev in the corner">

@@ -11,6 +11,14 @@ import type { Bone } from '../draw/king.ts';
  * oldest Firefox the site runs in (docs/architecture.md). */
 export const MONO_BASELINE = 0.375;
 
+/** The tones of a drawn skeleton, or bubble: how much of the colour each takes, and what it is mixed with, as on the
+ * tank (.motif-light, .motif-dark and .motif-glow in src/styles/tank/creatures.css). */
+export const TONED = {
+    light: { share: 50, mixed: '#fff' },
+    dark: { share: 60, mixed: '#000' },
+    glow: { share: 28, mixed: 'transparent' }
+} as const;
+
 /** Where a character of the line stands: its left, its width, its box's middle and its font size, in CSS pixels. */
 export interface Spot {
     x: number;
@@ -65,7 +73,7 @@ export function silhouette(shapes: readonly Shape[]): Shape[] {
 }
 
 /** Paints these shapes, one of their units this many pixels wide, their top left corner at this point. */
-function paintShapes(
+export function paintShapes(
     context: CanvasRenderingContext2D,
     shapes: readonly Shape[],
     { x, y, unit }: { x: number; y: number; unit: number }

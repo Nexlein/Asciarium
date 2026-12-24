@@ -13,6 +13,7 @@ import { DESCENT, unsetCamera } from '../world/descent.ts';
 import type { DescentPlan } from '../world/descent.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import type { SkyPiece, SkyPlan } from '../world/sky.ts';
+import { bubbleIn } from './bubbles-and-crumbs.ts';
 
 export interface Descent {
     /** Seconds from now until the camera breaks the surface: 0 once it has; undefined once the visitor landed it. */
@@ -293,9 +294,10 @@ function paintSea(element: HTMLElement, plan: SkyPlan, screen: Screen): Animatio
 function rush(element: HTMLElement, plan: DescentPlan, now: number): Animation[] {
     const height = window.innerHeight;
     return plan.rush.map((bubble) => {
-        const rising = put(element, 'rush-bubble', bubble.across, 0, bubble.glyph);
+        const rising = put(element, 'rush-bubble', bubble.across, 0, '');
+        bubbleIn(bubble.style)(rising, bubble.glyph);
         rising.style.top = `${(bubble.from * height).toFixed(1)}px`;
-        rising.style.fontSize = `${bubble.size.toFixed(1)}px`;
+        rising.style.setProperty('--size', bubble.size.toFixed(1));
         const { steps, sways, shown, clear, fade } = RISING;
         const turns = within(Math.random, sways);
         const frames = Array.from({ length: steps + 1 }, (_, step) => {

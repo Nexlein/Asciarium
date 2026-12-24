@@ -7,6 +7,10 @@ import { seeded } from './chance.ts';
 import type { Range } from './chance.ts';
 import { DESCENT, ENTRY, planDescent, planEntries, planEntry, unsetCamera } from './descent.ts';
 import type { Entry, First } from './descent.ts';
+import { mixOf } from './mix.ts';
+
+/** A visit's mix of styles. */
+const MIX = mixOf(1);
 
 /** Whether `value` is in `range`, its ends in. */
 const inRange = (value: number, [low, high]: Range) => value >= low && value <= high;
@@ -16,7 +20,7 @@ describe('planDescent', () => {
         const random = seeded(4);
         for (const screen of ['wide', 'phone'] as const)
             for (let visit = 0; visit < 200; visit++) {
-                const plan = planDescent(random, screen);
+                const plan = planDescent(random, screen, MIX);
                 expect(inRange(plan.above, DESCENT.above[screen])).toBe(true);
                 expect(inRange(plan.start, DESCENT.start)).toBe(true);
                 expect(inRange(plan.sink, DESCENT.sink)).toBe(true);
@@ -34,16 +38,24 @@ describe('planDescent', () => {
 
     it("rushes fewer bubbles past a phone's camera, each another way", () => {
         const random = seeded(9);
-        expect(planDescent(random, 'phone').rush.length).toBeLessThan(planDescent(random, 'wide').rush.length);
-        const { rush } = planDescent(random, 'wide');
+        expect(planDescent(random, 'phone', MIX).rush.length).toBeLessThan(
+            planDescent(random, 'wide', MIX).rush.length
+        );
+        const { rush } = planDescent(random, 'wide', MIX);
         expect(new Set(rush.map((bubble) => bubble.across)).size).toBe(rush.length);
         expect(new Set(rush.map((bubble) => bubble.sway > 0)).size).toBe(2);
+    });
+
+    it("rushes bubbles in characters, in pixels and in low poly, as the visit's mix has them", () => {
+        const { rush } = planDescent(seeded(9), 'wide', MIX);
+        for (const style of ['ascii', 'pixel', 'facets'])
+            expect(rush.filter((bubble) => bubble.style === style).length / rush.length, style).toBeGreaterThan(0.15);
     });
 });
 
 describe('unsetCamera', () => {
     it("keeps the camera's numbers the page started with, its plunge with them, and the rush as drawn", () => {
-        const plan = planDescent(seeded(1), 'wide');
+        const plan = planDescent(seeded(1), 'wide', MIX);
         const kept = unsetCamera(plan);
         expect(kept).toMatchObject(DESCENT.unset);
         expect(kept.plunge).toBeGreaterThan(DESCENT.unset.start);

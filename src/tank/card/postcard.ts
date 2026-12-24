@@ -6,6 +6,8 @@ import { foldName } from '../../../shared/name.ts';
 import { drawCount, drawOne, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
+import { MOTIF_STYLES, styleOf } from '../world/mix.ts';
+import type { Mix, MotifStyle } from '../world/mix.ts';
 
 /** The picture, in CSS pixels, drawn at `scale` device pixels each: a share picture's 1200x630, sharp on a phone. */
 export const POSTCARD = { width: 1200, height: 630, scale: 2 } as const;
@@ -50,11 +52,13 @@ export interface Bubble {
     /** Its baseline, from the top. */
     y: number;
     size: number;
+    style: MotifStyle;
     glyph: string;
 }
 
-/** Bubbles for one picture, drawn with `random`: in trails either side of the fish, inside the picture. */
-export function bubbles(random: Random): Bubble[] {
+/** Bubbles for one picture, drawn with `random`: in trails either side of the fish, inside the picture, each in a style
+ * of this mix. */
+export function bubbles(random: Random, mix: Mix): Bubble[] {
     return BUBBLES.bands.flatMap((band) =>
         Array.from({ length: drawCount(random, BUBBLES.trails) }, () => {
             const x = within(random, band);
@@ -64,7 +68,8 @@ export function bubbles(random: Random): Bubble[] {
             const last = ROUND.indexOf(BUBBLES.glyphs.last);
             return Array.from({ length: drawCount(random, BUBBLES.count) }, (_, step) => {
                 const glyph = ROUND[Math.min(first + step, last)] ?? BUBBLES.glyphs.last;
-                const bubble = { x: x + within(random, BUBBLES.sway), y, size, glyph };
+                const style = styleOf(mix, random, MOTIF_STYLES);
+                const bubble = { x: x + within(random, BUBBLES.sway), y, size, style, glyph };
                 y -= within(random, BUBBLES.rise);
                 size *= within(random, BUBBLES.growth);
                 return bubble;

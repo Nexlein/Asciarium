@@ -13,7 +13,7 @@ export interface Crumb {
     pinch: number;
     x: number;
     y: number;
-    /** Its character, and its size against a bubble's: the renderer draws it in characters or in pixels. */
+    /** Its character, and its size against a bubble's: the renderer draws it, in one style or another. */
     glyph: string;
     size: number;
     /** Seconds before it falls in, so a pinch trickles; then seconds in the water. */

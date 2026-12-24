@@ -210,8 +210,16 @@
     font-family: var(--font-mono);
 }
 
+/* As large as its --size, in pixels, whatever it is drawn in: a drawing is made for a bubble of the tank, 13px. It has
+   no halo, as the tank's has: a filter on each of so many, moving, would slow a phone down */
 .rush-bubble {
+    font-size: calc(var(--size) * 1px);
     text-shadow: 0 0 3px color-mix(in oklab, var(--cold) 60%, transparent);
+}
+
+.rush-bubble > .motif {
+    display: block;
+    scale: calc(var(--size) / 13);
 }
 
 /* Under the water, the weather above dims the light coming down: a grey sky by half, rain more */
