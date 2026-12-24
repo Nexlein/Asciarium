@@ -16,8 +16,9 @@ import { createAttention } from './attention.ts';
 import { bounds } from './bounds.ts';
 import { barOver, boxOf, ventsIn } from './measure.ts';
 import { createCard } from './card/card.ts';
+import { createNews } from './news.ts';
 import type { Member } from './world/cast.ts';
-import { loadFish, loadMe, searchLink } from './client.ts';
+import { loadFish, loadList, loadMe, searchLink } from './client.ts';
 import { startDecor } from './draw/decor.ts';
 import { planDescent } from './world/descent.ts';
 import { startDescent } from './draw/descent-view.ts';
@@ -310,13 +311,17 @@ export function startTank(): void {
         lang
     });
 
+    const news = createNews(loadList);
     let lightDue = 0;
     const wake = runWhileShown(
         tank,
         (seconds, now) => {
             advance(world, seconds);
-            // No swap while the list is open: it shows every fish swimming
-            if (school?.frame(!list.isOpen())) sayCast(school);
+            // No swap, and no newer list, while the list is open: it shows every fish swimming
+            const open = list.isOpen();
+            const latest = school && !open ? news.frame(now) : undefined;
+            const heard = latest && school?.hear(latest);
+            if (school && (school.frame(!open) || heard)) sayCast(school);
             attention.meet();
             drawBubbles(world.bubbles);
             drawCrumbs(world.crumbs);

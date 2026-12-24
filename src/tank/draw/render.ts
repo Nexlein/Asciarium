@@ -462,7 +462,8 @@ export interface ShownFish extends FishDrawer {
     /** The name under this fish fades in: the visitor's, come into the water where the maker's preview swam to
      * (launch.ts). */
     showName(id: string): void;
-    /** Every name fading in shows whole at once: for a tank held still meanwhile. */
+    /** Every name fading in shows whole at once, and that of a fish just made is put away: for a tank held still
+     * meanwhile. */
     land(): void;
 }
 
@@ -575,6 +576,29 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
                 width,
                 bottom: name.offsetTop + name.offsetHeight
             };
+        },
+        introduce(id, seconds) {
+            const drawn = shown.get(id);
+            if (!drawn || drawn.name) return;
+            const name = nameUnder(drawn.member.fish);
+            name.classList.add('fish-new');
+            drawn.element.classList.add('fish-named');
+            drawn.element.append(name);
+            drawn.name = name;
+            drawn.shift = 0;
+            fit(drawn);
+            const fade = LAUNCH.name / seconds;
+            const shows = [
+                { opacity: 0 },
+                { opacity: 1, offset: fade },
+                { opacity: 1, offset: 1 - fade },
+                { opacity: 0 }
+            ];
+            name.animate(shows, seconds * 1000).addEventListener('finish', () => {
+                name.remove();
+                drawn.element.classList.remove('fish-named');
+                drawn.name = undefined;
+            });
         },
         draw(fish: readonly Swimmer[], opacity) {
             for (const swimmer of fish) {

@@ -127,6 +127,13 @@ async function loadNumbered(number: number): Promise<Fish | 'missing' | undefine
     }
 }
 
+/** The latest fish, the highest number first. Rejects when the list cannot be had. */
+export async function loadList(): Promise<Fish[]> {
+    const pool = readFishList(await getJson('/api/fish'));
+    if (!pool) throw new Error('/api/fish: not a list');
+    return pool;
+}
+
 /** The fish to show, and the one numbered `linked` if a link names it, once the page is `ready` to cast them too.
  * Rejects when the list cannot be had; without "my fish" or the linked one, the tank swims all the same. "My fish" is
  * waited for `EXTRA_WAIT` at most, or until the list and the page are in, and late comes after (`meLater`). So is the
@@ -136,9 +143,7 @@ export async function loadFish(linked?: number, ready?: Promise<unknown>): Promi
     const asking = loadMe();
     const numbering = linked === undefined ? undefined : loadNumbered(linked);
     const waited = after(EXTRA_WAIT);
-    const [list] = await Promise.all([getJson('/api/fish'), ready]);
-    const pool = readFishList(list);
-    if (!pool) throw new Error('/api/fish: not a list');
+    const [pool] = await Promise.all([loadList(), ready]);
     // Answers in by now win, however late the list or the page: each comes first in its race
     const [me, found] = await Promise.all([Promise.race([asking, waited]), Promise.race([numbering, waited])]);
     // Late, the linked fish comes from the list if the list holds it; else its answer is waited for
