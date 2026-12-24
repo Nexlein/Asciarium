@@ -171,6 +171,9 @@ describe('each half-turn', () => {
         const away = drawTurn('depth', HIGHEST, LONG);
         expect(headAt(toward).depth).toBeGreaterThan(0);
         expect(headAt(toward).scaleY).toBeGreaterThan(1);
+        // Seen from a little above: the nearer side lower, the farther higher
+        expect(headAt(toward).dy).toBeGreaterThan(0);
+        expect(headAt(away).dy).toBeLessThan(0);
         expect(headAt(away).depth).toBeLessThan(0);
         expect(headAt(away).scaleY).toBeLessThan(1);
         expect(headAt(away).haze).toBeGreaterThan(0);

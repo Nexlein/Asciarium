@@ -883,6 +883,13 @@ describe("the owner's fish, #0, coming and going at times of its own", () => {
         expect(left - since).toBeGreaterThanOrEqual(60);
     });
 
+    it('comes in its own time all the same when the visitor finds another fish', () => {
+        const { school, watch } = visited(1);
+        school.bring(pool[40]!);
+        const [came = Number.NaN] = watch(VISITS.first[1] + 0.1).came;
+        expect(came).toBeLessThanOrEqual(VISITS.first[1]);
+    });
+
     it('reported by the visitor, leaves at the end of its stay and never comes back', () => {
         const { school, watch } = visited(1);
         const [arrived = 0] = watch(26).came;
