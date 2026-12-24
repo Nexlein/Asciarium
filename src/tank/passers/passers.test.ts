@@ -21,7 +21,10 @@ class FakeElement {
         removeProperty: (name: string) => delete this.style[name]
     };
     classList = { toggle: () => undefined };
-    setAttribute() {}
+    attributes: Record<string, string> = {};
+    setAttribute(name: string, value: string) {
+        this.attributes[name] = value;
+    }
     append(...added: FakeElement[]) {
         for (const each of added) each.parentElement = this;
         this.children.push(...added);
@@ -64,23 +67,34 @@ function placeOf(element: FakeElement | undefined): { x: number; y: number } | u
     return x === undefined ? undefined : { x: Number(x), y: Number(y) };
 }
 
-/** A visit: the tank, its planes and what is in them, and where its words are, none unless told. */
+/** A visit: the tank, its planes and what is in them, where its words are, none unless told, and how far its planes
+ * have drifted. */
 function visit(seed: number) {
     const [tank, far, mid, near] = [new FakeElement(), new FakeElement(), new FakeElement(), new FakeElement()];
     const world = createWorld(seed, { left: 16, right: 1424, top: 130, bottom: 710, surface: 26, bar: BAR });
     const words: { box: Box | undefined } = { box: undefined };
+    const drift = { x: 0, y: 0 };
     const passers = startPassers(seed, {
         tank: real(tank),
         planes: [real(far), real(mid), real(near)],
         world,
         size: SIZE,
         words: () => words.box,
-        parallax: { shift: () => ({ x: 0, y: 0 }) },
+        parallax: { shift: () => drift },
         mix: mixOf(seed),
         lang: 'en'
     });
     const named = (name: string) => [far, mid, near].flatMap(({ children }) => children.filter(isNamed(name)));
-    return { tank, far, world, words, passers, creatures: () => named('passer'), ink: () => named('passer-ink') };
+    return {
+        tank,
+        far,
+        world,
+        words,
+        drift,
+        passers,
+        creatures: () => named('passer'),
+        ink: () => named('passer-ink')
+    };
 }
 const isNamed =
     (name: string) =>
@@ -184,6 +198,61 @@ describe('the creatures that pass by', { timeout: 15_000 }, () => {
         }
         expect(blown.far).toBe(0);
         expect(blown.nearer).toBeGreaterThan(20);
+    });
+
+    it('let their bubbles out at the head: ahead of a turtle, over an octopus', () => {
+        const right = { turtle: [] as boolean[], octopus: [] as boolean[] };
+        for (const seed of SEEDS) {
+            const { passers, creatures, world } = meet(seed);
+            const [first] = creatures();
+            const kind = first!.dataset['kind'];
+            if (creatures().length > 1 || (kind !== 'turtle' && kind !== 'octopus')) continue;
+            for (let time = 0; creatures().length > 0 && time < 13; time += FRAME) {
+                const [was, before] = [placeOf(first), world.bubbles.length];
+                if (time % 4 === 0) passers.touch(real(first!), 0, 0);
+                passers.frame(FRAME);
+                const { x, y } = placeOf(first)!;
+                for (const bubble of world.bubbles.slice(before))
+                    right[kind].push(kind === 'turtle' ? bubble.x > x === x > was!.x : bubble.y < y - 5);
+            }
+        }
+        for (const each of Object.values(right)) {
+            expect(each.length).toBeGreaterThan(5);
+            expect(each.filter(Boolean).length / each.length).toBeGreaterThan(0.8);
+        }
+    });
+
+    it('take a press on themselves alone, the water none', () => {
+        const { tank, passers, creatures } = meet(1);
+        expect(passers.touch(real(tank), 0, 0)).toBe(false);
+        expect(passers.touch(real(creatures()[0]!), 0, 0)).toBe(true);
+    });
+
+    it('take back a line once it has been read, and swim on', () => {
+        const quiet = SEEDS.slice(0, 12).filter((seed) => {
+            const { tank, passers, creatures } = meet(seed);
+            while (tank.children.length === 0 && creatures().length > 0) passers.frame(FRAME);
+            const [line] = tank.children;
+            while (tank.children.includes(line!) && creatures().length > 0) passers.frame(FRAME);
+            return line && creatures().length > 0;
+        });
+        expect(quiet.length).toBeGreaterThan(3);
+    });
+
+    it('take their lines along as their plane drifts, hidden from screen readers', () => {
+        const moved = SEEDS.slice(0, 12).map((seed) => {
+            const spots = [0, 1].map((drifts) => {
+                const { tank, passers, creatures, drift } = meet(seed);
+                while (tank.children.length === 0 && creatures().length > 0) passers.frame(FRAME);
+                Object.assign(drift, { x: 12 * drifts, y: 20 * drifts });
+                passers.frame(FRAME);
+                const [line] = tank.children;
+                if (line) expect(line.attributes['aria-hidden']).toBe('true');
+                return placeOf(line) ?? { x: 0, y: 0 };
+            });
+            return [Math.round(spots[1]!.x - spots[0]!.x), Math.round(spots[1]!.y - spots[0]!.y)];
+        });
+        expect(moved).toContainEqual([12, 20]);
     });
 
     it('leave ink that thins out and goes, or goes with them', () => {
