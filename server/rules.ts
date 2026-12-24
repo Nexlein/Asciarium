@@ -11,9 +11,6 @@ export const BODY_MAX = 2048;
  * ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)). */
 export const COOKIE_MAX_AGE_S = 400 * DAY_S;
 
-/** How many fish the list holds: the latest ([ADR 0002](../docs/adr/0002-upstash-redis-over-rest.md)). */
-export const LIST_SIZE = 60;
-
 /** New fish and reports per network and window, and new fish a UTC day for the whole tank
  * ([ADR 0007](../docs/adr/0007-no-captcha.md)). Fixed windows on UTC hours and days. Guards against scripts, never a
  * limit a person meets ([ADR 0015](../docs/adr/0015-one-fish-per-browser-limits-only-against-scripts.md)). */
@@ -41,7 +38,8 @@ export const LIMITS = {
 
 /** Requests that one network sends to one function instance in a UTC day, before any Redis call, and how many
  * networks an instance keeps count of in a day ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)). A visit
- * takes a few. */
+ * takes a few, and one more every two minutes or so it watches, those the edge answers aside
+ * ([ADR 0074](../docs/adr/0074-new-fish-come-in-as-they-are-made.md)). */
 export const INSTANCE_LIMITS = {
     /** An IPv4 address (a whole NAT: an office, a mobile carrier), an IPv6 /64. */
     perAddressDay: 300,

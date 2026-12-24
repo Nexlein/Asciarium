@@ -1,5 +1,5 @@
 // Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the
-// latest fish the API sends (LIST_SIZE, server/rules.ts), and now and then one swapped for another. Plain data, no DOM.
+// latest fish the API sends (LIST_SIZE, shared/api.ts), and now and then one swapped for another. Plain data, no DOM.
 import { fishOf } from '../../../shared/api.ts';
 import type { Me, OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
@@ -97,21 +97,39 @@ export function firstCast(pool: readonly Fish[], me: Me, size: number, random: (
     return cast;
 }
 
-/** The visitor's own fish joins a cast it is not in: made on this visit, or found by the cookie once another tab made
- * it. It swims first, on the middle plane, and is the newest when it is newer than the newest swimming and no report
- * hides it: that one, `former`, is then the newest no more. A full cast makes room: a member who may leave does (free);
- * when nobody may, the cast holds one more. */
+/** The visitor's own fish joins a cast it is not in, on the middle plane: made on this visit, or found by the cookie
+ * once another tab made it. */
 export function arrival(
     cast: readonly Member[],
     me: OwnFish,
     size: number,
     kept: readonly (string | undefined)[],
     random: () => number
-): { coming: Member; leaving: Member | undefined; former: Member | undefined } {
-    const hidden = me.status === 'hidden';
-    const before = cast.find((member) => member.newest);
-    const newest = !hidden && me.fish.number > (before?.fish.number ?? -1);
-    const coming: Member = { ...drawn(me.fish, OWN_DEPTH, random), own: true, newest, hidden };
+): Joining {
+    const mine = { ...drawn(me.fish, OWN_DEPTH, random), own: true, hidden: me.status === 'hidden' };
+    return joining(cast, mine, size, kept, random);
+}
+
+/** How a fish made during the visit joins: who comes, who leaves for it, who was the newest until then. */
+interface Joining {
+    coming: Member;
+    leaving: Member | undefined;
+    former: Member | undefined;
+}
+
+/** A fish made during the visit, the visitor's own (arrival) or someone else's, joins a cast it is not in. It is the
+ * newest when it is newer than the newest swimming and no report hides it: that one, `former`, is then the newest no
+ * more. A full cast makes room: a member who may leave does (free); when nobody may, the cast holds one more. */
+export function joining(
+    cast: readonly Member[],
+    member: Member,
+    size: number,
+    kept: readonly (string | undefined)[],
+    random: () => number
+): Joining {
+    const before = cast.find(({ newest }) => newest);
+    const newest = !member.hidden && member.fish.number > (before?.fish.number ?? -1);
+    const coming = { ...member, newest };
     const former = newest ? before : undefined;
     if (cast.length < size) return { coming, leaving: undefined, former };
     return { coming, leaving: drawOne(random, free(cast, kept, newest)), former };

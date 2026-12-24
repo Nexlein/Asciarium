@@ -17,8 +17,9 @@ import { createAttention } from './attention.ts';
 import { bounds } from './bounds.ts';
 import { barOver, boxOf, ventsIn } from './measure.ts';
 import { createCard } from './card/card.ts';
+import { createNews } from './news.ts';
 import type { Member } from './world/cast.ts';
-import { loadFish, loadMe, searchLink } from './client.ts';
+import { loadFish, loadMe, loadNews, searchLink } from './client.ts';
 import { startDecor } from './draw/decor.ts';
 import { planDescent } from './world/descent.ts';
 import { startDescent } from './draw/descent-view.ts';
@@ -326,13 +327,26 @@ export function startTank(): void {
         lang
     });
 
+    const news = createNews(loadNews);
     let lightDue = 0;
     const wake = runWhileShown(
         tank,
         (seconds, now) => {
             advance(world, seconds);
-            // No swap while the list is open: it shows every fish swimming
-            if (school?.frame(!list.isOpen())) sayCast(school);
+            // No swap, and no newer list, while the list is open: it shows every fish swimming
+            const open = list.isOpen();
+            const latest = school && !open ? news.frame(now) : undefined;
+            const shown = attention.held()?.fish;
+            const empty = school?.cast.length === 0;
+            const heard = latest && school?.hear(latest);
+            // Its links or its name changed: its card again
+            if (attention.held()?.fish !== shown) attention.reshow();
+            if (school && (school.frame(!open) || heard)) {
+                // The first fish of an empty tank: the list has one to show, and the hint
+                if (empty) list.enable(false);
+                sayCast(school);
+                if (empty) attention.offerHint();
+            }
             attention.meet();
             drawBubbles(world.bubbles);
             drawCrumbs(world.crumbs);

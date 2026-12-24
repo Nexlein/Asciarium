@@ -131,6 +131,11 @@
     letter-spacing: 0.01em;
 }
 
+/* Someone's fish just made elsewhere, named for a while (introduce, src/tank/draw/render.ts): not the visitor's own */
+.fish-new {
+    color: var(--ink);
+}
+
 .bubble,
 .snow {
     position: absolute;

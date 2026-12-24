@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { LIST_SIZE } from '../../../shared/api.ts';
 import type { Me } from '../../../shared/api.ts';
+import type { Fish } from '../../../shared/fish.ts';
 import { OWNERS, latest, numbered, ordinary } from '../../../tests/fixtures.ts';
-import { FADE, OUT_MOST, startSchool, VISITS } from './school.ts';
+import { FADE, MADE, OUT_MOST, startSchool, SWAP_WAIT, VISITS } from './school.ts';
 import type { FishDrawer, Ways } from './school.ts';
 import { advance, createWorld, isOut, settleWorld, STEP } from './sim.ts';
 import type { Exit, Tank } from './sim.ts';
@@ -25,16 +27,23 @@ const SIZE = 8;
 function fakeDrawer() {
     const built = new Set<string>();
     const opacity = new Map<string, number>();
+    const introduced: string[] = [];
+    /** How long each name shows. */
+    const named = new Map<string, number>();
     const drawer: FishDrawer = {
         add: (member) => (built.add(member.fish.id), { width: 100, height: 18, count: 8, head: 1 }),
         remove: (id) => void built.delete(id),
         refit: () => ({ width: 80, height: 18, count: 8, head: 1 }),
+        introduce: (id, seconds) => {
+            introduced.push(id);
+            named.set(id, seconds);
+        },
         draw: (swimmers, seen) => {
             opacity.clear();
             for (const swimmer of swimmers) opacity.set(swimmer.id, seen(swimmer.id));
         }
     };
-    return { drawer, built, opacity };
+    return { drawer, built, opacity, introduced, named };
 }
 
 /** A world and its school, the visitor holding one fish: the same each time (the world's seed). */
@@ -832,6 +841,18 @@ describe("the owner's fish, #0, coming and going at times of its own", () => {
         expect(school.cast).toHaveLength(SIZE);
     });
 
+    it('says the cast changed as it comes and as it leaves, for the count and the names', () => {
+        const { world, school, swimsNow } = visited(3);
+        const said: boolean[] = [];
+        for (let before = swimsNow(); said.length < 2;) {
+            advance(world, STEP);
+            const changed = school.frame(true);
+            if (swimsNow() !== before) said.push(changed);
+            before = swimsNow();
+        }
+        expect(said).toEqual([true, true]);
+    });
+
     it('joins a tank with room, and stays while no other fish waits for its place', () => {
         const { school, watch, swimsNow } = visited(1, latest(8));
         expect(school.cast).toHaveLength(7);
@@ -919,5 +940,286 @@ describe("the owner's fish, #0, coming and going at times of its own", () => {
         expect(left).toHaveLength(1);
         expect(left[0]! - arrived).toBeGreaterThanOrEqual(VISITS.stay[0]);
         expect(came).toEqual([]);
+    });
+});
+
+/** A full tank of ordinary fish, #1 to #59, whose list is asked again: what it hears, then who came in and when, and
+ * whose name was shown. */
+function heard(seed: number, me = NONE, list = others, size = 24) {
+    const world = createWorld(seed, TANK);
+    const { drawer, introduced, named } = fakeDrawer();
+    const school = startSchool(world, drawer, list, me, size);
+    const ids = () => school.cast.map(({ fish }) => fish.id);
+    const watch = (seconds: number, swapping = true) => {
+        const came: { number: number; at: number }[] = [];
+        let before = ids();
+        run(world, school, seconds, swapping, () => {
+            for (const { fish } of school.cast)
+                if (!before.includes(fish.id)) came.push({ number: fish.number, at: world.t });
+            before = ids();
+        });
+        return came;
+    };
+    const newest = () => school.cast.filter((member) => member.newest).map(({ fish }) => fish.number);
+    return { world, school, introduced, named, ids, watch, newest };
+}
+
+/** This list without these numbers. */
+const less = (numbers: number[], list = others) => list.filter(({ number }) => !numbers.includes(number));
+
+describe('the list asked again: the fish made since', () => {
+    it('come in one after the other, the last three, each named once in sight, the newest marked', () => {
+        const { world, school, introduced, watch } = heard(1);
+        const since = world.t;
+        expect(school.hear(ordinary(64))).toBe(false);
+        expect(school.cast.some(({ fish }) => fish.number > 59)).toBe(false);
+        const came = watch(3 * MADE.wait[1] + LONGEST).filter(({ number }) => number > 59);
+        expect(came.map(({ number }) => number)).toEqual([62, 63, 64]);
+        for (const [i, { at }] of came.entries()) {
+            const waited = at - (came[i - 1]?.at ?? since);
+            expect(waited).toBeGreaterThanOrEqual(MADE.wait[0]);
+            expect(waited).toBeLessThanOrEqual(MADE.wait[1] + 0.1);
+        }
+        expect(introduced).toEqual([62, 63, 64].map((n) => numbered(n).id));
+        expect(school.cast).toHaveLength(24);
+        expect(school.cast.filter(({ newest }) => newest).map(({ fish }) => fish.number)).toEqual([64]);
+        expect(world.fish.filter(({ marked }) => marked).map(({ id }) => id)).toEqual([numbered(64).id]);
+    });
+
+    it('come in once, however often the list is asked, and wait while the list is open', () => {
+        const { school, introduced, watch } = heard(2);
+        school.hear(ordinary(60));
+        expect(watch(20, false)).toEqual([]);
+        school.hear(ordinary(60));
+        expect(watch(MADE.wait[1] + LONGEST).filter(({ number }) => number > 59)).toHaveLength(1);
+        school.hear(ordinary(60));
+        expect(watch(MADE.wait[1] + LONGEST).filter(({ number }) => number > 59)).toEqual([]);
+        expect(introduced).toEqual([numbered(60).id]);
+    });
+
+    it("come after the fish the link names and the visitor's own, before the others", () => {
+        const { school, ids, watch } = heard(5, { status: 'swimming', fish: numbered(3) });
+        const found = others.find(({ id }) => !ids().includes(id))!;
+        school.bring(found);
+        school.keep(found.id);
+        school.hear(ordinary(60));
+        watch(MADE.wait[1] + 0.1);
+        expect(school.cast.slice(0, 3).map(({ fish }) => fish.number)).toEqual([found.number, 3, 60]);
+    });
+
+    it('swim on until their name has shown, however few others there are to go', () => {
+        for (let seed = 1; seed <= 24; seed++) {
+            const { world, school, named, ids } = heard(seed, NONE, others, 4);
+            const until = new Map<string, number>();
+            const left = new Map<string, number>();
+            school.hear(ordinary(62));
+            let before = ids();
+            run(world, school, 60, true, () => {
+                for (const [id, seconds] of named) if (!until.has(id)) until.set(id, world.t + seconds);
+                for (const id of before) if (!ids().includes(id)) left.set(id, world.t);
+                before = ids();
+            });
+            expect(until.size).toBe(3);
+            for (const [id, end] of until) expect(left.get(id) ?? Infinity).toBeGreaterThanOrEqual(end - 0.05);
+        }
+    });
+
+    it('found by the visitor meanwhile and still on its way out, one is in the water once only', () => {
+        const world = createWorld(7, TANK);
+        const { ways } = waysOf(world, { way: 'side', beyond: 30 });
+        const school = startSchool(world, fakeDrawer().drawer, others, NONE, 24, { ways });
+        const { id } = numbered(60);
+        const times = () => world.fish.filter((swimmer) => swimmer.id === id).length;
+        school.bring(numbered(60));
+        run(world, school, 1.1);
+        while (school.cast.some(({ fish }) => fish.id === id)) run(world, school, STEP);
+        expect(times()).toBe(1);
+        // The shortest wait: due while it still swims out
+        world.random = () => 0;
+        school.hear(ordinary(60));
+        const seen: number[] = [];
+        run(world, school, MADE.wait[0] + 2, true, () => seen.push(times()));
+        expect(seen[0]).toBe(1);
+        expect(Math.max(...seen)).toBe(1);
+    });
+
+    it('past the last three, fill the places left one by one, nobody leaving for them', () => {
+        const { school, watch } = heard(8, NONE, ordinary(12));
+        school.hear(ordinary(18));
+        watch(3 * MADE.wait[1]);
+        expect(school.cast.length).toBeGreaterThanOrEqual(15);
+        watch(4 * SWAP_WAIT[1]);
+        expect(school.cast.map(({ fish }) => fish.number).toSorted((a, b) => a - b)).toEqual(
+            Array.from({ length: 18 }, (_, i) => i + 1)
+        );
+    });
+
+    it('wait on when another list comes before their turn', () => {
+        const { school, watch } = heard(9);
+        school.hear(ordinary(62));
+        school.hear(ordinary(62));
+        expect(watch(3 * MADE.wait[1] + 1).flatMap(({ number }) => (number > 59 ? [number] : []))).toEqual([
+            60, 61, 62
+        ]);
+    });
+
+    it('do not come once the list holds them no more, hidden before their turn', () => {
+        const { school, watch } = heard(3);
+        school.hear(ordinary(60));
+        school.hear([numbered(61), ...ordinary(59)]);
+        expect(watch(40).filter(({ number }) => number > 59)).toEqual([{ number: 61, at: expect.any(Number) }]);
+    });
+
+    it('do not come in for the visitor whose own fish they are: it swims already', () => {
+        const { school, introduced, watch } = heard(4);
+        school.arrive({ status: 'swimming', fish: numbered(60) });
+        school.hear(ordinary(60));
+        expect(watch(20).filter(({ number }) => number > 59)).toEqual([]);
+        expect(introduced).toEqual([]);
+    });
+
+    it('nor once theirs was removed, before its turn', () => {
+        const { school, ids, watch } = heard(4);
+        school.hear(ordinary(60));
+        school.arrive({ status: 'swimming', fish: numbered(60) });
+        school.ownStands('removed');
+        expect(ids()).not.toContain(numbered(60).id);
+        expect(watch(MADE.wait[1] + 1).filter(({ number }) => number > 59)).toEqual([]);
+    });
+});
+
+/** This fish with a link. */
+const linked = (fish: Fish) => ({ ...fish, links: { github: 'nemo' } });
+
+describe('the list asked again: a fish it holds no more', () => {
+    it('goes, another in its place, and no swap brings it back', () => {
+        const { school, ids, watch } = heard(1);
+        const { fish } = school.cast.find(({ fish: { number }, newest }) => number > 1 && !newest)!;
+        expect(school.hear(less([fish.number]))).toBe(true);
+        expect(ids()).not.toContain(fish.id);
+        expect(school.cast).toHaveLength(24);
+        expect(watch(600).some(({ number }) => number === fish.number)).toBe(false);
+    });
+
+    it('leaves its place empty when none waits', () => {
+        const { school } = heard(1, NONE, ordinary(12));
+        school.hear(less([5], ordinary(12)));
+        expect(school.cast).toHaveLength(11);
+    });
+
+    it("stays while the visitor looks at it, or when it is their own; so does the owner's", () => {
+        const me: Me = { status: 'swimming', fish: numbered(20) };
+        const { world, school, ids } = heard(1, me, [...ordinary(10), OWNERS]);
+        world.held = numbered(5).id;
+        school.keep(numbered(6).id);
+        expect(school.hear(less([4, 5, 6, 20], [...ordinary(10)]))).toBe(true);
+        expect(ids()).toEqual(expect.arrayContaining([numbered(5).id, numbered(6).id, numbered(20).id, OWNERS.id]));
+        expect(ids()).not.toContain(numbered(4).id);
+    });
+
+    it('stays when it is older than a full list goes, or newer than any list held', () => {
+        const { school, ids } = heard(1, NONE, ordinary(20));
+        school.bring(numbered(90));
+        const before = ids();
+        expect(school.hear([...latest(LIST_SIZE, 75), OWNERS])).toBe(false);
+        expect(ids()).toEqual(before);
+    });
+
+    it('goes too as the oldest or the last of a tank whose list holds every fish', () => {
+        const { school, ids } = heard(1, NONE, ordinary(12));
+        expect(school.hear(less([1], ordinary(12)))).toBe(true);
+        expect(ids()).not.toContain(numbered(1).id);
+        expect(school.hear([])).toBe(true);
+        expect(ids()).toEqual([]);
+    });
+
+    it('goes as the newest, the next one marked in its turn: at once if it swims, else as it comes in', () => {
+        const came = { atOnce: 0, later: 0 };
+        for (let seed = 1; seed <= 12; seed++) {
+            const { world, school, ids, watch, newest } = heard(seed);
+            const swam = ids().includes(numbered(58).id);
+            expect(school.hear(less([59]))).toBe(true);
+            expect(ids()).not.toContain(numbered(59).id);
+            expect(newest()).toEqual(swam ? [58] : []);
+            if (!swam) watch(MADE.wait[1] + 0.1);
+            came[swam ? 'atOnce' : 'later']++;
+            expect(newest()).toEqual([58]);
+            expect(school.cast[0]?.fish.number).toBe(58);
+            expect(world.fish.filter(({ marked }) => marked).map(({ id }) => id)).toEqual([numbered(58).id]);
+            expect(ids()).toHaveLength(24);
+        }
+        expect(Math.min(came.atOnce, came.later)).toBeGreaterThan(0);
+    });
+
+    it('gone before the list says so, or shown again since, leaves the mark to the first of the list', () => {
+        const { school, watch, newest } = heard(1);
+        // Reported, and the API knew it no more
+        school.leave(numbered(59).id);
+        school.hear(less([59]));
+        watch(MADE.wait[1] + 0.1);
+        expect(newest()).toEqual([58]);
+        const shown = heard(2);
+        shown.school.hear(less([59]));
+        shown.watch(MADE.wait[1] + LONGEST);
+        shown.school.hear(others);
+        shown.watch(MADE.wait[1] + 0.1);
+        expect(shown.newest()).toEqual([59]);
+    });
+
+    it('is passed over for the mark once reported and gone', () => {
+        const { school, watch, newest } = heard(3);
+        school.keepOut(numbered(59).id);
+        school.hear(ordinary(60));
+        while (school.cast.some(({ fish }) => fish.number === 59)) watch(SWAP_WAIT[1]);
+        school.hear(others);
+        watch(MADE.wait[1] + 0.1);
+        expect(newest()).toEqual([58]);
+    });
+
+    it('leaves the mark to a newer one it does not hold yet, the visitor just made it', () => {
+        const { school, newest } = heard(1);
+        school.arrive({ status: 'swimming', fish: numbered(60) });
+        school.hear(others);
+        expect(newest()).toEqual([60]);
+    });
+
+    it('found by the visitor before the list held it, is marked the newest once the list does', () => {
+        const { school, newest } = heard(1);
+        school.bring(numbered(60));
+        expect(newest()).toEqual([59]);
+        // Its place among the names changes: said so, once
+        expect(school.hear(ordinary(60))).toBe(true);
+        expect(newest()).toEqual([60]);
+        expect(school.hear(ordinary(60))).toBe(false);
+        expect(newest()).toEqual([60]);
+    });
+
+    it('or under another name: it swims on with it', () => {
+        const { school } = heard(1, NONE, ordinary(5));
+        school.hear([...ordinary(5).slice(0, 3), { ...numbered(2), name: 'Bulle' }, numbered(1)]);
+        expect(school.cast.find(({ fish }) => fish.number === 2)?.fish.name).toBe('Bulle');
+    });
+
+    it("or with other links: it swims on with them, the owner's in its dress, the visitor's own as it is", () => {
+        const me: Me = { status: 'swimming', fish: linked(numbered(8)) };
+        const { school } = heard(1, me, [linked(numbered(9)), numbered(8), numbered(7), OWNERS]);
+        const of = (n: number) => school.cast.find(({ fish }) => fish.number === n)!.fish;
+        const { dress } = of(0);
+        expect(dress).toBeDefined();
+        school.hear([numbered(9), numbered(8), linked(numbered(7)), linked(OWNERS)]);
+        expect([of(9).links, of(8).links, of(7).links]).toEqual([undefined, { github: 'nemo' }, { github: 'nemo' }]);
+        expect(of(0)).toEqual({ ...linked(OWNERS), dress });
+        // As they were: the same fish, so its card is not shown again
+        const before = of(9);
+        school.hear([numbered(9), numbered(8), linked(numbered(7)), linked(OWNERS)]);
+        expect(of(9)).toBe(before);
+    });
+
+    it('never comes back when the visitor reported it, though the list still holds it', () => {
+        const { school, watch } = heard(1);
+        const out = others.find(({ id }) => !school.cast.some(({ fish }) => fish.id === id))!;
+        school.keepOut(out.id);
+        school.hear(others);
+        expect(watch(900).some(({ number }) => number === out.number)).toBe(false);
     });
 });

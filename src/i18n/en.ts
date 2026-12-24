@@ -241,14 +241,14 @@ export const en = {
                 item: 'Your fish',
                 meta: 'public · until removed',
                 what: 'Its name, shapes, colours, size, number, identifier, and the date and time it was made. Making a fish is up to you.',
-                after: "Once it is removed, its number and identifier stay for as long as the tank runs: the number is never given again, and your browser learns its fish is gone. Visitors who open the page may still see it for about a minute, longer if the store is down, and a page already open shows it until it is reloaded. Your reports and your cookie stay as long as their rows below say, and your fish's count of link changes, a day at most."
+                after: "Once it is removed, its number and identifier stay for as long as the tank runs: the number is never given again, and your browser learns its fish is gone. Visitors who open the page may still see it for about a minute, longer if the store is down, and a page already open may show it until it is reloaded. Your reports and your cookie stay as long as their rows below say, and your fish's count of link changes, a day at most."
             },
             links: {
                 item: 'Its links',
                 meta: 'public · until you take them off',
                 what: "If you add them: LinkedIn, GitHub, your own site, shown on your fish's card.",
                 own: "Add only your own: no one checks them. The publisher may take a fish's links off for good.",
-                change: 'While your fish swims, change or remove them with Your links: a link taken off leaves the store at once; others who open the page may still see it for about a minute, longer if the store is down; a page already open shows it until it is reloaded.'
+                change: 'While your fish swims, change or remove them with Your links: a link taken off leaves the store at once; others who open the page may still see it for about a minute, longer if the store is down; a page already open may show it until it is reloaded.'
             },
             cookie: {
                 item: 'One cookie',
