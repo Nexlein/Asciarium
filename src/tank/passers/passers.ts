@@ -7,6 +7,7 @@ import { holdStill } from '../../ui/motion.ts';
 import { SURFACE } from '../bounds.ts';
 import { moveTo } from '../draw/move.ts';
 import type { Parallax } from '../draw/parallax.ts';
+import { boundsOf } from '../low-poly/solids.ts';
 import { toned } from '../low-poly/tones.ts';
 import { tintsOf } from '../seabed/low-poly/tints.ts';
 import { device, screen } from '../screen.ts';
@@ -24,7 +25,7 @@ import type { Paints } from './dye.ts';
 import { HABITS } from './habits.ts';
 import { writeLine } from './line.ts';
 import type { Line } from './line.ts';
-import { MIDWAY } from './parts.ts';
+import { MIDWAY, placesOf } from './parts.ts';
 import type { Creature } from './parts.ts';
 import { drawIn } from './sketch.ts';
 import type { Drawing } from './sketch.ts';
@@ -79,28 +80,15 @@ interface Passer {
     reach: { far: number; up: number; down: number };
     paints: Paints;
     dye: { from: Paints; to: Paints; time: number; took: number } | undefined;
-    dyes: number;
     after: number;
     line: Line | undefined;
 }
 
 /** How far this creature reaches at rest, `size` times as large. */
 function reachOf(creature: Creature, size: number): Passer['reach'] {
-    const places = creature(MIDWAY).flatMap((part) => {
-        if (part.kind === 'hull') return part.outline.map(([x, y]) => [x, y] as const);
-        return part.kind === 'limb' ? part.line : [part.at];
-    });
-    return {
-        far: size * Math.max(...places.map(([x, y]) => Math.hypot(x, y))),
-        up: size * Math.max(...places.map(([, y]) => -y)),
-        down: size * Math.max(...places.map(([, y]) => y))
-    };
-}
-
-/** Its halo in its own colour, as it is now, in each theme. */
-function tintHalo({ drawing: { element }, paints }: Pick<Passer, 'drawing' | 'paints'>): void {
-    element.style.setProperty('--halo-night', toned(paints.body.night, 4, 0));
-    element.style.setProperty('--halo-day', toned(paints.body.day, 4, 0));
+    const places = placesOf(creature(MIDWAY));
+    const [, top, , foot] = boundsOf(places);
+    return { far: size * Math.max(...places.map(([x, y]) => Math.hypot(x, y))), up: -size * top, down: size * foot };
 }
 
 export function startPassers(seed: number, setting: Setting): Passers {
@@ -142,6 +130,9 @@ export function startPassers(seed: number, setting: Setting): Passers {
         element.dataset['kind'] = visitor.kind;
         const reach = reachOf(creature, large);
         element.style.setProperty('--reach', `${reach.far.toFixed(0)}px`);
+        // Its halo is in its own colour, once for all: none that glows changes colour (habits.ts)
+        element.style.setProperty('--halo-night', toned(paints.body.night, 4, 0));
+        element.style.setProperty('--halo-day', toned(paints.body.day, 4, 0));
         const passer: Passer = {
             visitor,
             drawing,
@@ -150,7 +141,6 @@ export function startPassers(seed: number, setting: Setting): Passers {
             paints,
             talk: startTalk(visitor.kind, own, book),
             dye: undefined,
-            dyes: 0,
             after: visitor.after,
             line: undefined,
             crossing: startCrossing(habit, own, watersFor(reach), {
@@ -160,24 +150,20 @@ export function startPassers(seed: number, setting: Setting): Passers {
                     const [across, up] = look ? [look * MOUTH * reach.far, 0] : [0, reach.up * MOUTH];
                     blow(world, x + across, y - up, { marked: false, gold: false, touched: true }, own);
                 },
-                ink: (x, y) => clouds.leave({ element, style, size: large, paints: passer.paints, random: own }, x, y)
+                ink: (x, y) => clouds.leave({ element, style, size: large, paints: passer.paints, random: own }, x, y),
+                dye() {
+                    passer.dye = { from: passer.paints, to: tintsOf(own), time: 0, took: within(own, DYES) };
+                }
             })
         };
-        tintHalo(passer);
         return passer;
     };
 
     const colour = (passer: Passer, seconds: number) => {
-        const { crossing, random: own } = passer;
-        if (crossing.dyes !== passer.dyes) {
-            passer.dyes = crossing.dyes;
-            passer.dye = { from: passer.paints, to: tintsOf(own), time: 0, took: within(own, DYES) };
-        }
         const { dye } = passer;
         if (!dye) return;
         dye.time += seconds;
         passer.paints = dyed(dye.from, dye.to, dye.time / dye.took);
-        tintHalo(passer);
         if (dye.time >= dye.took) passer.dye = undefined;
     };
 

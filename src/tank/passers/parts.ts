@@ -3,7 +3,7 @@
 // made from these (facets.ts, pixels.ts, characters.ts), so it moves alike in each. A unit is a CSS pixel, its middle
 // at 0, 0; it looks right, or at the viewer. Pure: no page.
 import { placeAt } from '../low-poly/solids.ts';
-import type { Place, Point } from '../low-poly/solids.ts';
+import type { Place, Point, Seen } from '../low-poly/solids.ts';
 import type { Tint } from '../seabed/low-poly/tints.ts';
 
 /** A part of a creature, and what it is written in, in characters (characters.ts), nothing where only its drawings show
@@ -60,6 +60,13 @@ export interface Moment extends Posture {
 /** A creature: its parts at any moment, always the same ones in the same order. */
 export type Creature = (moment: Moment) => readonly Part[];
 
+/** The places these parts go through. */
+export const placesOf = (parts: readonly Part[]): Seen[] =>
+    parts.flatMap((part): readonly Seen[] => {
+        if (part.kind === 'hull') return part.outline;
+        return part.kind === 'limb' ? part.line : [part.at];
+    });
+
 /** Level, as it is drawn. */
 export const LEVEL: Posture = { tuck: 0, spread: 0, lean: 0, tilt: 0 };
 
@@ -87,7 +94,7 @@ export const tapered = (count: number, root: number, tip: number, by = 1): numbe
     Array.from({ length: count + 1 }, (_, at) => root + (tip - root) * (at / count) ** by);
 
 /** Whether a point is inside this outline: a line from it crosses the outline an odd number of times. */
-export function isInside(outline: readonly Place[], x: number, y: number): boolean {
+export function isInside(outline: readonly Seen[], x: number, y: number): boolean {
     let inside = false;
     for (const [at, [ax, ay]] of outline.entries()) {
         const [bx, by] = outline.at(at - 1)!;

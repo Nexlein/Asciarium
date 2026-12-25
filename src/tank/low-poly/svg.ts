@@ -3,11 +3,19 @@
 // DOM (docs/architecture.md#rules).
 import { drawing } from '../pixel-art/svg.ts';
 import { facetsOf, layersOf } from './facets.ts';
+import type { Colours } from './facets.ts';
 import { visitLight } from './light.ts';
 import type { Light } from './light.ts';
 import type { Motif } from './motifs.ts';
 import type { Solid } from './solids.ts';
 import type { Paint } from './tones.ts';
+
+/** Gives a shape its colour in each theme, for the styles to take one, and its share of the text's. */
+export function colourIn(style: CSSStyleDeclaration, { night, day, ink }: Colours): void {
+    style.setProperty('--night', night);
+    style.setProperty('--day', day);
+    style.setProperty('--text-share', `${ink}%`);
+}
 
 /** This thing in the visit's light, unless told another, as an SVG of these classes, a pixel for each of its units. */
 export function facetArt<Colour extends string>(
@@ -17,12 +25,10 @@ export function facetArt<Colour extends string>(
     light: Light = visitLight()
 ): SVGSVGElement {
     const shapes = facetsOf(faces, paints, light);
-    return drawing({ wide, high, shapes, unit: 1 }, cls, (path, { night, day, ink, jaw }) => {
+    return drawing({ wide, high, shapes, unit: 1 }, cls, (path, facet) => {
         path.classList.add('facet');
-        path.classList.toggle('bone-jaw', jaw);
-        path.style.setProperty('--night', night);
-        path.style.setProperty('--day', day);
-        path.style.setProperty('--text-share', `${ink}%`);
+        path.classList.toggle('bone-jaw', facet.jaw);
+        colourIn(path.style, facet);
     });
 }
 

@@ -4,11 +4,9 @@ import { PHRASES } from '../../i18n/phrases.ts';
 import type { Phrase } from '../../i18n/phrases.ts';
 import { seeded } from '../world/chance.ts';
 import type { Box } from '../world/sim.ts';
-import { HABITS } from './habits.ts';
-import type { Kind } from './habits.ts';
+import { KINDS } from './habits.ts';
 import { openPhraseBook, spotFor, startTalk } from './talk.ts';
 
-const KINDS = Object.keys(HABITS) as Kind[];
 const STEP = 0.1;
 /** What it says in two minutes, each line with when it starts and for how long, in seconds. */
 function listen(seed: number, touchedAt?: number, mayStart: (at: number) => boolean = () => true) {

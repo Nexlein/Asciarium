@@ -164,7 +164,7 @@ A kind beside the octopus, the shrimp, the jellyfish and the turtle ([ADR 0077](
 1. Its own file: a maker that draws its shape once from ranges named at the top, then returns its parts at any moment (`Creature` in `parts.ts`). The same parts at every moment, in the same order, about a hundred and fifty pixels across at most. It answers its stroke, its sway and each posture, and no part jumps.
 2. `habits.ts`: its name in `Kind`, and its row: size, speed, stroke, the ways and the edges it likes, postures, three or four reactions true to it.
 3. `src/i18n/phrases.ts`: its lines.
-4. `creatures.test.ts` and `dressings.test.ts`: it joins `CREATURES`, and is held to its bounds and its postures in the three styles. `tsconfig.world.json` lists its file. `pinned.test.ts` records its drawings once they look right on the page (`-u`).
+4. `creatures.test.ts` and `dressings.test.ts` hold it to its bounds and its postures in the three styles, once it is in `HABITS`. `tsconfig.world.json` lists its file. `pinned.test.ts` records its drawings once they look right on the page (`-u`).
 5. `e2e/tank-passers.spec.ts` and `e2e/clips.spec.ts`: a new kind changes who comes on a given seed, so the seeds they name are to be found again.
 6. The tables in [Creatures that pass by](design.md#creatures-that-pass-by).
 

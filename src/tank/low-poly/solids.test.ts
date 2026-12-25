@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../world/chance.ts';
-import { above, cap, clockwise, facesOf, limb, mesh, near, overlap, quad, ring, slice } from './solids.ts';
+import {
+    above,
+    acrossAt,
+    areApart,
+    boundsOf,
+    cap,
+    clockwise,
+    facesOf,
+    limb,
+    mesh,
+    near,
+    overlap,
+    quad,
+    ring,
+    slice
+} from './solids.ts';
 import type { Point } from './solids.ts';
 
 const flat = (...points: [number, number][]): Point[] => points.map(([x, y]) => [x, y, 0]);
@@ -117,6 +132,47 @@ describe('low poly solids', () => {
         expect(overlap(SQUARE, flat([4, 4], [6, 4], [5, 6]))).toBe(true);
         // What rounding takes, no more
         expect(overlap(SQUARE, flat([9.99, 0], [20, 0], [20, 10]))).toBe(false);
+    });
+
+    it('puts a box round places, and tells two that stand side by side', () => {
+        const box = boundsOf([
+            [3, -2],
+            [-1, 4, 9],
+            [2, 7]
+        ]);
+        expect(box).toEqual([-1, -2, 3, 7]);
+        // To its left, to its right, over it and under it, touching by a hair; then over a corner of it
+        for (const other of [
+            [-5, 0, -0.99, 5],
+            [2.99, 0, 5, 5],
+            [0, -9, 2, -1.99],
+            [0, 6.99, 2, 9]
+        ] as const) {
+            expect(areApart(box, other), String(other)).toBe(true);
+            expect(areApart(other, box), String(other)).toBe(true);
+        }
+        expect(areApart(box, [2, 6, 9, 9])).toBe(false);
+    });
+
+    it('goes across a line at each of its points, one long, at its bends between its two ways', () => {
+        const line = [
+            [0, 0],
+            [10, 0],
+            [10, 10]
+        ] as const;
+        expect(acrossAt(line, 0)).toEqual([-0, 1]);
+        expect(acrossAt(line, 2)).toEqual([-1, 0]);
+        const [x, y] = acrossAt(line, 1);
+        expect([x, y]).toEqual([expect.closeTo(-Math.SQRT1_2), expect.closeTo(Math.SQRT1_2)]);
+        expect(
+            acrossAt(
+                [
+                    [4, 4],
+                    [4, 4]
+                ],
+                0
+            ).every(Number.isFinite)
+        ).toBe(true);
     });
 
     it('raises a cut stone from a ring, a limb from a line, its ridge out of its middle', () => {

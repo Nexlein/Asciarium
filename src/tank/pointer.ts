@@ -127,8 +127,8 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     // A mouse over a fish: over and out bubble up from it, so one listener sees every fish. Off every fish and card,
     // the fish swims on a moment later, counted from leaving them, unless the mouse comes to one before. Over the water
     // too: a card hidden under the mouse (Escape) sends no out. A creature that passes between the two is no leaving,
-    // as long as the mouse stays where it was as it came
-    let crossed: { x: number; y: number } | undefined;
+    // as long as the mouse stays about where it last was off it
+    let off: { x: number; y: number } | undefined;
     const leave = () => {
         leaving ??= window.setTimeout(() => {
             leaving = undefined;
@@ -136,13 +136,9 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         }, LEAVE_WAIT);
     };
     tank.addEventListener('pointerover', (event) => {
-        if (event.pointerType !== 'mouse') return;
-        // Kept from one of the shapes it is made of to the next
-        if (isPasser(event.target)) {
-            crossed ??= { x: event.clientX, y: event.clientY };
-            return;
-        }
-        crossed = undefined;
+        if (event.pointerType !== 'mouse' || isPasser(event.target)) return;
+        // What moves under a still mouse sends an over, and no move
+        off = { x: event.clientX, y: event.clientY };
         const member = to.find(event.target);
         if (!member) return leave();
         clearTimeout(leaving);
@@ -154,7 +150,9 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         if (pointerType === 'mouse' && !isPasser(next) && !to.find(next)) leave();
     });
     tank.addEventListener('pointermove', (event) => {
-        if (event.pointerType !== 'mouse' || !crossed) return;
-        if (Math.hypot(event.clientX - crossed.x, event.clientY - crossed.y) > SHAKE) leave();
+        if (event.pointerType !== 'mouse') return;
+        const { clientX: x, clientY: y } = event;
+        if (!off || !isPasser(event.target)) off = { x, y };
+        else if (Math.hypot(x - off.x, y - off.y) > SHAKE) leave();
     });
 }

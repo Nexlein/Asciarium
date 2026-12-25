@@ -2,6 +2,7 @@
 // under its tail; it curls up as it darts off backward. Pure: no page.
 import { drawCount, drawOne, drawWeighted, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
+import { acrossAt } from '../low-poly/solids.ts';
 import type { Place, Point } from '../low-poly/solids.ts';
 import { TURN, chain, tapered } from './parts.ts';
 import type { Creature, Part } from './parts.ts';
@@ -65,11 +66,9 @@ export function shrimp(random: Random): Creature {
         const [headX, headY] = spine[0]!;
         const across = (at: number, side: 1 | -1): Place => {
             const [x, y] = spine[at]!;
-            const [px, py] = spine[Math.max(0, at - 1)]!;
-            const [nx, ny] = spine[Math.min(count, at + 1)]!;
-            const far = Math.hypot(nx - px, ny - py) || 1;
+            const [acrossX, acrossY] = acrossAt(spine, at);
             // Its back is over it, whichever way its spine goes
-            return [x + (side * (ny - py) * widths[at]!) / far, y - (side * (nx - px) * widths[at]!) / far];
+            return [x - side * acrossX * widths[at]!, y - side * acrossY * widths[at]!];
         };
         const paddles = Array.from({ length: count - 1 }, (_, at): Part => {
             const swing = Math.sin(TURN * (stroke * 2 - at * 0.17)) * 0.6 * (1 - tuck);

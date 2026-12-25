@@ -1,7 +1,7 @@
 // A creature that passes by in low poly (docs/adr/0075-low-poly.md): its parts as flat faces. Pure: no page.
-import { cap, facesOf, limb, mesh, ring } from '../low-poly/solids.ts';
+import { facesOf, limb, mesh } from '../low-poly/solids.ts';
 import type { Face, Point } from '../low-poly/solids.ts';
-import { eye } from '../seabed/low-poly/model.ts';
+import { eye, stone } from '../seabed/low-poly/model.ts';
 import type { Tint } from '../seabed/low-poly/tints.ts';
 import { seeded } from '../world/chance.ts';
 import { MIDWAY, TURN } from './parts.ts';
@@ -33,9 +33,8 @@ export function facesOfCreature(partsAt: Creature, seed: number) {
             }
             if (part.kind === 'limb') return facesOf(part.tint, limb(part.line, part.widths));
             if (part.kind === 'eye') return eye(random, part.at, part.size, part.look);
-            const [x, y] = part.at;
-            const round = ring(random, [x, y, 0], { across: part.size, turn: random() * TURN, ...MARK });
-            return facesOf(part.tint, cap(round, [x - part.size * 0.17, y - part.size * 0.24, part.size * 0.6]));
+            const cut = { across: part.size, out: part.size * 0.6, turn: random() * TURN, ...MARK };
+            return facesOf(part.tint, stone(random, part.at, cut));
         });
     };
 }

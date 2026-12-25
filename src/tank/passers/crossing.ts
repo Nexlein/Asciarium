@@ -107,10 +107,12 @@ interface Stop {
     resting: Posture;
 }
 
-/** What it lets out as it swims, where; a bubble the way it looks, from -1 to 1, 0 at the visitor. */
+/** What it lets out as it swims, where, a bubble the way it looks, from -1 to 1, 0 at the visitor; and that it takes
+ * other colours. */
 export interface Trail {
     bubble(x: number, y: number, look: number): void;
     ink(x: number, y: number): void;
+    dye(): void;
 }
 
 /** A creature on its way, as it is now. */
@@ -121,17 +123,15 @@ export interface Crossing {
     readonly moment: Moment;
     /** How much it glows, from 0 to 1. */
     readonly glow: number;
-    /** How many times it has changed colour. */
-    readonly dyes: number;
     /** Whether it is out of the tank for good. */
     readonly isOver: boolean;
     /** Moves it on by this many seconds, in this room; slower while it speaks. */
     step(seconds: number, room: Room, isSpeaking?: boolean): void;
-    /** The visitor touched it: it does something, unless it is still at it. Whether it does. */
-    touch(from?: { x: number; y: number }): boolean;
+    /** The visitor touched it here: it does something, unless it is still at it. Whether it does. */
+    touch(from: { x: number; y: number }): boolean;
 }
 
-const drawHeld = (random: Random, held: Held = {}): Posture => ({
+const drawHeld = (random: Random, held: Held): Posture => ({
     tuck: held.tuck ? within(random, held.tuck) : 0,
     spread: held.spread ? within(random, held.spread) : 0,
     lean: held.lean ? within(random, held.lean) : 0,
@@ -167,16 +167,16 @@ function drawWay(random: Random, habit: Habit, room: Waters): { stops: Stop[]; p
     );
     const swim = () => drawHeld(random, drawWeighted(random, habit.swims));
     let going = swim();
-    const stop = (x: number, y: number, more: Partial<Stop> = {}): Stop => {
+    const stop = (x: number, y: number, out?: Stop['out']): Stop => {
         if (random() < OWN.shifts) going = swim();
-        const rests = !more.out && random() < way.rests;
+        const rests = !out && random() < way.rests;
         return {
             x,
             y,
             going,
             rest: rests ? within(random, way.rest) : 0,
             resting: drawHeld(random, drawWeighted(random, habit.rests)),
-            ...more
+            ...(out && { out })
         };
     };
     const anywhere = (tries: number = STOPS.tries): readonly [number, number] => {
@@ -184,7 +184,7 @@ function drawWay(random: Random, habit: Habit, room: Waters): { stops: Stop[]; p
         return tries > 1 && isHidden(x, y, room) ? anywhere(tries - 1) : [x, y];
     };
     const from = drawEdge(random, habit.edges, room.open);
-    const start = stop(...anywhere(), { out: from });
+    const start = stop(...anywhere(), from);
     /** So far in from the edge it came by. */
     const inside = (deep: number): readonly [number, number] => {
         if (from === 'left' || from === 'right') return [from === 'left' ? deep : 1 - deep, start.y];
@@ -204,7 +204,7 @@ function drawWay(random: Random, habit: Habit, room: Waters): { stops: Stop[]; p
         return start.x < 0.5 ? 'right' : 'left';
     };
     const to = { across, back: () => from, any: () => drawEdge(random, habit.edges, room.open) }[way.leaves]();
-    return { stops: [start, ...stops, stop(...anywhere(), { out: to })], pace: within(random, way.pace) };
+    return { stops: [start, ...stops, stop(...anywhere(), to)], pace: within(random, way.pace) };
 }
 
 /** Where a stop is in this room. */
@@ -288,7 +288,7 @@ export function startCrossing(habit: Habit, random: Random, room: Waters, trail:
     let toward = look;
     let doing: Doing | undefined;
     let last: Reaction | undefined;
-    let [glow, dyes] = [own, 0];
+    let glow = own;
     let isOver = false;
 
     /** How far it leans the way it goes. */
@@ -321,9 +321,6 @@ export function startCrossing(habit: Habit, random: Random, room: Waters, trail:
         },
         get glow() {
             return glow;
-        },
-        get dyes() {
-            return dyes;
         },
         get isOver() {
             return isOver;
@@ -402,13 +399,12 @@ export function startCrossing(habit: Habit, random: Random, room: Waters, trail:
             const reaction = drawWeighted(random, others.length > 0 ? others : habit.reactions);
             last = reaction;
             doing = startDoing(reaction, random, {
-                // Away from the finger, or the way it was going
-                away: from ? [x - from.x, y - from.y] : [goX, goY],
+                away: [x - from.x, y - from.y],
                 back: -Math.sign(look || 1),
                 speed: within(random, habit.speed) * times
             });
             if (reaction.ink) trail.ink(x, y);
-            if (reaction.dye) dyes++;
+            if (reaction.dye) trail.dye();
             return true;
         }
     };

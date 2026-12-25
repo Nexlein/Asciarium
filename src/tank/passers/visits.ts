@@ -2,7 +2,7 @@
 // come after fifteen seconds and the next after ten minutes, or none in all that time. Pure: no page.
 import { drawWeighted, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { HABITS } from './habits.ts';
+import { HABITS, KINDS } from './habits.ts';
 import type { Kind } from './habits.ts';
 
 /** Seconds of the tank's time before a creature comes, and again once it is gone: these at least, then more, any moment
@@ -47,7 +47,7 @@ export interface Visits {
 export function startVisits(random: Random): Visits {
     const [least, most] = WAITS.more;
     const mean = least * (most / least) ** random();
-    const kinds = (Object.keys(HABITS) as Kind[]).map((kind) => ({ kind, weight: within(random, READY) }));
+    const kinds = KINDS.map((kind) => ({ kind, weight: within(random, READY) }));
     return {
         wait: () => WAITS.least - mean * Math.log(1 - random()),
         next(isPhone) {

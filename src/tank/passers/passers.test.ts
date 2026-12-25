@@ -1,11 +1,22 @@
 // The creatures that pass by, on the page (src/tank/passers/passers.ts), on made-up elements, without a DOM library:
 // what their parts do is tested apart, and what a visitor sees in e2e/tank-passers.spec.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mixOf } from '../world/mix.ts';
+import { visitLight } from '../low-poly/light.ts';
+import { STEPS, toned } from '../low-poly/tones.ts';
+import type { Step } from '../low-poly/tones.ts';
+import { tintsOf } from '../seabed/low-poly/tints.ts';
+import type { Tint } from '../seabed/low-poly/tints.ts';
+import { seeded } from '../world/chance.ts';
+import { MOTIF_STYLES, mixOf } from '../world/mix.ts';
 import { HANDHELD } from '../world/screen-kind.ts';
 import { blow, createWorld } from '../world/sim.ts';
 import type { Box } from '../world/sim.ts';
+import { TONES } from './characters.ts';
+import { HABITS } from './habits.ts';
+import { MIDWAY } from './parts.ts';
+import type { Part } from './parts.ts';
 import { startPassers } from './passers.ts';
+import { drawIn } from './sketch.ts';
 
 /** An element, as far as a creature, its ink and its line ask. */
 class FakeElement {
@@ -120,6 +131,14 @@ function inked() {
     expect(met.ink()).not.toHaveLength(0);
     return met;
 }
+
+/** The shapes a creature is drawn with, in its SVG's group. */
+const shapesOf = (creature: FakeElement) => creature.children[0]!.children[1]!.children;
+
+const isInCharacters = ({ children }: FakeElement) => children[0]!.attributes['class']!.endsWith('ascii');
+/** The colours of what it is drawn with, by night, without the page's own. */
+const nightOf = (creature: FakeElement) =>
+    shapesOf(creature).flatMap(({ style }) => (style['--night'] === undefined ? [] : [style['--night']]));
 
 /** How many come together at most, over many visits. */
 const most = () => Math.max(...SEEDS.map((seed) => meet(seed).creatures().length));
@@ -271,5 +290,85 @@ describe('the creatures that pass by', { timeout: 15_000 }, () => {
         expect([...creatures(), ...ink(), ...tank.children]).toEqual([]);
         passers.frame(FRAME);
         expect(creatures()).toEqual([]);
+    });
+
+    it('have a halo in their own colour, by night and by day, that no change of colour leaves behind', () => {
+        for (const seed of SEEDS.slice(0, 20))
+            for (const { style } of meet(seed).creatures()) {
+                expect(style['--halo-night']).toMatch(/^oklch/);
+                expect(style['--halo-day']).toMatch(/^oklch/);
+            }
+        for (const { reactions, glows } of Object.values(HABITS)) {
+            const isGlowing = glows !== undefined || reactions.some(({ glow }) => glow);
+            expect(isGlowing && reactions.some(({ dye }) => dye)).toBe(false);
+        }
+    });
+
+    it('take other colours at a touch, an octopus at times', () => {
+        const changed = SEEDS.filter((seed) => {
+            const { passers, creatures } = meet(seed);
+            const [creature] = creatures();
+            if (creature!.dataset['kind'] !== 'octopus' || !isInCharacters(creature!)) return false;
+            for (let time = 0; nightOf(creature!).length === 0 && time < 30; time += FRAME) passers.frame(FRAME);
+            const before = nightOf(creature!);
+            expect(before).not.toHaveLength(0);
+            for (let time = 0; time < 20; time += FRAME) {
+                passers.touch(real(creature!), 0, 0);
+                passers.frame(FRAME);
+            }
+            return nightOf(creature!).every((colour) => !before.includes(colour));
+        });
+        expect(changed).not.toHaveLength(0);
+    });
+});
+
+describe('a drawing on the page', () => {
+    const paints = tintsOf(seeded(1));
+    const parts: readonly Part[] = [
+        {
+            kind: 'limb',
+            tint: 'body',
+            line: [
+                [-40, 0],
+                [0, 0]
+            ],
+            widths: [6, 6],
+            text: '-'
+        },
+        { kind: 'mark', tint: 'tip', at: [20, 0], size: 8, text: 'o' },
+        { kind: 'eye', at: [40, 0], size: 6, look: 'dark', text: '°' }
+    ];
+    /** A colour in each theme, at a tone. */
+    const at = (tint: Tint, night: Step, day = night) => {
+        const { warm } = visitLight();
+        const { deep, ...paint } = paints[tint];
+        return `${toned(paint.night, night, warm, deep)} ${toned(paint.day, day, warm, deep)}`;
+    };
+    const coloursIn = (style: (typeof MOTIF_STYLES)[number]) => {
+        const plane = new FakeElement();
+        const look = { style, creature: () => parts, size: 1 };
+        const drawing = drawIn(real(plane), 'passer', look, seeded(1));
+        expect(drawing.pose(1, () => MIDWAY, paints)).toBe(true);
+        return shapesOf(plane.children[0]!).map(({ style: worn, textContent }) => ({
+            text: textContent,
+            colour: worn['--night'] ? `${worn['--night'] as string} ${worn['--day'] as string}` : undefined
+        }));
+    };
+
+    it("has each of its characters in its part's colour, a tone by night and another by day, an eye in the page's", () => {
+        const drawn = coloursIn('ascii');
+        const { night, day } = TONES;
+        const own = { '-': at('body', night, day), o: at('tip', night, day), '°': undefined };
+        expect(new Set(drawn.map(({ text }) => text))).toEqual(new Set(Object.keys(own)));
+        for (const { text, colour } of drawn) expect(colour).toBe(own[text as keyof typeof own]);
+    });
+
+    it.each(['facets', 'pixel'] as const)('has each of its shapes in a tone of a part of it, in %s', (style) => {
+        const drawn = coloursIn(style).map(({ colour }) => colour);
+        const tones = (['body', 'tip', 'dark', 'white'] as const).map((tint) =>
+            STEPS.map((_, step) => at(tint, step as Step))
+        );
+        for (const own of tones) expect(drawn.some((colour) => own.includes(colour!))).toBe(true);
+        expect(drawn.every((colour) => tones.flat().includes(colour!))).toBe(true);
     });
 });

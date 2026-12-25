@@ -23,7 +23,8 @@ export type Held = { readonly [Part in keyof Posture]?: Range };
 
 /** What a creature does when touched, how often beside its others, for how many seconds. Meanwhile it holds itself so,
  * makes so many whole turns, is off one way at so many times its speed, strokes so many times faster and lets out so
- * many bubbles; and it may leave a cloud of ink, change colour or light up, so many times over. */
+ * many bubbles; and it may leave a cloud of ink, change colour or light up, so many times over. None that glows changes
+ * colour: its halo keeps the one it came in. */
 export interface Reaction {
     weight: number;
     seconds: Range;
@@ -209,3 +210,6 @@ export const HABITS: Readonly<Record<Kind, Habit>> = {
         ]
     }
 };
+
+/** All of them. */
+export const KINDS = Object.keys(HABITS) as Kind[];
