@@ -60,8 +60,12 @@ describe('vercelHeaders', () => {
 
 describe('the local API', () => {
     it('counts nothing per network: one developer reloads all day from one address', async () => {
-        const sent = Array.from({ length: INSTANCE_LIMITS.perAddressDay + 1 }, () => fetch(`${site}/api/form-token`));
-        const statuses = (await Promise.all(sent)).map(({ status }) => status);
+        const statuses: number[] = [];
+        // 100 at once: Windows refuses the connections past some 230 waiting, whatever the server asks for
+        while (statuses.length <= INSTANCE_LIMITS.perAddressDay) {
+            const sent = Array.from({ length: 100 }, () => fetch(`${site}/api/form-token`));
+            statuses.push(...(await Promise.all(sent)).map(({ status }) => status));
+        }
         expect(statuses.filter((status) => status !== 200)).toEqual([]);
     });
 
