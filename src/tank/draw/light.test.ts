@@ -229,7 +229,9 @@ const DRAWS = [
 ];
 
 // Pinned from the light as it was drawn before lightField worked out its terms by row and by column once a draw
-// (lightAt, once a cell): the same numbers, bit for bit. A change to the light itself changes them, on purpose
+// (lightAt, once a cell): the same numbers, to 12 decimals. A change to the light itself changes them, on purpose. Not
+// bit for bit: `**` rounds its last bit as the platform's C library does, so Linux and Windows part by 1e-16 in a few
+// cells. 12 is the most decimals that leave every cell here over 3 such bits from rounding the other way
 describe('the light as drawn', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
@@ -240,10 +242,12 @@ describe('the light as drawn', () => {
         const fields = FIELDS.map(({ seed, columns, rows, ratio, t, rings }) => {
             const lightAt = lightField(t, ratio, columns, rows, rings, drawWaves(seeded(seed)));
             return fingerprint(
-                Array.from({ length: rows * columns }, (_, cell) => lightAt(cell % columns, Math.floor(cell / columns)))
+                Array.from({ length: rows * columns }, (_, cell) =>
+                    Math.round(lightAt(cell % columns, Math.floor(cell / columns)) * 1e12)
+                )
             );
         });
-        expect(fields).toEqual(['29c0fa2f', '95c9aeb0', 'eeb58b19']);
+        expect(fields).toEqual(['2862669c', '14070377', '5699c03b']);
     });
 
     // Pinned since the mask went into each glyph's opacity, rounded to LEVELS: the test after checks each glyph
