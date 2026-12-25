@@ -330,7 +330,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Own, createOwn
   - → shared/api, shared/fish, shared/owner, core/lang, ui/motion, tank/arrivals, tank/attention, tank/world/cast, tank/client, tank/list/list, tank/maker/maker, tank/panes/my-links, tank/panes/pane, tank/draw/render, tank/world/school, tank/world/sim, tank/words
   - ← tank/tank
-- **pointer.ts** (160) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
+- **pointer.ts** (158) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: TAP_SLOP, LEAVE_WAIT, PointerHandlers, followPointer
   - → ui/motion, tank/world/cast, tank/world/sim
   - ← tank/tank
@@ -480,8 +480,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: list.test.ts, report.test.ts
 
 ## src/tank/low-poly
-- **facets.ts** (111) — A low poly thing lit and painted (docs/adr/0075-low-poly.md): its faces, each at the tone its light gives it, as flat shapes, those of on...
-  - exports: Facet, inkOf, layersOf, facetsOf
+- **facets.ts** (95) — A low poly thing lit and painted (docs/adr/0075-low-poly.md): its faces, each at the tone its light gives it, as flat shapes, those of on...
+  - exports: Colours, Facet, coloursOf, layersOf, facetsOf
   - → tank/low-poly/light, tank/low-poly/solids, tank/low-poly/tones
   - ← tank/card/download, tank/low-poly/svg, tank/passers/sketch
 - **light.ts** (78) — The light low poly things stand in (docs/adr/0075-low-poly.md): one for the whole tank, drawn once a visit.
@@ -492,18 +492,18 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Motif, glint, bubble, pop, crumb, stone
   - → tank/world/chance, tank/low-poly/solids
   - ← tank/draw/bubbles-and-crumbs, tank/low-poly/svg, tank/seabed/grid, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs
-- **solids.ts** (285) — Low poly (docs/adr/0075-low-poly.md): a thing as flat faces in space, few and large, and the few solids things are made of, a limb, a cap...
-  - exports: Point, Face, Solid, areaOf, clockwise, facesOf, near, Place, placeAt, upFrom, roundAt, moved, quad, Ring, ring, cap, overlap, mesh, limb, above, slice
+- **solids.ts** (310) — Low poly (docs/adr/0075-low-poly.md): a thing as flat faces in space, few and large, and the few solids things are made of, a limb, a cap...
+  - exports: Point, Face, Solid, areaOf, clockwise, facesOf, near, Place, Seen, Bounds, boundsOf, acrossAt, placeAt, upFrom, roundAt, moved, quad, Ring, ring, cap, areApart, overlap, mesh, limb, above, slice
   - → tank/world/chance
-  - ← tank/draw/crown, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/svg, tank/passers/characters, tank/passers/facets, tank/passers/ink, tank/passers/jellyfish, tank/passers/octopus, tank/passers/parts, tank/passers/pixels, tank/passers/shrimp, tank/passers/turtle, tank/passers/whole, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tests/shapes
-- **svg.ts** (59) — A low poly thing in the page (docs/adr/0075-low-poly.md): an SVG, a path per tone, its colour in each theme for the styles to take one (....
-  - exports: facetArt, motifShapes, motifFacets
+  - ← tank/draw/crown, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/svg, tank/passers/characters, tank/passers/facets, tank/passers/ink, tank/passers/jellyfish, tank/passers/octopus, tank/passers/parts, tank/passers/passers, tank/passers/pixels, tank/passers/shrimp, tank/passers/turtle, tank/passers/whole, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tests/shapes
+- **svg.ts** (65) — A low poly thing in the page (docs/adr/0075-low-poly.md): an SVG, a path per tone, its colour in each theme for the styles to take one (....
+  - exports: colourIn, facetArt, motifShapes, motifFacets
   - → tank/pixel-art/svg, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/solids, tank/low-poly/tones
-  - ← tank/card/bubble-picture, tank/draw/bubbles-and-crumbs, tank/draw/decor, tank/draw/glyph-element, tank/seabed/draw
+  - ← tank/card/bubble-picture, tank/draw/bubbles-and-crumbs, tank/draw/decor, tank/draw/glyph-element, tank/passers/sketch, tank/seabed/draw
 - **tones.ts** (75) — The colours of low poly things (docs/adr/0075-low-poly.md): each has six tones, three in shade, itself, two in the light.
   - exports: Lch, Step, Paint, STEPS, toned
   - → tank/draw/chroma
-  - ← tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/svg, tank/passers/characters, tank/passers/dye, tank/passers/passers, tank/passers/pixels, tank/passers/sketch, tank/seabed/looks, tank/seabed/low-poly/tints
+  - ← tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/svg, tank/passers/characters, tank/passers/dye, tank/passers/passers, tank/passers/pixels, tank/seabed/looks, tank/seabed/low-poly/tints
 - tests: facets.test.ts, light.test.ts, motifs.test.ts, solids.test.ts, tones.test.ts
 
 ## src/tank/maker
@@ -563,7 +563,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: hint.test.ts, pane.test.ts, share-button.test.ts
 
 ## src/tank/passers
-- **characters.ts** (156) — A creature that passes by in characters, as large as a fish's: laid one after the other along the lines of its parts, its outlines, its a...
+- **characters.ts** (153) — A creature that passes by in characters, as large as a fish's: laid one after the other along the lines of its parts, its outlines, its a...
   - exports: Glyph, TONES, glyphsOfCreature
   - → tank/low-poly/solids, tank/low-poly/tones, tank/seabed/low-poly/tints, tank/passers/parts
   - ← tank/passers/sketch
@@ -571,23 +571,26 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Clouds, createClouds
   - → tank/draw/move, tank/world/chance, tank/passers/dye, tank/passers/ink, tank/passers/parts, tank/passers/sketch
   - ← tank/passers/passers
-- **crossing.ts** (415) — A creature passing by (docs/adr/0077-passers-by.md): the way it goes through the tank, drawn as it comes, and how it swims it, frame afte...
+- **crossing.ts** (411) — A creature passing by (docs/adr/0077-passers-by.md): the way it goes through the tank, drawn as it comes, and how it swims it, frame afte...
   - exports: Waters, Trail, Crossing, startCrossing
   - → tank/world/chance, tank/world/sim, tank/world/turns, tank/passers/habits, tank/passers/parts
-  - ← tank/passers/passers
+  - ← tank/passers/fixture, tank/passers/passers
 - **dye.ts** (29) — A creature's colours as it takes others (docs/adr/0077-passers-by.md): every one of them on its way from what it was to what it will be, ...
   - exports: Paints, dyed
   - → tank/low-poly/tones, tank/seabed/low-poly/tints
   - ← tank/passers/clouds, tank/passers/passers, tank/passers/sketch
-- **facets.ts** (41) — A creature that passes by in low poly (docs/adr/0075-low-poly.md): its parts as flat faces.
+- **facets.ts** (40) — A creature that passes by in low poly (docs/adr/0075-low-poly.md): its parts as flat faces.
   - exports: facesOfCreature
   - → tank/low-poly/solids, tank/seabed/low-poly/model, tank/seabed/low-poly/tints, tank/world/chance, tank/passers/parts
   - ← tank/passers/sketch
-- **habits.ts** (211) — What each creature that passes by is like (docs/adr/0077-passers-by.md): how large, how fast, how it holds itself as it swims and as it r...
-  - exports: Kind, Way, Held, Reaction, Habit, HABITS
+- **fixture.ts** (13) — What the unit tests of the creatures that pass by share: the four of them, and the water they cross.
+  - exports: CREATURES, WIDE, PHONE, share
+  - → tank/passers/crossing, tank/passers/habits
+- **habits.ts** (215) — What each creature that passes by is like (docs/adr/0077-passers-by.md): how large, how fast, how it holds itself as it swims and as it r...
+  - exports: Kind, Way, Held, Reaction, Habit, HABITS, KINDS
   - → tank/world/chance, tank/passers/jellyfish, tank/passers/octopus, tank/passers/parts, tank/passers/shrimp, tank/passers/turtle
-  - ← tank/passers/crossing, tank/passers/passers, tank/passers/talk, tank/passers/visits
-- **ink.ts** (64) — The cloud of ink an octopus leaves (docs/adr/0077-passers-by.md): puffs that spread and grow as it thins, drawn in its style as any creat...
+  - ← tank/passers/crossing, tank/passers/fixture, tank/passers/passers, tank/passers/talk, tank/passers/visits
+- **ink.ts** (66) — The cloud of ink an octopus leaves (docs/adr/0077-passers-by.md): puffs that spread and grow as it thins, drawn in its style as any creat...
   - exports: THINS, inkCloud
   - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
   - ← tank/passers/clouds
@@ -603,25 +606,25 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: octopus
   - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
   - ← tank/passers/habits
-- **parts.ts** (97) — What a creature that passes by is made of, whatever it is drawn in: a few hulls, limbs, eyes and marks, in the order they are painted, as...
-  - exports: Part, Posture, Moment, Creature, LEVEL, MIDWAY, TURN, pushAt, chain, tapered, isInside
+- **parts.ts** (104) — What a creature that passes by is made of, whatever it is drawn in: a few hulls, limbs, eyes and marks, in the order they are painted, as...
+  - exports: Part, Posture, Moment, Creature, placesOf, LEVEL, MIDWAY, TURN, pushAt, chain, tapered, isInside
   - → tank/low-poly/solids, tank/seabed/low-poly/tints
   - ← tank/passers/characters, tank/passers/clouds, tank/passers/crossing, tank/passers/facets, tank/passers/habits, tank/passers/ink, tank/passers/jellyfish, tank/passers/octopus, tank/passers/passers, tank/passers/pixels, tank/passers/shrimp, tank/passers/sketch, tank/passers/turtle, tank/passers/whole
-- **passers.ts** (259) — The creatures that pass by, on the page (docs/adr/0077-passers-by.md): who comes and when (visits.ts), each on its way through the tank (...
+- **passers.ts** (245) — The creatures that pass by, on the page (docs/adr/0077-passers-by.md): who comes and when (visits.ts), each on its way through the tank (...
   - exports: Setting, Passers, startPassers
-  - → core/lang, ui/motion, tank/bounds, tank/draw/move, tank/draw/parallax, tank/low-poly/tones, tank/seabed/low-poly/tints, tank/screen, tank/world/chance, tank/world/mix, tank/world/sim, tank/passers/clouds, tank/passers/crossing, tank/passers/dye, tank/passers/habits, tank/passers/line, tank/passers/parts, tank/passers/sketch, tank/passers/talk, tank/passers/visits
+  - → core/lang, ui/motion, tank/bounds, tank/draw/move, tank/draw/parallax, tank/low-poly/solids, tank/low-poly/tones, tank/seabed/low-poly/tints, tank/screen, tank/world/chance, tank/world/mix, tank/world/sim, tank/passers/clouds, tank/passers/crossing, tank/passers/dye, tank/passers/habits, tank/passers/line, tank/passers/parts, tank/passers/sketch, tank/passers/talk, tank/passers/visits
   - ← tank/tank
 - **pixels.ts** (151) — A creature that passes by in pixel art: its parts laid on a grid of square pixels, each pixel at the tone the light gives it, as if the p...
   - exports: Pixelled, pixelsOf, runsOf
   - → tank/low-poly/light, tank/low-poly/solids, tank/low-poly/tones, tank/pixel-art/rows, tank/seabed/low-poly/tints, tank/passers/parts
   - ← tank/passers/sketch
-- **shrimp.ts** (173) — A shrimp passing by: its body in plates, long feelers that sweep behind it, small legs that paddle one after another under its tail; it c...
+- **shrimp.ts** (172) — A shrimp passing by: its body in plates, long feelers that sweep behind it, small legs that paddle one after another under its tail; it c...
   - exports: shrimp
   - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
   - ← tank/passers/habits
-- **sketch.ts** (193) — A creature that passes by, or its ink, in the page (docs/adr/0077-passers-by.md): an SVG in one of the three styles, its shapes changed i...
+- **sketch.ts** (171) — A creature that passes by, or its ink, in the page (docs/adr/0077-passers-by.md): an SVG in one of the three styles, its shapes changed i...
   - exports: Look, Drawing, drawIn
-  - → tank/low-poly/facets, tank/low-poly/light, tank/low-poly/tones, tank/pixel-art/rows, tank/world/chance, tank/world/mix, tank/passers/characters, tank/passers/dye, tank/passers/facets, tank/passers/parts, tank/passers/pixels, tank/passers/whole
+  - → tank/low-poly/facets, tank/low-poly/light, tank/low-poly/svg, tank/pixel-art/rows, tank/world/chance, tank/world/mix, tank/passers/characters, tank/passers/dye, tank/passers/facets, tank/passers/parts, tank/passers/pixels, tank/passers/whole
   - ← tank/passers/clouds, tank/passers/passers
 - **talk.ts** (133) — What a creature that passes by says, and when (docs/adr/0077-passers-by.md): once or twice as it goes, or nothing at all; an answer to a ...
   - exports: PhraseBook, openPhraseBook, Talk, startTalk, Spot, spotFor

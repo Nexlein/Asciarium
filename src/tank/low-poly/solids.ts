@@ -53,6 +53,31 @@ export const near = (random: Random, [x, y, z]: Point, by: number): Point => [
 
 /** A place on the drawing: across, and down. */
 export type Place = readonly [x: number, y: number];
+/** A place, or a point as seen from the front. */
+export type Seen = readonly [x: number, y: number, ...out: unknown[]];
+
+/** How far some places reach: the left, the top, the right and the foot of the box round them. */
+export type Bounds = readonly [left: number, top: number, right: number, foot: number];
+
+export function boundsOf(places: readonly Seen[]): Bounds {
+    let [left, top, right, foot] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of places) {
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > foot) foot = y;
+    }
+    return [left, top, right, foot];
+}
+
+/** The way across a line at one of its points, one long, from the points either side of it: over a line that goes
+ * left, under one that goes right. */
+export function acrossAt(line: readonly Place[], at: number): Place {
+    const [fromX, fromY] = line[Math.max(0, at - 1)]!;
+    const [toX, toY] = line[Math.min(line.length - 1, at + 1)]!;
+    const long = Math.hypot(toX - fromX, toY - fromY) || 1;
+    return [-(toY - fromY) / long, (toX - fromX) / long];
+}
 
 /** The place `far` from another, at this angle, in radians round from pointing right. */
 export const placeAt = ([x, y]: Place, angle: number, far: number): Place => [
@@ -109,6 +134,10 @@ export const cap = (round: readonly Point[], top: Point): Point[][] =>
 /** How deep two shapes may lie one over the other and still be side by side: what rounding takes. */
 const TOUCH = 0.02;
 
+/** Whether what reaches so far and what reaches so far stand side by side. */
+export const areApart = (a: Bounds, b: Bounds) =>
+    a[2] < b[0] + TOUCH || b[2] < a[0] + TOUCH || a[3] < b[1] + TOUCH || b[3] < a[1] + TOUCH;
+
 /** Whether two shapes stand side by side along this way across the drawing, one long: from where to where each
  * reaches. */
 function isParted(a: readonly Point[], b: readonly Point[], alongX: number, alongY: number): boolean {
@@ -126,10 +155,9 @@ function isParted(a: readonly Point[], b: readonly Point[], alongX: number, alon
     return aTo < bFrom + TOUCH || bTo < aFrom + TOUCH;
 }
 
-/** Whether two shapes, neither hollow, lie one over the other: along no side of either do they part. */
+/** Whether two shapes, neither hollow, lie one over the other: along no side of either do they part. How far
+ * they reach tells most apart, and sooner (areApart). */
 export function overlap(a: readonly Point[], b: readonly Point[]): boolean {
-    // Every two faces of a drawing are asked about: across and down, which tell most apart, come first
-    if (isParted(a, b, 1, 0) || isParted(a, b, 0, 1)) return false;
     for (const shape of [a, b])
         for (const [at, [x, y]] of shape.entries()) {
             const [nextX, nextY] = shape[(at + 1) % shape.length]!;
@@ -230,11 +258,8 @@ export function mesh(outline: readonly Point[], inside: readonly Point[]): Trian
  * as far: a stretch from one point to the next is two triangles either side. */
 export function limb(line: readonly Place[], widths: readonly number[], rise = 0.9): Point[][] {
     const cuts = line.map(([x, y], at) => {
-        const [fromX, fromY] = line[Math.max(0, at - 1)]!;
-        const [toX, toY] = line[Math.min(line.length - 1, at + 1)]!;
-        const long = Math.hypot(toX - fromX, toY - fromY) || 1;
         const wide = widths[at]!;
-        const [acrossX, acrossY] = [(-(toY - fromY) / long) * wide, ((toX - fromX) / long) * wide];
+        const [acrossX, acrossY] = acrossAt(line, at).map((way) => way * wide) as [number, number];
         return {
             left: [x + acrossX, y + acrossY, 0],
             ridge: [x, y, wide * rise],

@@ -1,5 +1,6 @@
 // A creature that passes by in characters, as large as a fish's: laid one after the other along the lines of its parts,
 // its outlines, its arms, its threads, each turned the way its line goes. Pure: no page.
+import { acrossAt, boundsOf } from '../low-poly/solids.ts';
 import type { Place } from '../low-poly/solids.ts';
 import type { Step } from '../low-poly/tones.ts';
 import type { Tint } from '../seabed/low-poly/tints.ts';
@@ -43,7 +44,7 @@ const isUpright = ({ text, across }: Limb) => !across && UPRIGHTS.includes(text!
 /** How long each stretch of a line is. */
 const stretches = (line: readonly Place[]): number[] =>
     line.slice(1).map(([x, y], at) => Math.hypot(x - line[at]![0], y - line[at]![1]));
-const longOf = (line: readonly Place[]) => stretches(line).reduce((sum, each) => sum + each, 0);
+const longOf = (lengths: readonly number[]) => lengths.reduce((sum, each) => sum + each, 0);
 
 /** A hull's outline, closed. */
 const roundOf = ({ outline }: Hull): Place[] => [...outline, outline[0]!].map(([x, y]) => [x, y]);
@@ -51,16 +52,17 @@ const roundOf = ({ outline }: Hull): Place[] => [...outline, outline[0]!].map(([
 /** How many characters a part's line takes. */
 function countOf(part: Part): number {
     if (part.text === undefined) return 0;
-    if (part.kind === 'hull') return Math.round(longOf(roundOf(part)) / ((part.size ?? OUTLINE) * TAKES.outline));
+    if (part.kind === 'hull')
+        return Math.round(longOf(stretches(roundOf(part))) / ((part.size ?? OUTLINE) * TAKES.outline));
     if (part.kind !== 'limb') return 1;
     const takes = isUpright(part) ? TAKES.upright : TAKES.level;
-    return Math.max(1, Math.round(longOf(part.line) / ((part.size ?? SMALL) * takes)));
+    return Math.max(1, Math.round(longOf(stretches(part.line)) / ((part.size ?? SMALL) * takes)));
 }
 
 /** A line in even steps: the middle of each, and the way it runs. */
 function steps(line: readonly Place[], count: number): { x: number; y: number; runs: number }[] {
     const lengths = stretches(line);
-    const long = longOf(line);
+    const long = longOf(lengths);
     const pointAt = (share: number): Place => {
         let left = share * long;
         let at = 0;
@@ -94,11 +96,8 @@ function outlined(hull: Hull, count: number): Glyph[] {
 
 /** A hull in one character, at its middle. */
 function faced({ outline, face, tint, size = OUTLINE, turn = 0 }: Hull): Glyph {
-    const [x, y] = [0, 1].map((axis) => {
-        const all = outline.map((at) => at[axis]!);
-        return (Math.min(...all) + Math.max(...all)) / 2;
-    });
-    return { text: face!, x: x!, y: y!, turn, size, tint };
+    const [left, top, right, foot] = boundsOf(outline);
+    return { text: face!, x: (left + right) / 2, y: (top + foot) / 2, turn, size, tint };
 }
 
 /** A limb's row of characters along this line, or across it, where it bends one way or the other. */
@@ -115,10 +114,9 @@ function rowOf(limb: Limb, line: readonly Place[], count: number, here: string, 
 /** A side of a limb, most of its half width off its line. */
 function sideOf({ line, widths }: Limb, way: 1 | -1): Place[] {
     return line.map(([x, y], at): Place => {
-        const [fromX, fromY] = line[Math.max(0, at - 1)]!;
-        const [toX, toY] = line[Math.min(line.length - 1, at + 1)]!;
-        const off = (way * 0.8 * widths[at]!) / (Math.hypot(toX - fromX, toY - fromY) || 1);
-        return [x - (toY - fromY) * off, y + (toX - fromX) * off];
+        const [acrossX, acrossY] = acrossAt(line, at);
+        const off = way * 0.8 * widths[at]!;
+        return [x + acrossX * off, y + acrossY * off];
     });
 }
 
@@ -140,8 +138,7 @@ export function glyphsOfCreature(partsAt: Creature): (moment: Moment) => Glyph[]
             if (part.kind === 'hull') {
                 if (!part.face && !part.text) continue;
                 // What it stands in front of goes
-                const outline = roundOf(part);
-                glyphs = glyphs.filter(({ x, y }) => !isInside(outline, x, y));
+                glyphs = glyphs.filter(({ x, y }) => !isInside(part.outline, x, y));
                 glyphs.push(...(part.face ? [faced(part)] : outlined(part, counts[at]!)));
             } else if (!part.text) continue;
             else if (part.kind === 'limb') glyphs.push(...limbed(part, counts[at]!));

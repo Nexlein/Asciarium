@@ -1,10 +1,10 @@
 // A creature that passes by, or its ink, in the page (docs/adr/0077-passers-by.md): an SVG in one of the three styles,
 // its shapes changed in place at each pose, its middle on its element's corner. Built through the DOM
 // (docs/architecture.md#rules).
-import { facetsOf, inkOf } from '../low-poly/facets.ts';
+import { coloursOf, facetsOf } from '../low-poly/facets.ts';
+import type { Colours } from '../low-poly/facets.ts';
 import { visitLight } from '../low-poly/light.ts';
-import { toned } from '../low-poly/tones.ts';
-import type { Step } from '../low-poly/tones.ts';
+import { colourIn } from '../low-poly/svg.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import { drawUpTo, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
@@ -23,14 +23,6 @@ const SEEDS = 2 ** 31;
 
 /** Draws a creature as it is at this moment, in these colours. */
 type Sketch = (moment: Moment, paints: Paints) => void;
-
-/** A shape's colour in each theme, and its share of the text's in forced colours, in percent; none of the three for
- * the page's own. */
-interface Colours {
-    night: string;
-    day: string;
-    ink: number;
-}
 
 /** So many shapes of one kind in a drawing, kept from one pose to the next, each written only where it changes. */
 function shapesIn(into: SVGElement, name: 'path' | 'text') {
@@ -57,32 +49,13 @@ function shapesIn(into: SVGElement, name: 'path' | 'text') {
         say(at: number, text: string) {
             write(at, 'text', text, (element) => (element.textContent = text));
         },
+        /** None for the page's own. */
         colour(at: number, colours: Colours | undefined) {
             write(at, 'colour', colours ? `${colours.night} ${colours.day}` : '', ({ style }) => {
-                if (!colours) for (const each of ['--night', '--day', '--text-share']) style.removeProperty(each);
-                else {
-                    style.setProperty('--night', colours.night);
-                    style.setProperty('--day', colours.day);
-                    style.setProperty('--text-share', `${colours.ink}%`);
-                }
+                if (colours) colourIn(style, colours);
+                else for (const each of ['--night', '--day', '--text-share']) style.removeProperty(each);
             });
         }
-    };
-}
-
-/** A colour of these at a tone, or at one in each theme. */
-function coloured(
-    paints: Paints,
-    tint: keyof Paints,
-    step: Step | Readonly<Record<'night' | 'day', Step>>,
-    warm: number
-) {
-    const paint = paints[tint];
-    const { night, day } = typeof step === 'number' ? { night: step, day: step } : step;
-    return {
-        night: toned(paint.night, night, warm, paint.deep),
-        day: toned(paint.day, day, warm, paint.deep),
-        ink: inkOf(paint, night)
     };
 }
 
@@ -118,13 +91,18 @@ function sketchIn(element: HTMLElement, style: MotifStyle, creature: Creature, s
         group.setAttribute('transform', `scale(${size.toFixed(3)})`);
         return (moment, paints) => {
             const glyphs = glyphsAt(moment);
+            // Few colours for many characters
+            const inks = new Map<keyof Paints | undefined, Colours>();
+            for (const { tint } of glyphs)
+                if (tint && !inks.has(tint))
+                    inks.set(tint, coloursOf(paints[tint], light.warm, TONES.night, TONES.day));
             shapes.count(glyphs.length);
             for (const [at, glyph] of glyphs.entries()) {
                 shapes.say(at, glyph.text);
                 shapes.set(at, 'transform', standing(glyph));
                 shapes.set(at, 'font-size', tenth(glyph.size));
                 shapes.set(at, 'y', tenth(glyph.size * FOOT));
-                shapes.colour(at, glyph.tint && coloured(paints, glyph.tint, TONES, light.warm));
+                shapes.colour(at, inks.get(glyph.tint));
             }
         };
     }
@@ -149,7 +127,7 @@ function sketchIn(element: HTMLElement, style: MotifStyle, creature: Creature, s
         shapes.count(runs.length);
         for (const [at, { tint, step, d }] of runs.entries()) {
             shapes.set(at, 'd', d);
-            shapes.colour(at, coloured(paints, tint, step, light.warm));
+            shapes.colour(at, coloursOf(paints[tint], light.warm, step));
         }
     };
 }

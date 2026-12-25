@@ -6,15 +6,11 @@ import { tintsOf } from '../seabed/low-poly/tints.ts';
 import { seeded } from '../world/chance.ts';
 import { TONES, glyphsOfCreature } from './characters.ts';
 import { facesOfCreature } from './facets.ts';
-import { jellyfish } from './jellyfish.ts';
-import { octopus } from './octopus.ts';
+import { CREATURES } from './fixture.ts';
 import { MIDWAY, isInside } from './parts.ts';
 import type { Moment, Part } from './parts.ts';
 import { pixelsOf, runsOf } from './pixels.ts';
-import { shrimp } from './shrimp.ts';
-import { turtle } from './turtle.ts';
 
-const CREATURES = Object.entries({ octopus, shrimp, jellyfish, turtle });
 const PAINTS = tintsOf(seeded(1));
 const LIGHT = lightOf(1);
 const MOMENT: Moment = { ...MIDWAY, stroke: 0.3, sway: 0.6 };

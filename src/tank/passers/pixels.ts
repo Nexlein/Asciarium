@@ -2,7 +2,8 @@
 // gives it, as if the part it is on were round. Pure: no page.
 import { stepAt } from '../low-poly/light.ts';
 import type { Light } from '../low-poly/light.ts';
-import type { Place } from '../low-poly/solids.ts';
+import { boundsOf } from '../low-poly/solids.ts';
+import type { Place, Seen } from '../low-poly/solids.ts';
 import type { Paint, Step } from '../low-poly/tones.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import type { Tint } from '../seabed/low-poly/tints.ts';
@@ -31,13 +32,16 @@ const THIN = 0.55;
 const ROUND = 0.92;
 
 /** A place in pixels. */
-const small = ([x, y]: readonly [number, number, ...unknown[]]): Place => [x / PIXEL, y / PIXEL];
+const small = ([x, y]: Seen): Place => [x / PIXEL, y / PIXEL];
+
+/** More than any drawing has rows or columns: a pixel's two numbers as one, quicker to look up than words. */
+const SPAN = 2 ** 16;
 
 /** The pixels whose middle is on a limb: of each, where it falls beside the limb's line, across and down, as shares of
  * its half width there. A stretch of the line at a time, only the pixels round it are looked at: a thread is long and
  * thin. */
 function besideLimb(line: readonly Place[], widths: readonly number[]): { x: number; y: number; lean: Place }[] {
-    const nearest = new Map<string, { x: number; y: number; far: number; lean: Place }>();
+    const nearest = new Map<number, { x: number; y: number; far: number; lean: Place }>();
     for (let at = 1; at < line.length; at++) {
         const [[ax, ay], [bx, by]] = [line[at - 1]!, line[at]!];
         const [from, to] = [widths[at - 1]!, widths[at]!];
@@ -51,7 +55,7 @@ function besideLimb(line: readonly Place[], widths: readonly number[]): { x: num
                 const half = Math.max(THIN, from + (to - from) * along);
                 const [leanX, leanY] = [(offX - (bx - ax) * along) / half, (offY - (by - ay) * along) / half];
                 const far = leanX * leanX + leanY * leanY;
-                const key = `${x} ${y}`;
+                const key = y * SPAN + x;
                 if (far <= 1 && far < (nearest.get(key)?.far ?? Infinity))
                     nearest.set(key, { x, y, far, lean: [leanX, leanY] });
             }
@@ -74,10 +78,12 @@ export function pixelsOf(
             [x + more, y + more]
         ]);
     });
-    const [xs, ys] = [reach.map(([x]) => x), reach.map(([, y]) => y)];
-    const [left, top] = [Math.floor(Math.min(...xs)), Math.floor(Math.min(...ys))];
-    const [wide, high] = [Math.ceil(Math.max(...xs)) - left, Math.ceil(Math.max(...ys)) - top];
-    const dots: (Dot | undefined)[] = Array.from({ length: wide * high });
+    const bounds = boundsOf(reach);
+    const [left, top] = [Math.floor(bounds[0]), Math.floor(bounds[1])];
+    const [wide, high] = [Math.ceil(bounds[2]) - left, Math.ceil(bounds[3]) - top];
+    // Clear all over: made so at once, as each pose asks for a new one
+    const dots: (Dot | undefined)[] = [];
+    dots.length = wide * high;
     const put = (x: number, y: number, tint: Tint, step: Step) => {
         if (x >= 0 && y >= 0 && x < wide && y < high) dots[y * wide + x] = { tint, step };
     };
@@ -90,13 +96,7 @@ export function pixelsOf(
     for (const part of parts) {
         if (part.kind === 'hull') {
             const outline = part.outline.map(small);
-            const [across, down] = [outline.map(([x]) => x), outline.map(([, y]) => y)];
-            const [fromX, toX, fromY, toY] = [across, down].flatMap((all) => [Math.min(...all), Math.max(...all)]) as [
-                number,
-                number,
-                number,
-                number
-            ];
+            const [fromX, fromY, toX, toY] = boundsOf(outline);
             const [halfX, halfY] = [(toX - fromX) / 2 || 1, (toY - fromY) / 2 || 1];
             for (let y = Math.floor(fromY); y < toY; y++)
                 for (let x = Math.floor(fromX); x < toX; x++)

@@ -1,7 +1,8 @@
 // When a creature passes by, who, and with whom (src/tank/passers/visits.ts).
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../world/chance.ts';
-import { HABITS } from './habits.ts';
+import { share } from './fixture.ts';
+import { KINDS } from './habits.ts';
 import { startVisits } from './visits.ts';
 
 const SEEDS = Array.from({ length: 1500 }, (_, seed) => seed + 1);
@@ -12,7 +13,6 @@ const comes = (isPhone: boolean) =>
         const visits = startVisits(seeded(seed));
         return Array.from({ length: 8 }, () => visits.next(isPhone));
     });
-const share = <T>(list: readonly T[], is: (item: T) => boolean) => list.filter(is).length / list.length;
 /** The first three waits of a visit. */
 function waits(seed: number): number[] {
     const visits = startVisits(seeded(seed));
@@ -42,7 +42,7 @@ describe('the waits', () => {
 describe('who comes', () => {
     it('is any of the four, some more often than others on a given visit', () => {
         const kinds = comes(false).map(([first]) => first!.kind);
-        for (const kind of Object.keys(HABITS)) expect(share(kinds, (each) => each === kind)).toBeGreaterThan(0.15);
+        for (const kind of KINDS) expect(share(kinds, (each) => each === kind)).toBeGreaterThan(0.15);
         const visits = startVisits(seeded(3));
         const counts = Map.groupBy(
             Array.from({ length: 2000 }, () => visits.next(false)[0]!.kind),

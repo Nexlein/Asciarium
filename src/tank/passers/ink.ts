@@ -2,7 +2,7 @@
 // its style as any creature is (parts.ts), its stroke how far the cloud has spread. Pure: no page.
 import { drawCount, drawOne, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { near } from '../low-poly/solids.ts';
+import { ring } from '../low-poly/solids.ts';
 import type { Point } from '../low-poly/solids.ts';
 import { TURN } from './parts.ts';
 import type { Creature, Part } from './parts.ts';
@@ -15,6 +15,8 @@ const CLOUD = {
     far: [14, 58],
     rises: [4, 22],
     sides: [6, 8],
+    /** How far off its round each corner of a puff is, as a share of its size. */
+    dents: 0.14,
     /** How far off its even place round the cloud a puff is, in radians. */
     strays: [-0.4, 0.4]
 } as const;
@@ -32,17 +34,17 @@ export function inkCloud(random: Random): Creature {
     const puffs = Array.from({ length: count }, (_, at) => {
         // Round the cloud and out from its middle, none on another
         const [angle, far] = [at * GOLDEN + within(random, CLOUD.strays), within(random, CLOUD.far)];
-        const sides = drawCount(random, CLOUD.sides);
-        const turned = random() * TURN;
         return {
             tint: drawOne(random, ['under', 'body', 'seam', 'petal'] as const),
             to: [Math.cos(angle) * far, Math.sin(angle) * far * 0.8] as const,
             rises: within(random, CLOUD.rises),
             size: within(random, CLOUD.size),
             grows: within(random, CLOUD.grows),
-            edge: Array.from({ length: sides }, (__, side): Point => {
-                const turn = turned + (side / sides) * TURN;
-                return near(random, [Math.cos(turn), Math.sin(turn), 0], 0.14);
+            edge: ring(random, [0, 0, 0], {
+                across: 1,
+                sides: drawCount(random, CLOUD.sides),
+                turn: random() * TURN,
+                stray: CLOUD.dents
             })
         };
     });

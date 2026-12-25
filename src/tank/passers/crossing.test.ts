@@ -3,15 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../world/chance.ts';
 import { startCrossing } from './crossing.ts';
 import type { Crossing, Waters } from './crossing.ts';
-import { HABITS } from './habits.ts';
+import { PHONE, WIDE, share } from './fixture.ts';
+import { HABITS, KINDS } from './habits.ts';
 import type { Habit, Kind, Reaction } from './habits.ts';
 import { TURN } from './parts.ts';
 
-const KINDS = Object.keys(HABITS) as Kind[];
 const SEEDS = Array.from({ length: 60 }, (_, seed) => (seed + 1) * 7919);
-const WIDE: Waters = { width: 1440, height: 900, top: 130, bottom: 710, beyond: 170, open: true };
-const PHONE: Waters = { width: 390, height: 844, top: 430, bottom: 704, beyond: 130, open: false };
 const STEP = 1 / 20;
+/** What one leaves on its way, counted. */
+const nothingLeft = () => ({ bubbles: 0, ink: 0, dyes: 0 });
+const trailOf = (left: ReturnType<typeof nothingLeft>) => ({
+    bubble: () => left.bubbles++,
+    ink: () => left.ink++,
+    dye: () => left.dyes++
+});
+/** The visitor's finger, far off. */
+const AFAR = { x: 0, y: 0 };
 
 interface Seen {
     x: number;
@@ -21,11 +28,8 @@ interface Seen {
 }
 /** Sends one through, and what is seen of it at each step; touched each time this many seconds have gone by. */
 function send(habit: Habit, seed: number, room: Waters, touchedEvery = 0) {
-    const left = { bubbles: 0, ink: 0 };
-    const crossing = startCrossing(habit, seeded(seed), room, {
-        bubble: () => left.bubbles++,
-        ink: () => left.ink++
-    });
+    const left = nothingLeft();
+    const crossing = startCrossing(habit, seeded(seed), room, trailOf(left));
     const seen: Seen[] = [{ x: crossing.x, y: crossing.y, facing: crossing.moment.facing, speed: 0 }];
     // Ten minutes at the very most
     for (let step = 1; !crossing.isOver && step < 600 / STEP; step++) {
@@ -46,14 +50,13 @@ function send(habit: Habit, seed: number, room: Waters, touchedEvery = 0) {
 }
 const isIn = ({ x, y }: { x: number; y: number }, { width, height }: Waters) =>
     x > 0 && x < width && y > 0 && y < height;
-const share = <T>(list: readonly T[], is: (item: T) => boolean) => list.filter(is).length / list.length;
 /** Whether it left by the wall across from the one it came by. */
 const crossed = ([from, to]: readonly [Seen, Seen]) => from.x < 0 !== to.x < 0 && Math.abs(from.x - to.x) > 1440;
 /** One in the middle of its way, with this one reaction. */
 function touched(kind: Kind, reaction: Partial<Reaction>, seed = 3) {
-    const left = { bubbles: 0, ink: 0 };
+    const left = nothingLeft();
     const habit = { ...HABITS[kind], reactions: [{ weight: 1, seconds: [2, 2] as const, ...reaction }] };
-    const crossing = startCrossing(habit, seeded(seed), WIDE, { bubble: () => left.bubbles++, ink: () => left.ink++ });
+    const crossing = startCrossing(habit, seeded(seed), WIDE, trailOf(left));
     while (crossing.x < 300 || crossing.x > 1140 || crossing.y < 250 || crossing.y > 600) {
         crossing.step(STEP, WIDE);
         if (crossing.isOver) return touched(kind, reaction, seed + 1);
@@ -86,7 +89,7 @@ function stays(way: 'hurry' | 'home'): number {
 function strokes(hurry: Reaction['hurry']): number {
     const { crossing } = touched('turtle', { hurry });
     let [made, last] = [0, crossing.moment.stroke];
-    crossing.touch();
+    crossing.touch(AFAR);
     run(crossing, 1.9, () => {
         const { stroke } = crossing.moment;
         made += (stroke - last + 1) % 1;
@@ -143,7 +146,7 @@ describe.each(KINDS)('%s, on its way', (kind) => {
     it('goes head first, when it looks where it goes', () => {
         if (habit.looks !== 'ahead') return;
         for (const seed of SEEDS) {
-            const crossing = startCrossing(habit, seeded(seed), WIDE, { bubble: () => 0, ink: () => 0 });
+            const crossing = startCrossing(habit, seeded(seed), WIDE, trailOf(nothingLeft()));
             const heads: boolean[] = [];
             while (!crossing.isOver) {
                 const { x } = crossing;
@@ -160,23 +163,24 @@ describe.each(KINDS)('%s, on its way', (kind) => {
 
     it('does something when touched, not again until it is done, and then something else', () => {
         for (const seed of SEEDS.slice(0, 20)) {
-            const crossing = startCrossing(habit, seeded(seed), WIDE, { bubble: () => 0, ink: () => 0 });
+            const crossing = startCrossing(habit, seeded(seed), WIDE, trailOf(nothingLeft()));
             run(crossing, 3);
-            expect(crossing.touch()).toBe(true);
-            expect(crossing.touch()).toBe(false);
+            expect(crossing.touch(AFAR)).toBe(true);
+            expect(crossing.touch(AFAR)).toBe(false);
             run(crossing, 5);
-            expect(crossing.isOver || crossing.touch()).toBe(true);
+            expect(crossing.isOver || crossing.touch(AFAR)).toBe(true);
         }
         // Two it tells apart by their length, the first much the likelier: never twice running
         const reactions = [
             { weight: 1000, seconds: [1, 1], dye: true },
             { weight: 1, seconds: [1, 1] }
         ] as const;
-        const crossing = startCrossing({ ...habit, reactions }, seeded(4), WIDE, { bubble: () => 0, ink: () => 0 });
+        const left = nothingLeft();
+        const crossing = startCrossing({ ...habit, reactions }, seeded(4), WIDE, trailOf(left));
         const dyes = Array.from({ length: 6 }, () => {
-            crossing.touch();
+            crossing.touch(AFAR);
             run(crossing, 1.2);
-            return crossing.dyes;
+            return left.dyes;
         });
         expect(dyes).toEqual([1, 1, 2, 2, 3, 3]);
     });
@@ -185,18 +189,18 @@ describe.each(KINDS)('%s, on its way', (kind) => {
 describe('what a creature does when touched', () => {
     it('lets out its bubbles one after another, and its ink at once', () => {
         const { crossing, left } = touched('octopus', { bubbles: [4, 4], ink: true });
-        crossing.touch();
-        expect(left).toEqual({ bubbles: 0, ink: 1 });
+        crossing.touch(AFAR);
+        expect(left).toEqual({ bubbles: 0, ink: 1, dyes: 0 });
         run(crossing, 1);
         expect(left.bubbles).toBeGreaterThan(0);
         expect(left.bubbles).toBeLessThan(4);
         run(crossing, 1.5);
-        expect(left).toEqual({ bubbles: 4, ink: 1 });
+        expect(left).toEqual({ bubbles: 4, ink: 1, dyes: 0 });
     });
 
     it('lights up as many times as drawn, then is as before', () => {
         const { crossing } = touched('turtle', { glow: [3, 3] });
-        crossing.touch();
+        crossing.touch(AFAR);
         const glows: number[] = [];
         run(crossing, 2.2, () => glows.push(crossing.glow));
         const peaks = glows.filter(
@@ -209,7 +213,7 @@ describe('what a creature does when touched', () => {
     it('turns all the way round, and ends as it was', () => {
         const { crossing } = touched('octopus', { spins: [1, 1] });
         const { tilt } = crossing.moment;
-        crossing.touch();
+        crossing.touch(AFAR);
         const tilts: number[] = [];
         run(crossing, 1.95, () => tilts.push(Math.abs(crossing.moment.tilt - tilt)));
         expect(Math.max(...tilts)).toBeGreaterThan(TURN * 0.8);
@@ -225,7 +229,7 @@ describe('what a creature does when touched', () => {
         expect(crossing.x).toBeLessThan(x - 60);
         for (const seed of SEEDS.slice(0, 20)) {
             const { crossing: down } = touched('turtle', { dash: { pace: [8, 8], way: 'down' } }, seed);
-            down.touch();
+            down.touch(AFAR);
             run(down, 2);
             expect(down.y).toBeLessThan(WIDE.bottom + 120);
         }
@@ -236,7 +240,7 @@ describe('what a creature does when touched', () => {
             const { crossing } = touched('shrimp', { dash: { pace: [6, 6], way: 'back' } }, seed);
             const { x, moment } = crossing;
             const { facing } = moment;
-            crossing.touch();
+            crossing.touch(AFAR);
             run(crossing, 0.3);
             expect((crossing.x - x) * Math.sign(facing), `seed ${seed}`).toBeLessThan(-10);
         }

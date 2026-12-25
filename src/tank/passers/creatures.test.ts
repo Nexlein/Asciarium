@@ -1,15 +1,11 @@
 // The four creatures that pass by, at every moment of their swim, whatever they are drawn in.
 import { describe, expect, it } from 'vitest';
-import type { Place } from '../low-poly/solids.ts';
 import { seeded } from '../world/chance.ts';
-import { jellyfish } from './jellyfish.ts';
+import { CREATURES } from './fixture.ts';
 import { octopus } from './octopus.ts';
-import { MIDWAY } from './parts.ts';
+import { MIDWAY, placesOf } from './parts.ts';
 import type { Moment, Part, Posture } from './parts.ts';
-import { shrimp } from './shrimp.ts';
-import { turtle } from './turtle.ts';
 
-const CREATURES = Object.entries({ octopus, shrimp, jellyfish, turtle });
 const SEEDS = Array.from({ length: 120 }, (_, seed) => seed + 1);
 const AT_REST: Moment = { ...MIDWAY, stroke: 0 };
 /** As far as a creature holds itself, each way and together (habits.ts); its tilt turns it whole (whole.test.ts). */
@@ -23,12 +19,6 @@ const POSTURES: Partial<Posture>[] = [
     { spread: 1, lean: -1, tuck: 1 }
 ];
 
-/** The places a part goes through. */
-const placesOf = (parts: readonly Part[]): Place[] =>
-    parts.flatMap((part): Place[] => {
-        if (part.kind === 'hull') return part.outline.map(([x, y]): Place => [x, y]);
-        return part.kind === 'limb' ? [...part.line] : [part.at];
-    });
 /** What a part is, wherever it is. */
 const shapeOf = (parts: readonly Part[]) =>
     parts.map((part) => [part.kind, 'tint' in part ? part.tint : part.look, placesOf([part]).length]);
