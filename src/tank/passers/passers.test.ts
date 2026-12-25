@@ -316,7 +316,9 @@ describe('the creatures that pass by', { timeout: 15_000 }, () => {
                 passers.touch(real(creature!), 0, 0);
                 passers.frame(FRAME);
             }
-            return nightOf(creature!).every((colour) => !before.includes(colour));
+            const after = nightOf(creature!);
+            expect(after).not.toHaveLength(0);
+            return after.every((colour) => !before.includes(colour));
         });
         expect(changed).not.toHaveLength(0);
     });
