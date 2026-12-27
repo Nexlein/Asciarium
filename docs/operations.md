@@ -146,7 +146,7 @@ A fish's number is public, and so are the latest ids (`/api/fish`): check that t
     - its number and id on a removal record; the number stays taken;
     - for a day at most: its reports on other fish, and its count of link changes (`limit:links:fish:<day>:<id>`, `server/limits.ts`);
     - in the edge's copies of the list, of its page and of its picture: about a minute, up to a day while the store fails (`LIST_CACHE` in `server/rules.ts`);
-    - wherever its link was shared (LinkedIn, WhatsApp and others): the network's own copy of its picture, name and number, which only that network can take down ([ADR 0079](adr/0079-a-picture-for-each-fish-s-link.md));
+    - wherever its link was shared (LinkedIn, WhatsApp and others): the network's own copy of its picture, name and number, which the site cannot take down: whoever shared the link can delete their post ([ADR 0079](adr/0079-a-picture-for-each-fish-s-link.md));
     - their cookie, which names a deleted fish: that browser makes no new fish while it lasts.
 4. If they insist that the number and id go too ([ADR 0061](adr/0061-the-right-to-object-set-apart.md)), after step 3:
     - Upstash console → the database → CLI: `DEL fish:<id>`. That browser may then make a new fish; the number is never given again;

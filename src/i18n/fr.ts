@@ -221,7 +221,7 @@ export const fr: Dictionary = {
                 meta: "public · jusqu'à sa suppression",
                 what: "Son nom, ses formes, ses couleurs, sa taille, son numéro, son identifiant, ainsi que la date et l'heure de sa création. Rien ne vous oblige à en créer un.",
                 after: "Une fois supprimé, son numéro et son identifiant restent tant que l'aquarium existe\u00a0: ce numéro n'est jamais redonné, et votre navigateur sait alors que son poisson n'est plus là. Le poisson peut encore apparaître une minute environ à qui ouvre la page, plus longtemps si la base est en panne, et jusqu'au rechargement sur une page déjà ouverte. Vos signalements et votre cookie restent le temps indiqué plus bas, et le compteur de modifications de liens de votre poisson, un jour au plus.",
-                shared: 'Un lien vers votre poisson montre son image, son nom et son numéro là où il est partagé. LinkedIn, WhatsApp et les autres en gardent leur propre copie\u00a0: elle peut y rester une fois votre poisson supprimé, et eux seuls peuvent la retirer.'
+                shared: 'Un lien vers votre poisson montre son image, son nom et son numéro là où il est partagé. LinkedIn, WhatsApp et les autres en gardent leur propre copie\u00a0: elle peut y rester une fois votre poisson supprimé, et Asciarium ne peut pas la retirer.'
             },
             links: {
                 item: 'Ses liens',

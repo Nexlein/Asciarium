@@ -31,6 +31,6 @@ Not chosen:
 
 - A new part of a fish, or a change to the owner's fish, to Midnight's water or to the font, needs `npm run media:fish` ([recipes](../recipes.md#add-a-shape-to-a-part)). The tests fail for a part or a colour; the owner's fish and the water are looked at.
 - The day is in UTC, one picture for everyone: near midnight it may differ by one from the card's, which is the visitor's.
-- Asciarium stores no picture, but a network keeps its own copy: a fish removed may stay visible there. The legal page says so.
+- Asciarium stores no picture, but a network keeps its own copy: a fish removed may stay visible there. The legal page says so, in words the owner signed off on 2026-12-27.
 - Someone who asks for many pictures costs the function more than with pages: the network's count bounds it, then the firewall's rule ([owner setup](../operations.md#owner-setup), row 7).
 - Tests: `server/picture/draw.test.ts` (the sheets hold every character, the picture to the pixel), `server/picture/png.test.ts`, `server/fish-page.test.ts` (the tags, each fallback), `tests/tokens.test.ts` (the colours), `tests/api.test.ts` (the addresses, the files beside the function), `e2e/api.spec.ts` (each engine opens it).

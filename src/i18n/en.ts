@@ -247,7 +247,7 @@ export const en = {
                 meta: 'public · until removed',
                 what: 'Its name, shapes, colours, size, number, identifier, and the date and time it was made. Making a fish is up to you.',
                 after: "Once it is removed, its number and identifier stay for as long as the tank runs: the number is never given again, and your browser learns its fish is gone. Visitors who open the page may still see it for about a minute, longer if the store is down, and a page already open may show it until it is reloaded. Your reports and your cookie stay as long as their rows below say, and your fish's count of link changes, a day at most.",
-                shared: 'A link to your fish shows its picture, name and number wherever it is shared. LinkedIn, WhatsApp and others keep their own copy: it may stay there once your fish is removed, and only they can take it down.'
+                shared: 'A link to your fish shows its picture, name and number wherever it is shared. LinkedIn, WhatsApp and others keep their own copy: it may stay there once your fish is removed, and Asciarium cannot take it down.'
             },
             links: {
                 item: 'Its links',
