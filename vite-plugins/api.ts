@@ -1,20 +1,26 @@
 // The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this
-// plugin answers /api/* through the same table as `api/index.ts` (server/router.ts), with one memory store per server
-// (the preview's filled with fish for Lighthouse when `PREVIEW_FISH` asks) and the fixed test keys
-// ([ADR 0011](../docs/adr/0011-environments-and-local-api.md)). The cookie is `fish` without Secure: WebKit refuses a
-// Secure cookie on http://localhost, and the `__Host-` prefix needs Secure. Writes come only from the addresses Vite
-// prints; the client's address comes from the connection, as Vercel takes it, whatever the request claims.
+// plugin answers /api/* through the same table as `api/index.ts` (server/router.ts), and a fish's page as it does
+// (server/fish-page.ts), with one memory store per server (the preview's filled with fish for Lighthouse when
+// `PREVIEW_FISH` asks) and the fixed test keys ([ADR 0011](../docs/adr/0011-environments-and-local-api.md)). The
+// cookie is `fish` without Secure: WebKit refuses a Secure cookie on http://localhost, and the `__Host-` prefix needs
+// Secure. Writes come only from the addresses Vite prints; the client's address comes from the connection, as Vercel
+// takes it, whatever the request claims.
 import { readFileSync } from 'node:fs';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite';
+import type { Home } from '../server/fish-page.ts';
+import { answerFishPage, builtHome } from '../server/fish-page.ts';
 import { InstanceLimit } from '../server/instance-limit.ts';
 import { answer } from '../server/router.ts';
 import type { SettingsResult } from '../server/settings.ts';
 import { testSettings } from '../server/settings.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import type { Backup } from '../server/store/store.ts';
+import { fishOnPage } from '../src/core/fish-page.ts';
+import { localizedPath } from '../src/core/lang.ts';
 import { latest } from '../tests/fixtures.ts';
+import { devPage, pageForPath } from './pages.ts';
 
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
     headers: { source: string; headers: { key: string; value: string }[] }[];
@@ -43,9 +49,10 @@ function toRequest(req: IncomingMessage & { originalUrl?: string }): Request {
     return new Request(new URL(req.originalUrl ?? req.url ?? '/', 'http://localhost'), init);
 }
 
-async function send(res: ServerResponse, response: Response): Promise<void> {
+/** The answer, its own headers over these. */
+async function send(res: ServerResponse, response: Response, under: OutgoingHttpHeaders): Promise<void> {
     res.statusCode = response.status;
-    for (const [key, value] of Object.entries(API_HEADERS)) res.setHeader(key, value);
+    for (const [key, value] of Object.entries(under)) if (value !== undefined) res.setHeader(key, value);
     for (const [name, value] of response.headers) if (name !== 'set-cookie') res.setHeader(name, value);
     const cookies = response.headers.getSetCookie();
     if (cookies.length > 0) res.setHeader('Set-Cookie', cookies);
@@ -56,16 +63,19 @@ async function send(res: ServerResponse, response: Response): Promise<void> {
  * no command ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)). */
 const UNCOUNTED = new InstanceLimit({ perAddressDay: Infinity, perBlockDay: Infinity, networksKept: 0 });
 
-/** Connect middleware: /api/* answered by the routes, anything else passed on. */
-export function apiMiddleware(settings: () => SettingsResult) {
+/** Connect middleware: /api/* answered by the routes, a fish's page made from `home` and sent with the server's
+ * headers for a page, anything else passed on. */
+export function apiMiddleware(settings: () => SettingsResult, home: Home, pageHeaders: OutgoingHttpHeaders = {}) {
+    const api = (request: Request) => answer(request, settings, UNCOUNTED);
     return (req: IncomingMessage & { originalUrl?: string }, res: ServerResponse, next: (error?: unknown) => void) => {
         const path = (req.originalUrl ?? req.url ?? '').split('?')[0] ?? '';
-        if (!path.startsWith('/api/')) {
+        const isPage = fishOnPage(path) !== undefined;
+        if (!isPage && !path.startsWith('/api/')) {
             next();
             return;
         }
-        answer(toRequest(req), settings, UNCOUNTED)
-            .then((response) => send(res, response))
+        (isPage ? answerFishPage(toRequest(req), home, api) : api(toRequest(req)))
+            .then((response) => send(res, response, isPage ? pageHeaders : API_HEADERS))
             .catch(next);
     };
 }
@@ -109,10 +119,15 @@ export function localApi(): Plugin {
     return {
         name: 'asciarium:local-api',
         configureServer(server) {
-            server.middlewares.use(apiMiddleware(localSettings(server)));
+            const home: Home = (lang) => {
+                const path = localizedPath('/', lang);
+                return devPage(server, pageForPath(path)!, path);
+            };
+            server.middlewares.use(apiMiddleware(localSettings(server), home));
         },
         configurePreviewServer(server) {
-            server.middlewares.use(apiMiddleware(localSettings(server, previewFish(process.env.PREVIEW_FISH))));
+            const settings = localSettings(server, previewFish(process.env.PREVIEW_FISH));
+            server.middlewares.use(apiMiddleware(settings, builtHome, server.config.preview.headers));
         }
     };
 }

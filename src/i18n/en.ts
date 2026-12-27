@@ -189,6 +189,10 @@ export const en = {
     page: {
         title: 'Asciarium · nexlein.dev',
         description: 'A shared ASCII aquarium: every visitor adds one fish, and everyone watches them swim.',
+        /** A fish's page, in its tab and in the preview of a link to it (server/fish-page.ts). */
+        fishTitle: '{name} {number} · Asciarium',
+        fishDescription:
+            '{name} swims in a shared ASCII aquarium: every visitor adds one fish, and everyone watches them swim.',
         shareImageAlt: 'ASCII fish of many colours swimming in a dark aquarium, under the word Asciarium.',
         intro: 'One fish per visitor, all swimming together.',
         noScript: 'The fish need JavaScript to swim.',

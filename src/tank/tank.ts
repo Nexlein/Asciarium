@@ -141,7 +141,7 @@ export function startTank(): void {
     // The fish, once the list is in
     let school: School | undefined;
     // The fish the page's link names: held for the visitor once it swims in sight (attention.ts)
-    const asked = linkedNumber(location.search);
+    const asked = linkedNumber(location);
     // The page arrives from above the water, under a sky of the visitor's hour; its weather holds under the water for
     // the visit, in the light coming down. Landed early, the fish still to come are in at once
     const sky = planSky(new Date(), Math.random, screen());

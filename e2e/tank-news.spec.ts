@@ -65,7 +65,7 @@ test('a fish made elsewhere comes in by itself, its name under it for a while; o
 test('a link taken off leaves the card that is open, which stays', async ({ page }) => {
     const plain = ordinary(8);
     const withLink = plain.map((fish) => (fish.number === 3 ? { ...fish, links: { github: 'nemo' } } : fish));
-    const { list, asked } = await open(page, withLink, '/?fish=3');
+    const { list, asked } = await open(page, withLink, '/fish/3');
     const link = page.locator('.card .fish-link');
     await playUntil(page, () => link.count(), 1, 15);
     list.fish = plain;
@@ -119,7 +119,7 @@ test('nothing is asked while the list is open, nor while the tank is held still;
 });
 
 test("the owner's fish renamed meanwhile swims on under its new name, on its card and under it", async ({ page }) => {
-    const { list } = await open(page, [...ordinary(3), OWNERS], '/?fish=0');
+    const { list } = await open(page, [...ordinary(3), OWNERS], '/fish/0');
     const names = page.locator('.tank .fish-owner, .card .card-name');
     await playUntil(page, () => names.count(), 2, 15);
     await expect(names).toContainText([OWNERS.name, OWNERS.name]);

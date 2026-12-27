@@ -49,7 +49,7 @@ export function listFish(): Route {
     };
 }
 
-/** The swimming fish a page's address names by its number (`?fish=42`). A hidden, removed or unknown fish is not found,
+/** The swimming fish a page's address names by its number (`/fish/42`). A hidden, removed or unknown fish is not found,
  * all three alike: nothing tells a hidden fish from one never made. Only a number as an address writes it costs a
  * store call, and the edge keeps either answer apart for each number. */
 export async function findFish(request: Request, settings: Settings): Promise<Response> {

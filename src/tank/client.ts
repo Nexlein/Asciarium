@@ -67,8 +67,9 @@ export interface Catch {
     /** The visitor's own fish, when its answer is later than the fish (`EXTRA_WAIT`): the same request, still on its
      * way; undefined when it cannot be had. */
     meLater?: Promise<Me | undefined>;
-    /** The fish the page's link names (`?fish=`): that fish, `missing` when none swims with its number (hidden,
-     * removed or never made); undefined when the page asks for none, or its answer cannot be had or is late. */
+    /** The fish the page's link names (card/fish-link.ts): that fish, `missing` when none swims with its number
+     * (hidden, removed or never made); undefined when the page asks for none, or its answer cannot be had or is
+     * late. */
     linked?: Fish | 'missing' | undefined;
 }
 

@@ -9,7 +9,7 @@ import type { shareParts } from './share-button.ts';
 vi.mock('./pill.ts', () => ({ showIcon: vi.fn() }));
 
 const BULLE = { name: 'Bulle', number: 43 };
-const LINK = 'https://asciarium.nexlein.dev/?fish=43';
+const LINK = 'https://asciarium.nexlein.dev/fish/43';
 
 /** The visitor's pointer, a finger or not; what the browser's menu does with what it is given; what was copied. */
 let finger: boolean;
@@ -21,7 +21,7 @@ beforeEach(() => {
     share = vi.fn(() => Promise.resolve());
     copied = [];
     vi.stubGlobal('window', { matchMedia: () => ({ matches: finger }), setTimeout, clearTimeout });
-    vi.stubGlobal('location', { origin: 'https://asciarium.nexlein.dev', pathname: '/' });
+    vi.stubGlobal('location', { origin: 'https://asciarium.nexlein.dev' });
     vi.stubGlobal('navigator', {
         canShare: () => true,
         share,

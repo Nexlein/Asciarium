@@ -14,12 +14,13 @@ import type { SettingsResult } from '../server/settings.ts';
 import { testSettings } from '../server/settings.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import { apiMiddleware, localApi, previewFish, vercelHeaders } from './api.ts';
-import { NEMO } from '../tests/fixtures.ts';
+import { NEMO, newFish } from '../tests/fixtures.ts';
 
 let site = '';
 let settings: Extract<SettingsResult, { ok: true }>['settings'];
+const home = (lang: string) => Promise.resolve(`<title>The home, ${lang}</title>`);
 const server = createServer((req, res) => {
-    apiMiddleware(() => ({ ok: true, settings }))(req, res, () => {
+    apiMiddleware(() => ({ ok: true, settings }), home, { 'X-Frame-Options': 'DENY' })(req, res, () => {
         res.statusCode = 299;
         res.end('next');
     });
@@ -121,9 +122,18 @@ describe('the local API', () => {
         expect(await put.text()).toBe('');
     });
 
-    it('passes anything outside /api on to Vite', async () => {
-        expect((await fetch(`${site}/`)).status).toBe(299);
-        expect((await fetch(`${site}/apix`)).status).toBe(299);
+    it("answers a fish's page as the function does, with the server's headers for a page and none of /api's", async () => {
+        await settings.store.create(newFish());
+        const page = await fetch(`${site}/fr/fish/0`);
+        expect(await page.text()).toBe('<title>Nemo n°\u00a00 · Asciarium</title>');
+        expect(page.headers.get('x-frame-options')).toBe('DENY');
+        expect(page.headers.get('cross-origin-resource-policy')).toBeNull();
+        expect(await (await fetch(`${site}/fish/99`)).text()).toBe('<title>The home, en</title>');
+    });
+
+    it("passes anything outside /api and the fish's pages on to Vite", async () => {
+        for (const path of ['/', '/apix', '/fish/', '/fish/042'])
+            expect((await fetch(`${site}${path}`)).status, path).toBe(299);
     });
 });
 
@@ -134,7 +144,8 @@ async function listed(kind: 'configureServer' | 'configurePreviewServer', env: R
     let middleware: Middleware | undefined;
     const fake = {
         middlewares: { use: (handler: Middleware) => (middleware = handler) },
-        resolvedUrls: { local: ['http://localhost:4180/'], network: [] }
+        resolvedUrls: { local: ['http://localhost:4180/'], network: [] },
+        config: { preview: {} }
     } as unknown as ViteDevServer & PreviewServer;
     for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
     const hook = localApi()[kind] as (server: ViteDevServer & PreviewServer) => void;

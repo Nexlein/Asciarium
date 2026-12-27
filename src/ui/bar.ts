@@ -1,6 +1,8 @@
 // The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language
 // link, the theme buttons (one per theme, src/ui/themes.ts) and the pause are real HTML before any script runs. This
 // adds what they do, as the portfolio's nav does (src/components/Nav/Nav.ts there).
+import { fishOnPage, fishPage } from '../core/fish-page.ts';
+import { langOf } from '../core/lang.ts';
 import { motionPaused, pauseMotion, storedPause } from './motion.ts';
 import { withStorage } from './storage.ts';
 import type { Theme } from './themes.ts';
@@ -27,9 +29,12 @@ export function initBar(): void {
     const root = document.documentElement;
 
     const langLink = bar.querySelector<HTMLAnchorElement>('.bar-lang');
-    // The build wrote the other language's page alone: the address's query goes with it, as the head script's redirect
-    // keeps it, so a link to a fish (?fish=, docs/adr/0039-a-link-to-a-fish.md) brings that fish in either language
+    // The build wrote the other language's page alone: the address's query goes with it, and a fish's page leads to
+    // that fish's in the other language (docs/adr/0078-a-page-of-its-own-for-each-fish.md), as the head script's
+    // redirect keeps both
     if (langLink && location.search) langLink.search = location.search;
+    const fish = fishOnPage(location.pathname);
+    if (langLink && fish !== undefined) langLink.pathname = fishPage(fish, langOf(langLink.hreflang));
     langLink?.addEventListener('click', () => {
         withStorage((storage) => storage.setItem(LANG_KEY, langLink.hreflang));
     });

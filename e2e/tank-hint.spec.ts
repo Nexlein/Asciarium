@@ -117,7 +117,7 @@ test('waits while a link’s fish is held for the visitor, and shows once it is 
     const fish = named();
     await answer(page, { fish });
     await answerFound(page, fish);
-    await page.goto('/?fish=3');
+    await page.goto('/fish/3');
     await expect(page.locator('.intro-linked')).toHaveText('Here is Ada, #3.');
     await expect(page.locator('.tank')).toHaveClass(/arrived/);
     await expect(hint(page)).toBeHidden();

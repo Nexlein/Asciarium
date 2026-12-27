@@ -17,9 +17,8 @@ function guard(): void {
 let pageshow: (event: { persisted: boolean }) => void = () => undefined;
 const ignore = () => undefined;
 
-/** Opens a page in `theme`, paused or not, as the head script drew it, at an address with this query, and runs the bar
- * on it. */
-function open(theme: string, paused: boolean, search = '') {
+/** Opens a page in `theme`, paused or not, as the head script drew it, at this address, and runs the bar on it. */
+function open(theme: string, paused: boolean, address = '/') {
     const classes = new Set(paused ? ['still'] : []);
     const root = {
         dataset: { theme } as Record<string, string | undefined>,
@@ -49,7 +48,7 @@ function open(theme: string, paused: boolean, search = '') {
         querySelectorAll: () => []
     });
     const fired: string[] = [];
-    vi.stubGlobal('location', { search });
+    vi.stubGlobal('location', new URL(address, 'https://asciarium.nexlein.dev'));
     vi.stubGlobal('window', {
         matchMedia: () => ({ matches: false, addEventListener: ignore }),
         addEventListener: (type: string, listener: typeof pageshow) => {
@@ -140,11 +139,15 @@ describe('the bar, when the back button restores a page', () => {
 });
 
 describe('the language link', () => {
-    it("keeps the address's query, so a link to a fish brings it in the other language too", () => {
-        expect(open('midnight', false, '?fish=42').lang()).toBe('https://asciarium.nexlein.dev/fr/?fish=42');
+    it("keeps the address's query, and leads from a fish's page to that fish's in the other language", () => {
+        expect(open('midnight', false, '/?fish=42').lang()).toBe('https://asciarium.nexlein.dev/fr/?fish=42');
+        expect(open('midnight', false, '/fish/42?from=x').lang()).toBe(
+            'https://asciarium.nexlein.dev/fr/fish/42?from=x'
+        );
     });
 
-    it('stays as the build wrote it on an address without one', () => {
-        expect(open('midnight', false).lang()).toBe('https://asciarium.nexlein.dev/fr/');
+    it('stays as the build wrote it on any other address', () => {
+        for (const address of ['/', '/legal.html', '/fish/', '/fish/042', '/nowhere'])
+            expect(open('midnight', false, address).lang(), address).toBe('https://asciarium.nexlein.dev/fr/');
     });
 });

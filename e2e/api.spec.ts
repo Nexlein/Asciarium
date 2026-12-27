@@ -1,5 +1,6 @@
 // The API as the page will call it, served by `vite preview` through the local API plugin (vite-plugins/api.ts): each
 // engine keeps the `fish` cookie on http://localhost, sends it back, and never shows it to page scripts.
+import type { Created } from '../shared/api.ts';
 import { TOKEN_MIN_AGE_MS } from '../shared/api.ts';
 import { NEMO } from '../tests/fixtures.ts';
 import { expect, test } from './fixtures.ts';
@@ -34,7 +35,11 @@ test('a visitor makes a fish and finds it again, with the cookie this engine kee
     );
     expect(result.health).toEqual({ status: 'ok' });
     expect(result.status, JSON.stringify(result.created)).toBe(201);
-    const { fish } = result.created as { fish: unknown };
+    const { fish } = result.created as Created;
     expect(result.me).toEqual({ status: 'swimming', fish });
     expect(result.cookies).toBe('');
+    // Its own page, under its name (server/fish-page.ts)
+    await page.goto(`/fish/${fish.number}`);
+    await expect(page).toHaveTitle(`Nemo #${fish.number} · Asciarium`);
+    await expect(page.locator('.intro-linked')).toHaveText(`Here is Nemo, #${fish.number}.`);
 });
