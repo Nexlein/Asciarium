@@ -3,9 +3,10 @@ name: Uptime check
 # Fails (GitHub then emails you about the failed scheduled run, naming the job) when production is down or broken: the
 # page does not answer, the functions or the store stop, the tank's list does not answer or holds no fish (a database
 # emptied, or another one connected by mistake: the next fish made would be #0, the owner's, while the health says ok),
-# or an unknown address is no longer a 404. A fish that waits for moderation fails the second job only, so an outage
-# never hides behind a moderation alert. Scheduled workflows run from the default branch. Run it by hand from the
-# Actions tab to test it.
+# the page or the picture of that fish is not its own (the function lost its files, which no test can see: every shared
+# link would show nothing), or an unknown address is no longer a 404. A fish that waits for moderation fails the second
+# job only, so an outage never hides behind a moderation alert. Scheduled workflows run from the default branch. Run it
+# by hand from the Actions tab to test it.
 #
 # GitHub turns scheduled workflows off after 60 days without repository activity (public repositories): after a quiet
 # spell, this check may have stopped. The Actions tab shows it, and turns it back on.
@@ -44,6 +45,9 @@ jobs:
                   case "$list" in '{"fish":[{'*) echo "ok    /api/fish lists the fish" ;; *) echo "::error::/api/fish: ${list:0:200}"; fail=1 ;; esac
                   body=$(curl --silent --max-time 20 "$SITE/" || true)
                   case "$body" in *'asciarium'*) echo "ok    the page names Asciarium" ;; *) echo "::error::the page does not name Asciarium"; fail=1 ;; esac
+                  fish=$(curl --silent --max-time 20 "$SITE/fish/0" || true)
+                  case "$fish" in *'#0 · Asciarium</title>'*) echo "ok    /fish/0 has its fish's title" ;; *) echo "::error::/fish/0 does not have its fish's title"; fail=1 ;; esac
+                  expect "/fish/0.png is a picture" "200 image/png" "$(status --write-out '%{http_code} %{content_type}' "$SITE/fish/0.png")"
                   exit $fail
 
     moderation:

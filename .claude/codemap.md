@@ -123,7 +123,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cookie.test.ts, fish-page.test.ts, form-token.test.ts, http.test.ts, instance-limit.test.ts, limits.test.ts, links.test.ts, network.test.ts, router.test.ts, rules.test.ts, serve.test.ts, settings.test.ts, words.test.ts
 
 ## server/picture
-- **draw.ts** (193) — The picture of a fish, for the networks and messages that show a link to it ([ADR 0079](../../docs/adr/0079-a-picture-for-each-fish-s-lin...
+- **draw.ts** (198) — The picture of a fish, for the networks and messages that show a link to it ([ADR 0079](../../docs/adr/0079-a-picture-for-each-fish-s-lin...
   - exports: MIDNIGHT, drawPicture
   - → shared/fish, shared/owner, core/lang, tank/card/postcard, tank/draw/chroma, tank/words, tank/world/chance, tank/world/mix, server/picture/png, server/picture/sheets
   - ← scripts/fish-picture, server/fish-page
@@ -417,7 +417,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: linkList
   - → shared/links, core/lang, i18n/dictionaries, tank/card/facts
   - ← tank/card/card, tank/list/list
-- **postcard.ts** (98) — A fish's picture to download (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the size of a share p...
+- **postcard.ts** (99) — A fish's picture to download (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the size of a share p...
   - exports: POSTCARD, MONO_BASELINE, LAYOUT, TAG, Bubble, bubbles, fileName
   - → shared/name, core/share-image, tank/world/chance, tank/world/glyphs, tank/world/mix
   - ← scripts/clips, scripts/fish-picture, server/picture/draw, tank/card/bubble-picture, tank/card/download, tank/card/king-picture
