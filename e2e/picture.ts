@@ -1,7 +1,7 @@
 // The tank held still for a picture, the same on every run: fish of every kind, the theme set and the page's random
 // fixed before any script, then a wait until the fish swim and the fonts are in. Shared by the visual tests
-// (visual.spec.ts) and the share previews (scripts/brand-images.ts), whose contexts reduce motion: nothing then moves
-// by itself.
+// (visual.spec.ts), the share previews (scripts/brand-images.ts) and the sheets of a fish's picture
+// (scripts/fish-picture.ts), whose contexts reduce motion: nothing then moves by itself.
 import type { Page } from '@playwright/test';
 import type { Fish, FishParts } from '../shared/fish.ts';
 import { HUE_MAX } from '../shared/fish.ts';

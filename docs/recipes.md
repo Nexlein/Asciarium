@@ -24,7 +24,8 @@ A shape in a part's list (a tail, a body, an eye, a size). A list only grows, at
 1. `shared/fish.ts`: the shape at the end of its list (`TAILS`, `BODIES`, `EYES`, `SIZES`).
 2. `src/i18n/en.ts` and `fr.ts`: its name. Run `npx prettier --write` on both: a long line wraps.
 3. `shared/fish.test.ts`: the number of shapes.
-4. `docs/design.md`: the two parts tables (shapes, then read as), the count under them and the widest fish.
+4. `npm run media:fish`, for the picture a link shows: look at `server/picture/parts.png` and `docs/media/fish-link.png`, commit what changed.
+5. `docs/design.md`: the two parts tables (shapes, then read as), the count under them and the widest fish.
 
 The maker, `drawnText` and `tests/fixtures.ts` read the lists. A shape that makes the widest fish wider needs more:
 
@@ -42,7 +43,7 @@ A part (a fin) with its own list. A stored fish and the backups (`server/store/b
 
 1. `shared/fish.ts`: the list, its type in `FishParts`, its entry in `SHAPES`; in `COLOURED` too if it takes a colour. `readParts` reads it with a default, as `{ fin: DEFAULT, ...fields }` before its check over `SHAPED`.
 2. `src/i18n/en.ts` and `fr.ts`: the part's name and each shape's name.
-3. `src/tank/maker/maker-fields.ts` (its group in the pane), `drawnText` in `src/tank/words.ts`, `fishSegments` in `shared/fish.ts` (where it is drawn).
+3. `src/tank/maker/maker-fields.ts` (its group in the pane), `drawnText` in `src/tank/words.ts`, `fishSegments` in `shared/fish.ts` (where it is drawn); then `npm run media:fish`, for the picture a link shows.
 4. `tests/fixtures.ts`: the part on each fish; `docs/design.md`: the parts tables and the count.
 
 | Fails until done                    | Why                                                                    |

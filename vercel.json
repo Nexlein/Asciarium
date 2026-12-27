@@ -20,13 +20,13 @@
             "destination": "/api"
         },
         {
-            "source": "/(fish|fr/fish)/(0|[1-9]\\d{0,9})",
+            "source": "/(fish|fr/fish)/(0|[1-9]\\d{0,9})(\\.png)?",
             "destination": "/api"
         }
     ],
     "functions": {
         "api/index.ts": {
-            "includeFiles": "dist/{index.html,fr/index.html}"
+            "includeFiles": "{dist/index.html,dist/fr/index.html,server/picture/*.png}"
         }
     },
     "headers": [

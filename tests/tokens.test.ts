@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HUE_MAX } from '../shared/fish.ts';
+import { MIDNIGHT } from '../server/picture/draw.ts';
 import { bounds } from '../src/tank/bounds.ts';
 import { vividChroma } from '../src/tank/draw/chroma.ts';
 import { MONO } from '../src/tank/world/glyphs.ts';
@@ -517,6 +518,26 @@ describe('themes', () => {
             expect(failing).toEqual([]);
         }
     );
+});
+
+describe("the picture a fish's link shows", () => {
+    it("is drawn in Midnight's colours, as the page works them out", () => {
+        const tokens = block("[data-theme='midnight']");
+        for (const [colour, token] of [
+            [MIDNIGHT.ink, '--ink'],
+            [MIDNIGHT.onWater, '--on-water'],
+            [MIDNIGHT.gold, '--gold'],
+            [MIDNIGHT.goldInk, '--gold-ink']
+        ] as const)
+            expect(
+                encode(evaluate(`var(${token})`, tokens)).map((channel) => Math.round(channel * 255)),
+                token
+            ).toEqual(colour);
+        expect([tokens['--fish-l'], tokens['--fish-vivid']].map(Number)).toEqual([
+            MIDNIGHT.fish.lightness,
+            MIDNIGHT.fish.vivid
+        ]);
+    });
 });
 
 describe('motion', () => {

@@ -1,6 +1,6 @@
 # ADR 0073: Share the fish just made
 
-- Status: Accepted
+- Status: Superseded by [ADR 0079](0079-a-picture-for-each-fish-s-link.md), partly: the picture the link shows
 - Date: 2026-12-24
 - Links: [ADR 0022](0022-make-a-fish-in-the-page.md), [ADR 0039](0039-a-link-to-a-fish.md)
 

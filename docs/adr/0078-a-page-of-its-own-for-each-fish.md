@@ -1,6 +1,6 @@
 # ADR 0078: A page of its own for each fish
 
-- Status: Accepted
+- Status: Superseded by [ADR 0079](0079-a-picture-for-each-fish-s-link.md), partly: the picture
 - Date: 2026-12-27
 - Links: supersedes [ADR 0039](0039-a-link-to-a-fish.md), partly; [ADR 0011](0011-environments-and-local-api.md), [ADR 0020](0020-command-budget-per-network.md), [ADR 0024](0024-keep-the-list-when-the-store-fails.md), [ADR 0046](0046-two-languages-and-a-binary-switch.md)
 

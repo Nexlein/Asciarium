@@ -10,14 +10,13 @@ import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:
 import { Readable } from 'node:stream';
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite';
 import type { Home } from '../server/fish-page.ts';
-import { answerFishPage, builtHome } from '../server/fish-page.ts';
+import { answerFishPage, builtHome, fishAsked } from '../server/fish-page.ts';
 import { InstanceLimit } from '../server/instance-limit.ts';
 import { answer } from '../server/router.ts';
 import type { SettingsResult } from '../server/settings.ts';
 import { testSettings } from '../server/settings.ts';
 import { MemoryStore } from '../server/store/memory.ts';
 import type { Backup } from '../server/store/store.ts';
-import { fishOnPage } from '../src/core/fish-page.ts';
 import { localizedPath } from '../src/core/lang.ts';
 import { latest } from '../tests/fixtures.ts';
 import { devPage, pageForPath } from './pages.ts';
@@ -63,19 +62,19 @@ async function send(res: ServerResponse, response: Response, under: OutgoingHttp
  * no command ([ADR 0020](../docs/adr/0020-command-budget-per-network.md)). */
 const UNCOUNTED = new InstanceLimit({ perAddressDay: Infinity, perBlockDay: Infinity, networksKept: 0 });
 
-/** Connect middleware: /api/* answered by the routes, a fish's page made from `home` and sent with the server's
- * headers for a page, anything else passed on. */
+/** Connect middleware: /api/* answered by the routes, a fish's page made from `home` and its picture, both with the
+ * server's headers for a page, anything else passed on. */
 export function apiMiddleware(settings: () => SettingsResult, home: Home, pageHeaders: OutgoingHttpHeaders = {}) {
     const api = (request: Request) => answer(request, settings, UNCOUNTED);
     return (req: IncomingMessage & { originalUrl?: string }, res: ServerResponse, next: (error?: unknown) => void) => {
         const path = (req.originalUrl ?? req.url ?? '').split('?')[0] ?? '';
-        const isPage = fishOnPage(path) !== undefined;
-        if (!isPage && !path.startsWith('/api/')) {
+        const asked = fishAsked(path);
+        if (!asked && !path.startsWith('/api/')) {
             next();
             return;
         }
-        (isPage ? answerFishPage(toRequest(req), home, api) : api(toRequest(req)))
-            .then((response) => send(res, response, isPage ? pageHeaders : API_HEADERS))
+        (asked ? answerFishPage(toRequest(req), asked, home, api) : api(toRequest(req)))
+            .then((response) => send(res, response, asked ? pageHeaders : API_HEADERS))
             .catch(next);
     };
 }

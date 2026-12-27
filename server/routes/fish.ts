@@ -4,7 +4,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Created, FishList, FoundFish } from '../../shared/api.ts';
 import { FOUND_PATH, LIST_SIZE, TOKEN_MAX_AGE_MS } from '../../shared/api.ts';
-import { readFishNumber, readParts } from '../../shared/fish.ts';
+import { readParts } from '../../shared/fish.ts';
+import { readFishNumber } from '../../shared/fish-number.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { checkName } from '../../shared/name.ts';
 import { isOwners, OWNER_NUMBER } from '../../shared/owner.ts';

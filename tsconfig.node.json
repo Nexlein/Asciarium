@@ -8,5 +8,16 @@
         "module": "nodenext",
         "moduleResolution": "nodenext"
     },
-    "include": ["api", "server", "shared", "scripts", "tests", "vite-plugins", "vite.config.ts", "playwright.config.ts"]
+    "include": [
+        "api",
+        "server",
+        "shared",
+        "scripts",
+        "tests",
+        "vite-plugins",
+        "vite.config.ts",
+        "playwright.config.ts"
+    ],
+    // Its code for the page needs the DOM's types: tsconfig.json has it
+    "exclude": ["scripts/fish-picture.ts"]
 }

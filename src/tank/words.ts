@@ -139,10 +139,11 @@ export function ownText(status: Me['status'], lang: Lang): string {
     return status === 'removed' ? words.ownRemoved : '';
 }
 
-/** The day a fish was made, in words, in the visitor's time zone as the digits: "3 December 2026", "3 décembre 2026";
- * the first of the month as the language writes it, "1er" in French. */
-export function longDateText(createdAt: string, lang: Lang): string {
-    const parts = new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: 'long' }).formatToParts(Date.parse(createdAt));
+/** The day a fish was made, in words, in the visitor's time zone as the digits, or in one given: "3 December 2026",
+ * "3 décembre 2026"; the first of the month as the language writes it, "1er" in French. */
+export function longDateText(createdAt: string, lang: Lang, timeZone?: string): string {
+    const format = new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: 'long', timeZone });
+    const parts = format.formatToParts(Date.parse(createdAt));
     const first = WORDS[lang].tank.firstOfMonth;
     return parts.map(({ type, value }) => (type === 'day' && value === '1' ? first : value)).join('');
 }
@@ -157,9 +158,10 @@ export function longDaysText(createdAt: string, now: number, lang: Lang): string
     return template.replace('{count}', String(days));
 }
 
-/** The day a fish came, on its picture (postcard.ts): "In the tank since 3 December 2026". */
-export function sinceText(createdAt: string, lang: Lang): string {
-    return WORDS[lang].tank.since.replace('{date}', () => longDateText(createdAt, lang));
+/** The day a fish came, on its picture (postcard.ts), or on its link's, in UTC (server/picture/draw.ts): "In the tank
+ * since 3 December 2026". */
+export function sinceText(createdAt: string, lang: Lang, timeZone?: string): string {
+    return WORDS[lang].tank.since.replace('{date}', () => longDateText(createdAt, lang, timeZone));
 }
 
 /** A fish's row in the list, read aloud as one line, in the words the row shows (label in name, WCAG 2.5.3): "Nemo,

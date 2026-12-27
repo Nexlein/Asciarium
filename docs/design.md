@@ -369,7 +369,7 @@ An address that opens the tank on one fish ([ADR 0039](adr/0039-a-link-to-a-fish
 | What        | How                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The address | the fish's page, in the visitor's language: `/fish/42`, `/fr/fish/42` (`src/core/fish-page.ts`); the language link leads to the other. `/?fish=42`, the links from before, still brings it. Anything but a number as an address writes it is no link                                                                                                                                                 |
-| Shown       | by a network or a message: the fish's name and number, and a line on the tank, in the link's language, over the site's picture; the site's own for a fish no longer in the tank ([A fish's page](architecture.md#a-fishs-page))                                                                                                                                                                      |
+| Shown       | by a network or a message: the fish's name and number, and a line on the tank, in the link's language, over [its picture](#brand-images); the site's own for a fish no longer in the tank ([A fish's page](architecture.md#a-fishs-page))                                                                                                                                                            |
 | Comes in    | first, alone, on the middle plane, even when older than the latest `LIST_SIZE`: by a way in sight soon, never past a wall, which would keep its card back for seconds ([Ways in and out](#ways-in-and-out)); your fish after it; no swap takes it out while it is awaited or held                                                                                                                    |
 | Then        | held, its card open, and "Here is Ada, #2." under the count, until the visitor turns to another fish (in the list, or a tap), taps or clicks the water, or presses Escape on its card; a mouse over other fish shows theirs, then its again; the list opens on it meanwhile. Held still, at once                                                                                                     |
 | Missing     | hidden, removed or never made, alike: "Fish #42 is no longer in the tank." for the visit, and the tank as ever. Its answer lost, or later than `EXTRA_WAIT`, the list and the page while the list holds the fish: the list's copy comes. Older than the list: its answer is waited for. Lost and not in the list: nothing is said ([ADR 0051](adr/0051-the-tank-when-the-store-is-slow-or-fails.md)) |
@@ -571,4 +571,13 @@ Each in the theme's `--ink`, outlined in its `--bg` so that it reads on the wate
     <img src="../public/og-image.png" width="600" alt="The English share preview: the tank in Midnight, the word Asciarium in ASCII over its line, fish of many colours over kelp, corals, a bottle, a clam and a shrimp">
 </p>
 
-The files are committed; draw them again when the look changes. The script starts Vite through Node, so it runs on Windows too.
+A link to a fish shows its own picture, which the server draws ([ADR 0079](adr/0079-a-picture-for-each-fish-s-link.md)), always in Midnight; the owner's in low poly, under its crown:
+
+<p align="center">
+    <img src="media/fish-link.png" width="405" alt="The picture of a link to Nemo #42: the word Asciarium in ASCII, the fish big in orange, violet and red on the dark water, its name, its number, the day it came, bubbles either side">
+    <img src="media/fish-link-owner.png" width="405" alt="The picture of a link to the owner's fish, in French: a low poly skeleton with an orange tail and a gold crown, its name, its number and the owner's tag">
+</p>
+
+`npm run media:fish` draws what it is made from, in `server/picture/` (`scripts/fish-picture.ts`), and these two examples.
+
+The files are committed; draw them again when the look changes. The scripts start Vite through Node, so they run on Windows too.

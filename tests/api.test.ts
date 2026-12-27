@@ -1,9 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { fishAsked } from '../server/fish-page.ts';
+import { LETTERS, PARTS, WATERS } from '../server/picture/sheets.ts';
 import { ROUTES } from '../server/router.ts';
 import { SITE } from '../shared/site.ts';
-import { fishOnPage, fishPage } from '../src/core/fish-page.ts';
+import { fishPage, fishPicture } from '../src/core/fish-page.ts';
 import { LANGS, localizedPath } from '../src/core/lang.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 import { outputFile } from '../vite-plugins/pages.ts';
@@ -35,26 +37,37 @@ describe('api/', () => {
         // A rewrite with unnamed groups adds no query to the URL, unlike a dynamic file name in brackets (ADR 0011)
         expect(vercel.rewrites).toEqual([
             { source: '/api/(.*)', destination: '/api' },
-            { source: '/(fish|fr/fish)/(0|[1-9]\\d{0,9})', destination: '/api' }
+            { source: '/(fish|fr/fish)/(0|[1-9]\\d{0,9})(\\.png)?', destination: '/api' }
         ]);
         const pages = new RegExp(`^${vercel.rewrites[1]?.source}$`);
         for (const path of [
-            ...LANGS.flatMap((lang) => [0, 42, 9_999_999_999].map((number) => fishPage(number, lang))),
+            ...LANGS.flatMap((lang) =>
+                [0, 42, 9_999_999_999].flatMap((number) => [fishPage(number, lang), fishPicture(number, lang)])
+            ),
             '/',
             '/fish/',
             '/fish/042',
+            '/fish/042.png',
+            '/fish/42.jpg',
+            '/fish/42.png.png',
             '/fish/Nemo',
             '/fish/42/',
             '/fish/12345678901',
             '/de/fish/42',
             '/api/fish/42'
         ])
-            expect(pages.test(path), path).toBe(fishOnPage(path) !== undefined);
+            expect(pages.test(path), path).toBe(fishAsked(path) !== undefined);
     });
 
-    it("has every language's home beside it, and answers a fish's page with it", async () => {
+    it("has every language's home beside it, which answers a fish's page, and what its picture is drawn from", async () => {
         const homes = LANGS.map((lang) => outputFile(localizedPath('/', lang)));
-        expect(vercel.functions['api/index.ts'].includeFiles).toBe(`dist/{${homes.join(',')}}`);
+        expect(vercel.functions['api/index.ts'].includeFiles).toBe(
+            `{${homes.map((home) => `dist/${home}`).join(',')},server/picture/*.png}`
+        );
+        const drawn = readdirSync(new URL('../server/picture/', import.meta.url)).filter((file) =>
+            file.endsWith('.png')
+        );
+        expect(drawn.toSorted()).toEqual([LETTERS.file, PARTS.file, ...Object.values(WATERS)].toSorted());
         const pages = LANGS.map(async (lang) => (await call(fishPage(42, lang))).text());
         expect(await Promise.all(pages)).toEqual(homes.map((home) => resolve('dist', home)));
     });

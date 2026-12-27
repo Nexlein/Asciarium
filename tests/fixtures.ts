@@ -37,6 +37,17 @@ export const OWNERS: Fish = {
     colours: { tail: 63, body: 'ink', eye: 63 }
 };
 
+/** A fish of several colours, for the docs' example of the picture a link shows (scripts/fish-picture.ts). */
+export const EXAMPLE: Fish = {
+    ...numbered(42),
+    name: 'Nemo',
+    tail: ']<',
+    body: '{',
+    eye: '*',
+    size: 3,
+    colours: { tail: 80, body: 290, eye: 20 }
+};
+
 /** What `GET /api/fish` sends: the latest `count` fish, the highest number first, up to `top`. */
 export function latest(count: number, top = count - 1): Fish[] {
     return Array.from({ length: count }, (_, i) => numbered(top - i));

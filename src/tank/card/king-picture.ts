@@ -5,11 +5,7 @@ import { CROWN, sizeOf } from '../draw/crown.ts';
 import type { Crown } from '../draw/crown.ts';
 import { RIB, crownOf } from '../draw/king.ts';
 import type { Bone } from '../draw/king.ts';
-
-/** How far a character's baseline lies under the middle of its box, in em: the mono font holds 1.025 em over it and
- * 0.275 em under it. Known, not measured: the box's measures on a canvas (`fontBoundingBoxAscent`) come after the
- * oldest Firefox the site runs in (docs/architecture.md). */
-export const MONO_BASELINE = 0.375;
+import { MONO_BASELINE } from './postcard.ts';
 
 /** The tones of a drawn skeleton, or bubble: how much of the colour each takes, and what it is mixed with, as on the
  * tank (.motif-light, .motif-dark and .motif-glow in src/styles/tank/creatures.css). */

@@ -1,5 +1,6 @@
 {
-    // The browser code and the browser tests. Server side, scripts and configs: tsconfig.node.json
+    // The browser code, the browser tests, and the script that draws in a page. Server side, scripts and configs:
+    // tsconfig.node.json
     "compilerOptions": {
         "target": "ES2022",
         "module": "ESNext",
@@ -25,5 +26,5 @@
         "erasableSyntaxOnly": true,
         "verbatimModuleSyntax": true
     },
-    "include": ["src", "e2e"]
+    "include": ["src", "e2e", "scripts/fish-picture.ts"]
 }

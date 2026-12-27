@@ -6,37 +6,29 @@
 // a number in a picture would soon be wrong, and the first visit's hint, which nobody can follow there. These files are
 // committed outputs, redrawn by hand when the look changes.
 // Usage: npm run media:brand   (builds first; Node runs this TypeScript file as it is)
-import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { answer } from '../e2e/answers.ts';
 import { settle, untilDrawn, varied } from '../e2e/picture.ts';
 import { LANGS, localizedPath } from '../src/core/lang.ts';
+import { OG_SIZE, ogImage } from '../src/core/share-image.ts';
 import { THEME_COLORS } from '../src/ui/themes.ts';
-import { OG_SIZE, ogImage } from '../vite-plugins/pages.ts';
+import { servePreview } from './preview.ts';
 
-const PORT = 4190;
 const FISH = varied(24);
 
-// Node runs Vite's own script: no npx, no process group, so the same on Windows. The browser starts first: a child
-// outlives its parent, so nothing may fail between the preview's start and the try that stops it
-const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin', 'vite.js');
+// The browser starts first: a child outlives its parent, so nothing may fail between the preview's start and the try
+// that stops it
 const browser = await chromium.launch();
-const preview = spawn(process.execPath, [vite, 'preview', '--port', String(PORT), '--strictPort']);
+const preview = await servePreview();
 try {
-    await new Promise((ready, fail) => {
-        preview.stdout.on('data', (data) => String(data).includes(String(PORT)) && ready(0));
-        preview.on('exit', (code) => fail(new Error(`vite preview stopped (code ${code}): is port ${PORT} taken?`)));
-    });
     for (const lang of LANGS) {
         // The CSP set aside, for the one style that hides the count's row and the hint
         const context = await browser.newContext({ viewport: OG_SIZE, reducedMotion: 'reduce', bypassCSP: true });
         await context.addInitScript(settle, { theme: 'midnight' as const });
         const page = await context.newPage();
         await answer(page, { fish: FISH });
-        await page.goto(`http://localhost:${PORT}${localizedPath('/', lang)}`);
+        await page.goto(`${preview.address}${localizedPath('/', lang)}`);
         await untilDrawn(page, FISH.length);
         await page.addStyleTag({ content: '.intro-fish, .hint { visibility: hidden; }' });
         const path = `public/${ogImage(lang)}`;
@@ -57,6 +49,6 @@ try {
         console.log(`media: ${path}`);
     }
 } finally {
-    preview.kill();
+    preview.stop();
     await browser.close();
 }

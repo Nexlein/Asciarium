@@ -73,7 +73,7 @@ export interface FishSegment {
     colour: PartColour;
 }
 
-const MOUTH = '>';
+export const MOUTH = '>';
 // The characters that change when a fish turns round; every other one looks the same both ways
 const TURNED: Readonly<Record<string, string>> = {
     '<': '>',
@@ -154,15 +154,6 @@ export function readFish(value: unknown): Fish | undefined {
 export function linksOf(value: unknown): { links?: Links } {
     const links = readLinks(value);
     return Object.keys(links).length > 0 ? { links } : {};
-}
-
-/** A number as an address writes it: digits only, no sign, no leading zero, ten at most. */
-const NUMBER_TEXT = /^(?:0|[1-9]\d{0,9})$/;
-
-/** A fish's public number as an address names it (`/fish/42` for its page, `/api/fish/42`), or undefined for anything
- * else: one number has one address, which the edge keeps once. */
-export function readFishNumber(text: string): number | undefined {
-    return NUMBER_TEXT.test(text) ? Number(text) : undefined;
 }
 
 const FISH_ID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;

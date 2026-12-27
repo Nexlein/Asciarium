@@ -61,7 +61,7 @@ Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
 - Every file in `api/` becomes a function: helpers and tests stay out of it.
 - Relative imports name the `.ts` file: `tsconfig.node.json` (`nodenext`) refuses an import without an extension, and `tests/imports.test.ts` refuses a `.js` one. Vercel runs `.ts` specifiers (checked on a preview), and plain `node` needs them, so the moderation script can import `server/`.
 - `src/tank/world/` is the engine without the page, tested in Node: it imports only itself and `shared/`, types included; its tests also Node, Vitest and the few modules `tests/imports.test.ts` lists, each free of the DOM. `npm run typecheck` checks it: `tsconfig.world.json` types the world, its tests and every module marked "Pure: no page" without the DOM, so a use of `document`, `window` or an element fails there; Node's own web globals (`localStorage`, `navigator`, `fetch`) still pass, as `process` does. `tests/imports.test.ts` fails when a marked module is missing from that list, or the list names a file without the marker.
-- What the page and the server must agree on lives once in `shared/`: the name rules, the fish parts, the API shapes ([API](api.md), [Design](design.md)); the languages, the address of a fish's page and the words, in `src/core/` and `src/i18n/`, which run in Node too. Neither side keeps a copy.
+- What the page and the server must agree on lives once in `shared/`: the name rules, the fish parts, the API shapes ([API](api.md), [Design](design.md)); the languages, the address of a fish's page and the words, in `src/core/` and `src/i18n/`, which run in Node too; and what a fish's two pictures share, the one a visitor downloads and the one its link shows, in modules of `src/tank/` without a page (`card/postcard.ts`, `draw/chroma.ts`, `words.ts`). Neither side keeps a copy.
 - Unit tests sit next to their code; `tests/` holds the ones about the whole repo.
 - A module's parts in the page come from `partsIn` (`src/ui/parts.ts`), each checked by its kind: all of them or none, the missing one named in a console error, never a `querySelector<T>` cast. The one exception: the bar's language link and pause (`src/ui/bar.ts`), each optional on its own.
 - No inline code in the templates (the head script, `vite-plugins/head.ts`, is the one inline script in the built pages, allowed by its hash); styles from JavaScript go through the CSSOM; text into the page through `textContent` ([ADR 0005](adr/0005-strict-csp-no-third-party.md)).
@@ -88,7 +88,7 @@ flowchart LR
 | Words       | `src/i18n/en.ts` and `fr.ts`, the same keys; a template asks for a dotted key between double braces, escaped; a missing key fails the build; `src/i18n/phrases.ts`, what the creatures that pass by say. French spacing: `src/i18n/dictionaries.test.ts`                                                                               |
 | Links       | `link.home`, `link.other`, `link.portfolio` (nexlein.dev, same language), `link.legal` (Asciarium's own legal page, same language, [ADR 0044](adr/0044-asciarium-s-own-legal-page.md)), worked out per page; `<!-- seo -->` takes the canonical and alternate links, none on the 404                                                   |
 | Translation | a visitor who reads neither language may have the browser translate the page: `translate="no"` keeps the site's name, each fish and its name, and the addresses of its links (`keptPiece` in `src/tank/card/facts.ts`) as they are                                                                                                     |
-| Sharing     | `<!-- seo -->` also takes the Open Graph tags and X's card: name, title, description, the language's picture at `OG_SIZE` (`vite-plugins/pages.ts`) and its description (`page.shareImageAlt`); none on the 404. The pictures: [Brand images](design.md#brand-images)                                                                  |
+| Sharing     | `<!-- seo -->` also takes the Open Graph tags and X's card: name, title, description, the language's picture at `OG_SIZE` (`src/core/share-image.ts`) and its description (`page.shareImageAlt`); none on the 404. The pictures: [Brand images](design.md#brand-images)                                                                |
 | Sitemap     | written by the build from the listed pages (`sitemap()` in `vite-plugins/pages.ts`), each home and the legal page with its alternates; `public/robots.txt` names it; none on the dev server                                                                                                                                            |
 | Dev server  | `npm run dev` renders every page of `PAGES` in each language the same way, on the fly; it and `npm run preview` move `/fr` to `/fr/`, as Vercel does                                                                                                                                                                                   |
 | Head script | `vite-plugins/head.ts`: icons, a theme-color per system theme, a preload per Latin font file (other subsets load by `unicode-range`), and the script after the charset, run before the first paint: theme, `js` and `still` classes on `<html>`, whoever picked or reads French sent to `/fr/`, the 404 under `/fr/` to `/fr/404.html` |
@@ -104,22 +104,25 @@ flowchart LR
 ```mermaid
 flowchart LR
     accTitle: What answers a fish's page
-    accDescr: A link to fish 42 reaches Vercel's edge, which answers when it holds the page. Else the function asks its own API route for the fish. When the fish swims, it sends the home as built, with the fish's title, description and address in its head. When the fish is gone, the store fails or the network asks too much, it sends the home as it is.
-    link["/fish/42, /fr/fish/42"] --> edge{"kept at the edge?<br/>about a minute"}
-    edge -- yes --> page["the page"]
+    accDescr: A link to fish 42 reaches Vercel's edge, which answers when it holds the page. Else the function asks its own API route for the fish. When the fish swims, it sends the home as built, with the fish's title, description, address and picture in its head, or draws that picture when the link asks for it. When the fish is gone or the network asks too much, it sends the home as it is, or leads to the site's picture. When the store fails, it answers an error, which has the edge send what it still holds.
+    link["/fish/42, /fish/42.png<br/>and under /fr/"] --> edge{"kept at the edge?<br/>about a minute"}
+    edge -- yes --> page["the page, or the picture"]
     edge -- no --> route["server/fish-page.ts<br/>GET /api/fish/42, inside"]
-    route -- "it swims" --> named["the built home,<br/>the fish's title, words and address"]
-    route -- "gone, a failure, a limit" --> home["the built home, as it is"]
+    route -- "it swims" --> named["the built home under the fish's name,<br/>or its picture, drawn"]
+    route -- "gone, or a limit" --> home["the built home,<br/>or the site's picture"]
+    route -- "the store fails" --> error["an error: the edge sends<br/>what it still holds"]
     named --> page
     home --> page
+    error --> page
 ```
 
-| What      | How                                                                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Routed by | the second rewrite of `vercel.json`: only numbers as an address writes them; `tests/api.test.ts` holds it to `src/core/fish-page.ts` |
-| The home  | `dist/index.html` and `dist/fr/index.html`, put beside the function by `includeFiles`; the dev server renders its template instead   |
-| Its words | `page.fishTitle` and `page.fishDescription`, escaped (`shared/html.ts`)                                                              |
-| Search    | `noindex`, no canonical link, not in the sitemap                                                                                     |
+| What        | How                                                                                                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Routed by   | the second rewrite of `vercel.json`: only numbers as an address writes them; `tests/api.test.ts` holds it to `src/core/fish-page.ts`                                                       |
+| The home    | `dist/index.html` and `dist/fr/index.html`, put beside the function by `includeFiles`; the dev server renders its template instead                                                         |
+| Its words   | `page.fishTitle`, `page.fishDescription` and `page.fishImageAlt`, escaped (`shared/html.ts`)                                                                                               |
+| Its picture | `server/picture/draw.ts`, from the sheets `npm run media:fish` drew, also beside the function ([ADR 0079](adr/0079-a-picture-for-each-fish-s-link.md), [the look](design.md#brand-images)) |
+| Search      | `noindex`, no canonical link, not in the sitemap                                                                                                                                           |
 
 ## Security headers and CSP
 
