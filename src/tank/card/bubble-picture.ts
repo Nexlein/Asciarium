@@ -5,9 +5,9 @@ import { facetBubble, pixelBubble } from '../draw/bubbles-and-crumbs.ts';
 import { motifShapes } from '../low-poly/svg.ts';
 import { BUBBLE_LINE } from '../pixel-art/motifs.ts';
 import { pathsOf, PIXEL, TONES } from '../pixel-art/rows.ts';
-import { MONO_BASELINE, paintShapes, silhouette, TONED } from './king-picture.ts';
+import { paintShapes, silhouette, TONED } from './king-picture.ts';
 import type { Shape } from './king-picture.ts';
-import { POSTCARD } from './postcard.ts';
+import { MONO_BASELINE, POSTCARD } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
 
 /** How much of the ink a bubble takes, as on the tank (.bubble in src/styles/tank/creatures.css). */

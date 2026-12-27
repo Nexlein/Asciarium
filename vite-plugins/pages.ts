@@ -12,6 +12,7 @@ import { resolve } from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
 import type { Lang } from '../src/core/lang.ts';
 import { DEFAULT_LANG, LANGS, localizedPath } from '../src/core/lang.ts';
+import { OG_SIZE, ogImage } from '../src/core/share-image.ts';
 import { lookup } from '../src/i18n/dictionaries.ts';
 import { escapeHtml } from '../shared/html.ts';
 import { OWNER_SITE, SITE } from '../shared/site.ts';
@@ -37,13 +38,6 @@ export const PAGES: readonly PageSpec[] = [
 export function outputFile(path: string): string {
     return (path.endsWith('/') ? `${path}index.html` : path).slice(1);
 }
-
-/** The share preview of a language, in public/ (drawn by scripts/brand-images.ts): og-image.png for the default
- * language, og-image-<lang>.png for the others. */
-export const ogImage = (lang: Lang) => (lang === DEFAULT_LANG ? 'og-image.png' : `og-image-${lang}.png`);
-
-/** The share preview's size, in pixels: what LinkedIn, X and the others show whole. */
-export const OG_SIZE = { width: 1200, height: 630 } as const;
 
 /** What the share preview shows, for those who cannot see it: a mark, filled with the page's other words. */
 const SHARE_IMAGE_ALT = '{{page.shareImageAlt}}';

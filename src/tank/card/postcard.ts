@@ -12,6 +12,11 @@ import type { Mix, MotifStyle } from '../world/mix.ts';
 /** The picture, in CSS pixels, drawn at `scale` device pixels each: a share picture's 1200x630, sharp on a phone. */
 export const POSTCARD = { width: 1200, height: 630, scale: 2 } as const;
 
+/** How far a character's baseline lies under the middle of its box, in em: the mono font holds 1.025 em over it and
+ * 0.275 em under it. Known, not measured: the box's measures on a canvas (`fontBoundingBoxAscent`) come after the
+ * oldest Firefox the site runs in (docs/architecture.md). */
+export const MONO_BASELINE = 0.375;
+
 /** Where the words sit, from the top, in CSS pixels, and their sizes: the fish's middle, then the baselines. */
 export const LAYOUT = {
     fish: { middle: 258, size: 140 },

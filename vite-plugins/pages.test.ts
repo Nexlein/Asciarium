@@ -6,11 +6,12 @@ import type { ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LANGS } from '../src/core/lang.ts';
+import { OG_SIZE, ogImage } from '../src/core/share-image.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import vercel from '../vercel.json' with { type: 'json' };
 import type { PageSpec } from './pages.ts';
 import { SITE } from '../shared/site.ts';
-import { homeSlash, OG_SIZE, ogImage, outputFile, pageForPath, PAGES, renderPage, sitemap } from './pages.ts';
+import { homeSlash, outputFile, pageForPath, PAGES, renderPage, sitemap } from './pages.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const template = (page: PageSpec) => readFileSync(resolve(ROOT, page.template), 'utf8');

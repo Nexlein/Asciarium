@@ -8,13 +8,13 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → styles/base.css, pages/not-found
 - **index.html** (645) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
   - → styles/tank.css, styles/seabed.css, styles/descent.css, pages/home
-- **legal.html** (240) — The legal notice and privacy page, rendered once per language by vite-plugins/pages.ts (/legal.html, /fr/legal.html), listed and indexed;...
+- **legal.html** (241) — The legal notice and privacy page, rendered once per language by vite-plugins/pages.ts (/legal.html, /fr/legal.html), listed and indexed;...
   - → styles/legal.css, pages/legal
 
 ## api
-- **index.ts** (16) — Every route of docs/api.md, and the page of each fish, as one Vercel Function: vercel.json rewrites every address under /api and `/fish/{...
+- **index.ts** (15) — Every route of docs/api.md, and the page of each fish with its picture, as one Vercel Function: vercel.json rewrites every address under ...
   - exports: default { fetch }
-  - → server/fish-page, server/router, core/fish-page
+  - → server/fish-page, server/router
 
 ## e2e
 - **answers.ts** (109) — The tank's API, answered in a browser test: made-up fish, the two questions the page asks as it loads, a fish asked for by its number (a ...
@@ -35,8 +35,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: a11y.spec.ts, api.spec.ts, clips.spec.ts, gallery.spec.ts, legal.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-cursor.spec.ts, tank-decor.spec.ts, tank-descent.spec.ts, tank-download.spec.ts, tank-feed.spec.ts, tank-fish-link.spec.ts, tank-fish.spec.ts, tank-hint.spec.ts, tank-links.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-news.spec.ts, tank-owner.spec.ts, tank-passers.spec.ts, tank-phone.spec.ts, tank-report.spec.ts, tank-seabed.spec.ts, tank-search.spec.ts, tank-still.spec.ts, tank-swap.spec.ts, visual.spec.ts
 
 ## scripts
-- **brand-images.ts** (62) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), the icon a...
-  - → e2e/answers, e2e/picture, core/lang, ui/themes, vite-plugins/pages
+- **brand-images.ts** (54) — The share preview of the home, one per language (public/og-image.png and og-image-fr.png, 1200x630, what LinkedIn and X show), the icon a...
+  - → e2e/answers, e2e/picture, core/lang, core/share-image, ui/themes, scripts/preview
 - **clips.ts** (118) — The docs' clips (e2e/clips.spec.ts): the production build in Chromium, each moment recorded by Playwright as the gallery's floors are dra...
   - exports: CLIPS, MEDIA, POSTCARD_FILE, Clip, MAX_BYTES
   - → tank/card/postcard
@@ -52,6 +52,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **playwright-image.ts** (111) — Playwright's Docker image, pinned by digest here and nowhere else: the browser tests (.github/workflows/ci.yml) and the visual tests (scr...
   - exports: needDocker, pull, pullImage, runPlaywright
   - ← scripts/test-redis, scripts/visual
+- **preview.ts** (18) — The built site served for a script that draws from the real page (brand-images.ts, fish-picture.ts).
+  - exports: servePreview
+  - ← scripts/brand-images
 - **test-redis.ts** (54) — npm run test:redis: the Redis store's tests against a real Redis behind SRH, in Docker (config/redis-test.yml).
   - → scripts/playwright-image
 - **visual.ts** (14) — Visual tests (e2e/visual.spec.ts) in Playwright's Docker image (scripts/playwright-image.ts), the one the browser test jobs run in: the s...
@@ -63,9 +66,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: CookieSettings, MyCookie, readCookie, setCookie
   - → shared/fish, server/rules, server/sign
   - ← server/routes/fish, server/routes/fixtures, server/routes/me, server/routes/report, server/settings
-- **fish-page.ts** (72) — The page of a fish, `/fish/42` and `/fr/fish/42` ([ADR 0078](../docs/adr/0078-a-page-of-its-own-for-each-fish.md)): the home as built, it...
-  - exports: Home, builtHome, named, answerFishPage
-  - → shared/api, shared/fish, shared/html, shared/site, core/fish-page, core/lang, i18n/dictionaries, server/router
+- **fish-page.ts** (94) — The page of a fish, `/fish/42` and `/fr/fish/42` ([ADR 0078](../docs/adr/0078-a-page-of-its-own-for-each-fish.md)): the home as built, it...
+  - exports: Home, builtHome, named, fishAsked, answerFishPage
+  - → shared/api, shared/fish, shared/html, shared/site, core/fish-page, core/lang, core/share-image, i18n/dictionaries, server/router
   - ← api/index, vite-plugins/api
 - **form-token.ts** (21) — The form token: `v1.<issued at, ms>.<nonce>.<HMAC>` with the form key ([ADR 0007](../docs/adr/0007-no-captcha.md)).
   - exports: issueToken, checkToken
@@ -182,7 +185,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → shared/fish, shared/json, shared/links, shared/name, shared/time
   - ← e2e/answers, server/fish-page, server/form-token, server/http, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/search, server/store/redis, shared/search, tank/arrivals, tank/client, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/tank, tank/words, tank/world/cast, tank/world/school
 - **fish.ts** (173) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
-  - exports: TAILS, BODIES, EYES, SIZES, SHAPES, ShapedPart, SHAPED, COLOURED, ColouredPart, HUE_MAX, FishParts, Fish, FishSegment, turned, fishSegments, drawFish, partsOf, readParts, readFish, linksOf, readFishNumber, isFishId
+  - exports: TAILS, BODIES, EYES, SIZES, SHAPES, ShapedPart, SHAPED, COLOURED, ColouredPart, HUE_MAX, FishParts, Fish, FishSegment, MOUTH, turned, fishSegments, drawFish, partsOf, readParts, readFish, linksOf, readFishNumber, isFishId
   - → shared/json, shared/links
   - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/fish-page, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, core/fish-page, i18n/en, tank/arrivals, tank/attention, tank/card/download, tank/card/fish-link, tank/client, tank/draw/chroma, tank/draw/faceted-skeleton, tank/draw/fish-sizes, tank/draw/glyph-element, tank/draw/hues, tank/draw/king, tank/draw/line-element, tank/draw/line, tank/draw/render, tank/draw/skeleton, tank/draw/turning-line, tank/list/list, tank/list/search, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/maker/maker, tank/news, tank/own, tank/panes/my-links, tank/panes/share-button, tank/passers/whole, tank/tank, tank/words, tank/world/cast, tank/world/school, tank/world/turns, tests/fixtures
 - **html.ts** (3) — Text made safe between two tags or in a quoted attribute.
@@ -217,13 +220,17 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **deferred.ts** (10) — A promise and the way to settle it from outside: `Promise.withResolvers`, which the browser floor lacks (tests/browser-floor.test.ts).
   - exports: deferred
   - ← tank/draw/descent-view, tank/maker/maker
-- **fish-page.ts** (19) — The page of a fish (docs/adr/0078-a-page-of-its-own-for-each-fish.md): `/fish/42`, `/fr/fish/42`, the home opened on that fish.
-  - exports: fishPage, fishOnPage
+- **fish-page.ts** (22) — The page of a fish (docs/adr/0078-a-page-of-its-own-for-each-fish.md): `/fish/42`, `/fr/fish/42`, the home opened on that fish.
+  - exports: fishPage, fishPicture, fishOnPage
   - → shared/fish, core/lang
-  - ← api/index, server/fish-page, tank/card/fish-link, ui/bar, vite-plugins/api
+  - ← server/fish-page, tank/card/fish-link, ui/bar
 - **lang.ts** (25) — Languages and localized paths, as the portfolio has them: English at /, French at /fr/.
   - exports: Lang, LANGS, DEFAULT_LANG, LOCALES, langOf, localizedPath
-  - ← scripts/brand-images, server/fish-page, core/fish-page, i18n/dictionaries, i18n/phrases, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-rows, tank/list/list, tank/list/report, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/my-links, tank/panes/share-button, tank/passers/passers, tank/tank, tank/words, ui/bar, vite-plugins/api, vite-plugins/pages
+  - ← scripts/brand-images, server/fish-page, core/fish-page, core/share-image, i18n/dictionaries, i18n/phrases, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-rows, tank/list/list, tank/list/report, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/my-links, tank/panes/share-button, tank/passers/passers, tank/tank, tank/words, ui/bar, vite-plugins/api, vite-plugins/pages
+- **share-image.ts** (11) — The site's own share pictures, one per language (public/, drawn by scripts/brand-images.ts), and the size every share picture takes, a fi...
+  - exports: OG_SIZE, ogImage
+  - → core/lang
+  - ← scripts/brand-images, server/fish-page, vite-plugins/pages
 - tests: deferred.test.ts, fish-page.test.ts, lang.test.ts
 
 ## src/i18n
@@ -231,11 +238,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: DICTIONARIES, WORDS, lookup
   - → shared/json, core/lang, i18n/en, i18n/fr
   - ← server/fish-page, tank/card/card, tank/card/link-rows, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/words, vite-plugins/pages
-- **en.ts** (346) — The page's words in English.
+- **en.ts** (348) — The page's words in English.
   - exports: enTank, en, Dictionary, TankWords
   - → shared/fish, shared/links
   - ← e2e/tank, i18n/dictionaries, i18n/fr
-- **fr.ts** (314) — The page's words in French: the same keys as src/i18n/en.ts, written in French rather than word for word from the English.
+- **fr.ts** (316) — The page's words in French: the same keys as src/i18n/en.ts, written in French rather than word for word from the English.
   - exports: frTank, fr
   - → i18n/en
   - ← i18n/dictionaries
@@ -382,18 +389,18 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: fishLink, linkedNumber, copier
   - → shared/fish, core/fish-page, core/lang, tank/panes/pill, tank/pixel-art/icons, tank/words
   - ← tank/card/card, tank/list/list, tank/panes/share-button, tank/tank
-- **king-picture.ts** (153) — The bones of the owner's fish on its picture (docs/adr/0068-the-owner-s-fish.md): what src/styles/tank/king.css draws in the page around ...
-  - exports: MONO_BASELINE, TONED, Spot, Shape, SEAM, silhouette, paintShapes, CrownInks, paintCrown, charactersOf, paintBone
-  - → tank/draw/crown, tank/draw/king
+- **king-picture.ts** (149) — The bones of the owner's fish on its picture (docs/adr/0068-the-owner-s-fish.md): what src/styles/tank/king.css draws in the page around ...
+  - exports: TONED, Spot, Shape, SEAM, silhouette, paintShapes, CrownInks, paintCrown, charactersOf, paintBone
+  - → tank/draw/crown, tank/draw/king, tank/card/postcard
   - ← tank/card/bubble-picture, tank/card/download
 - **link-rows.ts** (54) — A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the rows its card and the list show, each row a link to the address; the f...
   - exports: linkList
   - → shared/links, core/lang, i18n/dictionaries, tank/card/facts
   - ← tank/card/card, tank/list/list
-- **postcard.ts** (88) — A fish's picture to download (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the size of a share p...
-  - exports: POSTCARD, LAYOUT, TAG, Bubble, bubbles, fileName
+- **postcard.ts** (93) — A fish's picture to download (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the size of a share p...
+  - exports: POSTCARD, MONO_BASELINE, LAYOUT, TAG, Bubble, bubbles, fileName
   - → shared/name, tank/world/chance, tank/world/glyphs, tank/world/mix
-  - ← scripts/clips, tank/card/bubble-picture, tank/card/download
+  - ← scripts/clips, tank/card/bubble-picture, tank/card/download, tank/card/king-picture
 - tests: bubble-picture.test.ts, card.test.ts, fish-link.test.ts, postcard.test.ts
 
 ## src/tank/draw
@@ -401,8 +408,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: pixelBubble, facetBubble, bubbleIn, bubbleDrawer, crumbDrawer
   - → tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/rows, tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim, tank/draw/move
   - ← tank/card/bubble-picture, tank/draw/descent-view, tank/tank
-- **chroma.ts** (51) — The chroma a fish's hue takes (docs/design.md, "Colours"; ADR 0025): every hue takes the theme's lightness (--fish-l), so each reads the ...
-  - exports: vividChroma, hueSheet
+- **chroma.ts** (60) — The chroma a fish's hue takes (docs/design.md, "Colours"; ADR 0025): every hue takes the theme's lightness (--fish-l), so each reads the ...
+  - exports: vividChroma, hueColour, hueSheet
   - → shared/fish
   - ← tank/draw/hues, tank/low-poly/tones
 - **crown.ts** (236) — The crown of the owner's fish (docs/adr/0068-the-owner-s-fish.md), drawn from rules and ranges as the decor is (docs/adr/0030-the-decor-i...
@@ -907,8 +914,8 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: bar.test.ts, motion.test.ts, parts.test.ts, storage.test.ts
 
 ## tests
-- **fixtures.ts** (76) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
-  - exports: NEMO, newFish, numbered, OWNERS, latest, ordinary, member, isDrawing, hash
+- **fixtures.ts** (87) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
+  - exports: NEMO, newFish, numbered, OWNERS, EXAMPLE, latest, ordinary, member, isDrawing, hash
   - → shared/fish, tank/world/cast
   - ← e2e/answers, e2e/picture, server/routes/fixtures, server/store/contract, tank/attention-fixture, vite-plugins/api
 - **shapes.ts** (30) — What the low poly tests measure of a drawn shape: its span along a line through it.
@@ -917,14 +924,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: api.test.ts, browser-floor.test.ts, comments.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, tank-css.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins
-- **api.ts** (133) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
+- **api.ts** (132) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...
   - exports: vercelHeaders, apiMiddleware, previewFish, localApi
-  - → server/fish-page, server/instance-limit, server/router, server/settings, server/store/memory, server/store/store, core/fish-page, core/lang, tests/fixtures, vite-plugins/pages
+  - → server/fish-page, server/instance-limit, server/router, server/settings, server/store/memory, server/store/store, core/lang, tests/fixtures, vite-plugins/pages
 - **head.ts** (108) — What every page's <head> shares, as the portfolio has it (vite-plugins/shared-head.ts there): the icons, the browser bar's colour per sys...
   - exports: HEAD_SCRIPT, sharedHead
   - → ui/themes
-- **pages.ts** (246) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
-  - exports: PageSpec, PAGES, outputFile, ogImage, OG_SIZE, sitemap, renderPage, homeSlash, pageForPath, devPage, sitePages
-  - → core/lang, i18n/dictionaries, shared/html, shared/site
-  - ← scripts/brand-images, vite-plugins/api
+- **pages.ts** (240) — The pages, rendered at build time once per language, English at / and French at /fr/, as the portfolio does (docs/architecture.md).
+  - exports: PageSpec, PAGES, outputFile, sitemap, renderPage, homeSlash, pageForPath, devPage, sitePages
+  - → core/lang, core/share-image, i18n/dictionaries, shared/html, shared/site
+  - ← vite-plugins/api
 - tests: api.test.ts, head.test.ts, pages.test.ts
