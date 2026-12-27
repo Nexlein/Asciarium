@@ -332,4 +332,12 @@
     html.js:not(.still, .fragment) .tank:not(.arrived, :target) .intro-fish {
         animation-delay: calc(var(--sink-from) + var(--sink) * 0.8 + 0.15s);
     }
+
+    /* On a phone this row holds the count, placed beside the name (tank/motion-and-phone.css): moving, it would keep it
+       over its own buttons until the page has arrived. It only fades in */
+    @media (width <= 640px), (pointer: coarse) and (height <= 640px) {
+        html.js:not(.still, .fragment) .tank:not(.arrived, :target) .intro-fish {
+            animation-name: descent-light;
+        }
+    }
 }

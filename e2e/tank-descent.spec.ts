@@ -87,6 +87,22 @@ test.describe('as the page arrives', () => {
         await expect(bar).toHaveCSS('opacity', '1');
     });
 
+    test('on a phone, the count is beside the name from the start, not over the buttons', async ({
+        page,
+        mobileOnly
+    }) => {
+        mobileOnly('a phone');
+        await answer(page, { fish: ordinary(3) });
+        await holdCamera(page);
+        await page.goto('/fr/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.intro-count')).toHaveText('3\u00a0poissons');
+        await expect(page.locator('.tank')).not.toHaveClass(/\barrived\b/);
+        const name = (await page.locator('.intro-title').boundingBox())!;
+        const count = (await page.locator('.intro-count').boundingBox())!;
+        expect(count.y).toBeGreaterThanOrEqual(name.y);
+        expect(count.y + count.height).toBeLessThanOrEqual(name.y + name.height);
+    });
+
     test('a press where the bar has yet to come in only lands the page; the next one presses it', async ({
         page,
         isMobile
