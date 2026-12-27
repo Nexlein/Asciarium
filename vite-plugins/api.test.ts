@@ -129,6 +129,13 @@ describe('the local API', () => {
         expect(page.headers.get('x-frame-options')).toBe('DENY');
         expect(page.headers.get('cross-origin-resource-policy')).toBeNull();
         expect(await (await fetch(`${site}/fish/99`)).text()).toBe('<title>The home, en</title>');
+        const picture = await fetch(`${site}/fish/0.png`);
+        expect(picture.headers.get('content-type')).toBe('image/png');
+        expect(
+            Buffer.from(await picture.arrayBuffer())
+                .subarray(1, 4)
+                .toString()
+        ).toBe('PNG');
     });
 
     it("passes anything outside /api and the fish's pages on to Vite", async () => {

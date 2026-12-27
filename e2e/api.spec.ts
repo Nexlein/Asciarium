@@ -2,6 +2,9 @@
 // engine keeps the `fish` cookie on http://localhost, sends it back, and never shows it to page scripts.
 import type { Created } from '../shared/api.ts';
 import { TOKEN_MIN_AGE_MS } from '../shared/api.ts';
+import { SITE } from '../shared/site.ts';
+import { fishPicture } from '../src/core/fish-page.ts';
+import { OG_SIZE } from '../src/core/share-image.ts';
 import { NEMO } from '../tests/fixtures.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -42,4 +45,17 @@ test('a visitor makes a fish and finds it again, with the cookie this engine kee
     await page.goto(`/fish/${fish.number}`);
     await expect(page).toHaveTitle(`Nemo #${fish.number} · Asciarium`);
     await expect(page.locator('.intro-linked')).toHaveText(`Here is Nemo, #${fish.number}.`);
+    // The picture its link shows, at the address the page gives a network, which the preview serves on its own
+    const picture = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(picture).toBe(`${SITE}${fishPicture(fish.number, 'en')}`);
+    const size = await page.evaluate(
+        async (address) => {
+            const image = new Image();
+            image.src = address;
+            await image.decode();
+            return { width: image.naturalWidth, height: image.naturalHeight };
+        },
+        fishPicture(fish.number, 'en')
+    );
+    expect(size).toEqual(OG_SIZE);
 });

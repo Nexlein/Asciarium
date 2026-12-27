@@ -11,6 +11,9 @@ const FOLDER = '/fish/';
 /** The path of a fish's page in a language. */
 export const fishPage = (number: number, lang: Lang): string => localizedPath(`${FOLDER}${number}`, lang);
 
+/** The path of the picture a link to a fish's page shows (server/picture/). */
+export const fishPicture = (number: number, lang: Lang): string => `${fishPage(number, lang)}.png`;
+
 /** The number of the fish whose page is at this path, in either language; undefined for any other path, and for a
  * number not as an address writes it (`readFishNumber`). vercel.json sends the server these paths and no other. */
 export function fishOnPage(path: string): number | undefined {

@@ -20,6 +20,7 @@
         "codemap": "node scripts/codemap.ts",
         "moderate": "node scripts/moderate.ts",
         "media:brand": "vite build && node scripts/brand-images.ts",
+        "media:fish": "vite build && node scripts/fish-picture.ts",
         "media:cursors": "node scripts/cursors.ts",
         "media:clips": "vite build && node scripts/clips.ts",
         "lint": "oxlint --deny-warnings && stylelint \"src/**/*.css\"",

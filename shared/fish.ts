@@ -73,7 +73,7 @@ export interface FishSegment {
     colour: PartColour;
 }
 
-const MOUTH = '>';
+export const MOUTH = '>';
 // The characters that change when a fish turns round; every other one looks the same both ways
 const TURNED: Readonly<Record<string, string>> = {
     '<': '>',

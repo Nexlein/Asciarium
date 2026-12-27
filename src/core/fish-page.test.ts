@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fishOnPage, fishPage } from './fish-page.ts';
+import { fishOnPage, fishPage, fishPicture } from './fish-page.ts';
 import { LANGS } from './lang.ts';
 
 describe("a fish's page", () => {
@@ -7,6 +7,11 @@ describe("a fish's page", () => {
         expect(LANGS.map((lang) => fishPage(42, lang))).toEqual(['/fish/42', '/fr/fish/42']);
         for (const lang of LANGS)
             for (const number of [0, 7, 9_999_999_999]) expect(fishOnPage(fishPage(number, lang))).toBe(number);
+    });
+
+    it('has its picture beside it, which is no page', () => {
+        expect(LANGS.map((lang) => fishPicture(42, lang))).toEqual(['/fish/42.png', '/fr/fish/42.png']);
+        expect(fishOnPage('/fish/42.png')).toBeUndefined();
     });
 
     it.each([

@@ -5,10 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Fish } from '../shared/fish.ts';
 import { SITE } from '../shared/site.ts';
 import type { Lang } from '../src/core/lang.ts';
+import { LANGS } from '../src/core/lang.ts';
 import { newFish } from '../tests/fixtures.ts';
 import { pageForPath, renderPage } from '../vite-plugins/pages.ts';
 import { answerFishPage, named } from './fish-page.ts';
 import { InstanceLimit } from './instance-limit.ts';
+import { drawPicture } from './picture/draw.ts';
 import { answer } from './router.ts';
 import { request, watched, WatchedStore } from './routes/fixtures.ts';
 import { INSTANCE_LIMITS, LIST_CACHE, MISSING_CACHE } from './rules.ts';
@@ -52,6 +54,7 @@ describe("a fish's page", () => {
         });
         const says =
             'Nemo swims in a shared ASCII aquarium: every visitor adds one fish, and everyone watches them swim.';
+        const shows = 'The ASCII fish Nemo, #0, swimming in a dark aquarium, under the word Asciarium.';
         const html = await page.text();
         const added = only(html, homes.en);
         expect(added).toEqual([
@@ -59,7 +62,10 @@ describe("a fish's page", () => {
             `<meta name="description" content="${says}" />`,
             `<meta property="og:url" content="${SITE}/fish/0" />`,
             '<meta property="og:title" content="Nemo #0 · Asciarium" />',
-            `<meta property="og:description" content="${says}" />`
+            `<meta property="og:description" content="${says}" />`,
+            `<meta property="og:image" content="${SITE}/fish/0.png" />`,
+            `<meta property="og:image:alt" content="${shows}" />`,
+            `<meta name="twitter:image:alt" content="${shows}" />`
         ]);
         // As many lines of the home replaced, and its canonical link and three alternates
         expect(only(homes.en, html)).toHaveLength(added.length + 4);
@@ -69,6 +75,7 @@ describe("a fish's page", () => {
         const added = only(await (await at('/fr/fish/0')).text(), homes.fr);
         expect(added).toContain('<title>Nemo n°\u00a00 · Asciarium</title>');
         expect(added).toContain(`<meta property="og:url" content="${SITE}/fr/fish/0" />`);
+        expect(added).toContain(`<meta property="og:image" content="${SITE}/fr/fish/0.png" />`);
         expect(added.join('\n')).toContain('Nemo nage dans un aquarium ASCII partagé');
     });
 
@@ -113,6 +120,35 @@ describe("a fish's page", () => {
         for (const [path, options] of asked)
             expect(await (await at(path, options)).text(), path).toContain('<title>Nemo #0 · Asciarium</title>');
         expect(store.calls).toEqual(['numbered', 'numbered', 'numbered']);
+    });
+
+    it('has its picture, a PNG kept as the page is, in its language', async () => {
+        const [english, french] = await Promise.all([at('/fish/0.png'), at('/fr/fish/0.png?fbclid=x')]);
+        expect(english.status).toBe(200);
+        expect(Object.fromEntries(english.headers)).toEqual({
+            'content-type': 'image/png',
+            'cache-control': LIST_CACHE,
+            'x-robots-tag': 'noindex'
+        });
+        const drawn = (await store.inner.list(1)).flatMap((fish) => LANGS.map((lang) => drawPicture(fish, lang)));
+        const sent = [english, french].map(async (picture) => Buffer.from(await picture.arrayBuffer()));
+        expect(await Promise.all(sent)).toEqual(await Promise.all(drawn));
+    });
+
+    it("shows the site's own picture for no fish or too many requests; a failure is an error, as its page's", async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const none = await at('/fr/fish/7.png');
+        expect([none.status, none.headers.get('location')]).toEqual([302, '/og-image-fr.png']);
+        expect(none.headers.get('cache-control')).toBe(MISSING_CACHE);
+        vi.spyOn(store, 'numbered').mockRejectedValueOnce(new StoreUnavailable('down'));
+        const down = await at('/fish/0.png');
+        expect([down.status, await down.text()]).toEqual([503, '']);
+        expect(down.headers.get('cache-control')).toBe('no-store');
+        limit = new InstanceLimit({ ...INSTANCE_LIMITS, perAddressDay: 0 });
+        const over = await at('/fish/0.png');
+        expect([over.status, over.headers.get('location')]).toEqual([302, '/og-image.png']);
+        expect(over.headers.get('cache-control')).toBe('no-store');
+        vi.restoreAllMocks();
     });
 
     it('is only read', async () => {
