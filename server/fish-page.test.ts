@@ -1,5 +1,6 @@
 // The page of a fish: the home as the build renders it, its title and its share preview's words the fish's; whatever
 // the API answers but the fish, the home as it is.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Fish } from '../shared/fish.ts';
@@ -43,6 +44,9 @@ beforeEach(async () => {
     await store.inner.create(newFish());
 });
 
+/** Two pictures are compared as a whole: Vitest would take minutes to list every byte that differs. */
+const digest = (data: ArrayBuffer | Buffer) => createHash('sha256').update(new Uint8Array(data)).digest('hex');
+
 describe("a fish's page", () => {
     it("is the home, its title, words and address the fish's, no canonical link nor alternates", async () => {
         const page = await at('/fish/0');
@@ -54,7 +58,7 @@ describe("a fish's page", () => {
         });
         const says =
             'Nemo swims in a shared ASCII aquarium: every visitor adds one fish, and everyone watches them swim.';
-        const shows = 'The ASCII fish Nemo, #0, swimming in a dark aquarium, under the word Asciarium.';
+        const shows = 'Nemo, #0, a fish in a dark aquarium, under the word Asciarium.';
         const html = await page.text();
         const added = only(html, homes.en);
         expect(added).toEqual([
@@ -131,8 +135,8 @@ describe("a fish's page", () => {
             'x-robots-tag': 'noindex'
         });
         const drawn = (await store.inner.list(1)).flatMap((fish) => LANGS.map((lang) => drawPicture(fish, lang)));
-        const sent = [english, french].map(async (picture) => Buffer.from(await picture.arrayBuffer()));
-        expect(await Promise.all(sent)).toEqual(await Promise.all(drawn));
+        const sent = await Promise.all([english, french].map((picture) => picture.arrayBuffer()));
+        expect(sent.map(digest)).toEqual((await Promise.all(drawn)).map(digest));
     });
 
     it("shows the site's own picture for no fish or too many requests; a failure is an error, as its page's", async () => {

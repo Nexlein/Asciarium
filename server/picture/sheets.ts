@@ -2,7 +2,7 @@
 // characters of the page's mono font, in two sheets of grey, each character in its own cell, and two waters to draw on.
 // `npm run media:fish` draws these files in a browser (scripts/fish-picture.ts); draw.ts reads them, so that the server
 // needs no browser and no font.
-import { BODIES, EYES, MOUTH, TAILS } from '../../shared/fish.ts';
+import { COLOURED, MOUTH, SHAPES } from '../../shared/fish.ts';
 
 /** Where the files are, from the repository's root: vercel.json puts them beside the function (`includeFiles`). */
 export const FOLDER = 'server/picture';
@@ -15,7 +15,7 @@ export const FISH_MIDDLE = 290;
 export interface Sheet {
     file: string;
     characters: readonly string[];
-    /** The font's size, and a cell's: the mono font's 0.6 em across, 1.3 em from its highest to its lowest. */
+    /** The font's size, and a cell's: the mono font's 0.6 em across, and as tall as its highest and its lowest need. */
     size: number;
     cell: { width: number; height: number };
 }
@@ -28,13 +28,13 @@ export const LETTERS: Sheet = {
     file: 'letters.png',
     characters: [...range(0x20, 0x17e), ...range(0x1a0, 0x233), ...range(0x1e00, 0x1ef9)],
     size: 50,
-    cell: { width: 30, height: 65 }
+    cell: { width: 30, height: 80 }
 };
 
 /** Every character of a fish. */
 export const PARTS: Sheet = {
     file: 'parts.png',
-    characters: [...new Set([...TAILS, ...BODIES, ...EYES, MOUTH].join(''))],
+    characters: [...new Set([...COLOURED.flatMap((part) => SHAPES[part]), MOUTH].join(''))],
     size: 140,
     cell: { width: 84, height: 182 }
 };

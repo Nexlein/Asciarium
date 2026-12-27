@@ -104,14 +104,16 @@ flowchart LR
 ```mermaid
 flowchart LR
     accTitle: What answers a fish's page
-    accDescr: A link to fish 42 reaches Vercel's edge, which answers when it holds the page. Else the function asks its own API route for the fish. When the fish swims, it sends the home as built, with the fish's title, description, address and picture in its head, or draws that picture when the link asks for it. When the fish is gone, the store fails or the network asks too much, it sends the home, or the site's picture, as it is.
+    accDescr: A link to fish 42 reaches Vercel's edge, which answers when it holds the page. Else the function asks its own API route for the fish. When the fish swims, it sends the home as built, with the fish's title, description, address and picture in its head, or draws that picture when the link asks for it. When the fish is gone or the network asks too much, it sends the home as it is, or leads to the site's picture. When the store fails, it answers an error, which has the edge send what it still holds.
     link["/fish/42, /fish/42.png<br/>and under /fr/"] --> edge{"kept at the edge?<br/>about a minute"}
     edge -- yes --> page["the page, or the picture"]
     edge -- no --> route["server/fish-page.ts<br/>GET /api/fish/42, inside"]
     route -- "it swims" --> named["the built home under the fish's name,<br/>or its picture, drawn"]
-    route -- "gone, a failure, a limit" --> home["the built home,<br/>or the site's picture"]
+    route -- "gone, or a limit" --> home["the built home,<br/>or the site's picture"]
+    route -- "the store fails" --> error["an error: the edge sends<br/>what it still holds"]
     named --> page
     home --> page
+    error --> page
 ```
 
 | What        | How                                                                                                                                                                                        |

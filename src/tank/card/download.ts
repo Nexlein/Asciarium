@@ -21,11 +21,11 @@ import { facetsOf } from '../low-poly/facets.ts';
 import type { Facet } from '../low-poly/facets.ts';
 import { visitLight } from '../low-poly/light.ts';
 import { pathsOf } from '../pixel-art/rows.ts';
-import { BUBBLE_INK, paintBubbles, paintedBubble } from './bubble-picture.ts';
+import { paintBubbles, paintedBubble } from './bubble-picture.ts';
 import type { PaintedBubble } from './bubble-picture.ts';
 import { charactersOf, paintBone, paintCrown, silhouette, TONED } from './king-picture.ts';
 import type { CrownInks, Shape, Spot } from './king-picture.ts';
-import { bubbles, fileName, LAYOUT, MONO_BASELINE, POSTCARD, TAG } from './postcard.ts';
+import { BUBBLE_INK, bubbles, fileName, FISH_GLOW, LAYOUT, MONO_BASELINE, POSTCARD, TAG } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
 import { fontIn } from '../font.ts';
 import { numberText, sinceText } from '../words.ts';
@@ -36,7 +36,7 @@ const WEIGHT = { regular: 400, medium: 500 } as const;
 /** The glows: a fish's of its body's colour, as on its card (.card-specimen), a bubble's of --cold (.bubble); their
  * blur in CSS pixels and how much of the colour they take, a fish's more than the card's gradient as a blur spreads
  * it thinner. */
-const GLOW = { fish: { blur: 36, share: 35 }, bubble: { blur: 8, share: 60 } } as const;
+const GLOW = { fish: { blur: 36, share: FISH_GLOW }, bubble: { blur: 8, share: 60 } } as const;
 
 /** The water's colours from the top down, and where each sits, as on the tank (.tank in src/styles/tank/water.css). The
  * page mixes them in oklab, a canvas in sRGB: each stretch between two is cut in this many steps, mixed by the page. */

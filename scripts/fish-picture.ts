@@ -42,7 +42,8 @@ async function drawSheet(page: Page, { characters, size, cell }: Sheet): Promise
         ([text, across, tall, font, baseline]) => {
             const canvas = new OffscreenCanvas(across, tall);
             const context = canvas.getContext('2d')!;
-            context.font = `500 ${font}px "IBM Plex Mono"`;
+            // The letters it lacks come from the system's own mono font, as on the page: as narrow
+            context.font = `500 ${font}px "IBM Plex Mono", monospace`;
             // One cell at a time, on its own canvas: a character wider than its cell never reaches the next
             return text.map((character) => {
                 context.clearRect(0, 0, across, tall);
@@ -91,8 +92,9 @@ async function drawWater(page: Page, picture: string, owners?: string): Promise<
             const tokens = getComputedStyle(document.documentElement);
             context.fillStyle = tokens.getPropertyValue('--ink');
             context.font = `400 ${title.size}px "IBM Plex Mono"`;
-            const lines = (document.querySelector('.intro-art')?.textContent ?? '')
-                .split('\n')
+            const lines = document
+                .querySelector('.intro-art')!
+                .textContent.split('\n')
                 .filter((line) => line.trim());
             const widest = Math.max(...lines.map((line) => context.measureText(line.trimEnd()).width));
             for (const [at, line] of lines.entries())

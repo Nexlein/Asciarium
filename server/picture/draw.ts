@@ -9,7 +9,7 @@ import type { Fish } from '../../shared/fish.ts';
 import { fishSegments } from '../../shared/fish.ts';
 import { isOwners, ownersTag } from '../../shared/owner.ts';
 import type { Lang } from '../../src/core/lang.ts';
-import { bubbles, MONO_BASELINE } from '../../src/tank/card/postcard.ts';
+import { BUBBLE_INK, bubbles, FISH_GLOW, MONO_BASELINE, TAG as CARD_TAG } from '../../src/tank/card/postcard.ts';
 import { hueColour } from '../../src/tank/draw/chroma.ts';
 import { numberText, sinceText } from '../../src/tank/words.ts';
 import { seeded } from '../../src/tank/world/chance.ts';
@@ -35,15 +35,11 @@ export const MIDNIGHT = {
 const NAME = { middle: 446, size: LETTERS.size } as const;
 const SINCE = { middle: 505, size: 25 } as const;
 
-/** The owner's tag, a pill beside the number: how far from it, its height, its room each side of its text. */
-const TAG = { gap: 20, size: 25, height: 40, padding: 14 } as const;
+/** The owner's tag, a pill beside the number: as the downloaded picture's, its text half the sheet's size. */
+const TAG = { ...CARD_TAG, size: 25, height: 40 } as const;
 
-/** How much of the ink a bubble takes. */
-const BUBBLE_SHARE = 0.6;
-
-/** A fish's glow: how much of its body's colour it takes, how far each pass of its blur reaches, in pixels, and the
- * rows it is worked out on, from the top. */
-const GLOW = { share: 0.35, reach: 18, passes: 3, top: FISH_MIDDLE - 160, height: 320 } as const;
+/** A fish's glow: how far each pass of its blur reaches, in pixels, and the rows it is worked out on, from the top. */
+const GLOW = { reach: 18, passes: 3, top: FISH_MIDDLE - 160, height: 320 } as const;
 
 /** Each file read once in an instance's life; one that failed is read again. */
 const files = new Map<string, Pixels>();
@@ -136,10 +132,9 @@ function paintFish(picture: Pixels, parts: Letters, fish: Fish): void {
     eachPixel(parts, { ...line, text }, (x, y, cover) => (mask[(y - GLOW.top) * picture.width + x] = cover));
     for (let pass = 0; pass < GLOW.passes; pass += 1)
         mask = blurred(blurred(mask, picture.width, GLOW.reach), GLOW.height, GLOW.reach);
-    const glow = colourOf(fish.colours.body);
+    const [glow, share] = [colourOf(fish.colours.body), FISH_GLOW / 100];
     for (const [at, cover] of mask.entries())
-        if (cover > 0)
-            lay(picture, at % picture.width, GLOW.top + Math.floor(at / picture.width), glow, cover * GLOW.share);
+        if (cover > 0) lay(picture, at % picture.width, GLOW.top + Math.floor(at / picture.width), glow, cover * share);
 
     for (const { text: own, colour } of segments) {
         write(picture, parts, { ...line, text: own }, colourOf(colour));
@@ -164,7 +159,11 @@ function paintTag(picture: Pixels, letters: Letters, tag: string, left: number):
 
 /** Its name, its number and the owner's tag, together in the middle; the day it came under them. */
 function paintWords(picture: Pixels, letters: Letters, fish: Fish, lang: Lang): void {
-    const [name, number, since] = [`${fish.name} `, numberText(fish.number, lang), sinceText(fish.createdAt, lang)];
+    const [name, number, since] = [
+        `${fish.name} `,
+        numberText(fish.number, lang),
+        sinceText(fish.createdAt, lang, 'UTC')
+    ];
     const [tag] = ownersTag(fish);
     const tagged = tag === undefined ? 0 : TAG.gap + widthOf(tag, TAG.size) + 2 * TAG.padding;
     const [nameWidth, numberWidth] = [widthOf(name, NAME.size), widthOf(number, NAME.size)];
@@ -186,7 +185,7 @@ export async function drawPicture(fish: Fish, lang: Lang): Promise<Buffer> {
     const picture = { ...water, data: water.data.slice() };
     for (const { glyph, x, y, size } of bubbles(seeded(fish.number), ASCII_ONLY)) {
         const line = { text: glyph, left: x - widthOf(glyph, size) / 2, middle: y - MONO_BASELINE * size, size };
-        write(picture, letters, line, MIDNIGHT.ink, BUBBLE_SHARE);
+        write(picture, letters, line, MIDNIGHT.ink, BUBBLE_INK / 100);
     }
     // The owner's is in its water already
     if (!isOwners(fish)) paintFish(picture, parts, fish);

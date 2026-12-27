@@ -43,7 +43,7 @@ A part (a fin) with its own list. A stored fish and the backups (`server/store/b
 
 1. `shared/fish.ts`: the list, its type in `FishParts`, its entry in `SHAPES`; in `COLOURED` too if it takes a colour. `readParts` reads it with a default, as `{ fin: DEFAULT, ...fields }` before its check over `SHAPED`.
 2. `src/i18n/en.ts` and `fr.ts`: the part's name and each shape's name.
-3. `src/tank/maker/maker-fields.ts` (its group in the pane), `drawnText` in `src/tank/words.ts`, `fishSegments` in `shared/fish.ts` (where it is drawn).
+3. `src/tank/maker/maker-fields.ts` (its group in the pane), `drawnText` in `src/tank/words.ts`, `fishSegments` in `shared/fish.ts` (where it is drawn); then `npm run media:fish`, for the picture a link shows.
 4. `tests/fixtures.ts`: the part on each fish; `docs/design.md`: the parts tables and the count.
 
 | Fails until done                    | Why                                                                    |

@@ -45,7 +45,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **cursors.ts** (41) — The tank's cursors (src/tank/pixel-art/cursors.ts) written out: each one in each theme at the page's size and at twice it, in public/curs...
   - exports: CURSORS_OUT, cursorOutputs
   - → tank/pixel-art/cursors
-- **fish-picture.ts** (160) — What the server draws the picture of a fish from (server/picture/, docs/adr/0079-a-picture-for-each-fish-s-link.md), drawn in the real pa...
+- **fish-picture.ts** (162) — What the server draws the picture of a fish from (server/picture/, docs/adr/0079-a-picture-for-each-fish-s-link.md), drawn in the real pa...
   - → e2e/answers, e2e/picture, e2e/tank, server/picture/draw, server/picture/png, server/picture/sheets, shared/site, core/share-image, tank/card/postcard, tests/fixtures, scripts/preview
 - **format.ts** (29) — Prettier on every tracked file, untracked ones left alone.
 - **gallery.ts** (17) — A gallery of real floors, to judge the decor's variety by eye (e2e/gallery.spec.ts): the production build in Chromium, a floor from each ...
@@ -123,7 +123,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: cookie.test.ts, fish-page.test.ts, form-token.test.ts, http.test.ts, instance-limit.test.ts, limits.test.ts, links.test.ts, network.test.ts, router.test.ts, rules.test.ts, serve.test.ts, settings.test.ts, words.test.ts
 
 ## server/picture
-- **draw.ts** (195) — The picture of a fish, for the networks and messages that show a link to it ([ADR 0079](../../docs/adr/0079-a-picture-for-each-fish-s-lin...
+- **draw.ts** (194) — The picture of a fish, for the networks and messages that show a link to it ([ADR 0079](../../docs/adr/0079-a-picture-for-each-fish-s-lin...
   - exports: MIDNIGHT, drawPicture
   - → shared/fish, shared/owner, core/lang, tank/card/postcard, tank/draw/chroma, tank/words, tank/world/chance, tank/world/mix, server/picture/png, server/picture/sheets
   - ← scripts/fish-picture, server/fish-page
@@ -379,15 +379,15 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: startTank
   - → shared/api, shared/fish, core/lang, ui/motion, ui/parts, ui/themes, tank/arrivals, tank/attention, tank/bounds, tank/measure, tank/card/card, tank/news, tank/world/cast, tank/client, tank/draw/decor, tank/world/descent, tank/draw/descent-view, tank/draw/hues, tank/font, tank/keep-loading, tank/panes/feed-button, tank/panes/share-button, tank/card/fish-link, tank/panes/hint, tank/draw/light, tank/list/list, tank/loop, tank/maker/maker, tank/maker/maker-fields, tank/panes/my-links, tank/panes/pane, tank/own, tank/passers/passers, tank/draw/parallax, tank/pointer, tank/draw/bubbles-and-crumbs, tank/draw/render, tank/world/school, tank/seabed/seabed, tank/world/mix, tank/world/sim, tank/screen, tank/world/sky, tank/words
   - ← pages/home
-- **words.ts** (324) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
+- **words.ts** (326) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
   - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, linkedHereText, searchFoundText, linkedGoneText, copiedText, madeText, shareText, shareButtonText, shareButtonName, linkErrorText, linksText, linksTabText, linksOfText
   - → shared/api, shared/fish, shared/links, shared/name, shared/owner, shared/time, core/lang, i18n/dictionaries, tank/world/cast, tank/maker/colours, tank/client
   - ← server/picture/draw, tank/attention, tank/card/download, tank/card/facts, tank/card/fish-link, tank/list/list, tank/list/report, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/my-links, tank/panes/share-button, tank/tank
 - tests: arrivals.test.ts, attention.test.ts, bounds.test.ts, client.test.ts, css-values.test.ts, font.test.ts, keep-loading.test.ts, loop.test.ts, news.test.ts, own.test.ts, pointer.test.ts, screen.test.ts, words.test.ts
 
 ## src/tank/card
-- **bubble-picture.ts** (83) — The bubbles of a fish's picture (docs/adr/0037-download-a-fish-as-a-picture.md), painted where postcard.ts lays them: each in characters,...
-  - exports: BUBBLE_INK, PaintedBubble, paintedBubble, paintBubbles
+- **bubble-picture.ts** (80) — The bubbles of a fish's picture (docs/adr/0037-download-a-fish-as-a-picture.md), painted where postcard.ts lays them: each in characters,...
+  - exports: PaintedBubble, paintedBubble, paintBubbles
   - → tank/draw/bubbles-and-crumbs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/rows, tank/card/king-picture, tank/card/postcard
   - ← tank/card/download
 - **card.ts** (235) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
@@ -414,7 +414,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: linkList
   - → shared/links, core/lang, i18n/dictionaries, tank/card/facts
   - ← tank/card/card, tank/list/list
-- **postcard.ts** (93) — A fish's picture to download (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the size of a share p...
+- **postcard.ts** (97) — A fish's picture to download (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the size of a share p...
   - exports: POSTCARD, MONO_BASELINE, LAYOUT, TAG, Bubble, bubbles, fileName
   - → shared/name, tank/world/chance, tank/world/glyphs, tank/world/mix
   - ← scripts/clips, scripts/fish-picture, server/picture/draw, tank/card/bubble-picture, tank/card/download, tank/card/king-picture

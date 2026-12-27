@@ -10,9 +10,6 @@ import type { Shape } from './king-picture.ts';
 import { MONO_BASELINE, POSTCARD } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
 
-/** How much of the ink a bubble takes, as on the tank (.bubble in src/styles/tank/creatures.css). */
-export const BUBBLE_INK = 60;
-
 /** What a bubble is drawn with: its shapes in a square box, how many units of theirs wide, and how many pixels a unit
  * is in the tank. */
 interface Drawing {

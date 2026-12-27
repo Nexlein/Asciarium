@@ -171,7 +171,7 @@ export const fr: Dictionary = {
         fishTitle: '{name} {number} · Asciarium',
         fishDescription:
             '{name} nage dans un aquarium ASCII partagé\u00a0: chaque visiteur y ajoute un poisson, et tout le monde les regarde nager.',
-        fishImageAlt: 'Le poisson en ASCII {name}, {number}, nage dans un aquarium sombre, sous le mot Asciarium.',
+        fishImageAlt: '{name}, {number}, un poisson dans un aquarium sombre, sous le mot Asciarium.',
         shareImageAlt:
             'Des poissons en ASCII de toutes les couleurs nagent dans un aquarium sombre, sous le mot Asciarium.',
         intro: 'Un poisson par visiteur, et tous nagent ensemble.',

@@ -29,6 +29,10 @@ export const LAYOUT = {
  * size and its padding on each side, its height, and how far its middle sits above the baseline. */
 export const TAG = { gap: 20, size: 24, padding: 14, height: 38, up: 16 } as const;
 
+/** How much of the ink a bubble takes, as on the tank (.bubble in src/styles/tank/creatures.css), and how much of its
+ * body's colour a fish's glow takes, in percent. */
+export const [BUBBLE_INK, FISH_GLOW] = [60, 35] as const;
+
 /** The bubbles: a band each side, clear of the fish (9 characters at most, the owner's, 0.6 em each: 756 px wide) and
  * of the words under it; a few trails in each, each trail its bubbles one over the other, swaying, growing as they
  * rise, as in water. */

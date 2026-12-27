@@ -193,7 +193,7 @@ export const en = {
         fishTitle: '{name} {number} · Asciarium',
         fishDescription:
             '{name} swims in a shared ASCII aquarium: every visitor adds one fish, and everyone watches them swim.',
-        fishImageAlt: 'The ASCII fish {name}, {number}, swimming in a dark aquarium, under the word Asciarium.',
+        fishImageAlt: '{name}, {number}, a fish in a dark aquarium, under the word Asciarium.',
         shareImageAlt: 'ASCII fish of many colours swimming in a dark aquarium, under the word Asciarium.',
         intro: 'One fish per visitor, all swimming together.',
         noScript: 'The fish need JavaScript to swim.',
