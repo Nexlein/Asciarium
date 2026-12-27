@@ -41,12 +41,15 @@ const TAG = { ...CARD_TAG, size: 25, height: 40 } as const;
 /** A fish's glow: how far each pass of its blur reaches, in pixels, and the rows it is worked out on, from the top. */
 const GLOW = { reach: 18, passes: 3, top: FISH_MIDDLE - 160, height: 320 } as const;
 
-/** Each file read once in an instance's life; one that failed is read again. */
-const files = new Map<string, Pixels>();
-async function load(file: string): Promise<Pixels> {
-    const pixels = files.get(file) ?? readPng(await readFile(resolve(FOLDER, file)));
-    files.set(file, pixels);
-    return pixels;
+/** Each file read once in an instance's life, for all the pictures asked meanwhile; one that failed is read again. */
+const files = new Map<string, Promise<Pixels>>();
+function load(file: string): Promise<Pixels> {
+    const kept = files.get(file);
+    if (kept) return kept;
+    const reading = readFile(resolve(FOLDER, file)).then(readPng);
+    files.set(file, reading);
+    reading.catch(() => files.delete(file));
+    return reading;
 }
 
 /** A sheet with its pixels. */
@@ -90,12 +93,13 @@ function eachPixel(
     }
 }
 
-/** Lays a colour over a pixel of the picture, as much of it as `share`, from 0 to 1. */
+/** Lays a colour over a pixel of the picture, as much of it as `share`, from 0 to 1. A plain loop: it runs for every
+ * pixel of a glow, where `entries()` adds a quarter to a picture's time. */
 function lay({ width, data }: Pixels, x: number, y: number, colour: Rgb, share: number): void {
     const pixel = (y * width + x) * 3;
-    for (const [channel, value] of colour.entries()) {
+    for (let channel = 0; channel < colour.length; channel += 1) {
         const under = data[pixel + channel] ?? 0;
-        data[pixel + channel] = Math.round(under + (value - under) * share);
+        data[pixel + channel] = Math.round(under + ((colour[channel] ?? 0) - under) * share);
     }
 }
 
@@ -132,8 +136,9 @@ function paintFish(picture: Pixels, parts: Letters, fish: Fish): void {
     for (let pass = 0; pass < GLOW.passes; pass += 1)
         mask = blurred(blurred(mask, picture.width, GLOW.reach), GLOW.height, GLOW.reach);
     const [glow, share] = [colourOf(fish.colours.body), FISH_GLOW / 100];
-    for (const [at, cover] of mask.entries())
+    mask.forEach((cover, at) => {
         if (cover > 0) lay(picture, at % picture.width, GLOW.top + Math.floor(at / picture.width), glow, cover * share);
+    });
 
     for (const { text: own, colour } of fishSegments(fish)) {
         write(picture, parts, { ...line, text: own }, colourOf(colour));

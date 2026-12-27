@@ -3,7 +3,8 @@
 // Two pictures are compared as a whole, by `digest`: Vitest would take minutes to list every byte that differs.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { readFile } from 'node:fs/promises';
+import { describe, expect, it, vi } from 'vitest';
 import type { Fish } from '../../shared/fish.ts';
 import { drawFish } from '../../shared/fish.ts';
 import { checkName, NAME_MAX } from '../../shared/name.ts';
@@ -20,6 +21,8 @@ import { drawPicture, MIDNIGHT } from './draw.ts';
 import { readPng } from './png.ts';
 import type { Sheet } from './sheets.ts';
 import { LETTERS, PARTS, WATERS } from './sheets.ts';
+
+vi.mock('node:fs/promises', { spy: true });
 
 const digest = (data: Uint8Array) => createHash('sha256').update(data).digest('hex');
 const file = (path: string) => readPng(readFileSync(new URL(path, import.meta.url)));
@@ -112,6 +115,17 @@ describe("a fish's picture", () => {
         const picture = readPng(await drawPicture(fish, lang));
         expect([picture.width, picture.height]).toEqual([OG_SIZE.width, OG_SIZE.height]);
         expect(digest(picture.data)).toBe(digest(file(`../../docs/media/${name}.png`).data));
+    });
+
+    it('reads its files once for the pictures asked together, and again after a failure', async () => {
+        vi.resetModules();
+        const fresh = await import('./draw.ts');
+        const read = vi.mocked(readFile).mockClear();
+        read.mockRejectedValueOnce(new Error('no file'));
+        await expect(fresh.drawPicture(EXAMPLE, 'en')).rejects.toThrow('no file');
+        expect(read).toHaveBeenCalledTimes(3);
+        await Promise.all([1, 2, 3].map((number) => fresh.drawPicture(numbered(number), 'en')));
+        expect(read).toHaveBeenCalledTimes(4);
     });
 
     it("is drawn in the fish's colours, and leaves the water it is drawn on as it was", async () => {

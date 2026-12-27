@@ -1,7 +1,8 @@
 // A fish's picture to download (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md):
 // the size of a share picture, the fish big in the middle on the tank's water, its name and number under it, the day
 // it came, and the site's address in a corner; bubbles rise either side, drawn from ranges, so no two pictures are
-// the same. Pure: no page. download.ts paints it.
+// the same. Pure: no page. download.ts paints it; the picture of a fish's link takes its bubbles, its tag and its glow
+// (server/picture/draw.ts).
 import { foldName } from '../../../shared/name.ts';
 import { OG_SIZE } from '../../core/share-image.ts';
 import { drawCount, drawOne, within } from '../world/chance.ts';
