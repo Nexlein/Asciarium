@@ -45,10 +45,9 @@ export function vividChroma(lightness: number, most: number, hue: number): numbe
 /** The colour a hue takes at this lightness, its chroma up to `most`, as sRGB's three channels from 0 to 255: for what
  * no page draws (server/picture/draw.ts). */
 export function hueColour(lightness: number, most: number, hue: number): Rgb {
-    const [red, green, blue] = linearSrgb(lightness, vividChroma(lightness, most, hue), hue).map((channel) =>
+    return linearSrgb(lightness, vividChroma(lightness, most, hue), hue).map((channel) =>
         Math.round(255 * (channel <= 0.003_130_8 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055))
     ) as Rgb;
-    return [red, green, blue];
 }
 
 /** The style sheet for a theme's lightness and most chroma: each hue's rule, for what carries its data-hue. */

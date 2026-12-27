@@ -10,6 +10,7 @@ import { answer } from '../server/router.ts';
 export default {
     // The request alone: Vercel may pass a context second, which is not the router's settings
     fetch(request: Request): Promise<Response> {
-        return fishAsked(new URL(request.url).pathname) ? answerFishPage(request) : answer(request);
+        const asked = fishAsked(new URL(request.url).pathname);
+        return asked ? answerFishPage(request, asked) : answer(request);
     }
 };

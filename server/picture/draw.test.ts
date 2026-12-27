@@ -16,7 +16,7 @@ import { numberText, sinceText } from '../../src/tank/words.ts';
 import { seeded } from '../../src/tank/world/chance.ts';
 import { ASCII_ONLY } from '../../src/tank/world/mix.ts';
 import { EXAMPLE, numbered, OWNERS } from '../../tests/fixtures.ts';
-import { drawPicture } from './draw.ts';
+import { drawPicture, MIDNIGHT } from './draw.ts';
 import { readPng } from './png.ts';
 import type { Sheet } from './sheets.ts';
 import { LETTERS, PARTS, WATERS } from './sheets.ts';
@@ -115,7 +115,8 @@ describe("a fish's picture", () => {
     });
 
     it("is drawn in the fish's colours, and leaves the water it is drawn on as it was", async () => {
-        const violet = hueColour(0.74, 0.17, 290);
+        const { lightness, vivid } = MIDNIGHT.fish;
+        const violet = hueColour(lightness, vivid, 290);
         expect(await covered(290, violet)).toBeGreaterThan(5000);
         expect(await covered(120, violet)).toBe(0);
     });

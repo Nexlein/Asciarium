@@ -24,7 +24,7 @@ function chunk(type: string, data: Uint8Array): Buffer {
     return Buffer.concat([ends.subarray(0, 4), named, ends.subarray(4)]);
 }
 
-export function writePng({ width, height, channels, data }: Pixels, level = 6): Buffer {
+export function writePng({ width, height, channels, data }: Pixels, level = 6): Buffer<ArrayBuffer> {
     const header = Buffer.alloc(13);
     header.writeUInt32BE(width, 0);
     header.writeUInt32BE(height, 4);

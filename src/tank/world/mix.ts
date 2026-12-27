@@ -21,7 +21,8 @@ export type Mix = Record<Style, number>;
  * share of its parts in pixels from `parts`. */
 const DRAWN = { lean: [0.5, 1.5], mixed: [0.1, 0.35], parts: [0.3, 1] } as const;
 
-/** Characters wherever a thing has them, and nothing mixed: for the tests that look at them alone. */
+/** Characters wherever a thing has them, and nothing mixed: for the picture of a fish's link (server/picture/draw.ts),
+ * and the tests that look at them alone. */
 export const ASCII_ONLY: Mix = { ascii: 1, pixel: 0, facets: 0, mixed: 0 };
 
 /** Sets the mix's sequence apart from any other drawn from the same seed. */

@@ -6,7 +6,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Fish } from '../../shared/fish.ts';
-import { fishSegments } from '../../shared/fish.ts';
+import { drawFish, fishSegments } from '../../shared/fish.ts';
 import { isOwners, ownersTag } from '../../shared/owner.ts';
 import type { Lang } from '../../src/core/lang.ts';
 import { BUBBLE_INK, bubbles, FISH_GLOW, MONO_BASELINE, TAG as CARD_TAG } from '../../src/tank/card/postcard.ts';
@@ -124,8 +124,7 @@ const colourOf = (colour: Fish['colours']['body']): Rgb =>
 /** The fish in the middle, on the glow of its body's colour. */
 function paintFish(picture: Pixels, parts: Letters, fish: Fish): void {
     const { size } = parts;
-    const segments = fishSegments(fish);
-    const text = segments.map((segment) => segment.text).join('');
+    const text = drawFish(fish);
     const line = { left: (picture.width - widthOf(text, size)) / 2, middle: FISH_MIDDLE, size };
 
     let mask: Float32Array = new Float32Array(picture.width * GLOW.height);
@@ -136,7 +135,7 @@ function paintFish(picture: Pixels, parts: Letters, fish: Fish): void {
     for (const [at, cover] of mask.entries())
         if (cover > 0) lay(picture, at % picture.width, GLOW.top + Math.floor(at / picture.width), glow, cover * share);
 
-    for (const { text: own, colour } of segments) {
+    for (const { text: own, colour } of fishSegments(fish)) {
         write(picture, parts, { ...line, text: own }, colourOf(colour));
         line.left += widthOf(own, size);
     }
@@ -176,7 +175,7 @@ function paintWords(picture: Pixels, letters: Letters, fish: Fish, lang: Lang): 
 }
 
 /** The picture of this fish, as a PNG, its words in this language: the same on every call. */
-export async function drawPicture(fish: Fish, lang: Lang): Promise<Buffer> {
+export async function drawPicture(fish: Fish, lang: Lang): Promise<Buffer<ArrayBuffer>> {
     const [water, letters, parts] = await Promise.all([
         load(isOwners(fish) ? WATERS.owner : WATERS.water),
         loadSheet(LETTERS),

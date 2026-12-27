@@ -3,7 +3,7 @@
 // first and holds it, its card open (attention.ts); copied from its card, the list's foot, or beside the line that says
 // it was just made (panes/share-button.ts), with a tick a moment in place of the button's icon, or a cross if the
 // browser refuses.
-import { readFishNumber } from '../../../shared/fish.ts';
+import { readFishNumber } from '../../../shared/fish-number.ts';
 import { fishOnPage, fishPage } from '../../core/fish-page.ts';
 import type { Lang } from '../../core/lang.ts';
 import { showIcon } from '../panes/pill.ts';

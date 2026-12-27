@@ -3,6 +3,7 @@
 // it came, and the site's address in a corner; bubbles rise either side, drawn from ranges, so no two pictures are
 // the same. Pure: no page. download.ts paints it.
 import { foldName } from '../../../shared/name.ts';
+import { OG_SIZE } from '../../core/share-image.ts';
 import { drawCount, drawOne, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
@@ -10,7 +11,7 @@ import { MOTIF_STYLES, styleOf } from '../world/mix.ts';
 import type { Mix, MotifStyle } from '../world/mix.ts';
 
 /** The picture, in CSS pixels, drawn at `scale` device pixels each: a share picture's 1200x630, sharp on a phone. */
-export const POSTCARD = { width: 1200, height: 630, scale: 2 } as const;
+export const POSTCARD = { ...OG_SIZE, scale: 2 } as const;
 
 /** How far a character's baseline lies under the middle of its box, in em: the mono font holds 1.025 em over it and
  * 0.275 em under it. Known, not measured: the box's measures on a canvas (`fontBoundingBoxAscent`) come after the

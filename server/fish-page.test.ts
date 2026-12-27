@@ -1,15 +1,13 @@
 // The page of a fish: the home as the build renders it, its title and its share preview's words the fish's; whatever
 // the API answers but the fish, the home as it is.
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Fish } from '../shared/fish.ts';
 import { SITE } from '../shared/site.ts';
 import type { Lang } from '../src/core/lang.ts';
-import { LANGS } from '../src/core/lang.ts';
 import { newFish } from '../tests/fixtures.ts';
 import { pageForPath, renderPage } from '../vite-plugins/pages.ts';
-import { answerFishPage, named } from './fish-page.ts';
+import { answerFishPage, fishAsked, named } from './fish-page.ts';
 import { InstanceLimit } from './instance-limit.ts';
 import { drawPicture } from './picture/draw.ts';
 import { answer } from './router.ts';
@@ -33,7 +31,8 @@ let limit: InstanceLimit;
 /** The answer at this address, from a site with one fish, Nemo, #0. */
 const at = (path: string, options: Parameters<typeof request>[1] = {}) => {
     const { settings } = watched(store);
-    return answerFishPage(request(path, options), home, (asked) =>
+    const sent = request(path, options);
+    return answerFishPage(sent, fishAsked(new URL(sent.url).pathname)!, home, (asked) =>
         answer(asked, () => ({ ok: true, settings }), limit)
     );
 };
@@ -43,9 +42,6 @@ beforeEach(async () => {
     limit = new InstanceLimit();
     await store.inner.create(newFish());
 });
-
-/** Two pictures are compared as a whole: Vitest would take minutes to list every byte that differs. */
-const digest = (data: ArrayBuffer | Buffer) => createHash('sha256').update(new Uint8Array(data)).digest('hex');
 
 describe("a fish's page", () => {
     it("is the home, its title, words and address the fish's, no canonical link nor alternates", async () => {
@@ -134,9 +130,10 @@ describe("a fish's page", () => {
             'cache-control': LIST_CACHE,
             'x-robots-tag': 'noindex'
         });
-        const drawn = (await store.inner.list(1)).flatMap((fish) => LANGS.map((lang) => drawPicture(fish, lang)));
-        const sent = await Promise.all([english, french].map((picture) => picture.arrayBuffer()));
-        expect(sent.map(digest)).toEqual((await Promise.all(drawn)).map(digest));
+        const nemo = (await store.inner.numbered(0))!;
+        // As a whole: Vitest would take minutes to list every byte that differs
+        expect((await drawPicture(nemo, 'en')).equals(await english.bytes())).toBe(true);
+        expect((await drawPicture(nemo, 'fr')).equals(await french.bytes())).toBe(true);
     });
 
     it("shows the site's own picture for no fish or too many requests; a failure is an error, as its page's", async () => {
@@ -152,6 +149,15 @@ describe("a fish's page", () => {
         const over = await at('/fish/0.png');
         expect([over.status, over.headers.get('location')]).toEqual([302, '/og-image.png']);
         expect(over.headers.get('cache-control')).toBe('no-store');
+        vi.restoreAllMocks();
+    });
+
+    it("is the site's own for a fish the store holds broken", async () => {
+        const nemo = (await store.inner.numbered(0))!;
+        vi.spyOn(store, 'numbered').mockResolvedValue({ ...nemo, size: 2000 } as unknown as Fish);
+        expect(await (await at('/fish/0')).text()).toBe(homes.en);
+        const picture = await at('/fish/0.png');
+        expect([picture.status, picture.headers.get('location')]).toEqual([302, '/og-image.png']);
         vi.restoreAllMocks();
     });
 

@@ -68,13 +68,13 @@ export function apiMiddleware(settings: () => SettingsResult, home: Home, pageHe
     const api = (request: Request) => answer(request, settings, UNCOUNTED);
     return (req: IncomingMessage & { originalUrl?: string }, res: ServerResponse, next: (error?: unknown) => void) => {
         const path = (req.originalUrl ?? req.url ?? '').split('?')[0] ?? '';
-        const isFish = fishAsked(path) !== undefined;
-        if (!isFish && !path.startsWith('/api/')) {
+        const asked = fishAsked(path);
+        if (!asked && !path.startsWith('/api/')) {
             next();
             return;
         }
-        (isFish ? answerFishPage(toRequest(req), home, api) : api(toRequest(req)))
-            .then((response) => send(res, response, isFish ? pageHeaders : API_HEADERS))
+        (asked ? answerFishPage(toRequest(req), asked, home, api) : api(toRequest(req)))
+            .then((response) => send(res, response, asked ? pageHeaders : API_HEADERS))
             .catch(next);
     };
 }
