@@ -1,7 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { resolve } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import { ROUTES } from '../server/router.ts';
 import { SITE } from '../shared/site.ts';
+import { fishOnPage, fishPage } from '../src/core/fish-page.ts';
+import { LANGS, localizedPath } from '../src/core/lang.ts';
+import vercel from '../vercel.json' with { type: 'json' };
+import { outputFile } from '../vite-plugins/pages.ts';
+
+// The built homes, each one its own path here: no unit test builds the site
+vi.mock('node:fs/promises', () => ({ readFile: (file: string) => Promise.resolve(file) }));
 
 const doc = readFileSync(new URL('../docs/api.md', import.meta.url), 'utf8');
 /** The methods of each route in the table of docs/api.md: `/api/fish` → GET, POST. */
@@ -16,17 +24,39 @@ function methodsOf(routes: Iterable<[string, string[]]>): Record<string, string[
 }
 
 const fn = await import('../api/index.ts');
-const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as { rewrites?: unknown };
 function call(path: string, method = 'GET'): Promise<Response> {
     const body = method === 'POST' ? '{}' : undefined;
     return fn.default.fetch(new Request(`${SITE}${path}`, { method, headers: { origin: SITE }, body }));
 }
 
 describe('api/', () => {
-    it('is one function, api/index.ts, that vercel.json sends every address under /api to, as sent', () => {
+    it("is one function, api/index.ts, that vercel.json sends every address under /api and each fish's page to, as sent", () => {
         expect(readdirSync(new URL('../api/', import.meta.url))).toEqual(['index.ts']);
-        // A rewrite with an unnamed group adds no query to the URL, unlike a dynamic file name in brackets (ADR 0011)
-        expect(vercel.rewrites).toEqual([{ source: '/api/(.*)', destination: '/api' }]);
+        // A rewrite with unnamed groups adds no query to the URL, unlike a dynamic file name in brackets (ADR 0011)
+        expect(vercel.rewrites).toEqual([
+            { source: '/api/(.*)', destination: '/api' },
+            { source: '/(fish|fr/fish)/(0|[1-9]\\d{0,9})', destination: '/api' }
+        ]);
+        const pages = new RegExp(`^${vercel.rewrites[1]?.source}$`);
+        for (const path of [
+            ...LANGS.flatMap((lang) => [0, 42, 9_999_999_999].map((number) => fishPage(number, lang))),
+            '/',
+            '/fish/',
+            '/fish/042',
+            '/fish/Nemo',
+            '/fish/42/',
+            '/fish/12345678901',
+            '/de/fish/42',
+            '/api/fish/42'
+        ])
+            expect(pages.test(path), path).toBe(fishOnPage(path) !== undefined);
+    });
+
+    it("has every language's home beside it, and answers a fish's page with it", async () => {
+        const homes = LANGS.map((lang) => outputFile(localizedPath('/', lang)));
+        expect(vercel.functions['api/index.ts'].includeFiles).toBe(`dist/{${homes.join(',')}}`);
+        const pages = LANGS.map(async (lang) => (await call(fishPage(42, lang))).text());
+        expect(await Promise.all(pages)).toEqual(homes.map((home) => resolve('dist', home)));
     });
 
     it('takes every method through one fetch export, so the router answers each one, 405 included', async () => {

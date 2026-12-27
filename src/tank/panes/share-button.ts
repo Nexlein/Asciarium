@@ -63,7 +63,7 @@ export function createShare({ button, icon, word, said }: ShareParts, lang: Lang
                 const copy = copier(icon, lang, say);
                 act = () => copy(number);
             };
-            const data = { title: 'Asciarium', text: shareText(name, lang), url: fishLink(number, location) };
+            const data = { title: 'Asciarium', text: shareText(name, lang), url: fishLink(number, lang) };
             if (!takesShare(data)) return copies();
             reads(true);
             showIcon(icon, SHARE);

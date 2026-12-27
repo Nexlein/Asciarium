@@ -30,7 +30,7 @@ export const SEARCHES = new InstanceLimit(SEARCH_LIMITS);
 
 /** Has what this instance keeps of the networks drop what is past its window: the network hashes the store kept, and
  * the counts of a past UTC day, the request's (`limit`: this instance's, or a test's) and the searches'. Every request
- * runs it first, whatever its route, a 404 or 405 too (router.ts). */
+ * to the API runs it first, whatever its route, a 404 or 405 too (router.ts). */
 export function forgetPast(current: Settings, now: number, limit: InstanceLimit = INSTANCE): void {
     current.store.forget(now);
     limit.forget(now);

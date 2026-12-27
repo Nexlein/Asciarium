@@ -189,6 +189,10 @@ export const en = {
     page: {
         title: 'Asciarium · nexlein.dev',
         description: 'A shared ASCII aquarium: every visitor adds one fish, and everyone watches them swim.',
+        /** A fish's page, in its tab and in the preview of a link to it (server/fish-page.ts). */
+        fishTitle: '{name} {number} · Asciarium',
+        fishDescription:
+            '{name} swims in a shared ASCII aquarium: every visitor adds one fish, and everyone watches them swim.',
         shareImageAlt: 'ASCII fish of many colours swimming in a dark aquarium, under the word Asciarium.',
         intro: 'One fish per visitor, all swimming together.',
         noScript: 'The fish need JavaScript to swim.',
@@ -262,7 +266,7 @@ export const en = {
                 meta: 'never shown · about a day',
                 what: "Two one-way codes (hashes) of your network, from your IP address (IPv6: its /64) and from its range (IPv4 /24, IPv6 /48), made with a secret key and the day's date: they change every day.",
                 why: 'They hold back abuse: bots, mass reports, too many searches.',
-                gone: "The database deletes them within 24 hours; our servers also keep counts in memory, cleared at their first request after midnight UTC or when they restart. Asciarium never stores the IP address itself. Against floods of requests, Vercel's firewall counts each IP address's requests to the API over 10 minutes, under a rule the publisher sets."
+                gone: "The database deletes them within 24 hours; our servers also keep counts in memory, cleared at their first request after midnight UTC or when they restart. Asciarium never stores the IP address itself. Against floods of requests, Vercel's firewall counts each IP address's requests to the API and to the fish's pages over 10 minutes, under a rule the publisher sets."
             },
             reports: {
                 item: 'Your reports',

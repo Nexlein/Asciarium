@@ -177,7 +177,7 @@ test.describe("a fish's picture", () => {
             await answer(page, { fish });
             await answerFound(page, fish);
             const saved = async (number: number) => {
-                await page.goto(`/?fish=${number}`);
+                await page.goto(`/fish/${number}`);
                 const [file] = await Promise.all([
                     page.waitForEvent('download'),
                     page.locator('.card .card-download').click()
@@ -209,7 +209,7 @@ test.describe("a fish's picture", () => {
             await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
             await answer(page, { fish });
             await answerFound(page, fish);
-            await page.goto('/?fish=0');
+            await page.goto('/fish/0');
             const [file] = await Promise.all([
                 page.waitForEvent('download'),
                 page.locator('.card .card-download').click()

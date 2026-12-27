@@ -28,7 +28,7 @@ async function openOnOwners(page: Page, style: keyof typeof KING = 'characters',
     await seedRandom(page, draw);
     await answer(page, { fish: withOwners(3) });
     await answerFound(page, withOwners(3));
-    await page.goto('/?fish=0');
+    await page.goto('/fish/0');
 }
 
 test.describe("the owner's fish", () => {

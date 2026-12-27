@@ -5,9 +5,9 @@ One page, a few Vercel Functions, one Redis database ([ADR 0001](adr/0001-vanill
 ```mermaid
 flowchart LR
     accTitle: How Asciarium is served
-    accDescr: The browser loads the page from Vercel's CDN, with the security headers of vercel.json, and calls the functions under /api. The functions run the server folder, which talks to Upstash Redis in the EU over HTTPS in production, and keeps everything in memory anywhere else.
+    accDescr: The browser loads the page from Vercel's CDN, with the security headers of vercel.json, and calls the functions under /api, which also answer a fish's page. The functions run the server folder, which talks to Upstash Redis in the EU over HTTPS in production, and keeps everything in memory anywhere else.
     browser["Browser<br/>index.html, legal.html, 404.html, src/"] -- "page, CSS, JS" --> cdn["Vercel CDN<br/>dist/ + vercel.json headers"]
-    browser -- "fetch /api/*" --> functions["Vercel Functions, fra1<br/>api/"]
+    browser -- "fetch /api/*, open /fish/42" --> functions["Vercel Functions, fra1<br/>api/"]
     functions --> server["server/"]
     server -- "HTTPS, production only" --> redis[("Upstash Redis, EU")]
 ```
@@ -19,9 +19,9 @@ flowchart LR
 | Page         | `index.html`, `legal.html`, `404.html`, `src/` | the bar (language, themes, pause) and the tank page (`src/pages/home.ts`), English at `/`, French at `/fr/`, the legal page and the 404 in both ([Pages and languages](#pages-and-languages))                                                                                                                                                                                      |
 | Styles       | `src/styles/`                                  | the portfolio's tokens, Midnight and Daylight (`tokens.css`); the bar, the page frame and the frosted glass (`base.css`); the legal page (`legal.css`); the tank (`tank.css`, which imports a file per job from `src/styles/tank/`, `motion-and-phone.css` last, after the rules it overrides); the seabed and the footer's sand (`seabed.css`); the page arriving (`descent.css`) |
 | Tank         | `src/tank/`                                    | a folder per job, below ([ADR 0018](adr/0018-tank-engine.md), [Design](design.md))                                                                                                                                                                                                                                                                                                 |
-| Functions    | `api/`                                         | one function, `api/index.ts`, for every route: the table in `server/router.ts` ([API](api.md#routes))                                                                                                                                                                                                                                                                              |
+| Functions    | `api/`                                         | one function, `api/index.ts`, for every route: the table in `server/router.ts` ([API](api.md#routes)); and for [a fish's page](#a-fishs-page)                                                                                                                                                                                                                                      |
 | Logic        | `server/`                                      | the router, the routes (`server/routes/`), `serve`, settings, signing, limits, IPs to networks and their hashes (`server/network.ts`), request checks, the links' own refusals (`server/links.ts`), the stores (`server/store/`), the word check                                                                                                                                   |
-| Shared       | `shared/`                                      | what the page and the server must agree on, a file per subject: the fish, names, links, search, API shapes, the site's address, time units, untrusted JSON read safely                                                                                                                                                                                                             |
+| Shared       | `shared/`                                      | what the page and the server must agree on, a file per subject: the fish, names, links, search, API shapes, the site's address, time units, untrusted JSON read safely, text escaped for a page                                                                                                                                                                                    |
 | Static files | `public/`                                      | served as they are: the icons, the cursors, the share pictures, `security.txt`, `robots.txt` ([repo map](repo-map.md))                                                                                                                                                                                                                                                             |
 | Tool configs | `config/`                                      | Lighthouse, knip, the Redis test Compose file ([repo map](repo-map.md))                                                                                                                                                                                                                                                                                                            |
 | Store        | Upstash Redis                                  | production only; memory store elsewhere ([ADR 0011](adr/0011-environments-and-local-api.md))                                                                                                                                                                                                                                                                                       |
@@ -61,7 +61,7 @@ Every file: `.claude/codemap.md`. Every config: [repo map](repo-map.md).
 - Every file in `api/` becomes a function: helpers and tests stay out of it.
 - Relative imports name the `.ts` file: `tsconfig.node.json` (`nodenext`) refuses an import without an extension, and `tests/imports.test.ts` refuses a `.js` one. Vercel runs `.ts` specifiers (checked on a preview), and plain `node` needs them, so the moderation script can import `server/`.
 - `src/tank/world/` is the engine without the page, tested in Node: it imports only itself and `shared/`, types included; its tests also Node, Vitest and the few modules `tests/imports.test.ts` lists, each free of the DOM. `npm run typecheck` checks it: `tsconfig.world.json` types the world, its tests and every module marked "Pure: no page" without the DOM, so a use of `document`, `window` or an element fails there; Node's own web globals (`localStorage`, `navigator`, `fetch`) still pass, as `process` does. `tests/imports.test.ts` fails when a marked module is missing from that list, or the list names a file without the marker.
-- What the page and the server must agree on lives once in `shared/`: the name rules, the fish parts, the API shapes ([API](api.md), [Design](design.md)). Neither side keeps a copy.
+- What the page and the server must agree on lives once in `shared/`: the name rules, the fish parts, the API shapes ([API](api.md), [Design](design.md)); the languages, the address of a fish's page and the words, in `src/core/` and `src/i18n/`, which run in Node too. Neither side keeps a copy.
 - Unit tests sit next to their code; `tests/` holds the ones about the whole repo.
 - A module's parts in the page come from `partsIn` (`src/ui/parts.ts`), each checked by its kind: all of them or none, the missing one named in a console error, never a `querySelector<T>` cast. The one exception: the bar's language link and pause (`src/ui/bar.ts`), each optional on its own.
 - No inline code in the templates (the head script, `vite-plugins/head.ts`, is the one inline script in the built pages, allowed by its hash); styles from JavaScript go through the CSSOM; text into the page through `textContent` ([ADR 0005](adr/0005-strict-csp-no-third-party.md)).
@@ -96,6 +96,30 @@ flowchart LR
 | 404         | Vercel answers every unknown address with `/404.html`; `data-static` keeps the head script from sending a French browser to `/fr/<unknown address>`                                                                                                                                                                                    |
 | `/fr`       | redirects to `/fr/` for good (`vercel.json`): one address                                                                                                                                                                                                                                                                              |
 | The bar     | one copy, `src/ui/bar.html`, at each template's `<!-- bar -->`; `src/ui/bar.ts` remembers the language, says each state with `aria-pressed`, and fires `themechange` (`src/ui/themes.ts`) and `motionpause` (`src/ui/motion.ts`) for the tank. One row down to 320 px (`base.css`)                                                     |
+
+## A fish's page
+
+`/fish/42` is the home, opened on that fish and under its name, for the networks and messages that show a link without running its script ([ADR 0078](adr/0078-a-page-of-its-own-for-each-fish.md)).
+
+```mermaid
+flowchart LR
+    accTitle: What answers a fish's page
+    accDescr: A link to fish 42 reaches Vercel's edge, which answers when it holds the page. Else the function asks its own API route for the fish. When the fish swims, it sends the home as built, with the fish's title, description and address in its head. When the fish is gone, the store fails or the network asks too much, it sends the home as it is.
+    link["/fish/42, /fr/fish/42"] --> edge{"kept at the edge?<br/>about a minute"}
+    edge -- yes --> page["the page"]
+    edge -- no --> route["server/fish-page.ts<br/>GET /api/fish/42, inside"]
+    route -- "it swims" --> named["the built home,<br/>the fish's title, words and address"]
+    route -- "gone, a failure, a limit" --> home["the built home, as it is"]
+    named --> page
+    home --> page
+```
+
+| What      | How                                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Routed by | the second rewrite of `vercel.json`: only numbers as an address writes them; `tests/api.test.ts` holds it to `src/core/fish-page.ts` |
+| The home  | `dist/index.html` and `dist/fr/index.html`, put beside the function by `includeFiles`; the dev server renders its template instead   |
+| Its words | `page.fishTitle` and `page.fishDescription`, escaped (`shared/html.ts`)                                                              |
+| Search    | `noindex`, no canonical link, not in the sitemap                                                                                     |
 
 ## Security headers and CSP
 

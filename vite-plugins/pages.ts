@@ -9,10 +9,11 @@
 import { readFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
-import type { Plugin } from 'vite';
+import type { Plugin, ViteDevServer } from 'vite';
 import type { Lang } from '../src/core/lang.ts';
 import { DEFAULT_LANG, LANGS, localizedPath } from '../src/core/lang.ts';
 import { lookup } from '../src/i18n/dictionaries.ts';
+import { escapeHtml } from '../shared/html.ts';
 import { OWNER_SITE, SITE } from '../shared/site.ts';
 
 export interface PageSpec {
@@ -31,8 +32,6 @@ export const PAGES: readonly PageSpec[] = [
     { template: 'legal.html', path: '/legal.html' },
     { template: '404.html', path: '/404.html', unlisted: true, switchTo: '/' }
 ];
-
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.codePointAt(0)};`);
 
 /** The file a path is written to: '/' is 'index.html', '/fr/' 'fr/index.html', '/fr/404.html' 'fr/404.html'. */
 export function outputFile(path: string): string {
@@ -178,13 +177,24 @@ export function homeSlash(req: { url?: string }, res: ServerResponse, next: () =
     res.end();
 }
 
+interface LocalPage {
+    page: PageSpec;
+    lang: Lang;
+}
+
 /** The page and language a path serves, on the dev server. */
-export function pageForPath(path: string): { page: PageSpec; lang: Lang } | undefined {
+export function pageForPath(path: string): LocalPage | undefined {
     const wanted = path.replace(/\/index\.html$/, '/');
     for (const page of PAGES) {
         for (const lang of LANGS) if (localizedPath(page.path, lang) === wanted) return { page, lang };
     }
     return undefined;
+}
+
+/** A page as the dev server shows it at this address: its template through Vite, then in its language. */
+export async function devPage(server: ViteDevServer, { page, lang }: LocalPage, url: string): Promise<string> {
+    const source = readFileSync(resolve(server.config.root, page.template), 'utf8');
+    return renderPage(await server.transformIndexHtml(url, source), page, lang);
 }
 
 export function sitePages(): Plugin {
@@ -220,12 +230,10 @@ export function sitePages(): Plugin {
                     next();
                     return;
                 }
-                const source = readFileSync(resolve(server.config.root, match.page.template), 'utf8');
-                server
-                    .transformIndexHtml(req.url ?? path, source)
+                devPage(server, match, req.url ?? path)
                     .then((html) => {
                         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-                        res.end(renderPage(html, match.page, match.lang));
+                        res.end(html);
                     })
                     // Shown in Vite's overlay, rather than a request that hangs
                     .catch(next);
