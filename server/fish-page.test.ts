@@ -86,7 +86,7 @@ describe("a fish's page", () => {
         expect(await page.text()).toBe(homes.en);
     });
 
-    it('is the home as it is, kept by no cache, when the store fails or the network asks too much', async () => {
+    it('is the home as it is, kept by no cache, when the network asks too much, or the store fails: an error then, which has the edge send the page it holds', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         vi.spyOn(store, 'numbered').mockRejectedValueOnce(new StoreUnavailable('down'));
         const down = await at('/fish/0');
@@ -95,8 +95,8 @@ describe("a fish's page", () => {
             true
         );
         const over = await at('/fish/0');
+        expect([down.status, over.status]).toEqual([503, 200]);
         for (const page of [down, over]) {
-            expect(page.status).toBe(200);
             expect(page.headers.get('cache-control')).toBe('no-store');
             expect(await page.text()).toBe(homes.en);
         }

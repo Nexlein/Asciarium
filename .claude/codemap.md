@@ -63,7 +63,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: CookieSettings, MyCookie, readCookie, setCookie
   - → shared/fish, server/rules, server/sign
   - ← server/routes/fish, server/routes/fixtures, server/routes/me, server/routes/report, server/settings
-- **fish-page.ts** (70) — The page of a fish, `/fish/42` and `/fr/fish/42` ([ADR 0078](../docs/adr/0078-a-page-of-its-own-for-each-fish.md)): the home as built, it...
+- **fish-page.ts** (72) — The page of a fish, `/fish/42` and `/fr/fish/42` ([ADR 0078](../docs/adr/0078-a-page-of-its-own-for-each-fish.md)): the home as built, it...
   - exports: Home, builtHome, named, answerFishPage
   - → shared/api, shared/fish, shared/html, shared/site, core/fish-page, core/lang, i18n/dictionaries, server/router
   - ← api/index, vite-plugins/api

@@ -240,7 +240,7 @@ export const fr: Dictionary = {
                 meta: 'jamais affichées · environ un jour',
                 what: 'Deux empreintes irréversibles de votre réseau, calculées à partir de votre adresse IP (en IPv6, son /64) et de sa plage (IPv4 /24, IPv6 /48), avec une clé secrète et la date du jour\u00a0: elles changent chaque jour.',
                 why: 'Elles freinent les abus\u00a0: robots, signalements en masse, recherches à la chaîne.',
-                gone: "La base de données les efface en 24\u00a0heures au plus\u00a0; nos serveurs gardent aussi des compteurs en mémoire, remis à zéro à leur première requête après minuit (UTC) ou à leur redémarrage. Asciarium n'enregistre jamais l'adresse IP elle-même. Pour parer aux afflux de requêtes, le pare-feu de Vercel compte, selon une règle fixée par l'éditeur, les requêtes de chaque adresse IP vers l'API, par périodes de 10\u00a0minutes."
+                gone: "La base de données les efface en 24\u00a0heures au plus\u00a0; nos serveurs gardent aussi des compteurs en mémoire, remis à zéro à leur première requête après minuit (UTC) ou à leur redémarrage. Asciarium n'enregistre jamais l'adresse IP elle-même. Pour parer aux afflux de requêtes, le pare-feu de Vercel compte, selon une règle fixée par l'éditeur, les requêtes de chaque adresse IP vers l'API et les pages des poissons, par périodes de 10\u00a0minutes."
             },
             reports: {
                 item: 'Vos signalements',

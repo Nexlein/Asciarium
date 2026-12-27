@@ -2,7 +2,8 @@
 // ([ADR 0078](../docs/adr/0078-a-page-of-its-own-for-each-fish.md)): the home as built, its title and its share
 // preview's words the fish's, for the networks and messages that show a link, whose crawlers run no script. The fish is
 // the API's own answer, `GET /api/fish/{number}` (router.ts), with its count per network and its cache; with none, the
-// home goes out as it is, and its script says what became of the fish.
+// home goes out as it is, and its script says what became of the fish. A failure keeps its status, so that the edge
+// sends the page it still holds, as it does the list.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { FoundFish } from '../shared/api.ts';
@@ -12,7 +13,7 @@ import { escapeHtml } from '../shared/html.ts';
 import { SITE } from '../shared/site.ts';
 import { fishOnPage, fishPage } from '../src/core/fish-page.ts';
 import type { Lang } from '../src/core/lang.ts';
-import { DEFAULT_LANG, LANGS, localizedPath } from '../src/core/lang.ts';
+import { langOf, localizedPath } from '../src/core/lang.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
 import { answer } from './router.ts';
 
@@ -52,7 +53,7 @@ export async function answerFishPage(request: Request, home: Home = builtHome, a
     if (request.method !== 'GET' && request.method !== 'HEAD')
         return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
     const path = new URL(request.url).pathname;
-    const lang = LANGS.find((one) => localizedPath(path, one) === path) ?? DEFAULT_LANG;
+    const lang = langOf(path.split('/')[1] ?? '');
     // As the page's own script asks for it: a browser's Accept, or a query a network added, would be refused
     const headers = new Headers(request.headers);
     headers.delete('accept');
@@ -60,6 +61,7 @@ export async function answerFishPage(request: Request, home: Home = builtHome, a
     const found = await api(new Request(new URL(`${FOUND_PATH}${fishOnPage(path)}`, request.url), { headers }));
     const html = await home(lang);
     return new Response(found.ok ? named(html, ((await found.json()) as FoundFish).fish, lang) : html, {
+        status: found.status < 500 ? 200 : found.status,
         headers: {
             'Content-Type': 'text/html; charset=utf-8',
             'Cache-Control': found.headers.get('cache-control') ?? 'no-store',
