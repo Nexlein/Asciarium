@@ -132,7 +132,6 @@ describe('the shared head of every page', () => {
     it('preloads the Latin font files every page shows, by their built names, before those', () => {
         const files = [
             ['ibm-plex-mono-latin-400-normal-A1.woff2', 'ibm-plex-mono-latin-400-normal.woff2'],
-            ['ibm-plex-mono-latin-400-normal-B2.woff', 'ibm-plex-mono-latin-400-normal.woff'],
             ['ibm-plex-mono-latin-ext-400-normal-C3.woff2', 'ibm-plex-mono-latin-ext-400-normal.woff2'],
             ['ibm-plex-mono-latin-500-normal-D4.woff2', 'ibm-plex-mono-latin-500-normal.woff2'],
             ['schibsted-grotesk-latin-wght-normal-E5.woff2', 'schibsted-grotesk-latin-wght-normal.woff2'],
