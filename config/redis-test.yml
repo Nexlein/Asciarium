@@ -4,7 +4,7 @@
 name: asciarium-redis-test
 services:
     redis:
-        image: redis:8.4-alpine@sha256:c64b96d6536e15e0ab770ad32fd52e8022ba87cd2c3bcc97c031e50a75176ad3
+        image: redis:8.4-alpine@sha256:0c0e8ac24792a847348f32f0f319315f450ce05b497cc5ca73aaaa60021e3b45
         healthcheck:
             test: ['CMD', 'redis-cli', 'ping']
             interval: 1s
