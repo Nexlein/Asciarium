@@ -125,6 +125,24 @@ describe('a shoal', () => {
         expect(world.fish.filter(({ mind }) => mind.aim).map(({ id }) => id)).toEqual(['other']);
     });
 
+    it('takes in none once it is full, nor while its first one is held', () => {
+        for (const [others, isHeld, joins] of [
+            [1, false, true],
+            [3, false, false],
+            [1, true, false]
+        ] as const) {
+            const world = createWorld(1, TANK);
+            fishIn(world, { id: 'lead' });
+            for (let at = 0; at < others; at++)
+                fishIn(world, { id: String(at), line: 480 + 40 * at }).mind.aim = { ...FOLLOW, id: 'lead', below: 80 };
+            const fish = fishIn(world, { id: 'fish', temper: SOCIAL });
+            if (isHeld) hold(world, 'lead');
+            fish.mind.next = 0;
+            run(world, STEP);
+            expect(fish.mind.aim !== undefined, `${others} others, ${isHeld ? 'held' : 'free'}`).toBe(joins);
+        }
+    });
+
     it('turns back for its first one once it is far ahead of it', () => {
         for (const [ahead, turns] of [
             [120, false],
@@ -184,6 +202,18 @@ describe('a shoal', () => {
             expect(lead.facing).toBe('left');
             expect(pressed, `${beside} ahead`).toBeLessThan(0.5);
         }
+    });
+
+    it('swims on once turned away from the wall, though its place is still there', () => {
+        const world = createWorld(1, TANK);
+        const lead = fishIn(world, { id: 'lead', x: TANK.right - 100, facing: 'left' });
+        const other = fishIn(world, { id: 'other', x: TANK.right - 140, line: 440, facing: 'left' });
+        other.mind.aim = { ...FOLLOW, id: 'lead', beside: 200 };
+        run(world, 1);
+        const { x } = other;
+        run(world, 1);
+        expect(lead.x).toBeLessThan(TANK.right - 100);
+        expect(x - other.x).toBeGreaterThan(other.speed * 0.1);
     });
 
     it('turns round after its lag each time, not at once as its last turn ends', () => {
@@ -327,17 +357,32 @@ describe('a curious fish', () => {
         }
     });
 
-    it('looks no more once the creature is gone, the visitor looking at it or not', () => {
-        for (const isHeld of [false, true]) {
-            const { world, fish, looks } = curious();
-            expect(runUntil(world, 20, looks)).toBe(true);
-            if (isHeld) hold(world, fish.id);
-            run(world, 1);
-            expect(doing(world, fish)).toEqual({ kind: 'looks', at: 'turtle', id: TURTLE.id });
-            world.passers = [];
-            run(world, 2 * STEP);
-            expect(doing(world, fish)).toEqual({ kind: 'swims' });
-        }
+    it('turns round a moment after the creature is gone or far from it, not on over where it was', () => {
+        const waits = [1, 2, 3, 4].flatMap((seed) =>
+            [[], [{ ...TURTLE, x: 3000 }]].map((passers) => {
+                const { world, fish, looks } = curious({ seed });
+                expect(runUntil(world, 20, looks)).toBe(true);
+                run(world, 4);
+                world.passers = passers;
+                const from = world.t;
+                expect(runUntil(world, 3, () => fish.turn !== undefined)).toBe(true);
+                expect(fish.mind.aim).toBeUndefined();
+                return world.t - from;
+            })
+        );
+        expect(Math.min(...waits)).toBeGreaterThan(0.5);
+        expect(Math.max(...waits) - Math.min(...waits)).toBeGreaterThan(0.3);
+    });
+
+    it('looks no more at a creature gone while the visitor holds it', () => {
+        const { world, fish, looks } = curious();
+        expect(runUntil(world, 20, looks)).toBe(true);
+        hold(world, fish.id);
+        run(world, 1);
+        expect(doing(world, fish)).toEqual({ kind: 'looks', at: 'turtle', id: TURTLE.id });
+        world.passers = [];
+        run(world, 2 * STEP);
+        expect(doing(world, fish)).toEqual({ kind: 'swims' });
     });
 
     it('stays a moment where the mouse was once it moves off, and says what it looked at', () => {
@@ -371,13 +416,6 @@ describe('a curious fish', () => {
         });
         expect(most).toBe(2);
         expect(least).toBeGreaterThan(18);
-    });
-
-    it('gives up a creature that has gone far from it', () => {
-        const { world, fish, looks } = curious();
-        expect(runUntil(world, 20, looks)).toBe(true);
-        world.passers = [{ ...TURTLE, x: fish.x + 900 }];
-        expect(runUntil(world, 2, () => !looks())).toBe(true);
     });
 });
 

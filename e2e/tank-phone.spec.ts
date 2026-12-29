@@ -6,7 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { numbered, ordinary } from '../tests/fixtures.ts';
-import { answer, answerMaking } from './answers.ts';
+import { answer, answerFound, answerMaking } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { openMaker, pauseFirst, reachedMiddle, seedSequence, sendBulle } from './tank.ts';
 
@@ -49,6 +49,7 @@ const underWords = (page: Page) =>
 const SHORT = { width: 390, height: 664 };
 const NARROW = { width: 360, height: 640 };
 const SHORTEST = { width: 375, height: 553 };
+const SMALL = { width: 360, height: 600 };
 /** The tallest card: every link a fish may have. */
 const LINKS = { linkedin: 'ada', github: 'ada', site: 'https://ada.example' };
 
@@ -86,6 +87,20 @@ for (const { path, own, size } of [
         // Clear of the calm water round the words too, which hides what swims behind it
         expect(await underWords(page)).toBeGreaterThan(20);
     });
+
+test('the newest fish, with every link, shows its card on a small phone, in French: the tallest card, under the most words', async ({
+    page,
+    mobileOnly
+}) => {
+    mobileOnly('a phone');
+    await page.setViewportSize(SMALL);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const fish = ordinary(24).map((one) => Object.assign(one, { links: LINKS }));
+    await answer(page, { fish });
+    await answerFound(page, fish);
+    await page.goto('/fr/fish/24');
+    await expect(page.locator('.card')).toBeVisible();
+});
 
 test("a button that comes in late, the visitor's fish asked again, takes its row from the fish, not over them", async ({
     page,

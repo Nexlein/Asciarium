@@ -393,7 +393,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: PaintedBubble, paintedBubble, paintBubbles
   - → tank/draw/bubbles-and-crumbs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/rows, tank/card/king-picture, tank/card/postcard
   - ← tank/card/download
-- **card.ts** (250) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
+- **card.ts** (251) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
   - exports: Water, withName, cardSpot, Card, createCard
   - → shared/owner, core/lang, i18n/dictionaries, ui/motion, tank/world/cast, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/link-rows, tank/panes/pill, tank/pixel-art/icons, tank/draw/line-element, tank/draw/render, tank/world/sim
   - ← tank/attention, tank/tank
@@ -894,7 +894,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: digest, mealOf, satedPace, crumbBehind, restAt, feed, sinkCrumbs, full, scatter, pinchNews
   - → tank/world/sim/crumbs, tank/world/sim/bubbles, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/swim, tank/world/sim/world
-- **minds.ts** (325) — What each fish has in mind (docs/adr/0080-the-fish-have-a-mind-of-their-own.md): now and then it joins others for a while, goes to look a...
+- **minds.ts** (326) — What each fish has in mind (docs/adr/0080-the-fish-have-a-mind-of-their-own.md): now and then it joins others for a while, goes to look a...
   - exports: mindOf, think, Doing, doing
   - → tank/world/chance, tank/world/sim/place, tank/world/sim/sights, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/world
@@ -918,11 +918,11 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: nextStyle, measureReach, startTurn, dropTurn, endTurn, lineBox
   - → tank/world/chance, tank/world/turns, tank/world/sim/place, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/frights, tank/world/sim/leaving, tank/world/sim/minds, tank/world/sim/swim, tank/world/sim/world
-- **types.ts** (289) — What the world is made of (world.ts): the tank, the fish, the bubbles, the ripples and the vents.
+- **types.ts** (291) — What the world is made of (world.ts): the tank, the fish, the bubbles, the ripples and the vents.
   - exports: Box, Tank, Depth, Swimmer, Aim, Mind, Sight, Stride, Bubble, World
   - → tank/world/chance, tank/world/sim/crumbs, tank/world/personality, tank/world/turns
   - ← tank/world/sim, tank/world/sim/bubbles, tank/world/sim/courses, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/frights, tank/world/sim/leaving, tank/world/sim/meals, tank/world/sim/minds, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/sights, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/world
-- **world.ts** (132) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
+- **world.ts** (133) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test runs it in Node.
   - exports: MAX_GAP, createWorld, settleWorld, removeFish, resize, advance
   - → tank/world/chance, tank/world/sim/bubbles, tank/world/sim/frights, tank/world/sim/meals, tank/world/sim/minds, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/fixture

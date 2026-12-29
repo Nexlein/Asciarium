@@ -9,12 +9,11 @@ const STILL = { after: 1.2, within: 8 } as const;
 /** Seconds the newest fish, and the owner's, are something new after they came in. */
 const NEW = 14;
 
-/** The mouse is over the open water here; undefined, it is not: gone, or over a control or the words. After a tap, it
- * is not trusted for a while, moved or not (frights.ts). */
+/** The mouse is over the open water here; undefined, it is not: gone, or over a control or the words. */
 export function pointAt(world: World, at: { x: number; y: number } | undefined): void {
     const { mouse } = world;
     if (at && mouse && Math.hypot(at.x - mouse.x, at.y - mouse.y) <= STILL.within) return;
-    world.mouse = at && { ...at, since: Math.max(world.t, mouse?.since ?? 0) };
+    world.mouse = at && { ...at, since: world.t };
 }
 
 /** This sight, while it is there to see. */
@@ -22,12 +21,13 @@ export function sightOf(world: World, id: string): Sight | undefined {
     return world.sights.find((sight) => sight.id === id);
 }
 
-/** All there is to see now. Not the mouse while it holds a fish: its card is there. */
+/** All there is to see now. Not the mouse while it holds a fish, its card is there; nor for a while after a tap. */
 export function sightsIn(world: World): Sight[] {
     const { mouse, t } = world;
-    const still = mouse && !world.held && t - mouse.since >= STILL.after;
+    const since = Math.max(mouse?.since ?? 0, world.trust);
+    const still = mouse && !world.held && t - since >= STILL.after;
     return [
-        ...(still ? [{ id: `mouse-${mouse.since}`, kind: 'mouse' as const, x: mouse.x, y: mouse.y, reach: 0 }] : []),
+        ...(still ? [{ id: `mouse-${since}`, kind: 'mouse' as const, x: mouse.x, y: mouse.y, reach: 0 }] : []),
         ...world.passers,
         ...world.fish
             .filter((fish) => (fish.marked || fish.gold) && t - fish.came < NEW && inSight(world, fish) && !fish.exit)

@@ -274,6 +274,8 @@ export interface World {
     mindRandom: Random;
     /** The mouse over the open water, and since when it is still, in the world's time; none on a phone or elsewhere. */
     mouse: { x: number; y: number; since: number } | undefined;
+    /** When the fish trust the mouse again, in the world's time: a while after a tap (frights.ts). */
+    trust: number;
     /** The creatures passing by, as the page has them now (src/tank/passers/passers.ts). */
     passers: readonly Sight[];
     /** All there is to see this step (sights.ts). */

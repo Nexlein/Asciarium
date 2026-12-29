@@ -54,7 +54,7 @@ function alarm(world: World, fish: Swimmer, x: number, force: number): void {
 /** A tap on the water: a ring, and the fish close by dart away from it. */
 export function tap(world: World, x: number, y: number): void {
     ripple(world, x, y);
-    if (world.mouse) world.mouse.since = world.t + TRUST;
+    world.trust = world.t + TRUST;
     const near = world.fish.filter((fish) => mayStartle(world, fish) && farFrom(fish, { x, y }) <= STARTLE_RADIUS);
     for (const fish of near) {
         startle(world, fish, x, 1);

@@ -48,10 +48,10 @@ const LOOK = {
     near: [58, 110],
     /** How far over or under it those who look are for each row, in their heights. */
     row: [1.4, 2],
-    /** How long it takes at most, how long it stays once there, and how long once a mouse has moved off. */
+    /** How long it takes at most, how long it stays once there, and how long once the thing is gone or lost. */
     takes: [14, 22],
     stay: [3, 8],
-    gone: 1.6,
+    gone: [0.6, 2.4],
     /** How many look at one at once: this share of the fish that swim, or `least` if that is more. */
     share: 0.17,
     least: 2
@@ -242,10 +242,10 @@ function setOut(fish: Swimmer, aim: Aim | undefined): void {
     leaveLane(fish);
 }
 
-/** Whether what a fish has in mind is lost to it: a sight no longer there, but for a mouse, whose place it looks at a
- * moment more (goOn); the one it follows gone, resting, too far or where there is no room beside it. */
+/** Whether what a fish has in mind is lost to it at once: the one it follows gone, resting, too far or where there is
+ * no room beside it; or, for one looked at, whose mind waits, a sight that is gone, but for the mouse now on it. */
 function isLost(world: World, fish: Swimmer, aim: Aim): boolean {
-    if (aim.kind === 'look') return aim.at !== 'mouse' && !sightOf(world, aim.id);
+    if (aim.kind === 'look') return fish.id === world.held && aim.at !== 'mouse' && !sightOf(world, aim.id);
     if (aim.kind === 'rest') return false;
     const lead = swimmerOf(world, aim.id);
     if (!lead || lead.exit || lead.mind.aim?.kind === 'rest') return true;
@@ -263,9 +263,10 @@ function goOn(world: World, fish: Swimmer, aim: Aim): boolean {
     if (aim.kind === 'look') {
         const sight = sightOf(world, aim.id);
         const far = sight ? farFrom(fish, sight) : Infinity;
-        if (far > LOOK.lost) aim.left = Math.min(aim.left, LOOK.gone);
+        // Gone or lost, it stays a moment more
+        if (far > LOOK.lost && aim.left > LOOK.gone[1]) aim.left = within(world.mindRandom, LOOK.gone);
         // There, or nearly: half its own width from its middle to its nose, and as much again
-        else if (far < aim.near + (sight?.reach ?? 0) + fish.width) aim.stay -= STEP;
+        if (far < aim.near + (sight?.reach ?? 0) + fish.width) aim.stay -= STEP;
         if (aim.stay <= 0) return true;
     }
     return aim.left <= 0;

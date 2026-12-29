@@ -57,7 +57,8 @@ describe('a tap', () => {
         expect(runUntil(world, 3, seesMouse)).toBe(true);
         tap(world, 700, 400);
         run(world, STEP);
-        // Moved meanwhile, it is no more trusted
+        // Over a control meanwhile, then back elsewhere, it is no more trusted
+        pointAt(world, undefined);
         pointAt(world, { x: 740, y: 400 });
         expect(runUntil(world, 5, seesMouse)).toBe(false);
         expect(runUntil(world, 3, seesMouse)).toBe(true);

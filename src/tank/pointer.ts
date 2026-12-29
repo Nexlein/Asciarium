@@ -65,7 +65,7 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
             // Over the open water, kept still, the fish may come and look at it (world/sim/sights.ts). None on a touch
             // screen, whose browser may send a mouse's moves of its own after a tap
             const isOpen = !(event.target instanceof Element && event.target.closest(`${CONTROLS}, .intro`));
-            const isSeen = isOpen && window.matchMedia('(hover: hover)').matches;
+            const isSeen = isOpen && window.matchMedia('(any-hover: hover)').matches;
             pointAt(world, isSeen ? { x, y } : undefined);
         }
         if (holdStill() || Math.hypot(x - ring.x, y - ring.y) < RING_GAP || event.timeStamp - ring.at < RING_WAIT)

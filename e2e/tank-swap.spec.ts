@@ -23,7 +23,7 @@ interface Watch {
 
 /** The seed the swaps and their ways are drawn from: the same tank on every engine (the ways too are the world's draws,
  * src/tank/arrivals.ts). */
-const SEED = 10;
+const SEED = 7;
 /** How often the second test looks for a fish on its way out past a wall, in the tank's time. */
 const LOOK_STEP = 400;
 

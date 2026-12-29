@@ -46,8 +46,8 @@ function along(world: World, fish: Swimmer, aim: Extract<Aim, { kind: 'follow' }
     const clear = fish.width / 2 + Math.max(fish.reach, PLACE.wall);
     const beside = at.x + aim.beside;
     const place = clamp(beside, tank.left + clear, tank.right - clear);
-    const waits = place !== beside;
     const own = wayOf(fish);
+    const waits = own === Math.sign(beside - place);
     const its = wayOf(lead);
     const ahead = (place - middleOf(fish).x) * own;
     let way = own;

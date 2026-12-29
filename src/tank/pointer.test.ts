@@ -10,7 +10,7 @@ import { createWorld } from './world/sim.ts';
 class FakeElement extends EventTarget {}
 
 beforeEach(() => {
-    vi.stubGlobal('window', { matchMedia: (query: string) => ({ matches: query === '(hover: hover)' }) });
+    vi.stubGlobal('window', { matchMedia: (query: string) => ({ matches: query === '(any-hover: hover)' }) });
     vi.stubGlobal('document', { documentElement: { classList: { contains: () => false } } });
     vi.stubGlobal('Element', FakeElement);
 });

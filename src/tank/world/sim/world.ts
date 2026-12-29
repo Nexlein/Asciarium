@@ -33,6 +33,7 @@ export function createWorld(seed: number, tank: Tank): World {
         ventRandom: seeded(seed ^ VENT_SALT),
         mindRandom: seeded(seed ^ MIND_SALT),
         mouse: undefined,
+        trust: 0,
         passers: [],
         sights: [],
         pending: 0,
