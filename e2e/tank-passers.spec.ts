@@ -8,13 +8,12 @@ import type { Phrase } from '../src/i18n/phrases.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { bootPaused, playUntil, transform } from './tank.ts';
+import { PASSERS, bootPaused, playUntil, transform } from './tank.ts';
 
 /** Visits (bootPaused) on which one comes some fifteen seconds after the page has arrived (WAITS, visits.ts), alone and
  * not on the far plane: an octopus that leaves its ink at one of the first presses and is soon gone, on a wide screen
  * and a phone, or a turtle that soon speaks. */
 const VISIT = { octopus: 793, turtle: 6913 } as const;
-const SCRIPT = '**/assets/passers-*.js';
 
 /** Opens the tank on this visit and plays it until the creature is there. */
 async function meet(page: Page, seed: number, path = '/') {
@@ -121,10 +120,10 @@ test.describe('a creature that passes by', () => {
     });
 
     test.describe('whose script cannot be had', () => {
-        test.use({ allowedErrors: [/passers-|Failed to load resource|ERR_FAILED/] });
+        test.use({ allowedErrors: [PASSERS.kept] });
         test('stays away, and the fish swim on', async ({ page }) => {
             let asked = 0;
-            await page.route(SCRIPT, (route) => (asked++, route.abort()));
+            await page.route(PASSERS.script, (route) => (asked++, route.abort()));
             await answer(page, { fish: ordinary(3) });
             await bootPaused(page, VISIT.octopus);
             await page.goto('/');

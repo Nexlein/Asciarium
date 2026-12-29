@@ -246,10 +246,13 @@
     }
 
     /* A card with every link fits between the words and the floor on the shortest phone (e2e/tank-phone.spec.ts): its
-       lines closer */
+       lines closer, and one for what the fish is up to, however long a name in it */
     @media (height < 600px) {
         .card-doing {
+            overflow: hidden;
             margin-top: 0;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .card-meta {

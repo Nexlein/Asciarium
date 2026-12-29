@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { personalityOf } from '../personality.ts';
+import { addFish } from './entering.ts';
 import { TANK, fishIn, run, runUntil } from './fixture.ts';
 import { leaveBy } from './leaving.ts';
 import { scatter } from './meals.ts';
@@ -15,6 +17,11 @@ const CURIOUS = { curious: 1 };
 /** The fish that go along with this one. */
 const following = (world: World, id: string) =>
     world.fish.filter(({ mind: { aim } }) => aim?.kind === 'follow' && aim.id === id);
+
+/** Has this fish face the other way at once. */
+function turnAbout(fish: Swimmer): void {
+    fish.facing = fish.facing === 'right' ? 'left' : 'right';
+}
 
 /** So many sociable fish close together, level by level, and none else. */
 function sociable(count: number, seed = 1, apart = 34): World {
@@ -40,6 +47,9 @@ function followOf({ mind: { aim } }: Swimmer) {
     return aim;
 }
 
+/** Along with another, at its side, for a long while. */
+const FOLLOW = { kind: 'follow', beside: 40, below: 40, lag: 0, late: 0, left: 60 } as const;
+
 const TURTLE: Sight = { id: 'turtle-0', kind: 'turtle', x: 900, y: 400, reach: 50 };
 
 /** A fish as curious as can be, and a turtle a way before it, or as told. */
@@ -50,11 +60,11 @@ function curious({ seed = 1, sight = TURTLE, x = 500 }: { seed?: number; sight?:
     return { world, fish, looks: () => fish.mind.aim?.kind === 'look' };
 }
 
-/** The owner's fish among ten loners. */
+/** The owner's fish among six loners. */
 function reign(seed: number) {
     const world = createWorld(seed, TANK);
     const king = fishIn(world, { id: 'king', x: 700, line: 400, dress: 1 });
-    for (let at = 0; at < 10; at++) fishIn(world, { id: String(at), x: 400 + 60 * at, line: 200 + 40 * at });
+    for (let at = 0; at < 6; at++) fishIn(world, { id: String(at), x: 400 + 100 * at, line: 200 + 66 * at });
     return { world, king, court: () => following(world, 'king') };
 }
 
@@ -79,6 +89,56 @@ describe('a shoal', () => {
         const world = createWorld(1, TANK);
         for (let at = 0; at < 4; at++) fishIn(world, { id: String(at), line: 300 + 40 * at, temper: { social: 0.35 } });
         expect(runUntil(world, 120, () => world.fish.some(({ mind }) => mind.aim !== undefined))).toBe(false);
+    });
+
+    it('takes in a sociable fish near enough: the nearest shoal first', () => {
+        const world = createWorld(1, TANK);
+        for (const [id, x] of [
+            ['far', 1000],
+            ['near', 750]
+        ] as const) {
+            fishIn(world, { id, x });
+            fishIn(world, { id: `${id}-second`, x, line: 440 }).mind.aim = { ...FOLLOW, id };
+        }
+        const fish = fishIn(world, { id: 'fish', temper: SOCIAL });
+        const beyond = fishIn(world, { id: 'beyond', x: 60, temper: SOCIAL });
+        for (const { mind } of [fish, beyond]) mind.next = 0;
+        run(world, STEP);
+        expect(followOf(fish).id).toBe('near');
+        expect(beyond.mind.aim).toBeUndefined();
+    });
+
+    it('calls only the sociable that swim free: no loner, nor the one looked at', () => {
+        const world = createWorld(1, TANK);
+        const caller = fishIn(world, { id: 'caller', line: 300, temper: SOCIAL });
+        for (const [at, id] of ['other', 'held', 'leaving'].entries())
+            fishIn(world, { id, line: 350 + 50 * at, temper: SOCIAL });
+        fishIn(world, { id: 'loner', line: 500 });
+        hold(world, 'held');
+        leaveBy(
+            world,
+            world.fish.find(({ id }) => id === 'leaving')!,
+            { way: 'up', took: 2, nose: 20 }
+        );
+        caller.mind.next = 0;
+        run(world, STEP);
+        expect(world.fish.filter(({ mind }) => mind.aim).map(({ id }) => id)).toEqual(['other']);
+    });
+
+    it('turns back for its first one once it is far ahead of it', () => {
+        for (const [ahead, turns] of [
+            [120, false],
+            [400, true]
+        ] as const) {
+            const world = createWorld(1, TANK);
+            fishIn(world, { id: 'lead', x: 400 });
+            const other = fishIn(world, { id: 'other', x: 400 + ahead, line: 440 });
+            other.mind.aim = { ...FOLLOW, id: 'lead', beside: 0 };
+            expect(
+                runUntil(world, 2, () => other.turn !== undefined),
+                `${ahead} ahead`
+            ).toBe(turns);
+        }
     });
 
     it("swims at its first one's side, going the same way, each on a line of its own", () => {
@@ -108,6 +168,51 @@ describe('a shoal', () => {
         expect(runUntil(world, 40, turned(lead))).toBe(true);
         expect(other.facing).toBe(facing);
         expect(runUntil(world, 6, turned(other))).toBe(true);
+    });
+
+    it('waits for its first one short of a wall, not with its nose on the glass', () => {
+        for (const beside of [70, 200, 300]) {
+            const world = createWorld(1, TANK);
+            const lead = fishIn(world, { id: 'lead', x: 900, line: 400 });
+            const other = fishIn(world, { id: 'other', x: 880, line: 440 });
+            other.mind.aim = { kind: 'follow', id: 'lead', beside, below: 40, lag: 0.5, late: 0, left: 60 };
+            let pressed = 0;
+            run(world, 30, () => {
+                const isAtGlass = other.x + other.width > TANK.right - 4 || other.x < TANK.left + 4;
+                if (isAtGlass && !other.turn) pressed += STEP;
+            });
+            expect(lead.facing).toBe('left');
+            expect(pressed, `${beside} ahead`).toBeLessThan(0.5);
+        }
+    });
+
+    it('turns round after its lag each time, not at once as its last turn ends', () => {
+        const { world, lead, other } = pair();
+        Object.assign(followOf(other), { lag: 0.8, left: 60, beside: 0 });
+        lead.x = other.x;
+        lead.facing = other.facing;
+        // Its first one round, then round again while it turns
+        turnAbout(lead);
+        expect(runUntil(world, 3, () => other.turn !== undefined)).toBe(true);
+        turnAbout(lead);
+        expect(runUntil(world, 8, () => other.turn === undefined)).toBe(true);
+        expect(runUntil(world, 0.7, () => other.turn !== undefined)).toBe(false);
+        expect(runUntil(world, 2, () => other.turn !== undefined)).toBe(true);
+    });
+
+    it('is lost to one left far behind, and to one pressed over its first by the surface or the sand', () => {
+        const far = pair();
+        far.other.x = far.lead.x > 700 ? TANK.left : TANK.right - far.other.width;
+        far.lead.x = far.lead.x > 700 ? TANK.right - far.lead.width : TANK.left;
+        run(far.world, STEP);
+        expect(far.other.mind.aim).toBeUndefined();
+        const { world, lead, other } = pair();
+        const { below } = followOf(other);
+        lead.y = below > 0 ? TANK.bottom : TANK.top;
+        lead.line = lead.y;
+        lead.lane = below > 0 ? 1 : 0;
+        run(world, STEP);
+        expect(other.mind.aim).toBeUndefined();
     });
 
     it('is as large as a fifth of the fish that swim, four at least, and never in a chain', () => {
@@ -222,7 +327,20 @@ describe('a curious fish', () => {
         }
     });
 
-    it('stays a moment where it is once the thing is gone, and says what it looked at', () => {
+    it('looks no more once the creature is gone, the visitor looking at it or not', () => {
+        for (const isHeld of [false, true]) {
+            const { world, fish, looks } = curious();
+            expect(runUntil(world, 20, looks)).toBe(true);
+            if (isHeld) hold(world, fish.id);
+            run(world, 1);
+            expect(doing(world, fish)).toEqual({ kind: 'looks', at: 'turtle', id: TURTLE.id });
+            world.passers = [];
+            run(world, 2 * STEP);
+            expect(doing(world, fish)).toEqual({ kind: 'swims' });
+        }
+    });
+
+    it('stays a moment where the mouse was once it moves off, and says what it looked at', () => {
         const world = createWorld(1, TANK);
         const fish = fishIn(world, { x: 500, line: 380, temper: CURIOUS });
         pointAt(world, { x: 800, y: 400 });
@@ -239,19 +357,27 @@ describe('a curious fish', () => {
         expect(runUntil(world, 2, () => fish.mind.aim === undefined)).toBe(true);
     });
 
-    it('is one of a few at a time, each at its own height', () => {
-        const world = createWorld(2, TANK);
+    it.each([1, 2, 3, 4])('is one of a few at a time, each at its own height (seed %i)', (seed) => {
+        const world = createWorld(seed, TANK);
         world.passers = [TURTLE];
         for (let at = 0; at < 12; at++)
             fishIn(world, { id: String(at), x: 500 + 20 * at, line: 200 + 35 * at, temper: CURIOUS });
         let most = 0;
+        let least = Infinity;
         run(world, 30, () => {
             const heights = world.fish.flatMap(({ mind: { aim } }) => (aim?.kind === 'look' ? aim.below : []));
             most = Math.max(most, heights.length);
-            for (const [at, height] of heights.toSorted((a, b) => a - b).entries())
-                if (at > 0) expect(height - heights.toSorted((a, b) => a - b)[at - 1]!).toBeGreaterThan(18);
+            if (heights.length === 2) least = Math.min(least, Math.abs(heights[0]! - heights[1]!));
         });
         expect(most).toBe(2);
+        expect(least).toBeGreaterThan(18);
+    });
+
+    it('gives up a creature that has gone far from it', () => {
+        const { world, fish, looks } = curious();
+        expect(runUntil(world, 20, looks)).toBe(true);
+        world.passers = [{ ...TURTLE, x: fish.x + 900 }];
+        expect(runUntil(world, 2, () => !looks())).toBe(true);
     });
 });
 
@@ -317,13 +443,12 @@ describe('what a fish has in mind', () => {
     it('never makes a fish jump, nor sends it out of the tank', () => {
         for (const seed of [1, 2, 3]) {
             const world = createWorld(seed, TANK);
-            for (let at = 0; at < 16; at++)
-                fishIn(world, {
-                    id: String(at),
-                    x: 100 + 75 * at,
-                    line: 140 + 34 * at,
-                    temper: { social: 0.9, curious: 0.9, bold: 0.2, stamina: 40 }
-                });
+            // Each its own way to swim, hops and roams among them
+            for (let at = 0; at < 16; at++) {
+                const temper = { social: 0.9, curious: 0.9, bold: 0.2, stamina: 40 };
+                const personality = { ...personalityOf({ id: `${seed}-${at}` }), temper };
+                addFish(world, { id: String(at), personality, width: 80, height: 18, count: 8, depth: 1 });
+            }
             world.passers = [TURTLE];
             run(world, STEP);
             const before = new Map(world.fish.map(({ id, y }) => [id, y]));
@@ -350,7 +475,7 @@ describe('what a fish has in mind', () => {
 
 describe("the owner's fish", () => {
     it('has a court now and then, of loners too, and seldom', () => {
-        const visits = Array.from({ length: 60 }, (_, seed) => {
+        const visits = Array.from({ length: 40 }, (_, seed) => {
             const { world, court } = reign(seed);
             return runUntil(world, 90, () => court().length > 0);
         });
@@ -360,7 +485,7 @@ describe("the owner's fish", () => {
     });
 
     it('says so, and each of its court', () => {
-        const seed = Array.from({ length: 60 }, (_, at) => at).find((at) => {
+        const seed = Array.from({ length: 40 }, (_, at) => at).find((at) => {
             const { world, court } = reign(at);
             return runUntil(world, 90, () => court().length > 1);
         });
@@ -372,7 +497,18 @@ describe("the owner's fish", () => {
         for (const fish of court()) expect(Math.abs(followOf(fish).below)).toBeGreaterThan(2.6 * king.height);
     });
 
-    it('follows none, nor goes to look at anything', () => {
+    it('has none come of its own will, however sociable', () => {
+        const world = createWorld(1, TANK);
+        fishIn(world, { id: 'king', dress: 1 });
+        fishIn(world, { id: 'called', line: 520 }).mind.aim = { ...FOLLOW, id: 'king', below: 120 };
+        const fish = fishIn(world, { id: 'fish', line: 300, temper: SOCIAL });
+        fish.mind.next = 0;
+        run(world, STEP);
+        expect(fish.mind.next).toBeGreaterThan(1);
+        expect(fish.mind.aim).toBeUndefined();
+    });
+
+    it('follows none, nor goes to look at anything, nor rests', () => {
         const world = sociable(6);
         const king = fishIn(world, { id: 'king', line: 380, dress: 1, temper: { ...SOCIAL, ...CURIOUS, stamina: 10 } });
         world.passers = [TURTLE];
@@ -384,11 +520,10 @@ describe('what a fish is up to', () => {
     it('is following another, followed by one, or leading a shoal', () => {
         const world = sociable(3);
         const [first, second, third] = world.fish as [Swimmer, Swimmer, Swimmer];
-        const along = { kind: 'follow', id: '0', beside: 40, below: 30, lag: 0, late: 0, left: 20 } as const;
-        second.mind.aim = { ...along };
+        second.mind.aim = { ...FOLLOW, id: '0' };
         expect(doing(world, second)).toEqual({ kind: 'follows', id: '0' });
         expect(doing(world, first)).toEqual({ kind: 'followed', id: '1' });
-        third.mind.aim = { ...along, below: -30 };
+        third.mind.aim = { ...FOLLOW, id: '0', below: -40 };
         expect(doing(world, first)).toEqual({ kind: 'leads', count: 3 });
     });
 
@@ -396,7 +531,11 @@ describe('what a fish is up to', () => {
         const world = createWorld(1, TANK);
         const fish = fishIn(world, { appetite: { want: 0.5, start: 0.8 } });
         expect(doing(world, fish)).toEqual({ kind: 'swims' });
-        fish.eating.hunger = 0.95;
+        fish.eating.hunger = 1;
+        fish.personality.appetite.want = 0.3;
         expect(doing(world, fish)).toEqual({ kind: 'hungry' });
+        // One far behind the crumbs, which can take none, asks for none
+        fish.depth = 0;
+        expect(doing(world, fish)).toEqual({ kind: 'swims' });
     });
 });

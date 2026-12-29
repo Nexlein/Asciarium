@@ -9,8 +9,8 @@ import { hold } from './swim.ts';
 import type { World } from './types.ts';
 import { createWorld } from './world.ts';
 
-/** Fish in a row, 200 pixels apart, all facing right, the first tapped just behind its middle: a fright from it would
- * reach each from the one before. As timid as can be, unless told how bold. */
+/** Fish in a row, 200 pixels apart, all facing right; `touch` taps the first just behind its middle, and its fright
+ * goes from each to the next. As timid as can be, unless told how bold. */
 function row(count: number, bold = 0, seed = 1) {
     const world = createWorld(seed, { ...TANK, right: 1e5 });
     const fish = Array.from({ length: count }, (_, at) =>
@@ -23,7 +23,7 @@ function row(count: number, bold = 0, seed = 1) {
     return { world, fish, startledAt, note, touch: () => tap(world, 330, fish[0]!.y) };
 }
 
-/** How many of ten timid fish in a row a fright from the first takes, for many seeds. */
+/** How many of ten fish in a row so bold a fright from the first takes, for many seeds. */
 const takenBy = (bold: number) =>
     Array.from({ length: 40 }, (_, seed) => {
         const { world, startledAt, note, touch } = row(10, bold, seed);
@@ -57,6 +57,8 @@ describe('a tap', () => {
         expect(runUntil(world, 3, seesMouse)).toBe(true);
         tap(world, 700, 400);
         run(world, STEP);
+        // Moved meanwhile, it is no more trusted
+        pointAt(world, { x: 740, y: 400 });
         expect(runUntil(world, 5, seesMouse)).toBe(false);
         expect(runUntil(world, 3, seesMouse)).toBe(true);
     });
@@ -150,6 +152,23 @@ describe('a fright', () => {
         touch();
         expect(one!.mind.aim).toBeUndefined();
         expect(one!.mind.tired).toBeGreaterThan(0.1);
-        expect(world.fish).toHaveLength(1);
+        run(world, STEP);
+        expect(doing(world, one!)).toEqual({ kind: 'scared' });
+    });
+
+    it('comes before a shoal, which holds: each darts its way, then goes along again', () => {
+        const world = createWorld(1, TANK);
+        const lead = fishIn(world, { id: 'lead', x: 800 });
+        // Far behind its place, it would swim right to it
+        const other = fishIn(world, { id: 'other', x: 400, line: 430 });
+        other.mind.aim = { kind: 'follow', id: 'lead', beside: 0, below: 30, lag: 0, late: 0, left: 60 };
+        run(world, 1);
+        tap(world, other.x + 90, other.y);
+        const { x } = other;
+        run(world, 1);
+        expect(other.facing).toBe('left');
+        expect(x - other.x).toBeGreaterThan(other.speed * 1.5);
+        expect(runUntil(world, 12, () => other.facing === 'right')).toBe(true);
+        expect(other.mind.aim).toMatchObject({ kind: 'follow', id: lead.id });
     });
 });

@@ -110,15 +110,15 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
     /** Where the focus was when the last report was sent. */
     let sentFrom: Element | null = null;
 
-    const label = ({ option, member }: (typeof shown)[number], doing = '', now = Date.now()) =>
-        option.setAttribute('aria-label', spokenText(member, now, lang, doing));
+    const label = ({ option, member }: (typeof shown)[number], doing = '') =>
+        option.setAttribute('aria-label', spokenText(member, Date.now(), lang, doing));
     // A row: the fish, its name and number, its date and days in words, its marks and states; read aloud as one line
     const row = (member: Member, now: number) => {
         const option = document.createElement('li');
         option.className = 'fish-row';
         option.setAttribute('role', 'option');
         option.setAttribute('aria-selected', 'false');
-        label({ option, member }, '', now);
+        label({ option, member });
         option.tabIndex = -1;
         option.append(...rowPieces(member, now, lang));
         return option;

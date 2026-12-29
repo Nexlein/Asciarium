@@ -6,13 +6,14 @@
 import { turned } from '../../../shared/fish.ts';
 import type { Fish } from '../../../shared/fish.ts';
 import { ownersTag } from '../../../shared/owner.ts';
+import { isNamed } from '../world/cast.ts';
 import type { Member } from '../world/cast.ts';
 import { LAUNCH } from '../world/launch.ts';
 import type { FishDrawer } from '../world/school.ts';
 import { mouthOpen } from '../world/sim.ts';
 import type { Swimmer } from '../world/sim.ts';
 import type { Turn } from '../world/turns.ts';
-import { fishSize, isNamed, lineWidth, nameShift, nameWidth } from './fish-sizes.ts';
+import { fishSize, lineWidth, nameShift, nameWidth } from './fish-sizes.ts';
 import { headOf, lengthOf } from './line.ts';
 import { glowLike, paint, swimAt, swimmingSegments } from './line-element.ts';
 import { moveTo } from './move.ts';

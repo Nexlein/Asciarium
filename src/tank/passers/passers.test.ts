@@ -169,7 +169,7 @@ describe('the creatures that pass by', { timeout: 15_000 }, () => {
                 expect(world.passers.length).toBeLessThanOrEqual(creatures().length);
                 for (const { id, kind, x, y, reach } of world.passers) {
                     expect(id.startsWith(kind)).toBe(true);
-                    expect([x > 16, x < 1424, y > 26, reach > 0]).toEqual([true, true, true, true]);
+                    expect([x > 16, x < 1424, y > 26, y < 900, reach > 0]).toEqual([true, true, true, true, true]);
                     // Where it swims: no jump from one frame to the next
                     if (seen.has(id)) expect(Math.abs(x - seen.get(id)!)).toBeLessThan(60);
                     seen.set(id, x);

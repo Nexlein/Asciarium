@@ -79,7 +79,7 @@ export interface Swimmer {
     nextBubble: number;
     /** The gold bubbles still to rise as it comes in, one after another (FANFARE, bubbles.ts); none for the others. */
     fanfare: number;
-    /** Seconds of a dash still to go, once a tap startled it. */
+    /** Seconds of a dash still to go: from a tap or a fright (frights.ts), or a sprint of its own. */
     dash: number;
     /** How much of its speed it swims at: 1 free, easing down to 0 while it is held, and back up once let go, or from 0
      * once let into the water. */
@@ -270,7 +270,7 @@ export interface World {
      * the fish list arrives, both when the page says, so drawing them from `random` would change the fish drawn
      * after. */
     ventRandom: Random;
-    /** The minds' own sequence: what a fish has in mind moves no other draw. */
+    /** The minds' own sequence, so that a fish with nothing in mind swims as it would without one. */
     mindRandom: Random;
     /** The mouse over the open water, and since when it is still, in the world's time; none on a phone or elsewhere. */
     mouse: { x: number; y: number; since: number } | undefined;

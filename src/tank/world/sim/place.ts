@@ -25,6 +25,17 @@ export function middleOf(fish: Pick<Swimmer, 'x' | 'y' | 'width' | 'height'>): {
     return { x: fish.x + fish.width / 2, y: fish.y + fish.height / 2 };
 }
 
+/** How far the middle of a fish's line is from there, in pixels. */
+export function farFrom(fish: Swimmer, { x, y }: { x: number; y: number }): number {
+    const at = middleOf(fish);
+    return Math.hypot(at.x - x, at.y - y);
+}
+
+/** The fish of this id, while it is in the world. */
+export function swimmerOf(world: World, id: string): Swimmer | undefined {
+    return world.fish.find((fish) => fish.id === id);
+}
+
 /** Whether a fish is still past a wall, coming in (addFish): out of the tank, and out of sight. */
 export function pastWall(tank: Tank, fish: Pick<Swimmer, 'x' | 'width'>): boolean {
     return fish.x < tank.left || fish.x > tank.left + room(tank, fish.width);
@@ -33,6 +44,12 @@ export function pastWall(tank: Tank, fish: Pick<Swimmer, 'x' | 'width'>): boolea
 /** Whether a fish swims in sight: past no wall, and done diving in or rising from the floor (addFish). */
 export function inSight(world: World, fish: Swimmer): boolean {
     return !fish.dive && !pastWall(world.tank, fish);
+}
+
+/** Whether a fish swims free: in sight, staying, not looked at. Only then does it go for a crumb, or for what it has in
+ * mind. */
+export function isFree(world: World, fish: Swimmer): boolean {
+    return fish.id !== world.held && !fish.exit && inSight(world, fish);
 }
 
 /** A dive starts with its line's top this share of its height below the surface: just under it. */

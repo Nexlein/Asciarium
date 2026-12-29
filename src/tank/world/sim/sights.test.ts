@@ -47,6 +47,13 @@ describe('a mouse', () => {
 });
 
 describe('the rest there is to see', () => {
+    it('is something for the others only: a new fish does not look at itself', () => {
+        const world = createWorld(1, TANK);
+        const fish = fishIn(world, { marked: true, temper: { curious: 1 } });
+        expect(runUntil(world, 13, () => fish.mind.aim !== undefined)).toBe(false);
+        expect(sightsIn(world).map(({ id }) => id)).toEqual(['a']);
+    });
+
     it("is the newest fish and the owner's, for a while after they came in, not the others", () => {
         const world = createWorld(1, TANK);
         fishIn(world, { id: 'any' });
@@ -58,6 +65,14 @@ describe('the rest there is to see', () => {
         expect(ids()).toEqual(['newest']);
         expect(runUntil(world, 20, () => ids().length === 0)).toBe(true);
         expect(world.t).toBeGreaterThan(10);
+    });
+
+    it('is no new fish still past a wall, out of sight, till it is in', () => {
+        const world = createWorld(1, TANK);
+        const fish = fishIn(world, { x: TANK.left - 60, marked: true });
+        expect(sightsIn(world)).toEqual([]);
+        expect(runUntil(world, 5, () => sightsIn(world).length > 0)).toBe(true);
+        expect(fish.x).toBeGreaterThanOrEqual(TANK.left);
     });
 
     it('is the creatures passing by, as the page has them', () => {

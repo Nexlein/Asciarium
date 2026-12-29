@@ -10,7 +10,7 @@ import { createWorld } from './world/sim.ts';
 class FakeElement extends EventTarget {}
 
 beforeEach(() => {
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal('window', { matchMedia: (query: string) => ({ matches: query === '(hover: hover)' }) });
     vi.stubGlobal('document', { documentElement: { classList: { contains: () => false } } });
     vi.stubGlobal('Element', FakeElement);
 });
@@ -74,17 +74,20 @@ describe('a mouse moving over the tank', () => {
         expect(world.mouse).toBeUndefined();
     });
 
-    it('is not over a control or the words of the page', () => {
+    it.each(['button', '.card', '.fish-list', '.intro'])('is not over %s', (what) => {
         const { world, tank } = over();
         tank.dispatchEvent(moved('mouse'));
-        Object.assign(tank, { closest: () => tank });
+        Object.assign(tank, { closest: (selector: string) => (selector.split(', ').includes(what) ? tank : null) });
         tank.dispatchEvent(moved('mouse', 410));
         expect(world.mouse).toBeUndefined();
     });
 
-    it('is a mouse: a finger or a pen draws no fish', () => {
+    it('is a mouse: a finger or a pen draws no fish, nor the moves a touch screen sends after a tap', () => {
         const { world, tank } = over();
         for (const type of ['touch', 'pen']) tank.dispatchEvent(moved(type));
+        expect(world.mouse).toBeUndefined();
+        vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+        tank.dispatchEvent(moved('mouse'));
         expect(world.mouse).toBeUndefined();
     });
 });

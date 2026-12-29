@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAIN_SWIM } from '../personality.ts';
 import type { Swim } from '../personality.ts';
 import { addFish } from './entering.ts';
-import { PLAIN_APPETITE, PLAIN_TEMPER, TANK, cruising, plain, run, strokes } from './fixture.ts';
+import { TANK, cruising, plain, run, strokes } from './fixture.ts';
 import { STEP } from './place.ts';
 import { tap } from './frights.ts';
 import { hold, release } from './swim.ts';
@@ -225,12 +225,7 @@ function swimmer(
     tank: Tank = { ...TANK, left: -1e7, right: 1e7 }
 ): { world: World; fish: Swimmer } {
     const world = createWorld(5, tank);
-    const personality = {
-        turn: 'u' as const,
-        swim: { ...PLAIN_SWIM, ...ways },
-        appetite: PLAIN_APPETITE,
-        temper: PLAIN_TEMPER
-    };
+    const personality = { ...plain(), swim: { ...PLAIN_SWIM, ...ways } };
     const fish = addFish(world, { id: 'a', personality, width: 80, height: 18, count: 8, depth });
     fish.x = (tank.left + tank.right) / 2;
     fish.facing = 'right';

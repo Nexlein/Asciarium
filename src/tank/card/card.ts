@@ -95,7 +95,7 @@ export function cardSpot(
 export interface Card {
     /** Shows this fish's card, its days counted up to `now`. */
     show(member: Member, now: number): void;
-    /** Says what its fish is up to, on a line of its own whose height never changes: whenever that changes. */
+    /** Says what its fish is up to, on a line of its own, as that changes. */
     say(doing: string): void;
     hide(): void;
     /** Measures its size again while it shows: the name's font may come in after it, and its size changes with it.
@@ -221,7 +221,9 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             measure();
         },
         say(text) {
-            if (doing.textContent !== text) doing.textContent = text;
+            if (doing.textContent === text) return;
+            doing.textContent = text;
+            measure();
         },
         hide() {
             card.hidden = true;

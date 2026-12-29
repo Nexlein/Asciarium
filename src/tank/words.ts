@@ -171,7 +171,8 @@ export function doingText(doing: Doing, nameOf: (id: string) => string | undefin
     const words = WORDS[lang].tank.doing;
     if (doing.kind === 'leads') return words.leads.replace('{count}', String(doing.count));
     const template = doing.kind === 'looks' ? words.looks[doing.at] : words[doing.kind];
-    if (!('id' in doing) || !template.includes('{name}')) return template;
+    // A creature or the mouse has its word; a fish, its name
+    if (!('id' in doing) || (doing.kind === 'looks' && doing.at !== 'fish')) return template;
     const name = nameOf(doing.id);
     return name === undefined ? words.swims : named(template, name);
 }

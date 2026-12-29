@@ -977,7 +977,8 @@ describe('the list asked again: the fish made since', () => {
         const since = world.t;
         expect(school.hear(ordinary(64))).toBe(false);
         expect(school.cast.some(({ fish }) => fish.number > 59)).toBe(false);
-        const came = watch(3 * MADE.wait[1] + LONGEST).filter(({ number }) => number > 59);
+        // #60 and #61 wait for a swap, which may bring one meanwhile
+        const came = watch(3 * MADE.wait[1] + LONGEST).filter(({ number }) => number > 61);
         expect(came.map(({ number }) => number)).toEqual([62, 63, 64]);
         for (const [i, { at }] of came.entries()) {
             const waited = at - (came[i - 1]?.at ?? since);

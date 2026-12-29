@@ -14,7 +14,7 @@ import { composing } from './panes/pane.ts';
 import type { Parallax } from './draw/parallax.ts';
 import type { NameBox, ShownFish } from './draw/render.ts';
 import type { School } from './world/school.ts';
-import { doing, hold, lineBox, release } from './world/sim.ts';
+import { doing, hold, lineBox, release, swimmerOf } from './world/sim.ts';
 import type { Box, World } from './world/sim.ts';
 import { doingText, linkedHereText } from './words.ts';
 
@@ -103,7 +103,7 @@ export function createAttention(from: AttentionFrom): Attention {
     const place = () => {
         if (!held) return;
         const { depth, fish } = held;
-        const swimmer = world.fish.find(({ id }) => id === fish.id);
+        const swimmer = swimmerOf(world, fish.id);
         if (!swimmer) {
             const gone = held;
             pick(undefined);
@@ -118,7 +118,7 @@ export function createAttention(from: AttentionFrom): Attention {
         card.place(withName(line, heldName), from.size, from.clear(), from.words());
     };
     const doingOf = (member: Member) => {
-        const swimmer = world.fish.find(({ id }) => id === member.fish.id);
+        const swimmer = swimmerOf(world, member.fish.id);
         if (!swimmer) return '';
         const cast = school()?.cast ?? [];
         return doingText(doing(world, swimmer), (id) => cast.find(({ fish }) => fish.id === id)?.fish.name, lang);

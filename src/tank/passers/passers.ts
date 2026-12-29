@@ -214,11 +214,11 @@ export function startPassers(seed: number, setting: Setting): Passers {
         speak(passer, seconds);
     };
 
-    /** Those in the water, for the fish to look at (world/sim/sights.ts). */
+    /** Those in the water, for the fish to look at (world/sim/sights.ts): one still to come waits out of it. */
     const show = () => {
         const { left, right, surface } = world.tank;
-        world.passers = passers.flatMap(({ id, visitor: { kind }, after, crossing: { x, y }, reach: { far } }) =>
-            after <= 0 && x > left && x < right && y > surface ? [{ id, kind, x, y, reach: far }] : []
+        world.passers = passers.flatMap(({ id, visitor: { kind }, crossing: { x, y }, reach: { far } }) =>
+            x > left && x < right && y > surface && y < size.height ? [{ id, kind, x, y, reach: far }] : []
         );
     };
 

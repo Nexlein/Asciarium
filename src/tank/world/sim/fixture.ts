@@ -4,7 +4,7 @@ import { PLAIN_SWIM } from '../personality.ts';
 import type { Appetite, Personality, Temper } from '../personality.ts';
 import type { TurnStyle } from '../turns.ts';
 import { addFish } from './entering.ts';
-import { STEP } from './place.ts';
+import { STEP, laneAt } from './place.ts';
 import type { Depth, Swimmer, Tank, World } from './types.ts';
 import { advance, createWorld } from './world.ts';
 
@@ -12,7 +12,7 @@ import { advance, createWorld } from './world.ts';
 export const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 };
 
 /** The appetite of the tests' fish: hungry, quick to see a crumb, full after two. */
-export const PLAIN_APPETITE: Appetite = {
+const PLAIN_APPETITE: Appetite = {
     start: 1,
     want: 0.5,
     notice: 0,
@@ -23,7 +23,7 @@ export const PLAIN_APPETITE: Appetite = {
 };
 
 /** The temper of the tests' fish: a loner, curious of nothing, that no other's fright takes and that never tires. */
-export const PLAIN_TEMPER: Temper = { social: 0, curious: 0, bold: 1, stamina: Infinity };
+const PLAIN_TEMPER: Temper = { social: 0, curious: 0, bold: 1, stamina: Infinity };
 
 /** The personality of a fish that swims the plain way, at an even pace, along its line, minding its own business, and
  * turns round in `turn`: for the tests of the world's own ways. */
@@ -89,15 +89,14 @@ export function fishIn(
     } = {}
 ): Swimmer {
     const personality: Personality = {
-        turn: 'u',
-        swim: PLAIN_SWIM,
+        ...plain(),
         appetite: { ...PLAIN_APPETITE, ...appetite },
         temper: { ...PLAIN_TEMPER, ...temper }
     };
     const fish = addFish(world, { id, personality, width: 80, height: 18, count: 8, depth, ...rest });
     fish.x = x;
     fish.facing = facing;
-    fish.lane = (line - fish.bob - TANK.top) / (TANK.bottom - TANK.top - 2 * fish.bob);
+    fish.lane = laneAt(world.tank, line, fish.bob);
     fish.line = line;
     return fish;
 }
