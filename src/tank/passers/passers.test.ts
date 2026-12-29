@@ -304,9 +304,12 @@ describe('the creatures that pass by', { timeout: 15_000 }, () => {
     });
 
     it('all go at once for a visitor who asks for less motion', () => {
-        const { tank, passers, creatures, ink } = meet(3);
+        const { tank, world, passers, creatures, ink } = meet(3);
         for (let time = 0; time < 20; time += FRAME) passers.frame(FRAME);
+        expect(world.passers).not.toEqual([]);
         passers.clear();
+        // The fish look at them no more
+        expect(world.passers).toEqual([]);
         expect([...creatures(), ...ink(), ...tank.children]).toEqual([]);
         passers.frame(FRAME);
         expect(creatures()).toEqual([]);

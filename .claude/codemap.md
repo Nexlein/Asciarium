@@ -886,7 +886,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: tap, spreadFright
   - → tank/world/chance, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/world
-- **leaving.ts** (59) — A fish swapped out leaves the tank its way (exits.ts draws it): past the wall nearer to it, up or down.
+- **leaving.ts** (58) — A fish swapped out leaves the tank its way (exits.ts draws it): past the wall nearer to it, up or down.
   - exports: Exit, sideTime, leaveBy, isOut
   - → tank/world/sim/swim, tank/world/sim/place, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim

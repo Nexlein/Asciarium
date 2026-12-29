@@ -32,7 +32,6 @@ export function leaveBy(world: World, fish: Swimmer, exit: Exit): void {
     fish.eating.meal = undefined;
     fish.home = undefined;
     fish.mind.aim = undefined;
-    fish.mind.fright = undefined;
     fish.dash = 0;
     fish.roam.now = undefined;
     if (exit.way === 'side') {

@@ -120,11 +120,15 @@ describe('a fright', () => {
             ['leaving', (world) => leaveBy(world, world.fish[1]!, { way: 'side', beyond: 30 })]
         ];
         for (const [name, spare] of spared) {
-            const { world, startledAt, note, touch } = row(2);
-            spare(world);
-            touch();
-            run(world, 3, note);
-            expect([...startledAt.keys()], name).toEqual(['0']);
+            // Before the fright, or as it is on its way to it
+            for (const before of [true, false]) {
+                const { world, startledAt, note, touch } = row(2);
+                if (before) spare(world);
+                touch();
+                if (!before) spare(world);
+                run(world, 3, note);
+                expect([...startledAt.keys()], name).toEqual(['0']);
+            }
         }
     });
 

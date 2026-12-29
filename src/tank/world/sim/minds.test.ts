@@ -284,6 +284,16 @@ describe('what a fish has in mind', () => {
         expect(doing(world, fish)).toEqual({ kind: 'eats' });
     });
 
+    it('lets a hop under way end first: cut short, it would drop', () => {
+        const { world, fish, looks } = curious();
+        // A hop that does not end
+        run(world, 20, () => {
+            fish.move.now = { kind: 'hop', left: 1, took: 2, height: 20 };
+            expect(looks()).toBe(false);
+        });
+        expect(runUntil(world, 20, looks)).toBe(true);
+    });
+
     it('waits while the visitor looks at the fish', () => {
         const world = createWorld(1, TANK);
         const fish = fishIn(world);
