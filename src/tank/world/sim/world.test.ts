@@ -104,9 +104,9 @@ describe('a resized tank', () => {
         const fish = addFish(world, { id: 'a', width: 90, height: 18, count: 8, depth: 1 });
         // From a line the new top covers
         fish.roam.now = { from: 0.05, to: 0.8, time: 1, took: 4 };
-        fish.eating.home = 0.7;
+        fish.home = 0.7;
         run(world, 1);
-        const lines = () => [fish.roam.now!.to, fish.eating.home!].map((lane) => lineOf(world.tank, lane, fish.bob));
+        const lines = () => [fish.roam.now!.to, fish.home!].map((lane) => lineOf(world.tank, lane, fish.bob));
         const before = lines();
         const at = fish.line;
         resize(world, { ...TANK, top: TANK.top + 60 });

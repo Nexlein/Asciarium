@@ -20,6 +20,11 @@ export function room(tank: Tank, width: number): number {
     return Math.max(tank.right - width - tank.left, 0);
 }
 
+/** The middle of a fish's line. */
+export function middleOf(fish: Pick<Swimmer, 'x' | 'y' | 'width' | 'height'>): { x: number; y: number } {
+    return { x: fish.x + fish.width / 2, y: fish.y + fish.height / 2 };
+}
+
 /** Whether a fish is still past a wall, coming in (addFish): out of the tank, and out of sight. */
 export function pastWall(tank: Tank, fish: Pick<Swimmer, 'x' | 'width'>): boolean {
     return fish.x < tank.left || fish.x > tank.left + room(tank, fish.width);
@@ -48,6 +53,24 @@ export function laneAt(tank: Tank, y: number, bob: number): number {
 /** The line of a lane: its bob stays inside the tank, unless the tank is lower than the bob. */
 export function lineOf(tank: Tank, lane: number, bob: number): number {
     return tank.top + bob + lane * Math.max(tank.bottom - tank.top - 2 * bob, 0);
+}
+
+/** A fish leaves its lane, to a crumb or for what it has in mind: a pause ends, and the lane it swam in is kept to go
+ * back to, or the one it was going back to already. */
+export function leaveLane(fish: Swimmer): void {
+    fish.home ??= fish.roam.now ? fish.roam.now.to : fish.lane;
+    fish.roam.now = undefined;
+    fish.move.now = undefined;
+}
+
+/** Moves a fish's line so its top comes to `top`, `climb` pixels a second at most, its bob kept, within the tank's
+ * lanes. */
+export function climbTo({ tank }: World, fish: Swimmer, top: number, climb: number): void {
+    const target = top - (fish.y - fish.line);
+    const most = climb * STEP;
+    fish.roam.now = undefined;
+    fish.lane = laneAt(tank, fish.line + clamp(target - fish.line, -most, most), fish.bob);
+    fish.line = lineOf(tank, fish.lane, fish.bob);
 }
 
 /** Where in its bob a fish is at `t`, from -1 (top) to 1 (bottom): its path's wave, and a quicker one under it. */

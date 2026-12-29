@@ -3,7 +3,8 @@ import { addFish } from './entering.ts';
 import type { Launch } from './entering.ts';
 import { TANK, plain, run, strokes } from './fixture.ts';
 import { STEP, inSight } from './place.ts';
-import { hold, release, tap } from './swim.ts';
+import { tap } from './frights.ts';
+import { hold, release } from './swim.ts';
 import type { Depth, Swimmer, Tank, World } from './types.ts';
 import { advance, createWorld, resize, settleWorld } from './world.ts';
 

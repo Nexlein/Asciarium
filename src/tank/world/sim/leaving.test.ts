@@ -6,7 +6,8 @@ import type { Launch } from './entering.ts';
 import { TANK, cruising, plain, run } from './fixture.ts';
 import { isOut, leaveBy, sideTime } from './leaving.ts';
 import { scatter } from './meals.ts';
-import { EXIT_RUSH, tap } from './swim.ts';
+import { tap } from './frights.ts';
+import { EXIT_RUSH } from './swim.ts';
 import type { Swimmer } from './types.ts';
 import { createWorld } from './world.ts';
 

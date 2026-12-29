@@ -1,11 +1,11 @@
 // What the unit tests of the world share (sim/*.test.ts): a wide tank, a plain fish, and ways to run the world.
 
 import { PLAIN_SWIM } from '../personality.ts';
-import type { Appetite, Personality } from '../personality.ts';
+import type { Appetite, Personality, Temper } from '../personality.ts';
 import type { TurnStyle } from '../turns.ts';
 import { addFish } from './entering.ts';
 import { STEP } from './place.ts';
-import type { Tank, World } from './types.ts';
+import type { Depth, Swimmer, Tank, World } from './types.ts';
 import { advance, createWorld } from './world.ts';
 
 /** A wide tank: fish swim between 40 and 1400 px across, 120 and 700 px down; bubbles pop at 30 px. */
@@ -22,10 +22,13 @@ export const PLAIN_APPETITE: Appetite = {
     regrow: 100
 };
 
-/** The personality of a fish that swims the plain way, at an even pace, along its line, and turns round in `turn`:
- * for the tests of the world's own ways. */
+/** The temper of the tests' fish: a loner, curious of nothing, that no other's fright takes and that never tires. */
+export const PLAIN_TEMPER: Temper = { social: 0, curious: 0, bold: 1, stamina: Infinity };
+
+/** The personality of a fish that swims the plain way, at an even pace, along its line, minding its own business, and
+ * turns round in `turn`: for the tests of the world's own ways. */
 export function plain(turn: TurnStyle = 'u'): Personality {
-    return { turn, swim: PLAIN_SWIM, appetite: PLAIN_APPETITE };
+    return { turn, swim: PLAIN_SWIM, appetite: PLAIN_APPETITE, temper: PLAIN_TEMPER };
 }
 
 /** Runs the world `seconds` long, a frame at a time, calling `check` after each frame. */
@@ -57,4 +60,53 @@ export function cruising(): { world: World; fish: ReturnType<typeof addFish> } {
     const fish = addFish(world, { personality: plain(), id: 'a', width: 80, height: 18, count: 8, depth: 1 });
     fish.x = 700;
     return { world, fish };
+}
+
+/** A fish that swims the plain way, with the appetite and the temper given over the plain ones: its left edge at `x`,
+ * its line's top at `line`. `dress`: the owner's fish. */
+export function fishIn(
+    world: World,
+    {
+        id = 'a',
+        x = 600,
+        line = 400,
+        facing = 'right',
+        depth = 1,
+        appetite = {},
+        temper = {},
+        ...rest
+    }: {
+        id?: string;
+        x?: number;
+        line?: number;
+        facing?: Swimmer['facing'];
+        depth?: Depth;
+        appetite?: Partial<Appetite>;
+        temper?: Partial<Temper>;
+        marked?: boolean;
+        named?: boolean;
+        dress?: number;
+    } = {}
+): Swimmer {
+    const personality: Personality = {
+        turn: 'u',
+        swim: PLAIN_SWIM,
+        appetite: { ...PLAIN_APPETITE, ...appetite },
+        temper: { ...PLAIN_TEMPER, ...temper }
+    };
+    const fish = addFish(world, { id, personality, width: 80, height: 18, count: 8, depth, ...rest });
+    fish.x = x;
+    fish.facing = facing;
+    fish.lane = (line - fish.bob - TANK.top) / (TANK.bottom - TANK.top - 2 * fish.bob);
+    fish.line = line;
+    return fish;
+}
+
+/** Moves the world on, a step at a time, until `done` or `seconds` have gone by: whether it was. */
+export function runUntil(world: World, seconds: number, done: () => boolean): boolean {
+    for (let t = 0; t < seconds; t += STEP) {
+        advance(world, STEP);
+        if (done()) return true;
+    }
+    return false;
 }

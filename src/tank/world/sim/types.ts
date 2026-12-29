@@ -73,6 +73,8 @@ export interface Swimmer {
     marked: boolean;
     /** The owner's fish: its bubbles are gold, and always find room. */
     gold: boolean;
+    /** The visitor's fish, or the owner's: its name shows under it. */
+    named: boolean;
     /** Seconds to its next bubble. */
     nextBubble: number;
     /** The gold bubbles still to rise as it comes in, one after another (FANFARE, bubbles.ts); none for the others. */
@@ -129,13 +131,76 @@ export interface Swimmer {
     eating: {
         /** How hungry it is, from 0 (full) to 1 (starving): it grows back in its own time (`appetite.regrow`). */
         hunger: number;
-        /** The crumb it goes for, by id, if any (crumbs.ts), and the lane it swam in before, to go back to after. */
+        /** The crumb it goes for, by id, if any (crumbs.ts). */
         meal: number | undefined;
-        home: number | undefined;
         /** Seconds left of its gulp, its mouth open then shut on a crumb; seconds it still swims slower, full. */
         gulp: number;
         sated: number;
     };
+    /** The lane it swam in before it went for a crumb or had something in mind, to go back to after; none once it is
+     * back. */
+    home: number | undefined;
+    /** The world's time when it came in. */
+    came: number;
+    /** What it has in mind (minds.ts). */
+    mind: Mind;
+}
+
+/** What a fish does of its own will for a while, for `left` seconds more at most. */
+export type Aim = { left: number } & (
+    | {
+          /** It swims along with another: the middle of its line `beside` pixels to the right of the other's middle
+           * (below 0, to the left), and `below` pixels under it (below 0, over it). It turns round `lag` seconds
+           * after the other does; `late`, how long it has let it go the other way. */
+          kind: 'follow';
+          id: string;
+          beside: number;
+          below: number;
+          lag: number;
+          late: number;
+      }
+    | {
+          /** It goes to look at a sight, this one and of this kind: its nose `near` pixels from it, its line's middle
+           * `below` pixels under it. Once there, it stays `stay` seconds. */
+          kind: 'look';
+          id: string;
+          at: Sight['kind'];
+          near: number;
+          below: number;
+          stay: number;
+      }
+    | {
+          /** It rests low in the water, in this lane, at this share of its pace. */
+          kind: 'rest';
+          lane: number;
+          pace: number;
+      }
+);
+
+export interface Mind {
+    /** What it is up to, if anything: else it swims about. */
+    aim: Aim | undefined;
+    /** Seconds to its next whim. */
+    next: number;
+    /** How tired it is, from 0 (fresh) to 1: it rests. */
+    tired: number;
+    /** The sights it has made up its mind about, by id, among those there are. */
+    seen: readonly string[];
+    /** Another's fright on its way to it: seconds until it is startled, from where across, and how hard, a share of a
+     * tap's. */
+    fright: { wait: number; x: number; force: number } | undefined;
+    /** Seconds it is still shaken for: no other's fright takes it. */
+    shaken: number;
+}
+
+/** Something the fish may go to look at: a mouse kept still, a creature passing by, a fish just come in. Where it is,
+ * in the tank's pixels, and how far it reaches about that. */
+export interface Sight {
+    id: string;
+    kind: 'mouse' | 'fish' | 'octopus' | 'shrimp' | 'jellyfish' | 'turtle';
+    x: number;
+    y: number;
+    reach: number;
 }
 
 /** Where a fish's gait has it: going, gliding (its body still) or at rest. */
@@ -205,6 +270,14 @@ export interface World {
      * the fish list arrives, both when the page says, so drawing them from `random` would change the fish drawn
      * after. */
     ventRandom: Random;
+    /** The minds' own sequence: what a fish has in mind moves no other draw. */
+    mindRandom: Random;
+    /** The mouse over the open water, and since when it is still, in the world's time; none on a phone or elsewhere. */
+    mouse: { x: number; y: number; since: number } | undefined;
+    /** The creatures passing by, as the page has them now (src/tank/passers/passers.ts). */
+    passers: readonly Sight[];
+    /** All there is to see this step (sights.ts). */
+    sights: readonly Sight[];
     /** Time received but not simulated yet: less than one step. */
     pending: number;
     /** The crumbs in the water or on the sand, the pinches the visitor gave not yet told of, and the ids the next crumb

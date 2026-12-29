@@ -3,14 +3,14 @@
 import { GULP_TIME, MAX_CRUMBS, atMouth, drawPinch, inWater, mealFor, moveCrumb, reaches } from './crumbs.ts';
 import type { Crumb, Eater, Head } from './crumbs.ts';
 import { blow, bubbleMouth, surfaceAt } from './bubbles.ts';
-import { STEP, clamp, laneAt, lineOf, pastWall } from './place.ts';
+import { STEP, clamp, leaveLane, pastWall } from './place.ts';
 import { ripple } from './ripples.ts';
 import type { Swimmer, Tank, World } from './types.ts';
 
 /** A fish going for a crumb climbs or dives toward it this many pixels a second, at most: faster than a crumb sinks
  * (KINDS in crumbs.ts). Done, it goes back to its lane, this many lanes a second at most. One full swims SATED_SLOW
  * slower, easing back to its pace over SATED_TIME seconds; full is a hunger under FULL. */
-const CHASE_CLIMB = 80;
+export const CHASE_CLIMB = 80;
 export const HOME_CLIMB = 0.08;
 const SATED_SLOW = 0.35;
 const SATED_TIME = 20;
@@ -59,17 +59,6 @@ export function crumbBehind(fish: Swimmer, crumb: Crumb): boolean {
     return fish.facing === 'right' ? crumb.x < middle : crumb.x > middle;
 }
 
-/** A fish going for a crumb moves its line toward it, CHASE_CLIMB pixels a second at most, its bob kept: its mouth
- * comes level with the crumb, within the tank's lanes. */
-export function towardCrumb(world: World, fish: Swimmer, crumb: Crumb): void {
-    const { tank } = world;
-    const target = crumb.y - fish.height / 2 - (fish.y - fish.line);
-    const climb = CHASE_CLIMB * STEP;
-    fish.roam.now = undefined;
-    fish.lane = laneAt(tank, fish.line + clamp(target - fish.line, -climb, climb), fish.bob);
-    fish.line = lineOf(tank, fish.lane, fish.bob);
-}
-
 /** Where a crumb at this x rests: on the sand's top, or a little under the fish's lowest line without it. */
 export function restAt({ sand, bottom }: Tank, x: number): number {
     if (!sand || sand.tops.length === 0) return bottom + UNDER_FISH;
@@ -106,13 +95,11 @@ function eat(world: World, fish: Swimmer): void {
     blow(world, mouth.x, mouth.y, fish, world.random);
 }
 
-/** A fish goes for a crumb: a pause ends, and the lane it swam in is kept to go back to, or the one it was
- * going back to already. */
+/** A fish goes for a crumb: a pause ends, and what it had in mind. */
 function startChase(fish: Swimmer, crumb: Crumb): void {
     fish.eating.meal = crumb.id;
-    fish.eating.home ??= fish.roam.now ? fish.roam.now.to : fish.lane;
-    fish.roam.now = undefined;
-    fish.move.now = undefined;
+    fish.mind.aim = undefined;
+    leaveLane(fish);
 }
 
 /** The fish and the crumbs, each step. One with its crumb at its mouth eats it; one whose crumb is gone, on the sand

@@ -2,14 +2,15 @@
 // it swims and as it rests, where it comes in, and what it does when the visitor touches it. Ranges and weights only:
 // each creature draws its own from them (crossing.ts). Pure: no page.
 import type { Random, Range } from '../world/chance.ts';
+import type { Sight } from '../world/sim.ts';
 import { jellyfish } from './jellyfish.ts';
 import { octopus } from './octopus.ts';
 import type { Creature, Posture } from './parts.ts';
 import { shrimp } from './shrimp.ts';
 import { turtle } from './turtle.ts';
 
-/** Who may pass by. */
-export type Kind = 'octopus' | 'shrimp' | 'jellyfish' | 'turtle';
+/** Who may pass by: all the fish may look at but a mouse and one of them. */
+export type Kind = Exclude<Sight['kind'], 'mouse' | 'fish'>;
 
 /** A way through the tank: straight through, from place to place, in and back out, in a hurry, at home for a while, or
  * a look in from the edge. */

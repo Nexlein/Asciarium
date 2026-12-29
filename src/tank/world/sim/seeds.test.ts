@@ -10,6 +10,7 @@ import {
     isOut,
     leaveBy,
     pinchNews,
+    pointAt,
     release,
     removeFish,
     resize,
@@ -88,9 +89,11 @@ function stateOf(fish: Swimmer) {
         fish.exit,
         fish.eating.hunger,
         fish.eating.meal,
-        fish.eating.home,
+        fish.home,
         fish.eating.gulp,
-        fish.eating.sated
+        fish.eating.sated,
+        fish.mind,
+        fish.named
     ];
 }
 
@@ -112,7 +115,8 @@ function snapshot(world: World): string {
     ]);
 }
 
-/** The visitor's events, by frame: taps, a hold, pinches, a resize, a pause, the fish swapped out their ways. */
+/** The visitor's events, by frame: taps, a hold, pinches, a resize, a pause, the fish swapped out their ways, a mouse
+ * kept still a while. */
 function events(world: World, frame: number, news: number[]): void {
     const [first, second, third] = world.fish;
     if (frame === 40) tap(world, 400, 350);
@@ -132,6 +136,8 @@ function events(world: World, frame: number, news: number[]): void {
     if (frame === 540 && second) leaveBy(world, second, { way: 'up', took: 2, nose: 25 });
     if (frame === 560 && third) leaveBy(world, third, { way: 'down', took: 2.5, nose: 20 });
     if (frame === 580 && world.fish[3]) leaveBy(world, world.fish[3], { way: 'fade' });
+    if (frame === 700) pointAt(world, { x: 600, y: 350 });
+    if (frame === 1100) pointAt(world, undefined);
     for (const fish of world.fish) if (isOut(world, fish)) removeFish(world, fish.id);
     news.push(...pinchNews(world).map(({ fish }) => fish));
 }
@@ -199,25 +205,7 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
           [
             {
               "fish": 14,
-              "hashes": "1b8231607f3e6d",
-              "news": [
-                0,
-                3,
-                2,
-              ],
-            },
-            {
-              "fish": 14,
-              "hashes": "1f5593cdf118e5",
-              "news": [
-                4,
-                1,
-                1,
-              ],
-            },
-            {
-              "fish": 14,
-              "hashes": "1e52cb8456f1f9",
+              "hashes": "152f3abcf6f24",
               "news": [
                 3,
                 2,
@@ -226,20 +214,38 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
             },
             {
               "fish": 14,
-              "hashes": "79d03839a064d",
+              "hashes": "7b25dca2a7c84",
               "news": [
+                6,
                 2,
-                3,
                 0,
               ],
             },
             {
               "fish": 14,
-              "hashes": "e972a6b5db3f0",
+              "hashes": "bc21ec2218654",
               "news": [
                 4,
+                1,
+                1,
+              ],
+            },
+            {
+              "fish": 14,
+              "hashes": "13bee55894b45d",
+              "news": [
                 4,
-                2,
+                1,
+                0,
+              ],
+            },
+            {
+              "fish": 14,
+              "hashes": "1d088e2a7eae80",
+              "news": [
+                5,
+                3,
+                0,
               ],
             },
           ]
@@ -255,98 +261,98 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
           [
             {
               "dropped": [
-                3,
-                false,
-                3,
-                false,
-                6,
+                8,
                 false,
                 7,
                 false,
-                3,
-                false,
-                2,
-                true,
-                0,
-                true,
-                0,
-                true,
                 4,
+                false,
+                4,
+                false,
+                1,
+                true,
+                0,
+                true,
+                0,
+                true,
+                0,
+                true,
+                3,
                 false,
               ],
               "fish": 13,
-              "hashes": "b848275cf2c1d",
-              "news": [
-                4,
-                1,
-                0,
-                1,
-                0,
-                0,
-                4,
-              ],
-            },
-            {
-              "dropped": [
-                7,
-                false,
-                3,
-                false,
-                7,
-                false,
-                7,
-                true,
-                0,
-                true,
-                0,
-                true,
-                0,
-                true,
-                0,
-                true,
-                6,
-                false,
-              ],
-              "fish": 13,
-              "hashes": "1130515d8974ad",
+              "hashes": "1a9dc75ad039e",
               "news": [
                 4,
                 0,
-                0,
                 1,
+                0,
+                0,
                 2,
               ],
             },
             {
               "dropped": [
                 7,
-                false,
-                4,
-                false,
-                4,
-                false,
-                4,
                 false,
                 5,
-                true,
-                0,
-                true,
-                0,
-                true,
-                0,
-                true,
+                false,
+                3,
+                false,
+                3,
+                false,
                 6,
+                true,
+                0,
+                true,
+                0,
+                true,
+                0,
+                true,
+                4,
                 false,
               ],
               "fish": 13,
-              "hashes": "15d73c9e8381e5",
+              "hashes": "1369b9583c4b2a",
               "news": [
-                0,
                 3,
-                0,
-                0,
+                1,
                 0,
                 1,
+                0,
+                2,
+              ],
+            },
+            {
+              "dropped": [
+                4,
+                false,
+                7,
+                false,
+                6,
+                false,
+                6,
+                false,
+                1,
+                true,
+                0,
+                true,
+                0,
+                true,
+                0,
+                true,
+                8,
+                false,
+              ],
+              "fish": 13,
+              "hashes": "10649dcd6b1d93",
+              "news": [
+                0,
+                1,
+                0,
+                0,
+                0,
+                2,
               ],
             },
           ]

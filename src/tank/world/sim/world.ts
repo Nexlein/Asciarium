@@ -2,7 +2,9 @@
 // runs it in Node. Every length is a CSS pixel of the tank; the renderer measures, the world only moves things.
 import { seeded } from '../chance.ts';
 import { blowVents, riseBubbles } from './bubbles.ts';
+import { spreadFright } from './frights.ts';
 import { feed, restAt, sinkCrumbs } from './meals.ts';
+import { think } from './minds.ts';
 import { STEP, bobbed, clamp, laneAt, lineOf, room } from './place.ts';
 import { fadeRipples } from './ripples.ts';
 import { release, swim } from './swim.ts';
@@ -14,6 +16,8 @@ export const MAX_GAP = 0.25;
 
 /** Sets the vents' sequence apart from the world's. */
 const VENT_SALT = 0x5e_a7_e5_75;
+/** Sets the minds' sequence apart from the world's. */
+const MIND_SALT = 0x3c_19_b4_d2;
 
 export function createWorld(seed: number, tank: Tank): World {
     return {
@@ -27,6 +31,10 @@ export function createWorld(seed: number, tank: Tank): World {
         bubbleId: 0,
         random: seeded(seed),
         ventRandom: seeded(seed ^ VENT_SALT),
+        mindRandom: seeded(seed ^ MIND_SALT),
+        mouse: undefined,
+        passers: [],
+        sights: [],
         pending: 0,
         crumbs: [],
         pinches: [],
@@ -92,13 +100,16 @@ function keepLines(fish: Swimmer, before: Tank, tank: Tank): void {
     // On its way to another line, it goes on from where it is, in the time it had left
     const { now } = fish.roam;
     if (now) fish.roam.now = { from: fish.lane, to: kept(now.to), time: 0, took: Math.max(now.took - now.time, 1) };
-    if (fish.eating.home !== undefined) fish.eating.home = kept(fish.eating.home);
+    if (fish.home !== undefined) fish.home = kept(fish.home);
 }
 
-/** One step of the world: the meals, then each fish, the crumbs, the vents, the bubbles and the ripples. */
+/** One step of the world: the frights, the meals, what each fish has in mind, then each fish, the crumbs, the vents,
+ * the bubbles and the ripples. */
 function step(world: World): void {
     world.t += STEP;
+    spreadFright(world);
     feed(world);
+    think(world);
     for (const fish of world.fish) swim(world, fish);
     sinkCrumbs(world);
     blowVents(world);

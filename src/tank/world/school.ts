@@ -169,9 +169,11 @@ export function startSchool(
     const asked = new Set(linked && [linked.id]);
     const join = (member: Member, from?: Launch) => {
         const { id, dress } = member.fish;
-        const sought = member.own || isOwners(member.fish) || asked.has(id);
+        const named = member.own || isOwners(member.fish);
+        const sought = named || asked.has(id);
         const highest = sought && !from ? ways?.highest(member) : undefined;
-        addFish(world, { id, dress, highest, ...drawer.add(member), depth: member.depth, marked: member.newest }, from);
+        const { depth, newest: marked } = member;
+        addFish(world, { id, dress, highest, ...drawer.add(member), depth, marked, named }, from);
     };
     // A fish fading in joins the world at once; one fading out leaves it once faded (frame, settle)
     const fadeIn = (member: Member, from?: Launch) => {

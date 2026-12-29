@@ -160,6 +160,26 @@ describe('the creatures that pass by', { timeout: 15_000 }, () => {
         expect(most()).toBe(2);
     });
 
+    it('are there for the fish to see while they are in the tank, each the same all along, and no longer once gone', () => {
+        for (const seed of SEEDS.slice(0, 5)) {
+            const { world, passers, creatures } = meet(seed);
+            const seen = new Map<string, number>();
+            for (let time = 0; creatures().length > 0 && time < 600; time += FRAME) {
+                passers.frame(FRAME);
+                expect(world.passers.length).toBeLessThanOrEqual(creatures().length);
+                for (const { id, kind, x, y, reach } of world.passers) {
+                    expect(id.startsWith(kind)).toBe(true);
+                    expect([x > 16, x < 1424, y > 26, reach > 0]).toEqual([true, true, true, true]);
+                    // Where it swims: no jump from one frame to the next
+                    if (seen.has(id)) expect(Math.abs(x - seen.get(id)!)).toBeLessThan(60);
+                    seen.set(id, x);
+                }
+            }
+            expect(seen.size, `seed ${seed}`).toBeGreaterThan(0);
+            expect(world.passers).toEqual([]);
+        }
+    });
+
     it("speak one at a time, clear of the bar's controls, and leave nothing behind", () => {
         let said = 0;
         for (const seed of SEEDS.slice(0, 7)) {

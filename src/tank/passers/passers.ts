@@ -71,6 +71,8 @@ export interface Passers {
 }
 
 interface Passer {
+    /** Its own for the visit: the fish know it by it. */
+    id: string;
     visitor: Visitor;
     drawing: Drawing;
     crossing: Crossing;
@@ -99,6 +101,7 @@ export function startPassers(seed: number, setting: Setting): Passers {
     let passers: Passer[] = [];
     const clouds = createClouds();
     let wait = visits.wait();
+    let came = 0;
 
     /** The room one that reaches so far swims in, in the tank as it is laid out now. */
     const roomFor = ({ far, up }: Passer['reach']) => {
@@ -134,6 +137,7 @@ export function startPassers(seed: number, setting: Setting): Passers {
         element.style.setProperty('--halo-night', toned(paints.body.night, 4, 0));
         element.style.setProperty('--halo-day', toned(paints.body.day, 4, 0));
         const passer: Passer = {
+            id: `${visitor.kind}-${came++}`,
             visitor,
             drawing,
             random: own,
@@ -210,6 +214,14 @@ export function startPassers(seed: number, setting: Setting): Passers {
         speak(passer, seconds);
     };
 
+    /** Those in the water, for the fish to look at (world/sim/sights.ts). */
+    const show = () => {
+        const { left, right, surface } = world.tank;
+        world.passers = passers.flatMap(({ id, visitor: { kind }, after, crossing: { x, y }, reach: { far } }) =>
+            after <= 0 && x > left && x < right && y > surface ? [{ id, kind, x, y, reach: far }] : []
+        );
+    };
+
     return {
         frame(elapsed) {
             // A gap in the page's time is none of the tank's, as for the fish
@@ -229,6 +241,7 @@ export function startPassers(seed: number, setting: Setting): Passers {
                 if (passers.length === 0) wait = visits.wait();
             }
             clouds.frame(seconds);
+            show();
         },
         touch(target, x, y) {
             const passer = passers.find(({ drawing }) => drawing.element.contains(target));
@@ -240,6 +253,7 @@ export function startPassers(seed: number, setting: Setting): Passers {
             for (const passer of passers) leave(passer);
             clouds.clear();
             [passers, wait] = [[], visits.wait()];
+            show();
         }
     };
 }

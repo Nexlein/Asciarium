@@ -21,6 +21,15 @@ function expectFair(count: Map<string, number>, styles: readonly string[]): void
 }
 
 describe("a fish's personality", () => {
+    it('gives each fish its own temper: loners and sociable ones, curious or not, bold or timid', () => {
+        for (const trait of ['social', 'curious', 'bold'] as const) {
+            const tenths = Array.from({ length: 10 }, () => 0);
+            for (const { temper } of MANY) tenths[Math.floor(temper[trait] * 10)]! += 1;
+            for (const count of tenths) expect(count, trait).toBeGreaterThan(MANY.length * 0.08);
+        }
+        for (const { temper } of MANY) expect(temper.stamina).toBeGreaterThanOrEqual(100);
+    });
+
     it('is the same for the same fish, every time and on every screen', () => {
         const id = '8f14e45f-ceea-467a-9575-8d1b6c1f2a3b';
         expect(personalityOf({ id })).toEqual(personalityOf({ id }));
