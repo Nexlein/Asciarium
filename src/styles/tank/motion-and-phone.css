@@ -262,8 +262,14 @@
             margin-top: 2px;
         }
 
+        /* Two marks in one row, in French too */
         .card-marks {
+            gap: 4px;
             margin-top: 7px;
+        }
+
+        .card-marks .mark {
+            padding-inline: 5px;
         }
 
         @container tank (width >= 20em) {

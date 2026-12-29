@@ -102,12 +102,12 @@ test('the newest fish, with every link, shows its card on a small phone, in Fren
     await expect(page.locator('.card')).toBeVisible();
 });
 
-test("one's own fish, just made, with every link, shows its card on a narrow phone, in French: two marks more", async ({
+test("one's own fish, just made, with every link, shows its card on the smallest phones, in French: two marks more", async ({
     page,
     mobileOnly
 }) => {
     mobileOnly('a phone');
-    await page.setViewportSize(NARROW);
+    await page.setViewportSize(SMALL);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const fish = ordinary(24).map((one) => Object.assign(one, { links: LINKS }));
     await answer(page, { fish }, fish[0]);
@@ -115,6 +115,8 @@ test("one's own fish, just made, with every link, shows its card on a narrow pho
     await page.goto('/fr/fish/24');
     const card = page.locator('.card');
     await expect(card.locator('.mark')).toHaveCount(2);
+    await expect(card).toBeVisible();
+    await page.setViewportSize(SHORTEST);
     await expect(card).toBeVisible();
 });
 
