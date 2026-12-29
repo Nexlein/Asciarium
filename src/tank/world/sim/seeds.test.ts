@@ -10,6 +10,7 @@ import {
     isOut,
     leaveBy,
     pinchNews,
+    pointAt,
     release,
     removeFish,
     resize,
@@ -88,9 +89,11 @@ function stateOf(fish: Swimmer) {
         fish.exit,
         fish.eating.hunger,
         fish.eating.meal,
-        fish.eating.home,
+        fish.home,
         fish.eating.gulp,
-        fish.eating.sated
+        fish.eating.sated,
+        fish.mind,
+        fish.named
     ];
 }
 
@@ -112,7 +115,8 @@ function snapshot(world: World): string {
     ]);
 }
 
-/** The visitor's events, by frame: taps, a hold, pinches, a resize, a pause, the fish swapped out their ways. */
+/** The visitor's events, by frame: taps, a hold, pinches, a resize, a pause, the fish swapped out their ways, a mouse
+ * kept still a while. */
 function events(world: World, frame: number, news: number[]): void {
     const [first, second, third] = world.fish;
     if (frame === 40) tap(world, 400, 350);
@@ -132,6 +136,8 @@ function events(world: World, frame: number, news: number[]): void {
     if (frame === 540 && second) leaveBy(world, second, { way: 'up', took: 2, nose: 25 });
     if (frame === 560 && third) leaveBy(world, third, { way: 'down', took: 2.5, nose: 20 });
     if (frame === 580 && world.fish[3]) leaveBy(world, world.fish[3], { way: 'fade' });
+    if (frame === 700) pointAt(world, { x: 600, y: 350 });
+    if (frame === 1100) pointAt(world, undefined);
     for (const fish of world.fish) if (isOut(world, fish)) removeFish(world, fish.id);
     news.push(...pinchNews(world).map(({ fish }) => fish));
 }
@@ -199,47 +205,47 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
           [
             {
               "fish": 14,
-              "hashes": "1b8231607f3e6d",
+              "hashes": "1984b21678fa1e",
               "news": [
+                3,
+                2,
+                3,
+              ],
+            },
+            {
+              "fish": 14,
+              "hashes": "2780e06bfbd92",
+              "news": [
+                4,
+                2,
+                1,
+              ],
+            },
+            {
+              "fish": 14,
+              "hashes": "4e3972db40fe1",
+              "news": [
+                5,
+                2,
+                1,
+              ],
+            },
+            {
+              "fish": 14,
+              "hashes": "49b0afc8f4ae4",
+              "news": [
+                6,
+                2,
+                1,
+              ],
+            },
+            {
+              "fish": 14,
+              "hashes": "76bc957ef877c",
+              "news": [
+                5,
+                3,
                 0,
-                3,
-                2,
-              ],
-            },
-            {
-              "fish": 14,
-              "hashes": "1f5593cdf118e5",
-              "news": [
-                4,
-                1,
-                1,
-              ],
-            },
-            {
-              "fish": 14,
-              "hashes": "1e52cb8456f1f9",
-              "news": [
-                3,
-                2,
-                1,
-              ],
-            },
-            {
-              "fish": 14,
-              "hashes": "79d03839a064d",
-              "news": [
-                2,
-                3,
-                0,
-              ],
-            },
-            {
-              "fish": 14,
-              "hashes": "e972a6b5db3f0",
-              "news": [
-                4,
-                4,
-                2,
               ],
             },
           ]
@@ -255,35 +261,34 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
           [
             {
               "dropped": [
-                3,
+                8,
                 false,
                 3,
+                false,
+                4,
                 false,
                 6,
                 false,
-                7,
-                false,
                 3,
-                false,
-                2,
                 true,
                 0,
                 true,
                 0,
                 true,
-                4,
+                0,
+                true,
+                7,
                 false,
               ],
               "fish": 13,
-              "hashes": "b848275cf2c1d",
+              "hashes": "1bdb6363f0e94d",
               "news": [
-                4,
+                1,
+                1,
+                1,
                 1,
                 0,
-                1,
-                0,
-                0,
-                4,
+                3,
               ],
             },
             {
@@ -304,14 +309,14 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
                 true,
                 0,
                 true,
-                6,
+                7,
                 false,
               ],
               "fish": 13,
-              "hashes": "1130515d8974ad",
+              "hashes": "1f5724dd91a82",
               "news": [
-                4,
-                0,
+                3,
+                1,
                 0,
                 1,
                 2,
@@ -320,14 +325,12 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
             {
               "dropped": [
                 7,
-                false,
-                4,
-                false,
-                4,
-                false,
-                4,
                 false,
                 5,
+                false,
+                8,
+                false,
+                4,
                 true,
                 0,
                 true,
@@ -335,18 +338,19 @@ describe('the world, frame by frame', { timeout: 10_000 }, () => {
                 true,
                 0,
                 true,
-                6,
+                0,
+                true,
+                7,
                 false,
               ],
               "fish": 13,
-              "hashes": "15d73c9e8381e5",
+              "hashes": "167b5ed6def3bf",
               "news": [
                 0,
+                0,
+                2,
+                0,
                 3,
-                0,
-                0,
-                0,
-                1,
               ],
             },
           ]

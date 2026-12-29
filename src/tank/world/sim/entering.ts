@@ -3,6 +3,7 @@ import { between, drawCount, within } from '../chance.ts';
 import { personalityOf } from '../personality.ts';
 import type { Personality } from '../personality.ts';
 import { FANFARE, bubbleWait } from './bubbles.ts';
+import { mindOf } from './minds.ts';
 import { bobReach, bobbed, clamp, heightTo, laneAt, lineOf, room, sway } from './place.ts';
 import { AROUND, ROAM_WAIT, moveWait, splash, strideTime } from './swim.ts';
 import { nextStyle } from './turning.ts';
@@ -80,6 +81,7 @@ export function addFish(
         head?: number;
         depth: Depth;
         marked?: boolean;
+        named?: boolean;
         personality?: Personality;
         /** The owner's fish: the number it is dressed by (cast.ts). */
         dress?: number | undefined;
@@ -133,6 +135,7 @@ export function addFish(
         phase,
         marked,
         gold,
+        named: fish.named ?? gold,
         // Its first bubble comes sooner than the next ones
         nextBubble: bubbleWait({ marked, fanfare }, random) / 2,
         fanfare,
@@ -151,7 +154,10 @@ export function addFish(
         pitch: dive ? -dive.nose : 0,
         dive,
         exit: undefined,
-        eating: { hunger: personality.appetite.start, meal: undefined, home: undefined, gulp: 0, sated: 0 }
+        eating: { hunger: personality.appetite.start, meal: undefined, gulp: 0, sated: 0 },
+        home: undefined,
+        came: world.t,
+        mind: mindOf(world.mindRandom)
     };
     if (from?.way === 'dive') splash(world, swimmer, from.bubbles);
     nextStyle(world, swimmer);

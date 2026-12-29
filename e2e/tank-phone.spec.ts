@@ -6,7 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { numbered, ordinary } from '../tests/fixtures.ts';
-import { answer, answerMaking } from './answers.ts';
+import { answer, answerFound, answerMaking } from './answers.ts';
 import { expect, test } from './fixtures.ts';
 import { openMaker, pauseFirst, reachedMiddle, seedSequence, sendBulle } from './tank.ts';
 
@@ -49,6 +49,7 @@ const underWords = (page: Page) =>
 const SHORT = { width: 390, height: 664 };
 const NARROW = { width: 360, height: 640 };
 const SHORTEST = { width: 375, height: 553 };
+const SMALL = { width: 360, height: 600 };
 /** The tallest card: every link a fish may have. */
 const LINKS = { linkedin: 'ada', github: 'ada', site: 'https://ada.example' };
 
@@ -86,6 +87,63 @@ for (const { path, own, size } of [
         // Clear of the calm water round the words too, which hides what swims behind it
         expect(await underWords(page)).toBeGreaterThan(20);
     });
+
+test('the newest fish, with every link, shows its card on a small phone, in French: the tallest card, under the most words', async ({
+    page,
+    mobileOnly
+}) => {
+    mobileOnly('a phone');
+    await page.setViewportSize(SMALL);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const fish = ordinary(24).map((one) => Object.assign(one, { links: LINKS }));
+    await answer(page, { fish });
+    await answerFound(page, fish);
+    await page.goto('/fr/fish/24');
+    await expect(page.locator('.card')).toBeVisible();
+});
+
+test("one's own fish, just made, with every link, shows its card on the smallest phones, in French: two marks more", async ({
+    page,
+    mobileOnly
+}) => {
+    mobileOnly('a phone');
+    await page.setViewportSize(SMALL);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const fish = ordinary(24).map((one) => Object.assign(one, { links: LINKS }));
+    await answer(page, { fish }, fish[0]);
+    await answerFound(page, fish);
+    await page.goto('/fr/fish/24');
+    const card = page.locator('.card');
+    await expect(card.locator('.mark')).toHaveCount(2);
+    await expect(card).toBeVisible();
+    await page.setViewportSize(SHORTEST);
+    await expect(card).toBeVisible();
+});
+
+test('on a short phone, the text twice as large, the card says all of what its fish is up to', async ({
+    page,
+    mobileOnly
+}) => {
+    mobileOnly('a phone');
+    await page.setViewportSize(SMALL);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // From the first style on, as the browser's own setting has it: a query of the tank's width counts in its text
+    await page.addInitScript(() =>
+        new MutationObserver((_, seen) => {
+            document.documentElement.style.fontSize = '200%';
+            seen.disconnect();
+        }).observe(document, { childList: true })
+    );
+    const fish = ordinary(24);
+    await answer(page, { fish });
+    await answerFound(page, fish);
+    await page.goto('/fish/24');
+    const doing = page.locator('.card-doing');
+    await expect(doing).toBeVisible();
+    await expect(doing).not.toBeEmpty();
+    await expect(doing).toHaveCSS('font-size', '28px');
+    expect(await doing.evaluate((line) => line.scrollWidth - line.clientWidth)).toBeLessThanOrEqual(0);
+});
 
 test("a button that comes in late, the visitor's fish asked again, takes its row from the fish, not over them", async ({
     page,

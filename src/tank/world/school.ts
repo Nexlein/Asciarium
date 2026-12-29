@@ -4,10 +4,10 @@
 import type { Me, OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
 import { isOwners } from '../../../shared/owner.ts';
-import { arrival, bringing, firstCast, joining, newsOf, nextSwap, relief, span, stranger } from './cast.ts';
+import { arrival, bringing, firstCast, isNamed, joining, newsOf, nextSwap, relief, span, stranger } from './cast.ts';
 import type { Member } from './cast.ts';
 import type { First } from './descent.ts';
-import { addFish, inSight, isOut, leaveBy, removeFish } from './sim.ts';
+import { addFish, inSight, isOut, leaveBy, removeFish, swimmerOf } from './sim.ts';
 import { within } from './chance.ts';
 import type { Exit, Launch, Swimmer, World } from './sim.ts';
 
@@ -154,7 +154,6 @@ export function startSchool(
     // The owner's fish comes later, on its own, but where no other swims
     const others = ownersFrom === undefined ? [] : pool.filter((fish) => !isOwners(fish));
     const cast = firstCast(others.length > 0 ? others : pool, me, size, world.random, linked);
-    const swimmerOf = (id: string) => world.fish.find((fish) => fish.id === id);
     // Fish coming in or leaving, by their ids
     const fades = new Map<string, Fade>();
     const isLeaving = (id: string) => fades.get(id)?.leaving === true;
@@ -169,9 +168,11 @@ export function startSchool(
     const asked = new Set(linked && [linked.id]);
     const join = (member: Member, from?: Launch) => {
         const { id, dress } = member.fish;
-        const sought = member.own || isOwners(member.fish) || asked.has(id);
+        const named = isNamed(member);
+        const sought = named || asked.has(id);
         const highest = sought && !from ? ways?.highest(member) : undefined;
-        addFish(world, { id, dress, highest, ...drawer.add(member), depth: member.depth, marked: member.newest }, from);
+        const { depth, newest: marked } = member;
+        addFish(world, { id, dress, highest, ...drawer.add(member), depth, marked, named }, from);
     };
     // A fish fading in joins the world at once; one fading out leaves it once faded (frame, settle)
     const fadeIn = (member: Member, from?: Launch) => {
@@ -208,7 +209,7 @@ export function startSchool(
     // gone
     const goOut = (member: Member) => {
         const { id } = member.fish;
-        const swimmer = swimmerOf(id);
+        const swimmer = swimmerOf(world, id);
         const exit: Exit = swimmer && ways ? ways.leaving(swimmer, member) : { way: 'fade' };
         if (swimmer) leaveBy(world, swimmer, exit);
         if (exit.way === 'side') fades.set(id, { kind: 'out', since: world.t, leaving: true });
@@ -249,7 +250,7 @@ export function startSchool(
     };
     // Whether a fish leaving past a wall is out of sight: past it, or no longer in the world
     const outOfSight = (id: string) => {
-        const swimmer = swimmerOf(id);
+        const swimmer = swimmerOf(world, id);
         return !swimmer || isOut(world, swimmer);
     };
     // Whether a fish is done coming in or leaving: its fade over, or out of sight past a wall
@@ -258,7 +259,7 @@ export function startSchool(
     const draw = () => drawer.draw(world.fish, opacity);
     // This fish measured again, the name under it written again
     const refit = (id: string) => {
-        const swimmer = swimmerOf(id);
+        const swimmer = swimmerOf(world, id);
         if (swimmer) Object.assign(swimmer, drawer.refit(id));
     };
     // Out of the fish a swap may bring in, for good
@@ -318,14 +319,14 @@ export function startSchool(
     let madeAt = 0;
     const swims = (id: string) => cast.some(({ fish }) => fish.id === id);
     const sees = (id: string) => {
-        const swimmer = swimmerOf(id);
+        const swimmer = swimmerOf(world, id);
         return !!swimmer && !fades.has(id) && swims(id) && inSight(world, swimmer);
     };
     // This member marked as the newest, in the world too, or no more
     const mark = (member: Member | undefined, newest: boolean) => {
         if (!member) return;
         member.newest = newest;
-        const swimmer = swimmerOf(member.fish.id);
+        const swimmer = swimmerOf(world, member.fish.id);
         if (swimmer) swimmer.marked = newest;
     };
     // The newest's place in the cast: after the fish the page's link names and the visitor's own

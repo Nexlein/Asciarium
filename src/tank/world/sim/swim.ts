@@ -5,10 +5,12 @@ import type { Random } from '../chance.ts';
 import type { Gait, Move } from '../personality.ts';
 import { diveAt } from '../launch.ts';
 import { blow, breathe, bubbleMouth } from './bubbles.ts';
-import { HOME_CLIMB, crumbBehind, digest, mealOf, satedPace, towardCrumb } from './meals.ts';
-import { STEP, bobbed, clamp, lineOf, pastWall, room, sway } from './place.ts';
+import { courseOf } from './courses.ts';
+import type { Course } from './courses.ts';
+import { crumbBehind, digest, mealOf, satedPace } from './meals.ts';
+import { STEP, bobbed, clamp, climbTo, lineOf, middleOf, pastWall, room, swimmerOf, sway, topOf } from './place.ts';
 import { ripple } from './ripples.ts';
-import { dropTurn, endTurn, startTurn } from './turning.ts';
+import { endTurn, startTurn } from './turning.ts';
 import type { Stride, Swimmer, World } from './types.ts';
 
 /** Seconds a fish coasts on at the start of a turn, slowing to a stop: the turn itself moves its characters. */
@@ -20,10 +22,9 @@ const BRAKE_TIME = 0.4;
  * counted up to this many times its cruise. */
 const HELD_BEAT = 0.3;
 const MOST_BEAT = 2;
-/** A tap startles the fish this close to it, in pixels, from the middle of its line: they dart off for DASH_TIME
- * seconds, at up to 1 + DASH_BOOST times their speed, more or less as hard as each darts (`habits.dash`). */
-const STARTLE_RADIUS = 140;
-const DASH_TIME = 1.5;
+/** A fish a tap startles (frights.ts) darts off for DASH_TIME seconds, at up to 1 + DASH_BOOST times its speed, more or
+ * less as hard as it darts (`habits.dash`). */
+export const DASH_TIME = 1.5;
 const DASH_BOOST = 2.5;
 /** A fish leaving past a wall swims at this many times its cruise, at its gait's best: it is on its way. */
 export const EXIT_RUSH = 2.5;
@@ -31,6 +32,11 @@ export const EXIT_RUSH = 2.5;
  * about it, every so many seconds, taking at least a second to get there. */
 export const AROUND = 0.3;
 export const ROAM_WAIT = [6, 14] as const;
+/** A fish going for a crumb climbs or dives toward it this many pixels a second, at most: faster than a crumb sinks
+ * (KINDS in crumbs.ts). Done with a crumb, or with what it had in mind, it goes back to its lane, this many lanes a
+ * second at most. */
+const CHASE_CLIMB = 80;
+const HOME_CLIMB = 0.08;
 /** How much of its speed a gait asks for, going and at rest (a stroke's burst and glide are the fish's own,
  * `strides`); how many seconds each stride lasts. */
 const STRIDES = {
@@ -52,7 +58,7 @@ const MOVING = {
 
 /** A fish breaks the surface: a ring on the water above it, and `bubbles` where it went in, rising back. */
 export function splash(world: World, fish: Swimmer, bubbles: number): void {
-    const middle = fish.x + fish.width / 2;
+    const { x: middle } = middleOf(fish);
     ripple(world, middle, world.tank.surface);
     for (let k = 0, at = fish.y; k < bubbles; k++, at += within(world.random, MOVING.bubbles.apart))
         blow(world, middle, at, fish, world.random);
@@ -81,18 +87,24 @@ function stride(world: World, fish: Swimmer): void {
     fish.stride = { kind, left: strideTime(world.random, gait, kind) };
 }
 
-/** A fish darting off, from a tap or a sprint, goes at once: a pause ends, its gait starts a stroke anew, at full
+/** A fish darting off, from a fright or a sprint, goes at once: a pause ends, its gait starts a stroke anew, at full
  * drive, so the dash is not muted by a glide or a rest. */
-function rouse(random: Random, fish: Swimmer): void {
+export function rouse(random: Random, fish: Swimmer): void {
     if (fish.move.now?.kind === 'pause') fish.move.now = undefined;
     fish.stride = { kind: 'go', left: strideTime(random, fish.personality.swim.gait, 'go') };
     fish.drive = Math.max(fish.drive, STRIDES.go);
 }
 
 /** The share of its speed a fish's gait and moves ask for now: its all going for a crumb or on its way out, none in a
- * pause. */
-function driveFor(fish: Swimmer): number {
+ * pause; or what it has in mind asks. */
+function driveFor(fish: Swimmer, course: Course | undefined): number {
     if (fish.eating.meal !== undefined || fish.exit) return STRIDES.go;
+    if (course && !course.gait) return course.pace;
+    return (course?.pace ?? 1) * gaitOf(fish);
+}
+
+/** The share of its speed a fish's gait and moves ask for now, left to itself. */
+function gaitOf(fish: Swimmer): number {
     if (fish.move.now?.kind === 'pause') return 0;
     const { gait, strides } = fish.personality.swim;
     if (fish.stride.kind === 'go') return gait === 'strokes' ? strides.burst : STRIDES.go;
@@ -107,14 +119,14 @@ function moodOf(fish: Swimmer, t: number): number {
 }
 
 /** A roamer, now and then, goes to another height about the one it likes, easing in and out, as fast as it climbs.
- * A fish back from a crumb eases back to its lane the same way. */
+ * A fish back from a crumb, or from what it had in mind, eases back to its lane the same way. */
 function roam(world: World, fish: Swimmer): void {
     const { path } = fish.personality.swim;
-    // Any fish eases back to its lane after crumbs, till it is there, a turn's end on the way or not; a roamer alone
+    // Any fish that left its lane eases back to it, till it is there, a turn's end on the way or not; a roamer alone
     // goes on to others
-    if (!fish.roam.now && fish.eating.home !== undefined) {
-        const took = Math.max(Math.abs(fish.eating.home - fish.lane) / HOME_CLIMB, 1);
-        fish.roam.now = { from: fish.lane, to: fish.eating.home, time: 0, took };
+    if (!fish.roam.now && fish.home !== undefined) {
+        const took = Math.max(Math.abs(fish.home - fish.lane) / HOME_CLIMB, 1);
+        fish.roam.now = { from: fish.lane, to: fish.home, time: 0, took };
     }
     if (!fish.roam.now) {
         if (path.style !== 'roams') return;
@@ -131,7 +143,7 @@ function roam(world: World, fish: Swimmer): void {
     fish.line = lineOf(world.tank, fish.lane, fish.bob);
     if (done < 1) return;
     fish.roam.now = undefined;
-    if (to === fish.eating.home) fish.eating.home = undefined;
+    if (to === fish.home) fish.home = undefined;
 }
 
 /** A move under way goes on to its end; a fish free to (`may`) makes its next one when its wait is out: a sprint, a
@@ -213,11 +225,13 @@ export function swim(world: World, fish: Swimmer): void {
     const vertical = exit?.way === 'side' ? undefined : exit;
     if (vertical) vertical.time = Math.min(vertical.time + STEP, vertical.took);
     const loose = !held && !fish.turn && !dive && !exit;
+    // What it has in mind waits while it darts off; one going for a crumb has nothing else in mind
+    const course = loose && !coming && fish.dash === 0 ? courseOf(world, fish) : undefined;
     if (loose) stride(world, fish);
     // One coming in past a wall roams once in
-    if (loose && !fish.move.now && !coming && !meal) roam(world, fish);
-    moveOn(world, fish, loose && fish.dash === 0 && !meal);
-    fish.drive += (driveFor(fish) - fish.drive) * Math.min(STEP * fish.personality.swim.strides.ease, 1);
+    if (loose && !fish.move.now && !coming && !meal && !fish.mind.aim) roam(world, fish);
+    moveOn(world, fish, loose && fish.dash === 0 && !meal && !fish.mind.aim);
+    fish.drive += (driveFor(fish, course) - fish.drive) * Math.min(STEP * fish.personality.swim.strides.ease, 1);
     let pace = fish.going * fish.drive * moodOf(fish, world.t);
     if (fish.turn) {
         if (!held) fish.turning += STEP;
@@ -237,7 +251,8 @@ export function swim(world: World, fish: Swimmer): void {
     // On its way out past a wall, no wall holds it
     const swum = fish.x + heading * fish.speed * pace * STEP;
     fish.x = side ? swum : clamp(swum, Math.min(tank.left, fish.x), Math.max(tank.left + travel, fish.x));
-    if (meal) towardCrumb(world, fish, meal);
+    if (meal) climbTo(world, fish, topOf(fish, meal.y), CHASE_CLIMB);
+    else if (course) climbTo(world, fish, course.top, course.climb);
     const before = fish.y;
     fish.y = bobbed(fish, world.t);
     // Diving, its nose points down as steep as it falls, and comes up level with its line
@@ -269,6 +284,9 @@ export function swim(world: World, fish: Swimmer): void {
         // Going for a crumb, it turns round only to face it, and swims on to the wall if it is there
         if (meal) {
             if (crumbBehind(fish, meal)) startTurn(world, fish, true, free);
+        } else if (course?.face) {
+            // So too with something in mind, which says which way it faces
+            if (fish.facing !== course.face) startTurn(world, fish, true, free);
         } else if (space <= ahead) startTurn(world, fish, true, free);
         else if (world.random() < STEP / fish.personality.swim.habits.wander) startTurn(world, fish, false, free);
     }
@@ -279,33 +297,11 @@ export function swim(world: World, fish: Swimmer): void {
  * so they end at once. */
 export function hold(world: World, id: string): void {
     world.held = id;
-    const fish = world.fish.find((swimmer) => swimmer.id === id);
+    const fish = swimmerOf(world, id);
     if (fish?.turn?.style === 'snap' || fish?.turn?.style === 'scramble') endTurn(world, fish);
 }
 
 /** The visitor looks away from this fish. A fish that is not the held one changes nothing. */
 export function release(world: World, id: string): void {
     if (world.held === id) world.held = undefined;
-}
-
-/** A tap on the water: a ring, and the fish close by dart away from it, a turn under way given up, facing away at
- * once. The held fish is not startled, nor one on its way out, nor one past a wall, out of sight: it comes in all the
- * same. */
-export function tap(world: World, x: number, y: number): void {
-    ripple(world, x, y);
-    for (const fish of world.fish) {
-        const middle = fish.x + fish.width / 2;
-        if (
-            fish.id === world.held ||
-            fish.exit ||
-            pastWall(world.tank, fish) ||
-            Math.hypot(middle - x, fish.y - y) > STARTLE_RADIUS
-        )
-            continue;
-        const away = middle < x ? 'left' : 'right';
-        dropTurn(fish);
-        fish.facing = away;
-        fish.dash = DASH_TIME;
-        rouse(world.random, fish);
-    }
 }

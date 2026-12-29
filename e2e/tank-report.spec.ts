@@ -206,7 +206,7 @@ test.describe('reporting a fish', () => {
         expect(ids).toEqual([fish[0]?.id]);
         await expect(options.nth(1)).toBeFocused();
         await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
-        await expect(options.nth(1)).toHaveAccessibleName(/^Nemo, #4, .*, Newest, Reported$/);
+        await expect(options.nth(1)).toHaveAccessibleName(/^Nemo, #4, .*, Newest, Reported, [^,]+$/);
         await expect(options.nth(1).locator('.mark-quiet')).toHaveText(en.tank.reported);
         await expect(page.locator('.card .mark-quiet')).toHaveText(en.tank.reported);
         await expect(report).toBeDisabled();
@@ -330,7 +330,7 @@ test.describe('reporting a fish', () => {
         await expect(page.getByRole('status').filter({ hasText: en.tank.ownHidden })).toBeVisible();
         await expect(page.locator('.tank .fish-own')).toHaveText('Bubbles');
         await page.getByRole('button', { name: en.tank.list }).click();
-        await expect(page.getByRole('option').nth(0)).toHaveAccessibleName(/^Bubbles, .*, Your fish, Hidden$/);
+        await expect(page.getByRole('option').nth(0)).toHaveAccessibleName(/^Bubbles, .*, Your fish, Hidden, [^,]+$/);
         await expect(page.locator('.card .mark-quiet')).toHaveText(en.tank.hidden);
         await expect(page.locator('.fish-list .report')).toBeHidden();
     });

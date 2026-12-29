@@ -25,6 +25,11 @@ export interface Member {
     reported: boolean;
 }
 
+/** Whether a fish swims with its name under it, for everyone who sees it: the visitor's own, and the owner's. */
+export function isNamed({ own, fish }: Pick<Member, 'own' | 'fish'>): boolean {
+    return own || isOwners(fish);
+}
+
 /** The middle plane, where a fish is seen best: the visitor's own swims there, the owner's, the newest, one found by
  * its link and one made meanwhile. */
 export const MIDDLE: Depth = 1;

@@ -233,7 +233,6 @@
         display: inline;
     }
 
-    /* A card with every link fits between the words and the floor on the shortest phone (e2e/tank-phone.spec.ts) */
     .card-specimen {
         height: 76px;
         margin-bottom: 8px;
@@ -244,6 +243,42 @@
         height: 82px;
         margin-bottom: 2px;
         padding-top: 20px;
+    }
+
+    /* A card with every link and mark fits between the words and the floor on a short phone (e2e/tank-phone.spec.ts):
+       its fish, but the owner's in its crown, and its lines closer, and one line for what the fish is up to, however
+       long a name in it. Not with larger text (em as above), which would cut the shortest words */
+    @media (height < 680px) {
+        .card-specimen:not(.glow-gold) {
+            height: 62px;
+            margin-bottom: 4px;
+        }
+
+        .card-doing {
+            margin-top: 0;
+        }
+
+        .card-meta {
+            margin-top: 2px;
+        }
+
+        /* Two marks in one row, in French too */
+        .card-marks {
+            gap: 4px;
+            margin-top: 7px;
+        }
+
+        .card-marks .mark {
+            padding-inline: 5px;
+        }
+
+        @container tank (width >= 20em) {
+            .card-doing {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
     }
 
     /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md), the owner's tag aside

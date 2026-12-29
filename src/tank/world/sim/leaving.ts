@@ -22,15 +22,16 @@ export function sideTime(tank: Tank, fish: Pick<Swimmer, 'x' | 'width' | 'speed'
     return nearerWall(tank, fish, beyond).far / (fish.speed * EXIT_RUSH);
 }
 
-/** This fish leaves the tank its way (Exit), swapped out: a crumb it went for is left, and a startled dash too; a turn
- * under way ends in its time. Past a wall, it heads for the wall nearer to it, turning round first if it faces away (in
- * swim); up or down, it goes from where its line is now, under the surface or to the floor. Fading where it swims, it
- * swims on as ever. */
+/** This fish leaves the tank its way (Exit), swapped out: a crumb it went for is left, what it had in mind and a
+ * startled dash too; a turn under way ends in its time. Past a wall, it heads for the wall nearer to it, turning round
+ * first if it faces away (in swim); up or down, it goes from where its line is now, under the surface or to the floor.
+ * Fading where it swims, it swims on as ever. */
 export function leaveBy(world: World, fish: Swimmer, exit: Exit): void {
     const { tank } = world;
     if (exit.way === 'fade') return;
     fish.eating.meal = undefined;
-    fish.eating.home = undefined;
+    fish.home = undefined;
+    fish.mind.aim = undefined;
     fish.dash = 0;
     fish.roam.now = undefined;
     if (exit.way === 'side') {

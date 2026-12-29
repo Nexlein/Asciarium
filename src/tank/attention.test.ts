@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { member, numbered } from '../../tests/fixtures.ts';
 import { heldTank } from './attention-fixture.ts';
+import { FOLLOW } from './world/sim/fixture.ts';
 import { addFish, removeFish } from './world/sim.ts';
 import { linkedHereText } from './words.ts';
 
@@ -43,6 +44,22 @@ describe("the held fish's card", () => {
         attention.reshow();
         expect(placedWidth(card)).toBe(160);
         expect(saidLinked.at(-1)).toBe('Here is Capitaine Bulle, #1.');
+    });
+
+    it("says what the fish is up to as it changes, by the other fish's name", () => {
+        const { mine, world, cast, card, attention } = heldTank();
+        const other = member({ ...numbered(2), name: 'Bob' });
+        cast.push(other);
+        addFish(world, { id: other.fish.id, width: 80, height: 18, count: 8, depth: mine.depth });
+        attention.pick(mine);
+        expect(card.say).toHaveBeenLastCalledWith('Swimming about');
+        const { mind } = world.fish.find(({ id }) => id === mine.fish.id)!;
+        mind.aim = { ...FOLLOW, id: other.fish.id };
+        attention.place();
+        expect(card.say).toHaveBeenLastCalledWith('Following Bob');
+        expect(attention.doing(other)).toBe(`Followed by ${mine.fish.name}`);
+        removeFish(world, other.fish.id);
+        expect(attention.doing(other)).toBe('');
     });
 
     it('goes with the linked fish once it leaves the tank, and the line that says it is here', () => {

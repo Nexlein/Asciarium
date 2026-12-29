@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { PLAIN_SWIM } from '../personality.ts';
 import type { Swim } from '../personality.ts';
 import { addFish } from './entering.ts';
-import { PLAIN_APPETITE, TANK, cruising, plain, run, strokes } from './fixture.ts';
+import { TANK, cruising, plain, run, strokes } from './fixture.ts';
 import { STEP } from './place.ts';
-import { hold, release, tap } from './swim.ts';
+import { tap } from './frights.ts';
+import { hold, release } from './swim.ts';
 import type { Depth, Swimmer, Tank, World } from './types.ts';
 import { advance, createWorld, settleWorld } from './world.ts';
 
@@ -186,41 +187,6 @@ describe('a held fish', () => {
     });
 });
 
-describe('the water', () => {
-    it('startles the fish near a tap: they dart away from it, while a fish far off swims on', () => {
-        const world = createWorld(1, TANK);
-        const toward = addFish(world, {
-            id: 'toward',
-            personality: plain(),
-            width: 80,
-            height: 18,
-            count: 8,
-            depth: 1
-        });
-        const away = addFish(world, { id: 'away', personality: plain(), width: 80, height: 18, count: 8, depth: 1 });
-        const far = addFish(world, { id: 'far', personality: plain(), width: 80, height: 18, count: 8, depth: 1 });
-        for (const [fish, x] of [
-            [toward, 600],
-            [away, 800],
-            [far, 1200]
-        ] as const) {
-            fish.x = x;
-            fish.facing = 'right';
-        }
-        far.line = away.line = toward.line;
-        run(world, STEP);
-        tap(world, 720, toward.y);
-        const [towardX, awayX, farX] = [toward.x, away.x, far.x];
-        run(world, 1);
-        expect(toward.facing).toBe('left');
-        expect(towardX - toward.x).toBeGreaterThan(toward.speed);
-        expect(away.facing).toBe('right');
-        expect(away.x - awayX).toBeGreaterThan(away.speed * 1.5);
-        expect(far.x - farX).toBeCloseTo(far.speed, 6);
-        expect(world.ripples).toHaveLength(1);
-    });
-});
-
 /** A fish facing right in the open, tapped just behind it, that never turns of its own accord. */
 function startled() {
     const world = createWorld(1, TANK);
@@ -259,7 +225,7 @@ function swimmer(
     tank: Tank = { ...TANK, left: -1e7, right: 1e7 }
 ): { world: World; fish: Swimmer } {
     const world = createWorld(5, tank);
-    const personality = { turn: 'u' as const, swim: { ...PLAIN_SWIM, ...ways }, appetite: PLAIN_APPETITE };
+    const personality = { ...plain(), swim: { ...PLAIN_SWIM, ...ways } };
     const fish = addFish(world, { id: 'a', personality, width: 80, height: 18, count: 8, depth });
     fish.x = (tank.left + tank.right) / 2;
     fish.facing = 'right';

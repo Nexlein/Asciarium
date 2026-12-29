@@ -172,6 +172,13 @@ export async function bootPaused(page: Page, seed: number): Promise<void> {
     await page.clock.pauseAt(DAY);
 }
 
+/** The creatures that pass by: their script, which the page asks for once it has arrived, and what the console says as
+ * a test keeps it out. */
+export const PASSERS = {
+    script: '**/assets/passers-*.js',
+    kept: /passers-|Failed to load resource|ERR_FAILED/
+} as const;
+
 /** Every draw at random gives this, so the fish made goes into the water one way (src/tank/world/launch.ts): a third of
  * the draws each, in from a side (the left, under one half), swum off from the preview, dived from the surface (facing
  * left, over one half). */

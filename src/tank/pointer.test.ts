@@ -10,7 +10,7 @@ import { createWorld } from './world/sim.ts';
 class FakeElement extends EventTarget {}
 
 beforeEach(() => {
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal('window', { matchMedia: (query: string) => ({ matches: query === '(any-hover: hover)' }) });
     vi.stubGlobal('document', { documentElement: { classList: { contains: () => false } } });
     vi.stubGlobal('Element', FakeElement);
 });
@@ -53,6 +53,44 @@ const pen = (type: string, button: number) =>
         clientX: 400,
         clientY: 300
     });
+
+/** A pointer of this kind moving over the water. */
+const moved = (pointerType: string, x = 400) =>
+    Object.assign(new Event('pointermove'), { pointerType, clientX: x, clientY: 300 });
+/** A tank of water with the pointer followed in it, over no fish. */
+const over = () => {
+    const tank = water();
+    const world = createWorld(1, { left: 16, right: 800, top: 130, bottom: 500, surface: 30 });
+    followPointer(tank, world, NO_FISH);
+    return { world, tank };
+};
+
+describe('a mouse moving over the tank', () => {
+    it('is there for the fish to see over the open water, until it leaves', () => {
+        const { world, tank } = over();
+        tank.dispatchEvent(moved('mouse'));
+        expect(world.mouse).toMatchObject({ x: 400, y: 300 });
+        tank.dispatchEvent(new Event('pointerleave'));
+        expect(world.mouse).toBeUndefined();
+    });
+
+    it.each(['button', '.card', '.fish-list', '.intro'])('is not over %s', (what) => {
+        const { world, tank } = over();
+        tank.dispatchEvent(moved('mouse'));
+        Object.assign(tank, { closest: (selector: string) => (selector.split(', ').includes(what) ? tank : null) });
+        tank.dispatchEvent(moved('mouse', 410));
+        expect(world.mouse).toBeUndefined();
+    });
+
+    it('is a mouse: a finger or a pen draws no fish, nor the moves a touch screen sends after a tap', () => {
+        const { world, tank } = over();
+        for (const type of ['touch', 'pen']) tank.dispatchEvent(moved(type));
+        expect(world.mouse).toBeUndefined();
+        vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+        tank.dispatchEvent(moved('mouse'));
+        expect(world.mouse).toBeUndefined();
+    });
+});
 
 describe('a mouse pressed on the water', () => {
     it('leaves a ring with its main button only: the others open a menu, scroll or go back', () => {

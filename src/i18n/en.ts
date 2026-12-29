@@ -35,6 +35,27 @@ export const enTank = {
         longDaysOne: '{count} day in the tank',
         longDaysOther: '{count} days in the tank',
         longDaysToday: 'arrived today',
+        // What a fish is up to, on its card
+        doing: {
+            swims: 'Swimming about',
+            hungry: 'Hungry',
+            eats: 'Going for food',
+            scared: 'Startled',
+            rests: 'Resting',
+            follows: 'Following {name}',
+            followed: 'Followed by {name}',
+            leads: 'Leading a shoal of {count}',
+            escorts: 'Escorting the king',
+            reigns: 'Holding court',
+            looks: {
+                mouse: 'Looking at you',
+                fish: 'Looking at {name}',
+                octopus: 'Watching the octopus',
+                shrimp: 'Watching the shrimp',
+                jellyfish: 'Watching the jellyfish',
+                turtle: 'Watching the turtle'
+            }
+        },
         yours: 'Your fish',
         newest: 'Newest',
         hidden: 'Hidden',

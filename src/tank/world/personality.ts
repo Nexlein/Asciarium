@@ -5,7 +5,8 @@
 // from a few for each, its settings drawn within that style's ranges, so no two fish swim quite alike. How long each
 // stroke, rest or move lasts, which move comes next and where its mood's cycles start, the world draws as they come
 // (sim/swim.ts). How it eats: how hungry it starts, how hungry it must be to go for a crumb, how quick it is to see one
-// and get there, and how soon it is full and hungry again (sim/meals.ts; docs/adr/0038-feeding-the-fish.md).
+// and get there, and how soon it is full and hungry again (sim/meals.ts; docs/adr/0038-feeding-the-fish.md). And its
+// temper: a loner or not, curious, bold, soon tired (sim/minds.ts; docs/adr/0080-the-fish-have-a-mind-of-their-own.md).
 import { drawCount, drawOne, seeded, shuffled, within } from './chance.ts';
 import type { Random, Range } from './chance.ts';
 import { TURN_STYLES } from './turns.ts';
@@ -88,11 +89,24 @@ export interface Appetite {
     regrow: number;
 }
 
+/** What a fish is like among the others, each from 0 to 1 but the last. */
+export interface Temper {
+    /** How readily it joins others: low, a loner. */
+    social: number;
+    /** How readily it goes to look at what is new. */
+    curious: number;
+    /** How seldom another's fright takes it: 1, never. */
+    bold: number;
+    /** Seconds it swims before it needs a rest. */
+    stamina: number;
+}
+
 export interface Personality {
     /** The style it turns round in; none for the owner's fish, which draws one for each turn. */
     turn: TurnStyle | undefined;
     swim: Swim;
     appetite: Appetite;
+    temper: Temper;
 }
 
 interface BodyKind {
@@ -168,6 +182,9 @@ const APPETITE = {
     regrow: [70, 160]
 } as const;
 
+/** Seconds a fish swims before it needs a rest, drawn within these. */
+const STAMINA = [100, 280] as const;
+
 /** A whole number from a text, spread evenly (32-bit FNV-1a). */
 function hashOf(text: string): number {
     let hash = 0x81_1c_9d_c5;
@@ -242,6 +259,11 @@ function drawAppetite(random: Random): Appetite {
     };
 }
 
+/** Draws a temper, every one as likely. */
+function drawTemper(random: Random): Temper {
+    return { social: random(), curious: random(), bold: random(), stamina: within(random, STAMINA) };
+}
+
 /** A fish's personality, from its id. The owner's fish, dressed anew each time it comes (cast.ts), has other ways each
  * time too, from its id and its dress, turns round more often, and in a style drawn for each turn
  * (docs/adr/0070-the-owner-s-fish-never-swims-the-same.md). */
@@ -249,9 +271,9 @@ export function personalityOf({ id, dress }: { id: string; dress?: number | unde
     const random = seeded(hashOf(id) ^ (dress ?? 0));
     const turn = drawOne(random, TURN_STYLES);
     const swim = drawSwim(random);
-    // Drawn last, so the ways drawn before keep each fish as it was
+    // Drawn last, the temper after the rest, so the ways drawn before keep each fish as it was
     const appetite = drawAppetite(random);
-    if (dress === undefined) return { turn, swim, appetite };
+    if (dress === undefined) return { turn, swim, appetite, temper: drawTemper(random) };
     const habits = { ...swim.habits, wander: within(random, OWNERS_WANDER) };
-    return { turn: undefined, swim: { ...swim, habits }, appetite };
+    return { turn: undefined, swim: { ...swim, habits }, appetite, temper: drawTemper(random) };
 }

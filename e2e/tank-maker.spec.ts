@@ -276,7 +276,9 @@ test.describe('making a fish', () => {
         const list = page.getByRole('button', { name: en.tank.list });
         await expect(list).toBeFocused();
         await page.keyboard.press('Enter');
-        await expect(page.getByRole('option').first()).toHaveAccessibleName(/^Bulle, #5, .*, Your fish, Newest$/);
+        await expect(page.getByRole('option').first()).toHaveAccessibleName(
+            /^Bulle, #5, .*, Your fish, Newest, [^,]+$/
+        );
     });
 
     test('a mouse picks the shapes and draws another fish; the name is checked before anything goes', async ({
@@ -759,7 +761,7 @@ test.describe('making a fish', () => {
         await expect(rows).toHaveCount(4);
         await expect(page.getByRole('button', { name: en.tank.report })).toBeHidden();
         // The newest till now, chosen on opening: it stays chosen, newest no more
-        const chosen = (await rows.first().getAttribute('aria-label'))?.replace(/, Newest$/, '');
+        const chosen = (await rows.first().getAttribute('aria-label'))?.replace(', Newest,', ',');
         held.resolve();
         await expect(rows).toHaveCount(5);
         await expect(rows.first()).toHaveAccessibleName(/^Bulle, #5, .*, Your fish, Newest$/);

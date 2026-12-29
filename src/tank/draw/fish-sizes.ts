@@ -1,8 +1,9 @@
 // How big a fish and the name under it are drawn on this screen (docs/adr/0018-tank-engine.md), and how far that name
 // moves along to stay in the tank. Widths are measured on a canvas: the page's layout is not read.
 import type { Fish } from '../../../shared/fish.ts';
-import { isOwners, ownersTag } from '../../../shared/owner.ts';
+import { ownersTag } from '../../../shared/owner.ts';
 import { device, screen } from '../screen.ts';
+import { isNamed } from '../world/cast.ts';
 import type { Member } from '../world/cast.ts';
 import { MONO } from '../world/glyphs.ts';
 import { clamp } from '../world/sim.ts';
@@ -57,11 +58,6 @@ function measureAdvance(): number {
 /** How wide characters this many and this size are drawn, in pixels. */
 function charactersWidth(count: number, size: number): number {
     return count * size * measureAdvance();
-}
-
-/** Whether a fish swims with its name under it, for everyone who sees it: the visitor's own, and the owner's. */
-export function isNamed({ own, fish }: Pick<Member, 'own' | 'fish'>): boolean {
-    return own || isOwners(fish);
 }
 
 /** How wide the name under a fish is on this screen, in pixels, its tag with it on the owner's: at a phone's size on a

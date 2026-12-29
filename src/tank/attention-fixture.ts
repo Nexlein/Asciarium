@@ -20,6 +20,7 @@ export function heldTank() {
     const school = { cast, keep: vi.fn(), inSight: () => true } as unknown as School;
     const card = {
         show: vi.fn(),
+        say: vi.fn(),
         hide: vi.fn(),
         place: vi.fn(),
         reveal: vi.fn(),

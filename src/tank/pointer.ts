@@ -7,7 +7,7 @@
 // (src/tank/passers/passers.ts). Feeding, a press drops a pinch of food instead (feed-button.ts).
 import { holdStill } from '../ui/motion.ts';
 import type { Member } from './world/cast.ts';
-import { ripple, tap } from './world/sim.ts';
+import { pointAt, ripple, tap } from './world/sim.ts';
 import type { World } from './world/sim.ts';
 
 /** The pointer leaves a ring of light every so far and so often: pixels, milliseconds. */
@@ -60,12 +60,20 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     };
     tank.addEventListener('pointermove', (event) => {
         const { x, y } = local(event);
-        if (event.pointerType === 'mouse') to.mouse(x, y);
+        if (event.pointerType === 'mouse') {
+            to.mouse(x, y);
+            // Over the open water, kept still, the fish may come and look at it (world/sim/sights.ts). None on a touch
+            // screen, whose browser may send a mouse's moves of its own after a tap
+            const isOpen = !(event.target instanceof Element && event.target.closest(`${CONTROLS}, .intro`));
+            const isSeen = isOpen && window.matchMedia('(any-hover: hover)').matches;
+            pointAt(world, isSeen ? { x, y } : undefined);
+        }
         if (holdStill() || Math.hypot(x - ring.x, y - ring.y) < RING_GAP || event.timeStamp - ring.at < RING_WAIT)
             return;
         ripple(world, x, y);
         ring = { x, y, at: event.timeStamp };
     });
+    tank.addEventListener('pointerleave', () => pointAt(world, undefined));
     // A mouse acts as it goes down; a finger or a pen once it lifts where it went down, so a swipe takes nothing: one
     // the page scrolls with ends in pointercancel, with no lift. Only the first finger down: two make a gesture
     let tookFish = false;

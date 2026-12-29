@@ -1,56 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { PLAIN_SWIM } from '../personality.ts';
-import type { Appetite } from '../personality.ts';
 import { bubbleMouth } from './bubbles.ts';
-import { addFish } from './entering.ts';
 import { GULP_TIME, MAX_CRUMBS, PINCH, mouthOpen } from './crumbs.ts';
-import { PLAIN_APPETITE, TANK, strokes } from './fixture.ts';
+import { TANK, fishIn, runUntil, strokes } from './fixture.ts';
 import { full, pinchNews, scatter } from './meals.ts';
 import { STEP } from './place.ts';
 import { hold } from './swim.ts';
-import type { Depth, Swimmer, World } from './types.ts';
 import { advance, createWorld, resize } from './world.ts';
-
-/** A fish that swims the plain way and eats as `appetite` says, its line's top at `line`, facing `facing`, its left
- * edge at `x`. */
-function fishIn(
-    world: World,
-    {
-        id = 'a',
-        x = 600,
-        line = 400,
-        facing = 'right',
-        depth = 1,
-        appetite = {}
-    }: {
-        id?: string;
-        x?: number;
-        line?: number;
-        facing?: Swimmer['facing'];
-        depth?: Depth;
-        appetite?: Partial<Appetite>;
-    } = {}
-): Swimmer {
-    const personality = { turn: 'u' as const, swim: PLAIN_SWIM, appetite: { ...PLAIN_APPETITE, ...appetite } };
-    const fish = addFish(world, { id, personality, width: 80, height: 18, count: 8, depth });
-    fish.x = x;
-    fish.facing = facing;
-    fish.lane = (line - fish.bob - TANK.top) / (TANK.bottom - TANK.top - 2 * fish.bob);
-    fish.line = line;
-    return fish;
-}
 
 /** A flat sand line `top` pixels down, the tank's width. */
 const sandAt = (top: number) => ({ left: 0, step: 10, tops: Array.from({ length: 150 }, () => top) });
-
-/** Moves the world on, a step at a time, until `done` or `seconds` have gone by. */
-function runUntil(world: World, seconds: number, done: () => boolean): boolean {
-    for (let t = 0; t < seconds; t += STEP) {
-        advance(world, STEP);
-        if (done()) return true;
-    }
-    return false;
-}
 
 describe('feeding the fish', () => {
     it('drops a pinch at the surface where asked, a ring on the water there, in the tank', () => {

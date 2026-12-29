@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { bootPaused } from './tank.ts';
+import { PASSERS, bootPaused } from './tank.ts';
 
 /** A fish as last seen: its box across, and how far it had faded. */
 interface Seen {
@@ -23,7 +23,7 @@ interface Watch {
 
 /** The seed the swaps and their ways are drawn from: the same tank on every engine (the ways too are the world's draws,
  * src/tank/arrivals.ts). */
-const SEED = 2;
+const SEED = 1;
 /** How often the second test looks for a fish on its way out past a wall, in the tank's time. */
 const LOOK_STEP = 400;
 
@@ -68,11 +68,15 @@ const leaving = (page: Page) =>
 test.describe('fish coming and going', () => {
     // A minute of the tank's time, played frame by frame: a slow engine in CI takes three times the usual limit
     test.slow();
+    // No creature passes by: the fish go and look at one, and its script, which comes sooner or later, would have each
+    // run differ
+    test.use({ allowedErrors: [PASSERS.kept] });
     test.beforeEach(async ({ page, desktopOnly }) => {
         desktopOnly('a cast of 24');
         // The swaps and their ways drawn from one seed, and the clock paused before the page loads: only the time run
         // below counts, so every run plays the same swaps, not all one way
         await bootPaused(page, SEED);
+        await page.route(PASSERS.script, (route) => route.abort());
         await answer(page, { fish: ordinary(60) });
         await page.goto('/');
         await expect(page.locator('.tank .fish')).toHaveCount(24);

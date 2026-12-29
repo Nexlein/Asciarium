@@ -23,6 +23,26 @@ export const frTank: TankWords = {
         longDaysOne: "{count}\u00a0jour dans l'aquarium",
         longDaysOther: "{count}\u00a0jours dans l'aquarium",
         longDaysToday: "arrivé aujourd'hui",
+        doing: {
+            swims: 'Se balade',
+            hungry: 'A faim',
+            eats: 'Va manger',
+            scared: 'A eu peur',
+            rests: 'Se repose',
+            follows: 'Suit {name}',
+            followed: 'Suivi par {name}',
+            leads: 'Mène une bande de {count}',
+            escorts: 'Escorte le roi',
+            reigns: 'Tient sa cour',
+            looks: {
+                mouse: 'Vous regarde',
+                fish: 'Regarde {name}',
+                octopus: 'Regarde la pieuvre',
+                shrimp: 'Regarde la crevette',
+                jellyfish: 'Regarde la méduse',
+                turtle: 'Regarde la tortue'
+            }
+        },
         yours: 'Votre poisson',
         newest: 'Dernier arrivé',
         hidden: 'Masqué',

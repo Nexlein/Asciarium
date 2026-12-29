@@ -29,7 +29,8 @@ test.describe('the list of fish', () => {
         const options = page.getByRole('listbox', { name: en.tank.list }).getByRole('option');
         // The visitor's fish first, then the newest first
         const spoken = [
-            'Bubbles, #2, 6 December 2026, 3 days in the tank, Your fish',
+            // The one chosen, with what it is up to
+            /^Bubbles, #2, 6 December 2026, 3 days in the tank, Your fish, [^,]+$/,
             'Nemo, #4, 6 December 2026, 3 days in the tank, Newest',
             'Ada, #3, 6 December 2026, 3 days in the tank',
             'Dory, #1, 6 December 2026, 3 days in the tank'
@@ -46,6 +47,9 @@ test.describe('the list of fish', () => {
         ]);
         const card = page.locator('.card');
         const chosen = async (at: number, name: string) => {
+            // Its row reads what its card says it is up to
+            const read = (await options.nth(at).getAttribute('aria-label'))?.split(', ').at(-1);
+            expect(read).toBe(await card.locator('.card-doing').textContent());
             await expect(options.nth(at)).toBeFocused();
             await expect(options.nth(at)).toHaveAttribute('aria-selected', 'true');
             await expect(page.locator('[aria-selected="true"]')).toHaveCount(1);
@@ -213,7 +217,7 @@ test.describe('the list of fish', () => {
         await button.tap();
         const options = page.getByRole('listbox', { name: fr.tank.list }).getByRole('option');
         await expect(options.nth(0)).toHaveAccessibleName(
-            "Bubbles, n°\u00a02, 6 décembre 2026, 3 jours dans l'aquarium, Votre poisson"
+            /^Bubbles, n°\s2, 6 décembre 2026, 3\sjours dans l'aquarium, Votre poisson, [^,]+$/
         );
         await expect(options.nth(0).locator('.fish-row-name, .fish-row-number, .fish-row-meta > span')).toHaveText([
             'Bubbles',
