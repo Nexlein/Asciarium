@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { doing } from './minds.ts';
-import { TANK, fishIn, run, runUntil } from './fixture.ts';
+import { FOLLOW, TANK, fishIn, run, runUntil } from './fixture.ts';
 import { tap } from './frights.ts';
 import { leaveBy } from './leaving.ts';
-import { STEP } from './place.ts';
+import { scatter } from './meals.ts';
+import { STEP, middleOf } from './place.ts';
 import { pointAt } from './sights.ts';
 import { hold } from './swim.ts';
 import type { World } from './types.ts';
@@ -149,7 +150,17 @@ describe('a fright', () => {
         const { world, fish, touch } = row(1);
         const [one] = fish;
         one!.mind.tired = 0;
-        one!.mind.aim = { kind: 'look', id: 'x', at: 'turtle', near: 50, below: 0, stay: 5, left: 20 };
+        one!.mind.aim = {
+            kind: 'look',
+            id: 'x',
+            at: 'turtle',
+            near: 50,
+            below: 0,
+            stay: 5,
+            faces: true,
+            climb: 40,
+            left: 20
+        };
         touch();
         expect(one!.mind.aim).toBeUndefined();
         expect(one!.mind.tired).toBeGreaterThan(0.1);
@@ -157,12 +168,41 @@ describe('a fright', () => {
         expect(doing(world, one!)).toEqual({ kind: 'scared' });
     });
 
+    it('tires a fish once, however many taps shake it', () => {
+        const { world, fish, touch } = row(1);
+        const [one] = fish;
+        one!.mind.tired = 0;
+        touch();
+        const { tired } = one!.mind;
+        for (let taps = 0; taps < 6; taps++) {
+            run(world, 0.5);
+            tap(world, middleOf(one!).x + 20, middleOf(one!).y);
+        }
+        expect(one!.mind.tired).toBeCloseTo(tired, 5);
+    });
+
+    it('comes before a crumb: it leaves the one it went for, darts off, then goes for one again', () => {
+        const world = createWorld(1, TANK);
+        const fish = fishIn(world, { x: 600, line: 200 });
+        scatter(world, 760);
+        const eats = () => fish.eating.meal !== undefined;
+        expect(runUntil(world, 10, eats)).toBe(true);
+        tap(world, middleOf(fish).x + 60, middleOf(fish).y);
+        while (fish.dash > 0) {
+            expect(doing(world, fish)).toEqual({ kind: 'scared' });
+            expect(fish.facing).toBe('left');
+            run(world, STEP);
+        }
+        expect(runUntil(world, 1, eats)).toBe(true);
+        expect(doing(world, fish)).toEqual({ kind: 'eats' });
+    });
+
     it('comes before a shoal, which holds: each darts its way, then goes along again', () => {
         const world = createWorld(1, TANK);
         const lead = fishIn(world, { id: 'lead', x: 800 });
         // Far behind its place, it would swim right to it
         const other = fishIn(world, { id: 'other', x: 400, line: 430 });
-        other.mind.aim = { kind: 'follow', id: 'lead', beside: 0, below: 30, lag: 0, late: 0, left: 60 };
+        other.mind.aim = { ...FOLLOW, id: 'lead', beside: 0, below: 30 };
         run(world, 1);
         tap(world, other.x + 90, other.y);
         const { x } = other;

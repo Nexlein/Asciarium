@@ -5,7 +5,7 @@ import type { Appetite, Personality, Temper } from '../personality.ts';
 import type { TurnStyle } from '../turns.ts';
 import { addFish } from './entering.ts';
 import { STEP, laneAt } from './place.ts';
-import type { Depth, Swimmer, Tank, World } from './types.ts';
+import type { Aim, Depth, Swimmer, Tank, World } from './types.ts';
 import { advance, createWorld } from './world.ts';
 
 /** A wide tank: fish swim between 40 and 1400 px across, 120 and 700 px down; bubbles pop at 30 px. */
@@ -30,6 +30,18 @@ const PLAIN_TEMPER: Temper = { social: 0, curious: 0, bold: 1, stamina: Infinity
 export function plain(turn: TurnStyle = 'u'): Personality {
     return { turn, swim: PLAIN_SWIM, appetite: PLAIN_APPETITE, temper: PLAIN_TEMPER };
 }
+
+/** Along with another, at its side, its place there still, for a long while. */
+export const FOLLOW = {
+    kind: 'follow',
+    beside: 40,
+    below: 40,
+    lag: 0,
+    late: 0,
+    sway: { far: 0, rate: 0, phase: 0 },
+    climb: 46,
+    left: 60
+} as const satisfies Omit<Extract<Aim, { kind: 'follow' }>, 'id'>;
 
 /** Runs the world `seconds` long, a frame at a time, calling `check` after each frame. */
 export function run(world: World, seconds: number, check: () => void = () => {}): void {

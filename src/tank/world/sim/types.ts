@@ -146,28 +146,33 @@ export interface Swimmer {
     mind: Mind;
 }
 
-/** What a fish does of its own will for a while, for `left` seconds more at most. */
-export type Aim = { left: number } & (
+/** What a fish does of its own will for a while, for `left` seconds more at most; how fast it climbs or dives for it at
+ * most, in pixels a second. */
+export type Aim = { left: number; climb: number } & (
     | {
           /** It swims along with another: the middle of its line `beside` pixels to the right of the other's middle
            * (below 0, to the left), and `below` pixels under it (below 0, over it). It turns round `lag` seconds
-           * after the other does; `late`, how long it has let it go the other way. */
+           * after the other does; `late`, how long it has let it go the other way. Its place moves ahead and back, as
+           * far as `far` pixels, `rate` radians a second. */
           kind: 'follow';
           id: string;
           beside: number;
           below: number;
           lag: number;
           late: number;
+          sway: { far: number; rate: number; phase: number };
       }
     | {
           /** It goes to look at a sight, this one and of this kind: its nose `near` pixels from it, its line's middle
-           * `below` pixels under it. Once there, it stays `stay` seconds. */
+           * `below` pixels under it. Once there, it stays `stay` seconds. `faces`, whether its nose is to it, as last
+           * seen. */
           kind: 'look';
           id: string;
           at: Sight['kind'];
           near: number;
           below: number;
           stay: number;
+          faces: boolean;
       }
     | {
           /** It rests low in the water, in this lane, at this share of its pace. */

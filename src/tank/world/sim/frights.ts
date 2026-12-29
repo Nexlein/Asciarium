@@ -2,6 +2,7 @@
 // startles the fish close by; each may startle those near it a moment later, less and less, so a flight spreads through
 // the tank as a wave and dies down.
 import { within } from '../chance.ts';
+import type { Random } from '../chance.ts';
 import { STEP, farFrom, middleOf, pastWall } from './place.ts';
 import { ripple } from './ripples.ts';
 import { DASH_TIME, rouse } from './swim.ts';
@@ -15,7 +16,8 @@ const STARTLE_RADIUS = 140;
  * much of it is left from one fish to the next, and the least that startles; how many seconds a fish startled is
  * shaken, no other's fright taking it. */
 const SPREAD = { far: 230, speed: [420, 900], left: [0.65, 0.9], least: 0.3, shaken: [4, 8] } as const;
-/** A fish startled with all its might tires so much. */
+/** A fish startled with all its might tires so much; shaken still, no more: else a few taps would send them all to
+ * rest. */
 const TIRING = 0.12;
 /** Seconds after a tap before the fish trust the mouse that made it. */
 const TRUST = 5;
@@ -26,17 +28,19 @@ function mayStartle(world: World, fish: Swimmer): boolean {
     return fish.id !== world.held && !fish.exit && !pastWall(world.tank, fish);
 }
 
-/** This fish darts away from `x`, `force` as hard as from a tap: facing away at once, a turn under way given up, and
- * what it had in mind but to follow another. */
-function startle(world: World, fish: Swimmer, x: number, force: number): void {
+/** This fish darts away from `x`, `force` as hard as from a tap, a burst of its gait drawn with `random`: facing away
+ * at once, a turn under way given up, and the crumb it went for, and what it had in mind but to follow another. */
+function startle(world: World, fish: Swimmer, x: number, force: number, random: Random): void {
     const { mind } = fish;
     dropTurn(fish);
     fish.facing = middleOf(fish).x < x ? 'left' : 'right';
     fish.dash = DASH_TIME * force;
+    fish.eating.meal = undefined;
     if (mind.aim?.kind !== 'follow') mind.aim = undefined;
     mind.fright = undefined;
+    if (mind.shaken === 0) mind.tired = Math.min(mind.tired + TIRING * force, 1);
     mind.shaken = within(world.mindRandom, SPREAD.shaken);
-    mind.tired = Math.min(mind.tired + TIRING * force, 1);
+    rouse(random, fish);
 }
 
 /** Those near a fish startled so hard from `x`, but the bold and those shaken already, take fright from it. */
@@ -56,10 +60,7 @@ export function tap(world: World, x: number, y: number): void {
     ripple(world, x, y);
     world.trust = world.t + TRUST;
     const near = world.fish.filter((fish) => mayStartle(world, fish) && farFrom(fish, { x, y }) <= STARTLE_RADIUS);
-    for (const fish of near) {
-        startle(world, fish, x, 1);
-        rouse(world.random, fish);
-    }
+    for (const fish of near) startle(world, fish, x, 1, world.random);
     // All startled first: none of them takes fright from another
     for (const fish of near) alarm(world, fish, x, 1);
 }
@@ -75,8 +76,7 @@ export function spreadFright(world: World): void {
         const { x, force } = mind.fright;
         mind.fright = undefined;
         if (!mayStartle(world, fish)) continue;
-        startle(world, fish, x, force);
-        rouse(world.mindRandom, fish);
+        startle(world, fish, x, force, world.mindRandom);
         alarm(world, fish, x, force);
     }
 }

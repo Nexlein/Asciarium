@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { member, numbered } from '../../tests/fixtures.ts';
 import { heldTank } from './attention-fixture.ts';
+import { FOLLOW } from './world/sim/fixture.ts';
 import { addFish, removeFish } from './world/sim.ts';
 import { linkedHereText } from './words.ts';
 
@@ -53,7 +54,7 @@ describe("the held fish's card", () => {
         attention.pick(mine);
         expect(card.say).toHaveBeenLastCalledWith('Swimming about');
         const { mind } = world.fish.find(({ id }) => id === mine.fish.id)!;
-        mind.aim = { kind: 'follow', id: other.fish.id, beside: 0, below: 30, lag: 0, late: 0, left: 9 };
+        mind.aim = { ...FOLLOW, id: other.fish.id };
         attention.place();
         expect(card.say).toHaveBeenLastCalledWith('Following Bob');
         expect(attention.doing(other)).toBe(`Followed by ${mine.fish.name}`);

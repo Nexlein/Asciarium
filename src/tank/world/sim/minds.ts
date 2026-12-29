@@ -2,9 +2,9 @@
 // while, goes to look at something new, or rests low in the water, as its temper has it (personality.ts), and nothing
 // is planned: each draws for itself, from what it sees. The owner's fish, seldom, has a court. How it goes about it is
 // courses.ts's; a fright comes before (frights.ts), and a crumb (meals.ts).
-import { drawCount, drawOne, within } from '../chance.ts';
+import { between, drawCount, drawOne, within } from '../chance.ts';
 import type { Random, Range } from '../chance.ts';
-import { STEP, clamp, farFrom, isFree, leaveLane, middleOf, swimmerOf } from './place.ts';
+import { STEP, clamp, farFrom, isFree, leaveLane, middleOf, noseTo, swimmerOf, topOf } from './place.ts';
 import { sightOf, sightsIn } from './sights.ts';
 import { startTurn } from './turning.ts';
 import type { Aim, Mind, Sight, Swimmer, World } from './types.ts';
@@ -24,11 +24,15 @@ const SHOAL = {
     lasts: [15, 40],
     /** How far ahead of its first one or behind it, in that one's widths. */
     beside: [0.2, 0.95],
+    /** How far its place there moves ahead and back, in that one's widths, and how quickly, in radians a second. */
+    sway: { far: [0.1, 0.5], rate: [0.15, 0.6] },
     /** How far over or under it for each row, in heights, and how many times that where a name shows under either. */
     row: [1.35, 1.8],
     named: 2,
     /** How long after its first one it turns round. */
     lag: [0.1, 0.8],
+    /** How fast it climbs or dives at most, in pixels a second. */
+    climb: [34, 58],
     /** How many a fish calls to it where it finds no shoal to join. */
     count: [2, 4],
     /** How large at most: this share of the fish that swim, or `least` if that is more. */
@@ -46,6 +50,8 @@ const LOOK = {
     notice: 2.2,
     /** How near its nose comes. */
     near: [58, 110],
+    /** How fast it climbs or dives at most, in pixels a second. */
+    climb: [30, 62],
     /** How far over or under it those who look are for each row, in their heights. */
     row: [1.4, 2],
     /** How long it takes at most, how long it stays once there, and how long once the thing is gone or lost. */
@@ -56,9 +62,16 @@ const LOOK = {
     share: 0.17,
     least: 2
 } as const;
-/** A rest: how low, 1 the bottom, at what share of its pace, for how many seconds. How tired a fish is as it comes
- * in. */
-const REST = { lane: [0.84, 1], pace: [0.25, 0.45], lasts: [12, 28], tired: [0, 0.85] } as const;
+/** A rest: how low, 1 the bottom, how fast down to it at most, in pixels a second, at what share of its pace, for how
+ * many seconds. How tired a fish is as it comes in, and as it has rested. */
+const REST = {
+    lane: [0.84, 1],
+    climb: [13, 28],
+    pace: [0.25, 0.45],
+    lasts: [12, 28],
+    tired: [0, 0.85],
+    fresh: [0, 0.3]
+} as const;
 /** How far apart two rows taken are at least, in the fish's heights. */
 const CLEAR = 1.2;
 /** The rows about a shoal's first, and about a sight, which may be level with it too. */
@@ -80,6 +93,10 @@ export function mindOf(random: Random): Mind {
 const mostOf = (world: World, { share, least }: { share: number; least: number }) =>
     Math.max(least, Math.round(world.fish.length * share));
 
+/** The rows taken about a fish followed, or about a sight looked at, in pixels. */
+const rowsTaken = (world: World, kind: 'follow' | 'look', id: string) =>
+    world.fish.flatMap(({ mind: { aim } }) => (aim?.kind === kind && aim.id === id ? aim.below : []));
+
 /** The fish that go along with this one. */
 const followersOf = (world: World, id: string) =>
     world.fish.filter(({ mind: { aim } }) => aim?.kind === 'follow' && aim.id === id);
@@ -100,7 +117,7 @@ const nearest = (fish: Swimmer, others: readonly Swimmer[]) =>
 function freeRow(world: World, fish: Swimmer, y: number, rows: readonly number[], taken: readonly number[]) {
     const { tank, mindRandom: random } = world;
     const isIn = (below: number) => {
-        const top = y + below - fish.height / 2;
+        const top = topOf(fish, y + below);
         return top >= tank.top && top <= tank.bottom;
     };
     const isClear = (below: number) => taken.every((other) => Math.abs(other - below) >= fish.height * CLEAR);
@@ -111,17 +128,28 @@ function freeRow(world: World, fish: Swimmer, y: number, rows: readonly number[]
 }
 
 /** This fish going along with that one, at a place of its own; none if there is no room beside it. */
-function along(world: World, fish: Swimmer, lead: Swimmer, lasts: Range) {
+function along(world: World, fish: Swimmer, lead: Swimmer, lasts: Range): Aim | undefined {
     const { mindRandom: random } = world;
-    const taken = followersOf(world, lead.id).flatMap(({ mind: { aim } }) => (aim?.kind === 'follow' ? aim.below : []));
     const room = lead.named || fish.named ? SHOAL.named : 1;
     const row = within(random, SHOAL.row) * room * Math.max(lead.height, fish.height);
     const rows = ROWS.map((at) => at * row);
-    const below = freeRow(world, fish, middleOf(lead).y, rows, taken);
+    const below = freeRow(world, fish, middleOf(lead).y, rows, rowsTaken(world, 'follow', lead.id));
     if (below === undefined) return undefined;
-    const beside = within(random, SHOAL.beside) * lead.width * (random() < 0.5 ? -1 : 1);
-    const lag = within(random, SHOAL.lag);
-    return { kind: 'follow', id: lead.id, beside, below, lag, late: 0, left: within(random, lasts) } satisfies Aim;
+    return {
+        kind: 'follow',
+        id: lead.id,
+        beside: within(random, SHOAL.beside) * lead.width * (random() < 0.5 ? -1 : 1),
+        below,
+        lag: within(random, SHOAL.lag),
+        late: 0,
+        sway: {
+            far: within(random, SHOAL.sway.far) * lead.width,
+            rate: within(random, SHOAL.sway.rate),
+            phase: between(random, 0, 2 * Math.PI)
+        },
+        climb: within(random, SHOAL.climb),
+        left: within(random, lasts)
+    };
 }
 
 /** Whether a fish may go along with that one: on its plane, near enough, and not too fast for it. */
@@ -162,16 +190,18 @@ function call(world: World, lead: Swimmer, { count, lasts }: { count: Range; las
     for (const fish of nearest(lead, free).slice(0, some)) setOut(fish, along(world, fish, lead, lasts));
 }
 
-/** A fish notices a sight it had not, a moment after it is there, and makes up its mind once: it goes to look, or lets
- * it be. */
+/** A fish notices a sight ahead of it that it had not, a moment after it is there, and makes up its mind once: it goes
+ * to look, or lets it be. */
 function notice(world: World, fish: Swimmer): Aim | undefined {
     const { mindRandom: random, sights } = world;
     const { mind } = fish;
+    if (sights.length === 0 || random() >= STEP / LOOK.notice) return undefined;
     const fresh = sights.filter(
-        (sight) => sight.id !== fish.id && !mind.seen.includes(sight.id) && farFrom(fish, sight) < LOOK.sight
+        ({ id, x, y }) =>
+            id !== fish.id && !mind.seen.includes(id) && noseTo(fish, x) > 0 && farFrom(fish, { x, y }) < LOOK.sight
     );
     const sight = drawOne(random, fresh);
-    if (!sight || random() >= STEP / LOOK.notice) return undefined;
+    if (!sight) return undefined;
     mind.seen = [...mind.seen.filter((seen) => sights.some(({ id }) => id === seen)), sight.id];
     if (random() >= fish.personality.temper.curious) return undefined;
     return look(world, fish, sight);
@@ -180,9 +210,7 @@ function notice(world: World, fish: Swimmer): Aim | undefined {
 /** This fish going to look at that sight, unless enough do already. */
 function look(world: World, fish: Swimmer, sight: Sight): Aim | undefined {
     const { mindRandom: random } = world;
-    const taken = world.fish.flatMap(({ mind: { aim } }) =>
-        aim?.kind === 'look' && aim.id === sight.id ? aim.below : []
-    );
+    const taken = rowsTaken(world, 'look', sight.id);
     if (taken.length >= mostOf(world, LOOK)) return undefined;
     const row = within(random, LOOK.row) * fish.height;
     const below = freeRow(
@@ -193,14 +221,15 @@ function look(world: World, fish: Swimmer, sight: Sight): Aim | undefined {
         taken
     );
     if (below === undefined) return undefined;
-    const near = within(random, LOOK.near);
     return {
         kind: 'look',
         id: sight.id,
         at: sight.kind,
-        near,
+        near: within(random, LOOK.near),
         below,
         stay: within(random, LOOK.stay),
+        faces: true,
+        climb: within(random, LOOK.climb),
         left: within(random, LOOK.takes)
     };
 }
@@ -223,14 +252,19 @@ function whim(world: World, fish: Swimmer): Aim | undefined {
         return undefined;
     }
     if (mind.tired >= 1) {
-        const lane = within(random, REST.lane);
-        return { kind: 'rest', lane, pace: within(random, REST.pace), left: within(random, REST.lasts) };
+        return {
+            kind: 'rest',
+            lane: within(random, REST.lane),
+            climb: within(random, REST.climb),
+            pace: within(random, REST.pace),
+            left: within(random, REST.lasts)
+        };
     }
     const seen = notice(world, fish);
     if (seen) return seen;
     if (!isDue(random, mind) || !isSociable(fish) || random() >= fish.personality.temper.social) return undefined;
     const joined = join(world, fish);
-    // None to join: it calls one to it
+    // None to join: it calls some to it
     if (!joined) call(world, fish, SHOAL);
     return joined;
 }
@@ -251,7 +285,7 @@ function isLost(world: World, fish: Swimmer, aim: Aim): boolean {
     if (!lead || lead.exit || lead.mind.aim?.kind === 'rest') return true;
     const at = middleOf(lead);
     // Pressed against the top or the bottom of the water, it would swim over the one it follows
-    const top = at.y + aim.below - fish.height / 2;
+    const top = topOf(fish, at.y + aim.below);
     const squeezed = Math.abs(top - clamp(top, world.tank.top, world.tank.bottom));
     return farFrom(fish, at) > SHOAL.lost || squeezed > Math.abs(aim.below) / 2;
 }
@@ -263,10 +297,11 @@ function goOn(world: World, fish: Swimmer, aim: Aim): boolean {
     if (aim.kind === 'look') {
         const sight = sightOf(world, aim.id);
         const far = sight ? farFrom(fish, sight) : Infinity;
+        if (sight) aim.faces = !fish.turn && noseTo(fish, sight.x) >= 0;
         // Gone or lost, it stays a moment more
         if (far > LOOK.lost && aim.left > LOOK.gone[1]) aim.left = within(world.mindRandom, LOOK.gone);
         // There, or nearly: half its own width from its middle to its nose, and as much again
-        if (far < aim.near + (sight?.reach ?? 0) + fish.width) aim.stay -= STEP;
+        if (aim.faces && far < aim.near + (sight?.reach ?? 0) + fish.width) aim.stay -= STEP;
         if (aim.stay <= 0) return true;
     }
     return aim.left <= 0;
@@ -282,9 +317,9 @@ export function think(world: World): void {
         if (!isFree(world, fish)) continue;
         if (mind.aim) {
             if (!goOn(world, fish, mind.aim)) continue;
-            if (mind.aim.kind === 'rest') mind.tired = 0;
-            // It has seen it: it turns round and goes
-            if (mind.aim.kind === 'look' && !fish.turn) startTurn(world, fish, false, Infinity);
+            if (mind.aim.kind === 'rest') mind.tired = within(world.mindRandom, REST.fresh);
+            // It has seen it: it turns round and goes; its back to it already, it swims on
+            if (mind.aim.kind === 'look' && mind.aim.faces && !fish.turn) startTurn(world, fish, false, Infinity);
             mind.aim = undefined;
             continue;
         }
@@ -293,10 +328,11 @@ export function think(world: World): void {
     }
 }
 
-/** A fish says it is hungry once it is so much more than it need be to eat: else most would, with none to feed them. */
+/** A fish says it is hungry once it is so much more than it need be to eat: only those that eat at the first pang ever
+ * are. Else every fish would say so and nothing more, with none to feed them. */
 const STARVED = 0.6;
 
-/** What a fish is up to, for its card: the first of these that is so. */
+/** What a fish is up to, for its card. */
 export type Doing =
     | { kind: 'scared' | 'eats' | 'rests' | 'hungry' | 'swims' }
     /** Along with this fish, or with this one alone along with it. */
@@ -308,10 +344,12 @@ export type Doing =
     /** Looking at this. */
     | { kind: 'looks'; at: Sight['kind']; id: string };
 
+/** What this fish is up to: the first of these that is so. */
 export function doing(world: World, fish: Swimmer): Doing {
     const { aim, shaken } = fish.mind;
-    if (shaken > 0) return { kind: 'scared' };
+    // Shaken still, it may go for a crumb once its dash is over
     if (fish.eating.meal !== undefined) return { kind: 'eats' };
+    if (shaken > 0) return { kind: 'scared' };
     if (aim?.kind === 'rest') return { kind: 'rests' };
     if (aim?.kind === 'look') return { kind: 'looks', at: aim.at, id: aim.id };
     if (aim?.kind === 'follow') {

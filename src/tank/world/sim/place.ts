@@ -31,6 +31,19 @@ export function farFrom(fish: Swimmer, { x, y }: { x: number; y: number }): numb
     return Math.hypot(at.x - x, at.y - y);
 }
 
+/** Where the top of a fish's line is, the middle of it at this height. */
+export const topOf = (fish: Pick<Swimmer, 'height'>, middle: number) => middle - fish.height / 2;
+
+/** Which way a fish goes, 1 right, -1 left: the way it will face, once it turns round. */
+export function wayOf(fish: Pick<Swimmer, 'facing' | 'turn'>): number {
+    return (fish.facing === 'right') === !fish.turn ? 1 : -1;
+}
+
+/** How far ahead of a fish's nose this is, across, the way it goes; below 0, its nose is past it. */
+export function noseTo(fish: Swimmer, x: number): number {
+    return (x - middleOf(fish).x) * wayOf(fish) - fish.width / 2;
+}
+
 /** The fish of this id, while it is in the world. */
 export function swimmerOf(world: World, id: string): Swimmer | undefined {
     return world.fish.find((fish) => fish.id === id);

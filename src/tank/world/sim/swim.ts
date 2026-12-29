@@ -8,7 +8,7 @@ import { blow, breathe, bubbleMouth } from './bubbles.ts';
 import { courseOf } from './courses.ts';
 import type { Course } from './courses.ts';
 import { crumbBehind, digest, mealOf, satedPace } from './meals.ts';
-import { STEP, bobbed, clamp, climbTo, lineOf, middleOf, pastWall, room, swimmerOf, sway } from './place.ts';
+import { STEP, bobbed, clamp, climbTo, lineOf, middleOf, pastWall, room, swimmerOf, sway, topOf } from './place.ts';
 import { ripple } from './ripples.ts';
 import { endTurn, startTurn } from './turning.ts';
 import type { Stride, Swimmer, World } from './types.ts';
@@ -251,7 +251,7 @@ export function swim(world: World, fish: Swimmer): void {
     // On its way out past a wall, no wall holds it
     const swum = fish.x + heading * fish.speed * pace * STEP;
     fish.x = side ? swum : clamp(swum, Math.min(tank.left, fish.x), Math.max(tank.left + travel, fish.x));
-    if (meal) climbTo(world, fish, meal.y - fish.height / 2, CHASE_CLIMB);
+    if (meal) climbTo(world, fish, topOf(fish, meal.y), CHASE_CLIMB);
     else if (course) climbTo(world, fish, course.top, course.climb);
     const before = fish.y;
     fish.y = bobbed(fish, world.t);

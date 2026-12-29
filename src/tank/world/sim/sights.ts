@@ -21,7 +21,8 @@ export function sightOf(world: World, id: string): Sight | undefined {
     return world.sights.find((sight) => sight.id === id);
 }
 
-/** All there is to see now. Not the mouse while it holds a fish, its card is there; nor for a while after a tap. */
+/** All there is to see now. Not the mouse while a fish is held, its card is there; nor for a while after a
+ * tap. */
 export function sightsIn(world: World): Sight[] {
     const { mouse, t } = world;
     const since = Math.max(mouse?.since ?? 0, world.trust);

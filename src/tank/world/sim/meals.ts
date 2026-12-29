@@ -125,8 +125,10 @@ export function feed(world: World): void {
     }
     if (eaten.size > 0) world.crumbs = world.crumbs.filter(({ id }) => !eaten.has(id));
     for (const fish of world.fish) {
-        // A gulp ends before the next crumb, and a hop, a second at most: cut short, the fish would drop in one step
-        const busy = fish.eating.meal !== undefined || fish.eating.gulp > 0 || fish.move.now?.kind === 'hop';
+        // A gulp ends before the next crumb, a dash too, and a hop, a second at most: cut short, the fish would drop in
+        // one step
+        const { meal, gulp } = fish.eating;
+        const busy = meal !== undefined || gulp > 0 || fish.dash > 0 || fish.move.now?.kind === 'hop';
         const free = !busy && mayEat(world, fish);
         if (!free || fish.eating.hunger < fish.personality.appetite.want) continue;
         const crumb = mealFor(eaterOf(world, fish), world.crumbs, chasers);
