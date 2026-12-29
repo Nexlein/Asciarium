@@ -245,14 +245,17 @@
         padding-top: 20px;
     }
 
-    /* A card with every link fits between the words and the floor on a short phone (e2e/tank-phone.spec.ts): its
-       lines closer, and one for what the fish is up to, however long a name in it */
-    @media (height < 640px) {
+    /* A card with every link and mark fits between the words and the floor on a short phone (e2e/tank-phone.spec.ts):
+       its fish, but the owner's in its crown, and its lines closer, and one line for what the fish is up to, however
+       long a name in it. Not with larger text (em as above), which would cut the shortest words */
+    @media (height < 680px) {
+        .card-specimen:not(.glow-gold) {
+            height: 62px;
+            margin-bottom: 4px;
+        }
+
         .card-doing {
-            overflow: hidden;
             margin-top: 0;
-            text-overflow: ellipsis;
-            white-space: nowrap;
         }
 
         .card-meta {
@@ -261,6 +264,14 @@
 
         .card-marks {
             margin-top: 7px;
+        }
+
+        @container tank (width >= 20em) {
+            .card-doing {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
         }
     }
 
