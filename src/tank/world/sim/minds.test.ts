@@ -159,6 +159,8 @@ describe('a shoal', () => {
     it("swims at its first one's side, going the same way, each on a line of its own", () => {
         for (const seed of [1, 2, 3, 4]) {
             const { world, lead, other } = pair(seed);
+            // Its place moves, by its own draw; held still here, to measure from it
+            expect(followOf(other).sway.far).toBeGreaterThan(0);
             const { beside, below } = Object.assign(followOf(other), { left: 60, sway: FOLLOW.sway });
             const off = () => Math.abs(middleOf(other).x - middleOf(lead).x - beside);
             const together = () => !lead.turn && !other.turn && other.facing === lead.facing;
