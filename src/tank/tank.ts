@@ -270,6 +270,7 @@ export function startTank(): void {
         // Closed, the list looks at none: the linked fish, if still held, comes back
         look: (member) => (member ? attention.turnTo(member) : attention.lookAt(undefined)),
         linked: () => attention.linked(),
+        doing: (member) => attention.doing(member),
         report: (member) => own.report(member)
     });
 

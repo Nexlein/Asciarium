@@ -233,7 +233,6 @@
         display: inline;
     }
 
-    /* A card with every link fits between the words and the floor on the shortest phone (e2e/tank-phone.spec.ts) */
     .card-specimen {
         height: 76px;
         margin-bottom: 8px;
@@ -244,6 +243,22 @@
         height: 82px;
         margin-bottom: 2px;
         padding-top: 20px;
+    }
+
+    /* A card with every link fits between the words and the floor on the shortest phone (e2e/tank-phone.spec.ts): its
+       lines closer */
+    @media (height < 600px) {
+        .card-doing {
+            margin-top: 0;
+        }
+
+        .card-meta {
+            margin-top: 2px;
+        }
+
+        .card-marks {
+            margin-top: 7px;
+        }
     }
 
     /* Text at 14 px at least (docs/adr/0010-accessibility-and-motion.md), the owner's tag aside

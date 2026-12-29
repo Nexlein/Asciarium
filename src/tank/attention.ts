@@ -14,9 +14,9 @@ import { composing } from './panes/pane.ts';
 import type { Parallax } from './draw/parallax.ts';
 import type { NameBox, ShownFish } from './draw/render.ts';
 import type { School } from './world/school.ts';
-import { hold, lineBox, release } from './world/sim.ts';
+import { doing, hold, lineBox, release } from './world/sim.ts';
 import type { Box, World } from './world/sim.ts';
-import { linkedHereText } from './words.ts';
+import { doingText, linkedHereText } from './words.ts';
 
 /** What the visitor's attention moves: the world and its school, once in, the card and the fish drawn, the planes'
  * drift, the tank as last laid out; what the card keeps clear of, the fish chosen in the list while it is open, the
@@ -59,6 +59,8 @@ export interface Attention {
     /** When the tank is laid out: the name under the held fish measured again, as a font come in changes it, then the
      * card placed. */
     measure(): void;
+    /** What this fish is up to, in words; empty before it is in the water. */
+    doing(member: Member): string;
     /** The held fish's card shows again: its fish changed, or its days counted anew. */
     reshow(): void;
     /** The visitor looks at a fish, or away (undefined): a mouse passing over fish. */
@@ -108,11 +110,18 @@ export function createAttention(from: AttentionFrom): Attention {
             if (gone === linked) unlink();
             return;
         }
+        card.say(doingOf(held));
         const moved = parallax.shift(depth);
         // Its characters, spread by a turn it stopped in
         const box = lineBox(swimmer);
         const line = { ...box, left: box.left + moved.x, top: box.top + moved.y };
         card.place(withName(line, heldName), from.size, from.clear(), from.words());
+    };
+    const doingOf = (member: Member) => {
+        const swimmer = world.fish.find(({ id }) => id === member.fish.id);
+        if (!swimmer) return '';
+        const cast = school()?.cast ?? [];
+        return doingText(doing(world, swimmer), (id) => cast.find(({ fish }) => fish.id === id)?.fish.name, lang);
     };
     // This fish brakes, floats and shows its card; none: the one held swims on, and the card goes
     const pick = (member: Member | undefined) => {
@@ -244,6 +253,7 @@ export function createAttention(from: AttentionFrom): Attention {
             if (held) heldName = drawer.nameBox(held.fish.id);
             place();
         },
+        doing: doingOf,
         reshow,
         lookAt,
         turnTo,

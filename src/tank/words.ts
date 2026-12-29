@@ -15,6 +15,7 @@ import type { Lang } from '../core/lang.ts';
 import { LOCALES } from '../core/lang.ts';
 import { WORDS } from '../i18n/dictionaries.ts';
 import type { Member } from './world/cast.ts';
+import type { Doing } from './world/sim.ts';
 import { colourOf } from './maker/colours.ts';
 import type { LinksOutcome, MakeOutcome, ReportResult } from './client.ts';
 
@@ -164,9 +165,21 @@ export function sinceText(createdAt: string, lang: Lang, timeZone?: string): str
     return WORDS[lang].tank.since.replace('{date}', () => longDateText(createdAt, lang, timeZone));
 }
 
+/** What a fish is up to: "Hungry", "Following Nemo". `nameOf` gives the name of the fish it is about; one no longer
+ * there, it swims about. */
+export function doingText(doing: Doing, nameOf: (id: string) => string | undefined, lang: Lang): string {
+    const words = WORDS[lang].tank.doing;
+    if (doing.kind === 'leads') return words.leads.replace('{count}', String(doing.count));
+    const template = doing.kind === 'looks' ? words.looks[doing.at] : words[doing.kind];
+    if (!('id' in doing) || !template.includes('{name}')) return template;
+    const name = nameOf(doing.id);
+    return name === undefined ? words.swims : named(template, name);
+}
+
 /** A fish's row in the list, read aloud as one line, in the words the row shows (label in name, WCAG 2.5.3): "Nemo,
- * #12, 3 December 2026, 3 days in the tank, Your fish", then its states. */
-export function spokenText(member: Member, now: number, lang: Lang): string {
+ * #12, 3 December 2026, 3 days in the tank, Your fish", then its states; and for the one chosen, what it is up to, as
+ * its card says (`doing`). */
+export function spokenText(member: Member, now: number, lang: Lang, doing = ''): string {
     const { name, number, createdAt } = member.fish;
     return [
         name,
@@ -176,7 +189,8 @@ export function spokenText(member: Member, now: number, lang: Lang): string {
         ...ownersTag(member.fish),
         ...marksText(member, lang),
         ...statesText(member, lang),
-        ...(Object.keys(member.fish.links ?? {}).length > 0 ? [WORDS[lang].links.has] : [])
+        ...(Object.keys(member.fish.links ?? {}).length > 0 ? [WORDS[lang].links.has] : []),
+        ...(doing ? [doing] : [])
     ].join(', ');
 }
 

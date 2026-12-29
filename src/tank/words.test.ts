@@ -7,6 +7,7 @@ import {
     dateText,
     daysText,
     describedText,
+    doingText,
     colourText,
     copiedText,
     drawnText,
@@ -258,11 +259,40 @@ describe('a fish read aloud from the list', () => {
         expect(spokenText({ ...mine, newest: true }, day(6), 'en')).toMatch(/, Your fish, Newest$/);
     });
 
+    it('ends with what it is up to, for the row chosen', () => {
+        const linked = member({ ...fish, links: { github: 'Nexlein' } });
+        expect(spokenText(linked, day(6), 'en', 'Resting')).toMatch(/, links below, Resting$/);
+        expect(spokenText(linked, day(6), 'en', '')).toMatch(/, links below$/);
+    });
+
     it('ends with its states: hidden, then reported', () => {
         expect(spokenText({ ...mine, hidden: true }, day(6), 'en')).toMatch(/, Your fish, Hidden$/);
         expect(spokenText({ ...mine, own: false, reported: true }, day(6), 'fr')).toMatch(
             /, 3\u00a0jours dans l'aquarium, Signalé$/
         );
+    });
+});
+
+/** The names of two fish, by their ids. */
+const nameOf = (id: string) => ({ a: 'Nemo', b: '$& Bob' })[id];
+
+describe('what a fish is up to', () => {
+    it('says it in a few words, in each language', () => {
+        expect(doingText({ kind: 'hungry' }, nameOf, 'en')).toBe('Hungry');
+        expect(doingText({ kind: 'hungry' }, nameOf, 'fr')).toBe('A faim');
+        expect(doingText({ kind: 'looks', at: 'mouse', id: 'mouse-3' }, nameOf, 'fr')).toBe('Vous regarde');
+        expect(doingText({ kind: 'looks', at: 'octopus', id: 'octopus-0' }, nameOf, 'en')).toBe('Watching the octopus');
+        expect(doingText({ kind: 'leads', count: 4 }, nameOf, 'fr')).toBe('Mène une bande de 4');
+    });
+
+    it('names the other fish, as it is written', () => {
+        expect(doingText({ kind: 'follows', id: 'a' }, nameOf, 'en')).toBe('Following Nemo');
+        expect(doingText({ kind: 'followed', id: 'b' }, nameOf, 'fr')).toBe('Suivi par $& Bob');
+        expect(doingText({ kind: 'looks', at: 'fish', id: 'a' }, nameOf, 'en')).toBe('Looking at Nemo');
+    });
+
+    it('is swimming about once the other is no longer there', () => {
+        expect(doingText({ kind: 'follows', id: 'gone' }, nameOf, 'en')).toBe('Swimming about');
     });
 });
 

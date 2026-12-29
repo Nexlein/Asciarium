@@ -45,6 +45,22 @@ describe("the held fish's card", () => {
         expect(saidLinked.at(-1)).toBe('Here is Capitaine Bulle, #1.');
     });
 
+    it("says what the fish is up to as it changes, by the other fish's name", () => {
+        const { mine, world, cast, card, attention } = heldTank();
+        const other = member({ ...numbered(2), name: 'Bob' });
+        cast.push(other);
+        addFish(world, { id: other.fish.id, width: 80, height: 18, count: 8, depth: mine.depth });
+        attention.pick(mine);
+        expect(card.say).toHaveBeenLastCalledWith('Swimming about');
+        const { mind } = world.fish.find(({ id }) => id === mine.fish.id)!;
+        mind.aim = { kind: 'follow', id: other.fish.id, beside: 0, below: 30, lag: 0, late: 0, left: 9 };
+        attention.place();
+        expect(card.say).toHaveBeenLastCalledWith('Following Bob');
+        expect(attention.doing(other)).toBe(`Followed by ${mine.fish.name}`);
+        removeFish(world, other.fish.id);
+        expect(attention.doing(other)).toBe('');
+    });
+
     it('goes with the linked fish once it leaves the tank, and the line that says it is here', () => {
         const { mine, world, card, saidLinked: said, attention } = heldTank();
         attention.awaitLinked(mine);

@@ -95,6 +95,8 @@ export function cardSpot(
 export interface Card {
     /** Shows this fish's card, its days counted up to `now`. */
     show(member: Member, now: number): void;
+    /** Says what its fish is up to, on a line of its own whose height never changes: whenever that changes. */
+    say(doing: string): void;
     hide(): void;
     /** Measures its size again while it shows: the name's font may come in after it, and its size changes with it.
      * When the tank is laid out, before it is placed again. */
@@ -165,6 +167,7 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
     let size: Size = { width: 0, height: 0 };
     let spot = { x: 0, y: 0 };
     let moved = '';
+    const doing = piece('card-doing');
     const measure = () => {
         size = { width: card.offsetWidth, height: card.offsetHeight };
     };
@@ -199,7 +202,14 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             box.append(...marks);
             // Its links, for a mouse or a finger: the keyboard and screen readers have them in the list
             const links = linkList(member.fish.links, lang, false);
-            pane.replaceChildren(specimen, title, meta, ...(marks.length ? [box] : []), ...(links ? [links] : []));
+            pane.replaceChildren(
+                specimen,
+                title,
+                doing,
+                meta,
+                ...(marks.length ? [box] : []),
+                ...(links ? [links] : [])
+            );
             for (const property of TILT_PROPERTIES) pane.style.removeProperty(property);
             // Shown from hidden, so it comes in again from one fish to the next (@starting-style in
             // src/styles/tank/card.css)
@@ -209,6 +219,9 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             }
             card.hidden = false;
             measure();
+        },
+        say(text) {
+            if (doing.textContent !== text) doing.textContent = text;
         },
         hide() {
             card.hidden = true;

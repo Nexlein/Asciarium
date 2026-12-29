@@ -74,6 +74,8 @@ interface ListHandlers {
     /** The fish the list opens on, if any swims: the one the page's link names, while it is held for the visitor.
      * Otherwise the first row. */
     linked(): Member | undefined;
+    /** What this fish is up to, in words. */
+    doing(member: Member): string;
     /** Reports this fish: what became of it. A fish reported is marked so (Member.reported). */
     report(member: Member): Promise<ReportResult>;
     /** The swimming fish with a link (search.ts). */
@@ -108,13 +110,15 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
     /** Where the focus was when the last report was sent. */
     let sentFrom: Element | null = null;
 
+    const label = ({ option, member }: (typeof shown)[number], doing = '', now = Date.now()) =>
+        option.setAttribute('aria-label', spokenText(member, now, lang, doing));
     // A row: the fish, its name and number, its date and days in words, its marks and states; read aloud as one line
     const row = (member: Member, now: number) => {
         const option = document.createElement('li');
         option.className = 'fish-row';
         option.setAttribute('role', 'option');
         option.setAttribute('aria-selected', 'false');
-        option.setAttribute('aria-label', spokenText(member, now, lang));
+        label({ option, member }, '', now);
         option.tabIndex = -1;
         option.append(...rowPieces(member, now, lang));
         return option;
@@ -140,11 +144,14 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
         if (last) {
             last.option.setAttribute('aria-selected', 'false');
             last.option.tabIndex = -1;
+            label(last);
         }
         at = index;
         next.option.setAttribute('aria-selected', 'true');
         next.option.tabIndex = 0;
         to.look(next.member);
+        // Its card, hidden from screen readers, says what it is up to: its row tells it to them
+        label(next, to.doing(next.member));
         showLinks(next.member);
         reporting.follow();
         // Focused once the links and the foot are in place: they shrink the rows, which could hide a row focused before

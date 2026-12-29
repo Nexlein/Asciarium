@@ -103,6 +103,17 @@
     font: 500 0.875rem/1 var(--font-mono);
 }
 
+/* What the fish is up to: one line whatever it says, so the card keeps its size as that changes */
+.card-doing {
+    display: block;
+    overflow: hidden;
+    height: 1.35em;
+    margin-top: 4px;
+    font: 500 0.875rem/1.35 var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* A fish's details, on its card and in its row of the list (tank/panes.css) */
 .card-meta,
 .fish-row-meta {
