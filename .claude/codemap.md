@@ -428,9 +428,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: bubble-picture.test.ts, card.test.ts, fish-link.test.ts, postcard.test.ts
 
 ## src/tank/draw
-- **bubbles-and-crumbs.ts** (128) — The world's bubbles and crumbs drawn into the page: one <span> each, in characters, in pixel art (docs/adr/0032-ascii-and-pixel-art-mixed...
+- **bubbles-and-crumbs.ts** (102) — The world's bubbles and crumbs drawn into the page: one <span> each, in characters, in pixel art (docs/adr/0032-ascii-and-pixel-art-mixed...
   - exports: pixelBubble, facetBubble, bubbleIn, bubbleDrawer, crumbDrawer
-  - → tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/rows, tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim, tank/draw/move
+  - → tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/rows, tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim, tank/draw/keyed, tank/draw/move
   - ← tank/card/bubble-picture, tank/draw/descent-view, tank/tank
 - **chroma.ts** (59) — The chroma a fish's hue takes (docs/design.md, "Colours"; ADR 0025): every hue takes the theme's lightness (--fish-l), so each reads the ...
   - exports: vividChroma, hueColour, hueSheet
@@ -468,6 +468,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: tint, inColour, showHues
   - → shared/fish, ui/themes, tank/draw/chroma
   - ← tank/card/download, tank/draw/glyph-element, tank/draw/line-element, tank/draw/turning-line, tank/maker/maker-fields, tank/tank
+- **keyed.ts** (30) — What comes and goes in the tank, drawn into the page by id: bubbles and crumbs (bubbles-and-crumbs.ts), the weather at the surface (surfa...
+  - exports: keyedDrawer
+  - ← tank/draw/bubbles-and-crumbs
 - **king.ts** (127) — The look of the owner's fish (docs/adr/0068-the-owner-s-fish.md): a skeleton with a crown, in his own colours.
   - exports: Bone, crownOf, KING_LENGTH, SKULL_LENGTH, kingOf, RIB
   - → shared/fish, tank/world/chance, tank/draw/crown, tank/draw/faceted-skeleton, tank/draw/skeleton

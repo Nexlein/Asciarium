@@ -13,6 +13,7 @@ import { GLYPHS } from '../world/glyphs.ts';
 import { MOTIF_STYLES, styleOf } from '../world/mix.ts';
 import type { Mix, MotifStyle } from '../world/mix.ts';
 import type { Bubble, Crumb } from '../world/sim.ts';
+import { keyedDrawer } from './keyed.ts';
 import { moveTo } from './move.ts';
 
 /** A low poly bubble's radius, in pixels: at its smallest, and how much more at each size (GLYPHS.round), about its
@@ -51,35 +52,6 @@ function inFacets(): BubbleDrawing {
 export const bubbleIn = (style: MotifStyle): BubbleDrawing =>
     ({ ascii: () => inCharacters, pixel: () => inPixels, facets: inFacets })[style]();
 
-/** Draws things of the world that come and go into `plane`, by id: a span for each new one (`make`), brought up to
- * date (`update`) and moved to its point each frame, gone with its thing. */
-function keyedDrawer<Thing extends { id: number; x: number; y: number }, Shown extends { element: HTMLElement }>(
-    plane: HTMLElement,
-    make: (thing: Thing) => Shown,
-    update: (drawn: Shown, thing: Thing) => void
-): (things: readonly Thing[]) => void {
-    const shown = new Map<number, Shown>();
-    return (things) => {
-        const live = new Set<number>();
-        for (const thing of things) {
-            live.add(thing.id);
-            let drawn = shown.get(thing.id);
-            if (!drawn) {
-                drawn = make(thing);
-                plane.append(drawn.element);
-                shown.set(thing.id, drawn);
-            }
-            update(drawn, thing);
-            moveTo(drawn.element, thing.x, thing.y);
-        }
-        for (const [id, { element }] of shown) {
-            if (live.has(id)) continue;
-            element.remove();
-            shown.delete(id);
-        }
-    };
-}
-
 /** Draws the world's bubbles into `plane`: a span for each, its halo as wide as the bubble's own, its character or
  * motif written as it changes. Each draws its style from the visit's mix. */
 export function bubbleDrawer(plane: HTMLElement, mix: Mix): (bubbles: readonly Bubble[]) => void {
@@ -94,6 +66,7 @@ export function bubbleDrawer(plane: HTMLElement, mix: Mix): (bubbles: readonly B
             return { element, glyph: '', draw: bubbleIn(styleOf(mix, Math.random, MOTIF_STYLES)) };
         },
         (drawn, bubble) => {
+            moveTo(drawn.element, bubble.x, bubble.y);
             if (drawn.glyph === bubble.glyph) return;
             drawn.draw(drawn.element, bubble.glyph);
             drawn.glyph = bubble.glyph;
@@ -120,6 +93,7 @@ export function crumbDrawer(plane: HTMLElement, mix: Mix): (crumbs: readonly Cru
             return { element, opacity: 1 };
         },
         (drawn, crumb) => {
+            moveTo(drawn.element, crumb.x, crumb.y);
             if (drawn.opacity === crumb.opacity) return;
             drawn.element.style.opacity = crumb.opacity.toFixed(2);
             drawn.opacity = crumb.opacity;
