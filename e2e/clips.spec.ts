@@ -58,12 +58,13 @@ const FEEDING_WHOLE = 480;
 /** The page's random, held by `prepare`. */
 type Held = typeof window & { hold: (value?: number) => void };
 
-// Motion on, as a visitor's. Each project records its screen's size (playwright.config.ts). The video starts with the
-// page, just before the test, so a test's seconds lag its video's by a few milliseconds
+// Motion on, as a visitor's. Each project records its screen's size (playwright.config.ts)
 test.use({ reducedMotion: 'no-preference', timezoneId: 'Europe/Paris' });
 
-/** Seconds since the test started: the clips' marks. */
-function stopwatch(): () => number {
+/** Seconds since the video's first frame, to a few hundredths: the clips' marks. The video starts with the first frame
+ * the page shows, seconds late in a browser just launched: one is taken here, before the seconds run. */
+async function stopwatch(page: Page): Promise<() => number> {
+    await page.screenshot();
     const start = Date.now();
     return () => (Date.now() - start) / 1000;
 }
@@ -103,7 +104,7 @@ async function open(page: Page, made?: Fish): Promise<void> {
 function swapClip(title: string, details: { tag?: string }, name: string, width: number): void {
     test(title, details, async ({ page }) => {
         test.setTimeout(SWAP_TIMEOUT.timeout + 30_000);
-        const seconds = stopwatch();
+        const seconds = await stopwatch(page);
         await open(page);
         await page.evaluate(() => {
             const before = new Set(document.querySelectorAll('.tank .fish'));
@@ -129,7 +130,7 @@ for (const way of ['in', 'swim', 'dive'] as const)
     test(`a made fish going into the water: ${way}`, async ({ page }) => {
         // The maker's token wait, the way in from a side and the clip after it: about 20 s here
         test.setTimeout(60_000);
-        const seconds = stopwatch();
+        const seconds = await stopwatch(page);
         await open(page, MADE);
         const { pane, name } = await openMaker(page);
         // The maker asks its form token as it opens; the fish goes once the token is old enough (`take` in
@@ -164,7 +165,7 @@ test.describe('as the page arrives', () => {
     test.use({ descent: true });
 
     test('the page arriving from above the water', async ({ page }) => {
-        const seconds = stopwatch();
+        const seconds = await stopwatch(page);
         await prepare(page);
         await page.goto('/', { waitUntil: 'commit' });
         await page.locator('.descent-sky > *').first().waitFor({ state: 'attached' });
@@ -175,7 +176,7 @@ test.describe('as the page arrives', () => {
 });
 
 test('a pinch eaten', async ({ page }) => {
-    const seconds = stopwatch();
+    const seconds = await stopwatch(page);
     await open(page);
     await page.getByRole('button', { name: en.tank.feed }).click();
     const tank = (await page.locator('.tank').boundingBox())!;
@@ -218,7 +219,7 @@ test('a pinch eaten', async ({ page }) => {
 
 test('a half-turn', async ({ page }) => {
     test.setTimeout(90_000);
-    const seconds = stopwatch();
+    const seconds = await stopwatch(page);
     await open(page);
     // A near fish's, the biggest: one has turned within seconds in every run, a minute is room to spare
     const box = await (
@@ -240,7 +241,7 @@ test('a half-turn', async ({ page }) => {
 test('an octopus passing by, touched', async ({ page }) => {
     // Its wait, the longest before it speaks (visits.ts, talk.ts) and the clip after it
     test.setTimeout(90_000);
-    const seconds = stopwatch();
+    const seconds = await stopwatch(page);
     await prepare(page, undefined, OCTOPUS_SEED);
     await page.goto('/');
     await page.locator('.passer-line').waitFor({ timeout: 60_000 });
