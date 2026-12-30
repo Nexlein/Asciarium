@@ -2,6 +2,7 @@
 // the weather and the pieces drawn (src/tank/world/sky.ts). Painted: e2e/tank-descent.spec.ts.
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
+import type { Season } from './season.ts';
 import {
     PHASE_START,
     PHONE_SHARE,
@@ -16,22 +17,26 @@ import {
     phaseAt,
     planSky
 } from './sky.ts';
-import type { SkyPlan } from './sky.ts';
+import type { SkyPlan, Weather } from './sky.ts';
 
-/** A local time on a day, at `hours` (and minutes after the point). */
-function at(hours: number): Date {
-    return new Date(2026, 11, 13, Math.floor(hours), Math.round((hours % 1) * 60));
+/** A local time on a day of December, the 13th unless told, at `hours` (and minutes after the point). */
+function at(hours: number, day = 13): Date {
+    return new Date(2026, 11, day, Math.floor(hours), Math.round((hours % 1) * 60));
 }
 
 /** Plans drawn on many visits at this hour, on this screen. */
-function plans(hours: number, screen: 'wide' | 'phone' = 'wide', visits = 600): SkyPlan[] {
+function plans(hours: number, screen: 'wide' | 'phone' = 'wide', visits = 600, southern = false): SkyPlan[] {
     const random = seeded(11);
-    return Array.from({ length: visits }, () => planSky(at(hours), random, screen));
+    return Array.from({ length: visits }, () => planSky(at(hours), random, screen, southern));
 }
 
-/** How many clouds, stars and drops the plans hold in all. */
+/** How many clouds, stars, constellations, drops and flakes the plans hold in all. */
 function pieces(all: SkyPlan[]): number {
-    return all.reduce((sum, plan) => sum + plan.clouds.length + plan.stars.length + (plan.rain?.drops.length ?? 0), 0);
+    return all.reduce(
+        (sum, { clouds, stars, constellations, fall }) =>
+            sum + clouds.length + stars.length + constellations.length + (fall?.pieces.length ?? 0),
+        0
+    );
 }
 
 describe('phaseAt', () => {
@@ -66,6 +71,13 @@ describe('bodyAt', () => {
         expect(midnight.across).toBeLessThan(1);
         expect(bodyAt(PHASE_START.dawn - 0.01).across).toBeCloseTo(1, 2);
     });
+
+    it('crosses the southern sky the other way, as high at each hour', () => {
+        for (const hours of [0, 6, 9, 13, 19, 22]) {
+            const [north, south] = [bodyAt(hours), bodyAt(hours, true)];
+            expect(south).toEqual({ ...north, across: 1 - north.across });
+        }
+    });
 });
 
 describe('moonAge', () => {
@@ -83,16 +95,37 @@ describe('moonAge', () => {
     });
 });
 
+/** How often it snows in a season. */
+const snowIn = (season: Season) => WEATHER[season].find(({ weather }) => weather === 'snow')?.weight ?? 0;
+
+/** The share of a day's skies that snow. */
+function snows(date: Date, southern: boolean): number {
+    const random = seeded(7);
+    const drawn = Array.from({ length: 1500 }, () => planSky(date, random, 'wide', southern).weather);
+    return drawn.filter((weather) => weather === 'snow').length / drawn.length;
+}
+
 describe('drawWeather', () => {
-    it('draws each weather about as often as its weight', () => {
-        const random = seeded(3);
-        const drawn = Array.from({ length: 6000 }, () => drawWeather(random));
-        for (const { weather, weight } of WEATHER)
-            expect(drawn.filter((each) => each === weather).length / drawn.length).toBeCloseTo(weight, 1);
+    it.each(['usual', 'winter', 'holidays'] as const)(
+        'draws each weather about as often as its weight: %s',
+        (season) => {
+            const random = seeded(3);
+            const drawn = Array.from({ length: 6000 }, () => drawWeather(random, season));
+            for (const { weather, weight } of WEATHER[season])
+                expect(drawn.filter((each) => each === weather).length / drawn.length).toBeCloseTo(weight, 1);
+            expect(WEATHER[season].reduce((sum, { weight }) => sum + weight, 0)).toBeCloseTo(1, 9);
+        }
+    );
+
+    it('snows in winter only, twice as often or more in the holidays', () => {
+        expect(snowIn('usual')).toBe(0);
+        expect(snowIn('winter')).toBeGreaterThan(0);
+        expect(snowIn('holidays')).toBeGreaterThanOrEqual(2 * snowIn('winter'));
     });
 
-    it('gives a few clouds for a draw of 0.5, the sky of the visual tests', () => {
-        expect(drawWeather(() => 0.5)).toBe('clouds');
+    it('gives a few clouds for a draw of 0.5 in every season, the sky of the visual tests', () => {
+        for (const season of ['usual', 'winter', 'holidays'] as const)
+            expect(drawWeather(() => 0.5, season)).toBe('clouds');
     });
 });
 
@@ -106,6 +139,8 @@ describe('drawRare', () => {
         expect(drawRare(sure, 'day', 'rain')).toBe('rainbow');
         expect(drawRare(sure, 'dusk', 'clouds')).toBe('rainbow');
         expect(drawRare(sure, 'day', 'clear')).toBeUndefined();
+        expect(drawRare(sure, 'day', 'snow')).toBeUndefined();
+        expect(drawRare(sure, 'night', 'snow')).toBeUndefined();
     });
 
     it('is rare', () => {
@@ -127,12 +162,15 @@ describe('cloudText', () => {
     });
 });
 
+/** The weathers that hide the sun, the moon, the stars and the birds. */
+const GREY = new Set<Weather>(['overcast', 'rain', 'snow']);
+
 describe('planSky', () => {
-    it('puts out the sun by day and the moon by night, veiled in overcast or rain, with the moon of the date', () => {
+    it('puts out the sun by day and the moon by night, veiled by a grey sky, with the moon of the date', () => {
         for (const plan of plans(12)) {
             expect(plan.phase).toBe('day');
             expect(plan.body.kind).toBe('sun');
-            expect(plan.body.veiled).toBe(plan.weather === 'overcast' || plan.weather === 'rain');
+            expect(plan.body.veiled).toBe(GREY.has(plan.weather));
             expect(plan.moon).toBe(moonAge(at(12)));
         }
         expect(plans(23).every((plan) => plan.body.kind === 'moon')).toBe(true);
@@ -148,21 +186,38 @@ describe('planSky', () => {
         expect(plans(19).some((plan) => plan.stars.length > 0)).toBe(true);
     });
 
-    it('rains only in the rain, slanted as one, and flies birds only by day under a dry sky', () => {
+    it('has rain fall in the rain and snow in the snow, slanted as one, and flies birds only by day under a dry sky', () => {
         for (const plan of plans(12)) {
-            expect(plan.rain !== undefined).toBe(plan.weather === 'rain');
-            if (plan.rain) {
-                expect(Math.abs(plan.rain.slant)).toBeLessThanOrEqual(SKY.slant[1]);
-                expect(plan.rain.drops.length).toBeGreaterThanOrEqual(SKY.drops[0]);
-            }
-            if (plan.weather === 'overcast' || plan.weather === 'rain') expect(plan.birds).toEqual([]);
+            expect(plan.fall?.kind).toBe(plan.weather === 'rain' || plan.weather === 'snow' ? plan.weather : undefined);
+            if (GREY.has(plan.weather)) expect(plan.birds).toEqual([]);
         }
         expect(plans(23).every((plan) => plan.birds.length === 0)).toBe(true);
         expect(plans(12).some((plan) => plan.birds.length > 0)).toBe(true);
     });
 
-    it('slants the rain with a wind that blows either way, about as often', () => {
-        const slants = plans(12, 'wide', 2000).flatMap(({ rain }) => (rain ? [rain.slant] : []));
+    it('rains and snows from the lightest to the hardest, as many drops and flakes as it is hard', () => {
+        for (const kind of ['rain', 'snow'] as const) {
+            const falls = plans(12, 'wide', 2000).flatMap(({ fall }) => (fall?.kind === kind ? [fall] : []));
+            const [least, most] = SKY.falls[kind];
+            for (const { strength, pieces: falling } of falls)
+                expect(falling.length).toBe(Math.round(least + strength * (most - least)));
+            expect(Math.min(...falls.map(({ strength }) => strength))).toBeLessThan(0.1);
+            expect(Math.max(...falls.map(({ strength }) => strength))).toBeGreaterThan(0.9);
+        }
+    });
+
+    it('has rain start in turn and snow on its way already, slow as it is', () => {
+        const falls = plans(12).flatMap(({ fall }) => fall ?? []);
+        const delays = Map.groupBy(
+            falls.flatMap(({ kind, pieces: falling }) => falling.map(({ delay }) => ({ kind, delay }))),
+            ({ kind }) => kind
+        );
+        for (const { delay } of delays.get('rain')!) expect(delay).toBeGreaterThanOrEqual(0);
+        for (const { delay } of delays.get('snow')!) expect(delay).toBeLessThanOrEqual(0);
+    });
+
+    it('slants what falls with a wind that blows either way, about as often', () => {
+        const slants = plans(12, 'wide', 2000).flatMap(({ fall }) => (fall ? [fall.slant] : []));
         const left = slants.filter((slant) => slant < 0).length / slants.length;
         expect(slants.length).toBeGreaterThan(100);
         expect(left).toBeGreaterThan(0.35);
@@ -170,6 +225,51 @@ describe('planSky', () => {
         // Into the wind a little at most, as far as a third across with it
         for (const slant of slants) expect(Math.abs(slant)).toBeLessThanOrEqual(0.35);
         expect(slants.some((slant) => Math.abs(slant) > 0.3)).toBe(true);
+    });
+
+    it('snows by the date and the half of the world: far more often in the holidays, never in a summer', () => {
+        expect(snows(at(12), false)).toBeGreaterThan(0.1);
+        expect(snows(at(12, 28), false)).toBeGreaterThan(1.7 * snows(at(12), false));
+        expect(snows(at(12, 28), true)).toBe(0);
+        const july = new Date(2026, 6, 14, 12);
+        expect(snows(july, false)).toBe(0);
+        expect(snows(july, true)).toBeGreaterThan(0.1);
+    });
+
+    it('shows each half of the world its own real constellations', () => {
+        // The Scorpion alone has nine stars, an invented one eight at most: the south's
+        const [south, north] = [true, false].map((southern) =>
+            Array.from({ length: 600 }, (_, seed) => planSky(at(23), seeded(seed), 'wide', southern)).filter(
+                ({ constellations }) => constellations.some(({ stars }) => stars.length === 9)
+            )
+        );
+        expect(south!.length).toBeGreaterThan(0);
+        expect(north).toEqual([]);
+    });
+
+    it('draws constellations on a night with stars out alone, each in the room its screen has for it', () => {
+        for (const screen of ['wide', 'phone'] as const) {
+            const nights = plans(23, screen);
+            for (const { weather, constellations } of nights) {
+                expect(constellations.length).toBeLessThanOrEqual(Math.ceil(SKY.constellations[weather][1]));
+                for (const { columns, across, down } of constellations) {
+                    expect(columns).toBeLessThanOrEqual(screen === 'wide' ? 30 : 19);
+                    for (const share of [across, down]) {
+                        expect(share).toBeGreaterThanOrEqual(0);
+                        expect(share).toBeLessThan(1);
+                    }
+                }
+                if (weather === 'clear') expect(constellations.length).toBeGreaterThan(0);
+            }
+            expect(plans(12, screen).every(({ constellations }) => constellations.length === 0)).toBe(true);
+            expect(plans(19, screen).every(({ constellations }) => constellations.length === 0)).toBe(true);
+        }
+    });
+
+    it('tells the southern half from the northern, for the moon, whose sun and moon cross the other way', () => {
+        const [north, south] = [plans(9, 'wide', 1)[0]!, plans(9, 'wide', 1, true)[0]!];
+        expect([north.southern, south.southern]).toEqual([false, true]);
+        expect(south.body.across).toBeCloseTo(1 - north.body.across, 9);
     });
 
     it('draws as many clouds as the weather has, each piece in the sky and drifting a little', () => {
@@ -189,7 +289,7 @@ describe('planSky', () => {
         }
     });
 
-    it("puts fewer clouds, stars and drops in a phone's narrower sky", () => {
+    it("puts fewer clouds, stars, drops and flakes in a phone's narrower sky", () => {
         const ratio = pieces(plans(23, 'phone')) / pieces(plans(23));
         expect(ratio).toBeGreaterThan(PHONE_SHARE - 0.1);
         expect(ratio).toBeLessThan(PHONE_SHARE + 0.1);

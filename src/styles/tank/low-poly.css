@@ -17,6 +17,12 @@
     --tone: color-mix(in oklab, currentColor var(--own), var(--toward));
 }
 
+/* A floe's shades (water.css) stay nearer its own colour than a motif's: ice, not a striped awning */
+.weather-floe .facet {
+    --shade: color-mix(in oklab, currentColor var(--own), var(--toward));
+    --tone: color-mix(in oklab, var(--shade) 55%, currentColor);
+}
+
 .bubble .facet,
 .rush-bubble .facet {
     stroke: none;

@@ -23,6 +23,7 @@ import { createNews } from './news.ts';
 import type { Member } from './world/cast.ts';
 import { loadFish, loadMe, loadNews, searchLink } from './client.ts';
 import { startDecor } from './draw/decor.ts';
+import type { SurfaceView } from './draw/surface-view.ts';
 import { planDescent } from './world/descent.ts';
 import { startDescent } from './draw/descent-view.ts';
 import { showHues } from './draw/hues.ts';
@@ -52,7 +53,9 @@ import { mixOf } from './world/mix.ts';
 import { advance, createWorld, full, pinchNews, resize, scatter, setVents, settleWorld } from './world/sim.ts';
 import type { Box } from './world/sim.ts';
 import { device, screen } from './screen.ts';
+import { isSouthern } from './world/season.ts';
 import { planSky } from './world/sky.ts';
+import type { Fall } from './world/sky.ts';
 import { countText, describedText, linkedGoneText, loadErrorText } from './words.ts';
 
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
@@ -70,9 +73,9 @@ function seed(): number {
 }
 
 /** The tank's parts in the page (index.html), or undefined when one is missing: the tank, its light's canvas, its far,
- * mid, floor and near planes, the words with the count, the line that names the fish and the line about the visitor's
- * own, the list's and the maker's parts under the words, the share button's, the hint's, and the bar that floats on
- * the water, if any. */
+ * mid, floor and near planes, the weather at its surface, the words with the count, the line that names the fish and
+ * the line about the visitor's own, the list's and the maker's parts under the words, the share button's, the hint's,
+ * and the bar that floats on the water, if any. */
 function tankParts() {
     const tank = document.querySelector('.tank');
     if (!(tank instanceof HTMLElement)) return undefined;
@@ -82,6 +85,7 @@ function tankParts() {
         mid: ['.plane-mid', HTMLElement],
         floor: ['.plane-floor', HTMLElement],
         near: ['.plane-near', HTMLElement],
+        weather: ['.tank-weather', HTMLElement],
         words: ['.intro', HTMLElement],
         buttons: ['.intro-fish', HTMLElement],
         count: ['.intro-count', HTMLElement],
@@ -118,8 +122,8 @@ const SEABED_CHARACTERS = 'x\u2502';
 export function startTank(): void {
     const found = tankParts();
     if (!found) return;
-    const { tank, canvas, far, mid, floor, near, words, buttons, count, described, ownLine, linkedLine, bar } = found;
-    const { listUi, makerUi, myLinksUi, feedUi, shareUi, hintUi } = found;
+    const { tank, canvas, far, mid, floor, near, weather, words, buttons, count, described, bar } = found;
+    const { ownLine, linkedLine, listUi, makerUi, myLinksUi, feedUi, shareUi, hintUi } = found;
     const parallax = createParallax(tank);
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
     // another floor. The visit's mix of styles comes from the floor's seed, so it holds as the floor does
@@ -145,8 +149,16 @@ export function startTank(): void {
     const asked = linkedNumber(location);
     // The page arrives from above the water, under a sky of the visitor's hour; its weather holds under the water for
     // the visit, in the light coming down. Landed early, the fish still to come are in at once
-    const sky = planSky(new Date(), Math.random, screen());
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    const sky = planSky(new Date(), Math.random, screen(), isSouthern(timeZone));
     tank.dataset['weather'] = sky.weather;
+    // Rain and snow go on at the surface. Their script comes with them alone; if it cannot be had, only the light tells
+    let surface: SurfaceView | undefined;
+    const loadSurface = async (fall: Fall) => {
+        const script = await import('./draw/surface-view.ts').catch(() => undefined);
+        surface = script?.startSurface(floorSeed, weather, fall, mix, size.width);
+    };
+    if (sky.fall) void loadSurface(sky.fall);
     // Every fade and swap ended at once, the world's and the school's: for a tank held still, whose frames would never
     // end them, or an arrival cut short
     const settleAll = () => {
@@ -207,6 +219,7 @@ export function startTank(): void {
         card.measure();
         attention.measure();
         decor.resize(width, height);
+        surface?.frame(0, width);
     };
 
     const share = createShare(shareUi, lang);
@@ -383,6 +396,7 @@ export function startTank(): void {
             attention.meet();
             drawBubbles(world.bubbles);
             drawCrumbs(world.crumbs);
+            surface?.frame(seconds, size.width);
             feeder.tell(pinchNews(world));
             feeder.fill(full(world));
             // The planes ease toward the pointer, the near ones furthest
@@ -412,10 +426,12 @@ export function startTank(): void {
             drawer.land();
             attention.meet();
         }
-        // Reduced motion turned on: no bubbles, crumbs or creatures passing by, and the light shows its still picture
+        // Reduced motion turned on: no bubbles, crumbs, rain, snow or creatures passing by, and the light shows its
+        // still picture
         if (!prefersReducedMotion()) return;
         drawBubbles([]);
         drawCrumbs([]);
+        surface?.clear();
         passers?.clear();
         light?.draw(world);
     });

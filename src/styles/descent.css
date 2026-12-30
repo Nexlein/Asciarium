@@ -60,7 +60,7 @@
 }
 
 /* A grey sky: the colours of the hour, drowned in cloud */
-.tank:is([data-weather='overcast'], [data-weather='rain']) {
+.tank:is([data-weather='overcast'], [data-weather='rain'], [data-weather='snow']) {
     --sky-grey: 70%;
 }
 
@@ -80,11 +80,14 @@
     );
 }
 
+/* Each in its layer's font, not the browser's own for a <pre> */
 .descent-sky > *,
 .descent-sea > *,
-.descent-rush > * {
+.descent-rush > *,
+.sky-figure > * {
     position: absolute;
     margin: 0;
+    font-family: inherit;
     white-space: pre;
 }
 
@@ -95,13 +98,23 @@
         0 0 8px light-dark(rgb(255 255 255 / 90%), transparent);
 }
 
-.tank:is([data-weather='overcast'], [data-weather='rain']) .sky-cloud {
+.tank:is([data-weather='overcast'], [data-weather='rain'], [data-weather='snow']) .sky-cloud {
     color: light-dark(#eef1f5, #3c4756);
 }
 
 .sky-star {
     color: light-dark(#fff, #dfe8ff);
     font-size: 11px;
+}
+
+/* A constellation, a character for each of its columns and rows (CELL_RATIO in src/tank/world/constellations.ts), its
+   stars larger than the others */
+.sky-figure > .sky-star {
+    font-size: inherit;
+}
+
+.sky-lines {
+    color: light-dark(#fff, #dfe8ff);
 }
 
 .sky-bird {
@@ -111,6 +124,10 @@
 .sky-drop {
     color: light-dark(rgb(70 90 120 / 55%), rgb(160 185 220 / 45%));
     font-size: 13px;
+}
+
+.sky-flake {
+    color: light-dark(#fff, rgb(223 232 255 / 75%));
 }
 
 /* The sun, or the moon, its glow round it; behind a grey sky, a pale patch */
@@ -236,13 +253,17 @@
     scale: calc(var(--size) / 13);
 }
 
-/* Under the water, the weather above dims the light coming down: a grey sky by half, rain more */
+/* Under the water, the weather above dims the light coming down: a grey sky by half, rain more, snow less */
 .tank[data-weather='overcast'] .tank-rays {
     opacity: 0.55;
 }
 
 .tank[data-weather='rain'] .tank-rays {
     opacity: 0.45;
+}
+
+.tank[data-weather='snow'] .tank-rays {
+    opacity: 0.65;
 }
 
 @keyframes descent-sink {
@@ -285,7 +306,7 @@
 @media (prefers-reduced-motion: no-preference) {
     html.js:not(.still, .fragment)
         .tank:not(.arrived, :target)
-        :is(.descent-sky, .tank-surface, .tank-light, .plane-near) {
+        :is(.descent-sky, .tank-surface, .tank-weather, .tank-light, .plane-near) {
         --k: 1;
     }
 
@@ -311,7 +332,7 @@
 
     html.js:not(.still, .fragment)
         .tank:not(.arrived, :target)
-        :is(.descent-sky, .tank-surface, .tank-light, .plane, .intro) {
+        :is(.descent-sky, .tank-surface, .tank-weather, .tank-light, .plane, .intro) {
         animation: descent-sink var(--sink) var(--sink-from) cubic-bezier(0.5, 0, 0.2, 1) both;
     }
 

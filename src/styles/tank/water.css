@@ -115,6 +115,43 @@
     will-change: transform;
 }
 
+/* The weather at the surface (src/tank/draw/surface-view.ts): rings of rain, flakes that melt, floes of ice, each in
+   the colour around it, from the foot of the waves */
+.tank-weather {
+    position: absolute;
+    inset: var(--surface-height) 0 auto;
+    pointer-events: none;
+    font: 400 13px/1 var(--font-mono);
+}
+
+.tank-weather > * {
+    position: absolute;
+    left: 0;
+    top: 0;
+    white-space: pre;
+    translate: -50% -50%;
+    will-change: transform;
+}
+
+.weather-ring {
+    color: color-mix(in oklab, var(--cold) 65%, var(--ink));
+}
+
+.weather-flake {
+    color: light-dark(color-mix(in oklab, var(--sky-water) 70%, var(--ink)), #fff);
+}
+
+.weather-floe {
+    color: light-dark(color-mix(in oklab, var(--sky-water) 40%, #fff), color-mix(in oklab, var(--cold) 30%, #cfe0f5));
+    translate: -50% 0;
+}
+
+/* In characters, its top hides the waves behind it, as a drawn one does */
+.weather-floe.weather-text {
+    color: light-dark(color-mix(in oklab, var(--sky-water) 75%, var(--ink)), #cfe0f5);
+    background: linear-gradient(color-mix(in oklab, var(--sky-water) 18%, var(--water-top)) 50%, transparent 50%);
+}
+
 .tank-vignette {
     background: radial-gradient(ellipse 85% 75% at 50% 32%, transparent 50%, var(--vignette));
 

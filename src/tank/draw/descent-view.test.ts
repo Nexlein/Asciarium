@@ -1,8 +1,8 @@
 // The shooting star's flight (descent-view.ts): either way, drawn within its ranges, a phone's shorter; the rain's
-// drops, leaning alike either way. The browser
-// tests (e2e/tank-descent.spec.ts) fly it in the page.
+// drops, leaning alike either way; the moon's dark side. The browser tests (e2e/tank-descent.spec.ts) show them in the
+// page.
 import { describe, expect, it } from 'vitest';
-import { dropGlyph, meteorFlight } from './descent-view.ts';
+import { dropGlyph, meteorFlight, moonShade } from './descent-view.ts';
 import { seeded } from '../world/chance.ts';
 import type { Screen } from '../world/screen-kind.ts';
 
@@ -90,5 +90,20 @@ describe('a rain drop', () => {
         expect(dropGlyph(-0.2)).toBe('/');
         // The middle of the old range, -0.125
         expect(dropGlyph(-0.125)).toBe('/');
+    });
+});
+
+describe('the moon’s dark side', () => {
+    it('is off to the left as it waxes and to the right as it wanes, clear of a full moon, over a new one', () => {
+        expect(moonShade({ moon: 0.25, southern: false })).toBe(-1);
+        expect(moonShade({ moon: 0.75, southern: false })).toBe(1);
+        // A disc's width, two radii: clear of it
+        expect(Math.abs(moonShade({ moon: 0.5, southern: false }))).toBe(2);
+        expect(moonShade({ moon: 0, southern: false })).toBeCloseTo(0, 9);
+    });
+
+    it('is on the other side seen from the southern half', () => {
+        for (const moon of [0.1, 0.3, 0.6, 0.9])
+            expect(moonShade({ moon, southern: true })).toBe(-moonShade({ moon, southern: false }));
     });
 });

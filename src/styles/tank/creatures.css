@@ -236,7 +236,8 @@
     fill: oklch(var(--fish-l) var(--fish-c) var(--tip));
 }
 
-.snow > .motif {
+.snow > .motif,
+.tank-weather .motif {
     display: block;
 }
 
@@ -269,7 +270,8 @@
    leaving its fish the grey they inherit */
 @media (forced-colors: active) {
     .plane *,
-    .tank-surface {
+    .tank-surface,
+    .tank-weather > [class] {
         color: GrayText;
     }
 

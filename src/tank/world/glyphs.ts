@@ -39,6 +39,13 @@ export const GLYPHS = {
     blink: '-_~¬',
     /** The water's surface. */
     wave: '~-_.',
+    /** A constellation's stars; and the dots of its lines, high, in the middle and low in their characters. */
+    starhead: '*+•°',
+    starline: "'·.",
+    /** Flakes of snow. */
+    flake: '*+×·°',
+    /** An ice floe's top. */
+    ice: '=-─═',
     /** What a stalk of kelp winds with, its two turns: parentheses, braces or brackets. */
     turns: ['()', '{}', '[]'],
     /** The crown of the owner's fish (src/tank/draw/crown.ts): its side points, a pair, each opening upward; what

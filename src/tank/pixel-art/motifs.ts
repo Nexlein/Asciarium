@@ -1,7 +1,7 @@
 // The tank's own pixel motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md): the pixel twins of a bubble, of its pop,
-// of a speck of snow and of a crumb of food, each standing in its character's place. Their letters name tones (TONES
-// in rows.ts), so they take the colour their character would. The seabed's motifs are its own:
-// src/tank/seabed/motifs.ts. Pure: no page.
+// of a speck of snow and of a crumb of food, each standing in its character's place. Their letters name tones (TONES in
+// rows.ts), so they take the colour their character would. The seabed's motifs are its own (src/tank/seabed/motifs.ts),
+// and the weather's (weather.ts). Pure: no page.
 import { drawCount, drawOne } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { PIXEL, clear, drawn } from './rows.ts';

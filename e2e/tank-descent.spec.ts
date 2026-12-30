@@ -201,7 +201,91 @@ test.describe('as the page arrives', () => {
         await expect(page.locator('.tank')).toHaveAttribute('data-phase', 'night');
         await expect(page.locator('.tank')).toHaveAttribute('data-weather', 'clear');
         await expect(page.locator('.descent-sky .sky-moon')).toBeAttached();
-        expect(await page.locator('.descent-sky .sky-star').count()).toBeGreaterThan(0);
+        expect(await page.locator('.descent-sky > .sky-star').count()).toBeGreaterThan(0);
+    });
+
+    test('joins some stars of a clear night into constellations, all of each in the sky', async ({ page }) => {
+        await page.clock.setFixedTime(new Date(2026, 6, 13, 23, 30));
+        await seedRandom(page, 0.2);
+        await holdCamera(page);
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.tank')).toHaveAttribute('data-weather', 'clear');
+        const figure = page.locator('.sky-figure').first();
+        await expect(figure.locator('.sky-star').first()).toBeAttached();
+        // Read together: the sky moves with the camera
+        const { sky, box, lines, stars } = await figure.evaluate((element) => ({
+            sky: element.closest('.descent-sky')!.getBoundingClientRect(),
+            box: element.getBoundingClientRect(),
+            lines: element.querySelector('.sky-lines')!.getBoundingClientRect(),
+            stars: [...element.querySelectorAll('.sky-star')].map((star) => star.getBoundingClientRect())
+        }));
+        expect(stars.length).toBeGreaterThanOrEqual(4);
+        for (const { left, right, top, bottom } of [box, lines, ...stars]) {
+            expect(left).toBeGreaterThanOrEqual(sky.left - 1);
+            expect(right).toBeLessThanOrEqual(sky.right + 1);
+            expect(top).toBeGreaterThanOrEqual(sky.top - 1);
+            expect(bottom).toBeLessThanOrEqual(sky.bottom + 1);
+        }
+        // The dots on the grid the stars are placed on: as wide and as high as their box
+        expect(Math.abs(lines.right - box.right)).toBeLessThan(1.5);
+        expect(Math.abs(lines.bottom - box.bottom)).toBeLessThan(1.5);
+    });
+
+    for (const length of ['full', 'short'] as const)
+        test(`joins them before the camera starts down, on a ${length} arrival`, async ({ page }) => {
+            await page.clock.setFixedTime(new Date(2026, 6, 13, 23, 30));
+            await seedRandom(page, 0.2);
+            await holdCamera(page);
+            if (length === 'short') {
+                await page.goto('/', { waitUntil: 'domcontentloaded' });
+                await page.keyboard.press('Shift');
+            }
+            await page.goto('/', { waitUntil: 'domcontentloaded' });
+            expect(await sinkTime(page)).toBeLessThanOrEqual(DESCENT[length].sink[1]);
+            const { joined, starts } = await page
+                .locator('.sky-lines')
+                .first()
+                .evaluate((lines) => ({
+                    joined: Number(lines.getAnimations()[0]!.effect!.getComputedTiming().endTime) / 1000,
+                    starts: Number.parseFloat(document.body.style.getPropertyValue('--sink-from'))
+                }));
+            expect(starts).toBeLessThanOrEqual(DESCENT[length].start[1]);
+            expect(joined).toBeGreaterThan(0);
+            expect(joined).toBeLessThanOrEqual(starts);
+        });
+
+    test('snows in the visitor’s winter, under a grey sky with no bird in it', async ({ page }) => {
+        await page.clock.setFixedTime(new Date(2026, 11, 28, 12, 30));
+        await seedRandom(page, 0.9);
+        await holdCamera(page);
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.tank')).toHaveAttribute('data-weather', 'snow');
+        expect(await page.locator('.descent-sky .sky-flake').count()).toBeGreaterThan(10);
+        await expect(page.locator('.descent-sky :is(.sky-bird, .sky-drop)')).toHaveCount(0);
+    });
+
+    test.describe('from the southern half of the world', () => {
+        test.use({ timezoneId: 'Australia/Sydney' });
+
+        test('the moon crosses the other way and is lit on its other side, and December is summer', async ({
+            page
+        }) => {
+            // Two hours into the night, a moon a quarter through its month: up on the left and lit on the right in the
+            // north
+            await page.clock.setFixedTime(new Date('2026-12-17T22:30:00+11:00'));
+            await seedRandom(page, 0.9);
+            await holdCamera(page);
+            await page.goto('/', { waitUntil: 'domcontentloaded' });
+            await expect(page.locator('.tank')).toHaveAttribute('data-weather', 'rain');
+            const moon = page.locator('.descent-sky .sky-moon');
+            const { left, shade } = await moon.evaluate((disc) => ({
+                left: Number.parseFloat((disc as HTMLElement).style.left),
+                shade: Number((disc as HTMLElement).style.getPropertyValue('--shade'))
+            }));
+            expect(left).toBeGreaterThan(50);
+            expect(shade).toBeGreaterThan(0);
+            expect(shade).toBeLessThan(2);
+        });
     });
 
     test('lets the first fish in one by one, each its own way, until all of them swim', async ({ page }) => {
@@ -386,15 +470,17 @@ test.describe('held still', () => {
         expect(await page.evaluate((key) => localStorage.getItem(key), ARRIVED_KEY)).toBeNull();
     });
 
-    for (const [draw, weather, opacity] of [
-        [0.9, 'rain', '0.45'],
-        [0.8, 'overcast', '0.55'],
-        [0.5, 'clouds', '1']
+    for (const [draw, month, weather, opacity] of [
+        [0.9, 6, 'rain', '0.45'],
+        [0.8, 6, 'overcast', '0.55'],
+        [0.9, 11, 'snow', '0.65'],
+        [0.5, 11, 'clouds', '1']
     ] as const)
         test(`under a sky of ${weather}, the light under the water is at ${opacity} for the visit`, async ({
             page
         }) => {
             await page.emulateMedia({ reducedMotion: 'reduce' });
+            await page.clock.setFixedTime(new Date(2026, month, 28, 12));
             await seedRandom(page, draw);
             await page.goto('/');
             await expect(page.locator('.tank')).toHaveAttribute('data-weather', weather);
