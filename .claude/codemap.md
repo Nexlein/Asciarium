@@ -327,7 +327,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/tank.css
 
 ## src/tank
-- **arrivals.ts** (190) — How fish come into the water and leave it (docs/adr/0035-three-ways-into-the-water.md, docs/adr/0036-the-page-arrives-from-above-the-wate...
+- **arrivals.ts** (188) — How fish come into the water and leave it (docs/adr/0035-three-ways-into-the-water.md, docs/adr/0036-the-page-arrives-from-above-the-wate...
   - exports: Arrivals, createArrivals
   - → shared/api, shared/fish, tank/bounds, tank/world/cast, tank/world/descent, tank/draw/descent-view, tank/world/exits, tank/world/launch, tank/maker/maker, tank/draw/parallax, tank/world/personality, tank/draw/fish-sizes, tank/world/school, tank/world/sim
   - ← tank/own, tank/tank
