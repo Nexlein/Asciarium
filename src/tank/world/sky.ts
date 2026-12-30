@@ -5,11 +5,12 @@
 // page. Pure: descent-view.ts paints it, and what falls goes on at the surface (surface.ts).
 import { drawCount, drawNear, drawOne, drawWeighted, within } from './chance.ts';
 import type { Random, Range } from './chance.ts';
-import { TWINKLE, constellations } from './constellations.ts';
-import type { Constellation, Room } from './constellations.ts';
+import type { Mix } from './mix.ts';
 import type { Screen } from './screen-kind.ts';
 import { seasonOf } from './season.ts';
 import type { Season } from './season.ts';
+import { drawStars } from './stars.ts';
+import type { Star } from './stars.ts';
 
 type Phase = 'dawn' | 'day' | 'dusk' | 'night';
 export type Weather = 'clear' | 'clouds' | 'overcast' | 'rain' | 'snow';
@@ -55,9 +56,9 @@ export const RARE_CHANCE = 0.05;
 export const SKY = {
     clouds: { clear: [0, 1], clouds: [2, 5], overcast: [5, 8], rain: [5, 8], snow: [4, 8] },
     bumps: { clear: [1, 3], clouds: [1, 4], overcast: [3, 6], rain: [3, 6], snow: [3, 6] },
-    stars: { clear: [40, 80], clouds: [15, 35], overcast: [0, 0], rain: [0, 0], snow: [0, 0] },
-    constellations: { clear: [1, 3], clouds: [0, 2], overcast: [0, 0], rain: [0, 0], snow: [0, 0] },
-    twilightStars: [0, 8],
+    stars: { clear: [30, 110], clouds: [8, 45], overcast: [0, 0], rain: [0, 0], snow: [0, 0] },
+    constellations: { clear: [1, 4], clouds: [0, 2], overcast: [0, 0], rain: [0, 0], snow: [0, 0] },
+    twilightStars: [0, 10],
     birds: [0, 3],
     /** What falls, from the lightest drizzle or flurry to the hardest: rain's drops, snow's flakes. */
     falls: { rain: [20, 110], snow: [25, 100] },
@@ -71,9 +72,6 @@ export const SKY = {
 
 /** The share of a wide screen's clouds, stars, constellations, drops and flakes a phone's sky holds. */
 export const PHONE_SHARE = 0.55;
-
-/** The room a constellation has, in characters: each its own part of the sky's width. */
-const ROOM: Record<Screen, Room> = { wide: { columns: 30, rows: 10 }, phone: { columns: 19, rows: 8 } };
 
 /** A piece of the sky: its characters, how far across (0 left, 1 right) and how high (0 on the horizon, 1 at the top),
  * and how many pixels it drifts sideways while it shows. */
@@ -105,10 +103,11 @@ export interface SkyPlan {
     southern: boolean;
     clouds: SkyPiece[];
     birds: SkyPiece[];
-    /** Each star twinkles over `twinkle` seconds. */
-    stars: { glyph: string; across: number; up: number; twinkle: number }[];
-    /** Each in its own part of the sky's width: how far across the sky's room for it, and how far down (0 to 1). */
-    constellations: (Constellation & { across: number; down: number })[];
+    /** The loose ones: how far across each is, and how high, from 0 on the horizon to 1 at the top. */
+    stars: (Star & { across: number; up: number })[];
+    /** How many there are at most, and the seed they are drawn from: their script comes on such a night alone
+     * (src/tank/draw/constellations-view.ts), and draws the same ones whenever it comes. */
+    constellations: { count: number; seed: number } | undefined;
     fall: Fall | undefined;
 }
 
@@ -117,9 +116,6 @@ const SYNODIC_DAYS = 29.530588853;
 const NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
 const DAY_MS = 86_400_000;
 
-/** A star's characters, and how high it shines (as SkyPiece's `up`). */
-const STAR_GLYPHS = ['.', '.', '·', '+', '*'] as const;
-const STAR_UP = [0.1, 1] as const;
 /** How long the cloud humps are, in characters; a bird's wings, and how often a bird is seen without them. */
 const HUMP = [2, 6] as const;
 const WINGS = ['~', '^', '-'] as const;
@@ -201,8 +197,15 @@ function drawFall(random: Random, kind: Fall['kind'], share: number): Fall {
     return { kind, strength, slant, pieces };
 }
 
-/** The sky at `now`, for this screen and this half of the world, its weather and pieces drawn with `random`. */
-export function planSky(now: Date, random: Random, screen: Screen, southern = false): SkyPlan {
+/** Whose sky it is: the screen it is for, whether the visitor is in the southern half, the visit's mix of styles. */
+export interface Visit {
+    screen: Screen;
+    southern: boolean;
+    mix: Mix;
+}
+
+/** The sky at `now` for a visit, its weather and pieces drawn with `random`. */
+export function planSky(now: Date, random: Random, { screen, southern, mix }: Visit): SkyPlan {
     const hours = now.getHours() + now.getMinutes() / 60;
     const phase = phaseAt(hours);
     const weather = drawWeather(random, seasonOf(now, southern));
@@ -226,17 +229,9 @@ export function planSky(now: Date, random: Random, screen: Screen, southern = fa
               );
     const starRange =
         phase === 'night' ? SKY.stars[weather] : phase === 'day' || grey ? ([0, 0] as const) : SKY.twilightStars;
-    const stars = Array.from({ length: count(random, starRange, share) }, () => ({
-        glyph: drawOne(random, STAR_GLYPHS),
-        across: random(),
-        up: within(random, STAR_UP),
-        twinkle: within(random, TWINKLE)
-    }));
+    const stars = drawStars(random, mix, count(random, starRange, share));
     const fall = weather === 'rain' || weather === 'snow' ? drawFall(random, weather, share) : undefined;
-    const figures =
-        phase === 'night'
-            ? constellations(random, count(random, SKY.constellations[weather], share), ROOM[screen], southern)
-            : [];
+    const figures = phase === 'night' ? count(random, SKY.constellations[weather], share) : 0;
     return {
         phase,
         weather,
@@ -247,7 +242,7 @@ export function planSky(now: Date, random: Random, screen: Screen, southern = fa
         clouds,
         birds,
         stars,
-        constellations: figures.map((figure) => Object.assign(figure, { across: random(), down: random() })),
+        constellations: figures > 0 ? { count: figures, seed: Math.floor(random() * 2 ** 32) } : undefined,
         fall
     };
 }

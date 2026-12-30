@@ -150,7 +150,7 @@ export function startTank(): void {
     // The page arrives from above the water, under a sky of the visitor's hour; its weather holds under the water for
     // the visit, in the light coming down. Landed early, the fish still to come are in at once
     const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-    const sky = planSky(new Date(), Math.random, screen(), isSouthern(timeZone));
+    const sky = planSky(new Date(), Math.random, { screen: screen(), southern: isSouthern(timeZone), mix });
     tank.dataset['weather'] = sky.weather;
     // Rain and snow go on at the surface. Their script comes with them alone; if it cannot be had, only the light tells
     let surface: SurfaceView | undefined;
@@ -170,7 +170,7 @@ export function startTank(): void {
     };
     // In full once a day, short after that; one that ends as the visitor leaves, or in a tab behind, was not seen
     const length = arrivedToday() ? 'short' : 'full';
-    const descent = startDescent(tank, planDescent(Math.random, screen(), mix, length), sky, screen(), settleAll);
+    const descent = startDescent(tank, planDescent(Math.random, screen(), mix, length), sky, mix, screen(), settleAll);
     if (length === 'full')
         void descent?.arrived.then(() => {
             if (!document.hidden) rememberArrival();

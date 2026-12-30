@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../world/chance.ts';
-import { bubble, crumb, pop } from './motifs.ts';
+import { bubble, crumb, pop, star } from './motifs.ts';
 import type { Motif } from './motifs.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
 const pointsOf = ({ faces }: Motif) => faces.flatMap(({ points }) => points);
 const tintsOf = ({ faces }: Motif) => new Set(faces.map(({ colour }) => colour));
+
+/** How many arms a star has: its points as far out as its box. */
+const armsOf = ({ wide, faces }: Motif) =>
+    new Set(
+        pointsOf({ wide, high: wide, faces })
+            .filter(([x, y]) => Math.hypot(x - wide / 2, y - wide / 2) > 0.99 * (wide / 2))
+            .map(([x, y]) => `${x.toFixed(3)} ${y.toFixed(3)}`)
+    ).size;
 
 /** The way each of a bubble's faces starts at, from its middle. */
 const angles = (radius: number) =>
@@ -18,7 +26,8 @@ describe('the low poly motifs', () => {
         const draw = {
             bubble: (seed: number) => bubble(seeded(seed), 1.3 + (seed % 10) * 0.62),
             pop: (seed: number) => pop(seeded(seed)),
-            crumb: (seed: number) => crumb(seeded(seed))
+            crumb: (seed: number) => crumb(seeded(seed)),
+            star: (seed: number) => star(seeded(seed), 1 + (seed % 10) * 0.7)
         };
         for (const [name, make] of Object.entries(draw)) {
             for (const seed of SEEDS) {
@@ -69,5 +78,10 @@ describe('the low poly motifs', () => {
             expect(faces.length).toBeGreaterThanOrEqual(3);
             expect(faces.length).toBeLessThanOrEqual(5);
         }
+    });
+
+    it('cut a star with four to eight arms, as far out as told, or as many as told', () => {
+        expect(new Set(SEEDS.map((seed) => armsOf(star(seeded(seed), 5))))).toEqual(new Set([4, 5, 6, 7, 8]));
+        expect(armsOf(star(seeded(1), 5, 6))).toBe(6);
     });
 });

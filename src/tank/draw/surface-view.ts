@@ -16,7 +16,7 @@ import { MAX_GAP } from '../world/sim.ts';
 import type { Fall } from '../world/sky.ts';
 import { createSurface } from '../world/surface.ts';
 import type { Piece } from '../world/surface.ts';
-import { keyedDrawer } from './keyed.ts';
+import { keyedDrawer } from './by-id.ts';
 
 /** Sets the weather's sequence apart from any other drawn from the visit's seed. */
 const SALT = 0x5e_a5_1d_e5;

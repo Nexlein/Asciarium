@@ -1,21 +1,22 @@
 // The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md), in the page: the
-// sky (sky.ts) and the sea under it painted in characters, the camera sinking into the tank (src/styles/descent.css,
-// which runs it from the first paint, as long as nothing holds the page still), a flash and a rush of bubbles as it
-// breaks the surface (descent.ts). A press, a key, the wheel or a scroll lands it all at once, as the pause does, and
-// so does the tab put away.
+// sky (sky.ts), its stars in every style (star-view.ts), and the sea under it painted in characters, the camera
+// sinking into the tank (src/styles/descent.css, which runs it from the first paint, as long as nothing holds the page
+// still), a flash and a rush of bubbles as it breaks the surface (descent.ts). A press, a key, the wheel or a scroll
+// lands it all at once, as the pause does, and so does the tab put away.
 // Styles through the CSSOM, text through textContent (docs/adr/0005-strict-csp-no-third-party.md).
 import { deferred } from '../../core/deferred.ts';
 import { holdStill } from '../../ui/motion.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { between, drawNear, drawOne, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { CELL_RATIO } from '../world/constellations.ts';
 import { isUnderWay, playedFrom } from '../world/descent.ts';
 import type { CastPlan, DescentPlan, PartIn } from '../world/descent.ts';
 import { GLYPHS, glyph } from '../world/glyphs.ts';
+import type { Mix } from '../world/mix.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import type { Fall, SkyPiece, SkyPlan } from '../world/sky.ts';
 import { bubbleIn } from './bubbles-and-crumbs.ts';
+import { putStar } from './star-view.ts';
 
 export interface Descent {
     /** Seconds from now until the camera breaks the surface: 0 once it has; undefined once the visitor landed it. */
@@ -61,26 +62,22 @@ const SEA = {
     flickerFor: [0.25, 0.7]
 } as const;
 
-/** A character's width in the sky's font, in pixels (.descent-sky in src/styles/descent.css). */
-const SKY_COLUMN = 9;
+/** How far down the sky its stars go, a share of its height, over the horizon's haze. */
+const STARS_OVER = 0.9;
 
 /** Where the sky's pieces stand, percent from its top: the highest, and how far below it the horizon's lie. */
 const HEIGHTS = { top: 16, span: 72 } as const;
 
-/** How long a cloud or a bird drifts, seconds, and how much a bird climbs or sinks meanwhile, pixels; how dim a star
- * gets as it twinkles, and how long before it starts, seconds; where a constellation hangs at the lowest, a share of
- * the sky's height, how clear its lines come, how long before and in how long, shares of the time the camera holds
- * above the water, short on a second visit: all there before it starts down; how long a rain drop or a snowflake falls,
- * seconds, where it starts (percent down, above the sky's top) and how far it falls (a share of the sky's height); how
- * far a flake sways either way, pixels, how many times, and its size, pixels; how far the rain slants, either way,
- * before its drops lean (a slash to the left, below 0, or to the right); where a shooting star starts (a share across
- * from the side it leaves, percent down), its wait and its flight, seconds, how far it goes across and down, in rem
- * (`meteorFlight`), a phone's sky narrower: it starts nearer its side and flies less far, so it fades in sight. */
+/** How long a cloud or a bird drifts, seconds, and how much a bird climbs or sinks meanwhile, pixels; how long a
+ * rain drop or a snowflake falls, seconds, where it starts (percent down, above the sky's top) and how far it falls
+ * (a share of the sky's height); how far a flake sways either way, pixels, how many times, and its size, pixels; how
+ * far the rain slants, either way, before its drops lean (a slash to the left, below 0, or to the right); where a
+ * shooting star starts (a share across from the side it leaves, percent down), its wait and its flight, seconds, how
+ * far it goes across and down, in rem (`meteorFlight`), a phone's sky narrower: it starts nearer its side and flies
+ * less far, so it fades in sight. */
 const MOTION = {
     drift: 6,
     climb: [-12, 6],
-    twinkle: { dim: [0.2, 0.6], wait: [0, 1.5] },
-    figure: { lowest: 0.6, clear: [0.45, 0.75], wait: [0, 0.35], took: [0.3, 0.65] },
     fall: { rain: [0.45, 0.8], snow: [2.8, 6] },
     fallFrom: -8,
     fallPast: 1.1,
@@ -180,6 +177,7 @@ const AFTER_LAST = 0.1;
 
 /** A number of seconds as a CSS time, for the custom properties set below. */
 const seconds = (value: number) => `${value.toFixed(2)}s`;
+const percent = (share: number) => `${(share * 100).toFixed(2)}%`;
 
 /** An element of `kind` (a class), of `text` if any, `across` its parent (a share, 0 to 1) and `top` percent down,
  * in `parent`. */
@@ -187,7 +185,7 @@ function put(parent: HTMLElement, kind: string, across: number, top: number, tex
     const element = document.createElement(text === undefined ? 'div' : 'pre');
     element.className = kind;
     if (text !== undefined) element.textContent = text;
-    element.style.left = `${(across * 100).toFixed(2)}%`;
+    element.style.left = percent(across);
     element.style.top = `${top.toFixed(2)}%`;
     parent.append(element);
     return element;
@@ -195,41 +193,6 @@ function put(parent: HTMLElement, kind: string, across: number, top: number, tex
 
 /** Where a piece of the sky stands, in percent from the sky's top: `up` 1 at the top, 0 on the horizon. */
 const skyTop = (up: number) => (1 - up) * HEIGHTS.span + HEIGHTS.top;
-
-/** A star twinkling over `took` seconds. */
-const twinkle = (star: HTMLElement, took: number): Animation =>
-    star.animate([{ opacity: within(Math.random, MOTION.twinkle.dim) }, { opacity: 1 }], {
-        duration: took * 1000,
-        direction: 'alternate',
-        iterations: Infinity,
-        delay: within(Math.random, MOTION.twinkle.wait) * 1000
-    });
-
-/** Paints the constellations: their stars out from the start, the lines that join them coming in within `held`, the
- * seconds the camera still holds above the water. */
-function paintConstellations(element: HTMLElement, plan: SkyPlan, held: number): Animation[] {
-    const { lowest, clear, wait, took } = MOTION.figure;
-    // As many as this sky is wide enough for, side by side: a small window has a wide screen's
-    const widest = Math.max(...plan.constellations.map(({ columns }) => columns)) * SKY_COLUMN;
-    const shown = plan.constellations.slice(0, Math.max(1, Math.floor(element.clientWidth / widest)));
-    return shown.flatMap(({ columns, rows, lines, stars, across, down }, at) => {
-        // As far in its part of the sky, and down it, as its own size leaves room
-        const figure = put(element, 'sky-figure', (at + across) / shown.length, down * lowest * 100);
-        figure.style.width = `${columns}ch`;
-        figure.style.aspectRatio = `${columns} / ${rows * CELL_RATIO}`;
-        figure.style.translate = `-${(across * 100).toFixed(1)}% -${(down * lowest * 100).toFixed(1)}%`;
-        const joined = put(figure, 'sky-lines', 0, 0, lines);
-        const coming = joined.animate([{ opacity: 0 }, { opacity: within(Math.random, clear) }], {
-            duration: within(Math.random, took) * held * 1000,
-            delay: within(Math.random, wait) * held * 1000,
-            fill: 'both'
-        });
-        const twinkling = stars.map(({ glyph: text, column, row, twinkle: lasts }) =>
-            twinkle(put(figure, 'sky-star', column / columns, (row / rows) * 100, text), lasts)
-        );
-        return [coming].concat(twinkling);
-    });
-}
 
 /** What falls: its element, and how far aside the wind's way it is at each step down, in pixels. */
 interface Falling {
@@ -270,17 +233,19 @@ function paintFall(sky: HTMLElement, { kind, slant, pieces }: Fall): Animation[]
     });
 }
 
-/** Paints the sky, the camera above the water for `held` seconds more; the animations of its pieces, every one to
- * cancel once under the water. */
-function paintSky(element: HTMLElement, plan: SkyPlan, screen: Screen, held: number): Animation[] {
-    // The constellations first: the moon hides the stars behind it
-    const moving = paintConstellations(element, plan, held);
+/** Paints the sky; the animations of its pieces, every one to cancel once under the water. */
+function paintSky(element: HTMLElement, plan: SkyPlan, screen: Screen): Animation[] {
+    const moving: Animation[] = [];
+    // The stars first: the moon hides those behind it
+    for (const star of plan.stars)
+        moving.push(...putStar(element, star, percent(star.across), percent((1 - star.up) * STARS_OVER), Math.random));
     const { body } = plan;
     const disc = put(element, `sky-body sky-${body.kind}`, body.across, skyTop(body.up));
     disc.classList.toggle('veiled', body.veiled);
-    if (body.kind === 'moon') disc.style.setProperty('--shade', moonShade(plan).toFixed(3));
-    for (const star of plan.stars)
-        moving.push(twinkle(put(element, 'sky-star', star.across, skyTop(star.up), star.glyph), star.twinkle));
+    if (body.kind === 'moon') {
+        disc.style.setProperty('--shade', moonShade(plan).toFixed(3));
+        disc.style.setProperty('--down', (skyTop(body.up) / 100).toFixed(3));
+    }
     const drift = (piece: SkyPiece, kind: string, climb = 0) =>
         put(element, kind, piece.across, skyTop(piece.up), piece.text).animate(
             [{ translate: '0 0' }, { translate: `${piece.drift.toFixed(1)}px ${climb.toFixed(1)}px` }],
@@ -415,6 +380,7 @@ export function startDescent(
     tank: HTMLElement,
     plan: DescentPlan,
     sky: SkyPlan,
+    mix: Mix,
     screen: Screen,
     landed: () => void
 ): Descent | undefined {
@@ -444,7 +410,7 @@ export function startDescent(
     }
     parts.splash.style.setProperty('--across', `${(drawn.flash.across * 100).toFixed(0)}%`);
     const moving = [
-        ...paintSky(parts.sky, sky, screen, Math.max(drawn.start - started, 0)),
+        ...paintSky(parts.sky, sky, screen),
         ...paintSea(parts.sea, sky, screen),
         ...rush(parts.bubbles, drawn, started),
         parts.splash.animate([{ opacity: 0 }, { opacity: drawn.flash.bright, offset: 0.15 }, { opacity: 0 }], {
@@ -459,6 +425,13 @@ export function startDescent(
     let done = false;
     let early = false;
     const under = deferred();
+    // The constellations' script, on a night with some; if it cannot be had, the loose stars shine alone
+    const joinStars = async (night: NonNullable<SkyPlan['constellations']>) => {
+        const script = await import('./constellations-view.ts').catch(() => undefined);
+        if (script && !done)
+            moving.push(...script.paintConstellations(parts.sky, night, mix, Math.max(drawn.start - now(), 0)));
+    };
+    if (sky.constellations) void joinStars(sky.constellations);
     // Under the water for good: the sky and the sea emptied, their endless motion stopped, the camera's rules off
     const end = () => {
         done = true;

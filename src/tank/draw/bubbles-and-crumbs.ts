@@ -13,7 +13,7 @@ import { GLYPHS } from '../world/glyphs.ts';
 import { MOTIF_STYLES, styleOf } from '../world/mix.ts';
 import type { Mix, MotifStyle } from '../world/mix.ts';
 import type { Bubble, Crumb } from '../world/sim.ts';
-import { keyedDrawer } from './keyed.ts';
+import { keyedDrawer } from './by-id.ts';
 import { moveTo } from './move.ts';
 
 /** A low poly bubble's radius, in pixels: at its smallest, and how much more at each size (GLYPHS.round), about its

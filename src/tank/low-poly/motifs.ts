@@ -1,7 +1,7 @@
 // Low poly drawings that stand in a character's place and take its colour (docs/adr/0076-low-poly-on-the-seabed.md), as
-// the pixel motifs do (src/tank/pixel-art/motifs.ts): a bubble, its pop, a crumb of food, each drawn from rules and
-// ranges, a unit a CSS pixel. The seabed's are its own (src/tank/seabed/low-poly/motifs.ts), and the weather's
-// (weather.ts). Pure: no page.
+// the pixel motifs do (src/tank/pixel-art/motifs.ts): a bubble, its pop, a crumb of food, a star, each drawn from
+// rules and ranges, a unit a CSS pixel. The seabed's are its own (src/tank/seabed/low-poly/motifs.ts), and the
+// weather's (weather.ts). Pure: no page.
 import { drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { cap, facesOf, near, quad, ring, roundAt } from './solids.ts';
@@ -106,4 +106,17 @@ export function stone(random: Random, sides: number, across: number, stray: numb
     const rim = ring(random, middle, { across: across / (1 + stray), sides, turn: random() * Math.PI, stray });
     const off = () => across * within(random, HEART);
     return { wide: 2 * across, high: 2 * across, faces: facesOf('own', cap(rim, [off(), off(), across])) };
+}
+
+/** A star: how many arms it has; how far out the corners between them are, a share of its radius. */
+const STAR = { arms: [4, 8], between: [0.25, 0.55] } as const;
+
+/** A star `radius` pixels round, of as many arms as told or drawn, cut to its middle. */
+export function star(random: Random, radius: number, arms = drawCount(random, STAR.arms)): Motif {
+    const turn = random() * Math.PI;
+    const short = radius * within(random, STAR.between);
+    const points = Array.from({ length: 2 * arms }, (_, at) =>
+        roundAt([radius, radius], turn + (at * Math.PI) / arms, at % 2 ? short : radius)
+    );
+    return { wide: 2 * radius, high: 2 * radius, faces: facesOf('own', cap(points, [radius, radius, radius / 2])) };
 }

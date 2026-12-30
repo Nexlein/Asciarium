@@ -1,8 +1,9 @@
 // The weather at the water's surface in pixels (docs/adr/0082-weather-at-the-surface.md): a ring of rain, a snowflake,
 // a floe of ice, their letters tones as the tank's other motifs' (motifs.ts). Apart from them, so only a visit with
 // rain or snow loads them (src/tank/draw/surface-view.ts). Pure: no page.
-import { drawCount, drawUpTo } from '../world/chance.ts';
+import { drawCount } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
+import { star } from './motifs.ts';
 import { clear, drawn } from './rows.ts';
 import type { Rows } from './rows.ts';
 
@@ -25,18 +26,8 @@ export function ring(radius: number): Rows {
 /** A snowflake: how far its arms reach, in pixels. */
 const FLAKE = { arms: [1, 2] } as const;
 
-/** A snowflake: arms straight, slanted, or, on a large one, both, its middle lit. */
-export function flake(random: Random): Rows {
-    const arms = drawCount(random, FLAKE.arms);
-    const kind = drawUpTo(random, arms);
-    return drawn(2 * arms + 1, 2 * arms + 1, (x, y) => {
-        const [dx, dy] = [Math.abs(x - arms), Math.abs(y - arms)];
-        if (dx + dy === 0) return 'l';
-        const isStraight = kind !== 1 && (dx === 0 || dy === 0);
-        const isSlanted = (kind === 1 && dx === dy) || (kind === 2 && dx === 1 && dy === 1);
-        return isStraight || isSlanted ? 'o' : '.';
-    });
-}
+/** A snowflake: a small star. */
+export const flake = (random: Random): Rows => star(random, drawCount(random, FLAKE.arms));
 
 /** A floe: how deep it goes at its sides, in pixels, and how much deeper or less a column goes than the one before;
  * how often one of its pixels under the top catches the light. */

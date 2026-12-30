@@ -97,4 +97,4 @@ How the parts fit together: the diagram in [Architecture](docs/architecture.md).
 
 All rights reserved. The code is public to read ([ADR 0009](docs/adr/0009-no-open-source-license.md)).
 
-Except `server/words/ldnoobw.ts`: the word lists of [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), CC BY 4.0, attribution in the file.
+Except `server/words/ldnoobw.ts`: the word lists of [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), CC BY 4.0, attribution in the file; and the constellations of `src/tank/world/star-atlas.ts`, from [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD 3-Clause ([its text](public/constellations-LICENSE.txt)).

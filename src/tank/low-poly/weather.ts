@@ -3,9 +3,9 @@
 // only a visit with rain or snow loads them (src/tank/draw/surface-view.ts). Pure: no page.
 import { drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { flats } from './motifs.ts';
+import { flats, star } from './motifs.ts';
 import type { Motif, MotifTint } from './motifs.ts';
-import { cap, facesOf, quad, ring, roundAt } from './solids.ts';
+import { facesOf, quad, ring } from './solids.ts';
 import type { Point } from './solids.ts';
 
 /** A ring on the water: its sides, how even it is, how high, as a share of its width, and how far in its inner edge
@@ -32,19 +32,11 @@ export function ripple(random: Random, radius: number): Motif {
     return { wide: 2 * radius, high: 2 * down, faces: facesOf('own', flats(edge, inside)) };
 }
 
-/** A snowflake: how far out the corners between its six arms are, as shares of its radius. */
-const FLAKE = { arms: 6, between: [0.3, 0.55] } as const;
+/** How many arms a snowflake has, always. */
+const ARMS = 6;
 
 /** A snowflake `radius` pixels round: a star of six arms, cut to its middle. */
-export function flake(random: Random, radius: number): Motif {
-    const { arms, between } = FLAKE;
-    const turn = random() * Math.PI;
-    const short = radius * within(random, between);
-    const star = Array.from({ length: 2 * arms }, (_, at) =>
-        roundAt([radius, radius], turn + (at * Math.PI) / arms, at % 2 ? short : radius)
-    );
-    return { wide: 2 * radius, high: 2 * radius, faces: facesOf('own', cap(star, [radius, radius, radius / 2])) };
-}
+export const flake = (random: Random, radius: number): Motif => star(random, radius, ARMS);
 
 /** A floe: about how wide each of its blocks is, in pixels; how high the snow on it is, and how deep each block goes,
  * as shares of its height; how much of that its sides have; how far a corner strays across, a share of a block, and

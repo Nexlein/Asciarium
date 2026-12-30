@@ -39,8 +39,10 @@ export const GLYPHS = {
     blink: '-_~¬',
     /** The water's surface. */
     wave: '~-_.',
-    /** A constellation's stars; and the dots of its lines, high, in the middle and low in their characters. */
-    starhead: '*+•°',
+    /** The night's stars, faint and bright; and the dots of a constellation's lines, high, in the middle and low in
+     * their characters. */
+    starpoint: '.·',
+    starhead: '*+•°×',
     starline: "'·.",
     /** Flakes of snow. */
     flake: '*+×·°',

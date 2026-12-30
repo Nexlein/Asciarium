@@ -10,7 +10,8 @@ Small changes, step by step. Each recipe names the files to touch and the checks
 | [Retune a limit](#retune-a-limit)                                  | a limit, a wait or a cache                                               |
 | [Add a piece to the seabed](#add-a-piece-to-the-seabed)            | a piece in characters, in pixels or in low poly, still or alive, or sand |
 | [Add a way in or out](#add-a-way-in-or-out)                        | how a fish goes into the water or leaves it                              |
-| [Add a weather](#add-a-weather)                                    | something new in the sky, on the water, or a real constellation          |
+| [Add a weather](#add-a-weather)                                    | something new in the sky or on the water                                 |
+| [Change the night sky](#change-the-night-sky)                      | the stars, the constellations                                            |
 | [Add a style to the owner's fish](#add-a-style-to-the-owners-fish) | another way to draw his skeleton                                         |
 | [Change what the creatures say](#change-what-the-creatures-say)    | the lines of those that pass by                                          |
 | [Add a creature that passes by](#add-a-creature-that-passes-by)    | a kind beside the octopus, the shrimp, the jellyfish and the turtle      |
@@ -148,9 +149,21 @@ What it is: [The weather](design.md#the-weather).
 | If it lands on the water | how many (`RATE`) and how (`LAND`) in `src/tank/world/surface.ts`; its drawing in each style (`DRAWINGS` in `src/tank/draw/surface-view.ts`), its colour in `src/styles/tank/water.css` |
 | `docs/design.md`         | its row                                                                                                                                                                                 |
 
-A real constellation is one entry of `REAL` (`src/tank/world/constellations.ts`): its stars' places from a catalogue, the pairs joined, the half of the world that sees it.
+Checks: the types ask for its ranges in `SKY`; `src/tank/world/sky.test.ts`, `src/tank/world/surface.test.ts`, `e2e/tank-weather.spec.ts`.
 
-Checks: the types ask for its ranges in `SKY`; `src/tank/world/sky.test.ts`, `src/tank/world/surface.test.ts`, `src/tank/world/constellations.test.ts`, `e2e/tank-weather.spec.ts`.
+## Change the night sky
+
+What it is: [ADR 0083](adr/0083-a-night-sky-never-twice-the-same.md).
+
+| To change                                                                        | Where                                                                                                 |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| how many stars and constellations                                                | `SKY` in `src/tank/world/sky.ts`                                                                      |
+| how a star looks, how the loose ones gather                                      | `STAR`, `NIGHT` in `src/tank/world/stars.ts`; its drawing in each style: `src/tank/draw/star-view.ts` |
+| the invented constellations, how often a real one comes, how the lines are drawn | `INVENTED`, `REAL_CHANCE`, `DASHES` in `src/tank/world/constellations.ts`                             |
+| how the lines come in                                                            | `LINES` in `src/tank/draw/constellations-view.ts`                                                     |
+| a real constellation's stars or lines                                            | its line in `src/tank/world/star-atlas.ts`, said in its header as a change                            |
+
+Checks: `src/tank/world/stars.test.ts`, `src/tank/world/constellations.test.ts`, `src/tank/world/star-atlas.test.ts`, `e2e/tank-descent.spec.ts`.
 
 ## Add a style to the owner's fish
 

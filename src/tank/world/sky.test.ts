@@ -2,6 +2,7 @@
 // the weather and the pieces drawn (src/tank/world/sky.ts). Painted: e2e/tank-descent.spec.ts.
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
+import { mixOf } from './mix.ts';
 import type { Season } from './season.ts';
 import {
     PHASE_START,
@@ -27,14 +28,15 @@ function at(hours: number, day = 13): Date {
 /** Plans drawn on many visits at this hour, on this screen. */
 function plans(hours: number, screen: 'wide' | 'phone' = 'wide', visits = 600, southern = false): SkyPlan[] {
     const random = seeded(11);
-    return Array.from({ length: visits }, () => planSky(at(hours), random, screen, southern));
+    return Array.from({ length: visits }, (_, visit) =>
+        planSky(at(hours), random, { screen, southern, mix: mixOf(visit) })
+    );
 }
 
-/** How many clouds, stars, constellations, drops and flakes the plans hold in all. */
+/** How many clouds, stars, drops and flakes the plans hold in all. */
 function pieces(all: SkyPlan[]): number {
     return all.reduce(
-        (sum, { clouds, stars, constellations, fall }) =>
-            sum + clouds.length + stars.length + constellations.length + (fall?.pieces.length ?? 0),
+        (sum, { clouds, stars, fall }) => sum + clouds.length + stars.length + (fall?.pieces.length ?? 0),
         0
     );
 }
@@ -95,13 +97,18 @@ describe('moonAge', () => {
     });
 });
 
+const MIX = mixOf(1);
+
 /** How often it snows in a season. */
 const snowIn = (season: Season) => WEATHER[season].find(({ weather }) => weather === 'snow')?.weight ?? 0;
 
 /** The share of a day's skies that snow. */
 function snows(date: Date, southern: boolean): number {
     const random = seeded(7);
-    const drawn = Array.from({ length: 1500 }, () => planSky(date, random, 'wide', southern).weather);
+    const drawn = Array.from(
+        { length: 1500 },
+        () => planSky(date, random, { screen: 'wide', southern, mix: MIX }).weather
+    );
     return drawn.filter((weather) => weather === 'snow').length / drawn.length;
 }
 
@@ -236,34 +243,21 @@ describe('planSky', () => {
         expect(snows(july, true)).toBeGreaterThan(0.1);
     });
 
-    it('shows each half of the world its own real constellations', () => {
-        // The Scorpion alone has nine stars, an invented one eight at most: the south's
-        const [south, north] = [true, false].map((southern) =>
-            Array.from({ length: 600 }, (_, seed) => planSky(at(23), seeded(seed), 'wide', southern)).filter(
-                ({ constellations }) => constellations.some(({ stars }) => stars.length === 9)
-            )
-        );
-        expect(south!.length).toBeGreaterThan(0);
-        expect(north).toEqual([]);
-    });
-
-    it('draws constellations on a night with stars out alone, each in the room its screen has for it', () => {
-        for (const screen of ['wide', 'phone'] as const) {
+    it('has constellations on a night with stars out alone, fewer on a phone, drawn from another seed each time', () => {
+        const [wide, phone] = (['wide', 'phone'] as const).map((screen) => {
             const nights = plans(23, screen);
             for (const { weather, constellations } of nights) {
-                expect(constellations.length).toBeLessThanOrEqual(Math.ceil(SKY.constellations[weather][1]));
-                for (const { columns, across, down } of constellations) {
-                    expect(columns).toBeLessThanOrEqual(screen === 'wide' ? 30 : 19);
-                    for (const share of [across, down]) {
-                        expect(share).toBeGreaterThanOrEqual(0);
-                        expect(share).toBeLessThan(1);
-                    }
-                }
-                if (weather === 'clear') expect(constellations.length).toBeGreaterThan(0);
+                expect(constellations?.count ?? 1).toBeGreaterThan(0);
+                expect(constellations?.count ?? 0).toBeLessThanOrEqual(SKY.constellations[weather][1]);
+                if (weather === 'clear') expect(constellations).toBeDefined();
             }
-            expect(plans(12, screen).every(({ constellations }) => constellations.length === 0)).toBe(true);
-            expect(plans(19, screen).every(({ constellations }) => constellations.length === 0)).toBe(true);
-        }
+            for (const hours of [12, 19])
+                expect(plans(hours, screen).every(({ constellations }) => constellations === undefined)).toBe(true);
+            const some = nights.flatMap(({ constellations }) => constellations ?? []);
+            expect(new Set(some.map(({ seed }) => seed)).size).toBe(some.length);
+            return some.reduce((sum, { count }) => sum + count, 0);
+        });
+        expect(phone!).toBeLessThan(wide!);
     });
 
     it('tells the southern half from the northern, for the moon, whose sun and moon cross the other way', () => {

@@ -193,25 +193,26 @@ The planes drift against the mouse, each by its share (`DRIFT` in `src/tank/draw
 
 One is drawn on each visit, by the visitor's season; their hour gives the light. Both, and their half of the world, are read in their browser and never sent. The sky shows it as the page arrives; the surface and the light keep it for the whole visit ([ADR 0082](adr/0082-weather-at-the-surface.md)).
 
-| Weather  | In the sky                                                                               | Under the water                                                                                      | When (`WEATHER` in `src/tank/world/sky.ts`) |
-| -------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Clear    | a cloud at most; at night, stars and one to three constellations, two at most on a phone | the rays in full                                                                                     | all year                                    |
-| Clouds   | a few; at night, fewer stars, two constellations at most                                 | the rays in full                                                                                     | all year                                    |
-| Overcast | grey, many broad clouds                                                                  | the rays dimmed                                                                                      | all year                                    |
-| Rain     | drops, slanted by the wind                                                               | a ring where each drop lands, harder and lighter by turns; the rays at their dimmest                 | all year                                    |
-| Snow     | flakes that sway                                                                         | flakes that melt as they sink; ice floating by on about half of the visits; the rays a little dimmed | winter, more round Christmas in the north   |
+| Weather  | In the sky                                                                              | Under the water                                                                                      | When (`WEATHER` in `src/tank/world/sky.ts`) |
+| -------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Clear    | a cloud at most; at night, stars and one to four constellations, two at most on a phone | the rays in full                                                                                     | all year                                    |
+| Clouds   | a few; at night, fewer stars, two constellations at most                                | the rays in full                                                                                     | all year                                    |
+| Overcast | grey, many broad clouds                                                                 | the rays dimmed                                                                                      | all year                                    |
+| Rain     | drops, slanted by the wind                                                              | a ring where each drop lands, harder and lighter by turns; the rays at their dimmest                 | all year                                    |
+| Snow     | flakes that sway                                                                        | flakes that melt as they sink; ice floating by on about half of the visits; the rays a little dimmed | winter, more round Christmas in the north   |
 
 <p align="center">
     <img src="media/rain.gif" width="405" alt="Just under the surface in Midnight: rings of rain spread and fade under the waves, some in characters, some in pixels, some in low poly">
     <img src="media/snow.gif" width="405" alt="Just under the surface in Midnight: a floe of ice in pixels and one in characters drift by under the waves, and snowflakes sink and melt">
 </p>
 
-| Drawn anew                                                                               | Its ranges                                                      |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| How hard it rains or snows, its slant                                                    | `SKY.falls`, `SKY.slant` in `src/tank/world/sky.ts`             |
-| Each ring and flake: how long it lasts, how large, how clear, how far it sinks and sways | `RING`, `FLAKE` in `src/tank/world/surface.ts`                  |
-| The ice: how many floes, how wide, how fast, which way; how each bobs and leans          | `ICE` in the same file                                          |
-| Each constellation: its stars, their steps and turns, a branch, a loop; or a real one    | `INVENTED`, `REAL_CHANCE` in `src/tank/world/constellations.ts` |
+| Drawn anew                                                                                                                                                                                   | Its ranges                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| How hard it rains or snows, its slant                                                                                                                                                        | `SKY.falls`, `SKY.slant` in `src/tank/world/sky.ts`                                  |
+| Each ring and flake: how long it lasts, how large, how clear, how far it sinks and sways                                                                                                     | `RING`, `FLAKE` in `src/tank/world/surface.ts`                                       |
+| The ice: how many floes, how wide, how fast, which way; how each bobs and leans                                                                                                              | `ICE` in the same file                                                               |
+| The night's stars: how many, gathered or not, each one's style, size, light, tint, twinkle                                                                                                   | `SKY.stars` in `src/tank/world/sky.ts`; `STAR`, `NIGHT` in `src/tank/world/stars.ts` |
+| Each constellation: 4 to 20 stars, near or far, its turns, branches and loop; or one of the 88 real ones, any size and any way up ([ADR 0083](adr/0083-a-night-sky-never-twice-the-same.md)) | `INVENTED`, `REAL_CHANCE`, `DASHES` in `src/tank/world/constellations.ts`            |
 
 ## The seabed
 

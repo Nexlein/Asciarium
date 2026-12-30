@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
 import { seeded } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
-import { BUBBLE_LINE, bubble, crumb, pop, speck } from './motifs.ts';
+import { BUBBLE_LINE, bubble, crumb, pop, speck, star } from './motifs.ts';
 import { PIXEL } from './rows.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -75,5 +75,22 @@ describe('the tank’s pixel motifs', () => {
             shapes.add(rows.join('/'));
         }
         expect(shapes.size).toBeGreaterThan(6);
+    });
+
+    it('draws a star the same however it is turned, a lit point or one with arms as long as told', () => {
+        const SHAPES = [1, 2, 3, 3];
+        for (const [arms, shapes] of SHAPES.entries()) {
+            const drawn = new Set<string>();
+            for (let seed = 1; seed <= 60; seed++) {
+                const rows = star(seeded(seed), arms);
+                expect(isDrawing(rows, 'ol')).toBe(true);
+                expect(rows).toHaveLength(2 * arms + 1);
+                expect(rows[arms]![arms]).toBe('l');
+                expect(rows.map((_, x) => rows.map((row) => row[x]).join(''))).toEqual([...rows]);
+                expect(rows.toReversed()).toEqual([...rows]);
+                drawn.add(rows.join('/'));
+            }
+            expect(drawn.size, `${arms}`).toBe(shapes);
+        }
     });
 });

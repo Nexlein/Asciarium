@@ -66,6 +66,12 @@
 
 /* Above the tank, out of sight but while the camera is up there */
 .descent-sky {
+    --sky: linear-gradient(
+        to bottom,
+        var(--sky-high),
+        color-mix(in oklab, light-dark(#c5ccd5, #2e3844) var(--sky-grey), var(--sky-low))
+    );
+
     position: absolute;
     inset: auto 0 100%;
     height: var(--dive);
@@ -73,11 +79,7 @@
     pointer-events: none;
     color: var(--sky-ink);
     font: 400 15px / 1.05 var(--font-mono);
-    background: linear-gradient(
-        to bottom,
-        var(--sky-high),
-        color-mix(in oklab, light-dark(#c5ccd5, #2e3844) var(--sky-grey), var(--sky-low))
-    );
+    background: var(--sky);
 }
 
 /* Each in its layer's font, not the browser's own for a <pre> */
@@ -102,18 +104,20 @@
     color: light-dark(#eef1f5, #3c4756);
 }
 
+/* A star, its middle on its place: its size, its colour and its light are its own (src/tank/draw/star-view.ts) */
 .sky-star {
-    color: light-dark(#fff, #dfe8ff);
-    font-size: 11px;
+    translate: -50% -50%;
+    line-height: 1;
 }
 
-/* A constellation, a character for each of its columns and rows (CELL_RATIO in src/tank/world/constellations.ts), its
-   stars larger than the others */
-.sky-figure > .sky-star {
-    font-size: inherit;
+.sky-star > .motif {
+    display: block;
 }
 
+/* The lines of a constellation, over its whole box: rows of characters as the sky is written (CELL in
+   src/tank/world/constellations.ts), or a path in pixels or in low poly */
 .sky-lines {
+    inset: 0;
     color: light-dark(#fff, #dfe8ff);
 }
 
@@ -142,11 +146,19 @@
     background: radial-gradient(closest-side, #fff 0 30%, var(--sky-sun) 42%, transparent);
 }
 
-/* The moon's dark side cut out of it: a disc as large, --shade of its radius aside (none at the full moon) */
+/* The moon hides the stars behind all of it: its dark side is the sky's own colours at its height, --down of the sky
+   from its top */
 .sky-moon {
     width: 2.4rem;
+    background: var(--sky) 0 calc(1.2rem - var(--down) * var(--dive)) / 100% var(--dive);
+}
+
+/* What is lit of it, the dark side cut out: a disc as large, --shade of its radius aside (none at the full moon) */
+.sky-moon::before {
+    content: '';
+    position: absolute;
+    inset: 0;
     background: radial-gradient(closest-side, #f4f6fc 0 92%, transparent);
-    box-shadow: 0 0 2.5rem 0.6rem rgb(200 215 245 / 18%);
     mask-image: radial-gradient(circle 1.2rem at calc(50% + var(--shade, -2) * 1.2rem) 50%, transparent 99%, #000 100%);
 }
 
