@@ -31,19 +31,23 @@ afterEach(() => {
 
 /** What the arrivals read of the page as they start. */
 interface Seen {
+    plunge?: number;
     sky?: number;
     drift?: { x: number; y: number };
     cast?: CastPlan;
 }
 
-/** The arrivals over this world, the camera breaking the surface in 2 s, this share of the sky then still in sight, the
- * planes drifted so; its first fish share `cast`. */
-const arrivals = (world: World, { sky = 0, drift = { x: 0, y: 0 }, cast = { ways: ENTRY.ways, pace: 1 } }: Seen = {}) =>
+/** The arrivals over this world, the camera breaking the surface in `plunge` seconds, this share of the sky then still
+ * in sight, the planes drifted so; its first fish share `cast`. */
+const arrivals = (
+    world: World,
+    { plunge = 2, sky = 0, drift = { x: 0, y: 0 }, cast = { ways: ENTRY.ways, pace: 1 } }: Seen = {}
+) =>
     createArrivals({
         world,
         words: WORDS,
         parallax: { shift: () => drift } as unknown as Parameters<typeof createArrivals>[0]['parallax'],
-        descent: { plungeIn: () => 2, sky: () => sky, cast }
+        descent: { plungeIn: () => plunge, sky: () => sky, cast }
     });
 
 /** How eight fish come in, this share of the sky in sight as they fall, the draws the same whatever it is. */
@@ -66,12 +70,25 @@ describe('the first cast, as the page arrives', () => {
                 expect(half[at]?.from).toEqual({ ...from, height: from.height / 2 });
                 const { height, fell, way, ...rest } = from;
                 expect(none[at]?.from).toEqual({ ...rest, way: 'dive' });
-                // It meets the water when it would have: the fall's start, and the time it takes
-                if (coming!.at > 0) expect(none[at]?.at).toBeCloseTo(coming!.at + fell, 9);
+                // It meets the water when it would have; due to fall already, it falls as long from now
+                expect(coming!.at).toBeCloseTo(Math.abs(none[at]!.at - fell), 9);
                 expect([way, height > 0]).toEqual(['fall', true]);
             });
         }
         expect(falls).toBeGreaterThan(20);
+    });
+
+    it('falls one by one when the list comes late, never all at once for those due already', () => {
+        const fall = ENTRY.ways.filter(({ way }) => way === 'fall');
+        for (const sky of [0, 1])
+            for (const plunge of [0, 0.4]) {
+                const world = createWorld(1, TANK);
+                const seen = { plunge, sky, cast: { ways: fall, pace: 0.5 } };
+                const entrance = arrivals(world, seen).entrance(undefined, undefined, 12);
+                const times = Array.from({ length: 12 }, (_, at) => entrance!(member(numbered(at + 1)), at)!.at);
+                expect(new Set(times).size).toBe(12);
+                expect(Math.min(...times)).toBeGreaterThanOrEqual(world.t);
+            }
     });
 
     it('comes in the way the arrival favours, as soon as it has it', () => {

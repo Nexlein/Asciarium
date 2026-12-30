@@ -40,6 +40,27 @@ async function tapWhereItWillBe(page: Page, target: Locator): Promise<() => Prom
 /** How long the camera takes to sink, in seconds, as the script drew it. */
 const sinkTime = (page: Page) => page.evaluate(() => Number.parseFloat(document.body.style.getPropertyValue('--sink')));
 
+/** What the arrival drew: how high the camera starts, how long it sinks, the flash, and when, how fast and from where
+ * the words, their buttons and the bar come in. */
+const drawnLook = (page: Page) =>
+    page.evaluate(() => {
+        const look: Record<string, string> = {
+            high: getComputedStyle(document.querySelector('.descent-sky')!).height,
+            sink: document.body.style.getPropertyValue('--sink'),
+            across: getComputedStyle(document.querySelector('.descent-splash')!).backgroundImage
+        };
+        const flash = document.querySelector('.descent-splash')!.getAnimations()[0]!.effect as KeyframeEffect;
+        look['flash'] = String(flash.getTiming().duration);
+        look['bright'] = String(flash.getKeyframes()[1]!['opacity']);
+        for (const part of ['.intro-text', '.intro-fish', '.bar']) {
+            const style = getComputedStyle(document.querySelector(part)!);
+            look[`${part} delay`] = style.animationDelay;
+            look[`${part} time`] = style.animationDuration;
+            look[`${part} down`] = style.getPropertyValue('--in-down');
+        }
+        return look;
+    });
+
 /** The words' translate, as the camera's animation sets it: "none" once arrived. */
 const wordsTranslate = (page: Page) => page.locator('.intro').evaluate((words) => getComputedStyle(words).translate);
 
@@ -231,6 +252,61 @@ test.describe('as the page arrives', () => {
         await page.clock.setFixedTime(new Date(2026, 11, 31, 0, 1));
         await arrive('/');
         expect(await sinkTime(page)).toBeGreaterThanOrEqual(DESCENT.full.sink[0]);
+    });
+
+    test('looks another way on each visit: the camera, the flash, and how each part of the page comes in', async ({
+        page
+    }) => {
+        await holdCamera(page);
+        const looks: Record<string, string>[] = [];
+        // Two visits' draws, the same two on every run: never alike by chance
+        for (const [visit, ms] of [100, 180].entries()) {
+            await seedSequence(page, visit);
+            await page.clock.setFixedTime(new Date(2026, 11, 30, 12, 0, 0, ms));
+            await page.goto('/', { waitUntil: 'domcontentloaded' });
+            await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+            looks.push(await drawnLook(page));
+        }
+        const [one, other] = looks;
+        for (const [name, value] of Object.entries(one!)) expect(other![name], name).not.toBe(value);
+    });
+
+    test('plays on a reload too: the page is not scrolled back by a part of it on its way in', async ({ page }) => {
+        await page.addInitScript(() => {
+            const scrolls: number[] = [];
+            Object.assign(window, { scrolls });
+            addEventListener('scroll', () => scrolls.push(scrollY), true);
+        });
+        await page.goto('/');
+        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        await page.keyboard.press('Shift');
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
+        for (let again = 0; again < 2; again++) {
+            await page.reload();
+            await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
+            // Played, by the script's own numbers, to its end
+            expect(await sinkTime(page)).toBeGreaterThan(0);
+            expect(await page.evaluate('scrolls')).toEqual([]);
+        }
+    });
+
+    test('goes on by its own numbers when the script comes late, never jumping to others', async ({ page }) => {
+        const underWay = Promise.withResolvers<void>();
+        await page.route('**/assets/*.js', async (route) => {
+            await underWay.promise;
+            await route.continue();
+        });
+        await page.goto('/', { waitUntil: 'commit' });
+        await page.waitForFunction((start) => {
+            const camera = document.querySelector('.descent-sky')?.getAnimations()[0];
+            return Number(camera?.currentTime) > start * 1000;
+        }, DESCENT.unset.start);
+        underWay.resolve();
+        await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
+        const drawn = await page.evaluate(() =>
+            [document.body, document.querySelector<HTMLElement>('.intro')!].map(({ style }) => style.cssText)
+        );
+        expect(drawn).toEqual(['', '']);
     });
 
     test('lands at once on a key: every fish in, under the water', async ({ page }) => {

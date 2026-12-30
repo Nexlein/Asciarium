@@ -23,9 +23,11 @@ interface Page {
 function fakeRoot(lang: string, staticPage: boolean) {
     const attributes = new Map<string, string>(staticPage ? [['data-static', '']] : []);
     const classes = new Set<string>();
+    const drawn = new Map<string, number>();
     return {
         lang,
-        style: { visibility: '' },
+        style: { visibility: '', setProperty: (name: string, value: number) => drawn.set(name, value) },
+        drawn,
         classes,
         attributes,
         hasAttribute: (name: string) => attributes.has(name),
@@ -47,7 +49,8 @@ function run({ path, lang = 'en', staticPage = false, search = '', hash = '', re
         theme: root.attributes.get('data-theme'),
         js: root.classes.has('js'),
         still: root.classes.has('still'),
-        fragment: root.classes.has('fragment')
+        fragment: root.classes.has('fragment'),
+        high: root.drawn.get('--high')!
     };
 }
 
@@ -184,6 +187,18 @@ describe('the shared head of every page', () => {
     it('marks html.fragment for a link to a part of the page, and only then', () => {
         expect(run({ path: '/' }).fragment).toBe(false);
         expect(run({ path: '/', hash: '#tank' }).fragment).toBe(true);
+    });
+
+    it('draws how high the descent starts, from 0 to 1, by the clock: Math.random is left to the tank', () => {
+        const random = vi.spyOn(Math, 'random');
+        const clock = vi.spyOn(Date, 'now');
+        const highs = [1000, 1370, 1999].map((ms) => {
+            clock.mockReturnValue(ms);
+            return run({ path: '/' }).high;
+        });
+        expect(highs).toEqual([0, 0.7, 0.99]);
+        expect(random).not.toHaveBeenCalled();
+        vi.restoreAllMocks();
     });
 
     it('still works when the browser blocks storage', () => {

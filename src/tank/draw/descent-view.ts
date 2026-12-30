@@ -35,7 +35,8 @@ export interface Descent {
  * so its sway never shows its end; how the rows crowd toward the horizon (the power of
  * their spacing) and how far down the nearest stands, percent; how long a row is, in pixels; how faint the farthest
  * row is and how much nearer ones gain; how wide the nearest row's letters spread, em; how far and how fast a row
- * sways, in pixels and seconds; the characters of a wave and of the glint under the sun or the moon. */
+ * sways, in pixels and seconds, and how much of it the visit's sea does (`swell`: nearly flat, or all of it); the
+ * characters of a wave and of the glint under the sun or the moon. */
 const SEA = {
     size: { far: 7, near: { wide: 23, phone: 19 } },
     rows: { wide: 14, phone: 10 },
@@ -46,6 +47,7 @@ const SEA = {
     faint: { far: 0.25, gain: 0.6 },
     spread: 0.25,
     sway: { far: 8, near: 38 },
+    swell: [0.3, 1],
     swayFor: [1.6, 2.6],
     waves: ['~', '~', '-', '~ ', ' ', '~~', ' -', '  '],
     glint: ['=', '-', '~', '-', ' '],
@@ -252,6 +254,7 @@ function paintSky(element: HTMLElement, plan: SkyPlan, screen: Screen): Animatio
  * animations of its rows. */
 function paintSea(element: HTMLElement, plan: SkyPlan, screen: Screen): Animation[] {
     const rows = SEA.rows[screen];
+    const swell = within(Math.random, SEA.swell);
     const moving: Animation[] = [];
     for (let row = 0; row < rows; row++) {
         const near = row / (rows - 1);
@@ -263,7 +266,7 @@ function paintSea(element: HTMLElement, plan: SkyPlan, screen: Screen): Animatio
         line.style.fontSize = `${size.toFixed(1)}px`;
         line.style.opacity = (SEA.faint.far + near * SEA.faint.gain).toFixed(2);
         line.style.letterSpacing = `${(near * SEA.spread).toFixed(2)}em`;
-        const sway = (SEA.sway.far + near * (SEA.sway.near - SEA.sway.far)) * (row % 2 ? 1 : -1);
+        const sway = swell * (SEA.sway.far + near * (SEA.sway.near - SEA.sway.far)) * (row % 2 ? 1 : -1);
         moving.push(
             line.animate([{ translate: '0 0' }, { translate: `${sway.toFixed(1)}px 0` }], {
                 duration: within(Math.random, SEA.swayFor) * 1000,
@@ -368,8 +371,6 @@ export function startDescent(
     if (started >= drawn.start + drawn.sink) return still();
     tank.dataset['phase'] = sky.phase;
     if (!isUnderWay(started)) {
-        // Its height only before its first frame: once shown, the sky would jump
-        if (!camera || camera.pending) tank.style.setProperty('--dive', `${(plan.above * 100).toFixed(1)}svh`);
         // On the body, for the bar too (descent.css)
         document.body.style.setProperty('--sink', seconds(drawn.sink));
         document.body.style.setProperty('--sink-from', seconds(drawn.start));
@@ -377,6 +378,7 @@ export function startDescent(
         comeIn(tank.querySelector('.intro-fish'), drawn.parts.buttons);
         comeIn(document.querySelector('.bar'), drawn.parts.bar);
     }
+    parts.splash.style.setProperty('--across', `${(drawn.flash.across * 100).toFixed(0)}%`);
     const moving = [
         ...paintSky(parts.sky, sky, screen),
         ...paintSea(parts.sea, sky, screen),

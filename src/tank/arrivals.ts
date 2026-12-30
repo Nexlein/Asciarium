@@ -140,14 +140,17 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
         const { facing, across, took, nose } = entry;
         if (entry.way === 'rise') return { at, from: { way: 'rise', middle, facing, across, took, nose } };
         const { bubbles, fell } = entry;
+        // Late already as the list comes, its splash or its fall: as long from now instead, or all those late would
+        // come in together
+        const splash = Math.abs(plunge + entry.after);
+        const falling = Math.abs(splash - fell);
         // The camera at rest under the water by the time it would start falling, the sky out of sight: a dive from
         // the surface, splashing in on time
-        const falling = plunge + entry.after - fell;
         const skyLeft = descent?.sky(falling) ?? 0;
-        if (skyLeft === 0) return { at, from: fromDive(entry, middle) };
+        if (skyLeft === 0) return { at: world.t + splash, from: fromDive(entry, middle) };
         const height = entry.above * skyLeft;
         return {
-            at: world.t + Math.max(falling, 0),
+            at: world.t + falling,
             from: { way: 'fall', middle, facing, across, took, nose, bubbles, height, fell }
         };
     };

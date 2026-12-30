@@ -17,20 +17,17 @@ export type Length = 'full' | 'short';
 
 /** The camera's way down, the rush of bubbles and the way the words come in, as ranges. */
 export const DESCENT = {
-    /** What sets the two apart. How far above the surface the camera starts (`above`), a share of the screen's height;
-     * seconds it holds there before it starts down (`start`), and seconds it takes to come to rest under the surface
-     * (`sink`); seconds a bubble of the rush rises for (`rises`); and how soon the first fish come in (`pace`), one
-     * number for all of them: a share of the seconds `ENTRY` gives. In full, long enough to take in the sky; short,
-     * from high up or from just over the water. */
+    /** What sets the two apart. Seconds the camera holds above the water before it starts down (`start`), and seconds
+     * it takes to come to rest under the surface (`sink`); seconds a bubble of the rush rises for (`rises`); and how
+     * soon the first fish come in (`pace`), one number for all of them: a share of the seconds `ENTRY` gives. In full,
+     * long enough to take in the sky. How high it starts is drawn before the first paint (vite-plugins/head.ts). */
     full: {
-        above: { wide: [0.42, 0.58], phone: [0.36, 0.48] },
         start: [1, 1.4],
         sink: [1.7, 2.1],
         rises: [1.1, 2.3],
         pace: [0.6, 1]
     },
     short: {
-        above: { wide: [0.2, 0.52], phone: [0.18, 0.44] },
         start: [0.1, 0.3],
         sink: [0.9, 1.2],
         rises: [0.8, 1.6],
@@ -38,11 +35,12 @@ export const DESCENT = {
     },
     /** When it breaks the surface, a share of its time down. */
     plunge: 0.86,
-    /** The camera's numbers before the script draws its own: descent.css's on .home and .tank. A script late to run
-     * keeps them, as the camera is on its way already. */
-    unset: { above: 0.5, start: 1.2, sink: 1.9 },
-    /** The flash on the water as it breaks the surface: seconds it lasts, and how bright it is at most. */
-    flash: { took: [0.5, 0.95], bright: [0.5, 1] },
+    /** The camera's numbers before the script draws its own: descent.css's on .home. A script late to run keeps them,
+     * as the camera is on its way already. */
+    unset: { start: 1.2, sink: 1.9 },
+    /** The flash on the water as it breaks the surface: seconds it lasts, how bright it is at most, and where it is
+     * brightest, a share of the way across. */
+    flash: { took: [0.5, 0.95], bright: [0.5, 1], across: [0.1, 0.9] },
     /** How the words, their buttons and the bar come in, each drawn alone, so in any order: when, and how long it
      * takes, shares of the camera's time down; from how far aside and how far down, in rem (below 0, left and up). */
     parts: { from: [0.68, 0.92], took: [0.28, 0.45], aside: [-0.9, 0.9], down: [-0.7, 0.9] },
@@ -51,6 +49,8 @@ export const DESCENT = {
         /** In pixels, times one `grain` for the whole rush: a fine fizz on one visit, large bubbles on another. */
         size: [10, 30],
         grain: [0.7, 1.3],
+        /** How wide a column they all rise in, a share of the screen's width, somewhere across it. */
+        column: [0.35, 1],
         /** Where a bubble starts, and how far it rises: shares of the screen's height, from the top. */
         from: [0.45, 1.2],
         rise: [0.6, 1.4],
@@ -79,8 +79,6 @@ interface RushBubble {
 export type PartIn = Record<keyof typeof DESCENT.parts, number>;
 
 export interface DescentPlan {
-    /** How far above the surface the camera starts, a share of the screen's height. */
-    above: number;
     /** Seconds before it starts down; seconds it takes; seconds from the start of the page to when it breaks the
      * surface. */
     start: number;
@@ -103,14 +101,13 @@ export const ENTRY = {
         { way: 'rise', weight: 0.15 }
     ],
     /** Each visit's first cast has a favourite way, so many times likelier than its weight: on one visit most fall from
-     * the sky, on another most rise from the floor. Never past a wall alone, already the likeliest and the slowest to
-     * be seen: the water would stay empty for seconds. */
+     * the sky, on another most rise from the floor. Never past a wall, alone or in a school: already the likeliest and
+     * the slowest to be seen, the water would stay empty for seconds. */
     favour: [1, 14],
     /** Seconds after the camera breaks the surface a fish shows in the water; the first fish alone (`First`), first of
      * all (`lead`), and a second one alone after it (`next`: the visitor's own after a linked fish). A fish falling
-     * from the sky splashes in from a while before to a little after, so it starts falling while the sky shows: at the
-     * latest the shortest fall (`fall.fell`) and 0.2 s after the plunge, before the camera comes to rest (the last of
-     * DESCENT.sink after the plunge, 0.24 s at least). */
+     * from the sky splashes in from a while before to a little after, so even the last one starts falling while the sky
+     * shows, before the camera comes to rest. */
     after: [0, 1.9],
     lead: [0, 0.25],
     next: [0.25, 1.9],
@@ -166,15 +163,15 @@ export const isUnderWay = (now: number) => now > DESCENT.unset.start;
 /** The plan as the camera can still play it, `now` seconds into the page: on its way down already, by the numbers its
  * CSS gave it (DESCENT.unset), the rest as drawn; else as drawn, its start no sooner than now. */
 export function playedFrom(plan: DescentPlan, now: number): DescentPlan {
-    const { above, start, sink } = isUnderWay(now) ? DESCENT.unset : { ...plan, start: Math.max(plan.start, now) };
-    return { ...plan, above, start, sink, plunge: plungeOf(start, sink) };
+    const { start, sink } = isUnderWay(now) ? DESCENT.unset : { ...plan, start: Math.max(plan.start, now) };
+    return { ...plan, start, sink, plunge: plungeOf(start, sink) };
 }
 
 /** What the first fish share, as soon as `pace` has it: the ways in, one of them favoured. */
 function castPlan(random: Random, pace: Range): CastPlan {
     const favourite = drawOne(
         random,
-        ENTRY.ways.filter(({ way }) => way !== 'side')
+        ENTRY.ways.filter(({ way }) => way !== 'side' && way !== 'school')
     );
     const favour = within(random, ENTRY.favour);
     return {
@@ -187,11 +184,13 @@ function castPlan(random: Random, pace: Range): CastPlan {
  * bubbles, each bubble's style from the visit's mix, as the tank's own; how the words and the bar come in; and what the
  * first fish share. */
 export function planDescent(random: Random, screen: Screen, mix: Mix, length: Length): DescentPlan {
-    const { above, start: starts, sink: sinks, rises, pace } = DESCENT[length];
+    const { start: starts, sink: sinks, rises, pace } = DESCENT[length];
     const { flash, parts, rush } = DESCENT;
     const start = within(random, starts);
     const sink = within(random, sinks);
     const grain = within(random, rush.grain);
+    const column = within(random, rush.column);
+    const left = random() * (1 - column);
     const glyphs = Array.from(GLYPHS.round);
     const partIn = (): PartIn => ({
         from: within(random, parts.from),
@@ -200,17 +199,20 @@ export function planDescent(random: Random, screen: Screen, mix: Mix, length: Le
         down: within(random, parts.down)
     });
     return {
-        above: within(random, above[screen]),
         start,
         sink,
         plunge: plungeOf(start, sink),
-        flash: { took: within(random, flash.took), bright: within(random, flash.bright) },
+        flash: {
+            took: within(random, flash.took),
+            bright: within(random, flash.bright),
+            across: within(random, flash.across)
+        },
         // The bar runs to the page's edge: from aside, it would widen the page
         parts: { words: partIn(), buttons: partIn(), bar: { ...partIn(), aside: 0 } },
         rush: Array.from({ length: drawCount(random, rush.count[screen]) }, () => ({
             style: styleOf(mix, random, MOTIF_STYLES),
             glyph: drawOne(random, glyphs) ?? 'o',
-            across: random(),
+            across: left + random() * column,
             from: within(random, rush.from),
             size: within(random, rush.size) * grain,
             rise: within(random, rush.rise),
