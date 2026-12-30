@@ -9,7 +9,9 @@ import { THEME_COLORS } from '../src/ui/themes.ts';
  *    for a light system preference, else Midnight; CSS keys each theme on html[data-theme]. Marks html.js,
  *    html.still while the visitor holds animations paused (key 'motion-paused', src/ui/motion.ts), and
  *    html.fragment for a link to a part of the page, which plays no descent (src/styles/descent.css): WebKit matches
- *    :target only once the page is parsed, after it may have painted.
+ *    :target only once the page is parsed, after it may have painted. Draws how high that descent starts (--high, 0 to
+ *    1, the same file), as WebKit, or a slow machine, paints before the page's own script runs: changed then, the sky
+ *    would jump. From the clock: Math.random is left to the tank, whose draws a test seeds.
  * 2. Language: an English page opened by a visitor who reads French goes to the French one: French as they picked it
  *    with the switch (stored), else as their browser has it. Never on French pages (a shared /fr/ link stays French),
  *    on data-static pages (the 404), or when they come from this site (storage can be blocked, and the switch must
@@ -29,6 +31,7 @@ export const HEAD_SCRIPT = `(function () {
     }
     root.setAttribute('data-theme', theme);
     root.classList.add('js');
+    root.style.setProperty('--high', (Date.now() % 100) / 100);
     if (still) root.classList.add('still');
     if (location.hash) root.classList.add('fragment');
     if (root.hasAttribute('data-static') && root.lang === 'en' && /^\\/fr(\\/|$)/.test(location.pathname)) {

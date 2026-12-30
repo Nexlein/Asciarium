@@ -280,7 +280,7 @@ export const fr: Dictionary = {
             choices: {
                 item: 'Vos choix',
                 meta: 'votre navigateur seulement',
-                what: 'Le thème, la langue, la pause, et si vous avez fermé ou suivi les astuces de la première visite\u00a0: gardés dans votre navigateur, jamais envoyés.',
+                what: "Le thème, la langue, la pause, si vous avez fermé ou suivi les astuces de la première visite, et le jour de votre dernière plongée complète dans l'aquarium\u00a0: gardés dans votre navigateur, jamais envoyés.",
                 keys: 'Leurs clés\u00a0:',
                 local: "Télécharger l'image d'un poisson et nourrir les poissons se font entièrement dans votre navigateur."
             },

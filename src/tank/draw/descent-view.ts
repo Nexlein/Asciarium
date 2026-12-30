@@ -9,8 +9,8 @@ import { holdStill } from '../../ui/motion.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { between, drawNear, drawOne, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { DESCENT, unsetCamera } from '../world/descent.ts';
-import type { DescentPlan } from '../world/descent.ts';
+import { isUnderWay, playedFrom } from '../world/descent.ts';
+import type { CastPlan, DescentPlan, PartIn } from '../world/descent.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import type { SkyPiece, SkyPlan } from '../world/sky.ts';
 import { bubbleIn } from './bubbles-and-crumbs.ts';
@@ -21,6 +21,8 @@ export interface Descent {
     /** How many pixels of sky a fish starting to fall `inSeconds` from now may fall from: as much as the camera shows
      * as it starts; none if the camera is at rest under the water by then, or landed. */
     sky(inSeconds: number): number;
+    /** What the first fish share: how likely each way in is, and how soon they come. */
+    cast: CastPlan;
     /** Once under the water, by the camera's own way down or landed: the page as it always was. */
     arrived: Promise<void>;
     /** Lands it all at once, for the pause: under the water, every bubble of the rush gone. The fish are the tank's to
@@ -33,7 +35,8 @@ export interface Descent {
  * so its sway never shows its end; how the rows crowd toward the horizon (the power of
  * their spacing) and how far down the nearest stands, percent; how long a row is, in pixels; how faint the farthest
  * row is and how much nearer ones gain; how wide the nearest row's letters spread, em; how far and how fast a row
- * sways, in pixels and seconds; the characters of a wave and of the glint under the sun or the moon. */
+ * sways, in pixels and seconds, and how much of it the visit's sea does (`swell`: nearly flat, or all of it); the
+ * characters of a wave and of the glint under the sun or the moon. */
 const SEA = {
     size: { far: 7, near: { wide: 23, phone: 19 } },
     rows: { wide: 14, phone: 10 },
@@ -44,6 +47,7 @@ const SEA = {
     faint: { far: 0.25, gain: 0.6 },
     spread: 0.25,
     sway: { far: 8, near: 38 },
+    swell: [0.3, 1],
     swayFor: [1.6, 2.6],
     waves: ['~', '~', '-', '~ ', ' ', '~~', ' -', '  '],
     glint: ['=', '-', '~', '-', ' '],
@@ -64,7 +68,7 @@ const HEIGHTS = { top: 16, span: 72 } as const;
  * slants, either way, before its drops lean (a slash to the left, below 0, or to the right); where a shooting star
  * starts (a share across from the side it leaves, percent down), its wait and its flight, seconds, how far it goes
  * across and down, in rem (`meteorFlight`), a phone's sky narrower: it starts nearer its side and flies less far,
- * so it fades in sight; how long the flash on the water lasts, seconds. */
+ * so it fades in sight. */
 const MOTION = {
     drift: 6,
     climb: [-12, 6],
@@ -80,8 +84,7 @@ const MOTION = {
         took: [0.6, 1],
         length: { wide: [10, 18], phone: [6, 10] },
         slant: [2, 6]
-    },
-    splash: 0.7
+    }
 } as const;
 
 /** A shooting star's text, flying right and flying left: its tail behind its head. */
@@ -251,6 +254,7 @@ function paintSky(element: HTMLElement, plan: SkyPlan, screen: Screen): Animatio
  * animations of its rows. */
 function paintSea(element: HTMLElement, plan: SkyPlan, screen: Screen): Animation[] {
     const rows = SEA.rows[screen];
+    const swell = within(Math.random, SEA.swell);
     const moving: Animation[] = [];
     for (let row = 0; row < rows; row++) {
         const near = row / (rows - 1);
@@ -262,7 +266,7 @@ function paintSea(element: HTMLElement, plan: SkyPlan, screen: Screen): Animatio
         line.style.fontSize = `${size.toFixed(1)}px`;
         line.style.opacity = (SEA.faint.far + near * SEA.faint.gain).toFixed(2);
         line.style.letterSpacing = `${(near * SEA.spread).toFixed(2)}em`;
-        const sway = (SEA.sway.far + near * (SEA.sway.near - SEA.sway.far)) * (row % 2 ? 1 : -1);
+        const sway = swell * (SEA.sway.far + near * (SEA.sway.near - SEA.sway.far)) * (row % 2 ? 1 : -1);
         moving.push(
             line.animate([{ translate: '0 0' }, { translate: `${sway.toFixed(1)}px 0` }], {
                 duration: within(Math.random, SEA.swayFor) * 1000,
@@ -320,6 +324,14 @@ function rush(element: HTMLElement, plan: DescentPlan, now: number): Animation[]
     });
 }
 
+/** Has `part` of the page come in as drawn (descent.css), its times shares of the camera's. */
+function comeIn(part: HTMLElement | null, { from, took, aside, down }: PartIn): void {
+    part?.style.setProperty('--in-from', from.toFixed(3));
+    part?.style.setProperty('--in-took', took.toFixed(3));
+    part?.style.setProperty('--in-aside', `${aside.toFixed(2)}rem`);
+    part?.style.setProperty('--in-down', `${down.toFixed(2)}rem`);
+}
+
 /** The descent's parts in the tank (index.html), or undefined when one is missing. */
 function descentParts(tank: HTMLElement) {
     return partsIn(tank, {
@@ -354,30 +366,31 @@ export function startDescent(
     const started = typeof camera?.currentTime === 'number' ? camera.currentTime / 1000 : 0;
     const born = performance.now() / 1000 - started;
     const now = () => performance.now() / 1000 - born;
-    // On its way down already by its own numbers or the drawn ones, the camera keeps the numbers it started with;
-    // under already, nothing is left to play
-    const drawn = started > Math.min(plan.start, DESCENT.unset.start) ? unsetCamera(plan) : plan;
+    // On its way down already, the camera keeps the numbers it started with; under already, nothing is left to play
+    const drawn = playedFrom(plan, started);
     if (started >= drawn.start + drawn.sink) return still();
     tank.dataset['phase'] = sky.phase;
-    if (drawn === plan) {
-        // Its height only before its first frame: once shown, the sky would jump
-        if (!camera || camera.pending) tank.style.setProperty('--dive', `${(plan.above * 100).toFixed(1)}svh`);
+    if (!isUnderWay(started)) {
         // On the body, for the bar too (descent.css)
-        document.body.style.setProperty('--sink', seconds(plan.sink));
-        document.body.style.setProperty('--sink-from', seconds(plan.start));
+        document.body.style.setProperty('--sink', seconds(drawn.sink));
+        document.body.style.setProperty('--sink-from', seconds(drawn.start));
+        comeIn(tank.querySelector('.intro'), drawn.parts.words);
+        comeIn(tank.querySelector('.intro-fish'), drawn.parts.buttons);
+        comeIn(document.querySelector('.bar'), drawn.parts.bar);
     }
+    parts.splash.style.setProperty('--across', `${(drawn.flash.across * 100).toFixed(0)}%`);
     const moving = [
         ...paintSky(parts.sky, sky, screen),
         ...paintSea(parts.sea, sky, screen),
         ...rush(parts.bubbles, drawn, started),
-        parts.splash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], {
-            duration: MOTION.splash * 1000,
+        parts.splash.animate([{ opacity: 0 }, { opacity: drawn.flash.bright, offset: 0.15 }, { opacity: 0 }], {
+            duration: drawn.flash.took * 1000,
             delay: (drawn.plunge - started) * 1000,
             easing: 'ease-out',
             fill: 'both'
         })
     ];
-    // As high as the sky shows, read once its height is set
+    // As high as the sky shows
     const skyHeight = parts.sky.clientHeight;
     let done = false;
     let early = false;
@@ -420,6 +433,7 @@ export function startDescent(
     return {
         plungeIn: () => (early ? undefined : Math.max(drawn.plunge - now(), 0)),
         sky: (inSeconds) => (done || now() + inSeconds >= drawn.start + drawn.sink ? 0 : skyHeight),
+        cast: drawn.cast,
         arrived: under.promise,
         land
     };
