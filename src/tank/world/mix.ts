@@ -9,7 +9,8 @@ import type { Random } from './chance.ts';
  * pixels. */
 export type Style = 'ascii' | 'pixel' | 'facets' | 'mixed';
 
-/** What a bubble or a crumb of food comes in, wherever it is drawn: the tank, the page's arrival, a fish's picture. */
+/** What a small thing comes in, wherever it is drawn: a bubble or a crumb of food in the tank, the page's arrival or a
+ * fish's picture, a piece of the sky, the sea, the surface and what falls on it. */
 export const MOTIF_STYLES = ['ascii', 'pixel', 'facets'] as const satisfies readonly Style[];
 export type MotifStyle = (typeof MOTIF_STYLES)[number];
 

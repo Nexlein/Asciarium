@@ -52,5 +52,16 @@ describe('the decor’s motion', () => {
             expect(far.duration).toBeGreaterThan(near.duration);
             expect(Math.abs(near.drift)).toBeLessThanOrEqual(20);
         }
+        // Large and small, clear and faint
+        const falls = Array.from({ length: 200 }, (_, seed) => fallOf(seeded(seed), false, height));
+        for (const [part, least, most] of [
+            ['size', 0.75, 1.3],
+            ['clear', 0.55, 1]
+        ] as const) {
+            const values = falls.map((fall) => fall[part]);
+            expect(Math.min(...values)).toBeGreaterThanOrEqual(least);
+            expect(Math.max(...values)).toBeLessThanOrEqual(most);
+            expect(Math.max(...values) - Math.min(...values)).toBeGreaterThan(0.8 * (most - least));
+        }
     });
 });

@@ -2,34 +2,38 @@
 // the weather and the pieces drawn (src/tank/world/sky.ts). Painted: e2e/tank-descent.spec.ts.
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
-import { mixOf } from './mix.ts';
+import { MOTIF_STYLES, mixOf } from './mix.ts';
 import type { Season } from './season.ts';
 import {
+    LOOKS,
     PHASE_START,
     PHONE_SHARE,
     RARE_CHANCE,
     SKY,
     WEATHER,
     bodyAt,
-    cloudText,
     drawRare,
     drawWeather,
     moonAge,
     phaseAt,
     planSky
 } from './sky.ts';
-import type { SkyPlan, Weather } from './sky.ts';
+import type { Look, SkyPlan, Weather } from './sky.ts';
 
 /** A local time on a day of December, the 13th unless told, at `hours` (and minutes after the point). */
 function at(hours: number, day = 13): Date {
     return new Date(2026, 11, day, Math.floor(hours), Math.round((hours % 1) * 60));
 }
 
-/** Plans drawn on many visits at this hour, on this screen. */
-function plans(hours: number, screen: 'wide' | 'phone' = 'wide', visits = 600, southern = false): SkyPlan[] {
+/** How wide each screen is, in pixels. */
+const WIDTHS = { wide: 1440, phone: 390, desk: 2560 };
+
+/** Plans drawn on many visits at this hour, on this screen: a computer's, a phone's or a very wide one's. */
+function plans(hours: number, kind: keyof typeof WIDTHS = 'wide', visits = 600, southern = false): SkyPlan[] {
     const random = seeded(11);
+    const screen = kind === 'phone' ? 'phone' : 'wide';
     return Array.from({ length: visits }, (_, visit) =>
-        planSky(at(hours), random, { screen, southern, mix: mixOf(visit) })
+        planSky(at(hours), random, { screen, wide: WIDTHS[kind], southern, mix: mixOf(visit) })
     );
 }
 
@@ -107,7 +111,7 @@ function snows(date: Date, southern: boolean): number {
     const random = seeded(7);
     const drawn = Array.from(
         { length: 1500 },
-        () => planSky(date, random, { screen: 'wide', southern, mix: MIX }).weather
+        () => planSky(date, random, { screen: 'wide', wide: WIDTHS.wide, southern, mix: MIX }).weather
     );
     return drawn.filter((weather) => weather === 'snow').length / drawn.length;
 }
@@ -152,20 +156,6 @@ describe('drawRare', () => {
 
     it('is rare', () => {
         expect(drawRare(() => RARE_CHANCE, 'night', 'clear')).toBeUndefined();
-    });
-});
-
-describe('cloudText', () => {
-    it('draws a closed cloud of as many humps, its lines about as long', () => {
-        const random = seeded(5);
-        for (let bumps = 1; bumps <= 6; bumps++) {
-            const [top, middle, bottom] = cloudText(random, bumps).split('\n') as [string, string, string];
-            expect(top.match(/\.-+\./g)).toHaveLength(bumps);
-            expect(middle).toMatch(/^\( +\)$/);
-            expect(bottom).toMatch(/^ `-+'$/);
-            expect(Math.abs(middle.length - top.length)).toBeLessThanOrEqual(1);
-            expect(bottom.length).toBe(top.length);
-        }
     });
 });
 
@@ -281,6 +271,58 @@ describe('planSky', () => {
                 expect(Math.abs(piece.drift)).toBeLessThanOrEqual(SKY.fly[1]);
             }
         }
+    });
+
+    it('has no star under a grey sky, and four constellations at most on a usual screen', () => {
+        for (const { weather, stars, constellations } of plans(23)) {
+            if (GREY.has(weather)) expect([stars, constellations]).toEqual([[], undefined]);
+            expect(constellations?.count ?? 0).toBeLessThanOrEqual(4);
+        }
+    });
+
+    it('raises the sun and the moon more or less high, never over the top of their way', () => {
+        for (const hours of [12, 23]) {
+            const heights = plans(hours).map(({ body }) => body.up);
+            const { up } = bodyAt(hours);
+            expect(Math.max(...heights)).toBeLessThanOrEqual(up);
+            expect(Math.max(...heights)).toBeGreaterThan(0.98 * up);
+            expect(Math.min(...heights)).toBeLessThan(0.72 * up);
+            expect(Math.min(...heights)).toBeGreaterThanOrEqual(0.7 * up);
+        }
+    });
+
+    it('draws each thing its own look: every style, larger or smaller, clearer or fainter, within its ranges', () => {
+        const all = [...plans(12, 'wide', 2000), ...plans(23, 'wide', 2000)];
+        const looks: Record<keyof typeof LOOKS, Look[]> = {
+            sun: all.flatMap(({ body }) => (body.kind === 'sun' ? [body] : [])),
+            moon: all.flatMap(({ body }) => (body.kind === 'moon' ? [body] : [])),
+            cloud: all.flatMap(({ clouds }) => clouds),
+            bird: all.flatMap(({ birds }) => birds),
+            rain: all.flatMap(({ fall }) => (fall?.kind === 'rain' ? fall.pieces : [])),
+            snow: all.flatMap(({ fall }) => (fall?.kind === 'snow' ? fall.pieces : [])),
+            rainbow: all.flatMap(({ rare }) => (rare?.kind === 'rainbow' ? [rare] : [])),
+            'shooting-star': all.flatMap(({ rare }) => (rare?.kind === 'shooting-star' ? [rare] : []))
+        };
+        for (const [kind, drawn] of Object.entries(looks) as [keyof typeof LOOKS, Look[]][]) {
+            for (const style of MOTIF_STYLES) {
+                const share = drawn.filter((look) => look.style === style).length / drawn.length;
+                expect(share, `${kind} ${style}`).toBeGreaterThan(0.15);
+            }
+            for (const part of ['size', 'clear'] as const) {
+                const [least, most] = LOOKS[kind][part];
+                const values = drawn.map((look) => look[part]);
+                expect(Math.min(...values), kind).toBeGreaterThanOrEqual(least);
+                expect(Math.max(...values), kind).toBeLessThanOrEqual(most);
+                expect(Math.max(...values) - Math.min(...values), kind).toBeGreaterThan(0.75 * (most - least));
+            }
+        }
+        for (const style of MOTIF_STYLES)
+            expect(all.filter(({ sea }) => sea === style).length / all.length).toBeGreaterThan(0.25);
+    });
+
+    it('puts more of everything in a very wide sky, up to its most', () => {
+        const ratio = pieces(plans(23, 'desk')) / pieces(plans(23));
+        expect(Math.abs(ratio - 1.7)).toBeLessThan(0.15);
     });
 
     it("puts fewer clouds, stars, drops and flakes in a phone's narrower sky", () => {

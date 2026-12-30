@@ -4,7 +4,7 @@
 // by the visit's mix, as each of their stars is. In pixels, across and down. Pure: constellations-view.ts paints them.
 import { between, drawCount, drawUpTo, within } from './chance.ts';
 import type { Random, Range } from './chance.ts';
-import { GLYPHS } from './glyphs.ts';
+import { GLYPHS, glyph } from './glyphs.ts';
 import { MOTIF_STYLES, styleOf } from './mix.ts';
 import type { Mix, MotifStyle } from './mix.ts';
 import { ATLAS } from './star-atlas.ts';
@@ -19,38 +19,47 @@ interface Figure {
     lights: readonly number[];
 }
 
-/** A constellation where it is in the sky, from its left and its top: its size; its lines, rows of characters or a
- * path to fill, by their style; and its stars, their middles from its own left and top. */
+/** A constellation's lines, by their style: a character, how large it is and the middle of each; or a path to fill. */
+export type Lines =
+    | { style: 'ascii'; dot: string; size: number; middles: Place[] }
+    | { style: Exclude<MotifStyle, 'ascii'>; path: string };
+
+/** A constellation where it is in the sky, from its left and its top: its size; its lines; and its stars, their middles
+ * from its own left and top. */
 export interface Constellation {
     left: number;
     top: number;
     wide: number;
     high: number;
-    style: MotifStyle;
-    lines: string;
+    lines: Lines;
     stars: (Star & { x: number; y: number })[];
 }
 
-/** A character of the sky, in pixels (.descent-sky in src/styles/descent.css): the grid the lines in characters are
- * written on. */
-export const CELL = { wide: 9, high: 15.75 } as const;
-
-/** The sky's share for each constellation: at least so wide, so a narrow sky shows fewer; none in one lower than
- * `low`; from the top, over the horizon's haze, a share of its height; so large at most; and so far from its edges,
- * for the stars on its own (the widest: STAR in stars.ts). In pixels. */
-const PART = { least: 170, low: 80, over: 0.84, most: { wide: 400, high: 230 }, edge: 9 } as const;
+/** The sky's part for each constellation, in pixels: at least so wide, so a narrow sky shows fewer, and as much wider
+ * than another as `uneven`; from the top, over the horizon's haze, a share of the sky's height, none where that is
+ * lower than `low`; so large at most in a sky as wide as `usual`, more in a wider one; and so far from its edges, for
+ * the stars on its own (the widest: STAR in stars.ts). */
+const PART = {
+    least: 170,
+    uneven: [0.2, 1],
+    over: 0.84,
+    low: 80,
+    most: { wide: 400, high: 230 },
+    usual: 1440,
+    edge: 9
+} as const;
 
 /** An invented one: how many stars; how far each is from the one before it, in pixels at the least, and at the most a
- * share of what would fill its room; how even its steps are; how far its way turns at each star at most, either way,
- * in radians, and how often it starts again from an earlier star, a branch, both drawn once for each constellation;
- * how near two stars, or a star and a line of others, may be, a share of a step and in pixels; how often the last
- * joins an earlier one, a loop, and from how far, in steps; how many times a star is tried before the constellation
- * goes without; how much fainter stars outnumber bright ones (the power a draw is raised to). */
+ * share of what would fill its room; how even its steps are; how far its way tries to turn at each star at most, either
+ * way, in radians, and how often it starts again from an earlier star, a branch, both drawn once for each; how near two
+ * stars, or a star and a line of others, may be, a share of a step and in pixels; how often the last tries to join an
+ * earlier one, a loop, and from how far, in steps; how many times a star is tried before the constellation goes
+ * without; how much fainter stars outnumber bright ones (the power a draw is raised to). */
 export const INVENTED = {
     stars: [4, 20],
     step: { least: 17, fill: 0.72 },
     even: [0.7, 1.4],
-    turn: [0.4, 1.8],
+    turn: [0.15, 1.8],
     branch: [0, 0.5],
     apart: 0.65,
     aside: 8,
@@ -60,12 +69,12 @@ export const INVENTED = {
     faint: [0.5, 2.2]
 } as const;
 
-/** How often a constellation is a real one; and how long its lines are on average, in pixels: a small one, or as large
- * as its part of the sky lets it, though one of two stars does not cross the whole of it. */
-export const REAL_CHANCE = 0.35;
+/** How often a constellation is a real one; and how long its lines are on average, in pixels, from a small one to a
+ * large one, as far as its part of the sky lets it: one of two stars does not cross the whole of it. */
+const REAL_CHANCE = 0.35;
 const LONG = [14, 80] as const;
-/** The magnitude of the faintest star of the atlas's light, and how many brighter the brightest is. */
-const MAGNITUDES = { faintest: 6, span: 7.5 } as const;
+/** The magnitude that gives no light, and how many brighter gives all of it: the atlas's stars are between. */
+const MAGNITUDES = { dark: 6, span: 7.5 } as const;
 
 /** Places turned round (0, 0) by an angle, in radians. */
 const turned = (places: readonly Place[], angle: number): Place[] =>
@@ -81,7 +90,7 @@ function boxOf(places: readonly Place[]): { left: number; top: number; wide: num
 const RADIANS = Math.PI / 180;
 
 /** Stars as the eye sees them round their middle, north up and east to the left, flat as a picture (the stereographic
- * projection, which keeps the shape of the longest, a third of the way round the sky), in any unit. */
+ * projection, which keeps the shape of the longest, a quarter of the way round the sky), in any unit. */
 export function seen({ stars }: Asterism): Place[] {
     const angles = stars.map(({ ascension, declination }) => [ascension * RADIANS, declination * RADIANS] as const);
     // The middle as a direction, not a mean of numbers: some have stars on either side of 0 hours
@@ -118,9 +127,7 @@ export function real(random: Random, asterism: Asterism, room: Room): Figure {
     return {
         places: places.map(([x, y]) => [x * size, y * size]),
         links,
-        lights: stars.map(({ magnitude }) =>
-            Math.min(Math.max((MAGNITUDES.faintest - magnitude) / MAGNITUDES.span, 0), 1)
-        )
+        lights: stars.map(({ magnitude }) => (MAGNITUDES.dark - magnitude) / MAGNITUDES.span)
     };
 }
 
@@ -173,7 +180,8 @@ export function invented(random: Random, room: Room): Figure {
         for (let left = tries; left > 0; left--) {
             // Shut in where it is, it goes on from another star
             const isBranch = random() < branch || left < tries / 2;
-            const from = isBranch ? drawUpTo(random, places.length - 1) : places.length - 1;
+            const last = places.length - 1;
+            const from = isBranch && last > 0 ? drawUpTo(random, last - 1) : last;
             const way = heading + between(random, -turn, turn);
             const far = stride * within(random, even);
             const [x, y] = places[from]!;
@@ -190,10 +198,10 @@ export function invented(random: Random, room: Room): Figure {
         }
     if (random() < loop) {
         const last = places.length - 1;
-        const joined = new Set(links.flatMap(([a, b]) => (a === last ? [b] : b === last ? [a] : [])));
+        const before = links.at(-1)?.[0];
         const other = places.findIndex(
             (star, at) =>
-                at !== last && !joined.has(at) && apart(star, places[last]!) <= near * stride && isClear(last, star)
+                at !== last && at !== before && apart(star, places[last]!) <= near * stride && isClear(last, star)
         );
         if (other >= 0) links.push([last, other]);
     }
@@ -202,10 +210,10 @@ export function invented(random: Random, room: Room): Figure {
 }
 
 /** How a line is drawn, in each style: how far apart the middles of its dots or dashes are, in pixels; how long a dash
- * is, a share of that, and how thick, in pixels: a character is as long and as thick as it is; and how clear of a star
- * they keep. A pixel of a line is one of its style's (PIXEL in src/tank/pixel-art/rows.ts). */
+ * is, a share of that; how thick, in pixels, or how large a dot's character is; and how clear of a star they keep. A
+ * pixel of a line is one of its style's (PIXEL in src/tank/pixel-art/rows.ts). */
 const DASHES: Record<MotifStyle, { every: Range; long: Range; thick: Range }> = {
-    ascii: { every: [9.5, 15], long: [0, 0], thick: [0, 0] },
+    ascii: { every: [6, 15], long: [0, 0], thick: [9, 15] },
     pixel: { every: [5, 11], long: [0, 0], thick: [2, 2] },
     facets: { every: [7, 26], long: [0.45, 0.85], thick: [1.1, 2.4] }
 };
@@ -244,18 +252,6 @@ function dashesOf(
     });
 }
 
-/** The dashes in characters: each a dot as high in its character as the line passes there. */
-function inCharacters(dashes: readonly Dash[], { wide, high }: Room): string {
-    const [columns, rows] = [Math.ceil(wide / CELL.wide), Math.ceil(high / CELL.high)];
-    const grid = Array.from({ length: rows }, () => Array.from({ length: columns }, () => ' '));
-    for (const { middle } of dashes) {
-        const down = middle[1] / CELL.high;
-        const row = Math.floor(down);
-        grid[row]![Math.floor(middle[0] / CELL.wide)] = GLYPHS.starline[Math.floor((down - row) * 3)]!;
-    }
-    return grid.map((row) => row.join('').trimEnd()).join('\n');
-}
-
 const fixed = (value: number) => Number(value.toFixed(1));
 
 /** A dash in pixels: a square on their grid. */
@@ -274,8 +270,8 @@ function sliver({ middle: [x, y], half: [across, down] }: Dash, thick: number): 
     return `M${corners.map((corner) => corner.map(fixed).join(' ')).join('L')}z`;
 }
 
-/** How wide a star may be, a share of how far the nearest one is: none hides another, nor the line between them; the
- * two of a pair, though, as wide as the faintest: the eye takes them for one. */
+/** How much of the way between two stars the two may cover, half of each: none hides another, both made smaller alike,
+ * so the brighter stays the larger; two closer still are as wide as the faintest. */
 const ROOMY = 0.5;
 
 /** A figure as it is drawn: its stars, its lines in the style it draws, its box a little wider all round, for the
@@ -284,15 +280,14 @@ function dressed(random: Random, mix: Mix, { places, links, lights }: Figure): O
     const { left, top, wide, high } = boxOf(places);
     const box = { wide: wide + 2 * PART.edge, high: high + 2 * PART.edge };
     const put = places.map(([x, y]): Place => [x - left + PART.edge, y - top + PART.edge]);
-    const stars = put.map((place, at) => {
-        const star = drawStar(random, mix, lights[at]!, 'joined');
-        const nearest = Math.min(...put.map((other, each) => (each === at ? Infinity : apart(place, other))));
-        return Object.assign(star, {
-            x: place[0],
-            y: place[1],
-            size: Math.min(star.size, Math.max(ROOMY * nearest, STAR.size.loose[0]))
-        });
+    const drawn = lights.map((light) => drawStar(random, mix, light, 'joined'));
+    const fits = drawn.map(({ size }, at) => {
+        const near = drawn.map((other, each) =>
+            each === at ? 1 : (ROOMY * apart(put[at]!, put[each]!)) / ((size + other.size) / 2)
+        );
+        return Math.max(size * Math.min(1, ...near), STAR.size.loose[0]);
     });
+    const stars = drawn.map((star, at) => Object.assign(star, { x: put[at]![0], y: put[at]![1], size: fits[at]! }));
     const style = styleOf(mix, random, MOTIF_STYLES);
     const every = within(random, DASHES[style].every);
     const dashes = dashesOf(
@@ -303,11 +298,14 @@ function dressed(random: Random, mix: Mix, { places, links, lights }: Figure): O
         every * within(random, DASHES[style].long)
     );
     const thick = within(random, DASHES[style].thick);
-    const lines =
+    const lines: Lines =
         style === 'ascii'
-            ? inCharacters(dashes, box)
-            : dashes.map((dash) => (style === 'pixel' ? square(dash, thick) : sliver(dash, thick))).join('');
-    return { ...box, style, lines, stars };
+            ? { style, dot: glyph(random, GLYPHS.starline), size: thick, middles: dashes.map(({ middle }) => middle) }
+            : {
+                  style,
+                  path: dashes.map((dash) => (style === 'pixel' ? square(dash, thick) : sliver(dash, thick))).join('')
+              };
+    return { ...box, lines, stars };
 }
 
 /** At most `count` constellations in a sky of this size, in pixels, side by side: invented, or now and then a real one,
@@ -316,22 +314,28 @@ export function constellations(random: Random, count: number, sky: Room, mix: Mi
     const high = sky.high * PART.over;
     if (high < PART.low) return [];
     const parts = Math.min(count, Math.max(1, Math.floor(sky.wide / PART.least)));
-    const part = sky.wide / parts;
-    const room = {
-        wide: Math.min(part - 2 * PART.edge, PART.most.wide),
-        high: Math.min(high - 2 * PART.edge, PART.most.high)
-    };
+    const larger = Math.max(sky.wide / PART.usual, 1);
+    // Each as wide as the least, and its own share of the rest
+    const shares = Array.from({ length: parts }, () => within(random, PART.uneven));
+    const rest = (sky.wide - parts * PART.least) / shares.reduce((sum, share) => sum + share, 0);
     const left = [...ATLAS];
-    return Array.from({ length: parts }, (_, at) => {
+    let from = 0;
+    return shares.map((share) => {
+        const part = PART.least + share * rest;
+        const room = {
+            wide: Math.min(part - 2 * PART.edge, PART.most.wide * larger),
+            high: Math.min(high - 2 * PART.edge, PART.most.high * larger)
+        };
         const isReal = random() < REAL_CHANCE;
         const figure = isReal
             ? real(random, left.splice(drawUpTo(random, left.length - 1), 1)[0]!, room)
             : invented(random, room);
         const drawn = dressed(random, mix, figure);
-        return {
-            ...drawn,
-            left: at * part + random() * (part - drawn.wide),
+        const place = {
+            left: from + random() * (part - drawn.wide),
             top: random() * (high - drawn.high)
         };
+        from += part;
+        return Object.assign(drawn, place);
     });
 }

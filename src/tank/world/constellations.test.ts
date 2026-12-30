@@ -3,12 +3,11 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
 import type { Random } from './chance.ts';
-import { CELL, INVENTED, REAL_CHANCE, constellations, invented, real, seen } from './constellations.ts';
+import { INVENTED, constellations, invented, real, seen } from './constellations.ts';
 import type { Constellation } from './constellations.ts';
 import { ASCII_ONLY, MOTIF_STYLES, mixOf } from './mix.ts';
 import type { Mix, MotifStyle } from './mix.ts';
 import { ATLAS } from './star-atlas.ts';
-import { STAR } from './stars.ts';
 import type { Place } from './stars.ts';
 
 /** A computer's sky, a wide phone's and a narrow one's, in pixels. */
@@ -29,15 +28,15 @@ const ONLY: Record<MotifStyle, Mix> = {
     facets: { ...ASCII_ONLY, ascii: 0, facets: 1 }
 };
 
-/** These draws first, then this seed's: the first says whether the first constellation is a real one, the second
- * which. */
+/** These draws first, then this seed's: the first says how wide the first constellation's part of the sky is, where
+ * there is one alone, the second whether it is a real one, the third which. */
 function after(draws: readonly number[], seed: number): Random {
     const random = seeded(seed);
     const left = [...draws];
     return () => left.shift() ?? random();
 }
 /** The draws that make the first constellation this one of the atlas. */
-const which = (at: number) => [0, (at + 0.5) / ATLAS.length];
+const which = (at: number) => [0.5, 0, (at + 0.5) / ATLAS.length];
 const placeOf = (name: string) => ATLAS.findIndex((each) => each.name === name);
 const known = (name: string) => ATLAS[placeOf(name)]!;
 
@@ -83,22 +82,16 @@ function aside([x, y]: Place, [a, b]: Place, [c, d]: Place): number {
 const turning = ([a, b]: Place, [c, d]: Place, [e, f]: Place) => Math.sign((c - a) * (f - b) - (d - b) * (e - a));
 
 /** The middle of each dash of a constellation's lines. */
-function dashesOf({ style, lines }: Constellation): Place[] {
-    if (style === 'ascii')
-        return lines
-            .split('\n')
-            .flatMap((row, down) =>
-                Array.from(row, (dot, across): Place[] =>
-                    dot === ' ' ? [] : [[(across + 0.5) * CELL.wide, (down + 0.5) * CELL.high]]
-                ).flat()
-            );
-    return lines
+const pathOf = ({ lines }: Constellation) => (lines.style === 'ascii' ? '' : lines.path);
+function dashesOf({ lines }: Constellation): Place[] {
+    if (lines.style === 'ascii') return lines.middles;
+    return lines.path
         .split('z')
         .filter(Boolean)
         .map((path): Place => {
             const numbers = Array.from(path.matchAll(/-?\d+(?:\.\d+)?/g), Number);
             // A square starts at its corner, then says its side; a sliver is its four corners
-            if (style === 'pixel') return [numbers[0]! + numbers[2]! / 2, numbers[1]! + numbers[2]! / 2];
+            if (lines.style === 'pixel') return [numbers[0]! + numbers[2]! / 2, numbers[1]! + numbers[2]! / 2];
             const [xs, ys] = [0, 1].map((from) => numbers.filter((_, at) => at % 2 === from));
             return [xs!.reduce((a, b) => a + b, 0) / 4, ys!.reduce((a, b) => a + b, 0) / 4];
         });
@@ -110,11 +103,12 @@ describe('constellations', () => {
             for (const seed of SEEDS) {
                 const drawn = constellations(seeded(seed), 4, sky, mixOf(seed));
                 expect(drawn).toHaveLength(Math.min(4, Math.max(1, Math.floor(sky.wide / 170))));
-                let right = 0;
+                // To a rounding: a figure may take all the height there is
+                let right = -1e-9;
                 for (const { left, top, wide, high, stars } of drawn) {
                     expect(left).toBeGreaterThanOrEqual(right);
                     right = left + wide;
-                    expect(top).toBeGreaterThanOrEqual(0);
+                    expect(top).toBeGreaterThanOrEqual(-1e-9);
                     expect(top + high).toBeLessThanOrEqual(sky.high * 0.85);
                     for (const { x, y, size } of stars) {
                         expect(Math.min(x, y)).toBeGreaterThanOrEqual(size / 2);
@@ -122,8 +116,19 @@ describe('constellations', () => {
                         expect(y + size / 2).toBeLessThanOrEqual(high);
                     }
                 }
-                expect(right).toBeLessThanOrEqual(sky.wide);
+                expect(right).toBeLessThanOrEqual(sky.wide + 1e-9);
             }
+    });
+
+    it('gives them more room in a very wide sky, and one more room than another', () => {
+        const widest = (sky: (typeof SKIES)[number]) =>
+            Math.max(
+                ...SEEDS.flatMap((seed) => constellations(seeded(seed), 4, sky, ASCII_ONLY)).map(({ wide }) => wide)
+            );
+        expect(widest({ wide: 2560, high: 600 })).toBeGreaterThan(1.3 * widest({ wide: 1280, high: 600 }));
+        // Side by side in equal parts, none would start past the first half of its own
+        const second = SEEDS.map((seed) => constellations(seeded(seed), 2, SKIES[0]!, ASCII_ONLY)[1]!.left);
+        expect(Math.min(...second)).toBeLessThan(SKIES[0]!.wide * 0.45);
     });
 
     it('draws none in a sky too low for one', () => {
@@ -133,7 +138,7 @@ describe('constellations', () => {
 
     it('draws a real one now and then, each of the 88 in its turn', () => {
         const drawn = SEEDS.flatMap((seed) => constellations(seeded(seed), 4, SKIES[0]!, ASCII_ONLY));
-        expect(Math.abs(drawn.filter(isReal).length / drawn.length - REAL_CHANCE)).toBeLessThan(0.05);
+        expect(Math.abs(drawn.filter(isReal).length / drawn.length - 0.35)).toBeLessThan(0.05);
         for (const [at, { name }] of ATLAS.entries()) {
             const [first] = constellations(after(which(at), at), 1, SKIES[0]!, ASCII_ONLY);
             expect(isSame(shape(starsOf(first!)), SHAPES[at]!), name).toBe(true);
@@ -149,9 +154,9 @@ describe('constellations', () => {
     it('draws another one each time: its stars, its lines, its size, its place and its style', () => {
         const drawn = SEEDS.map((seed) => constellations(seeded(seed), 1, SKIES[0]!, mixOf(seed))[0]!);
         for (const part of ['left', 'top', 'wide', 'high', 'lines'] as const)
-            expect(new Set(drawn.map((each) => each[part])).size, part).toBe(drawn.length);
+            expect(new Set(drawn.map((each) => JSON.stringify(each[part]))).size, part).toBe(drawn.length);
         for (const style of MOTIF_STYLES) {
-            expect(drawn.filter((each) => each.style === style).length).toBeGreaterThan(SEEDS.length / 6);
+            expect(drawn.filter((each) => each.lines.style === style).length).toBeGreaterThan(SEEDS.length / 6);
             expect(drawn.some(({ stars }) => new Set(stars.map((star) => star.style)).size === 3)).toBe(true);
         }
         // From a small one to one five times as wide
@@ -166,14 +171,62 @@ describe('constellations', () => {
             const places = starsOf(one!);
             const joined = ATLAS[at]!.links.map(([from, to]) => [places[from]!, places[to]!] as const);
             const dashes = dashesOf(one!);
-            expect(one!.style).toBe(style);
-            // Within a character of a line, or a pixel or two
-            const [off, wide] = style === 'ascii' ? [9.1, 25] : [2, 4];
-            for (const dash of dashes) expect(Math.min(...joined.map(([a, b]) => aside(dash, a, b)))).toBeLessThan(off);
+            expect(one!.lines.style).toBe(style);
+            // On a line, or a pixel off it
+            for (const dash of dashes) expect(Math.min(...joined.map(([a, b]) => aside(dash, a, b)))).toBeLessThan(2);
             // Two stars far enough apart always have some of it between them
             for (const [a, b] of joined.filter(([from, to]) => far(from, to) > 24))
-                expect(Math.min(...dashes.map((dash) => aside(dash, a, b)))).toBeLessThan(wide);
+                expect(Math.min(...dashes.map((dash) => aside(dash, a, b)))).toBeLessThan(2);
         }
+    });
+
+    it.each(MOTIF_STYLES)(
+        'fills a line from one star to the other, its dashes evenly apart, near or far: %s',
+        (style) => {
+            const gaps = SEEDS.slice(0, 80).map((seed) => {
+                // The Lesser Dog: two stars, one line
+                const [dog] = constellations(after(which(placeOf('CMi')), seed), 1, SKIES[0]!, ONLY[style]);
+                const [from, to] = dog!.stars.map(({ x, y, size }) => ({ size, at: [x, y] as const }));
+                const dashes = dashesOf(dog!);
+                const apart = dashes.slice(1).map((dash, at) => far(dash, dashes[at]!));
+                const free = far(from!.at, to!.at) - (from!.size + to!.size) / 2;
+                if (apart.length === 0) return 0;
+                const every = apart.reduce((sum, each) => sum + each, 0) / apart.length;
+                for (const each of apart) expect(Math.abs(each - every)).toBeLessThan(3);
+                expect(dashes.length * every).toBeGreaterThan(free - 2 * every - 6);
+                expect(dashes.length * every).toBeLessThan(free + every);
+                return every;
+            });
+            const some = gaps.filter((gap) => gap > 0);
+            expect(some.length).toBeGreaterThan(20);
+            expect(Math.max(...some)).toBeGreaterThan(1.6 * Math.min(...some));
+        }
+    );
+
+    it('draws a dash closed: a square in pixels, a sliver along its line in low poly', () => {
+        for (const seed of SEEDS.slice(0, 40)) {
+            const [pixel, facets] = (['pixel', 'facets'] as const).map(
+                (style) => constellations(after(which(placeOf('CMi')), seed), 1, SKIES[0]!, ONLY[style])[0]!
+            );
+            expect(pathOf(pixel!)).toMatch(/^(M\d+ \d+h2v2h-2z)+$/);
+            const [a, b] = starsOf(facets!) as [Place, Place];
+            for (const path of pathOf(facets!).split('z').filter(Boolean)) {
+                const [x, y, , , u, v] = Array.from(path.matchAll(/-?\d+(?:\.\d+)?/g), Number);
+                const [dash, line] = [[u! - x!, v! - y!] as const, [b[0] - a[0], b[1] - a[1]] as const];
+                const turn = (dash[0] * line[1] - dash[1] * line[0]) / Math.hypot(...dash) / Math.hypot(...line);
+                expect(Math.abs(turn)).toBeLessThan(0.1);
+            }
+        }
+    });
+
+    it('has each star as large as it is bright: Sirius the largest of its own', () => {
+        const at = placeOf('CMa');
+        const dogs = SEEDS.map((seed) => constellations(after(which(at), seed), 1, SKIES[0]!, mixOf(seed))[0]!);
+        const mean = (star: number) => dogs.reduce((sum, { stars }) => sum + stars[star]!.size, 0) / dogs.length;
+        const { stars } = ATLAS[at]!;
+        const order = stars.map((_, star) => star).toSorted((a, b) => stars[a]!.magnitude - stars[b]!.magnitude);
+        expect(stars[order[0]!]!.magnitude).toBeLessThan(-1);
+        for (const star of order.slice(1)) expect(mean(order[0]!)).toBeGreaterThan(1.2 * mean(star));
     });
 
     it('hides no star behind another, but one of a double star, both as faint as can be', () => {
@@ -182,8 +235,9 @@ describe('constellations', () => {
                 for (const [at, one] of stars.entries())
                     for (const other of stars.slice(at + 1)) {
                         const apart = far([one.x, one.y], [other.x, other.y]);
-                        if (apart > 2 * STAR.size.loose[0]) expect((one.size + other.size) / 2).toBeLessThan(apart);
-                        else expect(Math.max(one.size, other.size)).toBeLessThanOrEqual(STAR.size.loose[0]);
+                        // From one's middle to the other's, half of each at most
+                        if (apart > 2) expect((one.size + other.size) / 2).toBeLessThanOrEqual(apart + 1e-9);
+                        else expect(Math.max(one.size, other.size)).toBeLessThanOrEqual(2);
                     }
     });
 });
@@ -195,9 +249,8 @@ describe('invented', () => {
     const share = (is: (figure: Drawn) => boolean) => figures.filter(is).length / figures.length;
 
     it('has from four to twenty stars, each number now and then', () => {
-        const [least, most] = INVENTED.stars;
         const counts = figures.map(({ places }) => places.length);
-        expect(new Set(counts)).toEqual(new Set(Array.from({ length: most - least + 1 }, (_, at) => least + at)));
+        expect(new Set(counts)).toEqual(new Set(Array.from({ length: 17 }, (_, at) => 4 + at)));
         // Room enough for them all: as many of ten or more as the draw gives
         expect(counts.filter((count) => count > 12).length / counts.length).toBeGreaterThan(0.38);
     });
@@ -234,10 +287,28 @@ describe('invented', () => {
         }
         const loops = share(({ places, links }) => links.length === places.length);
         const branches = share(({ links }) => links.some(([from, to], at) => at > 0 && from < to - 1));
-        for (const some of [loops, branches]) {
-            expect(some).toBeGreaterThan(0.05);
-            expect(some).toBeLessThan(0.95);
-        }
+        expect(loops).toBeGreaterThan(0.08);
+        expect(loops).toBeLessThan(0.4);
+        expect(branches).toBeGreaterThan(0.3);
+        expect(branches).toBeLessThan(0.95);
+    });
+
+    it('goes straight on or winds, some stars bright and some faint, more or fewer of them from one to another', () => {
+        // The middle one of its turns, each way as much, in radians: with one turn for all of them, hardly any would be
+        // under 0.3
+        const turns = figures
+            .filter(({ places }) => places.length >= 12)
+            .map(({ places }) => {
+                const ways = places.slice(1).map(([x, y], at) => Math.atan2(y - places[at]![1], x - places[at]![0]));
+                const each = ways.slice(1).map((way, at) => 2 * Math.abs(Math.asin(Math.sin((way - ways[at]!) / 2))));
+                return each.toSorted((a, b) => a - b)[Math.floor(each.length / 2)]!;
+            });
+        expect(turns.filter((turn) => turn < 0.3).length / turns.length).toBeGreaterThan(0.03);
+        expect(turns.filter((turn) => turn > 1).length / turns.length).toBeGreaterThan(0.2);
+        const means = figures.map(({ lights }) => lights.reduce((sum, light) => sum + light, 0) / lights.length);
+        expect(Math.min(...means)).toBeLessThan(0.3);
+        expect(Math.max(...means)).toBeGreaterThan(0.6);
+        for (const { lights } of figures) expect(new Set(lights).size).toBe(lights.length);
     });
 });
 
@@ -271,6 +342,29 @@ describe('real', () => {
             shape(seen(known(name))).forEach((each, at) =>
                 expect(Math.abs(each - angles[at]! / Math.max(...angles)), name).toBeLessThan(0.02)
             );
+        }
+    });
+
+    it('is the sky seen from its middle, flat: every distance of all 88, those either side of 0 hours too', () => {
+        const RADIANS = Math.PI / 180;
+        type Way = readonly [number, number, number];
+        const dot = (a: Way, b: Way) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        for (const asterism of ATLAS) {
+            const ways = asterism.stars.map(({ ascension, declination }): Way => {
+                const [east, up] = [ascension * RADIANS, declination * RADIANS];
+                return [Math.cos(up) * Math.cos(east), Math.cos(up) * Math.sin(east), Math.sin(up)];
+            });
+            const sum = ([0, 1, 2] as const).map((axis) => ways.reduce((all, way) => all + way[axis], 0));
+            const long = Math.hypot(...sum);
+            const middle = sum.map((each) => each / long) as unknown as Way;
+            const places = seen(asterism);
+            for (const [at, one] of ways.entries())
+                for (const [other, two] of ways.entries()) {
+                    // What a chord of the sphere becomes, seen from the point across it
+                    const chord = Math.hypot(one[0] - two[0], one[1] - two[1], one[2] - two[2]);
+                    const flat = chord / Math.sqrt((1 + dot(one, middle)) * (1 + dot(two, middle)));
+                    expect(Math.abs(far(places[at]!, places[other]!) - flat), asterism.name).toBeLessThan(1e-9);
+                }
         }
     });
 

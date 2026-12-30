@@ -150,7 +150,12 @@ export function startTank(): void {
     // The page arrives from above the water, under a sky of the visitor's hour; its weather holds under the water for
     // the visit, in the light coming down. Landed early, the fish still to come are in at once
     const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-    const sky = planSky(new Date(), Math.random, { screen: screen(), southern: isSouthern(timeZone), mix });
+    const sky = planSky(new Date(), Math.random, {
+        screen: screen(),
+        wide: tank.clientWidth,
+        southern: isSouthern(timeZone),
+        mix
+    });
     tank.dataset['weather'] = sky.weather;
     // Rain and snow go on at the surface. Their script comes with them alone; if it cannot be had, only the light tells
     let surface: SurfaceView | undefined;

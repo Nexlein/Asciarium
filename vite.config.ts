@@ -31,7 +31,9 @@ export default defineConfig({
         rolldownOptions: {
             input: Object.fromEntries(
                 PAGES.map(({ template }) => [template.replace(/\.html$/, ''), resolve(import.meta.dirname, template)])
-            )
+            ),
+            // A licence's notice stays in the script it covers
+            output: { comments: { legal: true } }
         }
     },
     test: {

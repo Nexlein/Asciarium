@@ -110,8 +110,10 @@
     mask-image: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent);
 }
 
+/* In its layer's font, not the browser's own for a <pre> */
 .tank-wave {
     display: inline-block;
+    font-family: inherit;
     will-change: transform;
 }
 

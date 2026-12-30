@@ -1,7 +1,7 @@
 // The stars of a night's sky (docs/adr/0083-a-night-sky-never-twice-the-same.md): how large, how bright and what colour
 // each is, whether it twinkles, and where the loose ones are, spread out or gathered in groups and trails, all drawn
 // within ranges; each in characters, in pixels or in low poly by the visit's mix. Pure: star-view.ts draws one.
-import { between, drawCount, drawOne, within } from './chance.ts';
+import { drawCount, drawOne, within } from './chance.ts';
 import type { Random, Range } from './chance.ts';
 import { MOTIF_STYLES, styleOf } from './mix.ts';
 import type { Mix, MotifStyle } from './mix.ts';
@@ -28,7 +28,7 @@ export const STAR = {
     size: { loose: [2, 8], joined: [4, 13] },
     clear: [0.4, 1],
     stray: [0.75, 1.25],
-    twinkles: 0.6,
+    twinkles: 0.3,
     dim: [0.15, 0.7],
     took: [0.7, 3.2],
     wait: [0, 1.5],
@@ -59,13 +59,13 @@ export function drawStar(random: Random, mix: Mix, light: number, kind: keyof ty
 }
 
 /** How a night's loose stars are spread: how many groups there are; the share of the stars in them; how far a group
- * goes along its own way and across it, shares of the sky, so round, or a trail; and how much fainter ones outnumber
- * bright ones (the power a draw is raised to). */
+ * goes along its own way and across it, shares of the sky, so round, or a trail, wide enough for its stars not to
+ * heap; and how much fainter ones outnumber bright ones (the power a draw is raised to). */
 const NIGHT = {
     groups: [0, 4],
     gathered: [0.15, 0.7],
-    along: [0.03, 0.4],
-    across: [0.01, 0.08],
+    along: [0.12, 0.45],
+    across: [0.04, 0.12],
     faint: [0.8, 4]
 } as const;
 
@@ -87,7 +87,7 @@ export function drawStars(random: Random, mix: Mix, count: number): (Star & { ac
             const up = group.up + along * Math.sin(group.way) + aside * Math.cos(group.way);
             if (Math.min(across, up) >= 0 && Math.max(across, up) <= 1) return { across, up };
         }
-        return { across: between(random, 0, 1), up: between(random, 0, 1) };
+        return { across: random(), up: random() };
     };
     return Array.from({ length: count }, () =>
         Object.assign(drawStar(random, mix, random() ** faint, 'loose'), place())

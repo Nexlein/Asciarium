@@ -136,6 +136,25 @@ describe('snow at the surface', () => {
         expect(new Set(flakes.map(({ first, last }) => Math.sign(last.x - first.x)))).toEqual(new Set([-1, 1]));
     });
 
+    it('turns each flake its own way as it sinks, a little or a lot', () => {
+        const leans = gone(watch('snow', { seconds: 120, strength: 1 })).map(({ last }) => last.lean);
+        expect(leans.length).toBeGreaterThan(50);
+        expect(Math.min(...leans)).toBeLessThan(-60);
+        expect(Math.max(...leans)).toBeGreaterThan(60);
+        expect(Math.max(...leans.map(Math.abs))).toBeLessThanOrEqual(90);
+        expect(leans.some((lean) => Math.abs(lean) < 15)).toBe(true);
+    });
+
+    it('has floes clearer than others, never faint', () => {
+        const clear = icy.flatMap((seed) =>
+            watch('snow', { seed, seconds: FRAME })[0]!.flatMap(({ kind, opacity }) =>
+                kind === 'floe' ? [opacity] : []
+            )
+        );
+        expect(Math.min(...clear)).toBeGreaterThanOrEqual(0.7);
+        expect(Math.max(...clear) - Math.min(...clear)).toBeGreaterThan(0.2);
+    });
+
     it('lands fewer flakes than rain does drops', () => {
         expect(landed(watch('snow', { strength: 1 }))).toBeLessThan(landed(watch('rain', { strength: 1 })) / 2);
     });

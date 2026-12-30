@@ -32,7 +32,9 @@
     --sky-top: light-dark(#7fbdf2, #0f2a4d);
     --sky-low: light-dark(#eaf5ff, #2b5d8f);
     --sky-ink: light-dark(#fff, #a9c0dc);
-    --sky-sun: light-dark(rgb(255 246 214 / 70%), rgb(255 230 180 / 35%));
+    --sky-sun: light-dark(rgb(255 246 214 / 90%), rgb(255 230 180 / 45%));
+    --sky-disc: light-dark(#fff0a8, #ffeab8);
+    --sky-ember: light-dark(#ffc34d, #e8a24a);
     --sky-grey: 0%;
 
     /* The top of the sky as it shows, greyed or not: the sea under it takes its colour */
@@ -43,14 +45,18 @@
     --sky-top: light-dark(#9fb4e8, #1a1f3d);
     --sky-low: light-dark(#ffd9c2, #6b4a5e);
     --sky-ink: light-dark(#fff3ec, #c9a3a8);
-    --sky-sun: light-dark(rgb(255 200 150 / 75%), rgb(255 170 120 / 40%));
+    --sky-sun: light-dark(rgb(255 200 150 / 90%), rgb(255 170 120 / 50%));
+    --sky-disc: light-dark(#ffe6b8, #ffd2a0);
+    --sky-ember: light-dark(#ff9f5e, #d9703f);
 }
 
 .tank[data-phase='dusk'] {
     --sky-top: light-dark(#7d8fd6, #151a38);
     --sky-low: light-dark(#ffc59e, #7a4a4a);
     --sky-ink: light-dark(#fff1e6, #c99a92);
-    --sky-sun: light-dark(rgb(255 170 110 / 80%), rgb(255 140 90 / 45%));
+    --sky-sun: light-dark(rgb(255 170 110 / 95%), rgb(255 140 90 / 55%));
+    --sky-disc: light-dark(#ffd9a0, #ffbd80);
+    --sky-ember: light-dark(#ff8347, #cf5a34);
 }
 
 .tank[data-phase='night'] {
@@ -74,7 +80,9 @@
 
     position: absolute;
     inset: auto 0 100%;
-    height: var(--dive);
+
+    /* A pixel more than shows: --dive is seldom whole, and what is behind would show as a line along its top */
+    height: calc(var(--dive) + 1px);
     overflow: hidden;
     pointer-events: none;
     color: var(--sky-ink);
@@ -93,11 +101,27 @@
     white-space: pre;
 }
 
+/* Each drawing in the colour of its piece, as large as it is drawn (src/tank/draw/sky-view.ts) */
+.descent-sky .motif,
+.sky-rainbow > svg {
+    display: block;
+}
+
 .sky-cloud {
-    font-size: 17px;
+    --shaded: 40%;
+
     text-shadow:
         0 1px 0 light-dark(rgb(90 140 190 / 45%), transparent),
         0 0 8px light-dark(rgb(255 255 255 / 90%), transparent);
+}
+
+/* The top of one in pixels, a little lighter, and its foot in a light shade */
+.sky-cloud .motif-light {
+    fill: color-mix(in oklab, currentColor 78%, #fff);
+}
+
+.sky-cloud .motif-dark {
+    fill: color-mix(in oklab, currentColor 82%, #1b2c4a);
 }
 
 .tank:is([data-weather='overcast'], [data-weather='rain'], [data-weather='snow']) .sky-cloud {
@@ -110,14 +134,11 @@
     line-height: 1;
 }
 
-.sky-star > .motif {
-    display: block;
-}
-
-/* The lines of a constellation, over its whole box: rows of characters as the sky is written (CELL in
-   src/tank/world/constellations.ts), or a path in pixels or in low poly */
+/* The lines of a constellation, over its whole box: characters, or a path in pixels or in low poly
+   (src/tank/draw/constellations-view.ts) */
 .sky-lines {
     inset: 0;
+    line-height: 0;
     color: light-dark(#fff, #dfe8ff);
 }
 
@@ -126,40 +147,40 @@
 }
 
 .sky-drop {
-    color: light-dark(rgb(70 90 120 / 55%), rgb(160 185 220 / 45%));
-    font-size: 13px;
+    color: light-dark(rgb(70 90 120 / 70%), rgb(160 185 220 / 60%));
 }
 
 .sky-flake {
     color: light-dark(#fff, rgb(223 232 255 / 75%));
 }
 
-/* The sun, or the moon, its glow round it; behind a grey sky, a pale patch */
+/* The sun, or the moon, --round from its middle to its edge; behind a grey sky, a pale patch */
 .sky-body {
-    width: 9rem;
+    display: grid;
+    place-content: center;
+    width: calc(2 * var(--round));
     aspect-ratio: 1;
     border-radius: 50%;
+    line-height: 1;
     translate: -50% -50%;
 }
 
+/* In its glow, which reaches further than its rays */
 .sky-sun {
-    background: radial-gradient(closest-side, #fff 0 30%, var(--sky-sun) 42%, transparent);
+    color: color-mix(in oklab, var(--sky-disc) 60%, var(--sky-ember));
+    background: radial-gradient(closest-side, var(--sky-sun) 20%, transparent);
 }
 
 /* The moon hides the stars behind all of it: its dark side is the sky's own colours at its height, --down of the sky
    from its top */
 .sky-moon {
-    width: 2.4rem;
-    background: var(--sky) 0 calc(1.2rem - var(--down) * var(--dive)) / 100% var(--dive);
+    color: #f4f6fc;
+    background: var(--sky) 0 calc(var(--round) - var(--down) * var(--dive)) / 100% var(--dive);
 }
 
-/* What is lit of it, the dark side cut out: a disc as large, --shade of its radius aside (none at the full moon) */
-.sky-moon::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(closest-side, #f4f6fc 0 92%, transparent);
-    mask-image: radial-gradient(circle 1.2rem at calc(50% + var(--shade, -2) * 1.2rem) 50%, transparent 99%, #000 100%);
+/* Its seas and craters in pixels, a light grey */
+.sky-moon .motif-dark {
+    fill: color-mix(in oklab, currentColor 80%, #1b2c4a);
 }
 
 .sky-body.veiled {
@@ -167,35 +188,21 @@
     filter: blur(6px);
 }
 
-/* A rainbow on the horizon, its colours faint over the sky */
+/* A rainbow on the horizon, faint over the sky: its colours one over the other, each in its own characters */
 .sky-rainbow {
-    width: 44%;
-    aspect-ratio: 2;
-    translate: -50% -50%;
-    border-radius: 50% 50% 0 0;
-    opacity: 0.25;
-    background: radial-gradient(
-        circle at 50% 100%,
-        transparent 62%,
-        #9b6bff 63%,
-        #5b8cff 65%,
-        #4fd1a5 67%,
-        #f5e35b 69%,
-        #ff9f43 71%,
-        #ff5e5e 73%,
-        transparent 74%
-    );
+    line-height: 1;
 }
 
-/* A shooting star fades along its tail, behind it the way it flies; its slant is drawn with its flight
-   (src/tank/draw/descent-view.ts) */
+.sky-rainbow > div {
+    position: absolute;
+    inset: 0;
+}
+
+/* A shooting star turns about its tail's end, where it starts, and is turned over there to fly left; its tail fades */
 .sky-meteor {
     color: #fff;
+    transform-origin: 0 50%;
     mask-image: linear-gradient(to right, transparent, #000);
-}
-
-.sky-meteor-left {
-    mask-image: linear-gradient(to left, transparent, #000);
 }
 
 /* The sea seen from above, at the top of the tank while the camera is up: rows of waves, and the glint under the sun
@@ -218,6 +225,11 @@
 
 .sea-row {
     line-height: 1;
+}
+
+/* A drawn line of water, one length of it after another */
+.water-line {
+    vertical-align: middle;
 }
 
 .sea-glint {

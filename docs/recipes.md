@@ -12,6 +12,7 @@ Small changes, step by step. Each recipe names the files to touch and the checks
 | [Add a way in or out](#add-a-way-in-or-out)                        | how a fish goes into the water or leaves it                              |
 | [Add a weather](#add-a-weather)                                    | something new in the sky or on the water                                 |
 | [Change the night sky](#change-the-night-sky)                      | the stars, the constellations                                            |
+| [Add a piece to the sky](#add-a-piece-to-the-sky)                  | something the page arrives under                                         |
 | [Add a style to the owner's fish](#add-a-style-to-the-owners-fish) | another way to draw his skeleton                                         |
 | [Change what the creatures say](#change-what-the-creatures-say)    | the lines of those that pass by                                          |
 | [Add a creature that passes by](#add-a-creature-that-passes-by)    | a kind beside the octopus, the shrimp, the jellyfish and the turtle      |
@@ -145,7 +146,7 @@ What it is: [The weather](design.md#the-weather).
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/tank/world/sky.ts`  | its name in `Weather`, its weight in each season of `WEATHER` (a draw of 0.5 stays "clouds": the visual tests' sky), its ranges in `SKY`                                                |
 | `src/styles/descent.css` | the sky's grey and the rays under it, by `data-weather`                                                                                                                                 |
-| If something falls       | its kind in `Fall` and its delay (`sky.ts`), how it falls (`MOTION.fall`, `paintFall` in `src/tank/draw/descent-view.ts`)                                                               |
+| If something falls       | its kind in `Fall` and its delay (`sky.ts`), how it falls (`MOTION.fall`, `paintFall` in `src/tank/draw/sky-view.ts`), its look in `LOOKS`                                              |
 | If it lands on the water | how many (`RATE`) and how (`LAND`) in `src/tank/world/surface.ts`; its drawing in each style (`DRAWINGS` in `src/tank/draw/surface-view.ts`), its colour in `src/styles/tank/water.css` |
 | `docs/design.md`         | its row                                                                                                                                                                                 |
 
@@ -164,6 +165,21 @@ What it is: [ADR 0083](adr/0083-a-night-sky-never-twice-the-same.md).
 | a real constellation's stars or lines                                            | its line in `src/tank/world/star-atlas.ts`, said in its header as a change                            |
 
 Checks: `src/tank/world/stars.test.ts`, `src/tank/world/constellations.test.ts`, `src/tank/world/star-atlas.test.ts`, `e2e/tank-descent.spec.ts`.
+
+## Add a piece to the sky
+
+What it is: [ADR 0084](adr/0084-the-whole-sky-in-three-styles.md).
+
+| Where                                                   | What                                                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `src/tank/world/sky.ts`                                 | when it comes and where, in `planSky`; how large and how clear, in `LOOKS`                       |
+| `src/tank/world/sky-shapes.ts`                          | its shape, drawn from ranges, and what it is in characters                                       |
+| `src/tank/pixel-art/sky.ts`, `src/tank/low-poly/sky.ts` | the same shape in pixels, its letters tones; in flats                                            |
+| `src/tank/draw/sky-view.ts`                             | its three ways, given to `inStyle`; the size of its characters in `FONT`; how it moves, `MOTION` |
+| `src/styles/descent.css`                                | its colour, by the hour and the theme                                                            |
+| `docs/adr/0084-the-whole-sky-in-three-styles.md`        | its row                                                                                          |
+
+Checks: `src/tank/world/sky.test.ts`, `src/tank/world/sky-shapes.test.ts`, `src/tank/pixel-art/sky.test.ts`, `src/tank/low-poly/sky.test.ts`, `e2e/tank-descent.spec.ts`.
 
 ## Add a style to the owner's fish
 

@@ -40,7 +40,8 @@ const RING = {
 } as const;
 
 /** A flake: how long it takes to melt, in seconds; where it lands and how far it sinks, in pixels; how far it sways
- * either way, in pixels, and how many times; its width; how clear it is, and the share of it left as it goes. */
+ * either way, in pixels, and how many times; its width; how clear it is; how far it turns, in degrees, and the share of
+ * it left as it goes. */
 const FLAKE = {
     life: [1.8, 5],
     y: [-10, -2],
@@ -49,18 +50,20 @@ const FLAKE = {
     sways: [0.5, 1.5],
     wide: [8, 15],
     clear: [0.55, 0.95],
+    turn: [-90, 90],
     left: 0.25
 } as const;
 
 /** The ice: how often a snowy visit has some; how many floes along a thousand pixels, one at least; how wide each is,
- * in pixels, and where its top floats; how fast they all drift, one way, in pixels a second; how far each bobs, in
- * pixels, and leans, in degrees, either way, and how long that takes, in seconds. They come and go `past` pixels
- * beyond the sides, each in its own part of the way round, within the first `within` of it; the way is at least
+ * in pixels, how clear, and where its top floats; how fast they all drift, one way, in pixels a second; how far each
+ * bobs, in pixels, and leans, in degrees, either way, and how long that takes, in seconds. They come and go `past`
+ * pixels beyond the sides, each in its own part of the way round, within the first `within` of it; the way is at least
  * `room` pixels long for each, so none ever meets another, the window made narrow too. */
 export const ICE = {
     chance: 0.5,
     floes: [0.9, 3.2],
     wide: [60, 150],
+    clear: [0.7, 1],
     y: [-19, -14],
     speed: [2.5, 9],
     bob: [0.6, 2],
@@ -115,6 +118,7 @@ function landFlake(random: Random, id: number, x: number): Landing {
     const sway = within(random, FLAKE.sway) * (random() < 0.5 ? -1 : 1);
     const turns = within(random, FLAKE.sways) * 2 * Math.PI;
     const clear = within(random, FLAKE.clear);
+    const turn = within(random, FLAKE.turn);
     return {
         piece: { id, kind: 'flake', x, y, wide: within(random, FLAKE.wide), scale: 1, opacity: clear, lean: 0 },
         age: 0,
@@ -122,6 +126,7 @@ function landFlake(random: Random, id: number, x: number): Landing {
         look(piece, done) {
             piece.x = x + sway * Math.sin(done * turns);
             piece.y = y + sinks * done;
+            piece.lean = turn * done;
             piece.scale = 1 - (1 - FLAKE.left) * done;
             piece.opacity = clear * (1 - done ** 2);
         }
@@ -144,7 +149,8 @@ function drawFloes(random: Random, width: number): { floes: Piece[]; drift: (sec
     const first = (ICE.past + random() * width) / roundOf(width);
     const drawn = Array.from({ length: count }, (_, at) => {
         const wide = drawCount(random, ICE.wide);
-        const floe: Piece = { id: -1 - at, kind: 'floe', x: 0, y: 0, wide, scale: 1, opacity: 1, lean: 0 };
+        const opacity = within(random, ICE.clear);
+        const floe: Piece = { id: -1 - at, kind: 'floe', x: 0, y: 0, wide, scale: 1, opacity, lean: 0 };
         return {
             floe,
             from: first + (at === 0 ? 0 : at + random() * ICE.within) / count,

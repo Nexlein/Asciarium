@@ -19,6 +19,7 @@ import {
     light,
     nextFrames,
     seedRandom,
+    seedSequence,
     simWait
 } from './tank.ts';
 
@@ -45,7 +46,8 @@ test('each visit draws the stalks, the rays and the surface anew, the stalks dra
                 ),
                 facets: document.querySelectorAll('.kelp .facet').length,
                 rays: [...document.querySelectorAll<HTMLElement>('.ray')].map(({ style }) => style.cssText),
-                surface: document.querySelector('.tank-wave')!.textContent.slice(0, 28)
+                // Its characters, or its drawings
+                surface: document.querySelector('.tank-wave')!.innerHTML
             }))
         );
     }
@@ -55,6 +57,37 @@ test('each visit draws the stalks, the rays and the surface anew, the stalks dra
     // The other visit's in low poly
     expect(one!.facets).toBe(0);
     expect(other!.facets).toBeGreaterThan(4);
+});
+
+test('the surface comes in each style, past both sides of the widest screens as it drifts', async ({ page }) => {
+    await page.setViewportSize({ width: 3840, height: 900 });
+    const styles = new Set<string>();
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        await seedSequence(page, seed);
+        await page.goto('/');
+        const { style, left, right, length, high } = await page.evaluate(() => {
+            const wave = document.querySelector('.tank-wave')!;
+            const { left: from, right: to, height } = wave.getBoundingClientRect();
+            const path = wave.querySelector('path')?.getAttribute('d');
+            // Two of its lengths side by side, or its characters: as far as it drifts before it starts again
+            const lengths = wave.children.length || wave.textContent.length / 28;
+            return {
+                // Pixels are squares, their sides level; flats, slanted
+                style: path ? (path.includes('h') ? 'pixel' : 'facets') : 'ascii',
+                left: from,
+                right: to,
+                length: (to - from) / lengths,
+                high: height
+            };
+        });
+        styles.add(style);
+        expect(left).toBeLessThanOrEqual(1);
+        expect(right - length).toBeGreaterThan(3840 - length);
+        expect(length).toBeCloseTo(28 * 9, 0);
+        expect(high).toBeLessThan(40);
+        if (styles.size === 3) break;
+    }
+    expect(styles.size).toBe(3);
 });
 
 test('the decor’s stalks keep their line height under the visitor’s text spacing', async ({ page }) => {

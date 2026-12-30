@@ -17,10 +17,16 @@
     --tone: color-mix(in oklab, currentColor var(--own), var(--toward));
 }
 
-/* A floe's shades (water.css) stay nearer its own colour than a motif's: ice, not a striped awning */
-.weather-floe .facet {
+/* A floe's shades (water.css) and a cloud's (descent.css) stay nearer their own colour than a motif's: ice, not a
+   striped awning; vapour, not rock */
+:is(.weather-floe, .sky-cloud) .facet {
     --shade: color-mix(in oklab, currentColor var(--own), var(--toward));
-    --tone: color-mix(in oklab, var(--shade) 55%, currentColor);
+    --tone: color-mix(in oklab, var(--shade) var(--shaded, 55%), currentColor);
+}
+
+/* The sun's turn to a warmer light, never to the dark */
+.sky-sun .facet {
+    --tone: color-mix(in oklab, currentColor var(--own), var(--sky-ember));
 }
 
 .bubble .facet,

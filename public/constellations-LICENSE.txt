@@ -1,5 +1,8 @@
 The 88 real constellations of this site's night sky, their stars and their lines, are from d3-celestial
-(https://github.com/ofrohn/d3-celestial), changed as src/tank/world/star-atlas.ts says, under this license:
+(https://github.com/ofrohn/d3-celestial), changed as src/tank/world/star-atlas.ts says, under the license below.
+It credits the stars to XHIP, the Extended Hipparcos Compilation (E. Anderson and C. Francis, 2012, VizieR V/137D), and
+the lines to the constellation charts of the International Astronomical Union and Sky & Telescope (Alan MacRobert's
+patterns, CC BY 4.0), with changes of its own.
 
 BSD 3-Clause License
 

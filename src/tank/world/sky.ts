@@ -2,10 +2,11 @@
 // own hour sets the light (dawn, day, dusk or night) and where the sun or the moon stands, the date the moon's phase;
 // the weather and every piece of the sky are drawn at random, within ranges, so no two arrivals look alike. The hour is
 // the browser's, and so are the season and the half of the world (season.ts): nothing about the visitor leaves the
-// page. Pure: descent-view.ts paints it, and what falls goes on at the surface (surface.ts).
-import { drawCount, drawNear, drawOne, drawWeighted, within } from './chance.ts';
+// page. Pure: sky-view.ts and sea-view.ts paint it, and what falls goes on at the surface (surface.ts).
+import { drawCount, drawNear, drawWeighted, within } from './chance.ts';
 import type { Random, Range } from './chance.ts';
-import type { Mix } from './mix.ts';
+import { MOTIF_STYLES, styleOf } from './mix.ts';
+import type { Mix, MotifStyle } from './mix.ts';
 import type { Screen } from './screen-kind.ts';
 import { seasonOf } from './season.ts';
 import type { Season } from './season.ts';
@@ -67,42 +68,67 @@ export const SKY = {
     slant: [-0.1, 0.35],
     /** Pixels a cloud drifts as the camera goes down, either way; a bird flies further. */
     drift: [-40, 40],
-    fly: [40, 120]
+    fly: [40, 120],
+    /** How high the sun or the moon goes that day, a share of the highest it can. */
+    arc: [0.7, 1]
 } as const;
 
-/** The share of a wide screen's clouds, stars, constellations, drops and flakes a phone's sky holds. */
+/** The share of a wide screen's clouds, stars, constellations, drops and flakes a phone's sky holds; and how wide a
+ * wide screen usually is, in pixels, a wider one holding as many more, up to `most` times. */
 export const PHONE_SHARE = 0.55;
+const WIDE = { usual: 1440, most: 1.7 } as const;
 
-/** A piece of the sky: its characters, how far across (0 left, 1 right) and how high (0 on the horizon, 1 at the top),
- * and how many pixels it drifts sideways while it shows. */
-export interface SkyPiece {
-    text: string;
+/** How a piece looks: its style, how large, as many times what is usual (src/tank/draw/sky-view.ts), and how clear. */
+export interface Look {
+    style: MotifStyle;
+    size: number;
+    clear: number;
+}
+
+/** What each look is drawn from. */
+export const LOOKS = {
+    sun: { size: [0.75, 1.5], clear: [0.85, 1] },
+    moon: { size: [0.75, 1.6], clear: [0.85, 1] },
+    cloud: { size: [0.7, 1.5], clear: [0.7, 1] },
+    bird: { size: [0.75, 1.5], clear: [0.65, 1] },
+    rain: { size: [0.7, 1.5], clear: [0.35, 1] },
+    snow: { size: [0.65, 1.4], clear: [0.5, 1] },
+    rainbow: { size: [0.65, 1.35], clear: [0.2, 0.45] },
+    'shooting-star': { size: [0.75, 1.4], clear: [0.75, 1] }
+} as const satisfies Record<string, Record<'size' | 'clear', Range>>;
+
+/** A piece of the sky: its look, how far across (0 left, 1 right) and how high (0 on the horizon, 1 at the top), and
+ * how many pixels it drifts sideways while it shows. */
+export interface SkyPiece extends Look {
     across: number;
     up: number;
     drift: number;
 }
 
-/** What falls from the sky: how hard, from 0, a drizzle or a flurry, to 1; slanted as one; each drop or flake starting
- * `delay` seconds in, below 0 for one on its way as the page opens. */
+/** What falls from the sky: how hard, from 0, a drizzle or a flurry, to 1; slanted as one; each drop or flake of its
+ * own look, starting `delay` seconds in, below 0 for one on its way as the page opens. */
 export interface Fall {
     kind: 'rain' | 'snow';
     strength: number;
     slant: number;
-    pieces: { across: number; delay: number }[];
+    pieces: (Look & { across: number; delay: number })[];
 }
 
 export interface SkyPlan {
     phase: Phase;
     weather: Weather;
-    rare: Rare | undefined;
+    rare: (Look & { kind: Rare }) | undefined;
     /** The sun by day, the moon by night, where the hour has it; veiled by a grey sky. */
-    body: { kind: 'sun' | 'moon'; across: number; up: number; veiled: boolean };
+    body: Look & { kind: 'sun' | 'moon'; across: number; up: number; veiled: boolean };
     /** The moon's age, a share of its month: 0 new, 0.5 full. */
     moon: number;
     /** Seen from the southern half: the moon is lit on its other side. */
     southern: boolean;
-    clouds: SkyPiece[];
+    /** Each of so many humps. */
+    clouds: (SkyPiece & { bumps: number })[];
     birds: SkyPiece[];
+    /** What the sea under it all is drawn in, the same all over. */
+    sea: MotifStyle;
     /** The loose ones: how far across each is, and how high, from 0 on the horizon to 1 at the top. */
     stars: (Star & { across: number; up: number })[];
     /** How many there are at most, and the seed they are drawn from: their script comes on such a night alone
@@ -116,10 +142,6 @@ const SYNODIC_DAYS = 29.530588853;
 const NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
 const DAY_MS = 86_400_000;
 
-/** How long the cloud humps are, in characters; a bird's wings, and how often a bird is seen without them. */
-const HUMP = [2, 6] as const;
-const WINGS = ['~', '^', '-'] as const;
-const WINGLESS = 0.3;
 /** How high a cloud or a bird flies, from just over the horizon to just under the top (SkyPiece's `up`). */
 const UP = [0.25, 0.95] as const;
 /** When what falls starts, in seconds: rain's drops in turn, snow's flakes some way down already, as slow as they
@@ -166,81 +188,80 @@ export function drawRare(random: Random, phase: Phase, weather: Weather): Rare |
     return weather === 'rain' || weather === 'clouds' ? 'rainbow' : undefined;
 }
 
-/** A cloud of `bumps` humps, each of its own length, in three lines of characters. */
-export function cloudText(random: Random, bumps: number): string {
-    const humps = Array.from({ length: bumps }, () => `.${'-'.repeat(drawCount(random, HUMP))}.`);
-    const top = ` ${humps.join('')}`;
-    return `${top}\n(${' '.repeat(top.length - 1)})\n \`${'-'.repeat(top.length - 3)}'`;
+/** A look, drawn within its own ranges, its style from the visit's mix. */
+function drawLook(random: Random, mix: Mix, kind: keyof typeof LOOKS): Look {
+    const { size, clear } = LOOKS[kind];
+    return { style: styleOf(mix, random, MOTIF_STYLES), size: within(random, size), clear: within(random, clear) };
 }
 
-/** A bird, seen far off: a body under its wings, or the body alone. */
-function birdText(random: Random): string {
-    const wing = drawOne(random, WINGS);
-    return random() < WINGLESS ? 'v' : `${wing}v${wing}`;
-}
-
-/** A whole count drawn from a range, its ends scaled by `share`: a wide sky's whole ends each as likely, a phone's
- * share of them, no longer whole, near a draw within it. */
+/** A whole count drawn from a range, its ends scaled by `share`: a usual wide sky's whole ends each as likely, a
+ * phone's share of them or a wider one's, no longer whole, near a draw within it. */
 function count(random: Random, [least, most]: Range, share = 1): number {
     return share === 1 ? drawCount(random, [least, most]) : drawNear(random, [least * share, most * share]);
 }
 
 /** What falls, of a strength drawn, as many pieces as it has. */
-function drawFall(random: Random, kind: Fall['kind'], share: number): Fall {
+function drawFall(random: Random, mix: Mix, kind: Fall['kind'], share: number): Fall {
     const slant = within(random, SKY.slant) * (random() < 0.5 ? 1 : -1);
     const strength = random();
     const [least, most] = SKY.falls[kind];
     const pieces = Array.from({ length: Math.round((least + strength * (most - least)) * share) }, () => ({
+        ...drawLook(random, mix, kind),
         across: random(),
         delay: within(random, FALL_DELAY[kind])
     }));
     return { kind, strength, slant, pieces };
 }
 
-/** Whose sky it is: the screen it is for, whether the visitor is in the southern half, the visit's mix of styles. */
+/** Whose sky it is: the screen it is for and how wide it is, in pixels; whether the visitor is in the southern half;
+ * the visit's mix of styles. */
 export interface Visit {
     screen: Screen;
+    wide: number;
     southern: boolean;
     mix: Mix;
 }
 
 /** The sky at `now` for a visit, its weather and pieces drawn with `random`. */
-export function planSky(now: Date, random: Random, { screen, southern, mix }: Visit): SkyPlan {
+export function planSky(now: Date, random: Random, { screen, wide, southern, mix }: Visit): SkyPlan {
     const hours = now.getHours() + now.getMinutes() / 60;
     const phase = phaseAt(hours);
     const weather = drawWeather(random, seasonOf(now, southern));
     const rare = drawRare(random, phase, weather);
-    const share = screen === 'phone' ? PHONE_SHARE : 1;
+    const share = screen === 'phone' ? PHONE_SHARE : Math.min(Math.max(wide / WIDE.usual, 1), WIDE.most);
     const grey = weather !== 'clear' && weather !== 'clouds';
-    const piece = (text: string, drift: number): SkyPiece => ({
-        text,
+    const piece = (kind: 'cloud' | 'bird', drift: number): SkyPiece => ({
+        ...drawLook(random, mix, kind),
         across: random(),
         up: within(random, UP),
         drift
     });
-    const clouds = Array.from({ length: count(random, SKY.clouds[weather], share) }, () =>
-        piece(cloudText(random, count(random, SKY.bumps[weather])), within(random, SKY.drift))
-    );
+    const clouds = Array.from({ length: count(random, SKY.clouds[weather], share) }, () => ({
+        ...piece('cloud', within(random, SKY.drift)),
+        bumps: count(random, SKY.bumps[weather])
+    }));
     const birds =
         phase === 'night' || grey
             ? []
             : Array.from({ length: count(random, SKY.birds) }, () =>
-                  piece(birdText(random), within(random, SKY.fly) * (random() < 0.5 ? -1 : 1))
+                  piece('bird', within(random, SKY.fly) * (random() < 0.5 ? -1 : 1))
               );
     const starRange =
         phase === 'night' ? SKY.stars[weather] : phase === 'day' || grey ? ([0, 0] as const) : SKY.twilightStars;
     const stars = drawStars(random, mix, count(random, starRange, share));
-    const fall = weather === 'rain' || weather === 'snow' ? drawFall(random, weather, share) : undefined;
+    const fall = weather === 'rain' || weather === 'snow' ? drawFall(random, mix, weather, share) : undefined;
+    const body = bodyAt(hours, southern);
     const figures = phase === 'night' ? count(random, SKY.constellations[weather], share) : 0;
     return {
         phase,
         weather,
-        rare,
-        body: { ...bodyAt(hours, southern), veiled: grey },
+        rare: rare && { kind: rare, ...drawLook(random, mix, rare) },
+        body: { ...body, up: body.up * within(random, SKY.arc), ...drawLook(random, mix, body.kind), veiled: grey },
         moon: moonAge(now),
         southern,
         clouds,
         birds,
+        sea: styleOf(mix, random, MOTIF_STYLES),
         stars,
         constellations: figures > 0 ? { count: figures, seed: Math.floor(random() * 2 ** 32) } : undefined,
         fall
