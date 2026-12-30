@@ -247,7 +247,7 @@ The tank asks `GET /api/fish` and `GET /api/me` together (`src/tank/client.ts`),
 | A bad answer       | a fish whose shape is off is left out (`readFish` in `shared/fish.ts`); without "my fish", the tank swims all the same                                                                                                                                                                                                                                                                                                                                                         |
 
 <p align="center">
-    <img src="media/arriving.gif" width="558" alt="The page arriving at noon: the sun and clouds over the sea, the camera sinks under the surface, the words come down into place, and the first fish come in one by one">
+    <img src="media/arriving.gif" width="558" alt="The page arriving at noon: the sun and clouds over the sea, the camera sinks under the surface, the words come into place, and the first fish come in one by one">
     <img src="media/swaps.gif" width="155" alt="On a phone in Midnight: ten fish swim under the words; one leaves and another comes in, so ten still swim">
 </p>
 

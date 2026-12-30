@@ -11,15 +11,10 @@ import { DESCENT, ENTRY } from '../src/tank/world/descent.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { castSize, pauseFirst, seedRandom, seedSequence, simWait } from './tank.ts';
+import { addRules, castSize, pauseFirst, seedRandom, seedSequence, simWait } from './tank.ts';
 
-/** Holds the camera above the water, however slow the machine: its animations never start. */
-const holdCamera = (page: Page) =>
-    page.addInitScript(() => {
-        addEventListener('DOMContentLoaded', () => {
-            for (const animation of document.getAnimations()) animation.pause();
-        });
-    });
+/** Holds the camera above the water, however slow the machine: held from the first paint, before the page's script. */
+const holdCamera = (page: Page) => page.addInitScript(addRules, '* { animation-play-state: paused !important }');
 
 /** A tap where `target` sits once the page has arrived, its fish in: read on a first load, landed at once. Leaves the
  * page loaded again, held above the water, its fish in too, so their count has pushed `target` to its place. */
@@ -40,8 +35,8 @@ async function tapWhereItWillBe(page: Page, target: Locator): Promise<() => Prom
 /** How long the camera takes to sink, in seconds, as the script drew it. */
 const sinkTime = (page: Page) => page.evaluate(() => Number.parseFloat(document.body.style.getPropertyValue('--sink')));
 
-/** What the arrival drew: how high the camera starts, how long it sinks, the flash, and when, how fast and from where
- * the words, their buttons and the bar come in. */
+/** What the arrival drew: how high the camera starts, how long it sinks, the sea's sway, the flash, and when, how fast
+ * and from where the words, their buttons and the bar come in. */
 const drawnLook = (page: Page) =>
     page.evaluate(() => {
         const look: Record<string, string> = {
@@ -52,6 +47,11 @@ const drawnLook = (page: Page) =>
         const flash = document.querySelector('.descent-splash')!.getAnimations()[0]!.effect as KeyframeEffect;
         look['flash'] = String(flash.getTiming().duration);
         look['bright'] = String(flash.getKeyframes()[1]!['opacity']);
+        const row = document.querySelector('.sea-row')!.getAnimations()[0]!.effect as KeyframeEffect;
+        look['swell'] = String(row.getKeyframes()[1]!['translate']);
+        // The bar never comes from aside
+        for (const part of ['.intro-text', '.intro-fish'])
+            look[`${part} aside`] = getComputedStyle(document.querySelector(part)!).getPropertyValue('--in-aside');
         for (const part of ['.intro-text', '.intro-fish', '.bar']) {
             const style = getComputedStyle(document.querySelector(part)!);
             look[`${part} delay`] = style.animationDelay;
@@ -74,6 +74,8 @@ test.describe('as the page arrives', () => {
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
         expect(await wordsTranslate(page)).toBe('none');
         await expect(page.locator('.descent-sky > *, .descent-sea > *, .descent-rush > *')).toHaveCount(0);
+        // Seen to its end: short from now on, today
+        expect(await page.evaluate((key) => localStorage.getItem(key), ARRIVED_KEY)).not.toBeNull();
     });
 
     test('bubbles rush past in characters, in pixels and in low poly, each as large as it was drawn', async ({

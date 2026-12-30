@@ -29,7 +29,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/world/chance, ui/themes, tests/fixtures
   - ← scripts/brand-images, scripts/fish-picture
-- **tank.ts** (239) — What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the device shows, reading t...
+- **tank.ts** (240) — What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the device shows, reading t...
   - exports: castSize, reachedMiddle, simWait, playUntil, QUIET, nextFrames, reach, transform, cardCoversList, animations, light, countFrames, useFixedDay, pauseFirst, seedRandom, seedSequence, bootPaused, PASSERS, WAY, KING, TEXT_SPACING, addRules, composedEscape, settled, openMaker, sendBulle
   - → i18n/en, tank/world/screen-kind, tank/world/school, ui/motion, e2e/fixtures
   - ← scripts/fish-picture
@@ -327,7 +327,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/tank.css
 
 ## src/tank
-- **arrivals.ts** (190) — How fish come into the water and leave it (docs/adr/0035-three-ways-into-the-water.md, docs/adr/0036-the-page-arrives-from-above-the-wate...
+- **arrivals.ts** (188) — How fish come into the water and leave it (docs/adr/0035-three-ways-into-the-water.md, docs/adr/0036-the-page-arrives-from-above-the-wate...
   - exports: Arrivals, createArrivals
   - → shared/api, shared/fish, tank/bounds, tank/world/cast, tank/world/descent, tank/draw/descent-view, tank/world/exits, tank/world/launch, tank/maker/maker, tank/draw/parallax, tank/world/personality, tank/draw/fish-sizes, tank/world/school, tank/world/sim
   - ← tank/own, tank/tank

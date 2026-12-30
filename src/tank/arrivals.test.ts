@@ -59,7 +59,7 @@ const cast = (seed: number, sky: number): (Coming | undefined)[] => {
 };
 
 describe('the first cast, as the page arrives', () => {
-    it('falls from the sky as high as it shows; with none left, dives from the surface, in on time all the same', () => {
+    it('falls from the sky as high as it shows; with none left, dives from the surface, the camera under it', () => {
         let falls = 0;
         for (let seed = 0; seed < 30; seed++) {
             const [high, half, none] = [cast(seed, 1), cast(seed, 0.5), cast(seed, 0)];
@@ -70,8 +70,11 @@ describe('the first cast, as the page arrives', () => {
                 expect(half[at]?.from).toEqual({ ...from, height: from.height / 2 });
                 const { height, fell, way, ...rest } = from;
                 expect(none[at]?.from).toEqual({ ...rest, way: 'dive' });
-                // It meets the water when it would have; due to fall already, it falls as long from now
-                expect(coming!.at).toBeCloseTo(Math.abs(none[at]!.at - fell), 9);
+                // The dive shows once the camera is under, as long after as the splash is before or after that
+                const apart = none[at]!.at - 2;
+                expect(apart).toBeGreaterThanOrEqual(0);
+                const starts = [2 + apart - fell, 2 - apart - fell].map((start) => Math.abs(start));
+                expect(starts).toContainEqual(expect.closeTo(coming!.at, 9));
                 expect([way, height > 0]).toEqual(['fall', true]);
             });
         }
@@ -87,7 +90,8 @@ describe('the first cast, as the page arrives', () => {
                 const entrance = arrivals(world, seen).entrance(undefined, undefined, 12);
                 const times = Array.from({ length: 12 }, (_, at) => entrance!(member(numbered(at + 1)), at)!.at);
                 expect(new Set(times).size).toBe(12);
-                expect(Math.min(...times)).toBeGreaterThanOrEqual(world.t);
+                // Under a camera still over the water, none swims yet; one falling is seen from there
+                expect(Math.min(...times)).toBeGreaterThanOrEqual(world.t + (sky ? 0 : plunge));
             }
     });
 

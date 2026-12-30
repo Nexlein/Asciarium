@@ -130,8 +130,9 @@ export async function countFrames(page: Page): Promise<() => Promise<number>> {
 }
 
 /** The day the tests count to, as noon in Paris (pair it with `timezoneId: 'Europe/Paris'`): the page's dates and its
- * days in the tank are then the same on every machine. */
-const DAY = new Date('2026-12-09T12:00:00+01:00');
+ * days in the tank are then the same on every machine. Its 50 ms start the arrival half way up its range (--high,
+ * vite-plugins/head.ts). */
+const DAY = new Date('2026-12-09T12:00:00.050+01:00');
 
 /** The fixed day (DAY). Only Date is fixed: the frames go on. */
 export const useFixedDay = (page: Page) => page.clock.setFixedTime(DAY);
