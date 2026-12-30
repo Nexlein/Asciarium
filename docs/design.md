@@ -201,6 +201,11 @@ One is drawn on each visit, by the visitor's season; their hour gives the light.
 | Rain     | drops, slanted by the wind                                                               | a ring where each drop lands, harder and lighter by turns; the rays at their dimmest                 | all year                                    |
 | Snow     | flakes that sway                                                                         | flakes that melt as they sink; ice floating by on about half of the visits; the rays a little dimmed | winter, more round Christmas in the north   |
 
+<p align="center">
+    <img src="media/rain.gif" width="405" alt="Just under the surface in Midnight: rings of rain spread and fade under the waves, some in characters, some in pixels, some in low poly">
+    <img src="media/snow.gif" width="405" alt="Just under the surface in Midnight: a floe of ice in pixels and one in characters drift by under the waves, and snowflakes sink and melt">
+</p>
+
 | Drawn anew                                                                               | Its ranges                                                      |
 | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | How hard it rains or snows, its slant                                                    | `SKY.falls`, `SKY.slant` in `src/tank/world/sky.ts`             |

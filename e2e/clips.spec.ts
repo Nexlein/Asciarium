@@ -1,10 +1,10 @@
 // The docs' clips and the download's postcard, for the eye, not a test (npm run media:clips, scripts/clips.ts): the
 // tank swimming as a swap comes, each way a made fish goes into the water, the page arriving, a swap on a phone, a
-// pinch eaten, a half-turn, a creature passing by. Each one is the production build in Chromium, recorded by
-// Playwright (`video`), the API answered (answers.ts), the day fixed and the page's random seeded, so a run draws much
-// the same; motion on, as a visitor's. Each clip's moment is marked as it comes, in seconds of its recording;
-// scripts/clips.ts cuts that much into a GIF in docs/media/. The postcard is the download itself, saved beside the
-// videos for the script to size.
+// pinch eaten, a half-turn, a creature passing by, rain and snow at the surface. Each one is the production build in
+// Chromium, recorded by Playwright (`video`), the API answered (answers.ts), the day fixed and the page's random
+// seeded, so a run draws much the same; motion on, as a visitor's. Each clip's moment is marked as it comes, in seconds
+// of its recording; scripts/clips.ts cuts that much into a GIF in docs/media/. The postcard is the download itself,
+// saved beside the videos for the script to size.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -29,9 +29,11 @@ Object.assign(FISH[0]!, { name: 'Nemo' });
 const MADE: Fish = { ...latest(FISH.length + 1)[0]!, name: 'Bulle' };
 
 /** The seed of the page's random in every clip; in the creature's, a visit on which an octopus comes soon after the
- * page, says a line, and leaves its ink when touched. */
+ * page, says a line, and leaves its ink when touched; in the weather's, a visit with rain and one with snow and ice,
+ * drawn in the three styles. */
 const SEED = 7;
 const OCTOPUS_SEED = 5743;
+const WEATHER_SEEDS = { rain: 53, snow: 41 } as const;
 /** Seconds a clip shows after its moment, unless it says otherwise: time for a fish to come in or turn round, short
  * enough for the GIF's weight. */
 const LENGTH = 4;
@@ -261,6 +263,21 @@ test('an octopus passing by, touched', async ({ page }) => {
         crop: around(page, { x, y }, { width: 440, height: 330 })
     });
 });
+
+for (const [weather, seed] of Object.entries(WEATHER_SEEDS))
+    test(`${weather} at the surface`, async ({ page }) => {
+        const seconds = await stopwatch(page);
+        await prepare(page, undefined, seed);
+        await page.goto('/');
+        await untilDrawn(page, await castSize(page));
+        // Along the surface, between the words and the bar's controls
+        await keep(page, seconds, {
+            name: weather,
+            from: seconds(),
+            length: LENGTH,
+            crop: around(page, { x: page.viewportSize()!.width / 2, y: 0 }, { width: 410, height: 110 })
+        });
+    });
 
 test("the newest fish's postcard", async ({ page }) => {
     await open(page);
