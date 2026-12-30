@@ -193,14 +193,15 @@ test.describe('the fish', () => {
             .locator('.tank .fish')
             .evaluateAll((fish) => fish.map((one) => one.getBoundingClientRect().top));
         expect(tops.filter((top) => top < 0 || top > height)).toEqual([]);
-        // The hues read the theme from the stylesheet: none is left grey
-        const greys = await page
-            .locator('.plane .fish-part[data-hue]')
-            .evaluateAll(
-                (parts) =>
-                    parts.filter((part) => !(Number(getComputedStyle(part).getPropertyValue('--chroma')) > 0)).length
-            );
-        expect(greys).toBe(0);
+        // The hues read the theme from the stylesheet: none is left grey. Found and read in one go (evaluateAll takes
+        // two): a fish that turns in between takes new parts, and those it had, out of the page, have no colour
+        const chromas = await page.evaluate(() =>
+            Array.from(document.querySelectorAll('.plane .fish-part[data-hue]'), (part) =>
+                Number(getComputedStyle(part).getPropertyValue('--chroma'))
+            )
+        );
+        expect(chromas.length).toBeGreaterThan(0);
+        expect(chromas.filter((chroma) => !(chroma > 0))).toEqual([]);
     });
 
     test('take each hue as vivid as sRGB holds it, in the theme shown, and again once it changes', async ({ page }) => {
