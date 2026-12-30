@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { COOKIE_MAX_AGE_S, REPORTER_MIN_AGE_MS, REPORTS } from '../../server/rules.ts';
 import { DAY_MS, DAY_S, HOUR_MS, HOUR_S } from '../../shared/time.ts';
+import { ARRIVED_KEY } from '../tank/arrived-today.ts';
 import { HINT_KEY } from '../tank/panes/hint.ts';
 import { LANG_KEY, THEME_KEY } from '../ui/bar.ts';
 import { PAUSE_KEY } from '../ui/motion.ts';
@@ -80,7 +81,8 @@ describe('the legal page, against the code', () => {
     });
 
     it('names every key the page keeps in the browser', () => {
-        for (const key of [THEME_KEY, LANG_KEY, PAUSE_KEY, HINT_KEY]) expect(page).toContain(`<code>${key}</code>`);
+        for (const key of [THEME_KEY, LANG_KEY, PAUSE_KEY, HINT_KEY, ARRIVED_KEY])
+            expect(page).toContain(`<code>${key}</code>`);
     });
 
     // The firewall's rule is set in Vercel's dashboard, not in the code: row 7 of the owner setup

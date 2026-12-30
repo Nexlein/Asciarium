@@ -14,6 +14,7 @@ import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts'
 import { partsIn } from '../ui/parts.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createArrivals } from './arrivals.ts';
+import { arrivedToday, rememberArrival } from './arrived-today.ts';
 import { createAttention } from './attention.ts';
 import { bounds } from './bounds.ts';
 import { barOver, boxOf, ventsIn } from './measure.ts';
@@ -155,7 +156,13 @@ export function startTank(): void {
     const settleIfStill = () => {
         if (holdStill()) settleAll();
     };
-    const descent = startDescent(tank, planDescent(Math.random, screen(), mix), sky, screen(), settleAll);
+    // In full once a day, short after that; one that ends as the visitor leaves, or in a tab behind, was not seen
+    const length = arrivedToday() ? 'short' : 'full';
+    const descent = startDescent(tank, planDescent(Math.random, screen(), mix, length), sky, screen(), settleAll);
+    if (length === 'full')
+        void descent?.arrived.then(() => {
+            if (!document.hidden) rememberArrival();
+        });
     // How the fish come into the water and leave it: the visitor's own from the maker, the first cast as the page
     // arrives, and those swapped in and out
     const arrivals = createArrivals({ world, words, parallax, descent });

@@ -307,7 +307,7 @@ export const en = {
             choices: {
                 item: 'Your choices',
                 meta: 'your browser only',
-                what: 'Theme, language, pause, and whether you closed or followed the first-visit tips: kept in your browser, sent nowhere.',
+                what: 'Theme, language, pause, whether you closed or followed the first-visit tips, and the day of your last full dive into the tank: kept in your browser, sent nowhere.',
                 keys: 'Their keys:',
                 local: "Downloading a fish's picture and feeding the fish happen in your browser alone."
             },

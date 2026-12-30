@@ -4,6 +4,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { member, numbered } from '../../tests/fixtures.ts';
 import { createArrivals } from './arrivals.ts';
+import { ENTRY } from './world/descent.ts';
+import type { CastPlan } from './world/descent.ts';
 import { LAUNCH } from './world/launch.ts';
 import type { Coming } from './world/school.ts';
 import { createWorld } from './world/sim.ts';
@@ -27,14 +29,21 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+/** What the arrivals read of the page as they start. */
+interface Seen {
+    sky?: number;
+    drift?: { x: number; y: number };
+    cast?: CastPlan;
+}
+
 /** The arrivals over this world, the camera breaking the surface in 2 s, this share of the sky then still in sight, the
- * planes drifted so. */
-const arrivals = (world: World, { sky = 0, drift = { x: 0, y: 0 } } = {}) =>
+ * planes drifted so; its first fish share `cast`. */
+const arrivals = (world: World, { sky = 0, drift = { x: 0, y: 0 }, cast = { ways: ENTRY.ways, pace: 1 } }: Seen = {}) =>
     createArrivals({
         world,
         words: WORDS,
         parallax: { shift: () => drift } as unknown as Parameters<typeof createArrivals>[0]['parallax'],
-        descent: { plungeIn: () => 2, sky: () => sky }
+        descent: { plungeIn: () => 2, sky: () => sky, cast }
     });
 
 /** How eight fish come in, this share of the sky in sight as they fall, the draws the same whatever it is. */
@@ -63,6 +72,14 @@ describe('the first cast, as the page arrives', () => {
             });
         }
         expect(falls).toBeGreaterThan(20);
+    });
+
+    it('comes in the way the arrival favours, as soon as it has it', () => {
+        const rise = ENTRY.ways.filter(({ way }) => way === 'rise');
+        const world = createWorld(1, TANK);
+        const entrance = arrivals(world, { cast: { ways: rise, pace: 0 } }).entrance(undefined, undefined, 8);
+        for (let at = 0; at < 8; at++)
+            expect(entrance?.(member(numbered(at + 1)), at)).toMatchObject({ at: world.t + 2, from: { way: 'rise' } });
     });
 
     it('swims under the words, never behind them', () => {

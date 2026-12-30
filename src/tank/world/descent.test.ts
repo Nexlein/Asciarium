@@ -5,62 +5,138 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { seeded } from './chance.ts';
 import type { Range } from './chance.ts';
-import { DESCENT, ENTRY, planDescent, planEntries, planEntry, unsetCamera } from './descent.ts';
-import type { Entry, First } from './descent.ts';
+import { DESCENT, ENTRY, isUnderWay, planDescent, planEntries, planEntry, playedFrom } from './descent.ts';
+import type { CastPlan, DescentPlan, Entry, First, Length } from './descent.ts';
 import { mixOf } from './mix.ts';
 
 /** A visit's mix of styles. */
 const MIX = mixOf(1);
+const LENGTHS = ['full', 'short'] as const;
+/** The ways as likely as ENTRY has them, at its times. */
+const PLAIN: CastPlan = { ways: ENTRY.ways, pace: 1 };
+
+/** This many arrivals of this length. */
+function visits(length: Length, count = 200, screen: 'wide' | 'phone' = 'wide'): DescentPlan[] {
+    const random = seeded(4);
+    return Array.from({ length: count }, () => planDescent(random, screen, MIX, length));
+}
+
+/** Seconds into the page the last of the words, their buttons and the bar is in. */
+const wordsIn = ({ start, sink, parts }: DescentPlan) =>
+    start + sink * Math.max(...Object.values(parts).map(({ from, took }) => from + took));
 
 /** Whether `value` is in `range`, its ends in. */
 const inRange = (value: number, [low, high]: Range) => value >= low && value <= high;
 
 describe('planDescent', () => {
     it('starts the camera above the surface and sinks it, every number within its range', () => {
-        const random = seeded(4);
-        for (const screen of ['wide', 'phone'] as const)
-            for (let visit = 0; visit < 200; visit++) {
-                const plan = planDescent(random, screen, MIX);
-                expect(inRange(plan.above, DESCENT.above[screen])).toBe(true);
-                expect(inRange(plan.start, DESCENT.start)).toBe(true);
-                expect(inRange(plan.sink, DESCENT.sink)).toBe(true);
-                expect(plan.plunge).toBeGreaterThan(plan.start);
-                expect(plan.plunge).toBeLessThan(plan.start + plan.sink);
-                expect(inRange(plan.rush.length, DESCENT.rush.count[screen])).toBe(true);
-                for (const bubble of plan.rush) {
-                    expect(bubble.glyph).toHaveLength(1);
-                    expect(inRange(bubble.size, DESCENT.rush.size)).toBe(true);
-                    expect(inRange(Math.abs(bubble.sway), DESCENT.rush.sway)).toBe(true);
-                    expect(inRange(bubble.after, DESCENT.rush.after)).toBe(true);
+        const [finest, coarsest] = DESCENT.rush.grain;
+        const [smallest, largest] = DESCENT.rush.size;
+        for (const length of LENGTHS)
+            for (const screen of ['wide', 'phone'] as const)
+                for (const plan of visits(length, 200, screen)) {
+                    const { above, start, sink, rises, pace } = DESCENT[length];
+                    expect(inRange(plan.above, above[screen])).toBe(true);
+                    expect(inRange(plan.start, start)).toBe(true);
+                    expect(inRange(plan.sink, sink)).toBe(true);
+                    expect(plan.plunge).toBeGreaterThan(plan.start);
+                    expect(plan.plunge).toBeLessThan(plan.start + plan.sink);
+                    expect(inRange(plan.flash.took, DESCENT.flash.took)).toBe(true);
+                    expect(inRange(plan.flash.bright, DESCENT.flash.bright)).toBe(true);
+                    expect(inRange(plan.cast.pace, pace)).toBe(true);
+                    expect(inRange(plan.rush.length, DESCENT.rush.count[screen])).toBe(true);
+                    for (const bubble of plan.rush) {
+                        expect(bubble.glyph).toHaveLength(1);
+                        expect(inRange(bubble.size, [smallest * finest, largest * coarsest])).toBe(true);
+                        expect(inRange(Math.abs(bubble.sway), DESCENT.rush.sway)).toBe(true);
+                        expect(inRange(bubble.took, rises)).toBe(true);
+                        expect(inRange(bubble.after, DESCENT.rush.after)).toBe(true);
+                    }
                 }
+    });
+
+    it('has the words in within two seconds, short; in full, long enough to take in the sky', () => {
+        for (const plan of visits('short')) expect(wordsIn(plan)).toBeLessThan(2);
+        for (const plan of visits('full')) expect(wordsIn(plan)).toBeGreaterThan(2.5);
+    });
+
+    it('has the words in before any bubble has risen: the page has arrived then, and would cut them short', () => {
+        for (const length of LENGTHS)
+            for (const plan of visits(length))
+                for (const { after, took } of plan.rush)
+                    expect(plan.plunge + after + took).toBeGreaterThan(wordsIn(plan));
+    });
+
+    it('brings the words, their buttons and the bar in each its own way, in any order; the bar never from aside', () => {
+        const plans = visits('short');
+        for (const { parts } of plans) {
+            for (const part of Object.values(parts)) {
+                expect(inRange(part.from, DESCENT.parts.from)).toBe(true);
+                expect(inRange(part.took, DESCENT.parts.took)).toBe(true);
+                expect(inRange(part.aside, DESCENT.parts.aside)).toBe(true);
+                expect(inRange(part.down, DESCENT.parts.down)).toBe(true);
             }
+            expect(parts.bar.aside).toBe(0);
+        }
+        const orders = plans.map(({ parts }) =>
+            Object.entries(parts)
+                .toSorted(([, one], [, other]) => one.from - other.from)
+                .map(([name]) => name)
+                .join()
+        );
+        expect(new Set(orders).size).toBe(6);
+    });
+
+    it('favours one way in for the first fish of a visit, any but past a wall alone, so two visits differ', () => {
+        const favoured = visits('full').map(({ cast }) =>
+            cast.ways.filter(({ weight }, at) => weight !== ENTRY.ways[at]!.weight)
+        );
+        for (const ways of favoured) expect(ways).toHaveLength(1);
+        expect(favoured.map(([one]) => one!.way)).not.toContain('side');
+        expect(new Set(favoured.map(([one]) => one!.way)).size).toBe(ENTRY.ways.length - 1);
     });
 
     it("rushes fewer bubbles past a phone's camera, each another way", () => {
         const random = seeded(9);
-        expect(planDescent(random, 'phone', MIX).rush.length).toBeLessThan(
-            planDescent(random, 'wide', MIX).rush.length
-        );
-        const { rush } = planDescent(random, 'wide', MIX);
+        expect(DESCENT.rush.count.phone[1]).toBeLessThanOrEqual(DESCENT.rush.count.wide[0]);
+        const { rush } = planDescent(random, 'wide', MIX, 'full');
         expect(new Set(rush.map((bubble) => bubble.across)).size).toBe(rush.length);
         expect(new Set(rush.map((bubble) => bubble.sway > 0)).size).toBe(2);
     });
 
     it("rushes bubbles in characters, in pixels and in low poly, as the visit's mix has them", () => {
-        const { rush } = planDescent(seeded(9), 'wide', MIX);
+        const { rush } = planDescent(seeded(9), 'wide', MIX, 'full');
         for (const style of ['ascii', 'pixel', 'facets'])
             expect(rush.filter((bubble) => bubble.style === style).length / rush.length, style).toBeGreaterThan(0.15);
     });
 });
 
-describe('unsetCamera', () => {
-    it("keeps the camera's numbers the page started with, its plunge with them, and the rush as drawn", () => {
-        const plan = planDescent(seeded(1), 'wide', MIX);
-        const kept = unsetCamera(plan);
-        expect(kept).toMatchObject(DESCENT.unset);
-        expect(kept.plunge).toBeGreaterThan(DESCENT.unset.start);
-        expect(kept.plunge).toBeLessThan(DESCENT.unset.start + DESCENT.unset.sink);
-        expect(kept.rush).toBe(plan.rush);
+describe('playedFrom', () => {
+    const plans = LENGTHS.map((length) => planDescent(seeded(1), 'wide', MIX, length));
+
+    it('leaves a camera that has yet to start as drawn', () => {
+        for (const plan of plans) expect(playedFrom(plan, 0)).toEqual(plan);
+    });
+
+    it('starts a camera late for its own start at once, the rest as drawn, the plunge as much later', () => {
+        const [, plan] = plans;
+        const late = DESCENT.unset.start - 0.1;
+        expect(isUnderWay(late)).toBe(false);
+        const played = playedFrom(plan!, late);
+        expect(played).toEqual({ ...plan!, start: late, plunge: expect.closeTo(plan!.plunge + late - plan!.start, 9) });
+    });
+
+    it('keeps the numbers of a camera on its way already, its plunge with them, and the rush as drawn', () => {
+        const late = DESCENT.unset.start + 0.1;
+        expect(isUnderWay(late)).toBe(true);
+        for (const plan of plans) {
+            const kept = playedFrom(plan, late);
+            expect(kept).toMatchObject(DESCENT.unset);
+            expect(kept.plunge).toBeGreaterThan(DESCENT.unset.start);
+            expect(kept.plunge).toBeLessThan(DESCENT.unset.start + DESCENT.unset.sink);
+            expect(kept.rush).toBe(plan.rush);
+            expect(kept.cast).toBe(plan.cast);
+        }
     });
 
     it('are the numbers descent.css gives the camera before the script runs', () => {
@@ -72,10 +148,10 @@ describe('unsetCamera', () => {
     });
 });
 
-/** The entries of a full cast on many visits. */
-function many(first: readonly First[] = []): Entry[][] {
+/** The entries of a full cast on many visits, what its fish share as `cast` has it. */
+function many(first: readonly First[] = [], cast = PLAIN): Entry[][] {
     const random = seeded(21);
-    return Array.from({ length: 400 }, () => planEntries(random, 24, first));
+    return Array.from({ length: 400 }, () => planEntries(random, 24, cast, first));
 }
 
 describe('planEntry', () => {
@@ -118,7 +194,7 @@ describe('planEntries', () => {
     });
 
     it("lets the visitor's own fish in alone after a linked fish, never in a school", () => {
-        const entries = planEntries(() => 0.75, 24, ['linked', 'own']);
+        const entries = planEntries(() => 0.75, 24, PLAIN, ['linked', 'own']);
         expect(entries[0]!.way).not.toBe('side');
         expect(entries[1]).toMatchObject({ way: 'fall' });
         expect(entries[2]!.way).toBe('side');
@@ -132,7 +208,7 @@ describe('planEntries', () => {
     // Every draw at 0.75 draws a school of four (ENTRY.ways), each fish 0.4125 seconds after the one before (apart),
     // past the right wall
     it("brings a school in past one wall, one fish after another, about level; never the visitor's own", () => {
-        const entries = planEntries(() => 0.75, 24);
+        const entries = planEntries(() => 0.75, 24, PLAIN);
         const first = entries[0]!;
         expect(first.way).toBe('side');
         for (const [index, entry] of entries.entries()) {
@@ -142,7 +218,7 @@ describe('planEntries', () => {
             expect(Math.abs(entry.height - first.height)).toBeLessThanOrEqual(ENTRY.school.spread * 2);
         }
         // The visitor's own fish comes alone: the same draw takes it another way
-        const [own, next] = planEntries(() => 0.75, 24, ['own']);
+        const [own, next] = planEntries(() => 0.75, 24, PLAIN, ['own']);
         expect(own!.way).not.toBe('side');
         expect(next!.way).toBe('side');
     });
@@ -167,16 +243,37 @@ describe('planEntries', () => {
     });
 
     it('starts every fall while the sky still shows, before the camera comes to rest under the water', () => {
-        // The least time from the plunge to the camera at rest
-        const rest = DESCENT.sink[0] * (1 - DESCENT.plunge);
-        const falls = [...many(), ...many(['own'])].flat().filter((entry) => entry.way === 'fall');
-        expect(falls.length).toBeGreaterThan(0);
-        for (const fall of falls) expect(fall.after - fall.fell).toBeLessThan(rest);
+        for (const length of LENGTHS) {
+            const { sink, pace } = DESCENT[length];
+            // The least time from the plunge to the camera at rest, and the fish that come latest
+            const rest = sink[0] * (1 - DESCENT.plunge);
+            const latest = { ways: ENTRY.ways, pace: pace[1] };
+            const falls = [...many([], latest), ...many(['own'], latest)].flat().filter(({ way }) => way === 'fall');
+            expect(falls.length).toBeGreaterThan(0);
+            for (const fall of falls) if (fall.way === 'fall') expect(fall.after - fall.fell).toBeLessThan(rest);
+        }
+    });
+
+    it('has them all come sooner together, as many times as the visit’s pace has it, their ways the same', () => {
+        const half = many(['own'], { ways: ENTRY.ways, pace: 0.5 }).flat();
+        for (const [at, { after, ...rest }] of many(['own']).flat().entries()) {
+            const { after: sooner, ...same } = half[at]!;
+            expect(same).toEqual(rest);
+            expect(sooner).toBeCloseTo(after / 2, 9);
+        }
+    });
+
+    it('makes the favourite of a visit the way most of its fish come, any other as often as before', () => {
+        const ways = ENTRY.ways.map(({ way, weight }) => ({ way, weight: way === 'rise' ? weight * 14 : weight }));
+        const flat = many([], { ways, pace: 1 }).flat();
+        expect(flat.filter(({ way }) => way === 'rise').length / flat.length).toBeGreaterThan(0.5);
+        expect(new Set(flat.map(({ way }) => way)).size).toBe(4);
     });
 
     it('gives no more entries than fish, a school cut short at the end of the cast', () => {
         const random = seeded(2);
         for (let count = 0; count < 8; count++)
-            for (let visit = 0; visit < 50; visit++) expect(planEntries(random, count, ['own'])).toHaveLength(count);
+            for (let visit = 0; visit < 50; visit++)
+                expect(planEntries(random, count, PLAIN, ['own'])).toHaveLength(count);
     });
 });

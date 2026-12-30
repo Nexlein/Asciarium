@@ -49,7 +49,7 @@ interface ArrivalsFrom {
     world: World;
     words: HTMLElement;
     parallax: Parallax;
-    descent: Pick<Descent, 'plungeIn' | 'sky'> | undefined;
+    descent: Pick<Descent, 'plungeIn' | 'sky' | 'cast'> | undefined;
 }
 
 export interface Arrivals {
@@ -155,7 +155,7 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
     // to come; landed by the visitor, or not arriving at all, it is there at once
     const entrance = (me: Me | undefined, bringing: Fish | undefined, castSize: number): Entrance | undefined => {
         const plunge = descent?.plungeIn();
-        if (plunge === undefined) return undefined;
+        if (!descent || plunge === undefined) return undefined;
         const mine = fishOf(me);
         // The linked fish first, the visitor's own after it, each alone (firstCast's order); one fish if they are one
         const first: First[] = [
@@ -164,7 +164,7 @@ export function createArrivals({ world, words, parallax, descent }: ArrivalsFrom
         ];
         // From the page's random, as the made fish's way: a test picks the first cast's ways with seedRandom
         // (tank-descent.spec.ts)
-        const entries = planEntries(Math.random, castSize, first);
+        const entries = planEntries(Math.random, castSize, descent.cast, first);
         return (member, index) => {
             const entry = entries[index];
             return entry && entryFor(member, entry, plunge);
